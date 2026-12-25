@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using Stikling.Core;
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Sync;
 
@@ -140,7 +141,24 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
 
     public Task<T?> GetAsync<T>(RecordKind<T> kind, Guid id) where T : Entity => GetAsync<T>(kind.Name, id);
 
-    public Task PutAsync<T>(RecordKind<T> kind, T value) where T : Entity => PutAsync(kind.Name, value);
+    public async Task PutAsync<T>(RecordKind<T> kind, T value) where T : Entity
+    {
+        if (value.WritesOver is not { } version)
+        {
+            await PutAsync(kind.Name, value);
+            return;
+        }
+
+        RequireWritable();
+        if (unreadable.Count != 0)
+            await CheckKnownRecordAsync(kind.Name, value);
+        // Compared in the same transaction as the write, so nothing can land in between
+        if (!await (await Module).InvokeAsync<bool>("put", kind.Name, value, false, version))
+            throw new RecordChangedException();
+        RecordAction.Wrote();
+        Changed?.Invoke();
+        StoreChanged?.Invoke(kind.Name);
+    }
 
     public Task PutManyAsync<T>(RecordKind<T> kind, IReadOnlyList<T> values) where T : Entity => PutManyAsync(kind.Name, values);
 

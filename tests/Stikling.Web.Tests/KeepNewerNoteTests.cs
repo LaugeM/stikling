@@ -1,0 +1,110 @@
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Stikling.Core.Measurements;
+using Stikling.Core.Models;
+using Stikling.Core.Sync;
+using Stikling.Core.Timeline;
+
+namespace Stikling.Web.Tests;
+
+/// <summary>Correcting a note on the history, whose earlier versions and measurements are kept with it.</summary>
+public class KeepNewerNoteTests : KeepNewerFormTests<TimelineEntry>
+{
+    private readonly Guid plantId = Guid.NewGuid();
+
+    protected override RecordKind<TimelineEntry> Kind => RecordKinds.Timeline;
+    protected override string Mine => "text";
+    protected override string Other => "comesBackOn";
+    protected override string OtherBefore => Today.AddDays(10).ToString("yyyy-MM-dd");
+    protected override string OtherChanged => Today.AddDays(20).ToString("yyyy-MM-dd");
+
+    protected override async Task<(Guid, IRenderedComponent<IComponent>)> OpenFormAsync()
+    {
+        var entry = new TimelineEntry
+        {
+            SubjectType = SubjectType.Plant,
+            SubjectId = plantId,
+            Kind = TimelineKind.Note,
+            OccurredAt = Clock.GetUtcNow().AddDays(-3),
+            Text = "Before",
+            ComesBackOn = Today.AddDays(10)
+        };
+        await Get<ITimelineRepository>().AddAsync(entry);
+        await Get<MeasurementService>().SetForEntryAsync(entry, [MeasureValue.Of(MeasureKind.Height, 12)]);
+        var page = Render<Components.Timeline>(p => p
+            .AddCascadingValue(Editor)
+            .Add(t => t.SubjectType, SubjectType.Plant)
+            .Add(t => t.SubjectId, plantId));
+        page.WaitForAssertion(() => page.Find(".entry-action"));
+        page.Find(".entry-action").Click();
+        Button(page, "Edit").Click();
+        page.WaitForAssertion(() => page.Find(".entry-editor textarea"));
+        return (entry.Id, page);
+    }
+
+    protected override void Type(IRenderedComponent<IComponent> page, string text) => page.Find(".entry-editor textarea").Input(text);
+
+    protected override void Save(IRenderedComponent<IComponent> page) => page.Find(".entry-editor .btn-primary").Click();
+
+    [Fact]
+    public async Task What_the_other_device_wrote_stays_as_an_earlier_version_when_mine_is_kept()
+    {
+        var (id, page) = await OpenFormAsync();
+        Type(page, "Typed");
+        Stored.ChangeElsewhere(Kind, id, Mine, "From the other device");
+        Save(page);
+        page.WaitForAssertion(() => page.Find(".newer-version input[value=mine]").Change("mine"));
+
+        Save(page);
+
+        page.WaitForAssertion(() => Assert.Equal("Typed", Stored.Text(Kind, id, Mine)));
+        Assert.Equal("From the other device", Stored.Record(Kind, id)["edits"]![0]!["text"]!.ToString());
+    }
+
+    [Fact]
+    public async Task A_measurement_corrected_elsewhere_is_kept_beside_the_note()
+    {
+        var (id, page) = await OpenFormAsync();
+        Type(page, "Typed");
+        var height = Guid.Parse(Stored.All(RecordKinds.Measurements).Single()["id"]!.ToString());
+        Stored.ChangeElsewhere(RecordKinds.Measurements, height, "value", 15);
+
+        Save(page);
+
+        page.WaitForAssertion(() => Assert.Equal("Typed", Stored.Text(Kind, id, Mine)));
+        Assert.Equal("15", Stored.Text(RecordKinds.Measurements, height, "value"));
+        Assert.Null(Stored.Record(RecordKinds.Measurements, height)["deletedAt"]);
+    }
+
+    [Fact]
+    public async Task A_note_the_server_deleted_comes_back_whole()
+    {
+        var (id, page) = await OpenFormAsync();
+        Type(page, "Typed");
+        var height = Guid.Parse(Stored.All(RecordKinds.Measurements).Single()["id"]!.ToString());
+        Stored.DeleteElsewhereStripped(Kind, id);
+        Stored.DeleteElsewhereStripped(RecordKinds.Measurements, height);
+        Save(page);
+
+        page.WaitForAssertion(() => page.Find(".newer-version .btn-outline-primary").Click());
+
+        page.WaitForAssertion(() => Assert.Null(Stored.Record(Kind, id)["deletedAt"]));
+        Assert.Equal("Typed", Stored.Text(Kind, id, Mine));
+        Assert.Equal(plantId.ToString(), Stored.Text(Kind, id, "subjectId"));
+        Assert.Equal(OtherBefore, Stored.Text(Kind, id, Other));
+        page.WaitForAssertion(() => Assert.Contains(Stored.All(RecordKinds.Measurements),
+            m => m["deletedAt"] is null && m["value"]!.ToString() == "12"));
+    }
+
+    [Fact]
+    public async Task What_is_typed_stays_when_a_sync_takes_the_note_away()
+    {
+        var (id, page) = await OpenFormAsync();
+        Type(page, "Typed");
+        Stored.DeleteElsewhere(Kind, id);
+
+        await page.InvokeAsync(page.FindComponents<Components.ReloadOnSync>()[0].Instance.Reload.InvokeAsync);
+
+        Assert.Equal("Typed", page.Find(".entry-editor textarea").GetAttribute("value"));
+    }
+}

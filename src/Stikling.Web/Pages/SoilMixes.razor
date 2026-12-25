@@ -32,6 +32,11 @@
     </div>
 }
 
+@if (edit is { IsAsking: true })
+{
+    <NewerVersion Edit="edit" Busy="busy" OnBringBack="() => SaveAsync(asCopy: false)" OnLeave="Cancel" />
+}
+
 @if (draft is not null)
 {
     <section class="settings-section supply-form">
@@ -399,6 +404,7 @@ else
     private List<string> errors = [];
 
     private SoilMix? draft;
+    private RecordEdit<SoilMix>? edit;
     private SoilMix? editing;
     private int plantsInMix;
     private int cuttingsInMix;
@@ -483,6 +489,7 @@ else
         cuttingsInMix = 0;
         errors = [];
         confirming = null;
+        edit = null;
         draft = new SoilMix();
     }
 
@@ -494,11 +501,13 @@ else
         errors = [];
         confirming = null;
         draft = use.Mix.Copy();
+        edit = new(draft);
     }
 
     private void Cancel()
     {
         draft = null;
+        edit = null;
         editing = null;
         errors = [];
     }
@@ -523,9 +532,11 @@ else
         var saved = false;
         try
         {
-            await Repository.SaveAsync(mix);
-            Cancel();
-            saved = true;
+            var outcome = await Repository.SaveAsync(mix, asCopy ? null : edit, m => m.Validate());
+            errors = [.. outcome.Errors];
+            saved = outcome.Saved;
+            if (saved)
+                Cancel();
         }
         catch (InvalidOperationException e)
         {
@@ -548,9 +559,12 @@ else
         busy = true;
         try
         {
+            var change = new RecordEdit<SoilMix>(mix);
             var saved = mix.Copy();
             saved.RetiredOn = mix.IsRetired ? null : Today;
-            await Repository.SaveAsync(saved);
+            // Deleted elsewhere, there is nothing left to retire. Retired or brought back elsewhere, that stands.
+            // Either way the list shows it as it is now
+            await Repository.SaveAsync(saved, change);
             await ReloadAfterSaveAsync(LoadAsync);
         }
         finally

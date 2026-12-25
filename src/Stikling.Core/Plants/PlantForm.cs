@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Fields;
 using Stikling.Core.Models;
 using Stikling.Core.SoilMixes;
@@ -27,6 +28,9 @@ public sealed record PlantFormResult(
     public PlantFormResult(IReadOnlyList<string> errors) : this(errors, false, [], [], null)
     {
     }
+
+    /// <summary>The plant was changed or deleted elsewhere, and <see cref="PlantForm.Edit"/> asks what to do. Nothing was written.</summary>
+    public bool NeedsAnswer { get; init; }
 }
 
 /// <summary>
@@ -100,6 +104,9 @@ public sealed class PlantForm
 
         foreach (var field in ownFields)
             fieldInputs[field.Id] = plant.OwnFields.GetValueOrDefault(field.Id);
+
+        if (!IsNew)
+            Edit = new RecordEdit<Plant>(plant);
     }
 
     private readonly IReadOnlyList<Wish> wishes;
@@ -114,6 +121,9 @@ public sealed class PlantForm
 
     /// <summary>The plant as it was stored, to record what changed. Null while it is new.</summary>
     public Plant? Original { get; private set; }
+
+    /// <summary>What to ask when the plant was changed or deleted elsewhere while the form was open. Null while it is new.</summary>
+    public RecordEdit<Plant>? Edit { get; private set; }
 
     /// <summary>True until the plant has been created. A form that failed after creating it saves as an edit.</summary>
     public bool IsNew { get; private set; }
@@ -385,6 +395,7 @@ public sealed class PlantForm
             // A new plant counts from what the form started with, like a duplicate's values
             likesBefore = Original ?? startedWith ?? new Plant();
         }
+        var quarantine = (Plant.QuarantinedSince, Plant.QuarantineDays);
         if (cameInsideAtSave && BackQuarantine)
         {
             // Set before the save, so it's one write and the history says it went into quarantine
@@ -394,6 +405,8 @@ public sealed class PlantForm
 
         var created = false;
         Exception? laterError = null;
+        // As it is stored, which has more than the draft when another device changed it too
+        var saved = Plant;
         if (IsNew)
         {
             var wish = MarkWishGot ? WishHere : null;
@@ -411,6 +424,7 @@ public sealed class PlantForm
             IsNew = false;
             Stored = true;
             Original = Plant.Copy();
+            Edit = new RecordEdit<Plant>(Plant);
             if (wish is not null)
             {
                 // The plant is saved by now, so a wish that can't be moved is reported apart from the save
@@ -427,10 +441,26 @@ public sealed class PlantForm
         else
         {
             var places = await deps.RoomService.GetPlacesAsync();
+            var edit = Edit!;
+            // The change is worked out from the version it replaces, so the history doesn't get what another device changed
+            async Task WriteAsync(Plant? stored, Plant plant)
+            {
+                var was = stored ?? Original!;
+                if (!written)
+                    likesBefore = was;
+                await deps.PlantService.UpdateAsync(was, plant, label, PotName, MixName, id => places.NameOf(id), FindPot, FeedName,
+                    was.PlaceId != plant.PlaceId ? await deps.LampLinesAsync() : null);
+            }
+
             try
             {
-                await deps.PlantService.UpdateAsync(Original!, Plant, label, PotName, MixName, id => places.NameOf(id), FindPot, FeedName,
-                    Original!.PlaceId != Plant.PlaceId ? await deps.LampLinesAsync() : null);
+                var outcome = await edit.SaveAsync(Plant, deps.ReadAsync, WriteAsync, p => p.Validate(Today));
+                if (!outcome.Saved)
+                {
+                    // Set again by the next save, if it is still ticked then
+                    (Plant.QuarantinedSince, Plant.QuarantineDays) = quarantine;
+                    return new PlantFormResult(outcome.Errors) { NeedsAnswer = outcome.Errors.Count == 0 };
+                }
             }
             catch (PartlySavedException ex)
             {
@@ -438,24 +468,26 @@ public sealed class PlantForm
                 laterError = ex.InnerException ?? ex;
             }
             written = true;
-            Original = Plant.Copy();
-            if (startMoveAtSave && !transitionStarted)
+            saved = edit.Written!;
+            Original = saved.Copy();
+            // Not when the newer medium was kept, or another device started the move already
+            if (startMoveAtSave && !transitionStarted && saved.Medium == Plant.Medium && !saved.InTransition)
             {
-                await deps.PlantService.StartTransitionAsync(Plant, Today, Plant.Medium, null, label);
+                await deps.PlantService.StartTransitionAsync(saved, Today, saved.Medium, null, label);
                 transitionStarted = true;
-                Original = Plant.Copy();
+                Original = saved.Copy();
             }
         }
 
         if (cameInsideAtSave && BackChecked && !checkSaved)
         {
-            await deps.PestTreatments.SaveAsync(PestService.StartPlantCheck(Plant, Today));
+            await deps.PestTreatments.SaveAsync(PestService.StartPlantCheck(saved, Today));
             checkSaved = true;
         }
 
         // Others of the same species that don't have what was just set are asked before leaving
-        var changed = CareLikes.Changed(likesBefore!, Plant);
-        var others = changed.Count == 0 ? [] : CareLikes.WouldChange(Plant, changed, CareLikes.SameSpecies(Plant, Plants));
+        var changed = CareLikes.Changed(likesBefore!, saved);
+        var others = changed.Count == 0 ? [] : CareLikes.WouldChange(saved, changed, CareLikes.SameSpecies(saved, Plants));
         return others.Count > 0
             ? new PlantFormResult([], created, others, changed, laterError)
             : new PlantFormResult([], created, [], [], laterError);

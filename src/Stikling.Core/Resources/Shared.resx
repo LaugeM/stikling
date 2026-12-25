@@ -572,4 +572,8 @@
     <value>This version of Stikling can't read one of your saved records. It's still saved. Check for an update, then try again.</value>
     <comment>Shown after "Couldn't save:" when a record on the device has something in it that this version doesn't know.</comment>
   </data>
+  <data name="RecordChangedAgain" xml:space="preserve">
+    <value>This was changed somewhere else while it was being saved. Nothing was saved. Try again.</value>
+    <comment>Shown after "Couldn't save:" when another device keeps writing the same record.</comment>
+  </data>
 </root>

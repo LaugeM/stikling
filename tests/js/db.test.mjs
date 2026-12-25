@@ -24,6 +24,33 @@ test("adoption queues a new record and leaves a concurrent edit or deletion alon
     }
 });
 
+test("a write over a version is only stored while that version is still the stored one", async () => {
+    install();
+    const db = await importFresh(DB, "writesOver");
+    const stored = { id: "p1", updatedAt: "2026-01-01T10:00:00.1234567+00:00", nickname: "Stored", addedLater: 1 };
+    const typed = { id: "p1", updatedAt: "2026-01-02T00:00:00Z", nickname: "Typed" };
+    await db.put("plants", stored);
+
+    for (const other of ["2026-01-01T10:00:00.1234566+00:00", "2026-01-01T10:00:00Z", "2026-01-01T09:59:59.1234567Z", "not a date"]) {
+        assert.equal(await db.put("plants", typed, false, other), false, other);
+        assert.deepEqual(await db.get("plants", "p1"), stored);
+    }
+
+    // The same moment, written the way another part of the app or the server writes it
+    assert.equal(await db.put("plants", { ...typed }, false, "2026-01-01T10:00:00.1234567Z"), true);
+    assert.deepEqual(await db.get("plants", "p1"), { ...typed, addedLater: 1 });
+    assert.equal(await db.put("plants", { ...typed }, false, "2026-01-02T01:00:00.0000000+01:00"), true);
+});
+
+test("a write over a version of a record that isn't there is turned down", async () => {
+    install();
+    const db = await importFresh(DB, "writesOverMissing");
+
+    assert.equal(await db.put("plants", { id: "p1", updatedAt: "2026-01-02T00:00:00Z" }, false, "2026-01-01T00:00:00Z"), false);
+    assert.equal(await db.get("plants", "p1") ?? null, null);
+    assert.equal((await db.getPending(["plants"], 10)).length, 0);
+});
+
 test("onversionchange closes the connection, and the next one opens the upgraded database again", async () => {
     const fake = install();
     const db = await importFresh(DB, "versionchange");

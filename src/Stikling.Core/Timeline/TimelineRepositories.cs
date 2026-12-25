@@ -8,6 +8,9 @@ public interface ITimelineRepository
     Task<IReadOnlyList<TimelineEntry>> GetAllAsync() =>
         throw new NotSupportedException("Reading the whole timeline is not supported by this repository.");
 
+    /// <summary>One entry, also when it is deleted, for saving over the version that is stored now.</summary>
+    async Task<TimelineEntry?> GetWithDeletedAsync(Guid id) => (await GetAllAsync()).FirstOrDefault(e => e.Id == id);
+
     /// <summary>The subject's entries, newest first, excluding deleted ones.</summary>
     Task<IReadOnlyList<TimelineEntry>> GetForAsync(Guid subjectId);
 

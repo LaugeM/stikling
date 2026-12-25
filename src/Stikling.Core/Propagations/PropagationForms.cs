@@ -54,6 +54,9 @@ public sealed class PropagationForms(
         growLights is null ? Task.FromResult<Func<Guid?, Guid?, IReadOnlyList<Models.HistoryLine>>?>(null)
         : growLights.MoveLinesAsync().ContinueWith(t => (Func<Guid?, Guid?, IReadOnlyList<Models.HistoryLine>>?)t.Result);
 
+    /// <summary>The propagation as it is stored now, also when it was deleted.</summary>
+    internal Task<Propagation?> ReadAsync(Guid id) => propagations.GetWithDeletedAsync(id);
+
     /// <summary>Whether a propagation is stored. When that can't be read either, it counts as stored, so its photos are kept.</summary>
     internal async Task<bool> IsStoredAsync(Guid id)
     {

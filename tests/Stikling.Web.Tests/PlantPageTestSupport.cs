@@ -107,6 +107,7 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
         Services.AddSingleton(sync);
         Services.AddSingleton(plantService);
         Services.AddSingleton(timelineService);
+        Services.AddSingleton(provider => new EntryEdits(timelineStore, timelineService, provider.GetRequiredService<MeasurementService>(), Clock));
         Services.AddSingleton(Clock);
 
         // These ask the provider for the address and for each other, so they are made when they are first

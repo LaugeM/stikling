@@ -2,6 +2,7 @@ using System.Text.Json;
 using Stikling.Core.Away;
 using Stikling.Core.Care;
 using Stikling.Core.Crosses;
+using Stikling.Core.Edits;
 using Stikling.Core.Feeds;
 using Stikling.Core.Fields;
 using Stikling.Core.Flowering;
@@ -63,9 +64,13 @@ internal abstract class FakeRepository<T> : IRepository<T> where T : Entity
     public Task<T?> GetAsync(Guid id) =>
         Task.FromResult(Records.TryGetValue(id, out var item) && !item.IsDeleted ? item : null);
 
+    public Task<T?> GetWithDeletedAsync(Guid id) => Task.FromResult(Records.GetValueOrDefault(id));
+
     public virtual Task SaveAsync(T item)
     {
         Check(item);
+        if (item.WritesOver is { } version && Records.GetValueOrDefault(item.Id)?.UpdatedAt != version)
+            throw new RecordChangedException();
         Saves++;
         if (stampsDates)
         {

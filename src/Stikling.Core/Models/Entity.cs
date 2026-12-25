@@ -24,6 +24,13 @@ public abstract class Entity
     [JsonIgnore]
     public bool IsDeleted => DeletedAt is not null;
 
+    /// <summary>
+    /// When set, a save only goes through while the stored record still has this <see cref="UpdatedAt"/>, and
+    /// otherwise throws <see cref="Edits.RecordChangedException"/>. Never stored. Set by <see cref="Edits.RecordEdit{T}"/>.
+    /// </summary>
+    [JsonIgnore]
+    public DateTimeOffset? WritesOver { get; set; }
+
     /// <summary>The most an <see cref="UpdatedAt"/> ahead of the clock is taken to be small skew.</summary>
     private static readonly TimeSpan MaxSkew = TimeSpan.FromMinutes(5);
 

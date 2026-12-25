@@ -1,0 +1,97 @@
+/* A question, not an error, so it isn't red: the green edge is what ties it to the choices to make */
+.newer-version {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background: var(--pa-surface);
+    border: 1px solid var(--pa-green);
+    border-radius: 0.75rem;
+}
+
+.newer-version h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1.1rem;
+}
+
+.newer-version p {
+    margin-bottom: 0.75rem;
+    max-width: 65ch;
+}
+
+/* Inside a form a fieldset is a card of its own. Here it is a part of this one */
+.newer-version fieldset {
+    margin: 0 0 1rem;
+    padding: 0;
+    background: none;
+    border: 0;
+}
+
+.newer-version fieldset:last-child {
+    margin-bottom: 0;
+}
+
+.newer-version legend {
+    float: none;
+    margin-bottom: 0.4rem;
+    padding: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.newer-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+    gap: 0.5rem;
+}
+
+.newer-choice {
+    display: flex;
+    gap: 0.6rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--pa-border);
+    border-radius: 0.6rem;
+    cursor: pointer;
+}
+
+.newer-choice.picked {
+    background: var(--pa-green-soft);
+    border-color: var(--pa-green);
+}
+
+.newer-choice .form-check-input {
+    flex: none;
+}
+
+.newer-choice-body {
+    display: grid;
+    min-width: 0;
+}
+
+.newer-choice-caption {
+    color: var(--pa-muted);
+    font-size: 0.85rem;
+}
+
+.newer-choice.picked .newer-choice-caption {
+    color: var(--pa-text);
+}
+
+.newer-choice-value {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.newer-choice-label {
+    color: var(--pa-muted);
+}
+
+.newer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.newer-actions .btn {
+    min-height: 2.75rem;
+}

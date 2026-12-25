@@ -334,7 +334,19 @@ export function count(storeName) {
     return run(storeName, "readonly", store => store.count());
 }
 
-export async function put(storeName, value, insertOnly = false) {
+// The same moment written two ways, like Z and +00:00 or with fewer decimals. A Date only holds three
+// decimals, so they are compared apart, up to the seven the app reads.
+function sameMoment(a, b) {
+    const parts = text => {
+        const [, whole, decimals = "", zone] = /^(.+?:\d\d)(?:\.(\d+))?(Z|[+-]\d\d:\d\d)$/.exec(text ?? "") ?? [];
+        return whole ? `${Date.parse(whole + zone)}.${decimals.slice(0, 7).replace(/0+$/, "")}` : null;
+    };
+    return parts(a) !== null && parts(a) === parts(b);
+}
+
+// With writesOver the value is only put while the stored record still has that updatedAt. Answers whether
+// it was put when insertOnly or writesOver is given.
+export async function put(storeName, value, insertOnly = false, writesOver = null) {
     if (NOT_RECORDS.has(storeName)) {
         await run(storeName, "readwrite", store => store.put(value));
         return;
@@ -353,6 +365,7 @@ export async function put(storeName, value, insertOnly = false) {
             const stored = request.result;
             // Another tab or a pull may have filled the id since adoption read the list.
             if (insertOnly && stored) return;
+            if (writesOver && !sameMoment(stored?.updatedAt, writesOver)) return;
             if (stored)
                 for (const [name, field] of Object.entries(stored))
                     if (!(name in value)) value[name] = field;
@@ -364,7 +377,7 @@ export async function put(storeName, value, insertOnly = false) {
         };
         return () => didInsert;
     });
-    return insertOnly ? inserted : undefined;
+    return insertOnly || writesOver ? inserted : undefined;
 }
 
 // Puts many values in one store in a single transaction. Record stores put each one on the

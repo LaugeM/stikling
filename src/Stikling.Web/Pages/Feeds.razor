@@ -35,6 +35,11 @@
     <p class="settings-hint" role="status">@savedNote</p>
 }
 
+@if (edit is { IsAsking: true })
+{
+    <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="Cancel" />
+}
+
 @if (draft is not null)
 {
     <section class="settings-section supply-form">
@@ -325,6 +330,7 @@ else
     private List<string> errors = [];
 
     private Feed? draft;
+    private RecordEdit<Feed>? edit;
     private bool editing;
     private Guid? confirming;
 
@@ -491,6 +497,7 @@ else
         editing = false;
         errors = [];
         confirming = null;
+        edit = null;
         draft = new Feed();
     }
 
@@ -500,11 +507,15 @@ else
         errors = [];
         confirming = null;
         draft = feed.Copy();
+        // As it is saved, so a product's new name isn't taken for something the person changed
+        draft.Products = draft.Doses(products);
+        edit = new(draft);
     }
 
     private void Cancel()
     {
         draft = null;
+        edit = null;
         editing = false;
         errors = [];
     }
@@ -527,9 +538,11 @@ else
         var saved = false;
         try
         {
-            await Repository.SaveAsync(draft);
-            Cancel();
-            saved = true;
+            var outcome = await Repository.SaveAsync(draft, edit, d => d.Validate());
+            errors = [.. outcome.Errors];
+            saved = outcome.Saved;
+            if (saved)
+                Cancel();
         }
         catch (InvalidOperationException e)
         {

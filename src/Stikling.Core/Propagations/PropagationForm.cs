@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Text;
 using Strings = Stikling.Core.Resources;
 using Stikling.Core.Models;
@@ -24,6 +25,9 @@ public sealed record PropagationFormResult(
     public PropagationFormResult(IReadOnlyList<string> errors) : this(errors, false, null)
     {
     }
+
+    /// <summary>The propagation was changed or deleted elsewhere, and <see cref="PropagationForm.Edit"/> asks what to do. Nothing was written.</summary>
+    public bool NeedsAnswer { get; init; }
 }
 
 /// <summary>
@@ -88,6 +92,9 @@ public sealed class PropagationForm
         containerTextStart = IsNew && propagation.ContainerPotId is null ? null : ContainerText;
 
         LoadDrying();
+
+        if (!IsNew)
+            Edit = new RecordEdit<Propagation>(propagation);
     }
 
     private DateOnly Today => deps.Time.Today();
@@ -97,6 +104,9 @@ public sealed class PropagationForm
 
     /// <summary>The propagation as it was stored, to record what changed. Null while it is new.</summary>
     public Propagation? Original { get; private set; }
+
+    /// <summary>What to ask when the propagation was changed or deleted elsewhere while the form was open. Null while it is new.</summary>
+    public RecordEdit<Propagation>? Edit { get; private set; }
 
     /// <summary>True until the propagation has been created. A form that failed after creating it saves as an edit.</summary>
     public bool IsNew { get; private set; }
@@ -281,11 +291,9 @@ public sealed class PropagationForm
         Propagation.ClearMixUnlessSoil();
         Propagation.CollectionNumber = CollectionNumbers.Normalize(Propagation.CollectionNumber);
 
-        var errors = Propagation.Validate(Today).ToList();
+        var errors = Validate(Propagation);
         if (DryInvalid)
             errors.Add(DryMessage);
-        if (!IsNew && Propagation.PottedUpCount < PlantsFromIt)
-            errors.Add(Plural.Of(PlantsFromIt, Strings.Propagations.PottedUpBelowPlants_One, Strings.Propagations.PottedUpBelowPlants_Other));
         if (errors.Count > 0)
             return new PropagationFormResult(errors);
 
@@ -330,6 +338,7 @@ public sealed class PropagationForm
             IsNew = false;
             Stored = true;
             Original = Propagation.Copy();
+            Edit = new RecordEdit<Propagation>(Propagation);
             if (wish is not null)
             {
                 // The cutting is saved by now, so a wish that can't be moved is reported apart from the save
@@ -346,19 +355,37 @@ public sealed class PropagationForm
         else
         {
             var places = await deps.RoomService.GetPlacesAsync();
+            var edit = Edit!;
+            // The change is worked out from the version it replaces, so the history doesn't get what another device changed
+            async Task WriteAsync(Propagation? stored, Propagation propagation)
+            {
+                var was = stored ?? Original!;
+                await deps.PropagationService.UpdateAsync(was, propagation, label(propagation), id => places.NameOf(id),
+                    was.PlaceId != propagation.PlaceId ? await deps.LampLinesAsync() : null);
+            }
+
             try
             {
-                await deps.PropagationService.UpdateAsync(Original!, Propagation, label(Propagation), id => places.NameOf(id),
-                    Original!.PlaceId != Propagation.PlaceId ? await deps.LampLinesAsync() : null);
+                var outcome = await edit.SaveAsync(Propagation, deps.ReadAsync, WriteAsync, Validate);
+                if (!outcome.Saved)
+                    return new PropagationFormResult(outcome.Errors) { NeedsAnswer = outcome.Errors.Count == 0 };
             }
             catch (PartlySavedException ex)
             {
                 // The propagation is saved, so saving again mustn't record the change a second time
                 laterError = ex.InnerException ?? ex;
             }
-            Original = Propagation.Copy();
+            Original = edit.Written!.Copy();
         }
 
         return new PropagationFormResult([], created, laterError);
+    }
+
+    private List<string> Validate(Propagation propagation)
+    {
+        var errors = propagation.Validate(Today).ToList();
+        if (!IsNew && propagation.PottedUpCount < PlantsFromIt)
+            errors.Add(Plural.Of(PlantsFromIt, Strings.Propagations.PottedUpBelowPlants_One, Strings.Propagations.PottedUpBelowPlants_Other));
+        return errors;
     }
 }
