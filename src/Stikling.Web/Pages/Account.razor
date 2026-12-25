@@ -186,11 +186,7 @@ else if (account is { SignedIn: true })
             @if (separateNames.Count > 0)
             {
                 <p role="alert">
-                    @F(Strings.Account.AccountSeparateRemoved, string.Join(", ", separateNames))
-                    @if (sharedPending)
-                    {
-                        @:@Strings.Account.SharedPending
-                    }
+                    @F(Strings.Account.AccountSeparateRemoved, string.Join(", ", separateNames))@(sharedPending ? " " + Strings.Account.SharedPending : "")
                 </p>
             }
             @if (Collections.IsSharedOpen)

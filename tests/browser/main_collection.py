@@ -580,6 +580,11 @@ class MainCollection(unittest.TestCase):
         self.assertNotIn("stikling-" + X, self.databases())
         self.assertTrue(self.has_plant(plant))
 
+    def test_deleting_the_account_says_that_a_separate_copy_has_unsent_work(self):
+        self.return_with_unsent_work_in_a_separate_copy()
+        self.button("Delete account").click()
+        expect(self.page.locator(".confirm-card-danger")).to_contain_text("save a backup first. Some of the changes")
+
     def delete_before_the_list_is_fetched(self):
         self.list_down = True
         self.sign_in()
