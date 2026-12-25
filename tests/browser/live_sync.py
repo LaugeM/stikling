@@ -300,7 +300,7 @@ class LiveSync(unittest.TestCase):
         plain = self.look()
         sent, unsent = self.leave_plants(anna)
         self.sign_in(bo)
-        expect(self.card()).to_contain_text("has settings that haven't been sent")
+        expect(self.card()).to_contain_text("Some settings on this device haven't been sent")
         with self.page.expect_navigation(url=WEB + "/"):
             self.page.get_by_role("button", name=re.compile("^Keep")).click()
         self.page.goto(WEB + "/account")
@@ -334,7 +334,7 @@ class LiveSync(unittest.TestCase):
         bo.save_settings(theme="Light")
         self.sign_in(bo)
         self.assertEqual(bo.plants(), {})
-        expect(self.card()).to_contain_text("has settings that haven't been sent")
+        expect(self.card()).to_contain_text("Some settings on this device haven't been sent")
         self.sync_with()
 
         self.assertEqual(bo.plants(), {sent: "Sent", unsent: "Never sent"})
@@ -354,7 +354,7 @@ class LiveSync(unittest.TestCase):
         self.context.unroute(API + "/**")
         self.sign_in(bo)
         expect(self.card()).to_contain_text("Do you want to sync this device with")
-        expect(self.card()).to_contain_text("has settings that haven't been sent")
+        expect(self.card()).to_contain_text("Some settings on this device haven't been sent")
         self.assertEqual(self.settings_here()["theme"], "Dark")
 
         self.sign_out()

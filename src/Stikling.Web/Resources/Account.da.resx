@@ -511,7 +511,7 @@
     <value>Indstillingerne på enheden kommer fra den konto der blev slettet. Har du allerede dine egne indstillinger, bliver de brugt. Ellers overtager du dem her.</value>
   </data>
   <data name="ConfirmSyncSettingsGo" xml:space="preserve">
-    <value>Den der synkroniserede her før dig, har indstillinger der ikke er sendt. De bliver slettet fra enheden når du synkroniserer.</value>
+    <value>Nogle af indstillingerne på enheden er ikke sendt. De er valgt af den der synkroniserede her før dig, eller efter at den person loggede ud. De bliver slettet fra enheden når du synkroniserer.</value>
   </data>
   <data name="ConfirmSyncNoPlants" xml:space="preserve">
     <value>Synkronisering er sat på pause. Vil du synkronisere enheden med »{0}«?</value>

@@ -1118,7 +1118,7 @@ class MainCollection(unittest.TestCase):
         self.leave_a_look()
         self.sign_in()
         card = self.page.locator(".confirm-card")
-        expect(card).to_contain_text("has settings that haven't been sent")
+        expect(card).to_contain_text("Some settings on this device haven't been sent")
         self.sync("Sync with “Garden”")
         self.assertEqual(self.look(), self.plain)
 
@@ -1198,7 +1198,7 @@ class MainCollection(unittest.TestCase):
         self.sign_in()
         card = self.page.locator(".confirm-card")
         expect(card).to_contain_text("Do you want to sync this device with “Garden”?")
-        expect(card).to_contain_text("has settings that haven't been sent")
+        expect(card).to_contain_text("Some settings on this device haven't been sent")
         expect(card).to_contain_text("To keep them, open the collection by itself")
         expect(card).not_to_contain_text("plants")
         self.assertEqual(set(self.pulled), {X})

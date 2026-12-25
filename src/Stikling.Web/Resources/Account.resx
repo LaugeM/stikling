@@ -572,7 +572,7 @@
     <comment>Shown with ConfirmSync when the plants on the device were kept after their account was deleted.</comment>
   </data>
   <data name="ConfirmSyncSettingsGo" xml:space="preserve">
-    <value>The person who synced here before has settings that haven't been sent. They are deleted from this device when you sync.</value>
+    <value>Some settings on this device haven't been sent. They were chosen by the person who synced here before, or after that person signed out. They are deleted from this device when you sync.</value>
     <comment>Shown with ConfirmSync when somebody else takes over the plants on the device.</comment>
   </data>
   <data name="ConfirmSyncNoPlants" xml:space="preserve">
