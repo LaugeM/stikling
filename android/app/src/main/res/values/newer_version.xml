@@ -1,5 +1,6 @@
 <resources>
-    <!-- What a form asks when its record was changed or deleted somewhere else meanwhile. Wording matches the web app's .resx files. -->
+    <!-- What a form asks when its record was changed or deleted somewhere else meanwhile. The wording is the web app's, except for
+         newer_gone_treatments and newer_loses_seen, which only the app has. -->
     <string name="newer_title">There is a newer version</string>
     <string name="newer_text">It was saved somewhere else while you had this open. What you typed is still here. Choose what to keep, then save again.</string>
     <string name="newer_reasons">What you typed doesn\'t fit with something that was changed somewhere else:</string>
@@ -12,6 +13,7 @@
     <string name="newer_gone_title">This was deleted somewhere else</string>
     <string name="newer_gone_text">It was deleted while you had it open here, so nothing has been saved. What you typed is still here.</string>
     <string name="newer_gone_treatments">Its treatments were deleted with it and don\'t come back.</string>
+    <string name="newer_loses_seen">Removes the mark that the pest was seen on %1$s, and the line about it in the history.</string>
     <string name="newer_bring_back">Undo the deletion and save</string>
     <string name="newer_leave_deleted">Leave it deleted</string>
 </resources>

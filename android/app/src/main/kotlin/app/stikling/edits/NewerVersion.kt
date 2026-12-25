@@ -2,6 +2,7 @@ package app.stikling.edits
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -25,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -49,6 +52,9 @@ internal interface EditWords {
     fun value(unit: EditUnit, values: JsonObject): String?
 
     fun reason(reason: Any): String
+
+    /** What goes away with a choice, for a form where a choice can take more with it than what it shows. */
+    fun loses(what: List<String>): String = ""
 }
 
 private val CardShape = RoundedCornerShape(12.dp)
@@ -76,7 +82,11 @@ internal fun NewerVersion(
     val card = remember { BringIntoViewRequester() }
     val title = remember { BringIntoViewRequester() }
     val missing = remember { BringIntoViewRequester() }
+    val focusTitle = remember { FocusRequester() }
+    val focusMissing = remember { FocusRequester() }
     LaunchedEffect(state.times) {
+        // Without this a screen reader stays on the Save button, and the keyboard keeps covering the question
+        if (state.takesFocus()) (if (state.skipped.isEmpty()) focusTitle else focusMissing).requestFocus()
         if (state.skipped.isNotEmpty()) return@LaunchedEffect missing.bringIntoView()
         card.bringIntoView()
         // On a short screen the whole card may not fit, and then the top of it is what matters
@@ -94,7 +104,7 @@ internal fun NewerVersion(
             val asks = question is EditQuestion.Newer
             Text(
                 stringResource(if (asks) R.string.newer_title else R.string.newer_gone_title),
-                Modifier.semantics { heading() },
+                Modifier.focusRequester(focusTitle).focusable().semantics { heading() },
                 style = MaterialTheme.typography.titleMedium, color = colors.onSurface,
             )
             Text(
@@ -115,7 +125,8 @@ internal fun NewerVersion(
                 val firstMissing = question.conflicts.firstOrNull { it.unit.name in state.skipped }
                 for (conflict in question.conflicts) {
                     Conflict(state, conflict, words, enabled,
-                        if (conflict === firstMissing) Modifier.bringIntoViewRequester(missing) else Modifier)
+                        if (conflict === firstMissing) Modifier.bringIntoViewRequester(missing) else Modifier,
+                        if (conflict === firstMissing) Modifier.focusRequester(focusMissing).focusable() else Modifier)
                 }
             }
             // Only places and sellers can be merged into another one, and their forms don't ask here
@@ -134,12 +145,14 @@ internal fun NewerVersion(
 }
 
 @Composable
-private fun Conflict(state: FormQuestion, conflict: EditConflict, words: EditWords, enabled: Boolean, modifier: Modifier) {
+private fun Conflict(
+    state: FormQuestion, conflict: EditConflict, words: EditWords, enabled: Boolean, modifier: Modifier, headingModifier: Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val heading = words.heading(conflict.unit)
     val picked = state.choice(conflict)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(heading, Modifier.semantics { heading() }, style = MaterialTheme.typography.labelLarge, color = colors.onSurface)
+        Text(heading, headingModifier.semantics { heading() }, style = MaterialTheme.typography.labelLarge, color = colors.onSurface)
         if (picked == null && conflict.unit.name in state.skipped) {
             Text(
                 stringResource(R.string.newer_missing), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -158,7 +171,7 @@ private fun Conflict(state: FormQuestion, conflict: EditConflict, words: EditWor
                 }
                 Choice(
                     stringResource(caption), words.value(conflict.unit, conflict.of(choice))?.ifBlank { null } ?: stringResource(R.string.newer_empty),
-                    picked == choice, enabled,
+                    conflict.loses[choice]?.ifEmpty { null }?.let(words::loses), picked == choice, enabled,
                 ) { state.pick(conflict, choice) }
             }
         }
@@ -166,7 +179,7 @@ private fun Conflict(state: FormQuestion, conflict: EditConflict, words: EditWor
 }
 
 @Composable
-private fun Choice(caption: String, value: String, picked: Boolean, enabled: Boolean, onPick: () -> Unit) {
+private fun Choice(caption: String, value: String, loses: String?, picked: Boolean, enabled: Boolean, onPick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().clip(ChoiceShape)
@@ -182,6 +195,8 @@ private fun Choice(caption: String, value: String, picked: Boolean, enabled: Boo
             Text(caption, style = MaterialTheme.typography.bodySmall,
                 color = if (picked) colors.onPrimaryContainer else colors.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.bodyLarge, color = if (picked) colors.onPrimaryContainer else colors.onSurface)
+            if (loses != null) Text(loses, style = MaterialTheme.typography.bodyMedium,
+                color = if (picked) colors.onPrimaryContainer else colors.onSurface)
         }
     }
 }

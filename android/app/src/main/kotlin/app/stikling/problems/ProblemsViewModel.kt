@@ -88,17 +88,18 @@ internal class ProblemsViewModel(
         val current = session ?: return
         if (mutableState.value.busy) return
         mutableState.update { it.copy(busy = true, saveFailed = false, after = null) }
+        val asker = question.form
         viewModelScope.launch {
             var next: Pair<String, After>? = null
             var failed = false
             try {
                 val made = withContext(Dispatchers.Default) { current.block() }
                 next = page to if (after is After.Open && made is String) After.Open(after.page + made) else after
-                question.clear()
+                if (question.form == asker) question.clear()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: AskFirst) {
-                question.ask(e.question)
+                if (question.form == asker) question.ask(e.question)
             } catch (e: Exception) {
                 log(e)
                 failed = true

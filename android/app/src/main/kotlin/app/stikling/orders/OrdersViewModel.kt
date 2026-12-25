@@ -67,7 +67,6 @@ internal class OrdersViewModel(
 
     /** What the form that is open asks before it can be saved. */
     val question = FormQuestion()
-    private var asker: String? = null
 
     private var session: OrderSession? = null
     private var loading: Job? = null
@@ -102,12 +101,7 @@ internal class OrdersViewModel(
         null
     }
 
-    /** A form starts without the question of the one before it. The same one after the phone was turned keeps its own. */
-    fun opened(from: String) {
-        if (asker == from) return
-        asker = from
-        question.clear()
-    }
+    fun opened(from: String) = question.opened(from)
 
     fun save(from: String, form: OpenOrder) {
         val answers = question.answers

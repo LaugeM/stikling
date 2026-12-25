@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlin.uuid.Uuid
 
 private const val MAX_DAYS_BEFORE_EATING = 365
 
@@ -395,6 +397,8 @@ private fun intervalHint(pest: Pest) = when (pest) {
 @Composable
 internal fun EditCasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead?) {
     val opened by rememberSaveable { mutableStateOf(case?.stored?.toString()) }
+    val formId = rememberSaveable { Uuid.random().toString() }
+    LaunchedEffect(formId) { nav.question.opened(formId) }
     val stored = opened
     if (stored == null) Muted(nav.words.text(R.string.problems_case_gone)) else CaseFormPage(nav, book, stored)
 }
@@ -563,7 +567,7 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
         )
         val wrong = CaseWrites.errors(form, book.today)
         errors = wrong.joinToString(",") { it.name }
-        if (wrong.isNotEmpty()) return@save
+        if (wrong.isNotEmpty()) return@save nav.question.hide()
         if (opened == null) {
             val plan = planId
             nav.save(After.Open(Pages.case(""))) { openCase(form, plan) }
@@ -614,4 +618,9 @@ private class CaseFormWords(private val words: ProblemWords, private val book: P
     }
 
     override fun reason(reason: Any) = words.text(errorText(reason as CaseFormError))
+
+    override fun loses(what: List<String>) = words.text(
+        R.string.newer_loses_seen,
+        book.plants.filter { it.id in what }.joinToString { words.name(it).text }.ifEmpty { words.text(R.string.newer_not_here) },
+    )
 }

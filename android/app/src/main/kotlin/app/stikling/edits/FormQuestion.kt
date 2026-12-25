@@ -29,6 +29,22 @@ internal class FormQuestion {
     var skipped by mutableStateOf<Set<String>>(emptySet())
         private set
 
+    /** The opening of a form that this is asked in, for a page that has several forms after each other. */
+    var form: String? = null
+        private set
+
+    private var focused = 0
+
+    /** A form starts without the question of the one before it. The same one after the phone was turned keeps its own. */
+    fun opened(id: String) {
+        if (form == id) return
+        form = id
+        clear()
+    }
+
+    /** True the first time it is called after saving stopped to ask, so turning the phone doesn't move the focus again. */
+    fun takesFocus() = (focused != times).also { focused = times }
+
     fun ask(next: EditQuestion) {
         val open = (question as? EditQuestion.Newer)?.conflicts.orEmpty().filter { choice(it) == null }.map { it.unit.name }.toSet()
         skipped = (next as? EditQuestion.Newer)?.conflicts.orEmpty().filter { it.choice == null }
@@ -39,7 +55,8 @@ internal class FormQuestion {
 
     /** What is picked for [conflict]. An answer that was given for other values doesn't count. */
     fun choice(conflict: EditConflict): EditChoice? = answers.picks[conflict.unit.name]
-        ?.takeIf { it.mine == conflict.mine && it.newer == conflict.newer }?.choice ?: conflict.choice
+        ?.takeIf { it.mine == conflict.mine && it.newer == conflict.newer && it.loses.containsAll(conflict.loses[it.choice].orEmpty()) }
+        ?.choice ?: conflict.choice
 
     fun pick(conflict: EditConflict, choice: EditChoice) {
         answers = answers.pick(conflict, choice)
