@@ -29,7 +29,15 @@ export async function load(name, signingKey, dotnet) {
     person = { name, key };
     if (!localStorage.getItem(SIGNED_IN_AT)) localStorage.setItem(SIGNED_IN_AT, new Date().toISOString());
     testPasskeys = [];
+    window.addEventListener("storage", endedElsewhere);
     return state();
+}
+
+// Clerk tells every tab when one of them signs out. The browser only sends this to the other tabs.
+function endedElsewhere(event) {
+    if (event.key !== SIGNED_IN_AT || event.newValue !== null || !person) return;
+    person = null;
+    app?.invokeMethodAsync("OnChanged", state());
 }
 
 // There is no sign-in to show. The sign-in page has its own button for a test person.
@@ -102,4 +110,5 @@ function base64Url(bytes) {
 
 export function forget() {
     app = null;
+    window.removeEventListener("storage", endedElsewhere);
 }
