@@ -137,8 +137,17 @@ class MainActivity : ComponentActivity() {
 
     internal val photoLaunchers = PhotoLaunchers(this)
 
+    /**
+     * When an install screen or a tool started the app, a tap on its icon starts it once more on top of what is
+     * open. Closing this one shows the first one as it was left. Without a new task the one below can be another
+     * app, and closing would leave nothing open.
+     */
+    private fun startedOnTop() = !isTaskRoot && intent.action == Intent.ACTION_MAIN &&
+        intent.hasCategory(Intent.CATEGORY_LAUNCHER) && intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && startedOnTop()) return finish()
         enableEdgeToEdge()
         val app = application as StiklingApplication
         // The counts survive the process ending, so a tap after that is not lost against seenToday.
