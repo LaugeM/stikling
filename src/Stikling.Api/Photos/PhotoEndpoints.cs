@@ -109,7 +109,8 @@ public static class PhotoEndpoints
                         return (nowRefused, blobName);
                     if (await PhotoProblemAsync(db, collectionId, photoId) is { } nowProblem)
                         return (nowProblem, blobName);
-                    if (await UsedAfterAsync(db, collectionId, photoId, which, image.Length) > limit)
+                    // What it would use with this one, counting a replaced one only once
+                    if (await UsedAsync(db, collectionId) - (existing?.Bytes ?? 0) + image.Length > limit)
                         return (Full(limit), blobName);
 
                     string? replaced = null;
@@ -230,15 +231,6 @@ public static class PhotoEndpoints
     internal static async Task<long> UsedAsync(StiklingDbContext db, Guid collectionId) =>
         await db.PhotoImages.Where(i => i.CollectionId == collectionId).SumAsync(i => i.Bytes)
         + await db.StoredFiles.Where(f => f.CollectionId == collectionId).SumAsync(f => f.Bytes);
-
-    /// <summary>What the collection would use with this image, counting a replaced one only once.</summary>
-    private static async Task<long> UsedAfterAsync(StiklingDbContext db, Guid collectionId, Guid photoId, PhotoSize size, long bytes)
-    {
-        var replaced = await db.PhotoImages
-            .Where(i => i.CollectionId == collectionId && i.PhotoId == photoId && i.Size == size)
-            .SumAsync(i => i.Bytes);
-        return await UsedAsync(db, collectionId) - replaced + bytes;
-    }
 
     /// <summary>Why someone who isn't an editor can't send images for this photo, or null when they can: only for a photo they added themselves.</summary>
     private static async Task<IResult?> HelperProblemAsync(StiklingDbContext db, Guid collectionId, Guid photoId, MemberRights rights)

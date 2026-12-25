@@ -97,7 +97,8 @@ public static class FileEndpoints
                         return (CollectionPolicies.NoLongerAllowed(), (string?)blobName);
                     if (await FileProblemAsync(db, collectionId, fileId) is { } nowProblem)
                         return (nowProblem, blobName);
-                    if (await UsedAfterAsync(db, collectionId, fileId, bytes.Length) > limit)
+                    // What it would use with this one, counting a replaced one only once
+                    if (await PhotoEndpoints.UsedAsync(db, collectionId) - (existing?.Bytes ?? 0) + bytes.Length > limit)
                         return (Full(limit), blobName);
 
                     string? replaced = null;
@@ -151,15 +152,6 @@ public static class FileEndpoints
         .RequireAuthorization(CollectionPolicies.Edit);
 
         return app;
-    }
-
-    /// <summary>What the collection would use with these bytes, photos and files together, counting replaced bytes only once.</summary>
-    private static async Task<long> UsedAfterAsync(StiklingDbContext db, Guid collectionId, Guid fileId, long bytes)
-    {
-        var replaced = await db.StoredFiles
-            .Where(f => f.CollectionId == collectionId && f.FileId == fileId)
-            .SumAsync(f => f.Bytes);
-        return await PhotoEndpoints.UsedAsync(db, collectionId) - replaced + bytes;
     }
 
     /// <summary>Why the file can't have bytes, or null when it can.</summary>
