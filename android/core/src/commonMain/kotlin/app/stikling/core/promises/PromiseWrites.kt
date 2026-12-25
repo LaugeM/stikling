@@ -196,7 +196,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
             if (other.key.kind != "plants" || other.key == subject.key || deleted(other.data)) false
             else {
                 val host = other.data.text("pottedWithPlantId")?.let { requireNotNull(guid(it)) }
-                host == subject.key.id && plant(other.data).status == PlantStatus.Active
+                host == subject.key.id && !PlantRow(plantAsRead(other).data).gone
             }
         }.sortedBy { it.key.id } else emptyList()
         if (entry.of == PromiseOf.Plant) require((followers + subject).all { PlantRecordRules.readable(plantAsRead(it).data) })
@@ -278,7 +278,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
         val capacity: Int? = when (of) {
             PromiseOf.Plant -> {
                 val plant = plant(row)
-                if (mustBeLeft && plant.status != PlantStatus.Active) throw PromiseRefused.UsedUp()
+                if (mustBeLeft && (plant.status != PlantStatus.Active || PlantRow(plantAsRead(raw).data).gone)) throw PromiseRefused.UsedUp()
                 1
             }
             PromiseOf.Propagation -> {

@@ -91,12 +91,12 @@ object FullPlantFormWrites {
         val draft = draft(before, changes, sheet, role, ctx)
         val writes = update(before, draft, PlantLookups(), ctx)
         val saved = PlantRow(applied(before, writes))
-        val was = PlantRow(before.data).status
+        val was = PlantRow(before.data).statusNumber
         val potted = others.filter { other ->
             require(other.key.space == ctx.space && other.key.kind == RecordKinds.plants.name) { "record" }
             val row = PlantRow(other.data)
             other.data["deletedAt"].let { it == null || it == JsonNull } && other.key.id != before.key.id &&
-                row.id("pottedWithPlantId") == before.key.id && row.status == was && row.status != saved.status
+                row.id("pottedWithPlantId") == before.key.id && row.statusNumber == was && row.statusNumber != saved.statusNumber
         }.sortedBy { it.key.id }
 
         return writes + potted.flatMap { other ->
@@ -139,7 +139,7 @@ object FullPlantFormWrites {
         PlantRecordRules.normalize(after, numberChanged = PlantRow(after).text("collectionNumber") != before.text("collectionNumber"))
         val row = PlantRow(after)
         // The day it died, left or came back is what the year in review reads
-        if (before.status != row.status) set("statusSince", today.toString())
+        if (before.statusNumber != row.statusNumber) set("statusSince", today.toString())
         // A new way of watering starts the watering history over
         if (wateringForm(before, lookups) != wateringForm(row, lookups)) set("wateringSince", today.toString())
         // Only a plant that left can take pots, and only the ones it has

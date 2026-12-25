@@ -58,7 +58,9 @@ internal class PlantRow(val data: Map<String, JsonElement>) {
     fun <T : Enum<T>> tolerant(key: String, entries: List<T>) = text(key)?.let { DotNetEnum.parse(it, entries) }
 
     val status get() = text("status")?.let { name -> PlantStatus.entries.firstOrNull { it.name == name } } ?: PlantStatus.Active
-    val gone get() = status != PlantStatus.Active || (value("status") as? JsonPrimitive)?.intOrNull?.let { it != 0 } == true
+    val gone get() = statusNumber != PlantStatus.Active.ordinal
+    /** The status to compare by. A number this version has no name for is not Active, though [status] reads it so. */
+    val statusNumber get() = (value("status") as? JsonPrimitive)?.intOrNull ?: status.ordinal
     val hasLeft get() = status == PlantStatus.GivenAway || status == PlantStatus.Sold
     val inCollection get() = !gone && text("pottedWithPlantId") == null && !flag("livesElsewhere")
     val medium get() = text("medium")?.let { name -> GrowingMedium.entries.firstOrNull { it.name == name } } ?: GrowingMedium.Soil

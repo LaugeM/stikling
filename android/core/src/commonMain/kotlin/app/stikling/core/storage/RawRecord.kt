@@ -84,7 +84,9 @@ class RawRecord private constructor(val key: RecordKey, val json: String, privat
         val aliases = buildList {
             for (name in touched) {
                 val value = fields[name] ?: continue
-                val keep = exactFields.firstOrNull { name.isWebField(it) } ?: name
+                // Android versions from before imported spellings were read only know the name the app writes
+                val asWritten = name.replaceFirstChar(Char::lowercaseChar)
+                val keep = exactFields.firstOrNull { name.isWebField(it) } ?: asWritten.takeIf { it in fields } ?: name
                 if (keep != name) add(JsonEdit.Set(listOf(JsonStep.Field(keep)), value))
                 val stamp = stamps.any { name.isWebField(it) }
                 for (alias in fields.keys) {

@@ -125,10 +125,10 @@ class PropagationSpellingTest {
         mapOf(field to value, field.replaceFirstChar { it.uppercaseChar() } to value)
 
     @Test
-    fun aStageIsWrittenInOneSpelling() {
+    fun aStageIsWrittenInTheSpellingTheAppUses() {
         val batch = batch(""""Stage":"Started","deletedAt":null""")
         val writes = PropagationWrites.setStage(batch, PropagationStage.Rooting, false, CollectionRole.Editor, context)
-        assertEquals(mapOf("Stage" to "Rooting"), spellings(batch, writes, "stage"))
+        assertEquals(mapOf("stage" to "Rooting"), spellings(batch, writes, "stage"))
     }
 
     @Test

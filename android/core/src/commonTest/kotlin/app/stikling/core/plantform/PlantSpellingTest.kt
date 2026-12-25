@@ -63,6 +63,16 @@ class PlantSpellingTest {
     }
 
     @Test
+    fun aCompanionWithAnUnknownStatusDoesNotFollow() {
+        val host = plant(""""status":"Active"""")
+        fun companion(n: Int, status: String) = RawRecord.read(space, "plants",
+            """{"id":"${id(n)}","genus":"Hoya","pottedWithPlantId":"${id(1)}","Status":$status}""")
+        val writes = FullPlantFormWrites.setStatus(host, buildJsonObject { put("status", "Died") },
+            listOf(host, companion(2, "99"), companion(3, "0")), CollectionRole.Editor, context)
+        assertEquals(setOf(id(1), id(3)), writes.filterIsInstance<RecordWrite.Edit>().map { it.key.id }.toSet())
+    }
+
+    @Test
     fun aDirectActionCannotEditADeletedPlant() {
         val stored = plant(""""deletedAt":null,"DeletedAt":"$gone"""")
         assertFailsWith<IllegalArgumentException> {
