@@ -87,10 +87,15 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.care.CareIntervalData
 import app.stikling.core.care.CareIntervalWrites
+import app.stikling.core.model.CareInterval
 import app.stikling.core.model.CareScope
 import app.stikling.core.model.IntervalUnit
+import app.stikling.core.model.RecordReader
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.CareIntervals
+import app.stikling.edits.NewerVersion
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.GuardForm
 import app.stikling.plantform.GuardFormPlace
@@ -163,6 +168,14 @@ internal fun CareIntervalsScreen(
     var draft by rememberSaveable(editing, stateSaver = CareIntervalDraft.Saver) { mutableStateOf(null) }
     // The form as it opened, to know whether anything was changed in it
     var opened by rememberSaveable(editing, stateSaver = CareIntervalDraft.Saver) { mutableStateOf(null) }
+    // The interval as it was then, to know what was changed somewhere else since
+    var openedJson by rememberSaveable(editing) { mutableStateOf<String?>(null) }
+    val openedOn = remember(openedJson, opened) {
+        val json = openedJson
+        val form = opened
+        if (json == null || form == null) null
+        else OpenedInterval(RawRecord.read(active.space, RecordKinds.careIntervals.name, json), form)
+    }
     var asking by rememberSaveable(editing) { mutableStateOf(false) }
     val writer = viewModel<CareIntervalWriter>(key = "care-intervals:${active.space.owner}:${active.space.id}")
     var retry by remember { mutableIntStateOf(0) }
@@ -173,6 +186,7 @@ internal fun CareIntervalsScreen(
         if (!active.canEdit && editing != null) {
             editing = null
             draft = null
+            writer.question.clear()
         }
     }
 
@@ -197,6 +211,7 @@ internal fun CareIntervalsScreen(
             draft = if (currentEditing == NEW_INTERVAL) {
                 CareIntervalDraft()
             } else {
+                openedJson = ready.data.rawIntervals[currentEditing]?.json
                 ready.data.intervals.firstOrNull { it.id == currentEditing }
                     ?.let { CareIntervalDraft.from(it, ready.data.places) }
             }
@@ -206,12 +221,11 @@ internal fun CareIntervalsScreen(
 
     val openEdit = editing
     val form = draft
-    // One that was deleted on another device can't be saved, and the page no longer shows it
-    val gone = openEdit != NEW_INTERVAL && (state as? LoadState.Ready)?.data?.intervals?.none { it.id == openEdit } == true
-    val changed = form != null && !gone && opened?.let(form::differsFrom) == true
+    val changed = form != null && opened?.let(form::differsFrom) == true
     val leaveForm = {
         editing = null
         draft = null
+        writer.question.clear()
     }
     // While it saves, the answer decides whether the form closes
     val closeForm = { if (writer.busy) Unit else if (changed) asking = true else leaveForm() }
@@ -226,6 +240,7 @@ internal fun CareIntervalsScreen(
         CareIntervalEditScreen(
             isNew = openEdit == NEW_INTERVAL,
             editingId = openEdit.takeUnless { it == NEW_INTERVAL },
+            openedOn = openedOn,
             state = state,
             draft = draft,
             onDraftChange = { draft = it },
@@ -236,11 +251,11 @@ internal fun CareIntervalsScreen(
             zone = zone,
             onRetry = { retry++ },
             onDone = {
-                editing = null
-                draft = null
+                leaveForm()
                 retry++
             },
             onCancel = closeForm,
+            onLeave = leaveForm,
             modifier = modifier,
         )
         if (asking) LeaveDialog(stay = { asking = false }, leave = leaveForm)
@@ -444,6 +459,8 @@ private fun EmptyIntervalsCard(canEdit: Boolean, onAdd: () -> Unit) {
 private fun CareIntervalEditScreen(
     isNew: Boolean,
     editingId: String?,
+    /** What the form was opened on, null for a new interval. */
+    openedOn: OpenedInterval?,
     state: LoadState,
     draft: CareIntervalDraft?,
     onDraftChange: (CareIntervalDraft) -> Unit,
@@ -455,6 +472,8 @@ private fun CareIntervalEditScreen(
     onRetry: () -> Unit,
     onDone: () -> Unit,
     onCancel: () -> Unit,
+    /** Closes the form without asking. */
+    onLeave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
@@ -467,6 +486,9 @@ private fun CareIntervalEditScreen(
     var sent by rememberSaveable(editingId) { mutableStateOf<String?>(null) }
     var errors by remember { mutableStateOf<List<String>>(emptyList()) }
     var pickingMonthFor by remember { mutableStateOf<String?>(null) }
+    val openedStart = remember(openedOn, zone) {
+        openedOn?.let { RecordReader(zone).decode<CareInterval>(it.record.data)?.startsOn }
+    }
 
     fun send(write: suspend () -> IntervalResult) {
         if (writer.busy) return
@@ -484,7 +506,9 @@ private fun CareIntervalEditScreen(
         when (val result = done.result) {
             SaveIntervalResult.Saved, DeleteIntervalResult.Deleted -> onDone()
             SaveIntervalResult.Busy, DeleteIntervalResult.Busy -> Unit
+            is SaveIntervalResult.Asked -> writer.question.ask(result.question)
             is SaveIntervalResult.Invalid -> {
+                writer.question.hide()
                 errors = result.problems.map { CareIntervalTexts.problemText(resources, it) }
             }
             SaveIntervalResult.Failed -> errors = listOf(resources.getString(R.string.ci_save_failed))
@@ -517,7 +541,8 @@ private fun CareIntervalEditScreen(
                 is LoadState.Ready -> {
                     val data = state.data
                     val existing = editingId?.let { id -> data.intervals.firstOrNull { it.id == id } }
-                    if (!isNew && existing == null) {
+                    // One that was deleted elsewhere while its form was open keeps the form, so nothing typed is lost
+                    if (!isNew && existing == null && draft == null) {
                         Text(
                             stringResource(R.string.ci_not_found),
                             style = MaterialTheme.typography.bodyLarge,
@@ -546,9 +571,10 @@ private fun CareIntervalEditScreen(
                             }
                         }
 
+                        val save = { send { controller.save(openedOn, draft, language, writer.question.answers) } }
                         if (offReason == null) {
                             val today = clock.now().toLocalDateTime(zone).date
-                            val startsOn = existing?.startsOn ?: today
+                            val startsOn = existing?.startsOn ?: openedStart ?: today
                             val previewInterval = remember(
                                 draft.kind, draft.ownKindId, draft.feedId, draft.everyValue, draft.unit,
                                 draft.partOfYear, draft.fromMonth, draft.toMonth, draft.scope, draft.onlySemiHydro,
@@ -872,6 +898,9 @@ private fun CareIntervalEditScreen(
                             )
                         }
 
+                        NewerVersion(writer.question, remember(data, language) { CareIntervalWords(resources, data, language) },
+                            enabled = !saving, onBringBack = save, onLeave = onLeave)
+
                         // Actions / delete confirmation
                         if (draft.confirmingDelete) {
                             // It opens where the Delete button was, often at the bottom edge
@@ -925,7 +954,7 @@ private fun CareIntervalEditScreen(
                             ) {
                                 if (offReason == null) {
                                     Button(
-                                        onClick = { send { controller.save(editingId, draft, language) } },
+                                        onClick = save,
                                         enabled = !saving,
                                         shape = ControlShape,
                                         modifier = Modifier.heightIn(min = 48.dp),
@@ -940,7 +969,7 @@ private fun CareIntervalEditScreen(
                                 ) {
                                     Text(stringResource(R.string.cancel))
                                 }
-                                if (!isNew) {
+                                if (existing != null) {
                                     OutlineButton(
                                         onClick = { onDraftChange(draft.copy(confirmingDelete = true)) },
                                         enabled = !saving,

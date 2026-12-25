@@ -270,6 +270,82 @@ class CareIntervalsScreenTest {
     }
 
     @Test
+    @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h600dp")
+    fun aNewerVersionIsAskedAboutAboveSaveAndTheAnswerIsSaved() {
+        val stored = """{"id":"$interval1","kind":"Pruned","every":2,"unit":"Weeks","scope":"Everywhere","notes":"Old","startsOn":"2026-12-01","updatedAt":"2026-12-01T10:00:00Z"}"""
+        val s = store("plants" to """{"id":"$plant1","nickname":"Fern"}""", "careIntervals" to stored)
+        fun show() = app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CareIntervalsScreen(
+                        collection = CollectionView(space), active = ActiveRecords(), openStore = { s }, language = "en",
+                        isCurrent = { true }, saved = {}, onBack = {}, clock = clock, zone = TimeZone.UTC,
+                    )
+                }
+            }
+        }
+        show()
+        waitFor("All plants (1)")
+        app.onNodeWithText("All plants (1)", substring = true).performClick()
+        waitFor("Edit interval")
+        app.onNodeWithContentDescription("Notes").performScrollTo().performTextClearance()
+        app.onNodeWithContentDescription("Notes").performTextInput("Typed here")
+        runBlocking { s.saveLocal(listOf(RawRecord.read(space, "careIntervals", stored.replace("Old", "From elsewhere")))) }
+
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        waitFor("There is a newer version")
+        app.settle()
+        app.onNodeWithText("There is a newer version").assertIsDisplayed()
+
+        // Nothing is picked beforehand, and saving without an answer says so and saves nothing
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        waitFor("You haven't chosen here yet.")
+        app.settle()
+        app.onNodeWithText("You haven't chosen here yet.").assertIsDisplayed()
+
+        app.activityRule.scenario.recreate()
+        show()
+        waitFor("There is a newer version")
+        app.onNodeWithText("From elsewhere").performScrollTo().performClick()
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        waitFor("Add an interval")
+        val after = runBlocking { s.find(RecordKey(space, "careIntervals", interval1))!!.data }
+        assertEquals("From elsewhere", after["notes"].string)
+    }
+
+    @Test
+    fun oneDeletedElsewhereKeepsItsFormAndAsks() {
+        val stored = """{"id":"$interval1","kind":"Pruned","every":2,"unit":"Weeks","scope":"Everywhere","startsOn":"2026-12-01","updatedAt":"2026-12-01T10:00:00Z"}"""
+        val s = store("plants" to """{"id":"$plant1","nickname":"Fern"}""", "careIntervals" to stored)
+        var revision by mutableStateOf(0L)
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CareIntervalsScreen(
+                        collection = CollectionView(space, revision), active = ActiveRecords(), openStore = remember { { s } },
+                        language = "en", isCurrent = { true }, saved = {}, onBack = {}, clock = clock, zone = TimeZone.UTC,
+                    )
+                }
+            }
+        }
+        waitFor("All plants (1)")
+        app.onNodeWithText("All plants (1)", substring = true).performClick()
+        waitFor("Edit interval")
+        app.onNodeWithContentDescription("Notes").performScrollTo().performTextInput("Halfway through")
+        runBlocking { s.saveLocal(listOf(RawRecord.read(space, "careIntervals", stored.dropLast(1) + ""","deletedAt":"2026-12-02T10:00:00Z"}"""))) }
+        revision = 1
+        app.waitUntil(5_000) { app.onAllNodesWithText("Delete").fetchSemanticsNodes().isEmpty() }
+
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        waitFor("This was deleted somewhere else")
+        press("Undo the deletion and save")
+        waitFor("Add an interval")
+        val after = runBlocking { s.find(RecordKey(space, "careIntervals", interval1))!!.data }
+        assertEquals("Halfway through", after["notes"].string)
+        assertEquals(false, after.hasValue("deletedAt"))
+    }
+
+    @Test
     fun turningThePhoneWhileSavingAddsOneIntervalAndClosesTheForm() {
         val backing = store("plants" to """{"id":"$plant1","nickname":"Fern"}""")
         val gate = CompletableDeferred<Unit>()

@@ -3,7 +3,11 @@ package app.stikling.careintervals
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.care.CareIntervalProblem
+import app.stikling.core.care.CareIntervalReader
 import app.stikling.core.care.CareKind
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.model.CareScope
 import app.stikling.core.model.IntervalUnit
 import app.stikling.core.storage.JsonEdit
@@ -82,6 +86,12 @@ class CareIntervalControllerTest {
         saveLocal(listOf(RawRecord.read(target, kind, json)))
     }
 
+    /** The interval as a form opens it now. */
+    private suspend fun opened(store: RecordStore, from: RecordSpace = space): OpenedInterval {
+        val data = CareIntervalReader(store, from, zone).load("en")
+        return OpenedInterval(data.rawIntervals.getValue(intervalId), CareIntervalDraft.from(data.intervals.single(), data.places))
+    }
+
     @Test
     fun onlyWhatWouldBeSavedCountsAsAChange() {
         val draft = CareIntervalDraft(plantIds = listOf("a", "b"))
@@ -122,7 +132,7 @@ class CareIntervalControllerTest {
             notes = "  Half strength  ",
         )
 
-        val result = controller.save(editingId = null, draft = draft, language = "en")
+        val result = controller.save(opened = null, draft = draft, language = "en")
 
         assertEquals(SaveIntervalResult.Saved, result)
         assertTrue(syncQueued >= 1)
@@ -175,7 +185,7 @@ class CareIntervalControllerTest {
             notes = "  Trim back  ",
         )
 
-        val result = controller.save(editingId = intervalId, draft = draft, language = "en")
+        val result = controller.save(opened = opened(store), draft = draft, language = "en")
 
         assertEquals(SaveIntervalResult.Saved, result)
         val updated = store.find(RecordKey(space, RecordKinds.careIntervals.name, intervalId))!!
@@ -203,7 +213,7 @@ class CareIntervalControllerTest {
         val controller = CareIntervalController(openStore = { store }, active = ActiveRecords(), clock = clock, zone = zone)
 
         // Editing an off interval is refused, deleting it succeeds.
-        assertEquals(SaveIntervalResult.Failed, controller.save(intervalId, CareIntervalDraft(), "en"))
+        assertEquals(SaveIntervalResult.Failed, controller.save(opened(store), CareIntervalDraft(), "en"))
         assertEquals(DeleteIntervalResult.Deleted, controller.delete(intervalId))
         val deleted = store.find(RecordKey(space, RecordKinds.careIntervals.name, intervalId))!!
         assertTrue(deleted.data.hasValue("deletedAt"))
@@ -243,7 +253,7 @@ class CareIntervalControllerTest {
                 openStore = { store }, active = active, clock = clock, zone = zone, saved = { savedCalls++ },
             )
             assertEquals(SaveIntervalResult.Failed, controller.save(null, CareIntervalDraft(), "en"))
-            assertEquals(SaveIntervalResult.Failed, controller.save(intervalId, CareIntervalDraft(everyText = "3"), "en"))
+            assertEquals(SaveIntervalResult.Failed, controller.save(opened(store, active.space), CareIntervalDraft(everyText = "3"), "en"))
             assertEquals(DeleteIntervalResult.Failed, controller.delete(intervalId))
             assertEquals(0, savedCalls)
             assertEquals(1, store.list(active.space, RecordKinds.careIntervals.name).size)
@@ -603,20 +613,110 @@ class CareIntervalControllerTest {
         override suspend fun edit(key: RecordKey, edits: List<JsonEdit>): RawRecord? = delegate.edit(key, edits)
     }
 
+    private val stored = """{"id":"$intervalId","kind":"Pruned","every":2,"unit":"Weeks","scope":"Everywhere","notes":"Old",""" +
+        """"startsOn":"2026-06-01","createdAt":"2026-06-01T10:00:00Z","updatedAt":"2026-06-01T10:00:00Z","future":1}"""
+
+    private suspend fun MemoryRecordStore.interval() = find(RecordKey(space, "careIntervals", intervalId))!!.data
+
+    /** What another device saved the day after. */
+    private suspend fun MemoryRecordStore.elsewhere(vararg changes: Pair<String, String>) = put("careIntervals",
+        changes.fold(stored.replace("\"updatedAt\":\"2026-06-01", "\"updatedAt\":\"2026-06-02")) { json, (from, to) -> json.replace(from, to) })
+
+    private fun controller(store: RecordStore) =
+        CareIntervalController(openStore = { store }, active = ActiveRecords(), clock = clock, zone = zone, newId = idSeq(100))
+
     @Test
     fun aNewerNoteFromAnotherDeviceIsKeptWhenOnlyTheIntervalWasChanged() = runBlocking {
         val store = MemoryRecordStore()
-        val stored = """{"id":"$intervalId","kind":"Pruned","every":2,"unit":"Weeks","scope":"Everywhere","notes":"Old","startsOn":"2026-06-01","createdAt":"2026-06-01T10:00:00Z","updatedAt":"2026-06-01T10:00:00Z"}"""
         store.put("careIntervals", stored)
-        val controller = CareIntervalController(openStore = { store }, active = ActiveRecords(), clock = clock, zone = zone)
-        val data = controller.load("en")
-        val opened = CareIntervalDraft.from(data.intervals.single(), data.places)
-        store.put("careIntervals", stored.replace("\"Old\"", "\"From elsewhere\"").replace("\"updatedAt\":\"2026-06-01", "\"updatedAt\":\"2026-06-02"))
+        val opened = opened(store)
+        store.elsewhere("\"Old\"" to "\"From elsewhere\"")
 
-        assertEquals(SaveIntervalResult.Saved, controller.save(intervalId, opened.copy(everyText = "3"), "en"))
+        assertEquals(SaveIntervalResult.Saved, controller(store).save(opened, opened.draft.copy(everyText = "3"), "en"))
 
-        val after = store.find(RecordKey(space, "careIntervals", intervalId))!!.data
+        val after = store.interval()
         assertEquals(3, after["every"]?.jsonPrimitive?.int)
         assertEquals("From elsewhere", after["notes"].string)
+        assertEquals(1, after["future"]?.jsonPrimitive?.int)
+    }
+
+    @Test
+    fun aNoteChangedInBothPlacesIsAskedAboutAndTheAnswerIsSaved() = runBlocking {
+        for (choice in EditChoice.entries) {
+            val store = MemoryRecordStore()
+            store.put("careIntervals", stored)
+            val opened = opened(store)
+            store.elsewhere("\"Old\"" to "\"From elsewhere\"")
+            val before = store.interval()
+            val draft = opened.draft.copy(notes = "Typed here", everyText = "3")
+
+            val asked = controller(store).save(opened, draft, "en") as SaveIntervalResult.Asked
+            assertEquals(before, store.interval())
+
+            val conflict = (asked.question as EditQuestion.Newer).conflicts.single()
+            assertEquals(listOf("notes"), conflict.fields)
+            assertEquals(SaveIntervalResult.Saved, controller(store).save(opened, draft, "en", EditAnswers().pick(conflict, choice)))
+            assertEquals(if (choice == EditChoice.Mine) "Typed here" else "From elsewhere", store.interval()["notes"].string)
+            assertEquals(3, store.interval()["every"]?.jsonPrimitive?.int)
+        }
+    }
+
+    @Test
+    fun oneDeletedWhileItsFormWasOpenOnlyComesBackWhenAskedFor() = runBlocking {
+        val store = MemoryRecordStore()
+        store.put("careIntervals", stored)
+        val opened = opened(store)
+        // Sync leaves only this of a deleted record
+        store.put("careIntervals", """{"id":"$intervalId","createdAt":"2026-06-01T10:00:00Z","updatedAt":"2026-06-02T10:00:00Z","deletedAt":"2026-06-02T10:00:00Z"}""")
+        val draft = opened.draft.copy(everyText = "3")
+
+        assertEquals(SaveIntervalResult.Asked(EditQuestion.Deleted), controller(store).save(opened, draft, "en"))
+        assertTrue(store.interval().hasValue("deletedAt"))
+
+        assertEquals(SaveIntervalResult.Saved, controller(store).save(opened, draft, "en", EditAnswers(bringBack = true)))
+        val after = store.interval()
+        assertFalse(after.hasValue("deletedAt"))
+        assertEquals("Pruned", after["kind"].string)
+        assertEquals("Old", after["notes"].string)
+        assertEquals("2026-06-01", after["startsOn"].string)
+        assertEquals(3, after["every"]?.jsonPrimitive?.int)
+        assertEquals(1, after["future"]?.jsonPrimitive?.int)
+    }
+
+    @Test
+    fun aNewRoomIsOnlyMadeWhenItIsTheOneChosen() = runBlocking {
+        for (choice in EditChoice.entries) {
+            val store = MemoryRecordStore()
+            store.put("careIntervals", stored)
+            val opened = opened(store)
+            store.elsewhere("\"Everywhere\"" to "\"Tag\",\"tag\":\"Shade\"")
+            val draft = opened.draft.setScope(CareScope.Room, false).copy(roomText = "Sunroom / Shelf")
+            val controller = controller(store)
+
+            val asked = controller.save(opened, draft, "en") as SaveIntervalResult.Asked
+            val conflict = (asked.question as EditQuestion.Newer).conflicts.single()
+            assertTrue(store.list(space, "places").isEmpty())
+
+            // The room gets another id each time, which must not make the answer old
+            assertEquals(SaveIntervalResult.Saved, controller.save(opened, draft, "en", EditAnswers().pick(conflict, choice)))
+            val places = store.list(space, "places")
+            assertEquals(if (choice == EditChoice.Mine) 2 else 0, places.size)
+            assertEquals(if (choice == EditChoice.Mine) "Room" else "Tag", store.interval()["scope"].string)
+            assertEquals(places.lastOrNull()?.key?.id, store.interval()["placeId"].string)
+        }
+    }
+
+    @Test
+    fun aRoomRenamedWhileTheFormWasOpenIsStillTheSameRoom() = runBlocking {
+        val room = "abcdef00-1234-4567-89ab-000000000070"
+        val store = MemoryRecordStore()
+        store.put("places", """{"id":"$room","name":"Living room"}""")
+        store.put("careIntervals", stored.replace("\"Everywhere\"", "\"Room\",\"placeId\":\"$room\""))
+        val opened = opened(store)
+        store.put("places", """{"id":"$room","name":"Lounge"}""")
+
+        assertEquals(SaveIntervalResult.Saved, controller(store).save(opened, opened.draft.copy(everyText = "3"), "en"))
+        assertEquals(room, store.interval()["placeId"].string)
+        assertEquals(1, store.list(space, "places").size)
     }
 }

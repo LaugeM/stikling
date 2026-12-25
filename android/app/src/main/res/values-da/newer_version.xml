@@ -1,0 +1,15 @@
+<resources>
+    <string name="newer_title">Der er kommet en nyere version</string>
+    <string name="newer_text">Den er gemt et andet sted mens du havde den åben her. Det du har skrevet, er her stadig. Vælg hvad du vil beholde, og gem så igen.</string>
+    <string name="newer_reasons">Det du har skrevet, passer ikke sammen med noget der er ændret et andet sted:</string>
+    <string name="newer_missing">Du har ikke valgt her endnu.</string>
+    <string name="newer_mine">Det du har skrevet</string>
+    <string name="newer_as_opened">Som det var da du åbnede</string>
+    <string name="newer_theirs">Den nyere</string>
+    <string name="newer_empty">Tomt</string>
+    <string name="newer_not_here">Noget der ikke er her længere</string>
+    <string name="newer_gone_title">Det her er slettet et andet sted</string>
+    <string name="newer_gone_text">Det blev slettet mens du havde det åbent her, så der er ikke gemt noget. Det du har skrevet, er her stadig.</string>
+    <string name="newer_bring_back">Fortryd sletningen og gem</string>
+    <string name="newer_leave_deleted">Lad det være slettet</string>
+</resources>
