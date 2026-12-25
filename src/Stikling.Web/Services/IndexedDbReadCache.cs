@@ -22,6 +22,7 @@ public sealed class IndexedDbReadCache(IJSRuntime js) : JsModule(js, ModulePath)
     private DotNetObjectReference<IndexedDbReadCache>? self;
     private bool on;
     private bool listening;
+    private Action? reload;
 
     /// <summary>
     /// Starts holding what is read. Called once the open collection is known, since tabs only listen to the
@@ -47,7 +48,9 @@ public sealed class IndexedDbReadCache(IJSRuntime js) : JsModule(js, ModulePath)
     public void Listen(IndexedDbSyncStore store, SyncRunner sync, BackupService backup, CollectionsService collections)
     {
         store.Stored += Changed;
+        store.Removed += RemovedCopy;
         sync.Received += Clear;
+        reload = sync.NotifyChanged;
         backup.Restored += ClearEverywhere;
         collections.Switching += Stop;
     }
@@ -100,18 +103,26 @@ public sealed class IndexedDbReadCache(IJSRuntime js) : JsModule(js, ModulePath)
             Clear();
         else
             Drop(store);
-        // Also after Stop, when the records are removed from this device
+        // Also after Stop, since the other tabs may still hold theirs
         if (listening)
-            _ = TellAsync(store);
+            _ = TellAsync("changed", store);
+    }
+
+    // The copy may be open in another tab without being the open one here
+    private void RemovedCopy(Guid? id)
+    {
+        Clear();
+        if (listening)
+            _ = TellAsync("removed", id?.ToString("D"));
     }
 
     private void ClearEverywhere() => Changed(null);
 
-    private async Task TellAsync(string? store)
+    private async Task TellAsync(string function, string? about)
     {
         try
         {
-            await (await Module).InvokeVoidAsync("changed", store);
+            await (await Module).InvokeVoidAsync(function, about);
         }
         catch (Exception e) when (e is JSException or JSDisconnectedException or ObjectDisposedException)
         {
@@ -127,6 +138,14 @@ public sealed class IndexedDbReadCache(IJSRuntime js) : JsModule(js, ModulePath)
             Clear();
         else
             Drop(store);
+    }
+
+    /// <summary>Another tab removed the copy that is open here from the device, so what is on the screen is gone too.</summary>
+    [JSInvokable]
+    public void OnRemovedElsewhere()
+    {
+        Clear();
+        reload?.Invoke();
     }
 
     public override async ValueTask DisposeAsync()

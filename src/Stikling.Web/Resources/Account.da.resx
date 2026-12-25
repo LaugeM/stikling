@@ -495,20 +495,66 @@
   <data name="AccountSignOutExplain" xml:space="preserve">
     <value>Det der er synkroniseret, bliver på Stikling-serveren og kommer tilbage når du logger ind igen. Du kan også beholde en kopi på denne enhed eller fjerne den herfra.</value>
   </data>
+  <data name="ConfirmSync" xml:space="preserve">
+    <value>Synkronisering er sat på pause. Vil du føje det du har på denne enhed, til »{0}«?</value>
+  </data>
+  <data name="ConfirmSyncHint" xml:space="preserve">
+    <value>Alle i samlingen kan se det du sender. Ændringer du ikke har lov til at sende, bliver her. Hvis planterne her tilhører en anden, kan du holde dem adskilt og åbne samlingen herunder eller logge ud og beholde dem her.</value>
+  </data>
+  <data name="ConfirmSyncHintNoSeparate" xml:space="preserve">
+    <value>Alle i samlingen kan se det du sender. Ændringer du ikke har lov til at sende, bliver på enheden. Hvis dataene tilhører en anden, så log ud og behold dem her.</value>
+  </data>
+  <data name="ConfirmSyncSeparateCopy" xml:space="preserve">
+    <value>Den kopi af »{0}« du har holdt for sig, bliver også på enheden sammen med det i den der ikke er sendt. Du kan åbne den under Personer.</value>
+  </data>
+  <data name="ConfirmSyncSettingsFollow" xml:space="preserve">
+    <value>Indstillingerne på enheden kommer fra den konto der blev slettet. Har du allerede dine egne indstillinger, bliver de brugt. Ellers overtager du dem her.</value>
+  </data>
+  <data name="ConfirmSyncSettingsGo" xml:space="preserve">
+    <value>Nogle af indstillingerne på enheden er ikke sendt. De er valgt af den der synkroniserede her før dig, eller efter at den person loggede ud. De bliver slettet fra enheden når du synkroniserer.</value>
+  </data>
+  <data name="ConfirmSyncNoPlants" xml:space="preserve">
+    <value>Synkronisering er sat på pause. Vil du synkronisere enheden med »{0}«?</value>
+  </data>
+  <data name="ConfirmSyncKeepSettings" xml:space="preserve">
+    <value>Vil du beholde dem, kan du åbne samlingen for sig herunder eller logge ud og beholde det der er på enheden.</value>
+  </data>
+  <data name="ConfirmSyncKeepSettingsNoSeparate" xml:space="preserve">
+    <value>Vil du beholde dem, så log ud og behold det der er på enheden.</value>
+  </data>
+  <data name="OpenForItself" xml:space="preserve">
+    <value>Åbn »{0}« for sig</value>
+  </data>
+  <data name="KeepApartAndOpen" xml:space="preserve">
+    <value>Hold planterne her for sig og åbn »{0}«</value>
+    <comment>{0} er samlingens navn.</comment>
+  </data>
+  <data name="SyncWith" xml:space="preserve">
+    <value>Synkroniser med »{0}«</value>
+  </data>
+  <data name="SignedOutCollection" xml:space="preserve">
+    <value>Hvis du beholder dine data, åbner »{0}« når du logger ud. Det du ændrer mens du er logget ud, bliver her indtil du synkroniserer med den samling igen.</value>
+  </data>
+  <data name="SignedOutLocal" xml:space="preserve">
+    <value>Hvis du beholder dine data, bliver det du ændrer mens du er logget ud, her indtil du vælger en samling at synkronisere med.</value>
+  </data>
+  <data name="UnconfirmedData" xml:space="preserve">
+    <value>Enheden kan have den eneste kopi af nogle af dine data. Gem en sikkerhedskopi inden du fjerner dem.</value>
+  </data>
   <data name="AccountSendingLatest" xml:space="preserve">
     <value>Sender dine seneste ændringer først…</value>
   </data>
   <data name="AccountUnsentPhotos_One" xml:space="preserve">
-    <value>{0} billede eller fil du har tilføjet her, er ikke nået frem til serveren endnu og bliver slettet hvis du fjerner dataene. Gem en sikkerhedskopi først.</value>
+    <value>{0} billede eller fil på denne enhed er ikke nået frem til serveren endnu og bliver slettet hvis du fjerner dataene. Gem en sikkerhedskopi først.</value>
   </data>
   <data name="AccountUnsentPhotos_Other" xml:space="preserve">
-    <value>{0} billeder og filer du har tilføjet her, er ikke nået frem til serveren endnu og bliver slettet hvis du fjerner dataene. Gem en sikkerhedskopi først.</value>
+    <value>{0} billeder og filer på denne enhed er ikke nået frem til serveren endnu og bliver slettet hvis du fjerner dataene. Gem en sikkerhedskopi først.</value>
   </data>
   <data name="AccountUnsentChanges_One" xml:space="preserve">
-    <value>{0} ændring du har lavet her, er ikke nået frem til serveren endnu og går tabt hvis du fjerner dataene.</value>
+    <value>{0} ændring på denne enhed er ikke nået frem til serveren endnu og går tabt hvis du fjerner dataene.</value>
   </data>
   <data name="AccountUnsentChanges_Other" xml:space="preserve">
-    <value>{0} ændringer du har lavet her, er ikke nået frem til serveren endnu og går tabt hvis du fjerner dataene.</value>
+    <value>{0} ændringer på denne enhed er ikke nået frem til serveren endnu og går tabt hvis du fjerner dataene.</value>
   </data>
   <data name="AccountKeepAndSignOut" xml:space="preserve">
     <value>Behold og log ud</value>
@@ -539,6 +585,9 @@
   </data>
   <data name="AccountKeepsWhatItHas" xml:space="preserve">
     <value>Enheden beholder det den har, og appen fortsætter uden en konto.</value>
+  </data>
+  <data name="AccountSeparateRemoved" xml:space="preserve">
+    <value>Når du sletter din konto, bliver det her også fjernet fra enheden, også selvom du beholder de andre planter. Vil du have en kopi, så åbn samlingen og gem en sikkerhedskopi først.</value>
   </data>
   <data name="AccountDeleteButton" xml:space="preserve">
     <value>Slet konto</value>
@@ -583,10 +632,10 @@
     <value>Serveren afviste {0} ændringer, og de bliver sendt igen. Sker det igen og igen, så tjek dato og klokkeslæt på denne enhed.</value>
   </data>
   <data name="AccountDropped_One" xml:space="preserve">
-    <value>{0} ændring kunne ikke sendes på grund af din rolle i samlingen. Den er stadig på denne enhed, men de andre får den ikke.</value>
+    <value>{0} ændring kunne ikke sendes på grund af din rolle i samlingen. Den bliver her og kan sendes hvis din rolle ændrer sig.</value>
   </data>
   <data name="AccountDropped_Other" xml:space="preserve">
-    <value>{0} ændringer kunne ikke sendes på grund af din rolle i samlingen. De er stadig på denne enhed, men de andre får dem ikke.</value>
+    <value>{0} ændringer kunne ikke sendes på grund af din rolle i samlingen. De bliver her og kan sendes hvis din rolle ændrer sig.</value>
   </data>
   <data name="AccountPhotosFull" xml:space="preserve">
     <value>Dine billeder har brugt al den plads de har på serveren, så nye bliver på denne enhed indtil videre. Sletter du billeder du ikke har brug for, bliver der plads.</value>
@@ -603,11 +652,14 @@
   <data name="AccountDeleted" xml:space="preserve">
     <value>Din konto er slettet. Alt på denne enhed er her stadig.</value>
   </data>
+  <data name="AccountDeletedOthersKept" xml:space="preserve">
+    <value>Din konto er slettet. De planter du ser nu, er stadig på enheden.</value>
+  </data>
   <data name="AccountDeleteFailed" xml:space="preserve">
     <value>Din konto kunne ikke slettes. Tjek at du er online, og prøv igen.</value>
   </data>
   <data name="AccountSignOutFailed" xml:space="preserve">
-    <value>Det lykkedes ikke at logge ud. Tjek at du er online, og prøv igen.</value>
+    <value>Kunne ikke logge helt ud. Tjek forbindelsen og den ledige plads på enheden, og prøv igen.</value>
   </data>
   <data name="SignInPageTitle" xml:space="preserve">
     <value>Log ind · Stikling</value>
@@ -646,7 +698,7 @@
     <value>Ikke alt er synkroniseret endnu. Den næste synkronisering fortsætter herfra.</value>
   </data>
   <data name="SyncUnreachable" xml:space="preserve">
-    <value>Stikling-serveren kan ikke nås lige nu. Dine ændringer bliver gemt her og sendt når den er tilbage.</value>
+    <value>Stikling-serveren kan ikke nås lige nu. Dine ændringer er stadig på denne enhed.</value>
   </data>
   <data name="ShareEmptyAnswer" xml:space="preserve">
     <value>Serveren sendte et tomt svar.</value>
@@ -843,6 +895,15 @@
   <data name="BackupRestoreSmall" xml:space="preserve">
     <value>Denne sikkerhedskopi er gemt uden billederne i fuld størrelse. Gendanner du den, får du kun de små udgaver tilbage.</value>
   </data>
+  <data name="AccountStorageFailed" xml:space="preserve">
+    <value>Kunne ikke få adgang til lageret på enheden. Tjek at der er plads, og prøv igen.</value>
+  </data>
+  <data name="OpenSeparateCollection" xml:space="preserve">
+    <value>Synkronisering er sat på pause. Åbn »{0}« under Personer for at synkronisere den for sig.</value>
+  </data>
+  <data name="MediaWaiting" xml:space="preserve">
+    <value>Nogle billeder eller filer venter stadig på at blive synkroniseret. De bliver på enheden.</value>
+  </data>
   <data name="BackupSaveUnreadable" xml:space="preserve">
     <value>Der blev ikke gemt nogen sikkerhedskopi, fordi denne version af Stikling ikke kan læse en af dine oplysninger. Den ligger stadig på enheden. Se om der er en opdatering, og prøv så igen.</value>
   </data>
@@ -851,5 +912,53 @@
   </data>
   <data name="BackupPhotosUnreadable" xml:space="preserve">
     <value>Stikling kan ikke læse en af dine gemte oplysninger og kan derfor ikke vise eller hente billederne. De ligger stadig på enheden. Se om der er en opdatering.</value>
+  </data>
+  <data name="AccountSignOutExplainStays" xml:space="preserve">
+    <value>Det der er synkroniseret, bliver på Stikling-serveren og kommer tilbage når du logger ind igen.</value>
+  </data>
+  <data name="AccountSignOutExplainLost" xml:space="preserve">
+    <value>Det der er synkroniseret i de samlinger du er med i, bliver på Stikling-serveren og kommer tilbage når du logger ind igen. Du kan også beholde en kopi på denne enhed eller fjerne den herfra.</value>
+  </data>
+  <data name="SignOutRemoves" xml:space="preserve">
+    <value>»Fjern og log ud« fjerner det her fra enheden:</value>
+  </data>
+  <data name="SignOutStays" xml:space="preserve">
+    <value>Det her bliver på enheden uanset hvad du vælger:</value>
+  </data>
+  <data name="SignOutStaysHint" xml:space="preserve">
+    <value>Du kan åbne det eller fjerne det her på siden når du er logget ud.</value>
+  </data>
+  <data name="SignOutStaysHintMain" xml:space="preserve">
+    <value>»{0}« åbner af sig selv når du er logget ud. Resten kan du åbne eller fjerne her på siden.</value>
+  </data>
+  <data name="SignOutUnsent" xml:space="preserve">
+    <value>Det der ikke er sendt, går tabt hvis du fjerner det. Vil du beholde det, så åbn samlingen først og synkroniser den eller gem en sikkerhedskopi der.</value>
+  </data>
+  <data name="SignOutLost" xml:space="preserve">
+    <value>En samling du ikke er med i mere, kommer ikke tilbage når du logger ind igen, og det her kan være den sidste kopi. Vil du beholde den, så åbn den og gem en sikkerhedskopi først, eller behold dataene når du logger ud.</value>
+  </data>
+  <data name="AccountSigningOut" xml:space="preserve">
+    <value>Logger ud…</value>
+  </data>
+  <data name="AccountDeleting" xml:space="preserve">
+    <value>Sletter din konto…</value>
+  </data>
+  <data name="AccountRemoveMainToo" xml:space="preserve">
+    <value>Fjern også »{0}« fra denne enhed</value>
+  </data>
+  <data name="AccountStaysAfter" xml:space="preserve">
+    <value>Det her bliver på enheden:</value>
+  </data>
+  <data name="AccountSignedOutLeft" xml:space="preserve">
+    <value>Du er logget ud, men det her er stadig på enheden. Luk andre faner med Stikling, og prøv igen.</value>
+  </data>
+  <data name="AccountDeletedLeft" xml:space="preserve">
+    <value>Din konto er slettet, men det her er stadig på enheden. Luk andre faner med Stikling, og prøv igen.</value>
+  </data>
+  <data name="AccountRemoveAgain" xml:space="preserve">
+    <value>Prøv at fjerne det igen</value>
+  </data>
+  <data name="AccountDeletedOnly" xml:space="preserve">
+    <value>Din konto er slettet.</value>
   </data>
 </root>

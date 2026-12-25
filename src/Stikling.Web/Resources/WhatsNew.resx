@@ -637,8 +637,8 @@
     <value>In the Android app, a note can now be set to come back, and notes that are due show on Today under Notes coming back.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
-  <data name="Dec2026Unreadable" xml:space="preserve">
-    <value>If Stikling can’t read a record, you can still see the rest of your plants and cuttings. A message tells you when something is missing.</value>
+  <data name="Dec2026KeptCollection" xml:space="preserve">
+    <value>When you sign out and keep your plants, Stikling remembers which collection they belong to. Account still shows changes your role keeps you from sending.</value>
   </data>
   <data name="Dec2026RemovedKindName" xml:space="preserve">
     <value>If you rename a kind of care or measurement you added and remove it later, the care log and your measurements now show the new name on all your devices.</value>
@@ -647,6 +647,9 @@
   <data name="Dec2026ContainersFromText" xml:space="preserve">
     <value>The Android app now adds the containers you wrote on older cuttings to your list of containers, as the web app does.</value>
     <comment>A line in What's new, December 2026.</comment>
+  </data>
+  <data name="Dec2026Unreadable" xml:space="preserve">
+    <value>If Stikling can’t read a record, you can still see the rest of your plants and cuttings. A message tells you when something is missing.</value>
   </data>
   <data name="Dec2026KeepNewer" xml:space="preserve">
     <value>If a plant, cutting, wish, note or recipe changes on another device while you're editing it, saving now keeps both changes. If you both changed the same thing, you choose which to keep, and something deleted meanwhile only comes back if you say so.</value>

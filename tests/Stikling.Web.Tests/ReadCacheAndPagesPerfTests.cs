@@ -10,6 +10,7 @@ using Microsoft.JSInterop;
 using Stikling.Core.Flowering;
 using Stikling.Core.Edits;
 using Stikling.Core.Models;
+using Stikling.Core.People;
 using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
 using Stikling.Core.Sync;
@@ -283,9 +284,38 @@ public class ReadCacheTests
         await ListenAsync(store: store);
         await db.GetAllAsync(RecordKinds.Plants);
 
-        await store.ClearAllAsync();
+        await store.RemoveCopyAsync(new DeviceCopy(null));
 
         Assert.Empty(await db.GetAllAsync(RecordKinds.Plants));
+        Assert.Equal([null], browser.ToldRemoved);
+    }
+
+    [Fact]
+    public async Task Removing_a_copy_that_is_not_open_here_is_told_to_the_tabs_that_have_it_open()
+    {
+        var store = new IndexedDbSyncStore(browser);
+        await ListenAsync(store: store);
+        var id = Guid.NewGuid();
+
+        await store.RemoveCopyAsync(new DeviceCopy(id));
+
+        Assert.Equal([id.ToString("D")], browser.ToldRemoved);
+    }
+
+    [Fact]
+    public async Task A_copy_removed_in_another_tab_is_dropped_before_the_pages_read_again()
+    {
+        browser.Store(RecordKinds.Plants, Monstera());
+        var sync = Sync();
+        await ListenAsync(sync: sync);
+        await db.GetAllAsync(RecordKinds.Plants);
+        Task<List<Plant>>? page = null;
+        sync.Received += () => page = db.GetAllAsync(RecordKinds.Plants);
+        browser.Store(RecordKinds.Plants, Array.Empty<Plant>());
+
+        cache.OnRemovedElsewhere();
+
+        Assert.Empty(await page!);
     }
 
     [Fact]
@@ -325,17 +355,25 @@ public class ReadCacheTests
         Assert.Equal(["Monstera", "Restored"], (await page!).Select(p => p.Nickname).Order());
     }
 
-    [Fact]
-    public async Task Switching_collection_drops_everything_and_nothing_more_is_held()
+    public static TheoryData<string> WaysToSwitch => ["another collection", "a copy to look at", "the main one", "the main one without a reload"];
+
+    [Theory]
+    [MemberData(nameof(WaysToSwitch))]
+    public async Task Switching_collection_drops_everything_and_nothing_more_is_held(string way)
     {
         browser.Store(RecordKinds.Plants, Monstera());
-        var files = new DeviceFiles(browser);
-        var collections = new CollectionsService(files, null!, null!, null!, new Address(), browser);
+        var collections = new CollectionsService(new DeviceFiles(browser), null!, null!, new IndexedDbSyncStore(browser), new Address(), browser);
         await ListenAsync(collections: collections);
         await db.GetAllAsync(RecordKinds.Plants);
         browser.Store(RecordKinds.Plants, new Plant { Nickname = "In the other collection" });
 
-        await collections.SwitchToAsync(Guid.NewGuid());
+        await (way switch
+        {
+            "another collection" => collections.SwitchToAsync(Guid.NewGuid()),
+            "a copy to look at" => collections.OpenCopyAsync(new DeviceCopy(Guid.NewGuid())),
+            "the main one" => collections.OpenMainAsync(),
+            _ => collections.UseMainAsync(),
+        });
 
         Assert.Equal("In the other collection", Assert.Single(await db.GetAllAsync(RecordKinds.Plants)).Nickname);
         var reads = browser.Reads;
@@ -469,6 +507,7 @@ public class ReadCacheTests
 
         public int Reads { get; private set; }
         public List<string?> Told { get; } = [];
+        public List<string?> ToldRemoved { get; } = [];
         public bool CanHearTabs { get; set; } = true;
         public bool FailReads { get; set; }
         public bool TurnDownWrites { get; set; }
@@ -522,8 +561,11 @@ public class ReadCacheTests
                     foreach (var copy in (IReadOnlyList<ServerCopy>)args![1]!)
                         Put(args[0], copy.Data);
                     return default!;
-                case "clearAll":
+                case "removeCopy":
                     stores.Clear();
+                    return (TValue)(object)true;
+                case "removed":
+                    ToldRemoved.Add((string?)args![0]);
                     return default!;
                 default:
                     return default!;

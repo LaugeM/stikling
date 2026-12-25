@@ -211,7 +211,7 @@
     <value>Nej. En konto er valgfri, og alt i Stikling virker uden. Vil du oprette en, åbner du Indstillinger, trykker på &lt;em&gt;Log ind&lt;/em&gt; og logger ind med Google, Facebook, Discord eller din e-mail.</value>
   </data>
   <data name="NeedAccountA2" xml:space="preserve">
-    <value>Med en konto har du de samme planter på alle de enheder du logger ind på. Har telefonen allerede planter når du logger ind, bliver de lagt sammen med det din konto har, så intet går tabt.</value>
+    <value>Med en konto har du de samme planter på alle de enheder du logger ind på. Er det uklart om planterne her hører til i samlingen, venter Stikling med at synkronisere indtil du vælger under Konto. Du kan føje dem til samlingen eller holde dem for sig og åbne samlingen separat. Holder du dem for sig, ligger de under &lt;em&gt;Også på denne enhed&lt;/em&gt; på siden Konto. Åbn dem der hvis du vil vælge igen. Føjer du dem så til samlingen, er der to kopier af den på enheden, og du kan skifte mellem dem under Personer. Sletter du din konto og beholder dataene, bliver planterne på enheden uden en samling indtil du vælger hvad der skal ske.</value>
   </data>
   <data name="WhenSyncQ" xml:space="preserve">
     <value>Hvornår synkroniserer den?</value>
@@ -235,10 +235,10 @@
     <value>Hvad sker der når jeg logger ud?</value>
   </data>
   <data name="HappensWhenSignOutA1" xml:space="preserve">
-    <value>Du vælger selv om du vil beholde en kopi på denne enhed eller fjerne den. Det der er synkroniseret, bliver på din konto uanset hvad og kommer tilbage når du logger ind igen. Samlinger der er delt med dig, bliver fjernet fra denne enhed når du fjerner dataene, og kommer tilbage når du logger ind igen.</value>
+    <value>Du vælger selv om du vil beholde en kopi på denne enhed eller fjerne den. Det der er synkroniseret, bliver på din konto uanset hvad og kommer tilbage når du logger ind igen. Samlinger der er delt med dig, bliver fjernet fra denne enhed når du fjerner dataene, og kommer tilbage når du logger ind igen. En samling du ikke er med i mere, kommer ikke tilbage. Vil du beholde den, så gem en sikkerhedskopi inden du fjerner den. Planter som en anden har beholdt på enheden, bliver liggende. Det samme gælder en samling hvor appen ikke kan se hvem der har beholdt den, for eksempel hvis den ikke har været åben siden en ældre version af appen. Den kan du fjerne på siden Konto.</value>
   </data>
   <data name="HappensWhenSignOutA2" xml:space="preserve">
-    <value>Når du logger ud, bliver dine seneste ændringer sendt først, og du får besked hvis nogle ændringer eller billeder ikke er nået op på serveren endnu. Fjerner du dataene, bliver de slettet, så gem en sikkerhedskopi først hvis du vil beholde dem.</value>
+    <value>Inden du logger ud, prøver Stikling at sende dine seneste ændringer. Under Konto kan du se hvilken samling der åbner. Du får besked hvis der er ændringer der ikke er sendt, også hvis du ikke har lov til at sende dem. Advarslen omfatter også ændringer i andre samlinger der bliver fjernet. Åbn hver samling, og gem en sikkerhedskopi inden du fjerner ændringer du vil beholde. Samlinger der stadig er på enheden når du er logget ud, ligger under &lt;em&gt;Også på denne enhed&lt;/em&gt; på siden Konto. Der kan du se dem, gemme en sikkerhedskopi og fjerne dem.</value>
   </data>
   <data name="SeeServerHasAboutMeQ" xml:space="preserve">
     <value>Kan jeg se hvad serveren har om mig?</value>
@@ -256,7 +256,7 @@
     <value>Tryk på &lt;em&gt;Slet konto&lt;/em&gt; nederst på siden Konto i Indstillinger. Det sletter alt hvad din konto har på Stiklings server, også billederne, og dit login. Det kan ikke fortrydes. En samling som andre er med i, bliver hos dem.</value>
   </data>
   <data name="DeleteAccountA2" xml:space="preserve">
-    <value>Du vælger om denne enhed skal beholde det den har. Gør den det, fortsætter appen uden konto, ligesom før du loggede ind. Dine andre enheder holder op med at synkronisere og beholder det der er på dem.</value>
+    <value>Du vælger om denne enhed skal beholde det den har. Gør den det, fortsætter appen uden konto, ligesom før du loggede ind. Samlinger der ligger for sig, adskilt fra de planter du ser når du er logget ud, bliver fjernet uanset hvad, men ikke dem en anden har beholdt her, og heller ikke dem hvor appen ikke kan se hvem der har beholdt dem. Dem kan du fjerne på siden Konto. Dine andre enheder holder op med at synkronisere og beholder det der er på dem.</value>
   </data>
   <data name="WhoSeePlantsQ" xml:space="preserve">
     <value>Hvem kan se mine planter?</value>

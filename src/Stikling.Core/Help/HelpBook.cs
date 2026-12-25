@@ -272,7 +272,7 @@ public static class HelpBook
                 new HelpEntry("need-account", "NeedAccount", "your-account",
                     [
                         new HelpText("NeedAccountA1", Markup: true),
-                        new HelpText("NeedAccountA2")
+                        new HelpText("NeedAccountA2", Markup: true)
                     ], Needs: HelpAvailability.AccountAvailable, Related: ["passkey", "when-sync"]),
                 new HelpEntry("passkey", "Passkey", "your-account",
                     [
@@ -289,7 +289,7 @@ public static class HelpBook
                 new HelpEntry("happens-when-sign-out", "HappensWhenSignOut", "your-account",
                     [
                         new HelpText("HappensWhenSignOutA1"),
-                        new HelpText("HappensWhenSignOutA2")
+                        new HelpText("HappensWhenSignOutA2", Markup: true)
                     ], Needs: HelpAvailability.AccountAvailable, Related: ["delete-account"]),
                 new HelpEntry("see-server-has-about-me", "SeeServerHasAboutMe", "your-account",
                     [

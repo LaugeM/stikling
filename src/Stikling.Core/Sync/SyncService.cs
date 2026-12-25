@@ -24,7 +24,9 @@ public sealed record PendingRecord(string Kind, Guid Id, JsonElement? Data, stri
 /// The updatedAt of the copy on the device it was compared with, exactly as stored, or null when
 /// there was none. It is only saved if that copy is still there unchanged.
 /// </param>
-public sealed record ServerCopy(JsonElement Data, string? Replaces);
+/// <param name="Acknowledged">Only clear the pending change. Keep the local record and its media.</param>
+/// <param name="Compared">When only the server author changed, check the entire original record before saving it.</param>
+public sealed record ServerCopy(JsonElement Data, string? Replaces, bool Acknowledged = false, JsonElement? Compared = null);
 
 /// <summary>The records on this device, and what sync needs to keep track of there.</summary>
 public interface ISyncStore
@@ -43,12 +45,6 @@ public interface ISyncStore
     /// <summary>Takes the records off the change list, unless they changed again after they were read.</summary>
     Task MarkSentAsync(IReadOnlyList<PendingRecord> sent);
 
-    /// <summary>
-    /// Takes changes off the list without sending them, because this person's role can't send them. The
-    /// records here stay as they are. A change that was made again after it was read stays on the list.
-    /// </summary>
-    Task DropPendingAsync(IReadOnlyList<PendingRecord> dropped);
-
     /// <summary>Puts every record on the device on the change list.</summary>
     Task QueueAllAsync();
 
@@ -60,6 +56,12 @@ public interface ISyncStore
     /// if the copy here changed after it was read, so an edit made during a sync isn't lost.
     /// </summary>
     Task SaveFromServerAsync(string kind, IReadOnlyList<ServerCopy> records);
+
+    /// <summary>
+    /// Puts the person's settings from the server in place of those here, when those here are left from an account
+    /// that is deleted. False when they are the person's own, and then nothing is changed.
+    /// </summary>
+    Task<bool> ReplaceInheritedSettingsAsync(JsonElement settings);
 }
 
 /// <summary>The sync API, as the signed-in person.</summary>
@@ -89,15 +91,13 @@ public interface ISyncServer
 /// Changes the server wouldn't keep, e.g. one dated in the future by a clock that is wrong. They
 /// stay on the change list and are tried again next time.
 /// </param>
-/// <param name="Dropped">
-/// Changes this person's role can't send, which are taken off the change list instead of being sent,
-/// so the person can be warned that they never reached the server.
-/// </param>
+/// <param name="Blocked">Changes that stay pending because this person's role can't send them.</param>
 /// <param name="More">
 /// True when it stopped with more left to fetch, because the server's answers got nowhere. The next sync
 /// carries on from there, and until then the device and the server aren't the same.
 /// </param>
-public sealed record SyncResult(int Received, int Sent, int Refused, int Dropped = 0, bool More = false);
+/// <param name="ReplacedSettings">The person's settings took the place of those a deleted account left on this device.</param>
+public sealed record SyncResult(int Received, int Sent, int Refused, int Blocked = 0, bool More = false, bool ReplacedSettings = false);
 
 /// <summary>
 /// Keeps the records on this device and on the server the same. Each record is compared on its
@@ -111,6 +111,8 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
     /// <summary>How many times the first settings are merged again when they keep changing on this device meanwhile.</summary>
     private const int MaxRounds = 100;
 
+    private bool replacedSettings;
+
     private static readonly string KnownKinds = string.Join(",", SyncKinds.All);
 
     /// <summary>
@@ -120,13 +122,13 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
     /// </summary>
     /// <param name="me">
     /// The person's place in the collection. An editor sends everything, a helper only what they added of the
-    /// kinds helpers may send, and a viewer nothing. Everyone's own settings are sent. A change the role can't
-    /// send is taken off the change list, since the server would only turn it away, and counted in the result's
-    /// Dropped, so the person can be warned.
+    /// kinds helpers may send, and a viewer nothing. Everyone's own settings are sent. Changes that
+    /// the role can't send stay on the list in case the role changes again.
     /// </param>
     /// <param name="cancellationToken">Stops the sync, e.g. when the app closes or signs out.</param>
     public async Task<SyncResult> SyncAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken = default)
     {
+        replacedSettings = false;
         var state = await store.GetStateAsync();
         if (state is null || state.CollectionId != collectionId)
             state = await StartOverAsync(collectionId);
@@ -166,10 +168,26 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
 
         var settings = await server.GetSettingsAsync();
         if (settings is { } pulled)
-            received += await SaveAsync([new SyncRecord(SyncKinds.Settings, pulled)]);
+            received += await TakeSettingsAsync(pulled);
 
-        var (sent, newer, refused, dropped) = await SendAsync(collectionId, me, firstSettings: settings is null, cancellationToken);
-        return new SyncResult(received + newer, sent, refused, dropped, moreToFetch);
+        var (sent, newer, refused, blocked) = await SendAsync(collectionId, me, firstSettings: settings is null, cancellationToken);
+        return new SyncResult(received + newer, sent, refused, blocked, moreToFetch, replacedSettings);
+    }
+
+    /// <summary>
+    /// Saves the person's settings from the server. The newest win, except over those a deleted account left here,
+    /// which always give way.
+    /// </summary>
+    private async Task<int> TakeSettingsAsync(JsonElement pulled) =>
+        await ReplaceInheritedAsync(pulled)
+            ? 1
+            : await SaveAsync([new SyncRecord(SyncKinds.Settings, pulled)]);
+
+    private async Task<bool> ReplaceInheritedAsync(JsonElement theirs)
+    {
+        var replaced = await store.ReplaceInheritedSettingsAsync(JsonText.Repaired(theirs));
+        replacedSettings |= replaced;
+        return replaced;
     }
 
     /// <summary>Everything here goes on the change list, and the collection is fetched from the start.</summary>
@@ -181,7 +199,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         return state;
     }
 
-    private async Task<(int Sent, int Newer, int Refused, int Dropped)> SendAsync(
+    private async Task<(int Sent, int Newer, int Refused, int Blocked)> SendAsync(
         Guid collectionId, MemberAccess me, bool firstSettings, CancellationToken cancellationToken)
     {
         int sent = 0, newer = 0;
@@ -189,11 +207,8 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         // Refused ones stay on the list for next time, but aren't sent again in this sync
         var refused = new HashSet<(string Kind, Guid Id)>();
 
-        // Dropped ones come off the list. One that was changed again meanwhile stays on it, and isn't looked at again in this sync
-        var dropped = new HashSet<(string Kind, Guid Id)>();
-
-        // The cursor walks past what was read, so records that are refused or dropped can't hold up the ones
-        // after them, and it reaches the end of the list however long that is
+        // The cursor walks past both refused and blocked changes so later ones still get sent.
+        var blocked = 0;
         string? after = null;
         var more = true;
 
@@ -201,19 +216,17 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            // Everything on the list is read, also what this role can't send, or it would stay on it for good
             var batch = await store.GetPendingAsync(SyncKinds.All, SyncRules.BatchSize, after);
             more = batch.Count == SyncRules.BatchSize;
             if (batch.Count == 0)
                 break;
             after = $"{batch[^1].Kind}/{batch[^1].Id}";
 
-            var pending = batch.Where(p => !refused.Contains((p.Kind, p.Id)) && !dropped.Contains((p.Kind, p.Id))).ToList();
+            var pending = batch.Where(p => !refused.Contains((p.Kind, p.Id))).ToList();
             if (pending.Count > 0)
             {
                 var done = new List<PendingRecord>();
                 var forCollection = new List<PendingRecord>();
-                var cantSend = new List<PendingRecord>();
                 foreach (var record in pending)
                 {
                     // It left the device after it was changed. There's nothing to send, only the entry to clear
@@ -225,7 +238,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                         if (record.Kind == SyncKinds.Settings || HelperSync.MaySend(record.Kind, data, me))
                             refused.Add((record.Kind, record.Id));
                         else
-                            cantSend.Add(record);
+                            blocked++;
                     }
                     else if (record.Kind == SyncKinds.Settings)
                     {
@@ -241,7 +254,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                     else if (HelperSync.MaySend(record.Kind, data, me))
                         forCollection.Add(record with { Data = sendable });
                     else
-                        cantSend.Add(record);
+                        blocked++;
                 }
 
                 if (forCollection.Count > 0)
@@ -254,7 +267,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                         {
                             // The server says this role can't send it, and sending it again wouldn't change that
                             if (HelperSync.IsHelperReason(reason))
-                                cantSend.Add(forCollection[i]);
+                                blocked++;
                             else
                                 refused.Add((forCollection[i].Kind, forCollection[i].Id));
                         }
@@ -269,17 +282,11 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                 }
 
                 await store.MarkSentAsync(done);
-                if (cantSend.Count > 0)
-                {
-                    foreach (var record in cantSend)
-                        dropped.Add((record.Kind, record.Id));
-                    await store.DropPendingAsync(cantSend);
-                }
             }
         }
 
         refusals?.RecordsSent(collectionId, [.. refused.Select(r => r.Id)]);
-        return (sent, newer, refused.Count, dropped.Count);
+        return (sent, newer, refused.Count, blocked);
     }
 
     /// <summary>
@@ -308,6 +315,8 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         }
         catch (HttpRequestException e) when (first && e.StatusCode == HttpStatusCode.PreconditionFailed)
         {
+            if (await server.GetSettingsAsync() is { } theirs && await ReplaceInheritedAsync(theirs))
+                return 1;
             return await MergeFirstSettingsAsync(id, data, cancellationToken);
         }
     }
@@ -352,27 +361,40 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         if (!RecordStamp.TryRead(theirs, out var there) || !RecordStamp.TryRead(local, out var here))
             return null;
 
-        // One field at a time, since a parsed object can't hold the same name twice. The last one counts
-        var merged = new JsonObject();
+        // One field at a time, since a parsed object can't hold the same name twice. Another spelling in
+        // capitals is the same field, as it is when the settings are read and in put in db.js. The last one counts,
+        // and an earlier one can't stay beside it with the old value
+        var merged = new JsonObject(new JsonNodeOptions { PropertyNameCaseInsensitive = true });
+        void Set(string name, JsonNode? value)
+        {
+            // Only one spelled differently is taken out, so a field otherwise keeps its place
+            if (merged.FirstOrDefault(f => name.Equals(f.Key, StringComparison.OrdinalIgnoreCase)).Key is { } spelled && spelled != name)
+                merged.Remove(spelled);
+            merged[name] = value;
+        }
+
+        var defaults = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
+        foreach (var field in before.EnumerateObject())
+            defaults[field.Name] = field.Value;
         foreach (var field in theirs.EnumerateObject())
-            merged[field.Name] = JsonNode.Parse(field.Value.GetRawText());
+            Set(field.Name, JsonNode.Parse(field.Value.GetRawText()));
         foreach (var field in local.EnumerateObject())
         {
-            if (field.Name is "createdAt" or "updatedAt" or "deletedAt")
+            if (field.Name.ToLowerInvariant() is "createdat" or "updatedat" or "deletedat")
                 continue;
 
             // A field this version doesn't know has no default to compare with, so the server's is kept
-            var changed = before.TryGetProperty(field.Name, out var old)
+            var changed = defaults.TryGetValue(field.Name, out var old)
                 ? !JsonElement.DeepEquals(old, field.Value)
                 : !merged.ContainsKey(field.Name);
             if (changed)
-                merged[field.Name] = JsonNode.Parse(field.Value.GetRawText());
+                Set(field.Name, JsonNode.Parse(field.Value.GetRawText()));
         }
 
         // A clock that is behind must not make the merged settings lose
         var latest = there.UpdatedAt > here.UpdatedAt ? there.UpdatedAt : here.UpdatedAt;
         var now = (time ?? TimeProvider.System).GetUtcNow();
-        merged["updatedAt"] = now > latest ? now : latest.ToUniversalTime().AddTicks(1);
+        Set("updatedAt", now > latest ? now : latest.ToUniversalTime().AddTicks(1));
         return JsonSerializer.SerializeToElement(merged);
     }
 
@@ -395,12 +417,12 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                 .Select(g => g.Aggregate((a, b) => SyncRules.Replaces(b.Stamp, b.Json, a.Stamp, a.Json) ? b : a))
                 .ToList();
 
-            var here = new Dictionary<Guid, (RecordStamp Stamp, string Json, string UpdatedAt)>();
+            var here = new Dictionary<Guid, (RecordStamp Stamp, string Json, string UpdatedAt, JsonElement Data)>();
             foreach (var stored in await store.GetAsync(kind.Key, incoming.Select(r => r.Stamp.Id).ToList()))
             {
                 var record = JsonText.Repaired(stored);
                 if (RecordStamp.TryRead(record, out var stamp))
-                    here[stamp.Id] = (stamp, record.GetRawText(), record.GetProperty("updatedAt").GetString()!);
+                    here[stamp.Id] = (stamp, record.GetRawText(), record.GetProperty("updatedAt").GetString()!, record);
             }
 
             var copies = new List<ServerCopy>();
@@ -408,21 +430,42 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             {
                 if (!here.TryGetValue(stamp.Id, out var current))
                     copies.Add(new ServerCopy(data, null));
-                else if (IsOwnDeletionComingBack(stamp, current.Stamp))
+                else if (stamp == current.Stamp && SameStoredCopy(kind.Key, data, current.Data))
                 {
-                    // The server hands back the stripped copy of what this device deleted, with the same
-                    // dates. The copy here still has everything, which Put back in Recently removed needs.
+                    // Keep the full local deletion. For a live record the server knows who made it,
+                    // which also decides whose images a helper can send.
+                    if (stamp.DeletedAt is null && !JsonElement.DeepEquals(data, current.Data))
+                        copies.Add(new ServerCopy(data, current.UpdatedAt, Compared: current.Data));
+                    else
+                        copies.Add(new ServerCopy(current.Data, current.UpdatedAt, Acknowledged: true));
                 }
-                else if (SyncRules.Replaces(stamp, json, current.Stamp, current.Json))
+                // A stripped deletion with matching dates can still differ, for example in the
+                // last name of a removed kind. Keep the local copy and any pending change.
+                else if (!IsOwnDeletionComingBack(stamp, current.Stamp) && SyncRules.Replaces(stamp, json, current.Stamp, current.Json))
                     copies.Add(new ServerCopy(data, current.UpdatedAt));
             }
 
             if (copies.Count > 0)
                 await store.SaveFromServerAsync(kind.Key, copies);
-            saved += copies.Count;
+            saved += copies.Count(c => !c.Acknowledged);
         }
 
         return saved;
+    }
+
+    // Compare what the server actually keeps. It supplies the author separately and
+    // drops most fields of a deletion. Names and merge targets it keeps still matter.
+    private static bool SameStoredCopy(string kind, JsonElement incoming, JsonElement local)
+    {
+        if (JsonElement.DeepEquals(incoming, local))
+            return true;
+        if (HelperSync.Kinds.Contains(kind, StringComparer.Ordinal))
+        {
+            var author = incoming.GetProperty("createdBy");
+            local = WithCreatedBy(new SyncRecord(kind, local, author.ValueKind == JsonValueKind.Null ? null : author.GetGuid())).Data;
+        }
+        return JsonElement.DeepEquals(JsonElement.Parse(SyncRules.AsStored(kind, incoming)),
+            JsonElement.Parse(SyncRules.AsStored(kind, local)));
     }
 
     /// <summary>

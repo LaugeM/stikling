@@ -553,6 +553,58 @@
   <data name="AccountSignOutExplain" xml:space="preserve">
     <value>What's synced stays on the Stikling server and comes back when you sign in again. You can keep a copy on this device as well, or remove it from here.</value>
   </data>
+  <data name="ConfirmSync" xml:space="preserve">
+    <value>Sync is paused. Do you want to add the data on this device to “{0}”?</value>
+    <comment>{0} is the name of the collection.</comment>
+  </data>
+  <data name="ConfirmSyncHint" xml:space="preserve">
+    <value>Everyone in the collection can see what you send. Changes your role prevents you from sending stay here. If these plants belong to someone else, keep them apart and open the collection below, or sign out and keep them here.</value>
+  </data>
+  <data name="ConfirmSyncHintNoSeparate" xml:space="preserve">
+    <value>Everyone in the collection can see what you send. If your role prevents you from sending a change, it stays on this device. If the data belongs to someone else, sign out and keep it here.</value>
+  </data>
+  <data name="ConfirmSyncSeparateCopy" xml:space="preserve">
+    <value>The copy of “{0}” you kept apart stays on this device too, with anything in it that hasn't been sent. You can open it under People.</value>
+    <comment>Shown with ConfirmSync when the collection also has a database of its own on the device. {0} is the collection's name.</comment>
+  </data>
+  <data name="ConfirmSyncSettingsFollow" xml:space="preserve">
+    <value>The settings on this device come from the account that was deleted. If you already have settings of your own, yours are used. Otherwise you take these over.</value>
+    <comment>Shown with ConfirmSync when the plants on the device were kept after their account was deleted.</comment>
+  </data>
+  <data name="ConfirmSyncSettingsGo" xml:space="preserve">
+    <value>Some settings on this device haven't been sent. They were chosen by the person who synced here before, or after that person signed out. They are deleted from this device when you sync.</value>
+    <comment>Shown with ConfirmSync when somebody else takes over the plants on the device.</comment>
+  </data>
+  <data name="ConfirmSyncNoPlants" xml:space="preserve">
+    <value>Sync is paused. Do you want to sync this device with “{0}”?</value>
+  </data>
+  <data name="ConfirmSyncKeepSettings" xml:space="preserve">
+    <value>To keep them, open the collection by itself below, or sign out and keep what is on this device.</value>
+  </data>
+  <data name="ConfirmSyncKeepSettingsNoSeparate" xml:space="preserve">
+    <value>To keep them, sign out and keep what is on this device.</value>
+  </data>
+  <data name="OpenForItself" xml:space="preserve">
+    <value>Open “{0}” by itself</value>
+  </data>
+  <data name="KeepApartAndOpen" xml:space="preserve">
+    <value>Keep these plants apart and open “{0}”</value>
+    <comment>{0} is the name of the collection.</comment>
+  </data>
+  <data name="SyncWith" xml:space="preserve">
+    <value>Sync with “{0}”</value>
+    <comment>{0} is the name of the collection.</comment>
+  </data>
+  <data name="SignedOutCollection" xml:space="preserve">
+    <value>If you keep the data, “{0}” opens when you sign out. Changes you make while signed out stay here until you sync with that collection again.</value>
+    <comment>{0} is the name of the collection.</comment>
+  </data>
+  <data name="SignedOutLocal" xml:space="preserve">
+    <value>If you keep the data, changes you make while signed out stay here until you choose a collection to sync with.</value>
+  </data>
+  <data name="UnconfirmedData" xml:space="preserve">
+    <value>This device may have the only copy of some of your data. Save a backup before removing it.</value>
+  </data>
   <data name="AccountSendingLatest" xml:space="preserve">
     <value>Sending your latest changes first…</value>
   </data>
@@ -597,6 +649,10 @@
   </data>
   <data name="AccountKeepsWhatItHas" xml:space="preserve">
     <value>This device keeps what it has, and the app carries on without an account.</value>
+  </data>
+  <data name="AccountSeparateRemoved" xml:space="preserve">
+    <value>Deleting your account also takes this off the device, even if you keep the other plants. To keep a copy, open the collection and save a backup first.</value>
+    <comment>Shown when deleting the account, above a list of the collections.</comment>
   </data>
   <data name="AccountDeleteButton" xml:space="preserve">
     <value>Delete account</value>
@@ -645,11 +701,11 @@
     <value>The server turned down {0} changes, and they will be tried again. If this keeps happening, check the date and time on this device.</value>
   </data>
   <data name="AccountDropped_One" xml:space="preserve">
-    <value>{0} change couldn't be sent because of your role in this collection. It is still on this device, but the others won't get it.</value>
+    <value>{0} change couldn't be sent because of your role in this collection. It stays here and can be sent if your role changes.</value>
     <comment>Shown under the sync line.</comment>
   </data>
   <data name="AccountDropped_Other" xml:space="preserve">
-    <value>{0} changes couldn't be sent because of your role in this collection. They are still on this device, but the others won't get them.</value>
+    <value>{0} changes couldn't be sent because of your role in this collection. They stay here and can be sent if your role changes.</value>
     <comment>Shown under the sync line.</comment>
   </data>
   <data name="AccountPhotosFull" xml:space="preserve">
@@ -669,11 +725,15 @@
   <data name="AccountDeleted" xml:space="preserve">
     <value>Your account is deleted. Everything on this device is still here.</value>
   </data>
+  <data name="AccountDeletedOthersKept" xml:space="preserve">
+    <value>Your account is deleted. The plants you see now are still on this device.</value>
+    <comment>Used instead of AccountDeleted when collections kept separately were removed with the account.</comment>
+  </data>
   <data name="AccountDeleteFailed" xml:space="preserve">
     <value>Couldn't delete your account. Check that you're online and try again.</value>
   </data>
   <data name="AccountSignOutFailed" xml:space="preserve">
-    <value>Couldn't sign out. Check that you're online and try again.</value>
+    <value>Couldn't finish signing out. Check your connection and the space available on this device, then try again.</value>
   </data>
   <data name="SignInPageTitle" xml:space="preserve">
     <value>Sign in · Stikling</value>
@@ -718,7 +778,7 @@
     <comment>Shown under the sync line when a sync stopped with more left to fetch or send.</comment>
   </data>
   <data name="SyncUnreachable" xml:space="preserve">
-    <value>The Stikling server can't be reached right now. Your changes are kept here and sent once it can be.</value>
+    <value>The Stikling server can't be reached right now. Your changes are still on this device.</value>
   </data>
   <data name="ShareEmptyAnswer" xml:space="preserve">
     <value>The server sent an empty answer.</value>
@@ -938,6 +998,15 @@
   <data name="BackupRestoreSmall" xml:space="preserve">
     <value>This backup was saved without the full size photos, so restoring it brings back only the small versions.</value>
   </data>
+  <data name="AccountStorageFailed" xml:space="preserve">
+    <value>Couldn't access storage on this device. Check that there's space and try again.</value>
+  </data>
+  <data name="OpenSeparateCollection" xml:space="preserve">
+    <value>Sync is paused. Open “{0}” under People to sync it separately.</value>
+  </data>
+  <data name="MediaWaiting" xml:space="preserve">
+    <value>Some photos or files are still waiting to sync. They stay on this device.</value>
+  </data>
   <data name="BackupSaveUnreadable" xml:space="preserve">
     <value>No backup was saved, because this version of Stikling can't read one of your records. The record is still on this device. Check for an update, then try again.</value>
     <comment>After Save backup, when a record can't be read.</comment>
@@ -949,5 +1018,56 @@
   <data name="BackupPhotosUnreadable" xml:space="preserve">
     <value>Stikling can't read one of your saved records, so it can't list or download photos. They are still on this device. Check for an update.</value>
     <comment>On the backup page, when its photo list can't be read.</comment>
+  </data>
+  <data name="AccountSignOutExplainStays" xml:space="preserve">
+    <value>What's synced stays on the Stikling server and comes back when you sign in again.</value>
+  </data>
+  <data name="AccountSignOutExplainLost" xml:space="preserve">
+    <value>What's synced in the collections you're in stays on the Stikling server and comes back when you sign in again. You can keep a copy on this device as well, or remove it from here.</value>
+    <comment>Used instead of AccountSignOutExplain when the person is no longer in one of the collections on the device.</comment>
+  </data>
+  <data name="SignOutRemoves" xml:space="preserve">
+    <value>“Remove and sign out” takes this off the device:</value>
+  </data>
+  <data name="SignOutStays" xml:space="preserve">
+    <value>This stays on the device whatever you choose:</value>
+  </data>
+  <data name="SignOutStaysHint" xml:space="preserve">
+    <value>You can open it or remove it on this page once you've signed out.</value>
+  </data>
+  <data name="SignOutStaysHintMain" xml:space="preserve">
+    <value>“{0}” opens by itself once you've signed out. You can open or remove the rest on this page.</value>
+    <comment>Used instead of SignOutStaysHint when what stays includes the plants that show when nobody is signed in. {0} is what they are called.</comment>
+  </data>
+  <data name="SignOutUnsent" xml:space="preserve">
+    <value>What hasn't been sent is lost if you remove it. To keep it, open the collection first, and sync it or save a backup there.</value>
+  </data>
+  <data name="SignOutLost" xml:space="preserve">
+    <value>A collection you're no longer in doesn't come back when you sign in again, and this may be the last copy of it. To keep it, open it and save a backup first, or keep the data when you sign out.</value>
+    <comment>Under the list of what is removed when signing out.</comment>
+  </data>
+  <data name="AccountSigningOut" xml:space="preserve">
+    <value>Signing out…</value>
+  </data>
+  <data name="AccountDeleting" xml:space="preserve">
+    <value>Deleting your account…</value>
+  </data>
+  <data name="AccountRemoveMainToo" xml:space="preserve">
+    <value>Remove “{0}” from this device too</value>
+  </data>
+  <data name="AccountStaysAfter" xml:space="preserve">
+    <value>This stays on the device:</value>
+  </data>
+  <data name="AccountSignedOutLeft" xml:space="preserve">
+    <value>You're signed out, but this is still on the device. Close other tabs with Stikling and try again.</value>
+  </data>
+  <data name="AccountDeletedLeft" xml:space="preserve">
+    <value>Your account is deleted, but this is still on the device. Close other tabs with Stikling and try again.</value>
+  </data>
+  <data name="AccountRemoveAgain" xml:space="preserve">
+    <value>Try to remove it again</value>
+  </data>
+  <data name="AccountDeletedOnly" xml:space="preserve">
+    <value>Your account is deleted.</value>
   </data>
 </root>

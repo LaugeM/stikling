@@ -741,8 +741,6 @@ internal sealed class FakeSyncStore : ISyncStore
         return Task.CompletedTask;
     }
 
-    public Task DropPendingAsync(IReadOnlyList<PendingRecord> dropped) => MarkSentAsync(dropped);
-
     public Task QueueAllAsync()
     {
         foreach (var (key, data) in Records)
@@ -763,15 +761,31 @@ internal sealed class FakeSyncStore : ISyncStore
         {
             var key = (kind, copy.Data.GetProperty("id").GetGuid());
             var here = Records.TryGetValue(key, out var current) ? UpdatedAt(current) : null;
-            if (here != copy.Replaces)
+            if (here != copy.Replaces || copy.Compared is { } before && !JsonElement.DeepEquals(current, before))
                 continue;
 
-            Records[key] = copy.Data;
+            if (!copy.Acknowledged)
+                Records[key] = copy.Data;
 
             // The change here lost to a newer one, so there's nothing left to send
             Pending.Remove(key);
         }
         return Task.CompletedTask;
+    }
+
+    /// <summary>The settings here are left from an account that is deleted.</summary>
+    public bool InheritedSettings { get; set; }
+
+    public Task<bool> ReplaceInheritedSettingsAsync(JsonElement settings)
+    {
+        if (!InheritedSettings)
+            return Task.FromResult(false);
+
+        var key = (SyncKinds.Settings, settings.GetProperty("id").GetGuid());
+        Records[key] = settings;
+        Pending.Remove(key);
+        InheritedSettings = false;
+        return Task.FromResult(true);
     }
 
     private static string? UpdatedAt(JsonElement data) => data.GetProperty("updatedAt").GetString();
@@ -958,6 +972,9 @@ internal sealed class FakePhotoSyncStore : IPhotoSyncStore
     /// <summary>Photos whose record here is deleted.</summary>
     public HashSet<Guid> Deleted { get; } = [];
 
+    public Task<bool> HasImageAsync(Guid id, PhotoSize size) =>
+        Task.FromResult(Images.Contains((id, size)));
+
     public Task<bool> IsPhotoDeletedAsync(Guid id) => Task.FromResult(Deleted.Contains(id));
 
     /// <summary>Photos whose record here hasn't been taken by the server.</summary>
@@ -980,6 +997,7 @@ internal sealed class FakePhotoServer(FakePhotoSyncStore device) : IPhotoServer
     public HashSet<(Guid Id, PhotoSize Size)> Images { get; } = [];
     public HashSet<Guid> Records { get; } = [];
     public HashSet<Guid> Deleted { get; } = [];
+    public bool Forbidden { get; set; }
     public long Limit { get; set; } = long.MaxValue;
     public List<(Guid Id, PhotoSize Size)> Sent { get; } = [];
     public List<(Guid Id, PhotoSize Size)> Fetched { get; } = [];
@@ -1016,6 +1034,8 @@ internal sealed class FakePhotoServer(FakePhotoSyncStore device) : IPhotoServer
         Tried.Add((photoId, size));
         if (!device.Images.Contains((photoId, size)))
             outcome = UploadOutcome.NotHere;
+        else if (Forbidden)
+            outcome = UploadOutcome.Forbidden;
         else if (Deleted.Contains(photoId))
             outcome = UploadOutcome.Gone;
         else if (!Records.Contains(photoId))
@@ -1558,6 +1578,7 @@ internal sealed class FakeFileServer(FakeFileSyncStore device) : IFileServer
     public HashSet<Guid> Records { get; } = [];
     public HashSet<Guid> Deleted { get; } = [];
     public HashSet<Guid> Refuses { get; } = [];
+    public bool Forbidden { get; set; }
     public long Limit { get; set; } = long.MaxValue;
     public List<Guid> Sent { get; } = [];
     public List<Guid> Fetched { get; } = [];
@@ -1577,6 +1598,8 @@ internal sealed class FakeFileServer(FakeFileSyncStore device) : IFileServer
         Tried.Add(fileId);
         if (!device.Bytes.Contains(fileId))
             outcome = UploadOutcome.NotHere;
+        else if (Forbidden)
+            outcome = UploadOutcome.Forbidden;
         else if (Deleted.Contains(fileId))
             outcome = UploadOutcome.Gone;
         else if (!Records.Contains(fileId))
