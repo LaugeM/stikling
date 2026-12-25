@@ -18,3 +18,12 @@
 .account-status {
     margin-top: 0.15rem;
 }
+
+.settings-actions .btn {
+    min-height: 2.75rem;
+    overflow-wrap: anywhere;
+}
+
+.confirm-card {
+    overflow-wrap: anywhere;
+}

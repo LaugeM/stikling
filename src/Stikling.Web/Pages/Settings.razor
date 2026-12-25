@@ -81,10 +81,10 @@
                         <SettingsRow Href="account" Title="@Strings.Settings.SectionAccount" Detail="@Strings.Settings.CheckingAccount" />
                     </div>
                 }
-                else if (accountUnreachable)
+                else if (accountUnreachable is not null)
                 {
                     <div class="settings-rows">
-                        <SettingsRow Href="account" Title="@Strings.Settings.SectionAccount" Detail="@Strings.Settings.AccountUnreachable" />
+                        <SettingsRow Href="account" Title="@Strings.Settings.SectionAccount" Detail="@accountUnreachable" />
                     </div>
                 }
                 else
@@ -718,7 +718,7 @@
     private bool accountChecking;
     private bool accountLoadStarted;
     private bool googlePhotos;
-    private bool accountUnreachable;
+    private string? accountUnreachable;
     private bool accountHintRead;
 
     protected override async Task OnInitializedAsync()
@@ -1245,9 +1245,9 @@
         {
             account = await Account.LoadAsync();
         }
-        catch (AccountUnavailableException)
+        catch (AccountUnavailableException e)
         {
-            accountUnreachable = true;
+            accountUnreachable = e.StorageFailed ? e.Message : Strings.Settings.AccountUnreachable;
         }
 
         accountChecking = false;
@@ -1280,7 +1280,7 @@
                 return;
 
             account = state;
-            accountUnreachable = false;
+            accountUnreachable = null;
             await InvokeAsync(StateHasChanged);
         }
         catch (Exception e) when (e is HttpRequestException or JSException or TaskCanceledException or InvalidOperationException)

@@ -32,6 +32,46 @@ public class SyncServiceTests
     private static JsonElement Json(object record) =>
         JsonSerializer.SerializeToElement(record, record.GetType(), FakeSyncStore.Json);
 
+    [Theory]
+    [InlineData(CollectionRole.Viewer)]
+    [InlineData(CollectionRole.Helper)]
+    public async Task Starting_over_only_counts_changes_missing_on_the_server(CollectionRole role)
+    {
+        var same = Plant("Hoya", Monday);
+        var local = Plant("Fern", Monday);
+        computer.Keep(Plants, same);
+        await Sync(computer);
+        phone.Keep(Plants, same);
+        phone.Keep(Plants, local);
+
+        var result = await new SyncService(phone, server).SyncAsync(collectionId, new MemberAccess(Guid.NewGuid(), role, false, false));
+
+        Assert.Equal(1, result.Blocked);
+        Assert.Equal(0, result.Received);
+        Assert.Single(phone.Pending);
+        Assert.NotNull(phone.Get<Plant>(Plants, local.Id));
+    }
+
+    [Fact]
+    public async Task Starting_over_recognises_stripped_deletions_and_the_author_added_by_the_server()
+    {
+        var deleted = Plant("Hoya", Monday);
+        deleted.DeletedAt = Monday;
+        phone.Keep(Plants, deleted);
+        server.Add(collectionId, Plants, JsonElement.Parse(SyncRules.AsStored(Plants, Json(deleted))));
+        var id = Guid.NewGuid();
+        var log = Json(new { id, updatedAt = Monday, createdBy = (Guid?)null });
+        phone.Records[("careLogs", id)] = log;
+        server.Add(collectionId, "careLogs", log, Editor.PersonId);
+
+        var result = await Sync(phone, canEdit: false);
+
+        Assert.Equal(0, result.Blocked);
+        Assert.Empty(phone.Pending);
+        Assert.Equal("Hoya", phone.Get<Plant>(Plants, deleted.Id)!.Nickname);
+        Assert.Equal(Editor.PersonId, phone.Records[("careLogs", id)].GetProperty("createdBy").GetGuid());
+    }
+
     [Fact]
     public async Task Records_inferred_during_an_interrupted_upload_give_way_when_it_finishes()
     {
@@ -614,6 +654,51 @@ public class SyncServiceTests
         Assert.Equal(ThemeMode.Light, computer.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)?.Theme);
     }
 
+    [Fact]
+    public async Task Settings_left_by_a_deleted_account_never_replace_the_ones_the_person_has()
+    {
+        computer.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Dark, UpdatedAt = Monday });
+        await Sync(computer);
+        phone.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Light, UpdatedAt = Monday.AddDays(1) });
+        phone.InheritedSettings = true;
+
+        var result = await Sync(phone);
+
+        Assert.True(result.Received > 0);
+        Assert.True(result.ReplacedSettings);
+        Assert.False((await Sync(phone)).ReplacedSettings);
+        Assert.Equal(ThemeMode.Dark, phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)?.Theme);
+        Assert.Equal("Dark", (await server.GetSettingsAsync())!.Value.GetProperty("theme").GetString());
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task Settings_left_by_a_deleted_account_follow_a_person_who_has_none()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Dark, UpdatedAt = Monday });
+        phone.InheritedSettings = true;
+
+        await Sync(phone);
+
+        Assert.Equal("Dark", (await server.GetSettingsAsync())!.Value.GetProperty("theme").GetString());
+    }
+
+    [Fact]
+    public async Task Settings_left_by_a_deleted_account_give_way_to_first_settings_from_another_device_in_the_meantime()
+    {
+        CreateSettingsBeforeTheFirstPut(new UserSettings { UpdatedAt = Monday, HighContrast = true });
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday.AddDays(1), Theme = ThemeMode.Dark });
+        phone.InheritedSettings = true;
+
+        Assert.True((await Sync(phone)).ReplacedSettings);
+
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.True(kept.GetProperty("highContrast").GetBoolean());
+        Assert.NotEqual("Dark", kept.GetProperty("theme").GetString());
+        Assert.True(JsonElement.DeepEquals(kept, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(phone.Pending);
+    }
+
     /// <summary>Another device creates the settings after this one has seen there are none.</summary>
     private void CreateSettingsBeforeTheFirstPut(UserSettings theirs) =>
         server.BeforePutSettings = () =>
@@ -707,8 +792,8 @@ public class SyncServiceTests
         Assert.NotNull(await server.GetSettingsAsync());
         Assert.Equal("Monstera", server.Find(collectionId, Plants, plant.Id)?.GetProperty("nickname").GetString());
 
-        // What a viewer can't send comes off the list, and stays here as it is
-        Assert.Empty(phone.Pending);
+        Assert.Equal(1, result.Blocked);
+        Assert.Single(phone.Pending);
         Assert.Equal("Edited by the sitter", phone.Get<Plant>(Plants, plant.Id)?.Nickname);
     }
 
@@ -900,15 +985,15 @@ public class SyncServiceTests
     }
 
     [Fact]
-    public async Task A_change_a_viewer_cant_send_is_dropped_also_when_it_cant_be_written()
+    public async Task A_change_a_viewer_cant_send_stays_pending_also_when_it_cant_be_written()
     {
         var id = Guid.NewGuid();
         Change(Plants, id, Raw(id, """ "notes":"\ud800" """));
 
         var result = await Sync(phone, canEdit: false);
 
-        Assert.Equal(1, result.Dropped);
-        Assert.Empty(phone.Pending);
+        Assert.Equal(1, result.Blocked);
+        Assert.Single(phone.Pending);
     }
 
     [Fact]
@@ -972,6 +1057,27 @@ public class SyncServiceTests
         var kept = (await server.GetSettingsAsync())!.Value;
         Assert.Equal(2, kept.GetProperty("future").GetInt32());
         Assert.Equal("da", kept.GetProperty("language").GetString());
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task First_settings_merge_with_ones_that_spell_a_field_differently()
+    {
+        var id = UserSettings.SettingsId;
+        server.BeforePutSettings = () =>
+        {
+            server.BeforePutSettings = null;
+            server.PutSettingsAsync(Raw(id, """ "Language":"en","Theme":"Dark","Future":1,"future":2 """)).GetAwaiter().GetResult();
+        };
+        phone.Save(SyncKinds.Settings, new UserSettings { Language = "da", UpdatedAt = Monday });
+
+        await Sync(phone);
+
+        // What was changed here replaces the other device's, whichever way that was spelled, and the rest is kept
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.Equal("da", Assert.Single(kept.EnumerateObject(), f => f.Name.Equals("language", StringComparison.OrdinalIgnoreCase)).Value.GetString());
+        Assert.Equal(2, Assert.Single(kept.EnumerateObject(), f => f.Name.Equals("future", StringComparison.OrdinalIgnoreCase)).Value.GetInt32());
+        Assert.Equal("Dark", Assert.Single(kept.EnumerateObject(), f => f.Name.Equals("theme", StringComparison.OrdinalIgnoreCase)).Value.GetString());
         Assert.Empty(phone.Pending);
     }
 

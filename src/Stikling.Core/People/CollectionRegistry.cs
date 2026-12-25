@@ -34,7 +34,7 @@ public sealed record RegisteredCollection(
 /// The collections this device knows about, kept in <c>DeviceFiles</c> under <c>collections</c> and
 /// refreshed from <c>GET /me</c> on every sync. It is for this device only: the server is the truth.
 /// </summary>
-/// <param name="MainCollectionId">The collection the main database holds.</param>
+/// <param name="MainCollectionId">The proposed collection for the main database. Sync checks it against the database before using it.</param>
 public sealed record CollectionRegistry(
     Guid PersonId,
     string? PersonName,
@@ -72,41 +72,46 @@ public sealed record CollectionRegistry(
     }
 
     /// <summary>
+    /// What is left of the list once the person's data is removed or their account deleted, or null when nothing is.
+    /// A collection that still has a copy here keeps its line, since the copy may have no name of its own. The names of
+    /// the people in it go.
+    /// </summary>
+    /// <param name="deleted">Whether the account is deleted. What stays in the main database is in no collection then, so it lends no name.</param>
+    public CollectionRegistry? AfterForgetting(IEnumerable<DeviceCopy> copies, bool deleted)
+    {
+        var stays = copies.Where(c => c.HasData && !(deleted && c.IsMain)).Select(c => c.CollectionId).ToHashSet();
+        List<RegisteredCollection> kept = [.. Collections.Where(c => stays.Contains(c.Id)).Select(c => c with { People = [] })];
+        return kept.Count == 0 ? null : this with { Collections = kept };
+    }
+
+    /// <summary>
     /// Brings the registry up to date with what <c>/me</c> says.
     /// <list type="bullet">
     /// <item>A registry of another person is never merged: the caller reads the one of the person who is signed in.</item>
-    /// <item>The main database holds the collection in its stored sync state if the person is still in it, else
-    /// the one they own, else the first. When the stored one is gone, its sync state is forgotten
-    /// (<see cref="RegistryUpdate.ForgetMainState"/>), so the next sync sends everything and it merges
-    /// into the person's own collection.</item>
-    /// <item>A collection that has left <c>/me</c> is kept as gone, except the main database's, which is dropped.</item>
+    /// <item>The suggested main collection is the one the database holds if the person is still in it,
+    /// else the one they own, else the first. Only the database can say whether it is safe to sync.</item>
+    /// <item>A collection that has left <c>/me</c> is kept as gone while it has a separate database here. Without one
+    /// there is nothing to open.</item>
     /// </list>
     /// </summary>
     /// <param name="previous">The registry from before, if any.</param>
     /// <param name="mine">The collections <c>/me</c> lists, with only what it says about them.</param>
     /// <param name="storedMain">
-    /// The collection the main database syncs with, from its sync state. When a shared database is open and
-    /// the main one can't be read, the registry's own record of it. Null when it has never synced.
+    /// The collection the main database syncs with, read from that database even when another is open.
     /// </param>
-    public static RegistryUpdate Merge(
+    /// <param name="separate">
+    /// The collections with a database of their own on this device. Without it, every collection but the main one is taken to have one.
+    /// </param>
+    public static CollectionRegistry Merge(
         CollectionRegistry? previous, Guid personId, string? personName,
-        IReadOnlyList<RegisteredCollection> mine, Guid? storedMain)
+        IReadOnlyList<RegisteredCollection> mine, Guid? storedMain, IReadOnlyCollection<Guid>? separate = null)
     {
         if (previous is not null && previous.PersonId != personId)
             previous = null;
 
-        var forget = false;
-        Guid? main = null;
-        if (mine.Count > 0)
-        {
-            if (storedMain is { } stored && mine.Any(c => c.Id == stored))
-                main = stored;
-            else
-            {
-                forget = storedMain is not null;
-                main = (mine.FirstOrDefault(c => c.IsOwner) ?? mine[0]).Id;
-            }
-        }
+        var main = (mine.FirstOrDefault(c => c.Id == storedMain)
+            ?? mine.FirstOrDefault(c => c.IsOwner)
+            ?? mine.FirstOrDefault())?.Id;
 
         var collections = new List<RegisteredCollection>();
         foreach (var c in mine)
@@ -120,20 +125,14 @@ public sealed record CollectionRegistry(
             });
         }
 
-        // One that left /me is kept as gone, so its data can still be seen and saved. Not the one the main
-        // database held: that data merges into the person's own collection, so it isn't one to open
-        var mainWas = previous?.MainCollectionId;
+        bool HasSeparate(Guid id) => separate?.Contains(id) ?? id != storedMain;
         foreach (var before in previous?.Collections ?? [])
         {
-            if (mine.Any(c => c.Id == before.Id) || before.Id == mainWas || before.Id == storedMain)
+            if (mine.Any(c => c.Id == before.Id) || !HasSeparate(before.Id))
                 continue;
             collections.Add(before with { Gone = true });
         }
 
-        return new RegistryUpdate(new CollectionRegistry(personId, personName, main, collections), forget);
+        return new CollectionRegistry(personId, personName, main, collections);
     }
 }
-
-/// <param name="Registry">The registry as it is now.</param>
-/// <param name="ForgetMainState">True when the main database's sync state should be forgotten, so it starts over with the person's own collection.</param>
-public sealed record RegistryUpdate(CollectionRegistry Registry, bool ForgetMainState);

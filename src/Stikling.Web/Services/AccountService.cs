@@ -40,7 +40,8 @@ public sealed record GoogleSettings(string? ClientId)
 }
 
 /// <summary>Who is signed in on this device, as Clerk reports it.</summary>
-public sealed record AccountState(bool SignedIn, string? Email);
+/// <param name="SignedInAt">When the session began. Signing out and in again makes a new one.</param>
+public sealed record AccountState(bool SignedIn, string? Email, string? Subject = null, DateTimeOffset? SignedInAt = null);
 
 /// <summary>A passkey the signed-in person has added, as Clerk reports it.</summary>
 public sealed record PasskeyInfo(string Id, string? Name, DateTimeOffset? CreatedAt, DateTimeOffset? LastUsedAt);
@@ -74,8 +75,11 @@ public sealed record PasskeyResult(IReadOnlyList<PasskeyInfo> Passkeys, string? 
 }
 
 /// <summary>Clerk's scripts couldn't be loaded, usually because there is no connection.</summary>
-public sealed class AccountUnavailableException(Exception inner)
-    : Exception(Strings.Account.SignInServiceUnreachable, inner);
+public sealed class AccountUnavailableException(Exception inner, bool storageFailed = false)
+    : Exception(storageFailed ? Strings.Account.AccountStorageFailed : Strings.Account.SignInServiceUnreachable, inner)
+{
+    public bool StorageFailed { get; } = storageFailed;
+}
 
 /// <summary>
 /// Signing in and out. Clerk has no Blazor library, so it is behind wwwroot/js/account.js, and this
@@ -237,16 +241,71 @@ public sealed class AccountService(IJSRuntime js, NavigationManager nav, DeviceF
     [JSInvokable]
     public async Task OnChanged(AccountState state)
     {
-        await RememberAsync(state);
-        Changed?.Invoke(state);
+        try
+        {
+            await RememberAsync(state);
+            Changed?.Invoke(state);
+        }
+        catch (AccountUnavailableException e) when (e.StorageFailed)
+        {
+            // Clerk calls this independently of the page that started the sign in.
+            nav.NavigateTo("account", replace: true);
+        }
     }
 
     /// <summary>Clerk moves between pages through Blazor's router, so the app isn't reloaded.</summary>
     [JSInvokable]
     public void Navigate(string url, bool replace) => nav.NavigateTo(url, replace: replace);
 
-    private Task RememberAsync(AccountState state) =>
-        files.SetAsync(SignedInKey, state.SignedIn ? "yes" : null);
+    // A notification or calendar entry can contain plant names too. Wait for sync to
+    // check the collection before sending anything made from the records on this device.
+    internal bool SyncVerified { get; set; }
+    internal bool StorageFailed { get; private set; }
+    private string? subject;
+
+    /// <summary>The sign-in that is going on, which the databases on the device know their person by. Null until it has been checked, and when nobody is signed in.</summary>
+    internal string? Subject => subject;
+
+    private async Task RememberAsync(AccountState state)
+    {
+        if (!state.SignedIn || state.Subject != subject)
+            SyncVerified = false;
+        if (state.SignedIn && (subject is null || state.Subject != subject))
+        {
+            try
+            {
+                await (await Module).InvokeVoidAsync("noteSignIn", state.Subject, await LastSyncedAsync(state),
+                    await files.GetAsync(CollectionsService.PersonKey));
+            }
+            catch (JSException e)
+            {
+                subject = null;
+                StorageFailed = true;
+                throw new AccountUnavailableException(e, storageFailed: true);
+            }
+        }
+        StorageFailed = false;
+        subject = state.Subject;
+        await files.SetAsync(SignedInKey, state.SignedIn ? "yes" : null);
+    }
+
+    /// <summary>
+    /// The owner and collection the main database last synced with, when that was in the session that is still
+    /// going, so nobody has signed out or in since. Null when it was a shared collection or anything is unknown.
+    /// It is read before the first request to the API, whose answer replaces the list of collections.
+    /// </summary>
+    private async Task<object?> LastSyncedAsync(AccountState state)
+    {
+        if (state.SignedInAt is not { } signedInAt || !await WasSignedInAsync()
+            || !DateTimeOffset.TryParse(await files.GetAsync(SyncRunner.LastSyncKey), out var lastSync)
+            || lastSync <= signedInAt)
+            return null;
+
+        var registry = await CollectionsService.ReadRegistryAsync(files, await files.GetAsync(CollectionsService.PersonKey));
+        return registry?.MainCollectionId is { } main && registry.Find(main) is { IsOwner: true, Gone: false }
+            ? new { registry.PersonId, CollectionId = main }
+            : null;
+    }
 
     /// <summary>Once a test person has signed out, the next sign-in goes through Clerk again.</summary>
     private async Task EndTestSignInAsync()

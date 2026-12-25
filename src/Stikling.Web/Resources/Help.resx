@@ -277,7 +277,7 @@
     <comment>Answer to "Do I need an account?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="NeedAccountA2" xml:space="preserve">
-    <value>With an account, your plants are kept the same on every device you sign in on. If the phone already has plants on it when you sign in, they are added to what your account has, so nothing is lost.</value>
+    <value>With an account, you have the same plants on every device you sign in on. If Stikling cannot tell whether the plants here belong in the collection, sync waits for you to confirm on the Account page. You can add them to the collection, or keep them separate and open a copy of it. If you keep them separate, they are under &lt;em&gt;Also on this device&lt;/em&gt; on the Account page. Open them there to choose again. If you then add them to the collection, this device has two copies of it, and you can switch between them under People. If you delete your account and keep the data, the plants stay on this device without a collection until you choose what to do.</value>
     <comment>Answer to "Do I need an account?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WhenSyncQ" xml:space="preserve">
@@ -309,11 +309,11 @@
     <comment>Question in the "Your data and backups" part of the Help page.</comment>
   </data>
   <data name="HappensWhenSignOutA1" xml:space="preserve">
-    <value>You choose whether to keep a copy on this device or remove it. What has synced stays with your account either way and comes back when you sign in again. Collections shared with you are removed from this device when you remove the data, and come back when you sign in again.</value>
+    <value>You choose whether to keep a copy on this device or remove it. What has synced stays with your account either way and comes back when you sign in again. Collections shared with you are removed from this device when you remove the data, and come back when you sign in again. A collection you're no longer in doesn't come back, so save a backup before you remove it if you want to keep it. Plants someone else has kept on this device stay. So does a collection when the app can't tell who kept it, for example one that hasn't been open since an older version of the app. You can remove it on the Account page.</value>
     <comment>Answer to "What happens when I sign out?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="HappensWhenSignOutA2" xml:space="preserve">
-    <value>Signing out sends your latest changes first, and tells you if any changes or photos haven't reached the server yet. Removing the data would delete those, so save a backup first if you want to keep them.</value>
+    <value>Before you sign out, Stikling tries to send your latest changes. Account tells you which collection will open and warns you about unsent changes, including ones your role prevents you from sending. The warning includes changes in other collections that would also be removed. Open each collection and save a backup before removing changes you want to keep. Collections still on the device after you sign out are under &lt;em&gt;Also on this device&lt;/em&gt; on the Account page, where you can look at them, save a backup and remove them.</value>
     <comment>Answer to "What happens when I sign out?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="SeeServerHasAboutMeQ" xml:space="preserve">
@@ -337,7 +337,7 @@
     <comment>Answer to "How do I delete my account?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="DeleteAccountA2" xml:space="preserve">
-    <value>You choose whether this device keeps what it has. If it does, the app carries on without an account, like before you signed in. Your other devices stop syncing and keep what is on them.</value>
+    <value>You choose whether this device keeps what it has. If it does, the app carries on without an account, like before you signed in. Collections kept separately from the plants you see when signed out are removed either way, but not those someone else has kept here, or those where the app can't tell who kept them. You can remove those on the Account page. Your other devices stop syncing and keep what is on them.</value>
     <comment>Answer to "How do I delete my account?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WhoSeePlantsQ" xml:space="preserve">
