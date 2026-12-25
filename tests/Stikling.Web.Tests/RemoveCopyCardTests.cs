@@ -22,7 +22,7 @@ public class RemoveCopyCardTests : BunitContext, IAsyncLifetime
         var store = new IndexedDbSyncStore(JSInterop.JSRuntime);
         Services.AddSingleton(p => new AccountService(JSInterop.JSRuntime, p.GetRequiredService<NavigationManager>(), files, new AccountSettings(null, null, null)));
         Services.AddSingleton(p => new CollectionsService(files, p.GetRequiredService<AccountService>(), p, store, p.GetRequiredService<NavigationManager>(), JSInterop.JSRuntime));
-        Services.AddSingleton(p => new SyncRunner(p.GetRequiredService<AccountService>(), p.GetRequiredService<CollectionsService>(), null!, store, null!, null!, null!, null!, null!,
+        Services.AddSingleton(p => new SyncRunner(p.GetRequiredService<AccountService>(), p.GetRequiredService<CollectionsService>(), null!, store, new IndexedDb(JSInterop.JSRuntime), null!, null!, null!, null!,
             null!, null!, null!, null!, files, null!, null!, null!, JSInterop.JSRuntime, TimeProvider.System));
     }
 
