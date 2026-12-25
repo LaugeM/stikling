@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.R
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.names.NameSuggester
 import app.stikling.core.names.NameSuggestion
 import app.stikling.core.orders.OpenOrder
@@ -42,6 +43,7 @@ import app.stikling.core.orders.OrderLineIs
 import app.stikling.core.orders.OrderPageData
 import app.stikling.core.orders.OrderPageRules
 import app.stikling.core.orders.OrderProblem
+import app.stikling.edits.NewerVersion
 import app.stikling.lowScreen
 import app.stikling.plantform.FormHeader
 import app.stikling.plantform.GuardForm
@@ -68,7 +70,7 @@ import kotlinx.serialization.json.Json
 
 private val formSaver = Saver<OpenOrder?, String>({ it?.let { form -> Json.encodeToString(form) } }, { Json.decodeFromString(it) })
 
-private val OrderProblem.message get() = when (this) {
+internal val OrderProblem.message get() = when (this) {
     OrderProblem.NeedsSeller -> R.string.orders_order_needs_seller
     OrderProblem.ShippingNegative -> R.string.orders_order_shipping_negative
     OrderProblem.ExpectedBeforeOrdered -> R.string.orders_order_expected_before_ordered
@@ -94,6 +96,7 @@ internal fun OrderForm(
         val from = if (seller == null) data else model.latest() ?: return@LaunchedEffect
         form = OrderPageRules.form(from, model.today, orderId, { Uuid.random().toString() }, seller = seller)
     }
+    LaunchedEffect(formId) { model.opened(formId) }
     val job = model.job?.takeIf { it.from == formId }
     val busy = job?.state == OrderWorkState.Busy
     val draft = form?.draft
@@ -114,7 +117,7 @@ internal fun OrderForm(
     val errorIn = @Composable { field: String -> shown.firstOrNull { it.field == field }?.let { stringResource(it.problem.message) } }
     val save = { form?.let {
         tries++
-        if (OrderPageRules.errors(it).isEmpty()) model.save(formId, it)
+        if (OrderPageRules.errors(it).isEmpty()) model.save(formId, it) else model.question.hide()
     } ?: Unit }
     // What is typed while a save runs would be lost when the form closes
     val update = { change: (OrderDraft) -> OrderDraft ->
@@ -169,7 +172,8 @@ internal fun OrderForm(
                         problems.map { stringResource(it.problem.message) }.distinct())
                     TheOrder(model, data, form!!, errorIn, update)
                     Items(model, data, draft, errorIn, update)
-                    if (!draft.isNew) DeleteOrder(model, formId, draft.id, job)
+                    if (!draft.isNew && model.question.question != EditQuestion.Deleted) DeleteOrder(model, formId, draft.id, job)
+                    NewerVersion(model.question, orderWords(draft, model.today), !busy, onBringBack = save, onLeave = leave)
                 }
                 val trouble = when (job?.state) {
                     OrderWorkState.Failed -> R.string.plant_form_not_saved.takeIf { job.work == OrderWork.Save }

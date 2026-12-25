@@ -1,5 +1,9 @@
 package app.stikling.core.orders
 
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.goldenVectors
 import app.stikling.core.names.*
 import app.stikling.core.storage.JsonEdit
@@ -112,7 +116,7 @@ class OrderPageTest {
         assertEquals(listOf(id(1),id(2)),writes.map { (it as RecordWrite.Edit).key.id })
         assertEquals(mapOf<String,JsonElement>("shipping" to JsonPrimitive(9.5)).toString(),fields(writes[0]).toString())
         assertEquals(mapOf<String,JsonElement>("name" to JsonPrimitive("A2")),fields(writes[1]))
-        val removed = save(form.copy(draft=form.draft.remove(id(3))),elsewhere)
+        val removed = save(form.copy(draft=form.draft.remove(id(3))),elsewhere.copy(items=listOf(item(2,"A"),item(3,"B"),item(5,"Added"))))
         assertEquals(setOf("deletedAt"),fields(removed.single()).keys)
     }
 
@@ -126,23 +130,94 @@ class OrderPageTest {
         assertEquals(3,of("orderItems").map { it.data.getValue("createdAt") }.distinct().size)
     }
 
+    private fun asked(form: OpenOrder, rows: OrderRows, answers: EditAnswers = EditAnswers()) =
+        assertFailsWith<AskFirst> { OrderPageRules.save(form,rows,c,CollectionRole.Editor,answers) }.question
+    private fun answered(form: OpenOrder, rows: OrderRows, vararg choices: EditChoice): List<RecordWrite> {
+        val question = asked(form,rows) as EditQuestion.Newer
+        assertEquals(choices.size,question.conflicts.size)
+        val answers = question.conflicts.zip(choices).fold(EditAnswers()) { all, (conflict, choice) -> all.pick(conflict,choice) }
+        return OrderPageRules.save(form,rows,c,CollectionRole.Editor,answers)!!
+    }
+
     @Test
-    fun anOrderDeletedElsewhereComesBackWithItsItems() {
+    fun anOrderDeletedElsewhereComesBackWithItsItemsOnlyWhenAskedTo() {
         val gone = "deletedAt" to JsonPrimitive("2026-12-18T00:00:00Z")
-        val form = edit(OrderRows(listOf(order()),listOf(item(2,"A"),item(3,"B"))))
-        val rows = OrderRows(listOf(raw("orders",1,gone)),listOf(raw("orderItems",2,gone),raw("orderItems",3,gone)))
-        val writes = save(form.copy(draft=form.draft.copy(notes="keep")),rows)
-        assertEquals(listOf(id(1),id(2),id(3)),writes.map { (it as RecordWrite.Edit).key.id })
-        assertTrue(writes.all { fields(it)["deletedAt"] == JsonNull })
+        val form = edit(OrderRows(listOf(order("later" to JsonPrimitive(7))),listOf(item(2,"A"),item(3,"B"),item(4,"C"))))
+        val rows = OrderRows(listOf(raw("orders",1,gone)),listOf(raw("orderItems",2,gone),raw("orderItems",3,gone),raw("orderItems",4,gone)))
+        val typed = form.copy(draft=form.draft.copy(notes="keep").line(id(2)) { it.typed("A2") }.remove(id(4)))
+        assertEquals(EditQuestion.Deleted,asked(typed,rows))
+        assertEquals(EditQuestion.Deleted,asked(typed,OrderRows()))
+        for (stored in listOf(rows,OrderRows())) {
+            val back = OrderPageRules.save(typed,stored,c,CollectionRole.Editor,EditAnswers(bringBack=true))!!.map { (it as RecordWrite.New).record }
+            assertEquals(setOf(id(1),id(2),id(3)),back.map { it.key.id }.toSet())
+            assertTrue(back.all { it.data["deletedAt"].let { at -> at == null || at == JsonNull } })
+            val order = back.single { it.key.kind == "orders" }.data
+            assertEquals(listOf(JsonPrimitive("keep"),JsonPrimitive("Leaf"),JsonPrimitive(7)),listOf(order["notes"],order["sellerName"],order["later"]))
+            assertEquals(listOf("A2","B"),back.filter { it.key.kind == "orderItems" }.sortedBy { it.key.id }.map { it.data["name"]!!.jsonPrimitive.content })
+        }
         val new = open(OrderDraft(id(1),true,"Leaf","2026-12-01"))
         assertNull(OrderPageRules.save(new,rows,c,CollectionRole.Editor))
     }
 
     @Test
-    fun aDayMovedElsewhereNeverMakesASaveImpossible() {
+    fun aFieldChangedHereAndElsewhereIsAskedAbout() {
+        val form = edit(OrderRows(listOf(order()),listOf(item(2,"A"))))
+        val typed = form.copy(draft=form.draft.copy(notes="mine",shipping="9,50"))
+        val elsewhere = OrderRows(listOf(order("notes" to JsonPrimitive("theirs"),"shipping" to JsonPrimitive(9.5))),listOf(item(2,"A")))
+        val question = asked(typed,elsewhere) as EditQuestion.Newer
+        assertEquals(listOf("notes"),question.conflicts.map { it.unit.name })
+        assertEquals(mapOf<String,JsonElement>("notes" to JsonPrimitive("mine")),fields(answered(typed,elsewhere,EditChoice.Mine).single()))
+        assertTrue(answered(typed,elsewhere,EditChoice.Newer).isEmpty())
+    }
+
+    @Test
+    fun theNameAndThePriceOfAnItemAreAskedAboutOnTheirOwn() {
+        val form = edit(OrderRows(listOf(order()),listOf(item(2,"A","price" to JsonPrimitive(5)),item(3,"B"))))
+        val typed = form.copy(draft=form.draft.line(id(2)) { it.typed("A2").copy(price="7") })
+        val elsewhere = OrderRows(listOf(order()),listOf(item(2,"A","price" to JsonPrimitive(6)),item(3,"B2")))
+        val question = asked(typed,elsewhere) as EditQuestion.Newer
+        assertEquals(listOf("prices/${id(2)}"),question.conflicts.map { it.unit.name })
+        assertEquals(mapOf<String,JsonElement>("name" to JsonPrimitive("A2")),fields(answered(typed,elsewhere,EditChoice.Newer).single()))
+        assertEquals(setOf("name","price"),fields(answered(typed,elsewhere,EditChoice.Mine).single()).keys)
+    }
+
+    @Test
+    fun anItemTakenOffOnOneSideAndChangedOnTheOtherIsAskedAbout() {
+        val gone = "deletedAt" to JsonPrimitive("2026-12-18T00:00:00Z")
+        val form = edit(OrderRows(listOf(order()),listOf(item(2,"A"),item(3,"B"))))
+        val away = OrderRows(listOf(order()),listOf(item(2,"A"),raw("orderItems",3,gone)))
+        assertEquals(listOf(id(1)),save(form.copy(draft=form.draft.copy(notes="x")),away).map { (it as RecordWrite.Edit).key.id })
+        val typed = form.copy(draft=form.draft.line(id(3)) { it.typed("B2") })
+        assertTrue(answered(typed,away,EditChoice.Newer).isEmpty())
+        val back = (answered(typed,away,EditChoice.Mine).single() as RecordWrite.New).record
+        assertEquals(id(3),back.key.id)
+        assertEquals(listOf("B2",id(1)),listOf("name","orderId").map { back.data[it]!!.jsonPrimitive.content })
+
+        val removed = form.copy(draft=form.draft.remove(id(3)))
+        val changed = OrderRows(listOf(order()),listOf(item(2,"A"),item(3,"B","didNotCome" to JsonPrimitive(true))))
+        assertTrue(answered(removed,changed,EditChoice.Newer).isEmpty())
+        assertEquals(setOf("deletedAt"),fields(answered(removed,changed,EditChoice.Mine).single()).keys)
+    }
+
+    @Test
+    fun aSellerRenamedElsewhereIsNoChangeToTheOrder() {
+        val by = "sellerId" to JsonPrimitive(id(7))
+        fun rows(name: String) = OrderRows(listOf(order(by)),sellers=listOf(raw("sellers",7,"name" to JsonPrimitive(name))))
+        val form = edit(rows("Leaf"))
+        val writes = save(form.copy(draft=form.draft.copy(notes="x")),rows("Leaf and Moss"))
+        assertEquals(mapOf<String,JsonElement>("notes" to JsonPrimitive("x")),fields(writes.single()))
+    }
+
+    @Test
+    fun aDayMovedElsewhereThatDoesNotFitIsAskedAbout() {
         val form = edit(OrderRows(listOf(order())))
-        val writes = save(form.copy(draft=form.draft.copy(expectedOn="2026-12-05")),OrderRows(listOf(order("orderedOn" to JsonPrimitive("2026-12-10")))))
-        assertEquals(mapOf<String,JsonElement>("orderedOn" to JsonPrimitive("2026-12-01"),"expectedOn" to JsonPrimitive("2026-12-05")),fields(writes.single()))
+        val typed = form.copy(draft=form.draft.copy(expectedOn="2026-12-05"))
+        val elsewhere = OrderRows(listOf(order("orderedOn" to JsonPrimitive("2026-12-10"))))
+        val question = asked(typed,elsewhere) as EditQuestion.Newer
+        assertEquals(listOf<Any>(OrderProblem.ExpectedBeforeOrdered),question.reasons)
+        assertEquals("orderedOn" to false,question.conflicts.single().let { it.unit.name to it.wasTyped })
+        assertEquals(mapOf<String,JsonElement>("orderedOn" to JsonPrimitive("2026-12-01"),"expectedOn" to JsonPrimitive("2026-12-05")),
+            fields(answered(typed,elsewhere,EditChoice.Mine).single()))
     }
 
     @Test
