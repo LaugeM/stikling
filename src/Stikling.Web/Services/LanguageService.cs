@@ -54,9 +54,16 @@ public sealed class LanguageService(
     /// when the settings came from another device. It doesn't restart the app, so nothing changes under
     /// someone, and the language shows from the next start.
     /// </summary>
-    public async Task ApplySavedAsync()
+    /// <param name="orDefault">With no settings saved, forget the copy so the browser decides, since it is another person's choice.</param>
+    public async Task ApplySavedAsync(bool orDefault = false)
     {
-        if (await settings.GetSavedAsync() is not { Language: { } saved } || !Offered.Any(l => l.Code == saved))
+        var settingsHere = await settings.GetSavedAsync();
+        if (settingsHere is null && orDefault)
+        {
+            await js.InvokeVoidAsync("stiklingLanguage.set", null);
+            return;
+        }
+        if (settingsHere is not { Language: { } saved } || !Offered.Any(l => l.Code == saved))
             return;
 
         var onDevice = await js.InvokeAsync<string?>("stiklingLanguage.get");

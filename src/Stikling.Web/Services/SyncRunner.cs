@@ -98,6 +98,9 @@ public sealed class SyncRunner(
 
     /// <summary>Whether the collection in <see cref="AwaitingConfirmation"/> also has a separate copy on this device, which stays when the person agrees.</summary>
     public bool ChoiceHasSeparateCopy { get; private set; }
+
+    /// <summary>Whose the settings here are, which says what becomes of them when the person agrees.</summary>
+    public SettingsFrom ChoiceSettings { get; private set; }
     private SyncChoice? confirmed;
 
     /// <summary>One attempt only, for the person and collection named on the Account page.</summary>
@@ -185,6 +188,8 @@ public sealed class SyncRunner(
             api.Wake();
             _ = SyncNowAsync();
         }
+        else
+            await ForgetDeletedAccountAsync();
     }
 
     /// <summary>Syncs now, or once more after the sync that is running. Never throws.</summary>
@@ -624,16 +629,29 @@ public sealed class SyncRunner(
         IReadOnlyList<DeviceCopy> left = [];
         if (remove.Count > 0)
             left = await collections.RemoveCopiesAsync(remove);
-        if (remove.Count > 0 || deleted)
+        try
         {
-            try
-            {
+            deleted |= await collections.IsAccountDeletedAsync();
+            if (remove.Count > 0 || deleted)
                 await collections.ForgetListAsync(deleted);
-            }
-            catch (JSException e)
-            {
-                logger.LogWarning(e, "Forgetting the list of collections failed");
-            }
+        }
+        catch (JSException e)
+        {
+            logger.LogWarning(e, "Forgetting the list of collections failed");
+        }
+
+        // The main database is the one in use from here, and it shows with its own settings. When it has none, the look
+        // on the screen still goes if the person took their data with them, or if the plants there are somebody else's
+        if (collections.IsSharedOpen)
+            await collections.UseMainAsync();
+        try
+        {
+            if (remove.Count > 0 || openId is not null)
+                await ApplySettingsAsync(orDefault: remove.Count > 0 || await collections.IsMainSomeoneElsesAsync());
+        }
+        catch (JSException e)
+        {
+            logger.LogWarning(e, "Going back to the look of the main database failed");
         }
 
         // The page has to say what is left, so then the app isn't reloaded until that is settled
@@ -641,8 +659,6 @@ public sealed class SyncRunner(
             await collections.OpenMainAsync();
         else if (left.Count > 0)
         {
-            if (collections.IsSharedOpen)
-                await collections.UseMainAsync();
             // Without a reload, what is worked out from the records is still from before
             NotifyChanged();
         }
@@ -658,8 +674,14 @@ public sealed class SyncRunner(
     public async Task RunAsync()
     {
         // The lock can be given after signing out or a restore began
-        if (!signedIn || paused || !await account.WasSignedInAsync())
+        if (!signedIn || paused)
             return;
+        if (!await account.WasSignedInAsync())
+        {
+            // The page on screen found out first that the session is over
+            await ForgetDeletedAccountAsync();
+            return;
+        }
 
         var token = stopping.Token;
         Running = true;
@@ -719,6 +741,7 @@ public sealed class SyncRunner(
             {
                 signedIn = false;
                 await ForgetAsync(clearInbox: false);
+                await ForgetDeletedAccountAsync();
                 return;
             }
             subject = session.Subject;
@@ -781,10 +804,13 @@ public sealed class SyncRunner(
                 return;
             }
 
+            var first = CollectionId != collection.Id;
+            var settingsFrom = first ? await store.WhoseSettingsAsync(session.Subject) : SettingsFrom.ThePerson;
             var choice = new SyncChoice(me.PersonId, collection.Id, CollectionText.Name(collection), collection.IsOwner);
             if (!await store.PrepareSyncAsync(openId, me.PersonId, session.Subject, me.Name, collection, approval == choice))
             {
                 ChoiceHasSeparateCopy = openId is null && await store.HasSeparateDatabaseAsync(collection.Id);
+                ChoiceSettings = settingsFrom;
                 AwaitingConfirmation = choice;
                 ShowingConfirmation = true;
                 Problem = F(Strings.Account.ConfirmSync, choice.Name);
@@ -799,8 +825,12 @@ public sealed class SyncRunner(
                     await ForgetMainRenamesAsync();
                 collections.StoredMain = collection.Id;
             }
-            var first = CollectionId != collection.Id;
             CollectionId = collection.Id;
+
+            // The settings the person before left were taken out as this one took the database over, and what
+            // they looked like goes with them. Right away, since this is the only run that knows
+            if (settingsFrom is SettingsFrom.SomeoneElse or SettingsFrom.SomeoneElseUnsent)
+                await ApplySettingsAsync(orDefault: true);
             account.SyncVerified = true;
             var access = collection.AccessFor(me.PersonId);
             var result = await new SyncService(store, api, time, refusals).SyncAsync(collection.Id, access, token);
@@ -828,24 +858,9 @@ public sealed class SyncRunner(
             // The records are in, so the first sync's notice can go while the photos carry on
             StatusChanged?.Invoke();
 
-            // Settings the person before left in the database were taken out as this one took it over
+            // The person's own database can have opened beside plants somebody else kept, still looking like theirs
             if (result.Received > 0 || first)
-            {
-                try
-                {
-                    await theme.ApplySavedAsync();
-                    await look.ApplySavedAsync();
-                    await language.ApplySavedAsync();
-                    await display.ApplySavedAsync();
-                    SettingsUnavailable = false;
-                }
-                catch (UnreadableRecordException)
-                {
-                    // The layout says so. The pages still hear about the records, and the photos still sync.
-                    SettingsUnavailable = true;
-                }
-                names.SettingsChanged();
-            }
+                await ApplySettingsAsync(orDefault: first && openId is not null && await collections.IsMainSomeoneElsesAsync());
 
             if (result.Received > 0 || adopted)
                 NotifyChanged();
@@ -879,6 +894,7 @@ public sealed class SyncRunner(
             // Deleted on another device, which ends this sign-in within a minute or so
             if (subject is not null && await store.ReleaseMainForSubjectAsync(subject))
                 await ForgetMainRenamesAsync();
+            await collections.NoteAccountDeletedAsync();
             Problem = Strings.Account.SyncAccountDeleted;
         }
         catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.Unauthorized)
@@ -902,6 +918,26 @@ public sealed class SyncRunner(
                 logger.LogError(e, "The server answered a sync with an error");
             Problem = Strings.Account.SyncUnreachable;
         }
+    }
+
+    /// <summary>Shows the app the way the settings in the open database say.</summary>
+    /// <param name="orDefault">Whether to go back to how the app looks from new when there are none. Otherwise it stays as it is.</param>
+    private async Task ApplySettingsAsync(bool orDefault)
+    {
+        try
+        {
+            await theme.ApplySavedAsync(orDefault);
+            await look.ApplySavedAsync(orDefault);
+            await language.ApplySavedAsync(orDefault);
+            await display.ApplySavedAsync();
+            SettingsUnavailable = false;
+        }
+        catch (UnreadableRecordException)
+        {
+            // The layout says so. The pages still hear about the records, and the photos still sync.
+            SettingsUnavailable = true;
+        }
+        names.SettingsChanged();
     }
 
     /// <summary>
@@ -997,6 +1033,7 @@ public sealed class SyncRunner(
             await notifications.TurnOffAsync(fromServer: false);
             await calendar.ForgetDeviceAsync();
             await ForgetAsync();
+            await ForgetDeletedAccountAsync();
 
             // Signed out, the main database is the one that opens
             if (collections.IsSharedOpen)
@@ -1006,6 +1043,23 @@ public sealed class SyncRunner(
         {
             // Nothing waits for this, so it mustn't stop the app
             logger.LogWarning(e, "Forgetting the device after a sign-out in another tab failed");
+        }
+    }
+
+    /// <summary>
+    /// The sign-in is over, and the account was deleted on another device before that. Nobody comes back for its list
+    /// of collections, so it goes as it does when the account is deleted here. Never throws.
+    /// </summary>
+    private async Task ForgetDeletedAccountAsync()
+    {
+        try
+        {
+            if (await collections.IsAccountDeletedAsync())
+                await collections.ForgetListAsync(deleted: true);
+        }
+        catch (JSException e)
+        {
+            logger.LogWarning(e, "Forgetting the list of a deleted account failed");
         }
     }
 

@@ -654,6 +654,49 @@ public class SyncServiceTests
         Assert.Equal(ThemeMode.Light, computer.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)?.Theme);
     }
 
+    [Fact]
+    public async Task Settings_left_by_a_deleted_account_never_replace_the_ones_the_person_has()
+    {
+        computer.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Dark, UpdatedAt = Monday });
+        await Sync(computer);
+        phone.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Light, UpdatedAt = Monday.AddDays(1) });
+        phone.InheritedSettings = true;
+
+        var result = await Sync(phone);
+
+        Assert.True(result.Received > 0);
+        Assert.Equal(ThemeMode.Dark, phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)?.Theme);
+        Assert.Equal("Dark", (await server.GetSettingsAsync())!.Value.GetProperty("theme").GetString());
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task Settings_left_by_a_deleted_account_follow_a_person_who_has_none()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Dark, UpdatedAt = Monday });
+        phone.InheritedSettings = true;
+
+        await Sync(phone);
+
+        Assert.Equal("Dark", (await server.GetSettingsAsync())!.Value.GetProperty("theme").GetString());
+    }
+
+    [Fact]
+    public async Task Settings_left_by_a_deleted_account_give_way_to_first_settings_from_another_device_in_the_meantime()
+    {
+        CreateSettingsBeforeTheFirstPut(new UserSettings { UpdatedAt = Monday, HighContrast = true });
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday.AddDays(1), Theme = ThemeMode.Dark });
+        phone.InheritedSettings = true;
+
+        await Sync(phone);
+
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.True(kept.GetProperty("highContrast").GetBoolean());
+        Assert.NotEqual("Dark", kept.GetProperty("theme").GetString());
+        Assert.True(JsonElement.DeepEquals(kept, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(phone.Pending);
+    }
+
     /// <summary>Another device creates the settings after this one has seen there are none.</summary>
     private void CreateSettingsBeforeTheFirstPut(UserSettings theirs) =>
         server.BeforePutSettings = () =>

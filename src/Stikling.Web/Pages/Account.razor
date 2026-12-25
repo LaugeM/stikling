@@ -45,6 +45,14 @@ else if (account is { SignedIn: true })
                 {
                     <p class="settings-hint">@F(Strings.Account.ConfirmSyncSeparateCopy, choice.Name)</p>
                 }
+                @if (Sync.ChoiceSettings == SettingsFrom.DeletedAccount)
+                {
+                    <p class="settings-hint">@Strings.Account.ConfirmSyncSettingsFollow</p>
+                }
+                else if (Sync.ChoiceSettings == SettingsFrom.SomeoneElseUnsent)
+                {
+                    <p class="settings-hint">@Strings.Account.ConfirmSyncSettingsGo</p>
+                }
                 <div class="settings-actions">
                     <button type="button" class="btn btn-outline-primary" disabled="@(Sync.Running || accountBusy)"
                             @onclick="() => Sync.ConfirmSyncAsync(choice)">@F(Strings.Account.SyncWith, choice.Name)</button>

@@ -10,10 +10,17 @@
     {
         <p>@F(Strings.People.CopyRemoveTheirs, Copy.PersonName)</p>
     }
+    <p>@Strings.People.CopyMayBeLast</p>
     @if (CollectionText.Unsent(Copy) is { } unsent)
     {
         <p class="settings-hint">
             @unsent. @(Copy.Id == Collections.OpenId ? Strings.People.CopyRemoveUnsentHere : F(Strings.People.CopyRemoveUnsent, Name))
+        </p>
+    }
+    else
+    {
+        <p class="settings-hint">
+            @(Copy.Id == Collections.OpenId ? Strings.People.CopyKeepHere : F(Strings.People.CopyKeep, Name))
         </p>
     }
     <div class="settings-actions">

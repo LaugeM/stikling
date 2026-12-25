@@ -48,6 +48,17 @@ public class RemoveCopyCardTests : BunitContext, IAsyncLifetime
         Assert.Single(database.Invocations, i => i.Identifier == "removeCopy");
     }
 
+    [Theory]
+    [InlineData(0, "To keep it, open Garden and save a backup first.")]
+    [InlineData(2, "What hasn't been sent is lost. To keep it, open Garden and save a backup first.")]
+    public void The_question_says_that_it_may_be_the_last_copy(int pending, string how)
+    {
+        var card = Render<RemoveCopyCard>(p => p.Add(c => c.Copy, Garden(pending)));
+
+        Assert.Contains("This may be the last copy.", card.Markup);
+        Assert.Contains(how, System.Net.WebUtility.HtmlDecode(card.Markup));
+    }
+
     [Fact]
     public void A_yes_about_one_copy_never_removes_another()
     {

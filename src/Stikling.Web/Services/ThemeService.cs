@@ -34,12 +34,14 @@ public sealed class ThemeService(IJSRuntime js, SettingsService settings)
     /// Applies the saved theme when it differs from the one showing, e.g. after a restore or when
     /// the settings came from another device. With nothing saved, the local copy stands.
     /// </summary>
-    public async Task ApplySavedAsync()
+    /// <param name="orDefault">With nothing saved, go back to how the app looks from new, since the local copy is another person's choice.</param>
+    public async Task ApplySavedAsync(bool orDefault = false)
     {
-        if (await settings.GetSavedAsync() is not { } saved || saved.Theme == await GetModeAsync())
+        var saved = (await settings.GetSavedAsync())?.Theme ?? (orDefault ? ThemeMode.System : null);
+        if (saved is not { } mode || mode == await GetModeAsync())
             return;
 
-        await js.InvokeAsync<string>("stiklingTheme.setMode", saved.Theme.ToString().ToLowerInvariant());
+        await js.InvokeAsync<string>("stiklingTheme.setMode", mode.ToString().ToLowerInvariant());
         Changed?.Invoke();
     }
 }

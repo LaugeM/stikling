@@ -751,8 +751,9 @@ export async function prepareSync(openId, target, confirmed) {
             const samePerson = target.subject && previous?.subject === target.subject &&
                 previous.personId === target.personId && previous.collectionId === target.collectionId && !different.result;
 
-            // Who the settings here belong to, sent or not. Chosen before anyone signed in, they follow the first person
-            const before = previous?.subject ?? first.result?.subject;
+            // Whose the settings here are, sent or not: the person this database last synced for. Before that nobody has
+            // claimed them, and who signed in first says nothing about who made them, so they follow whoever syncs
+            const before = previous?.subject;
             const someoneElses = !!before && !!target.subject && before !== target.subject;
 
             function allow() {
@@ -760,6 +761,13 @@ export async function prepareSync(openId, target, confirmed) {
                 if (someoneElses) {
                     tx.objectStore("settings").clear();
                     tx.objectStore("changes").delete(SETTINGS_CHANGE);
+                    store.delete("inheritedSettings");
+                } else if (released.result?.deleted) {
+                    // Nobody can come back for them, so they follow, but never over the settings the person already has
+                    const settings = tx.objectStore("settings").count();
+                    settings.onsuccess = () => {
+                        if (settings.result > 0) store.put({ id: "inheritedSettings" });
+                    };
                 }
                 store.put({ ...target, id: "destination" });
                 store.delete("differentSignIn");
@@ -812,6 +820,40 @@ export async function prepareSync(openId, target, confirmed) {
             prepareIfRead();
         };
         return () => allowed;
+    });
+}
+
+// Whose the settings in the open database are, seen from the person signed in, for the question before
+// they take it over: "inherited" from an account that is deleted, "theirs" when another person made them,
+// "unsent" when some of those were never sent, or null when they are the person's own or nobody's.
+export function whoseSettings(subject) {
+    return transact(["syncState", "settings", "changes"], "readonly", tx => {
+        const destination = tx.objectStore("syncState").get("destination");
+        const released = tx.objectStore("syncState").get("released");
+        const settings = tx.objectStore("settings").count();
+        const unsent = tx.objectStore("changes").count(SETTINGS_CHANGE);
+        return () => {
+            if (released.result?.deleted) return settings.result > 0 ? "inherited" : null;
+            const before = destination.result?.subject;
+            if (!before || !subject || before === subject) return null;
+            return unsent.result > 0 ? "unsent" : "theirs";
+        };
+    });
+}
+
+// The settings the server has for the person take the place of those a deleted account left, whichever is newest,
+// since a change made here meanwhile was made on top of the deleted person's. False when they are the person's own.
+export async function replaceInheritedSettings(settings) {
+    return transact(["syncState", "settings", "changes"], "readwrite", tx => {
+        const store = tx.objectStore("syncState");
+        const inherited = store.get("inheritedSettings");
+        inherited.onsuccess = () => {
+            if (!inherited.result) return;
+            tx.objectStore("settings").put(settings);
+            tx.objectStore("changes").delete(SETTINGS_CHANGE);
+            store.delete("inheritedSettings");
+        };
+        return () => !!inherited.result;
     });
 }
 
@@ -887,10 +929,12 @@ export async function releaseUnclaimedMain() {
     let released = false;
     await changeMain(["syncState"], store => {
         const destination = store.get("destination");
-        destination.onsuccess = () => {
+        const before = store.get("released");
+        before.onsuccess = () => {
             if (destination.result) return;
             for (const id of ["state", "kept", "firstSignIn", "differentSignIn"]) store.delete(id);
-            store.put({ id: "released" });
+            // The settings of a deleted account are still that
+            store.put({ ...before.result, id: "released" });
             released = true;
         };
     });
@@ -908,8 +952,8 @@ export async function releaseMainForSubject(subject, listedAsOwner = false) {
         destination.onsuccess = () => {
             const known = destination.result;
             if (known ? known.subject !== subject || !(known.isOwner || listedAsOwner) : !listedAsOwner) return;
-            for (const id of ["destination", "state", "kept", "firstSignIn", "differentSignIn"]) store.delete(id);
-            store.put({ id: "released" });
+            for (const id of ["destination", "state", "kept", "firstSignIn", "differentSignIn", "inheritedSettings"]) store.delete(id);
+            store.put({ id: "released", deleted: true });
             released = true;
         };
     });
@@ -957,8 +1001,11 @@ export async function isPending(kind, id) {
 
 // Takes sent records off the change list, unless they changed again since they were read
 export async function markSent(sent) {
-    await transact("changes", "readwrite", tx => {
+    const settings = sent.some(({ kind }) => kind === "settings");
+    await transact(settings ? ["changes", "syncState"] : "changes", "readwrite", tx => {
         const changes = tx.objectStore("changes");
+        // Now the server has them as the person's own
+        if (settings) tx.objectStore("syncState").delete("inheritedSettings");
         for (const { kind, id, mark } of sent) {
             const key = `${kind}/${id}`;
             const request = changes.get(key);

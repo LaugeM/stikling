@@ -350,7 +350,7 @@ public sealed class CollectionsService(
             if (id == StoredMain && !openSeparately && registry?.Find(id) is not { Gone: true })
                 collectionId = null;
             else if (!openSeparately && id == registry?.MainCollectionId && id != StoredMain
-                && (await GetCopiesAsync()) is var copies && copies.All(c => c.Id != id)
+                && (await GetCopiesAsync()) is var copies && !copies.Any(c => c.Id == id && c.HasData)
                 && copies.FirstOrDefault(c => c.IsMain) is var main && main?.OwnerFor(account.Subject) != CopyOwner.SomeoneElses)
             {
                 collectionId = null;
@@ -448,24 +448,48 @@ public sealed class CollectionsService(
     }
 
     /// <summary>
-    /// Forgets the person's list of collections, once their data is removed or their account deleted. A collection that
-    /// still has a copy here keeps its line, since the copy may have no name of its own.
+    /// Forgets the person's list of collections, once their data is removed or their account deleted, except for the
+    /// lines of the copies that stay, see <see cref="CollectionRegistry.AfterForgetting"/>.
     /// </summary>
-    /// <param name="deleted">Whether the account is deleted. What stays in the main database is in no collection then, so it lends no name.</param>
     internal async Task ForgetListAsync(bool deleted)
     {
         await LoadAsync();
         if (registry is not null)
         {
-            var stays = (await GetCopiesAsync()).Where(c => c.HasData && !(deleted && c.IsMain)).Select(c => c.CollectionId).ToHashSet();
-            var kept = registry with { Collections = [.. registry.Collections.Where(c => stays.Contains(c.Id)).Select(c => c with { People = [] })] };
-            await files.SetAsync(CollectionRegistry.KeyFor(registry.PersonId), kept.Collections.Count == 0 ? null : kept.ToJson());
+            var kept = registry.AfterForgetting(await GetCopiesAsync(), deleted);
+            await files.SetAsync(CollectionRegistry.KeyFor(registry.PersonId), kept?.ToJson());
         }
 
         await files.SetAsync(PersonKey, null);
+        await files.SetAsync(DeletedKey, null);
         registry = null;
         followed = null;
     }
+
+    /// <summary>The key in <see cref="DeviceFiles"/> for the id of the person whose account turned out to be deleted on another device.</summary>
+    private const string DeletedKey = "account-deleted";
+
+    /// <summary>
+    /// Remembers that the account was deleted on another device. The list goes when the sign-in ends, however and whenever
+    /// that is, since the pages still need it until then.
+    /// </summary>
+    internal async Task NoteAccountDeletedAsync()
+    {
+        await LoadAsync();
+        if (registry is not null)
+            await files.SetAsync(DeletedKey, registry.PersonId.ToString("D"));
+    }
+
+    /// <summary>Whether the account of the person whose list is in use was deleted on another device.</summary>
+    internal async Task<bool> IsAccountDeletedAsync()
+    {
+        await LoadAsync();
+        return registry is not null && await files.GetAsync(DeletedKey) == registry.PersonId.ToString("D");
+    }
+
+    /// <summary>Whether the main database is known to belong to somebody else than the person who is signed in, or to anyone when nobody is.</summary>
+    internal async Task<bool> IsMainSomeoneElsesAsync() =>
+        (await GetCopiesAsync()).Any(c => c.IsMain && c.OwnerFor(account.Subject) == CopyOwner.SomeoneElses);
 
     internal async Task SaveRegistryAsync(CollectionRegistry updated)
     {

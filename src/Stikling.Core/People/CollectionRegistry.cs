@@ -72,6 +72,19 @@ public sealed record CollectionRegistry(
     }
 
     /// <summary>
+    /// What is left of the list once the person's data is removed or their account deleted, or null when nothing is.
+    /// A collection that still has a copy here keeps its line, since the copy may have no name of its own. The names of
+    /// the people in it go.
+    /// </summary>
+    /// <param name="deleted">Whether the account is deleted. What stays in the main database is in no collection then, so it lends no name.</param>
+    public CollectionRegistry? AfterForgetting(IEnumerable<DeviceCopy> copies, bool deleted)
+    {
+        var stays = copies.Where(c => c.HasData && !(deleted && c.IsMain)).Select(c => c.CollectionId).ToHashSet();
+        List<RegisteredCollection> kept = [.. Collections.Where(c => stays.Contains(c.Id)).Select(c => c with { People = [] })];
+        return kept.Count == 0 ? null : this with { Collections = kept };
+    }
+
+    /// <summary>
     /// Brings the registry up to date with what <c>/me</c> says.
     /// <list type="bullet">
     /// <item>A registry of another person is never merged: the caller reads the one of the person who is signed in.</item>

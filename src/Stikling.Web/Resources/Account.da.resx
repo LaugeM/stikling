@@ -507,6 +507,12 @@
   <data name="ConfirmSyncSeparateCopy" xml:space="preserve">
     <value>Den kopi af »{0}« du har holdt for sig, bliver også på enheden sammen med det i den der ikke er sendt. Du kan åbne den under Personer.</value>
   </data>
+  <data name="ConfirmSyncSettingsFollow" xml:space="preserve">
+    <value>Indstillingerne på enheden kommer fra den konto der blev slettet. Har du allerede dine egne indstillinger, bliver de brugt. Ellers overtager du dem her.</value>
+  </data>
+  <data name="ConfirmSyncSettingsGo" xml:space="preserve">
+    <value>Den der synkroniserede her før dig, har indstillinger der ikke er sendt. De bliver slettet fra enheden når du synkroniserer.</value>
+  </data>
   <data name="KeepApartAndOpen" xml:space="preserve">
     <value>Hold planterne her for sig og åbn »{0}«</value>
     <comment>{0} er samlingens navn.</comment>

@@ -567,6 +567,14 @@
     <value>The copy of “{0}” you kept apart stays on this device too, with anything in it that hasn't been sent. You can open it under People.</value>
     <comment>Shown with ConfirmSync when the collection also has a database of its own on the device. {0} is the collection's name.</comment>
   </data>
+  <data name="ConfirmSyncSettingsFollow" xml:space="preserve">
+    <value>The settings on this device come from the account that was deleted. If you already have settings of your own, yours are used. Otherwise you take these over.</value>
+    <comment>Shown with ConfirmSync when the plants on the device were kept after their account was deleted.</comment>
+  </data>
+  <data name="ConfirmSyncSettingsGo" xml:space="preserve">
+    <value>The person who synced here before has settings that haven't been sent. They are deleted from this device when you sync.</value>
+    <comment>Shown with ConfirmSync when somebody else takes over the plants on the device.</comment>
+  </data>
   <data name="KeepApartAndOpen" xml:space="preserve">
     <value>Keep these plants apart and open “{0}”</value>
     <comment>{0} is the name of the collection.</comment>

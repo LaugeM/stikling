@@ -81,6 +81,64 @@ public class DeviceCopiesTests
     }
 
     [Fact]
+    public void A_copy_of_a_collection_the_person_is_no_longer_in_may_be_the_last()
+    {
+        var never = Guid.NewGuid();
+        DeviceCopy[] copies = [MainCopy(collection: Kitchen), Separate(Garden), Separate(never)];
+
+        var plan = DeviceCopies.Removal(copies, Anna, null, List(Kitchen, Row(Kitchen), Row(Garden, gone: true)));
+
+        Assert.Equal([Garden, never], plan.Lost.Select(c => c.Id));
+        Assert.Equal([Garden, never], plan.KeepingMain().Lost.Select(c => c.Id));
+    }
+
+    [Fact]
+    public void A_lost_collection_in_the_main_database_is_told_even_when_it_is_all_there_is()
+    {
+        var plan = DeviceCopies.Removal([MainCopy(collection: Kitchen)], Anna, null, List(null));
+
+        Assert.Equal([null], plan.Lost.Select(c => c.Id));
+        Assert.False(plan.IsJustTheOpenCopy(null));
+        Assert.Empty(plan.KeepingMain().Lost);
+    }
+
+    [Fact]
+    public void Nothing_is_called_lost_without_a_list_or_without_anything_in_it()
+    {
+        Assert.Empty(DeviceCopies.Removal([MainCopy(collection: Kitchen), Separate(Garden)], Anna, null).Lost);
+        Assert.Empty(DeviceCopies.Removal([MainCopy(null), Separate(Garden, records: 0)], Anna, null, List(null)).Lost);
+        // Somebody else's stays, so nothing is lost with it
+        Assert.Empty(DeviceCopies.Removal([Separate(Garden, Bo)], Anna, null, List(null)).Lost);
+    }
+
+    [Fact]
+    public void Forgetting_the_list_keeps_a_line_only_for_what_still_has_a_copy()
+    {
+        var gone = Guid.NewGuid();
+        var named = Row(Garden) with { People = new() { [AnnaId] = "Anna" } };
+        var list = List(Kitchen, Row(Kitchen), named, Row(gone));
+        DeviceCopy[] copies = [MainCopy(collection: Kitchen), Separate(Garden), Separate(gone, records: 0)];
+
+        var kept = list.AfterForgetting(copies, deleted: false)!;
+        Assert.Equal([Kitchen, Garden], kept.Collections.Select(c => c.Id));
+        Assert.All(kept.Collections, c => Assert.Empty(c.People));
+
+        // With the account deleted the plants in the main database are in no collection
+        Assert.Equal([Garden], list.AfterForgetting(copies, deleted: true)!.Collections.Select(c => c.Id));
+        Assert.Null(list.AfterForgetting([MainCopy(collection: Kitchen)], deleted: true));
+        Assert.Null(list.AfterForgetting([], deleted: false));
+    }
+
+    [Fact]
+    public void An_emptied_database_that_could_not_be_deleted_is_no_copy_of_its_own()
+    {
+        // The row of the collection opens the main database, which is what the plants there are proposed for
+        DeviceCopy[] copies = [MainCopy(null), Separate(Kitchen, records: 0), Separate(Garden)];
+
+        Assert.Empty(DeviceCopies.OutOfReach(copies, List(Kitchen, Row(Kitchen), Row(Garden)), Anna, Garden));
+    }
+
+    [Fact]
     public void Signed_out_every_separate_copy_with_something_in_it_is_listed()
     {
         DeviceCopy[] copies = [MainCopy(collection: Kitchen), Separate(Garden), Separate(Guid.NewGuid(), records: 0)];

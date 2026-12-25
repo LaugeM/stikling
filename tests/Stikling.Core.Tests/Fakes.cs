@@ -773,6 +773,21 @@ internal sealed class FakeSyncStore : ISyncStore
         return Task.CompletedTask;
     }
 
+    /// <summary>The settings here are left from an account that is deleted.</summary>
+    public bool InheritedSettings { get; set; }
+
+    public Task<bool> ReplaceInheritedSettingsAsync(JsonElement settings)
+    {
+        if (!InheritedSettings)
+            return Task.FromResult(false);
+
+        var key = (SyncKinds.Settings, settings.GetProperty("id").GetGuid());
+        Records[key] = settings;
+        Pending.Remove(key);
+        InheritedSettings = false;
+        return Task.FromResult(true);
+    }
+
     private static string? UpdatedAt(JsonElement data) => data.GetProperty("updatedAt").GetString();
 }
 

@@ -459,6 +459,15 @@
   <data name="CopyRemoveUnsentHere" xml:space="preserve">
     <value>Det der ikke er sendt, går tabt. Vil du beholde det, så gem en sikkerhedskopi først.</value>
   </data>
+  <data name="CopyMayBeLast" xml:space="preserve">
+    <value>Det her kan være den sidste kopi.</value>
+  </data>
+  <data name="CopyKeep" xml:space="preserve">
+    <value>Vil du beholde den, så åbn {0} og gem en sikkerhedskopi først.</value>
+  </data>
+  <data name="CopyKeepHere" xml:space="preserve">
+    <value>Vil du beholde den, så gem en sikkerhedskopi først.</value>
+  </data>
   <data name="LookingLine" xml:space="preserve">
     <value>Du kigger kun på {0}. Du kan ikke ændre noget her, og intet bliver synkroniseret.</value>
   </data>

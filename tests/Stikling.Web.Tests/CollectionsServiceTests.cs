@@ -56,7 +56,8 @@ public class CollectionsServiceTests : BunitContext
         filesModule.Setup<string?>("get", CollectionRegistry.KeyFor(personId)).SetResult(registry.ToJson());
         filesModule.Mode = JSRuntimeMode.Loose;
         var dbModule = JSInterop.SetupModule("./js/db.js");
-        dbModule.Setup<List<DeviceCopy>?>("listCopies").SetResult([new DeviceCopy(null, Records: records)]);
+        // An emptied database that couldn't be deleted is no copy of its own
+        dbModule.Setup<List<DeviceCopy>?>("listCopies").SetResult([new DeviceCopy(null, Records: records), new DeviceCopy(own, own)]);
         dbModule.Mode = JSRuntimeMode.Loose;
         var files = new DeviceFiles(JSInterop.JSRuntime);
         var nav = Services.GetRequiredService<NavigationManager>();

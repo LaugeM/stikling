@@ -5,6 +5,22 @@ using Stikling.Core.Sync;
 
 namespace Stikling.Web.Services;
 
+/// <summary>Whose the settings in a database are, before the person who is signed in takes it over.</summary>
+public enum SettingsFrom
+{
+    /// <summary>Their own, or chosen before anyone synced it, and then they follow.</summary>
+    ThePerson,
+
+    /// <summary>An account that is deleted. They follow, unless the person has settings of their own.</summary>
+    DeletedAccount,
+
+    /// <summary>Another person, who has them on the server. They go when the database is taken over.</summary>
+    SomeoneElse,
+
+    /// <summary>The same, but the last of them were never sent.</summary>
+    SomeoneElseUnsent,
+}
+
 /// <summary>
 /// The records on this device as sync sees them: as the JSON they are stored as, so fields this
 /// version of the app doesn't know travel too. The work is done in wwwroot/js/db.js, where the
@@ -52,6 +68,16 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     }
 
     private (Guid Person, Guid Collection)? preparedFor;
+
+    /// <summary>Whose the settings in the open database are, seen from the person who is signed in.</summary>
+    public async Task<SettingsFrom> WhoseSettingsAsync(string? subject) =>
+        await (await Module).InvokeAsync<string?>("whoseSettings", subject) switch
+        {
+            "inherited" => SettingsFrom.DeletedAccount,
+            "theirs" => SettingsFrom.SomeoneElse,
+            "unsent" => SettingsFrom.SomeoneElseUnsent,
+            _ => SettingsFrom.ThePerson,
+        };
 
     /// <summary>Every copy of a collection on this device, the main database first, as each describes itself.</summary>
     public async Task<IReadOnlyList<DeviceCopy>> ListCopiesAsync() =>
@@ -130,6 +156,15 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
 
     public async Task<IReadOnlyList<JsonElement>> GetAsync(string kind, IReadOnlyCollection<Guid> ids) =>
         ids.Count == 0 ? [] : await (await Module).InvokeAsync<List<JsonElement>>("getMany", kind, ids);
+
+    public async Task<bool> ReplaceInheritedSettingsAsync(JsonElement settings)
+    {
+        if (!await (await Module).InvokeAsync<bool>("replaceInheritedSettings", settings))
+            return false;
+
+        Stored?.Invoke(SyncKinds.Settings);
+        return true;
+    }
 
     public async Task SaveFromServerAsync(string kind, IReadOnlyList<ServerCopy> records)
     {

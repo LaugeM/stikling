@@ -543,6 +543,17 @@
   <data name="CopyRemoveUnsentHere" xml:space="preserve">
     <value>What hasn't been sent is lost. To keep it, save a backup first.</value>
   </data>
+  <data name="CopyMayBeLast" xml:space="preserve">
+    <value>This may be the last copy.</value>
+    <comment>Before removing a collection from the device that the app can't say is anywhere else.</comment>
+  </data>
+  <data name="CopyKeep" xml:space="preserve">
+    <value>To keep it, open {0} and save a backup first.</value>
+    <comment>{0} is the name of the collection.</comment>
+  </data>
+  <data name="CopyKeepHere" xml:space="preserve">
+    <value>To keep it, save a backup first.</value>
+  </data>
   <data name="LookingLine" xml:space="preserve">
     <value>You're only looking at {0}. Nothing here can be changed, and nothing syncs.</value>
   </data>

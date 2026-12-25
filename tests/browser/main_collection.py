@@ -14,6 +14,7 @@ from playwright.sync_api import expect, sync_playwright
 
 
 WEB = os.environ["STIKLING_WEB"].rstrip("/")
+SETTINGS = "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
 PERSON, OTHER, X, Y = (str(UUID(int=n)) for n in range(1, 5))
 
 
@@ -37,6 +38,7 @@ class MainCollection(unittest.TestCase):
         self.offline = False
         self.list_down = False
         self.settings = []
+        self.settings_on_server = None
         self.name = None
         self.account_deleted = False
         self.context = self.browser.new_context(locale="en", service_workers="block")
@@ -79,6 +81,8 @@ class MainCollection(unittest.TestCase):
             if request.method == "PUT":
                 self.settings.append(request.post_data_json)
                 return route.fulfill(json=request.post_data_json)
+            if self.settings_on_server:
+                return route.fulfill(json=self.settings_on_server)
             return route.fulfill(status=204)
         if path.endswith("/leave"):
             self.collections = [c for c in self.collections if c["id"] != path.split("/")[2]]
@@ -147,14 +151,8 @@ class MainCollection(unittest.TestCase):
     def people_row(self, name):
         return self.page.locator(".people-row").filter(has_text=name)
 
-    def test_expired_session_leaves_a_photo_shared_to_the_app(self):
-        self.sign_in()
-        self.page.evaluate("""async () => {
-            const cache = await caches.open('stikling-share-inbox');
-            await cache.put('/share-inbox/new', new Response('photo'));
-        }""")
-
-        # Point the development sign-in at a session that expired between launches.
+    def end_the_session(self):
+        """Points the development sign-in at a session that expired between launches."""
         def expired(route):
             response = route.fetch()
             body = re.sub(r'("./js/test-account.js": )"./js/test-account[^"]+"', r'\1"./expired.js"', response.text())
@@ -163,6 +161,15 @@ class MainCollection(unittest.TestCase):
         self.page.route(WEB + "/account", expired)
         self.page.route(WEB + "/expired.js", lambda route: route.fulfill(
             content_type="text/javascript", body="export function load() { return { signedIn: false }; }"))
+
+    def test_expired_session_leaves_a_photo_shared_to_the_app(self):
+        self.sign_in()
+        self.page.evaluate("""async () => {
+            const cache = await caches.open('stikling-share-inbox');
+            await cache.put('/share-inbox/new', new Response('photo'));
+        }""")
+
+        self.end_the_session()
         self.page.reload()
         expect(self.page.get_by_text("Not signed in", exact=True)).to_be_visible(timeout=15000)
         self.page.wait_for_function("async () => !!await (await import('/js/db.js')).get('syncState', 'kept')")
@@ -1074,6 +1081,136 @@ class MainCollection(unittest.TestCase):
         self.assertEqual(self.kept_about("page-tag-renames"), [])
         self.assertIsNone(self.page.evaluate(
             "async () => await (await import('/js/db.js')).get('settings', '5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51') ?? null"))
+
+    def settings_record(self, **fields):
+        return dict(id=SETTINGS, createdAt="2026-01-01T00:00:00Z", updatedAt="2026-01-01T00:00:00Z", **fields)
+
+    def choose_a_look(self):
+        """What the app leaves on the device when somebody picks a look: their settings, and the copies the first paint uses."""
+        self.page.evaluate("""async settings => {
+            await (await import('/js/db.js')).put('settings', settings);
+            stiklingTheme.setMode('dark');
+            stiklingTheme.setLook({ text: 'largest', contrast: true });
+            stiklingLanguage.set('en');
+        }""", self.settings_record(theme="Dark", textSize="Largest", highContrast=True, language="en"))
+
+    def look(self):
+        return self.page.evaluate("""() => [document.documentElement.dataset.theme ?? null,
+            ...['stikling-theme', 'stikling-look', 'stikling-language'].map(key => localStorage.getItem(key))]""")
+
+    def saved_settings(self):
+        return self.page.evaluate("async id => await (await import('/js/db.js')).get('settings', id) ?? null", SETTINGS)
+
+    def leave_a_look(self):
+        self.sign_in()
+        self.add_plant()
+        self.sync()
+        self.plain = self.look()
+        self.choose_a_look()
+        self.assertNotIn(None, self.look()[1:])
+        self.offline = True
+        self.sign_out()
+        self.offline = False
+        self.settings.clear()
+        self.person, self.collections = OTHER, [collection(Y)]
+
+    def test_the_next_person_does_not_get_the_look_of_the_one_whose_plants_they_take_over(self):
+        self.leave_a_look()
+        self.sign_in()
+        card = self.page.locator(".confirm-card")
+        expect(card).to_contain_text("has settings that haven't been sent")
+        self.sync("Sync with “Garden”")
+        self.assertEqual(self.look(), self.plain)
+
+    def test_the_next_person_does_not_get_the_look_of_the_one_whose_plants_they_keep_apart(self):
+        self.leave_a_look()
+        self.sign_in()
+        self.button("Keep these plants apart and open “Garden”").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.goto(WEB + "/account")
+        self.sync()
+        self.assertEqual(self.open_database(), "stikling-" + Y)
+        self.assertEqual(self.look(), self.plain)
+
+    def test_removing_the_data_takes_the_look_with_it(self):
+        self.sign_in()
+        self.add_plant()
+        self.sync()
+        plain = self.look()
+        self.choose_a_look()
+        self.button("Sign out").click()
+        expect(self.button("Remove and sign out")).to_be_enabled()
+        self.button("Remove and sign out").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.wait_for_function("!localStorage.getItem('stikling-test-person')")
+        self.assertEqual(self.look(), plain)
+
+    def test_a_look_chosen_before_signing_in_stays_with_the_person(self):
+        self.plant_before_first_sign_in()
+        self.choose_a_look()
+        chosen = self.look()
+        self.person, self.collections = OTHER, [collection(Y)]
+        self.sign_in()
+        self.sign_out()
+        self.person, self.collections = PERSON, [collection(X)]
+        self.sign_in()
+        self.settings.clear()
+        self.sync("Sync with “Kitchen”")
+        self.assertEqual(self.look()[:3], chosen[:3])
+        self.assertEqual([s["theme"] for s in self.settings], ["Dark"])
+
+    def delete_the_account_and_keep_a_look(self):
+        self.sign_in()
+        self.add_plant()
+        self.sync()
+        self.choose_a_look()
+        self.sync()
+        self.button("Delete account").click()
+        self.button("Delete account").click()
+        expect(self.page.get_by_text("account is deleted", exact=False)).to_be_visible()
+        self.settings.clear()
+        self.person, self.collections = OTHER, [collection(Y)]
+
+    def test_settings_of_a_deleted_account_follow_a_person_who_has_none(self):
+        self.delete_the_account_and_keep_a_look()
+        self.sign_in()
+        self.open_own_collection("Garden")
+        expect(self.page.locator(".confirm-card")).to_contain_text("The settings on this device come from the account that was deleted")
+        self.sync("Sync with “Garden”")
+        self.assertEqual([s["theme"] for s in self.settings], ["Dark"])
+
+    def test_settings_of_a_deleted_account_never_replace_the_ones_the_next_person_has(self):
+        self.delete_the_account_and_keep_a_look()
+        self.settings_on_server = self.settings_record(theme="Light", language="en")
+        self.settings_on_server["updatedAt"] = "2025-01-01T00:00:00Z"
+        self.sign_in()
+        self.open_own_collection("Garden")
+        self.sync("Sync with “Garden”")
+        self.assertEqual(self.settings, [])
+        self.assertEqual(self.saved_settings()["theme"], "Light")
+        self.assertEqual(self.look()[1:3], ["light", None])
+
+    def test_signing_out_after_the_account_is_deleted_elsewhere_forgets_the_list(self):
+        self.sign_in()
+        self.add_plant()
+        self.sync()
+        self.account_deleted = True
+        self.sync()
+        expect(self.page.get_by_text("This account has been deleted", exact=False)).to_be_visible()
+        self.sign_out()
+        self.assertEqual(self.kept_about("collections-", "current-person", "account-deleted"), [])
+
+    def test_a_session_that_ends_by_itself_after_the_account_is_deleted_forgets_the_list(self):
+        self.sign_in()
+        self.add_plant()
+        self.sync()
+        self.account_deleted = True
+        self.sync()
+        expect(self.page.get_by_text("This account has been deleted", exact=False)).to_be_visible()
+        self.end_the_session()
+        self.page.reload()
+        expect(self.page.get_by_text("Not signed in", exact=True)).to_be_visible(timeout=15000)
+        self.page.wait_for_function("() => !Object.keys(localStorage).some(key => /collections-|current-person|account-deleted/.test(key))")
 
     def test_signing_out_does_not_wait_for_a_whole_sync_in_another_tab(self):
         self.sign_in()

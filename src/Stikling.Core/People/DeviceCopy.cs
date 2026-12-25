@@ -142,7 +142,8 @@ public static class DeviceCopies
                 return true;
 
             // The row of the collection the main database would sync with opens it, unless that has a copy of its own
-            return registry?.MainCollectionId is { } proposed && registry.Find(proposed) is { Gone: false } && copies.All(c => c.Id != proposed);
+            return registry?.MainCollectionId is { } proposed && registry.Find(proposed) is { Gone: false }
+                && !copies.Any(c => c.Id == proposed && c.HasData);
         }
 
         return [.. copies.Where(c => c.HasData && (c.Id is { } id ? registry?.Find(id) is null : registry is not null && !MainHasARow(c)))];

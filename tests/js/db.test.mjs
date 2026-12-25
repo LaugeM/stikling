@@ -1067,6 +1067,94 @@ test("settings stay with the person who made them when somebody else takes the d
     assert.equal(await db.isPending("plants", "p1"), true);
 });
 
+const SETTINGS = "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51";
+
+test("settings made signed out survive somebody signing in with the wrong account first", async () => {
+    install();
+    const db = await importFresh(DB, "settings-wrong-account");
+    const target = { personId: "person", subject: "right", collectionId: COLLECTION, isOwner: true };
+    await db.put("plants", { id: "p1" });
+    await db.put("settings", { id: SETTINGS, theme: 2 });
+    // They never agreed to sync, so nothing here became theirs
+    await db.noteSignIn("wrong");
+    assert.equal(await db.whoseSettings("wrong"), null);
+    assert.equal(await db.prepareSync(null, { ...target, subject: "wrong", personId: "other", collectionId: "other" }, false), false);
+    await db.forgetSyncState();
+
+    await db.noteSignIn("right");
+    assert.equal(await db.whoseSettings("right"), null);
+    assert.equal(await db.prepareSync(null, target, true), true);
+    assert.equal((await db.get("settings", SETTINGS)).theme, 2);
+    assert.equal(await db.isPending("settings", SETTINGS), true);
+});
+
+test("the question can say whose settings go when somebody else takes the database over", async () => {
+    install();
+    const db = await importFresh(DB, "settings-whose");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+    await db.prepareSync(null, target, false);
+    assert.equal(await db.whoseSettings("first"), null);
+    assert.equal(await db.whoseSettings("second"), "theirs");
+    await db.put("settings", { id: SETTINGS });
+    assert.equal(await db.whoseSettings("first"), null);
+    assert.equal(await db.whoseSettings("second"), "unsent");
+});
+
+test("settings from a deleted account give way to those the next person has on the server", async () => {
+    install();
+    const db = await importFresh(DB, "settings-inherited");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+    const next = { ...target, subject: "second", personId: "other", collectionId: "other" };
+    await db.prepareSync(null, target, false);
+    await db.put("plants", { id: "p1" });
+    await db.put("settings", { id: SETTINGS, theme: 2 });
+    await db.releaseMainForSubject("first");
+    assert.equal(await db.whoseSettings("second"), "inherited");
+
+    // Keeping the plants apart first doesn't make anyone forget where the settings came from
+    assert.equal(await db.releaseUnclaimedMain(), true);
+    assert.equal(await db.whoseSettings("second"), "inherited");
+
+    assert.equal(await db.prepareSync(null, next, true), true);
+    assert.equal((await db.get("settings", SETTINGS)).theme, 2);
+    // Changed again before the server answered, which still builds on the deleted person's
+    await db.put("settings", { id: SETTINGS, theme: 2, large: true });
+    assert.equal(await db.replaceInheritedSettings({ id: SETTINGS, theme: 1 }), true);
+    assert.deepEqual(await db.get("settings", SETTINGS), { id: SETTINGS, theme: 1 });
+    assert.equal(await db.isPending("settings", SETTINGS), false);
+
+    // Only once. From here on they are the person's own
+    assert.equal(await db.replaceInheritedSettings({ id: SETTINGS, theme: 0 }), false);
+    assert.equal((await db.get("settings", SETTINGS)).theme, 1);
+});
+
+test("settings from a deleted account become the next person's once they are sent", async () => {
+    install();
+    const db = await importFresh(DB, "settings-inherited-sent");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+    await db.prepareSync(null, target, false);
+    await db.put("settings", { id: SETTINGS, theme: 2 });
+    await db.releaseMainForSubject("first");
+    await db.prepareSync(null, { ...target, subject: "second", personId: "other" }, true);
+    await db.markSent(await db.getPending(["settings"], 10));
+    assert.equal(await db.isPending("settings", SETTINGS), false);
+    assert.equal(await db.replaceInheritedSettings({ id: SETTINGS, theme: 0 }), false);
+});
+
+test("a deletion that leaves no settings leaves nothing to give way", async () => {
+    install();
+    const db = await importFresh(DB, "settings-none-inherited");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+    await db.prepareSync(null, target, false);
+    await db.put("plants", { id: "p1" });
+    await db.releaseMainForSubject("first");
+    assert.equal(await db.whoseSettings("second"), null);
+    await db.prepareSync(null, { ...target, subject: "second", personId: "other" }, true);
+    // Chosen by the person themselves
+    await db.put("settings", { id: SETTINGS, theme: 2 });
+    assert.equal(await db.replaceInheritedSettings({ id: SETTINGS, theme: 0 }), false);
+});
+
 test("a server author cannot overwrite a concurrent edit with the same timestamp", async () => {
     install();
     const db = await importFresh(DB, "author-race");

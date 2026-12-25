@@ -56,6 +56,12 @@ public interface ISyncStore
     /// if the copy here changed after it was read, so an edit made during a sync isn't lost.
     /// </summary>
     Task SaveFromServerAsync(string kind, IReadOnlyList<ServerCopy> records);
+
+    /// <summary>
+    /// Puts the person's settings from the server in place of those here, when those here are left from an account
+    /// that is deleted. False when they are the person's own, and then nothing is changed.
+    /// </summary>
+    Task<bool> ReplaceInheritedSettingsAsync(JsonElement settings);
 }
 
 /// <summary>The sync API, as the signed-in person.</summary>
@@ -158,11 +164,20 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
 
         var settings = await server.GetSettingsAsync();
         if (settings is { } pulled)
-            received += await SaveAsync([new SyncRecord(SyncKinds.Settings, pulled)]);
+            received += await TakeSettingsAsync(pulled);
 
         var (sent, newer, refused, blocked) = await SendAsync(collectionId, me, firstSettings: settings is null, cancellationToken);
         return new SyncResult(received + newer, sent, refused, blocked, moreToFetch);
     }
+
+    /// <summary>
+    /// Saves the person's settings from the server. The newest win, except over those a deleted account left here,
+    /// which always give way.
+    /// </summary>
+    private async Task<int> TakeSettingsAsync(JsonElement pulled) =>
+        await store.ReplaceInheritedSettingsAsync(JsonText.Repaired(pulled))
+            ? 1
+            : await SaveAsync([new SyncRecord(SyncKinds.Settings, pulled)]);
 
     /// <summary>Everything here goes on the change list, and the collection is fetched from the start.</summary>
     private async Task<SyncState> StartOverAsync(Guid collectionId)
@@ -289,6 +304,8 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         }
         catch (HttpRequestException e) when (first && e.StatusCode == HttpStatusCode.PreconditionFailed)
         {
+            if (await server.GetSettingsAsync() is { } theirs && await store.ReplaceInheritedSettingsAsync(JsonText.Repaired(theirs)))
+                return 1;
             return await MergeFirstSettingsAsync(id, data, cancellationToken);
         }
     }
