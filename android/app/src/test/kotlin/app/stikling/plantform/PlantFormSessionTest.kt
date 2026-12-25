@@ -303,7 +303,7 @@ class PlantFormSessionTest {
     }
 
     @Test
-    fun aDeletedPlantCantBeSaved() = runBlocking {
+    fun aDeletedPlantIsNotSavedWithoutAsking() = runBlocking {
         store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
         val form = form()
         val draft = form.state.start!!.write("nickname", "Fred")
@@ -311,7 +311,7 @@ class PlantFormSessionTest {
 
         form.save(draft)
 
-        assertEquals(PlantFormTrouble.Gone, form.state.trouble)
+        assertEquals(EditQuestion.Deleted, form.state.question)
         assertEquals("Fern", plant().text("nickname"))
         assertEquals(PlantFormPhase.Gone, form().state.phase)
     }

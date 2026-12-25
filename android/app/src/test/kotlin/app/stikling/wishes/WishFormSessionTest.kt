@@ -2,6 +2,9 @@ package app.stikling.wishes
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.names.PlantDictionary
 import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.storage.MainSpaces
@@ -99,10 +102,10 @@ class WishFormSessionTest {
     private fun JsonObject.text(field: String) = this[field]?.jsonPrimitive?.contentOrNull
 
     /** Saves the form with everything in it typed over by [typed], as the screen does. */
-    private suspend fun WishFormSession.save(typed: WishForm, removed: List<String>) {
+    private suspend fun WishFormSession.save(typed: WishForm, removed: List<String>, answers: EditAnswers = EditAnswers()) {
         val start = state.start?.let { WishFormDraft.fromForm(subjectId, state.isNew, it, danish = false) }
-        val draft = WishFormDraft.fromForm(subjectId, state.isNew, typed, danish = false)
-        save(draft.copy(removedPhotoIds = removed, opened = start?.opened))
+        val draft = WishFormDraft.fromForm(subjectId, state.isNew, typed, danish = false, row = state.row)
+        save(draft.copy(removedPhotoIds = removed, opened = start?.opened), answers)
     }
 
     private var subjectId = formId(2)
@@ -213,7 +216,7 @@ class WishFormSessionTest {
     }
 
     @Test
-    fun aWishDeletedMeanwhileIsNotBroughtBack() = runBlocking {
+    fun aWishDeletedMeanwhileIsNotBroughtBackWithoutAsking() = runBlocking {
         memory.saveLocal(listOf(
             formWish(1, """"genus":"Monstera","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z""""),
         ))
@@ -227,7 +230,7 @@ class WishFormSessionTest {
         form.save(WishForm(genus = "Hoya"), emptyList())
 
         assertFalse(form.state.saved)
-        assertEquals(WishFormTrouble.Gone, form.state.trouble)
+        assertEquals(EditQuestion.Deleted, form.state.question)
         assertNotNull(wishes().single().text("deletedAt"))
     }
 
@@ -345,7 +348,7 @@ class WishFormSessionTest {
     }
 
     @Test
-    fun aWishDeletedOnAnotherDeviceKeepsTheFormReadyAndSaveSaysGone() = runBlocking {
+    fun aWishDeletedOnAnotherDeviceKeepsTheFormReadyAndSaveAsks() = runBlocking {
         memory.saveLocal(listOf(
             formWish(1, """"genus":"Monstera","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z""""),
         ))
@@ -365,7 +368,7 @@ class WishFormSessionTest {
         form.save(WishForm(genus = "Hoya"), emptyList())
 
         assertFalse(form.state.saved)
-        assertEquals(WishFormTrouble.Gone, form.state.trouble)
+        assertEquals(EditQuestion.Deleted, form.state.question)
         assertEquals(WishFormPhase.Ready, form.state.phase)
     }
 
@@ -446,7 +449,7 @@ class WishFormSessionTest {
         assertEquals(WishFormPhase.Ready, form.state.phase)
 
         // The stored price reads as a decimal but not as the form reads a price
-        val start = WishFormDraft.fromForm(formId(1), false, form.state.start!!, danish = false)
+        val start = WishFormDraft.fromForm(formId(1), false, form.state.start!!, danish = false, row = form.state.row)
         assertEquals("1e2", start.priceText)
 
         form.save(start.copy(priceText = ""))
@@ -461,7 +464,7 @@ class WishFormSessionTest {
         val form = session(subject = WishFormSubject(formId(1), isNew = false))
         form.load(formFallbacks)
 
-        val start = WishFormDraft.fromForm(formId(1), false, form.state.start!!, danish = false)
+        val start = WishFormDraft.fromForm(formId(1), false, form.state.start!!, danish = false, row = form.state.row)
         form.save(start)
 
         assertTrue(form.state.saved)
@@ -514,7 +517,9 @@ class WishFormSessionTest {
         form.save(form.state.start!!.copy(name = null), emptyList())
 
         assertFalse(form.state.saved)
-        assertEquals(listOf(WishError.NeedsName), form.state.errors)
+        val asked = form.state.question as EditQuestion.Newer
+        assertEquals(listOf(WishError.NeedsName), asked.reasons)
+        assertEquals("genus", asked.conflicts.single().unit.fields.first())
         assertEquals("That one", wishes().single().text("name"))
         assertEquals(0, sent)
     }
@@ -523,7 +528,7 @@ class WishFormSessionTest {
     fun aPriceThatCantBeReadIsATryAndTheNameIsCheckedToo() = runBlocking {
         val form = session()
         form.load(formFallbacks)
-        val start = WishFormDraft.fromForm(formId(2), true, form.state.start!!, danish = false)
+        val start = WishFormDraft.fromForm(formId(2), true, form.state.start!!, danish = false, row = form.state.row)
 
         form.save(start.copy(priceText = "a lot"))
 
@@ -533,18 +538,18 @@ class WishFormSessionTest {
     }
 
     @Test
-    fun aWishThatIsNotStoredAnyMoreIsNotMadeAgain() = runBlocking {
+    fun aWishThatIsNotStoredAnyMoreIsNotMadeAgainWithoutAsking() = runBlocking {
         stored(1, """"genus":"Monstera"""")
         val open = session(subject = WishFormSubject(formId(1), isNew = false))
         open.load(formFallbacks)
-        val draft = WishFormDraft.fromForm(formId(1), false, open.state.start!!, danish = false)
+        val draft = WishFormDraft.fromForm(formId(1), false, open.state.start!!, danish = false, row = open.state.row)
         val other = MemoryRecordStore()
         val form = WishFormSession(other, clock, TimeZone.UTC, "en", WishFormSubject(formId(1), isNew = false), ActiveRecords(),
             isCurrent = { true }, saved = {}, write = { plan -> other.saveLocal(plan(other, emptyList())) })
 
         form.save(draft.copy(genus = "Hoya"))
 
-        assertEquals(WishFormTrouble.Gone, form.state.trouble)
+        assertEquals(EditQuestion.Deleted, form.state.question)
         assertTrue(other.list(formSpace, "wishes").isEmpty())
     }
 
@@ -604,7 +609,7 @@ class WishFormSessionTest {
     }
 
     @Test
-    fun savingAWishDeletedElsewhereUnderAnotherSpellingSaysGone() = runBlocking {
+    fun savingAWishDeletedElsewhereUnderAnotherSpellingAsks() = runBlocking {
         stored(1, """"genus":"Monstera"""")
         val form = session(subject = WishFormSubject(formId(1), isNew = false))
         form.load(formFallbacks)
@@ -613,7 +618,7 @@ class WishFormSessionTest {
         form.save(form.state.start!!.copy(foundAt = "A friend"), emptyList())
 
         assertFalse(form.state.saved)
-        assertEquals(WishFormTrouble.Gone, form.state.trouble)
+        assertEquals(EditQuestion.Deleted, form.state.question)
     }
 
     @Test
@@ -669,5 +674,62 @@ class WishFormSessionTest {
 
         assertFalse(form.state.saved)
         assertEquals("Theirs", wishes().single().text("genus"))
+    }
+
+    @Test
+    fun eachAnswerAboutAFieldIsWhatIsStored() = runBlocking {
+        for (choice in EditChoice.entries) {
+            stored(1, """"genus":"Monstera","notes":"Old"""")
+            val form = session(subject = WishFormSubject(formId(1), isNew = false))
+            form.load(formFallbacks)
+            stored(1, """"genus":"Monstera","notes":"Theirs","foundAt":"A shop"""", "2026-12-17T11:00:00Z")
+            val typed = WishForm(genus = "Monstera", notes = "Mine")
+            form.save(typed, emptyList())
+            val conflict = (form.state.question as EditQuestion.Newer).conflicts.single()
+            assertEquals("notes", conflict.unit.name)
+
+            form.save(typed, emptyList(), EditAnswers().pick(conflict, choice))
+
+            assertTrue(form.state.saved)
+            val saved = wishes().single()
+            assertEquals(if (choice == EditChoice.Mine) "Mine" else "Theirs", saved.text("notes"))
+            assertEquals("A shop", saved.text("foundAt"))
+        }
+    }
+
+    @Test
+    fun aDeletedWishComesBackWholeWhenThePersonSaysSo() = runBlocking {
+        stored(1, """"genus":"Monstera","future":"stays"""")
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+        // Sync leaves only this of a deleted record
+        memory.saveLocal(listOf(formWish(1, """"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-12-17T11:00:00Z","deletedAt":"2026-12-17T11:00:00Z"""")))
+
+        form.save(WishForm(genus = "Monstera", notes = "Mine"), emptyList(), EditAnswers(bringBack = true))
+
+        assertTrue(form.state.saved)
+        val saved = wishes().single()
+        assertNull(saved.text("deletedAt"))
+        assertEquals(listOf("Monstera", "Mine", "stays"), listOf("genus", "notes", "future").map { saved.text(it) })
+        assertTrue(saved.text("updatedAt")!! > "2026-12-17T11:00:00Z")
+    }
+
+    @Test
+    fun aFormThatCameBackCanStillBringItsWishBack() = runBlocking {
+        stored(1, """"genus":"Monstera"""")
+        val before = session(subject = WishFormSubject(formId(1), isNew = false))
+        before.load(formFallbacks)
+        stored(1, """"genus":"Monstera","deletedAt":"2026-12-17T11:00:00Z"""", "2026-12-17T11:00:00Z")
+
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks, before.state.row)
+
+        assertEquals(WishFormPhase.Ready, form.state.phase)
+        assertTrue(form.state.gone)
+        form.save(WishForm(genus = "Hoya"), emptyList())
+        assertEquals(EditQuestion.Deleted, form.state.question)
+        form.save(WishForm(genus = "Hoya"), emptyList(), EditAnswers(bringBack = true))
+        assertTrue(form.state.saved)
+        assertEquals("Hoya", wishes().single().text("genus"))
     }
 }

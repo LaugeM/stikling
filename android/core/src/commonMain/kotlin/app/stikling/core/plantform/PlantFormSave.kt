@@ -1,5 +1,8 @@
 package app.stikling.core.plantform
 
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditBase
+import app.stikling.core.edits.EditsDontFit
 import app.stikling.core.photos.PhotoWrites
 import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.propagations.BatchFormRules
@@ -42,28 +45,60 @@ object PlantFormSave {
         draft: PlantFormDraft, now: PlantFormRecords, photos: List<StoredPhoto>, role: CollectionRole, ctx: WriteContext, danish: Boolean,
         /** A pot's name as the history has it, in centimetres. */
         potName: (PotChoice) -> String,
+        /** What the person has answered about a plant that was changed or deleted while the form was open. */
+        answers: EditAnswers = EditAnswers(),
     ): PlantFormOutcome {
         require(role == CollectionRole.Editor) { "role" }
-        val stored = now.raw(RecordKinds.plants).firstOrNull { it.key.id == draft.id }
-        if (stored?.data?.hasValue("deletedAt") ?: !draft.isNew) return PlantFormOutcome.Gone
+        val stored = now.storedPlant(draft.id)
         if (draft.isNew && stored != null) {
             // An earlier try saved it, and what was typed since then must not be lost
             val edit = now.edit(draft.id) ?: return PlantFormOutcome.Gone
-            val outcome = plan(draft.continued(edit, null), now, photos, role, ctx, danish, potName)
+            val outcome = plan(draft.continued(edit, null), now, photos, role, ctx, danish, potName, answers)
             val same = outcome is PlantFormOutcome.Save &&
                 outcome.records.all { it.key == stored.key && it.data - "updatedAt" == now.storedPlant(draft.id)?.data.orEmpty() - "updatedAt" }
             return if (same) PlantFormOutcome.SavedBefore else outcome
         }
+        if (draft.isNew) return write(draft, null, now, photos, role, ctx, danish, potName)
+        // A form kept from before the app remembered the record has only what is stored to go by
+        val row = draft.openedRow ?: stored?.data?.takeUnless { it.hasValue("deletedAt") } ?: return PlantFormOutcome.Gone
+        val nothingNewer = stored?.data == draft.openedRow && draft.madeFrom == null
+
+        // What is wrong in the form itself comes before any question
+        val today = ctx.now.toLocalDateTime(ctx.zone).date
+        val errors = mutableListOf<PlantFormError>()
+        val opened = RawRecord.read(ctx.space, RecordKinds.plants.name, row.toString())
+        if (!nothingNewer) {
+            val typed = fieldChanges(draft, plantAsRead(opened).data, now, danish, today, errors)
+            errors += problems(PlantRow.defaults + plantAsRead(opened).data + typed, draft.id, today)
+            if (errors.isNotEmpty()) return PlantFormOutcome.Refused(errors)
+        }
+        val base = EditBase.of(stored, opened, answers, ctx)
+        if (nothingNewer) return write(draft, base, now, photos, role, ctx, danish, potName)
+        val records = now.replacing(base.row)
+        val newer = requireNotNull(records.edit(draft.id))
+        val fields = draft.ownFields.mapNotNull { (id, text) -> now.fields.firstOrNull { it.id == id }?.let { id to it.value(text, danish) } }.toMap()
+        fun known(form: PlantFormDraft) = place(form, now.places, role, ctx)?.takeIf { it.writes.isEmpty() }?.id
+        val merged = try {
+            draft.withKnownPlace(::known).copy(madeFrom = draft.madeFrom?.withKnownPlace(draft, ::known))
+                .onto(newer, answers, fields, { id -> now.places.find(id)?.id }) { problems(newer.values + it, draft.id, today) }
+        } catch (e: EditsDontFit) {
+            return PlantFormOutcome.Refused(e.reasons.filterIsInstance<PlantFormError>())
+        }
+        return write(merged, base, records, photos, role, ctx, danish, potName)
+    }
+
+    /** Writes what the form changed onto [onto], which is null for a new plant and otherwise the one [now] has. */
+    private fun write(
+        draft: PlantFormDraft, onto: EditBase?, now: PlantFormRecords, photos: List<StoredPhoto>, role: CollectionRole, ctx: WriteContext,
+        danish: Boolean, potName: (PotChoice) -> String,
+    ): PlantFormOutcome {
+        val stored = onto?.let { now.raw(RecordKinds.plants).first { it.key.id == draft.id } }
         val today = ctx.now.toLocalDateTime(ctx.zone).date
         val settings = now.settings
 
         val errors = mutableListOf<PlantFormError>()
-        // A box that isn't shown can't be put right. Its last value that could be read is kept, as on the web.
-        val units = settings.units.copy(danish = danish)
-        for (key in draft.typed.keys) if (draft.asks(key, now::selfWatering) && draft.isWrong(key, units)) errors += PlantFormError(PlantFormProblem.NotANumber, key)
         val base = stored?.data ?: JsonObject(emptyMap())
-        val changes = changes(draft, base, today).toMutableMap()
-        ownFields(draft, now, base, danish, errors)?.let { changes["ownFields"] = it }
+        val changes = fieldChanges(draft, base, now, danish, today, errors).toMutableMap()
 
         val placeWrites = mutableListOf<RecordWrite>()
         val place = place(draft, now.places, role, ctx)
@@ -73,7 +108,7 @@ object PlantFormSave {
             if (draft.isNew || place.id != guidOrNull(draft.opened["placeId"])) changes["placeId"] = JsonPrimitive(place.id)
         }
         val checked = PlantRow(PlantRow.defaults + base + changes)
-        errors += PlantRecordRules.problems(checked, draft.id, today).map { PlantFormError(it, about[it]) }
+        errors += problems(checked.data, draft.id, today)
         if (errors.isNotEmpty()) return PlantFormOutcome.Refused(errors)
 
         val sellerWrites = mutableListOf<RecordWrite>()
@@ -89,11 +124,27 @@ object PlantFormSave {
                 changes["quarantinedSince"] = JsonPrimitive(today.toString())
                 changes["quarantineDays"] = JsonPrimitive(settings.quarantineDays)
             }
-            edit(draft, stored, JsonObject(changes), now,
+            onto.writes(edit(draft, stored, JsonObject(changes), now,
                 now.lookups(placeWrites.filterIsInstance<RecordWrite.New>().map { it.record }, potName), today, role, ctx) +
-                PhotoWrites(ctx, role).add(stored, photos)
+                PhotoWrites(ctx, role).add(stored, photos), ctx)
         }
         return PlantFormOutcome.Save(records(placeWrites + sellerWrites + plantWrites, listOfNotNull(now.storedPlant(draft.id))))
+    }
+
+    private fun problems(plant: Map<String, JsonElement>, id: String, today: LocalDate) =
+        PlantRecordRules.problems(PlantRow(plant), id, today).map { PlantFormError(it, about[it]) }
+
+    /** What was typed and picked, apart from the place and the seller. What can't be read is added to [errors]. */
+    private fun fieldChanges(
+        draft: PlantFormDraft, base: JsonObject, now: PlantFormRecords, danish: Boolean, today: LocalDate, errors: MutableList<PlantFormError>,
+    ): Map<String, JsonElement> {
+        // A box that isn't shown can't be put right. Its last value that could be read is kept, as on the web.
+        val units = now.settings.units.copy(danish = danish)
+        for (key in draft.typed.keys) if (draft.asks(key, now::selfWatering) && draft.isWrong(key, units)) errors += PlantFormError(PlantFormProblem.NotANumber, key)
+        val changes = changes(draft, base, today)
+        // They are put together with the newer ones already when the plant was changed somewhere else
+        val fields = ownFields(draft, now, base, danish, errors) ?: draft.values["ownFields"]?.takeIf { !draft.isNew && it != draft.opened["ownFields"] }
+        return if (fields == null) changes else changes + ("ownFields" to fields)
     }
 
     private fun guidOrNull(value: JsonElement?) = PlantRow(mapOf("placeId" to (value ?: JsonNull))).id("placeId")

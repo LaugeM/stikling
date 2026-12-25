@@ -318,11 +318,7 @@ private fun OpenWishCard(
                 card.subtitle?.let { Meta(it) }
                 val meta = listOfNotNull(
                     card.priorityLabel?.let {
-                        stringResource(when (it) {
-                            WishPriority.MustHave -> R.string.wishes_wish_priority_must_have
-                            WishPriority.Want -> R.string.wishes_wish_priority_want
-                            WishPriority.Maybe -> R.string.wishes_wish_priority_maybe
-                        })
+                        stringResource(it.label)
                     },
                     card.foundAt,
                     card.price?.let { stringResource(R.string.wishes_wishlist_up_to, it) },
