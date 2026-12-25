@@ -555,7 +555,7 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
     Field(words.text(R.string.problems_case_edit_notes), notes, { notes = it }, lines = 3)
 
     for (name in errors.ids()) ErrorLine(words.text(errorText(CaseFormError.valueOf(name))))
-    val save = save@{
+    val save: () -> Unit = save@{
         val form = CaseForm(
             pest, started, status, resolvedOn, scope, placeId.takeIf { scope == PestScope.Room },
             if (scope == PestScope.PickedPlants) picked.ids() else emptyList(), found.ids(),

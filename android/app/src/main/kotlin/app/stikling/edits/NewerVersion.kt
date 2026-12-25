@@ -172,7 +172,7 @@ private fun Choice(caption: String, value: String, picked: Boolean, enabled: Boo
         Modifier.fillMaxWidth().clip(ChoiceShape)
             .background(if (picked) colors.primaryContainer else colors.surface)
             .border(1.dp, if (picked) colors.primary else colors.outlineVariant, ChoiceShape)
-            .selectable(picked, enabled, Role.RadioButton, onPick)
+            .selectable(picked, enabled, Role.RadioButton, onClick = onPick)
             .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
