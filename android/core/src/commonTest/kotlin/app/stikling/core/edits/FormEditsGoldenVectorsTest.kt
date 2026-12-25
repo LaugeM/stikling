@@ -23,14 +23,15 @@ class FormEditsGoldenVectorsTest {
     @Test
     fun aFormIsPutTogetherWithANewerVersionAsCoreDoesIt() {
         val cases = wireJson.parseToJsonElement(goldenVectors("form-edits")).jsonObject.getValue("cases").jsonArray
-        assertTrue(cases.size >= 17)
+        assertTrue(cases.size >= 20)
         for (case in cases) {
             val name = case.jsonObject.getValue("name").jsonPrimitive.content
             val input = case.jsonObject.getValue("input").jsonObject
             val shape = EditShape(input.getValue("groups").jsonArray.map { it.texts() }, input["sets"].texts().toSet(), input["keyed"].texts().toSet())
             val notBoth = input.getValue("notBoth").jsonArray.map { it.texts() }
             val opened = input.getValue("opened").jsonObject
-            fun wrong(row: JsonObject) = notBoth.filter { pair -> pair.none { row[it] == null || row[it] == JsonNull } }.map { it.joinToString("+") }
+            fun empty(value: JsonElement?) = value == null || value == JsonNull || value is JsonArray && value.isEmpty()
+            fun wrong(row: JsonObject) = notBoth.filter { pair -> pair.none { empty(row[it]) } }.map { it.joinToString("+") }
 
             var answers = EditAnswers()
             var asked = emptyList<EditConflict>()
@@ -39,7 +40,7 @@ class FormEditsGoldenVectorsTest {
                     answers = answers.pick(asked.single { nameOf(it) == field }, EditChoice.valueOf(choice.jsonPrimitive.content))
                 }
                 try {
-                    val saved = shape.merge(opened, save.getValue("mine").jsonObject, save.getValue("newer").jsonObject, answers, ::wrong)
+                    val saved = shape.merge(opened, save.getValue("mine").jsonObject, save.getValue("newer").jsonObject, answers, errors = ::wrong)
                     buildJsonObject { put("saved", saved) }
                 } catch (e: AskFirst) {
                     val question = e.question as EditQuestion.Newer

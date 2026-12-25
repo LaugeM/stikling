@@ -16,7 +16,7 @@ public partial class GoldenVectors
 
     private static class FormEditExamples
     {
-        private static readonly string[] Fields = ["nickname", "notes", "quarantinedSince", "quarantineDays", "tags", "ownFields"];
+        private static readonly string[] Fields = ["nickname", "notes", "quarantinedSince", "quarantineDays", "tags", "ownFields", "pricePaid"];
         private static readonly string[][] Groups = [["quarantinedSince", "quarantineDays"]];
         private static readonly string[] Sets = ["tags"];
         private static readonly string[] Keyed = ["ownFields"];
@@ -74,6 +74,13 @@ public partial class GoldenVectors
                 await CaseAsync("Two newer values that only fit when both are left out are asked about together.",
                     p => (p.Nickname, p.Notes, p.QuarantineDays) = (null, null, null), [["nickname", "notes"], ["nickname", "quarantineDays"]],
                     new Save(p => p.Nickname = "Typed", p => (p.Notes, p.QuarantineDays, p.Tags) = ("Newer", 20, ["newer"]))),
+                await CaseAsync("A list only the newer version changed is asked about when it doesn't fit.", p => p.Nickname = null, [["nickname", "tags"]],
+                    new Save(p => p.Nickname = "Typed", p => p.Tags = ["newer"]),
+                    new Save(p => p.Nickname = "Typed", p => p.Tags = ["newer"], ("tags", mine))),
+                await CaseAsync("The same number written in another way is no change.", p => p.PricePaid = 5m, [],
+                    new Save(p => p.PricePaid = 5.0m, p => p.PricePaid = 7m)),
+                await CaseAsync("The same number typed in both places is no question.", p => p.PricePaid = 5m, [],
+                    new Save(p => p.PricePaid = 7.00m, p => p.PricePaid = 7m)),
                 await CaseAsync("Something wrong that no newer value is to blame for is refused.", p => (p.Nickname, p.Notes) = (null, null), [["nickname", "notes"]],
                     new Save(p => (p.Nickname, p.Notes) = ("Typed", "Typed"), p => p.Tags = ["newer"]))
             ];
@@ -96,7 +103,7 @@ public partial class GoldenVectors
             IReadOnlyList<string> Wrong(Plant plant)
             {
                 var row = Shown(plant);
-                return [.. notBoth.Where(pair => pair.All(field => row[field] is not null)).Select(pair => string.Join('+', pair))];
+                return [.. notBoth.Where(pair => pair.All(field => row[field] is not (null or JsonArray { Count: 0 }))).Select(pair => string.Join('+', pair))];
             }
 
             var edit = new RecordEdit<Plant>(Made());

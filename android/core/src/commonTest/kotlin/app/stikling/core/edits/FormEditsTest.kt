@@ -116,10 +116,10 @@ class FormEditsTest {
         assertEquals(listOf("to"), asked.conflicts.map { it.unit.name })
         assertFalse(asked.conflicts.single().wasTyped)
 
-        val right = edits.merge(was, mine, newer, EditAnswers().pick(asked.conflicts.single(), EditChoice.Mine), ::fits)
+        val right = edits.merge(was, mine, newer, EditAnswers().pick(asked.conflicts.single(), EditChoice.Mine), errors = ::fits)
         assertEquals(Triple(6, 9, "Newer"), Triple(right.from, right.to, right.note))
         // Picking the one that doesn't fit asks again, with the answer still up
-        val again = question { edits.merge(was, mine, newer, EditAnswers().pick(asked.conflicts.single(), EditChoice.Newer), ::fits) }
+        val again = question { edits.merge(was, mine, newer, EditAnswers().pick(asked.conflicts.single(), EditChoice.Newer), errors = ::fits) }
         assertEquals(EditChoice.Newer, again.conflicts.single().choice)
     }
 
@@ -139,7 +139,7 @@ class FormEditsTest {
         val asked = question { edits.merge(was, mine, newer, errors = ::wrong) }.conflicts.single()
         assertEquals("tags", asked.unit.name)
         assertFalse(asked.wasTyped)
-        assertEquals(mine, edits.merge(was, mine, newer, EditAnswers().pick(asked, EditChoice.Mine), ::wrong))
+        assertEquals(mine, edits.merge(was, mine, newer, EditAnswers().pick(asked, EditChoice.Mine), errors = ::wrong))
     }
 
     @Test

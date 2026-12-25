@@ -47,12 +47,14 @@ data class EditConflict(
     val wasTyped: Boolean = true,
     /** What the person picked. Null until they have, since nothing is picked for them. */
     val choice: EditChoice? = null,
+    /** What goes away with each choice though neither side removed it. See [EditShape.merge]. */
+    val loses: Map<EditChoice, List<String>> = emptyMap(),
 ) {
     fun of(choice: EditChoice) = if (choice == EditChoice.Mine) mine else newer
 }
 
-/** An answer counts for the values it was given for. */
-data class EditAnswer(val choice: EditChoice, val mine: JsonObject, val newer: JsonObject)
+/** An answer counts for the values it was given for, and for no more than [loses] going away with it. */
+data class EditAnswer(val choice: EditChoice, val mine: JsonObject, val newer: JsonObject, val loses: List<String> = emptyList())
 
 /** What the person has answered so far on one form. */
 data class EditAnswers(
@@ -61,11 +63,12 @@ data class EditAnswers(
     val bringBack: Boolean = false,
 ) {
     fun pick(conflict: EditConflict, choice: EditChoice) =
-        copy(picks = picks + (conflict.unit.name to EditAnswer(choice, conflict.mine, conflict.newer)))
+        copy(picks = picks + (conflict.unit.name to EditAnswer(choice, conflict.mine, conflict.newer, conflict.loses[choice].orEmpty())))
 
     // A newer value the person hasn't seen is asked about again, and so is something typed after they picked the newer one
-    internal fun of(unit: EditUnit, mine: JsonObject, newer: JsonObject) = picks[unit.name]
-        ?.takeIf { same(it.newer, newer) && (it.choice == EditChoice.Mine || same(it.mine, mine)) }?.choice
+    internal fun of(unit: EditUnit, mine: JsonObject, newer: JsonObject, loses: Map<EditChoice, List<String>>) = picks[unit.name]
+        ?.takeIf { same(it.newer, newer) && (it.choice == EditChoice.Mine || same(it.mine, mine)) && it.loses.containsAll(loses[it.choice].orEmpty()) }
+        ?.choice
 }
 
 /** What a form asks before it can be saved. */
@@ -105,14 +108,17 @@ class EditShape(val groups: List<List<String>> = emptyList(), val sets: Set<Stri
      * asked about too, when keeping the form's value would put it right. It is `RecordEdit` in the web app's Core.
      *
      * When nothing changed elsewhere the result is [mine] as it is.
+     *
+     * @param loses For the name of a unit, what would go away with each choice though neither side removed it. Such a choice
+     * is never made without asking.
      */
     fun merge(
         opened: JsonObject, mine: JsonObject, newer: JsonObject, answers: EditAnswers = EditAnswers(),
-        errors: (JsonObject) -> List<Any> = { emptyList() },
+        loses: Map<String, Map<EditChoice, List<String>>> = emptyMap(), errors: (JsonObject) -> List<Any> = { emptyList() },
     ): JsonObject {
         if (newer == opened) return mine
-        fun put(ask: Set<String> = emptySet(), keep: Set<String> = emptySet()) = together(opened, mine, newer, ask) { unit, a, b ->
-            if (unit.name in keep) EditChoice.Mine else answers.of(unit, a, b)
+        fun put(ask: Set<String> = emptySet(), keep: Set<String> = emptySet()) = together(opened, mine, newer, ask, loses) { unit, a, b ->
+            if (unit.name in keep) EditChoice.Mine else answers.of(unit, a, b, loses[unit.name].orEmpty())
         }
         val first = put()
         if (!first.answered) throw AskFirst(EditQuestion.Newer(first.conflicts))
@@ -131,7 +137,7 @@ class EditShape(val groups: List<List<String>> = emptyList(), val sets: Set<Stri
 
     private fun together(
         opened: JsonObject, mine: JsonObject, newer: JsonObject, ask: Set<String>,
-        answer: (EditUnit, JsonObject, JsonObject) -> EditChoice?,
+        loses: Map<String, Map<EditChoice, List<String>>>, answer: (EditUnit, JsonObject, JsonObject) -> EditChoice?,
     ): Together {
         val values = newer.toMutableMap()
         val conflicts = mutableListOf<EditConflict>()
@@ -139,19 +145,19 @@ class EditShape(val groups: List<List<String>> = emptyList(), val sets: Set<Stri
 
         fun take(unit: EditUnit, was: JsonObject, typed: JsonObject, stored: JsonObject, useMine: () -> Unit) {
             if (same(typed, stored)) return
-            if (same(stored, was)) return useMine()
+            val lost = loses[unit.name].orEmpty()
+            if (same(stored, was) && lost[EditChoice.Mine].isNullOrEmpty()) return useMine()
             val wasTyped = !same(typed, was)
             val choice = answer(unit, typed, stored)
-            if (!wasTyped && choice == null && unit.name !in ask) {
+            if (!wasTyped && choice == null && unit.name !in ask && lost[EditChoice.Newer].isNullOrEmpty()) {
                 onlyNewer += unit.name
                 return
             }
-            conflicts += EditConflict(unit, unit.fields.filter { !same(typed[it], stored[it]) }, typed, stored, wasTyped, choice)
+            conflicts += EditConflict(unit, unit.fields.filter { !same(typed[it], stored[it]) }, typed, stored, wasTyped, choice, lost)
             if (choice == EditChoice.Mine) useMine()
         }
 
-        val alone = (newer.keys + mine.keys + opened.keys).filter { it !in grouped }
-        for (field in alone.filter { it in keyed }) {
+        fun takeEntries(field: String) {
             fun entries(of: JsonObject) = of[field] as? JsonObject ?: JsonObject(emptyMap())
             for (key in entries(opened).keys + entries(mine).keys + entries(newer).keys) {
                 fun part(of: JsonObject) = JsonObject(mapOf(field to (entries(of)[key] ?: JsonNull)))
@@ -161,18 +167,21 @@ class EditShape(val groups: List<List<String>> = emptyList(), val sets: Set<Stri
                 }
             }
         }
-        for (field in alone.filter { it in sets && it !in keyed }) {
-            values[field] = when {
-                same(mine[field], opened[field]) -> newer[field]
-                same(newer[field], opened[field]) -> mine[field]
-                else -> combined(opened[field], mine[field], newer[field])
-            } ?: JsonNull
-        }
-        for (names in groups + alone.filter { it !in sets && it !in keyed }.map(::listOf)) {
+
+        fun takeWhole(names: List<String>) {
             fun part(of: JsonObject) = JsonObject(names.associateWith { of[it] ?: JsonNull })
             take(EditUnit(names), part(opened), part(mine), part(newer)) {
                 for (name in names) values[name] = mine[name] ?: JsonNull
             }
+        }
+
+        groups.forEach(::takeWhole)
+        for (field in (newer.keys + mine.keys + opened.keys).filter { it !in grouped }) when {
+            field in keyed -> takeEntries(field)
+            // Only a list that both sides changed is put together. One changed elsewhere can be what doesn't fit, like any field.
+            field in sets && !same(mine[field], opened[field]) && !same(newer[field], opened[field]) ->
+                values[field] = combined(opened[field], mine[field], newer[field])
+            else -> takeWhole(listOf(field))
         }
         return Together(JsonObject(values), conflicts, onlyNewer)
     }
@@ -206,9 +215,12 @@ class FormEdits<T>(private val serializer: KSerializer<T>, vararg groups: List<S
             fields.filter { it.second.kind == StructureKind.MAP }.map { it.first }.toSet())
     }
 
-    fun merge(opened: T, mine: T, newer: T, answers: EditAnswers = EditAnswers(), errors: (T) -> List<Any> = { emptyList() }): T {
+    fun merge(
+        opened: T, mine: T, newer: T, answers: EditAnswers = EditAnswers(),
+        loses: Map<String, Map<EditChoice, List<String>>> = emptyMap(), errors: (T) -> List<Any> = { emptyList() },
+    ): T {
         if (newer == opened) return mine
-        return read(shape.merge(json(opened), json(mine), json(newer), answers) { errors(read(it)) })
+        return read(shape.merge(json(opened), json(mine), json(newer), answers, loses) { errors(read(it)) })
     }
 
     private fun json(value: T) = format.encodeToJsonElement(serializer, value).jsonObject
@@ -233,9 +245,27 @@ internal fun same(a: JsonElement?, b: JsonElement?): Boolean {
         a is JsonObject && b is JsonObject -> (a.keys + b.keys).all { same(a[it], b[it]) }
         a is JsonArray && b is JsonArray -> a.size == b.size && a.indices.all { same(a[it], b[it]) }
         a is JsonPrimitive && b is JsonPrimitive ->
-            if (a.isString && b.isString) tidy(a.content) == tidy(b.content) else a == b
+            if (a.isString && b.isString) tidy(a.content) == tidy(b.content)
+            else a == b || !a.isString && !b.isString && sameNumber(a.content, b.content)
         else -> false
     }
+}
+
+private val number = Regex("(-?)([0-9]+)(?:\\.([0-9]+))?(?:[eE]([+-]?[0-9]+))?")
+
+/** Whether two numbers are the same whatever way they are written, like 5 and 5.0. */
+private fun sameNumber(a: String, b: String): Boolean {
+    /** The sign, the digits without the zeros at either end, and the power of ten they are multiplied by. */
+    fun parts(text: String): Triple<String, String, Long>? {
+        val (sign, whole, fraction, exponent) = (number.matchEntire(text) ?: return null).destructured
+        val digits = (whole + fraction).trimStart('0')
+        val shown = digits.trimEnd('0')
+        if (shown.isEmpty()) return Triple("", "0", 0)
+        val power = if (exponent.isEmpty()) 0 else exponent.toLongOrNull() ?: return null
+        return Triple(sign, shown, power - fraction.length + (digits.length - shown.length))
+    }
+    val value = parts(a)
+    return value != null && value == parts(b)
 }
 
 private fun tidy(text: String) = DotNetText.trim(text).replace("\r\n", "\n").replace('\r', '\n')
