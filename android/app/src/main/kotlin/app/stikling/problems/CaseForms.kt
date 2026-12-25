@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.stikling.R
+import app.stikling.core.edits.EditUnit
 import app.stikling.core.model.Pest
 import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.PestScope
@@ -28,10 +30,21 @@ import app.stikling.core.today.CaseForm
 import app.stikling.core.today.CaseFormError
 import app.stikling.core.today.CaseWrites
 import app.stikling.core.today.usualIntervalDays
+import app.stikling.edits.EditWords
+import app.stikling.edits.NewerVersion
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.uuid.Uuid
 
 private const val MAX_DAYS_BEFORE_EATING = 365
 
@@ -380,26 +393,38 @@ private fun intervalHint(pest: Pest) = when (pest) {
     Pest.Other -> R.string.problems_case_edit_hint_other
 }
 
+/** The form of a case, which stays when the case is deleted somewhere else, so nothing typed is lost. */
+@Composable
+internal fun EditCasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead?) {
+    val opened by rememberSaveable { mutableStateOf(case?.stored?.toString()) }
+    val formId = rememberSaveable { Uuid.random().toString() }
+    LaunchedEffect(formId) { nav.question.opened(formId) }
+    val stored = opened
+    if (stored == null) Muted(nav.words.text(R.string.problems_case_gone)) else CaseFormPage(nav, book, stored)
+}
+
 /**
- * PestCaseEdit.razor: a new case, or changes to one. [plantId] is the plant a new case was started from, which is
- * picked and marked as seen.
+ * PestCaseEdit.razor: a new case, or changes to the stored case in [opened], as it was when the form opened. [plantId] is
+ * the plant a new case was started from, which is picked and marked as seen.
  */
 @Composable
-internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, case: CaseRead?, plantId: String = "") {
+internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, plantId: String = "") {
     val words = nav.words
-    val old = case?.view?.case
+    val old = remember(opened) {
+        opened?.let { CaseWrites.form(Json.parseToJsonElement(it).jsonObject, TimeZone.currentSystemDefault()) }
+    }
     val from = book.plants.firstOrNull { it.id == plantId && it.inCollection }?.id.orEmpty()
 
     var pestName by rememberSaveable { mutableStateOf((old?.pest ?: Pest.SpiderMites).name) }
     var day by rememberSaveable { mutableStateOf((old?.startedOn ?: book.today).toString()) }
     var statusName by rememberSaveable { mutableStateOf((old?.status ?: PestCaseStatus.Active).name) }
-    var resolved by rememberSaveable { mutableStateOf(case?.resolvedOn?.toString().orEmpty()) }
+    var resolved by rememberSaveable { mutableStateOf(old?.resolvedOn?.toString().orEmpty()) }
     var scopeName by rememberSaveable { mutableStateOf((old?.scope ?: PestScope.PickedPlants).name) }
     var placeId by rememberSaveable { mutableStateOf(old?.placeId) }
     var picked by rememberSaveable { mutableStateOf(old?.plantIds?.joinToString(",") ?: from) }
     var found by rememberSaveable { mutableStateOf(old?.foundOnPlantIds?.joinToString(",") ?: from) }
     var interval by rememberSaveable { mutableStateOf((old?.intervalDays ?: usualIntervalDays(Pest.SpiderMites)).toString()) }
-    var notes by rememberSaveable { mutableStateOf(case?.notes.orEmpty()) }
+    var notes by rememberSaveable { mutableStateOf(old?.notes.orEmpty()) }
     var planId by rememberSaveable { mutableStateOf<String?>(null) }
     var search by rememberSaveable { mutableStateOf("") }
     var errors by rememberSaveable { mutableStateOf("") }
@@ -422,20 +447,20 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, case: CaseRead?, p
         interval.trim(), notes.ifBlank { null }, planId,
     )
 
-    Title(words.text(if (case == null) R.string.problems_open_acase else R.string.problems_case_edit_title))
+    Title(words.text(if (old == null) R.string.problems_open_acase else R.string.problems_case_edit_title))
 
     Heading(words.text(R.string.problems_case_edit_what_found))
     Label(words.text(R.string.problems_case_edit_pest))
     Chips(Pest.entries.map { it to words.pest(it) }, { pest == it }, { next ->
         // The interval follows the pest on a new case, unless a number of one's own was typed
-        if (case == null && interval == usualIntervalDays(pest).toString()) interval = usualIntervalDays(next).toString()
+        if (old == null && interval == usualIntervalDays(pest).toString()) interval = usualIntervalDays(next).toString()
         pestName = next.name
     })
     DateButton(
         words.text(R.string.problems_case_edit_found_on), started, words.date(started), { day = it.toString() },
         max = book.today,
     )
-    if (case != null) {
+    if (old != null) {
         Label(words.text(R.string.problems_case_edit_how_it_stands))
         Chips(PestCaseStatus.entries.map { it to words.status(it) }, { status == it }, { statusName = it.name })
         Muted(words.text(R.string.problems_case_edit_status_hint))
@@ -519,7 +544,7 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, case: CaseRead?, p
     }
 
     Heading(words.text(R.string.problems_case_edit_treatment))
-    if (case == null && book.plans.isNotEmpty()) {
+    if (old == null && book.plans.isNotEmpty()) {
         Label(words.text(R.string.problems_case_edit_plan))
         Chips(
             listOf(null as String? to words.text(R.string.problems_case_edit_no_plan)) + book.plans.map { it.id to it.name },
@@ -534,7 +559,7 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, case: CaseRead?, p
     Field(words.text(R.string.problems_case_edit_notes), notes, { notes = it }, lines = 3)
 
     for (name in errors.ids()) ErrorLine(words.text(errorText(CaseFormError.valueOf(name))))
-    FormButtons(nav, words.text(if (case == null) R.string.problems_case_edit_open else R.string.problems_app_save)) {
+    val save: () -> Unit = save@{
         val form = CaseForm(
             pest, started, status, resolvedOn, scope, placeId.takeIf { scope == PestScope.Room },
             if (scope == PestScope.PickedPlants) picked.ids() else emptyList(), found.ids(),
@@ -542,12 +567,60 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, case: CaseRead?, p
         )
         val wrong = CaseWrites.errors(form, book.today)
         errors = wrong.joinToString(",") { it.name }
-        if (wrong.isNotEmpty()) return@FormButtons
-        if (case == null) {
+        if (wrong.isNotEmpty()) return@save nav.question.hide()
+        if (opened == null) {
             val plan = planId
             nav.save(After.Open(Pages.case(""))) { openCase(form, plan) }
         } else {
-            nav.save { editCase(case.id, form) }
+            val answers = nav.question.answers
+            nav.save { editCase(opened, form, answers) }
         }
     }
+    if (opened != null) {
+        NewerVersion(
+            nav.question, remember(book, words) { CaseFormWords(words, book) }, nav.enabled, onBringBack = save, onLeave = nav.drop,
+            goneNote = words.text(R.string.newer_gone_treatments),
+        )
+    }
+    FormButtons(nav, words.text(if (old == null) R.string.problems_case_edit_open else R.string.problems_app_save), onSave = save)
+}
+
+/** What the question about a newer version calls the parts of a case, which is what the form calls them. */
+private class CaseFormWords(private val words: ProblemWords, private val book: ProblemBook) : EditWords {
+    override fun heading(unit: EditUnit) = words.text(
+        when (unit.fields.first()) {
+            "pest" -> R.string.problems_case_edit_pest
+            "startedOn" -> R.string.problems_case_edit_found_on
+            "status" -> R.string.problems_case_edit_how_it_stands
+            "scope" -> R.string.problems_case_edit_what_covers
+            "intervalDays" -> R.string.problems_case_edit_treat_every
+            else -> R.string.problems_case_edit_notes
+        },
+    )
+
+    override fun value(unit: EditUnit, values: JsonObject): String? {
+        fun text(name: String) = (values[name] as? JsonPrimitive)?.contentOrNull
+        val value = text(unit.fields.first()) ?: return null
+        return when (unit.fields.first()) {
+            "pest" -> words.pest(Pest.valueOf(value))
+            "startedOn" -> words.date(LocalDate.parse(value))
+            "status" -> words.joined(words.status(PestCaseStatus.valueOf(value)), text("resolvedOn")?.let { words.date(LocalDate.parse(it)) })
+            "scope" -> when (PestScope.valueOf(value)) {
+                PestScope.Everywhere -> words.text(R.string.today_scope_all_plants)
+                PestScope.Room -> book.places.nameOf(text("placeId"))
+                PestScope.PickedPlants -> {
+                    val picked = (values["plantIds"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }.toSet()
+                    book.plants.filter { it.id in picked }.joinToString { words.name(it).text }.ifEmpty { null }
+                }
+            } ?: words.text(R.string.newer_not_here)
+            else -> value
+        }
+    }
+
+    override fun reason(reason: Any) = words.text(errorText(reason as CaseFormError))
+
+    override fun loses(what: List<String>) = words.text(
+        R.string.newer_loses_seen,
+        book.plants.filter { it.id in what }.joinToString { words.name(it).text }.ifEmpty { words.text(R.string.newer_not_here) },
+    )
 }

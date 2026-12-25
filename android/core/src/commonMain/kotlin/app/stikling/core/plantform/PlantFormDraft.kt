@@ -18,6 +18,9 @@ interface FormDraft<D> {
     /** True once leaving would lose something. */
     val changed: Boolean
 
+    /** The record as the form opened it, for a form that can be filled in again when the record is deleted meanwhile. */
+    val openedRow: JsonObject? get() = null
+
     /** This form for a new record, once the record turns out to be stored. See [PlantFormDraft.continued]. */
     fun continued(stored: D, sent: D?): D
 

@@ -1,6 +1,7 @@
 package app.stikling.orders
 
 import app.stikling.ActiveRecords
+import app.stikling.core.edits.EditAnswers
 import app.stikling.core.orders.OpenOrder
 import app.stikling.core.orders.OrderPageData
 import app.stikling.core.orders.OrderPageLoader
@@ -42,8 +43,9 @@ internal class OrderSession(
 
     suspend fun load(): OrderPageData = OrderPageLoader(store, context()).load(role, language)
 
-    suspend fun save(form: OpenOrder) {
-        write { (OrderPageRules.save(form, records().rows, context(), role) ?: throw OrderGoneException()) to Unit }
+    /** Throws `AskFirst` when something has to be asked before it can be saved. */
+    suspend fun save(form: OpenOrder, answers: EditAnswers = EditAnswers()) {
+        write { (OrderPageRules.save(form, records().rows, context(), role, answers) ?: throw OrderGoneException()) to Unit }
     }
 
     suspend fun delete(id: String) {

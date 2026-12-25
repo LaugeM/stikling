@@ -109,6 +109,7 @@
     <string name="ci_error_pick_room">Pick the room it covers.</string>
     <string name="ci_error_pick_tag">Pick the tag it covers.</string>
     <string name="ci_error_pick_plant">Pick at least one plant.</string>
+    <string name="ci_not_allowed">You can\'t change care intervals in this collection.</string>
 
     <string name="ci_load_failed">Care intervals couldn\'t be read. What you have saved is still on this device.</string>
     <string name="ci_try_again">Try again</string>

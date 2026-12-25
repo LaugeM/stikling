@@ -1,5 +1,7 @@
 package app.stikling.core.care
 
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.FormEdits
 import app.stikling.core.measurements.edit
 import app.stikling.core.measurements.id
 import app.stikling.core.measurements.idAt
@@ -20,6 +22,7 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -41,6 +44,7 @@ enum class CareIntervalProblem {
 }
 
 /** The editable fields of a care interval, as edited on CareIntervalEdit.razor. */
+@Serializable
 data class CareIntervalInput(
     val kind: CareKind = CareKind.Fertilised,
     val ownKindId: String? = null,
@@ -112,6 +116,26 @@ object CareIntervalWrites {
         if (input.scope == CareScope.Room && input.placeId == null) add(CareIntervalProblem.PickRoom)
         if (input.scope == CareScope.Tag && cleanTag(input.tag) == null) add(CareIntervalProblem.PickTag)
         if (input.scope == CareScope.PickedPlants && input.plantIds.isEmpty()) add(CareIntervalProblem.PickPlant)
+    }
+
+    private val edits = FormEdits(
+        CareIntervalInput.serializer(),
+        listOf("kind", "ownKindId", "feedId"),
+        listOf("every", "unit"),
+        listOf("fromMonth", "toMonth"),
+        listOf("scope", "onlySemiHydro", "placeId", "tag", "plantIds"),
+    )
+
+    /**
+     * What to save when the interval may have been changed somewhere else since the form read [opened]. [newer] is how it is
+     * stored now. Throws AskFirst when the person has to choose first. See [FormEdits].
+     */
+    fun merge(opened: CareIntervalInput, mine: CareIntervalInput, newer: CareIntervalInput, answers: EditAnswers): CareIntervalInput {
+        if (newer == opened) return mine
+        // The order of the picked plants means nothing, so another order isn't a change
+        fun CareIntervalInput.like(other: CareIntervalInput) =
+            if (plantIds.toSet() == other.plantIds.toSet()) copy(plantIds = other.plantIds) else this
+        return edits.merge(opened, mine.like(newer).like(opened), newer.like(opened), answers) { validate(clean(it)) }
     }
 
     /** True when [ownKindId] refers to a live own kind of care that counts as watering. */
