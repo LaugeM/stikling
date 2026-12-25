@@ -104,6 +104,22 @@ public sealed class IndexedDbPhotoRepository(IndexedDb db, TimeProvider time, Co
         await db.PutAsync(RecordKinds.Photos, photo);
     }
 
+    public async Task AddManyAsync(IReadOnlyList<Photo> photos)
+    {
+        if (photos.Count == 0)
+            return;
+
+        var now = time.GetUtcNow();
+        var createdBy = photos.Any(p => p.CreatedBy is null) ? await people.GetPersonIdAsync() : null;
+        foreach (var photo in photos)
+        {
+            photo.CreatedAt = now;
+            photo.TouchUpdatedAt(now);
+            photo.CreatedBy ??= createdBy;
+        }
+        await db.PutManyAsync(RecordKinds.Photos, photos);
+    }
+
     public async Task UpdateAsync(Photo photo)
     {
         photo.TouchUpdatedAt(time.GetUtcNow());

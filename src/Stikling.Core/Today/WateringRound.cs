@@ -57,65 +57,19 @@ public static class WateringRound
         TodayIndex? index = null,
         IDictionary<int, double?>? seasonFactors = null)
     {
-        var today = time.Today();
-        var nextRound = RoundSchedule.Next(roundDays, today);
         var idx = index ?? new TodayIndex(logs, timeline);
-        var setup = new Setup(plants, logs, timeline, lights, places, stretches, time, idx, seasonFactors);
-
-        var due = new List<WateringDue>();
-        foreach (var plant in setup.Active.Where(p => p.WateringReminder))
-        {
-            var guess = setup.GuessOf(plant, pot, hemisphere);
-            if (guess.Mode == WateringMode.Learning || guess.CheckOn is not { } checkOn)
-                continue;
-            var waterKey = PutOffs.Water(plant.Id, guess.LastWatered);
-            if (lookAheadDays is null && putOffs.IsPutOff(waterKey, today))
-                continue;
-
-            var showOn = checkOn;
-            var gathered = false;
-            if (roundDays is { Count: > 0 })
-            {
-                gathered = !(guess.UsualDays is { } usual && usual < RoundSchedule.LongestGap(roundDays));
-                showOn = RoundSchedule.ShowOn(roundDays, checkOn, Earliest(plant, guess, idx.CareLogsByPlant[plant.Id], putOffs), guess.UsualDays);
-            }
-
-            if (lookAheadDays is { } ahead)
-            {
-                if (putOffs.IsPutOff(waterKey, today))
-                    showOn = Later(showOn, putOffs.EndedOn(waterKey)!.Value);
-                if (showOn > today.AddDays(ahead))
-                    continue;
-            }
-
-            var dueNow = showOn <= today;
-            if (lookAheadDays is null && !dueNow && (gathered ? showOn > nextRound : checkOn > today.AddDays(ComingUpDays)))
-                continue;
-
-            due.Add(new WateringDue(plant, guess, dueNow, showOn, gathered));
-        }
-
-        return [.. due
-            .OrderByDescending(d => d.DueNow)
-            .ThenBy(d => d.ShowOn)
-            .ThenBy(d => d.Guess.CheckOn)
-            .ThenBy(d => d.Plant.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
+        var prepared = Prepared.ForDue(plants, idx, pot, lights, places, stretches, time, putOffs, roundDays, seasonFactors);
+        return prepared.DueOn(time.Today(), hemisphere, putOffs, roundDays, lookAheadDays);
     }
 
-    // The first day a check may come up: after the plant was last watered, read with the meter or
-    // answered "Still wet", which logs nothing and only leaves its put-off
-    private static DateOnly Earliest(Plant plant, WateringGuess guess, IEnumerable<CareLog> plantLogs, PutOffs putOffs)
+    private static DateOnly Earliest(Plant plant, DateOnly? lastWatered, DateOnly? maxMoistureDay, PutOffs putOffs)
     {
         var earliest = DateOnly.MinValue;
-        if (guess.LastWatered is { } watered)
+        if (lastWatered is { } watered)
             earliest = Later(earliest, watered.AddDays(1));
-        var reading = plantLogs
-            .Where(l => !l.IsDeleted && l.Kind == CareKind.MoistureReading)
-            .Select(l => (DateOnly?)l.OccurredOn)
-            .Max();
-        if (reading is { } read)
+        if (maxMoistureDay is { } read)
             earliest = Later(earliest, read.AddDays(1));
-        if (putOffs.EndedOn(PutOffs.Water(plant.Id, guess.LastWatered)) is { } ended)
+        if (putOffs.HasAnyEnded && putOffs.EndedOn(PutOffs.Water(plant.Id, lastWatered)) is { } ended)
             earliest = Later(earliest, ended);
         return earliest;
     }
@@ -138,7 +92,17 @@ public static class WateringRound
         Hemisphere hemisphere,
         TimeProvider time)
     {
-        return new Setup(plants, logs, timeline, lights, places, stretches, time).GuessOf(plant, pot, hemisphere);
+        var idx = new TodayIndex(logs, timeline);
+        var prepared = Prepared.ForAll(plants, idx, pot, lights, places, stretches, time);
+        var today = time.Today();
+        var factor = prepared.FactorFor(today.Month);
+        if (prepared.TryGet(plant.Id, out var state))
+            return state.Evaluate(today, hemisphere, factor);
+
+        var isLit = prepared.IsLit(plant.PlaceId);
+        return WateringGuess.PreparedPlant.Build(
+            plant, idx.CareLogsByPlant[plant.Id], idx.PlantChangesBySubject[plant.Id],
+            WateringForms.Of(plant, pot), isLit, stretches, time).Evaluate(today, hemisphere, factor);
     }
 
     /// <summary>
@@ -156,8 +120,17 @@ public static class WateringRound
         Hemisphere hemisphere,
         TimeProvider time)
     {
-        var setup = new Setup(plants, logs, timeline, lights, places, stretches, time);
-        return setup.Active.ToDictionary(p => p.Id, p => setup.GuessOf(p, pot, hemisphere));
+        var idx = new TodayIndex(logs, timeline);
+        var prepared = Prepared.ForAll(plants, idx, pot, lights, places, stretches, time);
+        var today = time.Today();
+        var factor = prepared.FactorFor(today.Month);
+        var result = new Dictionary<Guid, WateringGuess>(prepared.All.Count);
+        for (var i = 0; i < prepared.All.Count; i++)
+        {
+            var state = prepared.All[i];
+            result[state.Plant.Id] = state.Evaluate(today, hemisphere, factor);
+        }
+        return result;
     }
 
     /// <summary>
@@ -175,68 +148,235 @@ public static class WateringRound
         Hemisphere hemisphere,
         TimeProvider time)
     {
-        var setup = new Setup(plants, logs, timeline, lights, places, stretches, time);
+        var idx = new TodayIndex(logs, timeline);
+        var prepared = Prepared.ForDue(plants, idx, pot, lights, places, stretches, time, putOffs: null, roundDays: null, seasonFactors: null);
+        var today = time.Today();
+        var factor = prepared.FactorFor(today.Month);
         var guesses = new Dictionary<Guid, WateringGuess>();
-        foreach (var plant in setup.Active.Where(p => p.WateringReminder))
+        for (var i = 0; i < prepared.ActiveReminders.Count; i++)
         {
-            var guess = setup.GuessOf(plant, pot, hemisphere);
+            var entry = prepared.ActiveReminders[i];
+            var guess = entry.State.Evaluate(today, hemisphere, factor);
             if (guess.Mode != WateringMode.Learning && guess.CheckOn is not null)
-                guesses[plant.Id] = guess;
+                guesses[entry.State.Plant.Id] = guess;
         }
         return guesses;
     }
 
-    // What every guess is made from, worked out once: the other plants shift this month's pace
-    private sealed class Setup
+    /// <summary>
+    /// Day-invariant watering data for a collection, built once and reused across every day of a
+    /// 30-day feed or a single <see cref="Due"/> call.
+    /// </summary>
+    internal sealed class Prepared
     {
-        private readonly TodayIndex index;
-        private readonly List<GrowLight> lights;
-        private readonly Dictionary<Guid, bool> lit;
+        internal readonly record struct ReminderEntry(WateringGuess.PreparedPlant State, string? WaterKey, DateOnly EarliestDay);
+
         private readonly Places places;
-        private readonly IReadOnlyList<AwayStretch> stretches;
-        private readonly TimeProvider time;
-        private readonly IDictionary<int, double?>? seasonFactors;
-        private readonly double? factor;
+        private readonly HashSet<Guid> litPlaceIds;
+        private readonly Dictionary<Guid, WateringGuess.PreparedPlant> byId;
+        private readonly List<(int Usual, IReadOnlyList<(DateOnly Start, int Days)> Gaps)> unlitGaps;
+        private readonly IDictionary<int, double?> seasonFactors;
+        private readonly int longestGap;
 
-        public Setup(
-            IEnumerable<Plant> plants, IEnumerable<CareLog> logs, IEnumerable<TimelineEntry> timeline,
-            IEnumerable<GrowLight> lights, Places places, IReadOnlyList<AwayStretch> stretches, TimeProvider time,
-            TodayIndex? index = null, IDictionary<int, double?>? seasonFactors = null)
+        private Prepared(
+            Places places,
+            HashSet<Guid> litPlaceIds,
+            List<WateringGuess.PreparedPlant> all,
+            Dictionary<Guid, WateringGuess.PreparedPlant> byId,
+            List<ReminderEntry> activeReminders,
+            List<(int Usual, IReadOnlyList<(DateOnly Start, int Days)> Gaps)> unlitGaps,
+            IDictionary<int, double?> seasonFactors,
+            int longestGap)
         {
-            Active = plants.Where(p => !p.IsDeleted && p.InCollection).ToList();
-            this.index = index ?? new TodayIndex(logs, timeline);
-            this.lights = lights.ToList();
             this.places = places;
-            this.stretches = stretches;
-            this.time = time;
+            this.litPlaceIds = litPlaceIds;
+            All = all;
+            this.byId = byId;
+            ActiveReminders = activeReminders;
+            this.unlitGaps = unlitGaps;
             this.seasonFactors = seasonFactors;
-            lit = Active.ToDictionary(p => p.Id, p => GrowLights.IsLit(p, this.lights, places));
-
-            // The plants without a light, while awake. The gaps depend on the month only, not the
-            // day, so a feed over many days works the factor out once per month.
-            factor = FactorFor(time.Today().Month);
+            this.longestGap = longestGap;
         }
 
-        private double? FactorFor(int month) =>
-            seasonFactors is { } cache
-                ? cache.TryGetValue(month, out var cached) ? cached : cache[month] = SeasonFactor(month)
-                : SeasonFactor(month);
+        public List<WateringGuess.PreparedPlant> All { get; }
+        public List<ReminderEntry> ActiveReminders { get; }
 
-        private double? SeasonFactor(int month) =>
-            WateringSeasonFactor.For(
-                Active.Where(p => !lit[p.Id]).Select(p => (p, Gaps(p))),
-                month);
+        public bool TryGet(Guid plantId, out WateringGuess.PreparedPlant state) => byId.TryGetValue(plantId, out state!);
 
-        public List<Plant> Active { get; }
+        public bool IsLit(Guid? placeId) => IsPlaceLit(placeId, litPlaceIds, places);
 
-        public WateringGuess GuessOf(Plant plant, Func<Guid, Pot?>? pot, Hemisphere hemisphere) =>
-            WateringGuess.Of(
-                plant, index.CareLogsByPlant[plant.Id], index.PlantChangesBySubject[plant.Id], WateringForms.Of(plant, pot),
-                lit.TryGetValue(plant.Id, out var isLit) ? isLit : GrowLights.IsLit(plant, lights, places),
-                hemisphere, time.Today(), factor, stretches, time);
+        public double? FactorFor(int month) =>
+            seasonFactors.TryGetValue(month, out var cached)
+                ? cached
+                : seasonFactors[month] = WateringSeasonFactor.ForPrepared(unlitGaps, month);
 
-        private IReadOnlyList<(DateOnly start, int days)> Gaps(Plant plant) =>
-            [.. WateringGuess.Gaps(plant, index.CareLogsByPlant[plant.Id], DormantPeriods.Of(plant, index.PlantChangesBySubject[plant.Id], time), dormant: false, stretches)
-                .Select(g => (g.Start, g.Days))];
+        public static Prepared ForDue(
+            IEnumerable<Plant> plants,
+            TodayIndex index,
+            Func<Guid, Pot?>? pot,
+            IEnumerable<GrowLight> lights,
+            Places places,
+            IReadOnlyList<AwayStretch> stretches,
+            TimeProvider time,
+            PutOffs? putOffs,
+            IReadOnlyList<Weekday>? roundDays,
+            IDictionary<int, double?>? seasonFactors) =>
+            Build(plants, index, pot, lights, places, stretches, time, putOffs, roundDays, seasonFactors, includeLitWithoutReminder: false);
+
+        public static Prepared ForAll(
+            IEnumerable<Plant> plants,
+            TodayIndex index,
+            Func<Guid, Pot?>? pot,
+            IEnumerable<GrowLight> lights,
+            Places places,
+            IReadOnlyList<AwayStretch> stretches,
+            TimeProvider time) =>
+            Build(plants, index, pot, lights, places, stretches, time, putOffs: null, roundDays: null, seasonFactors: null, includeLitWithoutReminder: true);
+
+        private static Prepared Build(
+            IEnumerable<Plant> plants,
+            TodayIndex index,
+            Func<Guid, Pot?>? pot,
+            IEnumerable<GrowLight> lights,
+            Places places,
+            IReadOnlyList<AwayStretch> stretches,
+            TimeProvider time,
+            PutOffs? putOffs,
+            IReadOnlyList<Weekday>? roundDays,
+            IDictionary<int, double?>? seasonFactors,
+            bool includeLitWithoutReminder)
+        {
+            var litPlaceIds = BuildLitPlaceIds(lights, places);
+            var hasRoundDays = roundDays is { Count: > 0 };
+            var longestGap = hasRoundDays ? RoundSchedule.LongestGap(roundDays) : 0;
+
+            var all = new List<WateringGuess.PreparedPlant>();
+            var byId = new Dictionary<Guid, WateringGuess.PreparedPlant>();
+            var activeReminders = new List<ReminderEntry>();
+            var unlitGaps = new List<(int Usual, IReadOnlyList<(DateOnly Start, int Days)> Gaps)>();
+
+            foreach (var plant in plants)
+            {
+                if (plant.IsDeleted || !plant.InCollection)
+                    continue;
+
+                var isLit = IsPlaceLit(plant.PlaceId, litPlaceIds, places);
+                if (!includeLitWithoutReminder && !plant.WateringReminder && isLit)
+                    continue;
+
+                var state = WateringGuess.PreparedPlant.Build(
+                    plant,
+                    index.CareLogsByPlant[plant.Id],
+                    index.PlantChangesBySubject[plant.Id],
+                    WateringForms.Of(plant, pot),
+                    isLit,
+                    stretches,
+                    time);
+
+                all.Add(state);
+                byId[plant.Id] = state;
+
+                if (!isLit && state.AwakeGaps.Count >= 6)
+                    unlitGaps.Add((state.AwakeUsualDays, state.AwakeGaps));
+
+                if (plant.WateringReminder && state.Mode != WateringMode.Learning)
+                {
+                    var waterKey = putOffs is { HasAny: true } ? PutOffs.Water(plant.Id, state.LastWatered) : null;
+                    var earliest = hasRoundDays && putOffs is not null
+                        ? Earliest(plant, state.LastWatered, state.MaxMoistureReadingDay, putOffs)
+                        : DateOnly.MinValue;
+                    activeReminders.Add(new ReminderEntry(state, waterKey, earliest));
+                }
+            }
+
+            if (activeReminders.Count > 1)
+                activeReminders = activeReminders
+                    .OrderBy(e => e.State.Plant.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+                    .ToList();
+
+            return new Prepared(places, litPlaceIds, all, byId, activeReminders, unlitGaps, seasonFactors ?? new Dictionary<int, double?>(), longestGap);
+        }
+
+        public IReadOnlyList<WateringDue> DueOn(
+            DateOnly today,
+            Hemisphere hemisphere,
+            PutOffs putOffs,
+            IReadOnlyList<Weekday>? roundDays,
+            int? lookAheadDays)
+        {
+            if (ActiveReminders.Count == 0)
+                return [];
+
+            var hasRoundDays = roundDays is { Count: > 0 };
+            var nextRound = hasRoundDays ? RoundSchedule.Next(roundDays, today) : null;
+            var factor = FactorFor(today.Month);
+            var comingCutoff = today.AddDays(ComingUpDays);
+            var aheadCutoff = lookAheadDays is { } ahead ? today.AddDays(ahead) : DateOnly.MaxValue;
+
+            var due = new List<WateringDue>();
+            for (var i = 0; i < ActiveReminders.Count; i++)
+            {
+                var entry = ActiveReminders[i];
+                var waterKey = putOffs.HasAny ? (entry.WaterKey ?? PutOffs.Water(entry.State.Plant.Id, entry.State.LastWatered)) : null;
+                if (lookAheadDays is null && waterKey is not null && putOffs.IsPutOff(waterKey, today))
+                    continue;
+
+                var guess = entry.State.Evaluate(today, hemisphere, factor);
+                if (guess.Mode == WateringMode.Learning || guess.CheckOn is not { } checkOn)
+                    continue;
+
+                var showOn = checkOn;
+                var gathered = false;
+                if (hasRoundDays)
+                {
+                    gathered = !(guess.UsualDays is { } usual && usual < longestGap);
+                    showOn = RoundSchedule.ShowOn(roundDays, checkOn, entry.EarliestDay, guess.UsualDays, longestGap);
+                }
+
+                if (lookAheadDays is not null)
+                {
+                    if (waterKey is not null && putOffs.IsPutOff(waterKey, today))
+                        showOn = Later(showOn, putOffs.EndedOn(waterKey)!.Value);
+                    if (showOn > aheadCutoff)
+                        continue;
+                }
+
+                var dueNow = showOn <= today;
+                if (lookAheadDays is null && !dueNow && (gathered ? showOn > nextRound : checkOn > comingCutoff))
+                    continue;
+
+                due.Add(new WateringDue(entry.State.Plant, guess, dueNow, showOn, gathered));
+            }
+
+            if (due.Count <= 1)
+                return due;
+
+            // ActiveReminders is already ordered by DisplayName (CurrentCultureIgnoreCase), and LINQ
+            // OrderBy/ThenBy is stable, so ties preserve DisplayName order without repeating culture comparisons.
+            return [.. due
+                .OrderByDescending(d => d.DueNow)
+                .ThenBy(d => d.ShowOn)
+                .ThenBy(d => d.Guess.CheckOn)];
+        }
+
+        internal static HashSet<Guid> BuildLitPlaceIds(IEnumerable<GrowLight> lights, Places places)
+        {
+            var ids = new HashSet<Guid>();
+            foreach (var l in lights)
+            {
+                if (!l.IsDeleted && places.Find(l.PlaceId) is { } lit)
+                    ids.Add(lit.Id);
+            }
+            return ids;
+        }
+
+        internal static bool IsPlaceLit(Guid? placeId, HashSet<Guid> litPlaceIds, Places places)
+        {
+            if (litPlaceIds.Count == 0 || places.Find(placeId) is not { } place)
+                return false;
+            if (litPlaceIds.Contains(place.Id))
+                return true;
+            return places.RoomOf(place.Id)?.Id is { } roomId && litPlaceIds.Contains(roomId);
+        }
     }
 }

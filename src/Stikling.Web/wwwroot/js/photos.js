@@ -20,6 +20,16 @@ onForgetData(() => {
 
 const thumbKey = id => `${id}:thumb`;
 
+async function encodeCanvas(canvas, webpQuality, jpegQuality) {
+    const toBlob = (type, quality) => new Promise(resolve => canvas.toBlob(resolve, type, quality));
+
+    // A browser that can't make WebP quietly gives back a PNG (or null), so check what came back
+    let blob = await toBlob("image/webp", webpQuality);
+    if (blob?.type !== "image/webp")
+        blob = await toBlob("image/jpeg", jpegQuality);
+    return blob;
+}
+
 // Shrinks an image so its longest side is at most maxSide (never enlarging it) and encodes it as WebP,
 // or as JPEG where the browser can't make WebP. attachments.js uses it with its own qualities.
 export async function resize(bitmap, maxSide, webpQuality = WEBP_QUALITY, jpegQuality = JPEG_QUALITY) {
@@ -28,19 +38,45 @@ export async function resize(bitmap, maxSide, webpQuality = WEBP_QUALITY, jpegQu
     const height = Math.round(bitmap.height * scale);
 
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(bitmap, 0, 0, width, height);
+    try {
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(bitmap, 0, 0, width, height);
 
-    const toBlob = (type, quality) => new Promise(resolve => canvas.toBlob(resolve, type, quality));
+        const blob = await encodeCanvas(canvas, webpQuality, jpegQuality);
+        return { blob, width, height };
+    } finally {
+        // Release GPU backing memory immediately to avoid OOM on iOS and low-RAM phones during bulk imports
+        canvas.width = canvas.height = 0;
+    }
+}
 
-    // A browser that can't make WebP quietly gives back a PNG (or null), so check what came back
-    let blob = await toBlob("image/webp", webpQuality);
-    if (blob?.type !== "image/webp")
-        blob = await toBlob("image/jpeg", jpegQuality);
-    return { blob, width, height };
+// Resizes a camera bitmap to full size first, closes the source bitmap right away, then scales the
+// thumbnail from the already-resized full canvas so the 12MP source is never downscaled twice.
+async function resizeFullAndThumb(bitmap) {
+    const scale = Math.min(1, FULL_SIZE / Math.max(bitmap.width, bitmap.height));
+    const width = Math.round(bitmap.width * scale);
+    const height = Math.round(bitmap.height * scale);
+
+    const fullCanvas = document.createElement("canvas");
+    try {
+        fullCanvas.width = width;
+        fullCanvas.height = height;
+        const ctx = fullCanvas.getContext("2d");
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(bitmap, 0, 0, width, height);
+        bitmap.close?.();
+
+        const [fullBlob, thumb] = await Promise.all([
+            encodeCanvas(fullCanvas, WEBP_QUALITY, JPEG_QUALITY),
+            resize(fullCanvas, THUMB_SIZE)
+        ]);
+        return { full: { blob: fullBlob, width, height }, thumb };
+    } finally {
+        fullCanvas.width = fullCanvas.height = 0;
+    }
 }
 
 // The type of an image from how its bytes start: WebP is "RIFF", four size bytes, then "WEBP".
@@ -122,8 +158,7 @@ export async function saveFile(file, queue = true) {
         const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
         let full, thumb;
         try {
-            full = await resize(bitmap, FULL_SIZE);
-            thumb = await resize(bitmap, THUMB_SIZE);
+            ({ full, thumb } = await resizeFullAndThumb(bitmap));
         } finally {
             bitmap.close();
         }
@@ -173,8 +208,7 @@ export async function saveFromUrl(url, id) {
 
     const bitmap = await createImageBitmap(await response.blob(), { imageOrientation: "from-image" });
     try {
-        const full = await resize(bitmap, FULL_SIZE);
-        const thumb = await resize(bitmap, THUMB_SIZE);
+        const { full, thumb } = await resizeFullAndThumb(bitmap);
         await putPhotoImages(id, full.blob, thumb.blob);
         return { width: full.width, height: full.height };
     } finally {
@@ -204,6 +238,11 @@ export async function remove(id) {
 
 export async function queueUpload(id) {
     await queuePhotoUpload(id);
+}
+
+export async function queueUploads(ids) {
+    if (!ids || ids.length === 0) return;
+    await Promise.all(ids.map(id => queuePhotoUpload(id)));
 }
 
 // Frees the images of photos deleted before the cutoff. Their addresses on screen are old by then.
