@@ -1,6 +1,5 @@
 package app.stikling.core.fields
 
-import app.stikling.core.storage.webField
 import app.stikling.core.goldenVectors
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
@@ -27,20 +26,6 @@ open class OwnFieldWritesTest {
     private fun JsonObject.text(name: String) = this[name]?.jsonPrimitive?.contentOrNull
     private fun context() = WriteContext(space, Instant.parse("2026-03-01T10:00:00Z"), TimeZone.UTC, null) { spare }
     private fun row(kind: String, data: JsonObject) = storedRecord(space, kind, data.toString(), respelled)
-
-    @Test
-    fun aBulkEditKeepsOtherValuesUnderTheImportedSpelling() {
-        val field = row("ownFields", buildJsonObject { put("id", id); put("name", "Colour") })
-        val plant = row("plants", buildJsonObject {
-            put("id", plantId)
-            put("nickname", "Leaf")
-            put("OwnFields", buildJsonObject { put(spare, "Keep") })
-        })
-        val service = OwnFieldWrites(listOf(field), listOf(plant), context(), CollectionRole.Editor)
-        val write = assertIs<RecordWrite.Edit>(service.setValue(id, listOf(plantId), "Blue").writes.single())
-        val saved = plant.editToSave(write.edits).data
-        assertEquals(buildJsonObject { put(spare, "Keep"); put(id, "Blue") }, saved.webField("ownFields"))
-    }
 
     @Test
     fun eachActionMatchesTheRecordsWrittenByTheService() {

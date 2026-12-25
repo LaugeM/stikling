@@ -54,6 +54,32 @@ class PlantSpellingTest {
 
 
     @Test
+    fun aFutureStatusIsKeptAndDoesNotMeanActive() {
+        val stored = plant(""""Status":99""")
+        val standing = assertNotNull(PlantStanding.read(stored, emptyList(), TimeZone.UTC))
+        assertFalse(standing.inCollection)
+        assertTrue(standing.isGone)
+        assertEquals(JsonPrimitive(99), after(PlantAction.Favourite(true), stored)["Status"])
+    }
+
+    @Test
+    fun aDirectActionCannotEditADeletedPlant() {
+        val stored = plant(""""deletedAt":null,"DeletedAt":"$gone"""")
+        assertFailsWith<IllegalArgumentException> {
+            PlantActionWrites.setFavourite(stored, true, CollectionRole.Editor, context)
+        }
+    }
+
+    @Test
+    fun anotherEditAlsoShrinksADoubledNote() {
+        val note = "a".repeat(60000)
+        val saved = after(PlantAction.Favourite(true), plant(""""notes":"$note","Notes":"$note","future":42"""))
+        assertEquals(1, saved.spellings("notes").size)
+        assertEquals(JsonPrimitive(note), saved.webField("notes"))
+        assertEquals(JsonPrimitive(42), saved["future"])
+    }
+
+    @Test
     fun aSoldPlantCanBeEditedWithoutChangingItsStoredStatus() {
         for (status in listOf("3", "\"sOlD\"", "\"3\"")) {
             val stored = plant(""""Status":$status""")
@@ -78,7 +104,8 @@ class PlantSpellingTest {
         val standing = assertNotNull(PlantStanding.read(stored, emptyList(), TimeZone.UTC))
         assertEquals(PlantFlag("New"), standing.flag)
         assertEquals(LocalDate(2026, 12, 1), standing.flagSince)
-        val saved = after(PlantAction.Flag(standing.flag, PlantFlag("Water"), standing.flagSince), stored)
+        val write = PlantActionWrites.setAttention(stored, "Water", null, CollectionRole.Editor, context).single()
+        val saved = stored.editToSave(assertIs<RecordWrite.Edit>(write).edits).data
         val flag = saved.webField("attention")!!.jsonObject
         assertEquals(JsonPrimitive("Water"), flag.webField("reason"))
         assertEquals(JsonPrimitive("2026-12-01"), flag.webField("since"))

@@ -84,8 +84,8 @@ internal fun edit(row: RawRecord, fields: JsonObject, c: WriteContext, firstSave
  * [opened], the row as the form loaded it, with [changed] on top.
  */
 internal fun restored(opened: JsonObject, changed: Map<String, JsonElement>): JsonObject {
-    val replaced = changed.keys.map { it.lowercase() }.toSet() + setOf("id", "updatedat", "deletedat")
-    return JsonObject(opened.filterKeys { it.lowercase() !in replaced } + changed + ("deletedAt" to JsonNull))
+    val replaced = changed.keys + setOf("id", "updatedAt", "deletedAt")
+    return JsonObject(opened.filterKeys { key -> replaced.none { key.isWebField(it) } } + changed + ("deletedAt" to JsonNull))
 }
 
 internal fun remove(row: RawRecord, c: WriteContext) = edit(row, JsonObject(emptyMap()), c, firstSave = false, deleting = true)

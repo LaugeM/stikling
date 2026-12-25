@@ -225,6 +225,16 @@ class SyncEngineTest {
 
 
     @Test
+    fun aPendingMergeFromAnOlderVersionSurvivesUpload() {
+        val json = """{"id":"$person","updatedAt":"$now","deletedAt":"$now","MergedIntoId":"$SETTINGS_ID"}"""
+        for (kind in listOf("places", "sellers")) {
+            val upload = SyncEngine.forPush(kind, json, person, CollectionRole.Editor)!!
+            val stored = SyncRules.asStored(kind, upload.data, zone).recordObject()!!
+            assertEquals(JsonPrimitive(SETTINGS_ID), stored["mergedIntoId"])
+        }
+    }
+
+    @Test
     fun unknownSettingsWithDistinctSpellingsSurviveWhenTheServerHasNeither() = runTest {
         val local = """{"id":"$SETTINGS_ID","updatedAt":"$now","deletedAt":null,"future":1,"Future":2}"""
         val saved = afterFirstRace(local, otherChoices)

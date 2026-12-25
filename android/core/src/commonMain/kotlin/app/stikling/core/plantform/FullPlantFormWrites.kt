@@ -74,7 +74,7 @@ object FullPlantFormWrites {
      */
     fun edit(before: RawRecord, changes: JsonObject, lookups: PlantLookups, role: CollectionRole,
              ctx: WriteContext): List<RecordWrite> {
-        val draft = draft(before, changes, PlantRecordRules.changeable, role, ctx)
+        val draft = draft(plantAsRead(before), changes, PlantRecordRules.changeable, role, ctx)
         // The form checks the plant before the rules clear anything
         require(PlantRecordRules.valid(PlantRow(draft), before.key.id, today(ctx))) { "invalid" }
         return update(before, draft, lookups, ctx)
@@ -130,7 +130,8 @@ object FullPlantFormWrites {
     /** `PlantService.UpdateAsync`: the rules in its order, the repository's check and the history. */
     internal fun update(record: RawRecord, after: MutableMap<String, JsonElement>, lookups: PlantLookups,
                        ctx: WriteContext): List<RecordWrite> {
-        val before = PlantRow(record.data)
+        val stored = plantAsRead(record).data
+        val before = PlantRow(stored)
         val today = today(ctx)
         fun set(key: String, value: String?) { after[key] = JsonPrimitive(value) }
         fun clear(vararg keys: String) = keys.forEach { after[it] = JsonNull }
@@ -166,7 +167,6 @@ object FullPlantFormWrites {
         if (row.status != PlantStatus.Sold) clear("soldPrice")
         require(PlantRecordRules.valid(row, record.key.id, today)) { "invalid" }
 
-        val stored = record.data
         val created = (stored["createdAt"] as? JsonPrimitive)?.contentOrNull
         if ((timestamp(created, ctx.zone) ?: formEpoch) == formEpoch) set("createdAt", formStamp(ctx.now))
         set("updatedAt", updatedPast(stored, ctx))

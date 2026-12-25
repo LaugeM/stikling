@@ -58,7 +58,7 @@ internal class PlantRow(val data: Map<String, JsonElement>) {
     fun <T : Enum<T>> tolerant(key: String, entries: List<T>) = text(key)?.let { DotNetEnum.parse(it, entries) }
 
     val status get() = text("status")?.let { name -> PlantStatus.entries.firstOrNull { it.name == name } } ?: PlantStatus.Active
-    val gone get() = status != PlantStatus.Active
+    val gone get() = status != PlantStatus.Active || (value("status") as? JsonPrimitive)?.intOrNull?.let { it != 0 } == true
     val hasLeft get() = status == PlantStatus.GivenAway || status == PlantStatus.Sold
     val inCollection get() = !gone && text("pottedWithPlantId") == null && !flag("livesElsewhere")
     val medium get() = text("medium")?.let { name -> GrowingMedium.entries.firstOrNull { it.name == name } } ?: GrowingMedium.Soil
@@ -195,7 +195,8 @@ internal object PlantRecordRules {
     fun readable(data: JsonObject) = data.all { (key, value) ->
         val field = fields[key]
         // Tolerant enums read any value
-        field == null || key in tolerant || field.kind != FieldKind.Choice || fits(key, value)
+        field == null || key in tolerant || field.kind != FieldKind.Choice || fits(key, value) ||
+            key == "status" && value is JsonPrimitive && value.intOrNull != null
     }
 
     private val tolerant = setOf("nameQualifier", "raisedAs", "arrivedIn", "waterType", "verdict", "leftBecause", "getAgain")

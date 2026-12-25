@@ -37,6 +37,17 @@ class RawRecordTest {
     private fun at(index: Int) = JsonStep.Element(index)
 
     @Test
+    fun editingACapitalisedLinkKeepsTheNameReadBySync() {
+        for (name in listOf("subjectId", "parentPlantId", "fromPropagationId", "createdBy", "kind", "createdAt")) {
+            val alias = name.replaceFirstChar { it.uppercaseChar() }
+            val row = RawRecord.read(collection, "plants", """{"id":"$id","$name":null,"$alias":null}""")
+            val saved = row.editToSave(listOf(set(alias, "new"))).data
+            assertEquals(JsonPrimitive("new"), saved[name], name)
+            assertEquals(saved[name], saved.webField(name))
+        }
+    }
+
+    @Test
     fun acceptsEveryExistingKindAndOpaqueFutureKindsWithoutConvertingPayloads() {
         // Mirrors the order and names in Stikling.Core.Sync.RecordKinds, including person settings.
         val kinds = """

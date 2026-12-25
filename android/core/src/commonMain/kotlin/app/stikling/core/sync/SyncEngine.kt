@@ -1,5 +1,6 @@
 package app.stikling.core.sync
 
+import app.stikling.core.storage.webField
 import kotlinx.serialization.json.JsonElement
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
@@ -349,7 +350,17 @@ class SyncEngine(
         private const val MAX_EMPTY_PAGES = 100
         private val knownKinds = SyncKinds.all.joinToString(",")
 
-        internal fun forPush(kind: String, json: String, personId: String, role: CollectionRole): SyncRecord? =
-            if (HelperSync.maySend(kind, json, personId, role)) SyncRecord(kind, json) else null
+        internal fun forPush(kind: String, json: String, personId: String, role: CollectionRole): SyncRecord? {
+            if (!HelperSync.maySend(kind, json, personId, role)) return null
+            // A merge queued by an older version can have only the imported spelling. Without the
+            // exact link the server strips the record down to its id and dates.
+            if (kind in SyncRules.mergeableKinds) {
+                val fields = json.recordObject()
+                val link = fields?.webField("mergedIntoId")
+                if (fields != null && fields.hasValue("deletedAt") && guid(link.string) != null && fields["mergedIntoId"] != link)
+                    return SyncRecord(kind, JsonObject(fields + ("mergedIntoId" to requireNotNull(link))).toString())
+            }
+            return SyncRecord(kind, json)
+        }
     }
 }

@@ -20,6 +20,14 @@ class SettingsWritesTest {
 
 
     @Test
+    fun aKelvinSignDoesNotTurnAnUnknownFieldIntoAKnownSetting() {
+        val row = RawRecord.read(MainSpaces.person, "settings",
+            """{"id":"$SETTINGS_ID","\u212AeepScreenOn":"future"}""")
+        val write = SettingsWrites(local, row).setLatitude(56.0) as RecordWrite.Edit
+        assertEquals(JsonPrimitive("future"), row.editToSave(write.edits).data["\u212AeepScreenOn"])
+    }
+
+    @Test
     fun aDotlessIIsPartOfAnotherSetting() {
         val row = RawRecord.read(MainSpaces.person, "settings",
             """{"id":"$SETTINGS_ID","latitude":55,"lat\u0131tude":"x"}""")
