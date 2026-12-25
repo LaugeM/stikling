@@ -18,6 +18,17 @@ class SettingsWritesTest {
     private val now = Instant.parse("2026-11-01T12:00:00.1234567Z")
     private val local = WriteContext(MainSpaces.person, now, TimeZone.UTC, null) { error("No id may be allocated.") }
 
+
+    @Test
+    fun aDotlessIIsPartOfAnotherSetting() {
+        val row = RawRecord.read(MainSpaces.person, "settings",
+            """{"id":"$SETTINGS_ID","latitude":55,"lat\u0131tude":"x"}""")
+        val write = SettingsWrites(local, row).setLatitude(56.0) as RecordWrite.Edit
+        val saved = row.editToSave(write.edits).data
+        assertEquals(JsonPrimitive("x"), saved["lat\u0131tude"])
+        assertEquals(JsonPrimitive(56), saved["latitude"])
+    }
+
     @Test
     fun aClockFarAheadDoesNotHideASmallLeadInTheOtherSpelling() {
         val ahead = "2026-11-01T12:01:00Z"

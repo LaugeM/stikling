@@ -68,37 +68,32 @@ class RawRecord private constructor(val key: RecordKey, val json: String, privat
     }
 
     /**
-     * [edit] for a record that is about to be saved. The pages read the last spelling of a field, so a field that
-     * is written gets the same value under every spelling it has. Sync reads when the record was changed and deleted
-     * by the exact names. So when one of those two has another spelling, every spelling and the exact name get the
-     * value that was set, or else the one the pages read.
+     * Keep one spelling of each edited field so a large value is never copied into its aliases.
+     * Sync reads the exact stamp names and the web reads the last spelling. Keep those clocks in step.
      */
     fun editToSave(edits: List<JsonEdit>): RawRecord {
         val written = edit(edits)
-        // Also when the exact name said it already, another spelling can still say something else
-        val edited = written.edit(otherSpellings(edits, written.data))
-        if (edited === this) return this
-        val fields = edited.data
-        return edited.edit(listOf("updatedAt", "deletedAt").flatMap { field ->
-            val spellings = fields.keys.filter { it.isWebField(field) }
-            if (spellings.all { it == field }) return@flatMap emptyList()
-            val set = edits.lastOrNull { edit ->
-                edit is JsonEdit.Set && (edit.path.singleOrNull() as? JsonStep.Field)?.name.equals(field, ignoreCase = true)
-            } as JsonEdit.Set?
-            fields.setEdits(field, set?.value ?: fields.getValue(spellings.last()))
-        })
-    }
-
-    /** The other spellings of the fields [edits] writes, set to what is in [fields] under the name written last. */
-    private fun otherSpellings(edits: List<JsonEdit>, fields: JsonObject): List<JsonEdit> =
-        edits.filterNot { it is JsonEdit.Remove && it.path.size == 1 }
+        val fields = written.data
+        val stamps = listOf("updatedAt", "deletedAt")
+        val touched = edits.filterNot { it is JsonEdit.Remove && it.path.size == 1 }
             .map { (it.path.first() as JsonStep.Field).name }
             .asReversed().distinctBy(DotNetText::ignoreCaseKey)
-            .flatMap { name ->
-                val value = fields[name] ?: return@flatMap emptyList()
-                fields.keys.filter { it != name && it.isWebField(name) && fields[it] != value }
-                    .map { JsonEdit.Set(listOf(JsonStep.Field(it)), value) }
+        val aliases = touched.flatMap { name ->
+            val value = fields[name] ?: return@flatMap emptyList()
+            val stamp = stamps.any { name.isWebField(it) }
+            fields.keys.filter { it != name && it.isWebField(name) }.map { alias ->
+                val path = listOf(JsonStep.Field(alias))
+                if (stamp) JsonEdit.Set(path, value) else JsonEdit.Remove(path)
             }
+        }
+        val edited = written.edit(aliases)
+        if (edited === this) return this
+        return edited.edit(stamps.flatMap { field ->
+            val names = edited.data.keys.filter { it.isWebField(field) }
+            if (names.all { it == field }) emptyList()
+            else edited.data.setEdits(field, edited.data.getValue(names.last()))
+        })
+    }
 
     companion object {
         fun read(space: RecordSpace, kind: String, json: String): RawRecord {

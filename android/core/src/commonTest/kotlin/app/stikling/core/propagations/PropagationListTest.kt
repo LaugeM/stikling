@@ -15,6 +15,19 @@ open class PropagationListTest {
     protected open fun spell(rows: JsonObject) = rows
 
     @Test
+    fun aFinishedBatchHasTheSameStageInTheListAndOnItsPage() = runTest {
+        val id = "abcdef00-1234-4567-89ab-000000000001"
+        for (fields in listOf(""""Stage":"Done"""", """"stage":"Started","Stage":"Done"""", """"Stage":3""")) {
+            val input = """{"propagations":[{"id":"$id","startedOn":"2026-04-01",$fields}]}"""
+            val store = TodayStore(Json.parseToJsonElement(input).jsonObject)
+            val list = PropagationLoader(store, store.space, TimeZone.UTC).load(LocalDate(2026, 4, 6), "en")
+            val batch = list.filter(Progress.Finished).single()
+            assertEquals(PropagationStage.Done, batch.stage)
+            assertEquals(batch.stage, batch.propagation.stage)
+        }
+    }
+
+    @Test
     fun webListAndProfile() = runTest {
         val cases = Json.parseToJsonElement(goldenVectors("propagation-list")).jsonObject.getValue("cases").jsonArray
         assertTrue(cases.isNotEmpty())

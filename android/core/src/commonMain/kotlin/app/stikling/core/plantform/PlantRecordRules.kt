@@ -79,7 +79,7 @@ internal class PlantRow(val data: Map<String, JsonElement>) {
  */
 fun plantAsRead(record: RawRecord): RawRecord {
     val data = record.data
-    val read = plantObjectsAsRead(data.inAnyCase(plantNames))
+    val read = PlantRecordRules.choicesAsRead(plantObjectsAsRead(data.inAnyCase(plantNames)))
     return if (read == data) record else RawRecord.read(record.key.space, record.key.kind, read.toString())
 }
 
@@ -144,6 +144,14 @@ internal object PlantRecordRules {
         put("leftBecause", choice<LeftBecauseName>())
         put("getAgain", choice<GetAgainName>())
     }
+
+    /** The form also reads choices absent from the smaller Plant model. Only the read copy changes. */
+    fun choicesAsRead(data: JsonObject) = JsonObject(data.mapValues { (key, value) ->
+        val field = fields[key]
+        if (field?.kind != FieldKind.Choice || key in tolerant || value !is JsonPrimitive) value
+        else DotNetEnum.index(value.content, field.names.size, true, field.names::get)
+            ?.let { JsonPrimitive(field.names[it]) } ?: value
+    })
 
     /** Every field a change may name. The id and the timestamps are set by the write itself. */
     val changeable: Set<String> get() = fields.keys

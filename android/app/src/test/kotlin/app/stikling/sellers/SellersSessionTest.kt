@@ -1,5 +1,6 @@
 package app.stikling.sellers
 
+import app.stikling.core.storage.webField
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.sellers.SellerKind
@@ -106,11 +107,11 @@ class SellersSessionTest {
         runBlocking { session().save(id(1), "Garden centre", SellerKind.Shop, null, opened) }
 
         val seller = live("sellers").single()
-        assertEquals("Garden centre", seller.text("Name"))
-        assertEquals("Garden centre", seller.text("name"))
+        assertEquals("Garden centre", seller.webField("name")?.jsonPrimitive?.content)
+        assertEquals(1, seller.keys.count { it.equals("Name", ignoreCase = true) })
         val plant = live("plants").single()
-        assertEquals("Garden centre", plant.text("Source"))
-        assertEquals("Garden centre", plant.text("source"))
+        assertEquals("Garden centre", plant.webField("source")?.jsonPrimitive?.content)
+        assertEquals(1, plant.keys.count { it.equals("Source", ignoreCase = true) })
     }
 
     @Test

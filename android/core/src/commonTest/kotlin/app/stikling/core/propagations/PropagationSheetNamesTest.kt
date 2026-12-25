@@ -37,6 +37,21 @@ open class PropagationSheetNamesTest {
     }
 
     @Test
+    fun theSheetKeepsAnImportedRootDate() = runTest {
+        put("propagations", 1, """"startedOn":"2026-01-03","FirstRootOn":"2026-01-05"""")
+        val loader = PropagationSheetLoader(store, space, person, TimeZone.UTC)
+        val data = assertNotNull(loader.load(id(1), CollectionRole.Editor, null, "en"))
+        assertEquals("2026-01-05", data.firstRootOn.toString())
+        assertEquals(2, loader.daysTo(store.list(space, "propagations").single(), "firstRootOn"))
+    }
+
+    @Test
+    fun careCanBeStoredByNumber() = runTest {
+        put("propagationCareLogs", 50, """"propagationId":"${id(1)}","occurredOn":"2026-01-05","kind":1""")
+        assertEquals(PropagationCareKind.ChangedWater, sheet().care.single().kind)
+    }
+
+    @Test
     fun theRoomCountsABatchStandingInIt() = runTest {
         put("places", 20, """"name":"Kitchen"""")
         put("propagations", 2, """"placeId":"${id(20)}"""")

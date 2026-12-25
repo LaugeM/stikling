@@ -1,5 +1,6 @@
 package app.stikling.core.orders
 
+import app.stikling.core.storage.isWebField
 import app.stikling.core.measurements.*
 import app.stikling.core.model.DotNetText
 import app.stikling.core.names.NameSuggestion
@@ -234,7 +235,7 @@ object OrderPageRules {
 
     // A record that gets nothing but a new date would win over what another device changed on it
     private fun updatedAt(rows: OrderRows, edit: RecordWrite.Edit) = listOf(JsonStep.Field(
-        (rows.orders + rows.items + rows.plants).first { it.key == edit.key }.data.keys.lastOrNull { it.equals("updatedAt", true) } ?: "updatedAt"))
+        (rows.orders + rows.items + rows.plants).first { it.key == edit.key }.data.keys.lastOrNull { it.isWebField("updatedAt") } ?: "updatedAt"))
 
     // The seller writer expects canonical spellings. Choosing only reads here or creates a new seller.
     private fun sellers(rows: OrderRows, c: WriteContext, role: CollectionRole) = SellerWrites(rows.sellers.map { row ->

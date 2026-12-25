@@ -54,6 +54,12 @@ class PlantActionPlanTest {
     }
 
     @Test
+    fun aSoldPlantStoredByNumberDoesNotBlockDeletingAnotherPlant() {
+        val plants = records(fern(), """{"id":"${id(2)}","Status":3,"Origin":1}""")
+        assertIs<PlantActionOutcome.Save>(plan(PlantAction.Delete, plants))
+    }
+
+    @Test
     fun anActionChangesItsOwnFieldsAndKeepsTheRest() {
         val one = records(fern(""","notes":"Shade","count":3"""))
         assertOnlyChanged(one, after(PlantAction.Quarantine(today, 21), one), "quarantinedSince", "quarantineDays")

@@ -1,5 +1,6 @@
 package app.stikling.core.sync
 
+import kotlinx.serialization.json.JsonElement
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.MainSpaces
@@ -198,11 +199,14 @@ class SyncEngine(
             val at = now()
             val updated = RecordStamp.text(maxOf(previous + 100.nanoseconds, at,
                 nextUpdatedPast(base.data, at, zone), nextUpdatedPast(local.data, at, zone)))
-            val edits = pickedSettings(local.data, base.data).map { (key, value) ->
+            val (known, unknown) = pickedSettings(local.data, base.data).entries.partition { it.key in settingDefaults }
+            fun changes(fields: List<Map.Entry<String, JsonElement>>) = fields.map { (key, value) ->
                 JsonEdit.Set(listOf(JsonStep.Field(key)), value)
-            } + base.data.setEdits("updatedAt", JsonPrimitive(updated))
+            }
+            // Only known settings have aliases we can safely collapse.
+            val edits = changes(known) + base.data.setEdits("updatedAt", JsonPrimitive(updated))
             // The server can know the settings by another id. Only one of the two records may stay.
-            store.replaceLocal(change, base.editToSave(edits))
+            store.replaceLocal(change, base.editToSave(edits).edit(changes(unknown)))
             true
         }
 

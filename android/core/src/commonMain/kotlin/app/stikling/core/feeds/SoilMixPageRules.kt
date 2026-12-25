@@ -1,5 +1,6 @@
 package app.stikling.core.feeds
 
+import app.stikling.core.storage.isWebField
 import app.stikling.core.measurements.*
 import app.stikling.core.model.DotNetText
 import app.stikling.core.stock.*
@@ -42,7 +43,7 @@ object SoilMixPageRules {
     fun remove(draft: JsonObject, index: Int): JsonObject = editRows(draft,rows(draft).toMutableList().apply { removeAt(index) })
     internal fun rows(draft: JsonObject) = draft.webField("ingredients")?.jsonArray ?: JsonArray(emptyList())
     internal fun replace(d: JsonObject, field: String, value: JsonElement): JsonObject {
-        val keys = d.keys.filter { it.equals(field,true) }
+        val keys = d.keys.filter { it.isWebField(field) }
         return JsonObject(d.filterKeys { it !in keys.dropLast(1) } + ((keys.lastOrNull() ?: field) to value))
     }
     fun problems(mix: SoilMixDraft, tidy: Boolean = true) = buildList {

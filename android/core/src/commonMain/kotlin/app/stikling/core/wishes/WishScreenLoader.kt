@@ -161,7 +161,7 @@ object WishScreenActions {
         val keys = original.data.keys
         return edit.copy(edits=edit.edits.map { e ->
             val field = (e.path.first() as JsonStep.Field).name
-            val name = keys.lastOrNull { it.equals(field,true) } ?: field
+            val name = keys.lastOrNull { it.isWebField(field) } ?: field
             val path = listOf(JsonStep.Field(name)) + e.path.drop(1)
             when(e) { is JsonEdit.Set -> e.copy(path=path); is JsonEdit.Remove -> e.copy(path=path) }
         })
