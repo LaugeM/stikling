@@ -491,7 +491,7 @@ class MainCollection(unittest.TestCase):
     def has_plant(self, key):
         return self.page.evaluate("async id => !!await (await import('/js/db.js')).get('plants', id)", key)
 
-    def claim_main_beside_an_unsent_separate_copy(self):
+    def return_with_unsent_work_in_a_separate_copy(self):
         main_plant = self.plant_before_first_sign_in()
         self.sign_in()
         self.button("Keep these plants apart and open “Kitchen”").click()
@@ -503,11 +503,18 @@ class MainCollection(unittest.TestCase):
         self.sign_out()
         self.offline = False
         self.sign_in()
-        expect(self.page.locator(".confirm-card")).to_contain_text("The copy of “Kitchen” you kept apart stays on this device")
         self.assertEqual(self.pushed, [])
+        return main_plant, separate_plant
+
+    def claim_main_beside_an_unsent_separate_copy(self):
+        main_plant, separate_plant = self.return_with_unsent_work_in_a_separate_copy()
         self.sync("Sync with “Kitchen”")
         self.assertEqual(self.pushed, [(X, main_plant)])
         return main_plant, separate_plant
+
+    def test_the_question_says_that_the_separate_copy_stays(self):
+        self.return_with_unsent_work_in_a_separate_copy()
+        expect(self.page.locator(".confirm-card")).to_contain_text("The copy of “Kitchen” you kept apart stays on this device")
 
     def test_unsent_work_in_a_separate_copy_can_be_opened_and_sent_after_main_is_claimed(self):
         main_plant, separate_plant = self.claim_main_beside_an_unsent_separate_copy()
