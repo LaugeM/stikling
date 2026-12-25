@@ -1,5 +1,6 @@
 package app.stikling.core.measurements
 
+import app.stikling.core.storage.isWebField
 import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.webField
@@ -52,7 +53,7 @@ class MeasurementEntries(private val c: WriteContext, private val role: Collecti
             if (write is RecordWrite.Edit && write.key == row.key) row.edit(write.edits) else row
         }
         val now = entry.after()
-        val becameMeasured = now.data["event"].string == "Measured" && entry.data["event"].string != "Measured"
+        val becameMeasured = now.data.webField("event").string == "Measured" && entry.data.webField("event").string != "Measured"
         if (!draft.isChanged && !becameMeasured) return emptyList()
         // Ordered as stored: moving the day gives them all the same new time, and the older of two could then win
         val rows = MeasurementForm.newestFirst(MeasurementForm.readable(measurements), c.zone).map { it.after() }
@@ -87,4 +88,4 @@ fun isNoteSaved(
 }
 
 private fun undeleted(row: RawRecord) = RawRecord.read(row.key.space, row.key.kind,
-    JsonObject(row.data.filterKeys { !it.equals("deletedAt", ignoreCase = true) }).toString())
+    JsonObject(row.data.filterKeys { !it.isWebField("deletedAt") }).toString())

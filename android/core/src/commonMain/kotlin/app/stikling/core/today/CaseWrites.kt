@@ -1,5 +1,6 @@
 package app.stikling.core.today
 
+import app.stikling.core.model.DotNetEnum
 import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.storage.webField
 import app.stikling.core.model.Pest
@@ -134,10 +135,10 @@ object CaseWrites {
         lines: List<RawRecord>, treatments: List<RawRecord>, resume: Boolean = false,
     ): List<RecordWrite> {
         val parent = case(case, context, role)
-        val pest = read(parent, context).pest
+        val read = read(parent, context)
+        val pest = read.pest
         val found = parent.strings("foundOnPlantIds").map { it.lowercase() }
         val picked = parent.strings("plantIds").map { it.lowercase() }
-        val scope = parent.string("scope") ?: "Everywhere"
         val added = add.map { it.lowercase() }.distinct().filterNot { it in found }
         val removed = remove.map { it.lowercase() }.distinct().filter { it in found }
 
@@ -148,9 +149,8 @@ object CaseWrites {
         val fields = mutableListOf<Pair<String, JsonElement>>()
         val newFound = found.filterNot { it in removed } + added
         if (newFound != found) fields += "foundOnPlantIds" to ids(newFound)
-        if (scope == "PickedPlants" && added.any { it !in picked }) fields += "plantIds" to ids(picked + added.filterNot { it in picked })
-        if ((added.isNotEmpty() || resume) && status(parent) == PestCaseStatus.Monitoring) {
-            val read = read(parent, context)
+        if (read.scope == PestScope.PickedPlants && added.any { it !in picked }) fields += "plantIds" to ids(picked + added.filterNot { it in picked })
+        if ((added.isNotEmpty() || resume) && read.status == PestCaseStatus.Monitoring) {
             fields += "status" to JsonPrimitive("Active")
             fields += statusChanged(read, PestCaseStatus.Monitoring, PestCaseStatus.Active, context, treatments)
         }
@@ -362,11 +362,13 @@ object CaseWrites {
     private fun read(data: JsonObject, context: WriteContext) =
         requireNotNull(RecordReader(context.zone).decode<PestCase>(data))
 
-    private fun status(data: JsonObject) =
-        PestCaseStatus.entries.first { it.name == (data.string("status") ?: "Active") }
+    internal fun status(data: JsonObject): PestCaseStatus {
+        val token = data.webField("status") ?: return PestCaseStatus.Active
+        return requireNotNull(DotNetEnum.parse((token as? JsonPrimitive)?.content.orEmpty(), PestCaseStatus.entries, ignoreCase = true))
+    }
 
     internal fun planRunning(data: JsonObject) =
-        data.present("planStartedOn") && !data.present("planStoppedOn") && (data.string("status") ?: "Active") == "Active"
+        data.present("planStartedOn") && !data.present("planStoppedOn") && status(data) == PestCaseStatus.Active
 
     internal fun steps(data: JsonObject, name: String = "planSteps") =
         (data.webField(name) as? JsonArray).orEmpty().filterIsInstance<JsonObject>()

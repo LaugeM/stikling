@@ -1,5 +1,6 @@
 package app.stikling.sellers
 
+import app.stikling.core.storage.webField
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.sellers.SellerKind
@@ -10,6 +11,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.storage.contract.MemoryRecordStore
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
@@ -98,6 +100,24 @@ class SellersSessionTest {
     }
 
     @Test
+    fun aSecondSaveOfTheSameValuesWritesNothing() {
+        seller(1, "Plant shop")
+        val opened = opened(id(1))
+        runBlocking { session().save(id(1), "Garden centre", SellerKind.Shop, "By the station", opened) }
+        val stored = rows("sellers")
+        time += 1.minutes
+
+        // The slow second tap, from the form as it opened, and one from the form as it starts again.
+        for (form in listOf(opened, opened(id(1)))) {
+            runBlocking { session().save(id(1), "Garden centre", SellerKind.Shop, "By the station", form) }
+        }
+
+        assertEquals(stored, rows("sellers"))
+        assertEquals(1, store.saves.get())
+        assertEquals(1, sent)
+    }
+
+    @Test
     fun fieldsInAnotherLetterCaseAreReadAndWrittenAsThePagesReadThem() {
         put("sellers", 1, """"Name":"Plant shop","kind":"Shop","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null""")
         put("plants", 11, """"nickname":"P11","Source":"Plant shop","SellerId":"${id(1)}","origin":"Purchased","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null""")
@@ -106,11 +126,11 @@ class SellersSessionTest {
         runBlocking { session().save(id(1), "Garden centre", SellerKind.Shop, null, opened) }
 
         val seller = live("sellers").single()
-        assertEquals("Garden centre", seller.text("Name"))
-        assertEquals("Garden centre", seller.text("name"))
+        assertEquals("Garden centre", seller.webField("name")?.jsonPrimitive?.content)
+        assertEquals(1, seller.keys.count { it.equals("Name", ignoreCase = true) })
         val plant = live("plants").single()
-        assertEquals("Garden centre", plant.text("Source"))
-        assertEquals("Garden centre", plant.text("source"))
+        assertEquals("Garden centre", plant.webField("source")?.jsonPrimitive?.content)
+        assertEquals(1, plant.keys.count { it.equals("Source", ignoreCase = true) })
     }
 
     @Test

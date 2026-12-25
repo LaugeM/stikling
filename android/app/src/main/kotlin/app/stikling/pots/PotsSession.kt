@@ -1,5 +1,6 @@
 package app.stikling.pots
 
+import app.stikling.core.storage.webField
 import app.stikling.ActiveRecords
 import app.stikling.core.pots.LibraryPot
 import app.stikling.core.pots.PotGoneException
@@ -93,7 +94,7 @@ internal class PotsSession(
     }
 
     private fun RawRecord.isDeleted() =
-        data.entries.lastOrNull { it.key.equals("deletedAt", ignoreCase = true) }?.value.let { it != null && it != JsonNull }
+        data.webField("deletedAt").let { it != null && it != JsonNull }
 
     /**
      * Builds the writes from what is stored now and saves them in one transaction, so a failure

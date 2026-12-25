@@ -259,6 +259,19 @@ open class PromiseWritesTest {
     }
 
     @Test
+    fun handOverLeavesAPlantInThePotWithAnUnknownStatus() {
+        val promise = storedPromise("Plant", """"state":"Reserved","deletedAt":null""")
+        val host = subject("plants", """"nickname":"Fern","status":"Active"""")
+        val potted = record("plants",
+            """{"id":"abcdef00-1234-4567-89ab-000000000031","nickname":"Moss","pottedWithPlantId":"$target","status":99,"createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null}""")
+
+        val result = writer(listOf(promise), listOf(host, potted)).handOver(opened(promise), sold = false)
+
+        assertEquals("GivenAway", after(host, result.writes).getValue("status").jsonPrimitive.content)
+        assertEquals(potted.data, after(potted, result.writes))
+    }
+
+    @Test
     fun aNewPromiseWritesNothingButThePromise() {
         val plant = subject("plants", """"nickname":"Fern","status":"Active"""")
 

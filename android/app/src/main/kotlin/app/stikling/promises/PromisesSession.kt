@@ -1,5 +1,6 @@
 package app.stikling.promises
 
+import app.stikling.core.storage.webField
 import app.stikling.ActiveRecords
 import app.stikling.core.model.PromiseOf
 import app.stikling.core.promises.PromiseCard
@@ -68,7 +69,7 @@ internal class PromisesSession(
             val again = id?.takeIf { row == null && promises.any { promise -> promise.key.id == id } }
             // Saving a form whose promise was deleted in the meantime brings it back, which counts as new
             val restores = row != null && promises.any {
-                it.key.id == row.promise.id && (it.data.entries.lastOrNull { field -> field.key.equals("deletedAt", ignoreCase = true) }?.value ?: JsonNull) != JsonNull
+                it.key.id == row.promise.id && (it.data.webField("deletedAt") ?: JsonNull) != JsonNull
             }
             card.save(writes, draft, today(), row, again) to (row == null || restores)
         }.second

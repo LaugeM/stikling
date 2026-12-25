@@ -1,5 +1,6 @@
 package app.stikling.core.care
 
+import app.stikling.core.storage.isWebField
 import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.storage.webField
 import app.stikling.core.model.MIN_DAY
@@ -44,7 +45,7 @@ object AwayWrites {
     // The pages read the last spelling and sync the exact name, so a stretch that is shown and written
     // must not be left deleted in another spelling. Nothing is written when none says so.
     private fun JsonObject.liveEdits(): List<JsonEdit> =
-        if (entries.any { (key, value) -> key.equals("deletedAt", ignoreCase = true) && value != JsonNull })
+        if (entries.any { (key, value) -> key.isWebField("deletedAt") && value != JsonNull })
             setEdits("deletedAt", JsonNull)
         else emptyList()
 

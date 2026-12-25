@@ -50,8 +50,8 @@ object OrderUnpackWrites {
                 require(!previous.live(ctx)) { "Unpacking cannot overwrite a live record." }
                 val old = previous.data
                 val edits = write.record.data.filterKeys { it != "id" }.mapNotNull { (k, v) ->
-                    val spelling = old.keys.lastOrNull { it.equals(k, ignoreCase = true) } ?: k
-                    val value = if (k.equals("updatedAt", ignoreCase = true))
+                    val spelling = old.keys.lastOrNull { it.isWebField(k) } ?: k
+                    val value = if (k.isWebField("updatedAt"))
                         JsonPrimitive(updatedPast(old, ctx)) else v
                     if (old[spelling] == value) null else JsonEdit.Set(listOf(JsonStep.Field(spelling)), value)
                 }

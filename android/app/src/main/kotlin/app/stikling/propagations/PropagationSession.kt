@@ -251,5 +251,5 @@ internal class PropagationSession(
 }
 
 private fun kotlinx.serialization.json.JsonObject.hasNo(key: String) =
-    entries.lastOrNull { it.key.equals(key, ignoreCase = true) }?.value
+    webField(key)
         .let { it == null || it is kotlinx.serialization.json.JsonNull }

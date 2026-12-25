@@ -335,14 +335,14 @@ object RecentlyRemoved {
 
     private fun subjectTypeOf(record: RawRecord): SubjectType {
         val value = record.data.webField("subjectType") ?: return SubjectType.Plant
-        val text = value.string
-        require(text != null) { "A subjectType must be text." }
-        return SubjectType.entries.firstOrNull { it.name.equals(text, ignoreCase = true) }
+        return (value as? JsonPrimitive)?.let { DotNetEnum.parse(it.content, SubjectType.entries, ignoreCase = true) }
             ?: throw IllegalArgumentException("A subjectType this version doesn't know cannot be read.")
     }
 
     // Only notes are listed, so an entry of a kind this version doesn't know is left out like any other.
-    private fun isNote(record: RawRecord) = record.data.webField("kind").string.equals(TimelineKind.Note.name, ignoreCase = true)
+    private fun isNote(record: RawRecord) = (record.data.webField("kind") as? JsonPrimitive)?.let {
+        DotNetEnum.parse(it.content, TimelineKind.entries, ignoreCase = true)
+    } == TimelineKind.Note
 
     private fun photoIdsOf(record: RawRecord): List<String> {
         val value = record.data.webField("photoIds") ?: return emptyList()
