@@ -688,7 +688,8 @@ class PromisesSessionTest {
         assertEquals(listOf("count"), question.conflicts.map { it.unit.name })
         assertEquals(3, (question.reasons.single() as PromiseRefused.TooMany).left)
         // Five can't be reserved, so picking it still says why
-        assertTrue(save(EditAnswers().pick(question.conflicts.single(), EditChoice.Newer)) is PromiseRefused.TooMany)
+        val again = (save(EditAnswers().pick(question.conflicts.single(), EditChoice.Newer)) as AskFirst).question as EditQuestion.Newer
+        assertTrue(again.reasons.single() is PromiseRefused.TooMany)
         assertEquals(null, save(EditAnswers().pick(question.conflicts.single(), EditChoice.Mine)))
         assertEquals(listOf("Reserved", "1"), live("promises").single().let { listOf(it.text("state"), it.text("count")) })
     }

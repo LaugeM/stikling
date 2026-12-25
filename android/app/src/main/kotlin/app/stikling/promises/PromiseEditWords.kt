@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalResources
 import app.stikling.R
 import app.stikling.core.edits.EditUnit
 import app.stikling.core.model.PromiseState
+import app.stikling.core.promises.PromiseRefused
 import app.stikling.edits.EditWords
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -26,14 +27,14 @@ private class PromiseEditWords(private val resources: Resources, private val dan
 
     override fun value(unit: EditUnit, values: JsonObject): String? {
         val field = unit.fields.first()
-        val value = values[field]?.jsonPrimitive?.contentOrNull ?: return null
+        val value = values[field]?.jsonPrimitive?.contentOrNull
+        if (field == "state") return resources.getString(promiseStateName(value?.let(PromiseState::valueOf)))
+        if (value == null) return null
         return when (field) {
             "price" -> displayPrice(value, danish)
-            "state" -> resources.getString(promiseStateName(PromiseState.valueOf(value)))
             else -> value
         }
     }
 
-    // No two parts of a promise can be wrong together, so there are no reasons to give
-    override fun reason(reason: Any) = ""
+    override fun reason(reason: Any) = resources.promiseRefusedText(reason as PromiseRefused)
 }

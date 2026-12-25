@@ -1,5 +1,6 @@
 package app.stikling.promises
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -26,7 +27,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -59,7 +60,8 @@ internal data class PromiseDraft(
     val to: String = "",
     val count: String = "",
     val price: String = "",
-    val state: String = PromiseState.Reserved.name,
+    /** Null for a state that a newer version of the app wrote. */
+    val state: String? = PromiseState.Reserved.name,
     val note: String = "",
     /** The price as it is stored, and as the form opened with it, so an untouched one is saved as it was. */
     val storedPrice: String? = null,
@@ -71,7 +73,7 @@ internal data class PromiseDraft(
     /** The id a new promise is saved with, kept with what is typed. */
     val newId: String? = null,
 ) {
-    val pickedState: PromiseState get() = PromiseState.valueOf(state)
+    val pickedState: PromiseState? get() = state?.let(PromiseState::valueOf)
 
     /** Whether closing would lose something. */
     val changed: Boolean get() = copy(tried = false, from = null, newId = null) != (from ?: PromiseDraft())
@@ -106,7 +108,7 @@ internal data class PromiseDraft(
                 to = row.promise.to.orEmpty(),
                 count = row.promise.count?.toString().orEmpty(),
                 price = shown,
-                state = (row.promise.state ?: PromiseState.Reserved).name,
+                state = row.promise.state?.name,
                 note = row.note.orEmpty(),
                 storedPrice = row.price,
                 shownPrice = shown,
@@ -118,20 +120,18 @@ internal data class PromiseDraft(
 
 /** The text for a refused write, in the words of the language. */
 @Composable
-internal fun promiseProblemText(problem: PromiseProblem): String {
-    val refused = problem.refused ?: return stringResource(R.string.act_save_failed)
-    return when (refused) {
-        is PromiseRefused.Stale -> stringResource(R.string.promises_sellers_promises_err_stale)
-        is PromiseRefused.Settled -> stringResource(R.string.promises_sellers_promises_err_settled)
-        is PromiseRefused.NotOpen -> stringResource(R.string.promises_sellers_promises_err_not_open)
-        is PromiseRefused.SubjectGone -> stringResource(R.string.promises_sellers_promises_err_not_found)
-        is PromiseRefused.Future -> stringResource(R.string.promises_sellers_promises_err_future)
-        is PromiseRefused.UsedUp -> stringResource(R.string.promises_sellers_promises_err_used_up)
-        is PromiseRefused.TooMany -> if (refused.left <= 0)
-            stringResource(R.string.promises_sellers_promises_err_all_reserved)
-        else
-            pluralStringResource(R.plurals.promises_sellers_promises_err_only_left, refused.left, refused.left)
-    }
+internal fun promiseProblemText(problem: PromiseProblem): String =
+    problem.refused?.let { LocalResources.current.promiseRefusedText(it) } ?: stringResource(R.string.act_save_failed)
+
+internal fun Resources.promiseRefusedText(refused: PromiseRefused): String = when (refused) {
+    is PromiseRefused.Stale -> getString(R.string.promises_sellers_promises_err_stale)
+    is PromiseRefused.Settled -> getString(R.string.promises_sellers_promises_err_settled)
+    is PromiseRefused.NotOpen -> getString(R.string.promises_sellers_promises_err_not_open)
+    is PromiseRefused.SubjectGone -> getString(R.string.promises_sellers_promises_err_not_found)
+    is PromiseRefused.Future -> getString(R.string.promises_sellers_promises_err_future)
+    is PromiseRefused.UsedUp -> getString(R.string.promises_sellers_promises_err_used_up)
+    is PromiseRefused.TooMany -> if (refused.left <= 0) getString(R.string.promises_sellers_promises_err_all_reserved)
+    else getQuantityString(R.plurals.promises_sellers_promises_err_only_left, refused.left, refused.left)
 }
 
 /**
@@ -241,6 +241,9 @@ internal fun PromiseFormSheet(
                     PickChip(promiseStateText(choice), draft.pickedState == choice,
                         { if (!busy) change(draft.copy(state = choice.name)) }, enabled = !busy)
                 }
+                // It stays as it is stored until another one is picked
+                if (draft.from != null && draft.from.state == null)
+                    PickChip(promiseStateText(null), draft.state == null, { if (!busy) change(draft.copy(state = null)) }, enabled = !busy)
             }
 
             // Note
