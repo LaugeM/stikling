@@ -115,7 +115,7 @@ adb shell am start -n app.stikling/app.stikling.debug.DebugImportActivity
 
 To clear it again, run `adb shell am force-stop app.stikling` and then `adb shell run-as app.stikling rm -r databases files/debug-import`. A backup holds a real collection, so don't commit a `data.json`.
 
-On a pull request that changes the app, CI opens it on three emulators with a small made up collection, in English and Danish, light and dark, at 200% text and with the phone on its side. The check fails when the app crashes, a page doesn't open or a half typed plant is lost. It can't tell whether a page looks right, so look at the pictures it uploads, which are the artifacts that start with `emulator-pictures`. It is signed out, so it doesn't try signing in or syncing, and it doesn't try photos or notifications.
+On a pull request that changes the app, CI opens it on four emulators with a small made up collection, in English and Danish, light and dark, at 200% text and with the phone on its side. The check fails when the app crashes, a page doesn't open or a half typed plant is lost. It can't tell whether a page looks right, so look at the pictures it uploads, which are the artifacts that start with `emulator-pictures`. It is signed out, so it doesn't try signing in or syncing, and it doesn't try photos or notifications.
 
 To run the same check on an emulator of your own with Android 13 or later, run this from the repository root. It removes the app and its records from the emulator first, and refuses to run on a real phone:
 

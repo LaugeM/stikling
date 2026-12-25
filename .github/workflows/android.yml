@@ -41,17 +41,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      # Each job has its own cache, since they need different libraries.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ github.job }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-${{ github.job }}-
-      - name: Test and lint
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Run the unit tests
         working-directory: android
-        run: ./gradlew :core:jvmTest :storage:test :storage-contract:jvmTest :app:testDebugUnitTest :app:lintDebug
+        run: ./gradlew --parallel --build-cache -Pstikling.testForks=2 :core:jvmTest :storage:test :storage-contract:jvmTest :app:testDebugUnitTest
       # The log names only the first line of an error. The reports have all of it, also one that another test left behind.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -60,6 +53,30 @@ jobs:
           path: |
             android/*/build/test-results
             android/*/build/reports
+          retention-days: 7
+          if-no-files-found: ignore
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Lint the Android app
+        working-directory: android
+        run: ./gradlew --parallel --build-cache :app:lintDebug
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failed-lint-reports
+          path: android/app/build/reports
           retention-days: 7
           if-no-files-found: ignore
 
@@ -78,24 +95,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      # Each job has its own cache, since they need different libraries.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ github.job }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-${{ github.job }}-
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Run the core and storage-contract tests on JavaScript
         working-directory: android
-        run: ./gradlew :core:jsTest :storage-contract:jsTest -Pstikling.js=true
+        run: ./gradlew --parallel --build-cache :core:jsTest :storage-contract:jsTest -Pstikling.js=true
 
   # The debug app for the emulators below, built in parallel with the unit tests.
   emulator-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -105,17 +116,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      # Each job has its own cache, since they need different libraries.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ github.job }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-${{ github.job }}-
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Build the debug APK
         working-directory: android
-        run: ./gradlew :app:assembleDebug
+        run: ./gradlew --parallel --build-cache :app:assembleDebug
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: debug-apk
@@ -123,7 +127,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Opens the app on three emulators at once and goes through its pages with example records. It finds
+  # Opens the app on four emulators at once and goes through its pages with example records. It finds
   # crashes and pages that don't open. How the pages look is in the pictures it uploads.
   emulator:
     needs: emulator-apk
@@ -131,12 +135,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - phone: upright
-            parts: english-light danish-dark danish-large-text
-          - phone: on-its-side
+          - phone: light-dark
+            parts: english-light danish-dark
+          - phone: large-form
+            parts: danish-large-text form
+          - phone: side-en
+            parts: english-on-its-side
+          - phone: side-da-large
             parts: danish-large-text-on-its-side
-          - phone: form
-            parts: english-on-its-side form
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -215,6 +221,17 @@ jobs:
               dependencyResolutionManagement.repositories.askTheCopyFirst()
           }
           EOF
+      - name: Exclude build folders from Windows Defender
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          if (Get-Command Add-MpPreference -ErrorAction SilentlyContinue) {
+            try {
+              Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, "$env:USERPROFILE\.gradle", $env:RUNNER_TEMP
+            } catch {
+              Write-Warning $_
+            }
+          }
       # Each try gets a process of its own, since a daemon that failed once fails again within a second.
       # The full log says which address failed and how, which Gradle's own error message leaves out.
       - name: Fetch the Gradle plugins
@@ -233,10 +250,17 @@ jobs:
           done
           tail -60 "$log"
           exit 1
+      # Ubuntu runs the exact F-Droid build including release vital lint. Windows skips vital lint since
+      # it adds no bytes to the APK and Ubuntu already checks it.
       - name: Build the unsigned release APK
         working-directory: android
         shell: bash
-        run: ./gradlew --no-build-cache :app:assembleRelease
+        run: |
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            ./gradlew --no-build-cache :app:assembleRelease -x lintVitalRelease
+          else
+            ./gradlew --no-build-cache :app:assembleRelease
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ matrix.os }}

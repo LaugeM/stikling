@@ -7,6 +7,7 @@ import io
 import pathlib
 import tempfile
 import unittest
+import unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("round_check", ROOT / "tools" / "phone" / "round_check.py")
@@ -69,6 +70,9 @@ class RoundCheckTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.out = pathlib.Path(folder.name)
+        sleep_patch = unittest.mock.patch.object(check_module.time, "sleep")
+        sleep_patch.start()
+        self.addCleanup(sleep_patch.stop)
 
     def run_round(self, apk=None, **phone):
         fake = FakePhone(self.out, **phone)

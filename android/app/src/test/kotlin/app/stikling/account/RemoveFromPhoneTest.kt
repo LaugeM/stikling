@@ -30,6 +30,7 @@ import app.stikling.SyncStatus
 import app.stikling.Waiting
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -357,11 +358,18 @@ class RemoveFromPhoneTest {
 
     @Test
     fun aDatabaseThatCannotBeReadOffersNothing() = runBlocking {
-        var broken = true
-        val failing = RemoveFromPhone(scope, session, { if (broken) throw IOException() else people }) { _, _ -> Waiting() }
+        val broken = AtomicBoolean(true)
+        val firstFailed = CompletableDeferred<Unit>()
+        val failing = RemoveFromPhone(scope, session, {
+            if (broken.get()) {
+                firstFailed.complete(Unit)
+                throw IOException()
+            } else people
+        }) { _, _ -> Waiting() }
         failing.refresh()
+        withTimeout(5_000) { firstFailed.await() }
         assertTrue(failing.state.value.people.isEmpty())
-        broken = false
+        broken.set(false)
         failing.refresh()
         withTimeout(5_000) { failing.state.first { it.people == people } }
         assertFalse(failing.state.value.failed)
