@@ -52,11 +52,26 @@ public static class RoundSchedule
     {
         if (Off(days))
             return 0;
-        var sorted = days!.Select(d => (int)d).Distinct().Order().ToList();
-        var longest = sorted[0] + 7 - sorted[^1];
-        for (var i = 1; i < sorted.Count; i++)
-            longest = Math.Max(longest, sorted[i] - sorted[i - 1]);
-        return longest;
+
+        var mask = 0;
+        for (var i = 0; i < days!.Count; i++)
+            mask |= 1 << (int)days[i];
+
+        var first = -1;
+        var prev = -1;
+        var longest = 0;
+        for (var d = 0; d < 7; d++)
+        {
+            if ((mask & (1 << d)) == 0)
+                continue;
+            if (first < 0)
+                first = d;
+            else if (d - prev > longest)
+                longest = d - prev;
+            prev = d;
+        }
+        var wrap = first + 7 - prev;
+        return wrap > longest ? wrap : longest;
     }
 
     /// <summary>
@@ -70,11 +85,14 @@ public static class RoundSchedule
     /// </summary>
     /// <param name="earliest">The first day it may come up, after the last time it was seen to.</param>
     /// <param name="usualDays">How many days the plant usually goes between waterings, if known.</param>
-    public static DateOnly ShowOn(IReadOnlyList<Weekday>? days, DateOnly due, DateOnly earliest, int? usualDays)
+    public static DateOnly ShowOn(IReadOnlyList<Weekday>? days, DateOnly due, DateOnly earliest, int? usualDays) =>
+        ShowOn(days, due, earliest, usualDays, LongestGap(days));
+
+    internal static DateOnly ShowOn(IReadOnlyList<Weekday>? days, DateOnly due, DateOnly earliest, int? usualDays, int longestGap)
     {
         if (Off(days))
             return due;
-        if (usualDays is { } usual && usual < LongestGap(days))
+        if (usualDays is { } usual && usual < longestGap)
             return due;
         if (earliest > due)
             return OnOrAfter(days, earliest) ?? due;

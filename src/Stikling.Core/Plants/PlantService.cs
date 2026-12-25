@@ -208,8 +208,17 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         Func<Enum, string> label,
         PotsTaken potsTaken = PotsTaken.None)
     {
+        var toChange = selected.Where(p => p.Status != status).ToList();
+        if (toChange.Count == 0)
+            return;
+
+        // Read the store once for the whole batch and index plants potted with another by host id
+        var pottedWith = (await plants.GetAllAsync())
+            .Where(p => p.PottedWithPlantId is not null)
+            .ToLookup(p => p.PottedWithPlantId!.Value);
+
         var done = new HashSet<Guid>();
-        foreach (var plant in selected.Where(p => p.Status != status))
+        foreach (var plant in toChange)
         {
             if (!done.Add(plant.Id))
                 continue;
@@ -217,7 +226,7 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
             plant.Status = status;
             plant.PotsTaken = potsTaken;
             await UpdateAsync(before, plant, label);
-            await CarryStatusToPottedWithAsync(plant, before.Status, label, done);
+            await CarryStatusToPottedWithAsync(plant, before.Status, label, done, pottedWith[plant.Id]);
         }
     }
 
@@ -227,9 +236,13 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     /// Only plants that had that status follow, so one that died on its own stays died when this one
     /// comes back.
     /// </summary>
-    public async Task CarryStatusToPottedWithAsync(Plant plant, PlantStatus statusBefore, Func<Enum, string> label, ISet<Guid>? done = null)
+    public async Task CarryStatusToPottedWithAsync(Plant plant, PlantStatus statusBefore, Func<Enum, string> label, ISet<Guid>? done = null) =>
+        await CarryStatusToPottedWithAsync(plant, statusBefore, label, done, await plants.GetAllAsync());
+
+    private async Task CarryStatusToPottedWithAsync(
+        Plant plant, PlantStatus statusBefore, Func<Enum, string> label, ISet<Guid>? done, IEnumerable<Plant> candidates)
     {
-        foreach (var other in await plants.GetAllAsync())
+        foreach (var other in candidates)
         {
             if (other.PottedWithPlantId != plant.Id || other.Id == plant.Id || other.Status != statusBefore || other.Status == plant.Status)
                 continue;

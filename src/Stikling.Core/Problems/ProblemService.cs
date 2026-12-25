@@ -251,18 +251,48 @@ public sealed class ProblemService(
     public static IReadOnlyList<LookAgain> LookAgainDue(
         IEnumerable<Problem> problems, IEnumerable<ProblemUpdate> updates, IEnumerable<Plant> plants, DateOnly today)
     {
-        var updateList = updates.ToList();
+        var openProblems = problems.Where(p => !p.IsDeleted && p.IsOpen).ToList();
+        if (openProblems.Count == 0)
+            return [];
+
+        var activePlants = new Dictionary<Guid, Plant>();
+        foreach (var p in plants)
+            if (!p.IsDeleted && p.InCollection)
+                activePlants[p.Id] = p;
+
+        var updatesByProblem = updates.Where(u => !u.IsDeleted).ToLookup(u => u.ProblemId);
         var due = new List<LookAgain>();
-        foreach (var problem in problems.Where(p => !p.IsDeleted && p.IsOpen))
+        foreach (var problem in openProblems)
         {
-            var plant = plants.FirstOrDefault(p => p.Id == problem.SubjectId);
-            if (plant is not { IsDeleted: false, InCollection: true })
+            if (!activePlants.TryGetValue(problem.SubjectId, out var plant))
                 continue;
-            var own = updateList.Where(u => u.ProblemId == problem.Id);
-            if (LookAgainOn(problem, own) is { } day && day <= today)
+            if (LookAgainOn(problem, updatesByProblem[problem.Id]) is { } day && day <= today)
                 due.Add(new LookAgain(problem, plant, day));
         }
         return due.OrderBy(d => d.Since).ToList();
+    }
+
+    internal static IReadOnlyList<LookAgain> PrepareLookAgain(
+        IEnumerable<Problem> problems, IEnumerable<ProblemUpdate> updates, IReadOnlyList<Plant> activePlants)
+    {
+        var openProblems = problems.Where(p => !p.IsDeleted && p.IsOpen).ToList();
+        if (openProblems.Count == 0)
+            return [];
+
+        var byId = new Dictionary<Guid, Plant>(activePlants.Count);
+        for (var i = 0; i < activePlants.Count; i++)
+            byId[activePlants[i].Id] = activePlants[i];
+
+        var updatesByProblem = updates.Where(u => !u.IsDeleted).ToLookup(u => u.ProblemId);
+        var list = new List<LookAgain>();
+        foreach (var problem in openProblems)
+        {
+            if (!byId.TryGetValue(problem.SubjectId, out var plant))
+                continue;
+            if (LookAgainOn(problem, updatesByProblem[problem.Id]) is { } day)
+                list.Add(new LookAgain(problem, plant, day));
+        }
+        return list.OrderBy(d => d.Since).ToList();
     }
 
     /// <summary>How the problem looks now: the trend of its newest update that has one.</summary>
