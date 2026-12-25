@@ -10,7 +10,7 @@ using static Stikling.Api.People.MeEndpoints;
 namespace Stikling.Api.Tests;
 
 /// <summary>What the API answers an Android app that is too old.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Access)]
 public class AndroidVersionTests(ApiFactory api)
 {
     private static HttpRequestMessage Request(HttpMethod method, string path, string token, string? version)

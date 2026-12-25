@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Stikling.Api.Tests;
 
 /// <summary>Who may call /mcp: Clerk's access tokens for it, and nothing else.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Access)]
 public class McpAuthTests(ApiFactory api)
 {
     private const string ListTools = """{"jsonrpc":"2.0","id":1,"method":"tools/list"}""";

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -62,10 +63,52 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>The photo space each collection gets in the tests, small enough to fill.</summary>
     public const long PhotoLimit = 64 * 1024;
 
-    private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
-    private readonly AzuriteContainer _storage = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite")
-        .WithCommand("--skipApiVersionCheck")
-        .Build();
+    private static readonly SemaphoreSlim ContainersLock = new(1, 1);
+    private static SharedContainers? Shared;
+
+    private sealed class SharedContainers(MsSqlContainer sql, AzuriteContainer storage)
+    {
+        public string SqlConnectionString { get; } = sql.GetConnectionString();
+        public string StorageConnectionString { get; } = storage.GetConnectionString();
+    }
+
+    private static async Task<SharedContainers> EnsureContainersAsync()
+    {
+        if (Shared is not null)
+            return Shared;
+
+        await ContainersLock.WaitAsync();
+        try
+        {
+            if (Shared is not null)
+                return Shared;
+
+            var sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+            var storage = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite")
+                .WithCommand("--skipApiVersionCheck")
+                .Build();
+            try
+            {
+                await Task.WhenAll(sql.StartAsync(), storage.StartAsync());
+            }
+            catch
+            {
+                await sql.DisposeAsync();
+                await storage.DisposeAsync();
+                throw;
+            }
+
+            Shared = new SharedContainers(sql, storage);
+            return Shared;
+        }
+        finally
+        {
+            ContainersLock.Release();
+        }
+    }
+
+    private string? _sqlConnectionString;
+    private string? _storageConnectionString;
 
     /// <summary>The VAPID key pair the API is set up with: the public point and the private value, as base64url.</summary>
     public static readonly (string Public, string Private) Vapid = MakeVapidKeys();
@@ -93,7 +136,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await Task.WhenAll(_sql.StartAsync(), _storage.StartAsync());
+        var containers = await EnsureContainersAsync();
+        _sqlConnectionString = new SqlConnectionStringBuilder(containers.SqlConnectionString)
+        {
+            InitialCatalog = $"stikling_test_{Guid.NewGuid():N}",
+        }.ConnectionString;
+        _storageConnectionString = containers.StorageConnectionString;
 
         await using var scope = Services.CreateAsyncScope();
         await DatabaseStartup.MigrateAsync(
@@ -105,8 +153,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     async Task IAsyncLifetime.DisposeAsync()
     {
         await DisposeAsync();
-        await _sql.DisposeAsync();
-        await _storage.DisposeAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -143,8 +189,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     private Dictionary<string, string?> Settings => new()
     {
         ["Database:MigrateOnStart"] = "false",
-        ["ConnectionStrings:Stikling"] = _sql.GetConnectionString(),
-        ["ConnectionStrings:Photos"] = _storage.GetConnectionString(),
+        ["ConnectionStrings:Stikling"] = _sqlConnectionString ?? throw new InvalidOperationException("ApiFactory has not been initialized."),
+        ["ConnectionStrings:Photos"] = _storageConnectionString ?? throw new InvalidOperationException("ApiFactory has not been initialized."),
         ["Photos:MaxBytesPerCollection"] = PhotoLimit.ToString(),
         ["Clerk:Authority"] = Issuer,
         ["Clerk:AndroidClientId"] = AndroidClientId,
@@ -276,4 +322,24 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 public class ApiCollection : ICollectionFixture<ApiFactory>
 {
     public const string Name = "Api";
+    public const string Sync = "ApiSync";
+    public const string Sharing = "ApiSharing";
+    public const string People = "ApiPeople";
+    public const string Notifications = "ApiNotifications";
+    public const string Access = "ApiAccess";
 }
+
+[CollectionDefinition(ApiCollection.Sync)]
+public class ApiSyncCollection : ICollectionFixture<ApiFactory>;
+
+[CollectionDefinition(ApiCollection.Sharing)]
+public class ApiSharingCollection : ICollectionFixture<ApiFactory>;
+
+[CollectionDefinition(ApiCollection.People)]
+public class ApiPeopleCollection : ICollectionFixture<ApiFactory>;
+
+[CollectionDefinition(ApiCollection.Notifications)]
+public class ApiNotificationsCollection : ICollectionFixture<ApiFactory>;
+
+[CollectionDefinition(ApiCollection.Access)]
+public class ApiAccessCollection : ICollectionFixture<ApiFactory>;

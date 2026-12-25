@@ -11,7 +11,7 @@ using static Stikling.Api.People.MeEndpoints;
 namespace Stikling.Api.Tests;
 
 /// <summary>The tools at /mcp, called the way ChatGPT and Claude call them: JSON-RPC over POST.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Access)]
 public class McpToolTests(ApiFactory api)
 {
     private record Person(Guid PersonId, Guid CollectionId, HttpClient App);

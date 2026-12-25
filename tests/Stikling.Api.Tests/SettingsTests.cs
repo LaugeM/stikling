@@ -11,7 +11,7 @@ using Stikling.Api.Data;
 
 namespace Stikling.Api.Tests;
 
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Notifications)]
 public class SettingsTests(ApiFactory api)
 {
     private static readonly DateTimeOffset Monday = new(2026, 9, 28, 12, 0, 0, TimeSpan.Zero);

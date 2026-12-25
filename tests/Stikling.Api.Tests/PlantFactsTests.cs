@@ -43,7 +43,7 @@ public sealed class FakeTrefle : ITrefleSource
     public int CallsFor(string genus) => Calls.Count(c => c.Genus == genus);
 }
 
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Sharing)]
 public class PlantFactsTests(ApiFactory api)
 {
     private static readonly WikipediaSummary Article =
@@ -140,7 +140,8 @@ public class PlantFactsTests(ApiFactory api)
         var genus = NewGenus();
         api.Wikipedia.Answers[genus] = SourceResult<WikipediaSummary>.Found(Article);
         api.Trefle.Answers[genus] = SourceResult<TrefleFacts>.Found(Data);
-        var client = WithTrefle().CreateClient();
+        using var server = WithTrefle();
+        using var client = server.CreateClient();
 
         var species = await ReadAsync(await client.GetAsync($"/plant-facts?genus={genus}&species=species"));
         var genusOnly = await ReadAsync(await client.GetAsync($"/plant-facts?genus={genus}"));
@@ -205,7 +206,8 @@ public class PlantFactsTests(ApiFactory api)
         var genus = NewGenus();
         api.Wikipedia.Answers[genus] = SourceResult<WikipediaSummary>.Error;
         api.Trefle.Answers[genus] = SourceResult<TrefleFacts>.Found(Data);
-        var client = WithTrefle().CreateClient();
+        using var server = WithTrefle();
+        using var client = server.CreateClient();
 
         var response = await client.GetAsync($"/plant-facts?genus={genus}&species=species");
 
@@ -225,7 +227,8 @@ public class PlantFactsTests(ApiFactory api)
         var genus = NewGenus();
         api.Wikipedia.Answers[genus] = SourceResult<WikipediaSummary>.Found(Article);
         api.Trefle.Answers[genus] = SourceResult<TrefleFacts>.Error;
-        var client = WithTrefle().CreateClient();
+        using var server = WithTrefle();
+        using var client = server.CreateClient();
 
         var response = await client.GetAsync($"/plant-facts?genus={genus}&species=species");
 
@@ -242,12 +245,12 @@ public class PlantFactsTests(ApiFactory api)
     [Fact]
     public async Task One_address_is_limited_on_the_plant_facts_without_touching_the_share_pages()
     {
-        var server = api.InEnvironment("Testing", new()
+        using var server = api.InEnvironment("Testing", new()
         {
             ["RequestLimits:FactsBurst"] = "3",
-            ["RequestLimits:FactsPerMinute"] = "60",
+            ["RequestLimits:FactsPerMinute"] = "1",
         });
-        var client = server.CreateClient();
+        using var client = server.CreateClient();
         var genus = NewGenus();
 
         var responses = new List<HttpResponseMessage>();
@@ -266,12 +269,12 @@ public class PlantFactsTests(ApiFactory api)
     [Fact]
     public async Task Signing_in_does_not_get_around_the_facts_limit()
     {
-        var server = api.InEnvironment("Testing", new()
+        using var server = api.InEnvironment("Testing", new()
         {
             ["RequestLimits:FactsBurst"] = "1",
-            ["RequestLimits:FactsPerMinute"] = "60",
+            ["RequestLimits:FactsPerMinute"] = "1",
         });
-        var client = server.CreateClient();
+        using var client = server.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", api.TokenFor(ApiFactory.NewClerkUserId()));
         var genus = NewGenus();
 
