@@ -1,6 +1,7 @@
 package app.stikling.wishes
 
 import app.stikling.ActiveRecords
+import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.names.NameInUse
 import app.stikling.core.names.NameSearchIndex
 import app.stikling.core.names.NameSuggester
@@ -10,6 +11,7 @@ import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.RecordWrite
@@ -31,7 +33,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
@@ -304,7 +305,7 @@ internal class WishFormSession(
     }
 }
 
-private fun RawRecord.isDeleted(): Boolean = data["deletedAt"]?.let { it !is JsonNull } == true
+private fun RawRecord.isDeleted(): Boolean = MeasurementForm.isDeleted(this)
 
 private fun RawRecord.text(key: String): String? =
-    (data[key] as? JsonPrimitive)?.contentOrNull
+    (data.webField(key) as? JsonPrimitive)?.contentOrNull

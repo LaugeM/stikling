@@ -2,6 +2,7 @@ package app.stikling.round
 
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.TimelineEntry
+import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Subject
 import app.stikling.ActiveRecords
@@ -9,6 +10,7 @@ import app.stikling.core.photos.covers
 import app.stikling.core.storage.ReadRecords
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.RecordStamp
@@ -451,9 +453,9 @@ internal class RoundSession(
         val key = PutOffs.water(plant.id, guess.lastWatered)
         val saved = existingPutOff(key) ?: return null
         val stamp = RecordStamp.read(saved.json, zone) ?: return null
-        val until = (saved.data["until"] as? JsonPrimitive)?.content ?: return null
+        val until = (saved.data.webField("until") as? JsonPrimitive)?.content ?: return null
         val together = (stamp.updatedAt - entry.createdAt).absoluteValue <= 5.seconds
-        return key.takeIf { stamp.deletedAt == null && together && until > today().toString() }
+        return key.takeIf { !MeasurementForm.isDeleted(saved) && together && until > today().toString() }
     }
 
     private suspend fun putOff(key: String, until: LocalDate) =

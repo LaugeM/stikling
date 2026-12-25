@@ -148,9 +148,9 @@ class PlantFormRecords internal constructor(
     fun choices(language: String): PlantFormChoices {
         val batches = live(RecordKinds.propagations)
         val decoded = read<Propagation>(RecordKinds.propagations)
-        val standing = batches.map { (id, data) -> Propagation(id, placeId = guid(data["placeId"].string)) }
+        val standing = batches.map { (id, data) -> Propagation(id, placeId = guid(data.webField("placeId").string)) }
         fun words(key: String) = (plants.mapNotNull { plant -> raw(RecordKinds.plants).firstOrNull { it.key.id == plant.plant.id }?.data } +
-            if (key == "traits") batches.map { it.second } else emptyList()).flatMap { PlantRecordRules.labels(PlantRow(it).texts(key)) }
+            if (key == "traits") batches.map { it.second.inAnyCase(setOf("traits")) } else emptyList()).flatMap { PlantRecordRules.labels(PlantRow(it).texts(key)) }
             .distinctBy(DotNetText::ignoreCaseKey).sortedWith(compareBy { it.sortName(language) })
         val rows = live(RecordKinds.sellers).mapNotNull { (id, data) -> formText(data.webField("name").string)?.let { id to it } }
         val uses = (raw(RecordKinds.plants).map { it.data } + raw(RecordKinds.propagations).map { it.data })
@@ -168,7 +168,7 @@ class PlantFormRecords internal constructor(
             fields = fields.sortedWith(compareBy { it.name.sortName(language) }),
             plants = plants,
             batches = decoded.map { batch ->
-                FormBatch(batch.id, batch.displayName(language, list = true), batches.firstOrNull { it.first == batch.id }?.second?.get("collectionNumber").string)
+                FormBatch(batch.id, batch.displayName(language, list = true), batches.firstOrNull { it.first == batch.id }?.second?.webField("collectionNumber").string)
             },
             tags = words("tags"), hands = words("needsAHand"), traits = words("traits"),
             names = plants.map { NameInUse(it.plant.genus, it.plant.species, it.plant.cultivar) } +

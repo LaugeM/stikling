@@ -9,6 +9,7 @@ import app.stikling.core.backup.BackupParts
 import app.stikling.core.media.MediaStore
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isDeletedToAll
 import app.stikling.core.sync.FileRules
 import app.stikling.core.sync.ImageFormat
 import app.stikling.core.sync.PhotoRules
@@ -166,7 +167,8 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
     /** The part's records that aren't deleted, in data.json order. Each id once, as an entry name can't repeat. */
     private fun liveIds(file: BackupFile, list: BackupList, inPart: Set<String>): Set<String> =
         file.records(list)
-            .filter { !it.isDeleted }
+            // Bytes are left out only when the web and sync both read the record as deleted
+            .filter { !it.isDeletedToAll() }
             .map { it.mediaId }
             .filterTo(LinkedHashSet()) { it in inPart }
 

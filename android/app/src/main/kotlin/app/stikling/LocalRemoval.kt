@@ -8,10 +8,10 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.SignInStore
 import app.stikling.core.storage.WaitingItem
+import app.stikling.core.storage.isDeletedToAll
 import app.stikling.core.storage.personId
 import app.stikling.core.sync.SyncKinds
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.json.JsonNull
 
 private const val PLANTS = "plants"
 private const val PROPAGATIONS = "propagations"
@@ -105,7 +105,7 @@ internal class LocalRemoval(
     private suspend fun gone(space: RecordSpace, name: String?): Gone {
         val keys = store.readableKeys(space, setOf(PLANTS, PROPAGATIONS, SyncKinds.PHOTOS))
         suspend fun live(kind: String) = store.findMany(space, kind, keys.filter { it.kind == kind }.map { it.id })
-            .count { it.data["deletedAt"].let { day -> day == null || day is JsonNull } }
+            .count { !it.data.isDeletedToAll() }
         return Gone(name, live(PLANTS), live(PROPAGATIONS), live(SyncKinds.PHOTOS))
     }
 

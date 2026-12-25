@@ -39,6 +39,9 @@ internal class PotsSession(
 
     private fun context() = WriteContext(space, clock.now(), zone, createdBy = active.personId, newId = newId)
 
+    /** What the saves of each new pot's form set out to store. */
+    private val attempted = mutableMapOf<String, List<RawRecord>>()
+
     suspend fun load(language: String, savedKind: String?, shownId: String?,
                      generatedName: (LibraryPot) -> String): PotsLibrary? =
         PotsLibraryLoader.load(store, context(), role, language, savedKind, shownId, active.person, generatedName)
@@ -56,7 +59,15 @@ internal class PotsSession(
     suspend fun save(potId: String, pot: LibraryPot, original: RawRecord?, removedPhotos: Set<String>) {
         write {
             val latest = store.find(RecordKey(space, RecordKinds.pots.name, potId))
-            val save = PotsLibraryForm.save(potId, pot, original, latest, removedPhotos, context(), role)
+            val save = PotsLibraryForm.save(potId, pot, original, latest, removedPhotos, context(), role,
+                attempted[potId].orEmpty())
+            if (original == null) {
+                val record = when (save) {
+                    is RecordWrite.New -> save.record
+                    is RecordWrite.Edit -> checkNotNull(latest).editToSave(save.edits)
+                }
+                attempted[potId] = attempted[potId].orEmpty() + record
+            }
             // An unchanged creation retry is already saved, including its current upload mark.
             val writes = if (save is RecordWrite.Edit && save.edits.isEmpty()) emptyList() else listOf(save)
             writes to Unit

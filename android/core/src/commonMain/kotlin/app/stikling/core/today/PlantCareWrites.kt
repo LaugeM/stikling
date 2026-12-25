@@ -1,5 +1,6 @@
 package app.stikling.core.today
 
+import app.stikling.core.model.inAnyCase
 import app.stikling.core.sync.updatedToPass
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.CareLog
@@ -102,13 +103,13 @@ class PlantCareWrites(
         if (entry.kind == CareKind.Watered || entry.kind == CareKind.ToppedUp && entry.products.isEmpty()) {
             val due = dueFeed(plant, entry.occurredOn)
             if (due != null) {
-                val doses = due.getValue("products").jsonArray.map {
-                    val dose = it.jsonObject
+                val doses = checkNotNull(due.webField("products")).jsonArray.map {
+                    val dose = it.jsonObject.inAnyCase(doseFields)
                     val product = guid(dose["productId"].string)?.let { key -> products[key] }
-                    careDose(dose, cleanCareText(product?.data?.get("name").string))
+                    careDose(dose, cleanCareText(product?.data?.webField("name").string))
                 }
-                val feedId = guid(due["id"].string)
-                val name = cleanCareText(due["name"].string)
+                val feedId = guid(due.webField("id").string)
+                val name = cleanCareText(due.webField("name").string)
                 if (entry.kind == CareKind.ToppedUp) {
                     result[0] = entry.copy(products = doses, feedId = feedId, feedName = name)
                 } else if (doses.all(::validDose)) {
@@ -122,9 +123,9 @@ class PlantCareWrites(
 
     private fun dueFeed(plant: String, day: LocalDate): JsonObject? {
         val data = plants[plant]?.data ?: return null
-        val feed = feeds[guid(data["wateringFeedId"].string) ?: return null]?.data ?: return null
-        if (feed["products"]?.jsonArray.isNullOrEmpty()) return null
-        val every = data["wateringFeedEvery"]?.jsonPrimitive?.intOrNull
+        val feed = feeds[guid(data.webField("wateringFeedId").string) ?: return null]?.data ?: return null
+        if (feed.webField("products")?.jsonArray.isNullOrEmpty()) return null
+        val every = data.webField("wateringFeedEvery")?.jsonPrimitive?.intOrNull
         return feed.takeIf { FeedWithWatering.isDue(byPlant[plant].orEmpty(), day, every) }
     }
 

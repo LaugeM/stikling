@@ -389,4 +389,17 @@ class LocalRemovalTest {
         removal().finish()
         checkOnlySignedOutIsLeft()
     }
+
+    @Test
+    fun aRecordTheWebStillReadsIsCountedInWhatWouldBeLost() = runBlocking {
+        synced()
+        store.saveLocal(listOf(
+            record("plants", """{"id":"${id(8)}","deletedAt":"2026-01-01T00:00:00Z","DeletedAt":null}""", work),
+            record("plants", """{"id":"${id(9)}","deletedAt":"2026-01-01T00:00:00Z"}""", work),
+        ))
+        store.markSent(store.pending(work, kinds, 100, null))
+        directory(Membership(id(3), "Home", CollectionRole.Editor), Membership(id(4), "Work", CollectionRole.Viewer, gone = true))
+
+        assertEquals(listOf(Gone("Work", plants = 1, photos = 3)), removal().check(person).waiting.gone)
+    }
 }

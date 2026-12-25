@@ -17,6 +17,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.put
 
 /** Images and files that are only partly there, from one device through a backup to an empty one. */
 class BackupZipMediaTest : TempFolders() {
@@ -232,5 +233,24 @@ class BackupZipMediaTest : TempFolders() {
 
         assertContentEquals(webp("small"), target.media.photo(collection, uuid(2), PhotoSize.Thumbnail))
         assertContentEquals(webp("full"), target.media.photo(collection, uuid(2), PhotoSize.Full))
+    }
+
+    @Test
+    fun aPhotoOnlyOneSpellingCallsDeletedKeepsItsImagesInTheBackup() = runTest {
+        val source = device()
+        source.plant(1)
+        source.save("photos", uuid(2), deletedAt = LATER) {
+            put("subjectType", "Plant")
+            put("subjectId", uuid(1))
+            put("DeletedAt", null as String?)
+        }
+        val image = smallPicture()
+        source.media.putPhoto(collection, uuid(2), image, image, queue = false)
+        val (_, zip) = backUp(source)
+
+        val target = device()
+        restore(zip, target)
+
+        assertContentEquals(image, target.media.photo(collection, uuid(2), PhotoSize.Full))
     }
 }

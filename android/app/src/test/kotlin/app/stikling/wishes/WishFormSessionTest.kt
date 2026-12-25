@@ -592,4 +592,41 @@ class WishFormSessionTest {
         assertEquals(WishFormTrouble.NotDeleted, form.state.trouble)
         assertNull(wishes().single().text("deletedAt"))
     }
+
+    @Test
+    fun aWishDeletedUnderAnotherSpellingIsGone() = runBlocking {
+        stored(1, """"genus":"Monstera","DeletedAt":"2026-12-17T11:00:00Z"""")
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+
+        form.load(formFallbacks)
+
+        assertEquals(WishFormPhase.Gone, form.state.phase)
+    }
+
+    @Test
+    fun savingAWishDeletedElsewhereUnderAnotherSpellingSaysGone() = runBlocking {
+        stored(1, """"genus":"Monstera"""")
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+        stored(1, """"genus":"Monstera","DeletedAt":"2026-12-17T11:00:00Z"""", "2026-12-17T11:00:00Z")
+
+        form.save(form.state.start!!.copy(foundAt = "A friend"), emptyList())
+
+        assertFalse(form.state.saved)
+        assertEquals(WishFormTrouble.Gone, form.state.trouble)
+    }
+
+    @Test
+    fun deletingAWishTakesAPhotoWhoseSubjectIsSpelledAnotherWay() = runBlocking {
+        stored(1, """"genus":"Monstera"""")
+        memory.saveLocal(listOf(
+            formRecord("photos", """{"id":"${formId(10)}","SubjectId":"${formId(1)}","subjectType":"Wish","takenAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}"""),
+        ))
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+
+        form.delete()
+
+        assertNotNull(photos().single().text("deletedAt"))
+    }
 }

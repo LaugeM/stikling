@@ -1,5 +1,6 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.model.historyLines
 import app.stikling.core.model.timelineFields
 import app.stikling.core.plants.correctableEntry
 import app.stikling.core.plants.measuredEntry
@@ -104,7 +105,7 @@ private fun PropagationLoader.batchEntry(raw: RawRecord, batchId: String, person
         HelperSync.maySend(raw.key.kind, raw.json, person.orEmpty(), role)
     return BatchEntry(raw.key.id, occurred?.toLocalDateTime(zone)?.date, occurred,
         timestamp(data.text("createdAt"), zone), data.text("text"), kind, event,
-        (data["lines"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>(), canChange = canChange,
+        historyLines(data), canChange = canChange,
         comesBackOn = data.day("comesBackOn").takeIf { kind == TimelineKind.Note },
         cameBack = kind == TimelineKind.Note &&
             data.day("comesBackOn") != null && data.day("cameBackDoneOn") != null)

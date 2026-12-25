@@ -313,6 +313,29 @@ class PotsLibraryTest {
         }
     }
 
+    @Test fun aThirdTryAfterTwoThatWereStoredButReportedAsFailedIsNotAnotherDevicesChange() {
+        val draft = LibraryPot(name = "Seed tray", owned = 2)
+        val first = (PotsLibraryForm.save(id(1), draft, null, null, emptySet(), ctx, editor) as RecordWrite.New).record
+        val later = ctx.copy(now = Instant.parse("2026-03-05T05:11:00Z"))
+        val second = PotsLibraryForm.save(id(1), draft.copy(owned = 3), null, first, emptySet(), later, editor,
+            listOf(first)) as RecordWrite.Edit
+        val stored = first.edit(second.edits)
+        val third = draft.copy(owned = 4, kind = LibraryKind.Propagation)
+
+        val write = PotsLibraryForm.save(id(1), third, null, stored, emptySet(), later, editor,
+            listOf(first, stored)) as RecordWrite.Edit
+
+        val saved = stored.edit(write.edits).data
+        assertEquals(JsonPrimitive(4), saved["owned"])
+        assertEquals(JsonPrimitive(true), saved["forPropagation"])
+        assertEquals(first.data["createdAt"], saved["createdAt"])
+        // Changed on another device since, it is that device's change again
+        val elsewhere = row("pots",1, """"name":"Seed tray","owned":6,"createdAt":"2026-03-05T05:10:00Z","updatedAt":"2026-03-06T09:00:00Z"""")
+        assertFailsWith<PotMergeException> {
+            PotsLibraryForm.save(id(1), third, null, elsewhere, emptySet(), later, editor, listOf(first, stored))
+        }
+    }
+
     @Test fun retryingACreationDoesNotOverwriteStockCountedOnAnotherDevice() {
         val draft = LibraryPot(name = "Seed tray", owned = 2)
         val first = PotsLibraryForm.save(id(1), draft, null, null, emptySet(), ctx, editor) as RecordWrite.New

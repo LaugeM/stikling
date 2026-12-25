@@ -1,5 +1,6 @@
 package app.stikling.core.fields
 
+import app.stikling.core.respelled
 import app.stikling.core.goldenVectors
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -11,7 +12,9 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
 
-class OwnFieldsPageTest {
+open class OwnFieldsPageTest {
+    protected open fun spell(rows: JsonObject) = rows
+
     private val space = RecordSpace(RecordOwner.Collection, "synthetic")
     private val field = "abcdef00-1234-4567-89ab-000000000101"
     private val plant = "abcdef00-1234-4567-89ab-000000000201"
@@ -27,7 +30,7 @@ class OwnFieldsPageTest {
         for (case in cases) {
             val input = case.jsonObject.getValue("input").jsonObject
             val da = input.getValue("culture").jsonPrimitive.content == "da-DK"
-            fun read(k: String, kind: String) = input.getValue(k).jsonArray.map { row(kind, it.jsonObject) }
+            fun read(k: String, kind: String) = input.getValue(k).jsonArray.map { row(kind, spell(it.jsonObject)) }
             val actual = OwnFieldsPageLoader.rows(space, read("fields","ownFields"), read("plants","plants"), TimeZone.UTC, da)
             val expected = case.jsonObject.getValue("expected").jsonArray
             // Compare the entire sequence, including ids: two display names may collate equally.
@@ -119,4 +122,9 @@ class OwnFieldsPageTest {
         val removed = row("plants",JsonObject(bad.data + ("DELETEDAT" to JsonPrimitive("2026-01-01T00:00:00Z"))))
         assertEquals(0,rows(listOf(f),listOf(removed)).single().uses)
     }
+}
+
+/** The same vectors with every field name spelled another way, so a read by an exact name shows. */
+class RespelledOwnFieldsPageTest : OwnFieldsPageTest() {
+    override fun spell(rows: JsonObject) = rows.respelled() as JsonObject
 }

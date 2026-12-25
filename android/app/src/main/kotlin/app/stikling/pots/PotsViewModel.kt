@@ -21,6 +21,7 @@ import app.stikling.core.pots.PotsLibrary
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isDeletedToAll
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +29,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
-import kotlinx.serialization.json.JsonNull
 
 /** The record read for a form in [space], or null when the pot is gone. */
 internal class PotRead(val space: RecordSpace, val id: String, val record: RawRecord?)
@@ -239,7 +239,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
                         app.media.withSpaceLock(view.space) {
                             for (photoId in photoIds) {
                                 val record = store.findMany(view.space, "photos", listOf(photoId)).singleOrNull()
-                                if (record == null || record.data["deletedAt"]?.let { it != JsonNull } == true) {
+                                if (record == null || record.data.isDeletedToAll()) {
                                     app.media.removePhoto(view.space, photoId)
                                 }
                             }

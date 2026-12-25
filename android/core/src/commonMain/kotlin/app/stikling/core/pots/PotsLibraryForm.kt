@@ -137,9 +137,12 @@ object PotsLibraryForm {
         }
     }
 
-    /** Save only changed form fields. The latest stored cover wins unless the form removed it. */
+    /**
+     * Save only changed form fields. The latest stored cover wins unless the form removed it. [attempted] is what
+     * earlier tries of a new pot's form set out to store. One can be stored and still be reported as failed.
+     */
     fun save(potId: String, pot: LibraryPot, original: RawRecord?, latest: RawRecord?, removedPhotos: Set<String>,
-             context: WriteContext, role: CollectionRole): RecordWrite {
+             context: WriteContext, role: CollectionRole, attempted: Collection<RawRecord> = emptyList()): RecordWrite {
         val kind = RecordKinds.pots.name
         authorize(context, role, kind)
         val id = requireNotNull(guid(potId))
@@ -150,6 +153,7 @@ object PotsLibraryForm {
         }
         if (latest == null || !latest.live(context)) throw PotGoneException()
         val cover = latest.data.idAt("coverPhotoId")?.takeUnless { chosen -> removedPhotos.any { guid(it) == chosen } }
+        var opened = original
         if (original == null) {
             // A retry has no opening copy to merge with a second device's edit.
             val changedSinceCreation = latest.data.instant("updatedAt", context) != latest.data.instant("createdAt", context)
@@ -157,20 +161,23 @@ object PotsLibraryForm {
             // A successful retry must leave the first save's timestamp alone: a newer offline count still wins.
             if (sameForm && cover == latest.data.idAt("coverPhotoId"))
                 return RecordWrite.Edit(latest.key, emptyList())
-            if (!sameForm && changedSinceCreation)
+            // What an earlier try stored is the form's own, so the form goes on from it
+            if (attempted.any { it.data == latest.data }) opened = latest
+            else if (!sameForm && changedSinceCreation)
                 throw PotMergeException(emptyList(), latest)
         }
-        val old = LibraryPot.from((original ?: latest).data)
-        require(pot.kind in kinds(old.kind))
-        val before = original?.let { old.fields(it.data.idAt("coverPhotoId")) }
+        val old = LibraryPot.from((opened ?: latest).data)
+        // A form that still makes the pot can still give it any kind
+        require(pot.kind in kinds(old.kind.takeIf { opened === original }))
+        val before = opened?.let { old.fields(it.data.idAt("coverPhotoId")) }
         // Keep unknown members and the spelling of untouched numbers, even when they were quoted.
         val formFields = buildJsonObject {
             pot.fields(cover).forEach { (k,v) -> if (k == "coverPhotoId" || before?.get(k) != v) put(k,v) }
         }
         val creation = when {
-            original != null && original.data.instant("createdAt",context) != formEpoch ->
-                original.data.webField("createdAt")!!
-            original == null ->
+            opened != null && opened.data.instant("createdAt",context) != formEpoch ->
+                opened.data.webField("createdAt")!!
+            opened == null ->
                 latest.data.webField("createdAt") ?: JsonPrimitive(formStamp(context.now))
             else -> JsonPrimitive(formStamp(context.now))
         }

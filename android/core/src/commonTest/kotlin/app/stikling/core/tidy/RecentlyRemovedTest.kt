@@ -1,5 +1,6 @@
 package app.stikling.core.tidy
 
+import app.stikling.core.respelled
 import app.stikling.core.goldenVectors
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
@@ -18,7 +19,11 @@ import kotlin.test.fail
 import kotlin.time.Instant
 
 /** Runs tests/golden-vectors/recently-removed.json: the list and the put-back writes must match Core. */
-class RecentlyRemovedTest {
+open class RecentlyRemovedTest {
+    protected open fun spell(rows: JsonObject) = rows
+    /** Putting back writes field names, so only the lists can be compared word for word. */
+    protected open val listsOnly = false
+
     private val space = RecordSpace(RecordOwner.Collection, "synthetic")
     private val zone = TimeZone.UTC
 
@@ -42,6 +47,27 @@ class RecentlyRemovedTest {
         assertEquals(JsonNull, after["deletedAt"])
     }
 
+    @Test
+    fun aCoverPhotoAndAnOwnersKindAreReadWhateverTheirNamesAreSpelled() {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-${n.toString().padStart(12, '0')}"
+        fun record(kind: String, n: Int, fields: String) =
+            RawRecord.read(space, kind, """{"id":"${id(n)}","createdAt":"2026-01-01T09:00:00Z",$fields}""")
+        val removed = """"deletedAt":"2026-01-10T09:00:00Z""""
+        val plant = record("plants", 1, """"nickname":"Fern","CoverPhotoId":"${id(3)}",$removed""")
+        val batch = record("propagations", 2, """"nickname":"Cutting",$removed""")
+        val photo = record("photos", 4, """"subjectId":"${id(2)}","SubjectType":"Propagation",$removed""")
+        val now = Instant.parse("2026-01-15T09:00:00Z")
+
+        val items = RecentlyRemoved.list(listOf(plant), listOf(batch), listOf(photo), emptyList(), setOf(id(4)),
+            now, zone).items
+        assertEquals(id(3), items.single { it.kind == RemovedKind.Plant }.photoId)
+
+        // The batch the photo belongs to is put back with it, so the photo can be seen again
+        val result = RecentlyRemoved.putBack(RemovedKind.Photo, id(4), emptyList(), listOf(batch), listOf(photo),
+            emptyList(), setOf(id(4)), now, zone, id(7), CollectionRole.Editor)
+        assertEquals(listOf(id(2), id(4)), result.writes.map { (it as RecordWrite.Edit).key.id })
+    }
+
     private fun cases(): List<JsonObject> =
         wireJson.parseToJsonElement(goldenVectors("recently-removed")).jsonObject.getValue("cases").jsonArray
             .map { it.jsonObject }
@@ -49,7 +75,7 @@ class RecentlyRemovedTest {
     private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.contentOrNull
 
     private fun JsonObject.records(name: String, kind: String): List<RawRecord> =
-        (this[name] as? JsonArray)?.map { RawRecord.read(space, kind, it.toString()) }.orEmpty()
+        (this[name] as? JsonArray)?.map { RawRecord.read(space, kind, spell(it.jsonObject).toString()) }.orEmpty()
 
     private fun JsonObject.strings(name: String): List<String> =
         (this[name] as? JsonArray)?.map { it.jsonPrimitive.content }.orEmpty()
@@ -61,6 +87,7 @@ class RecentlyRemovedTest {
         for (case in all) {
             val name = case.text("name")!!
             val input = case.getValue("input").jsonObject
+            if (listsOnly && input.text("action") != "list") continue
             val expected = case.getValue("expected").jsonObject
             val now = Instant.parse(input.text("now")!!)
             val plants = input.records("plants", "plants")
@@ -128,4 +155,10 @@ class RecentlyRemovedTest {
             }
         }
     }
+}
+
+/** The same vectors with every field name spelled another way, so a read by an exact name shows. */
+class RespelledRecentlyRemovedTest : RecentlyRemovedTest() {
+    override fun spell(rows: JsonObject) = rows.respelled() as JsonObject
+    override val listsOnly = true
 }

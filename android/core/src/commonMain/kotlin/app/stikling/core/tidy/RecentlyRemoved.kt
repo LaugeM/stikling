@@ -1,5 +1,6 @@
 package app.stikling.core.tidy
 
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineKind
@@ -273,7 +274,7 @@ object RecentlyRemoved {
         deletedAt(record, zone)?.takeIf { isRecent(it, now) }
 
     private fun deletedAt(record: RawRecord, zone: TimeZone): Instant? {
-        val value = record.data["deletedAt"] ?: return null
+        val value = record.data.webField("deletedAt") ?: return null
         if (value is JsonNull) return null
         val text = value.string
         require(text != null) { "A deletedAt must be a timestamp or null." }
@@ -318,7 +319,7 @@ object RecentlyRemoved {
         text?.split('\n')?.map(DotNetText::trim)?.firstOrNull { it.isNotEmpty() }
 
     private fun coverPhotoId(record: RawRecord): String? {
-        val value = record.data["coverPhotoId"] ?: return null
+        val value = record.data.webField("coverPhotoId") ?: return null
         if (value is JsonNull) return null
         val text = value.string
         require(text != null) { "A coverPhotoId must be a GUID or null." }
@@ -326,14 +327,14 @@ object RecentlyRemoved {
     }
 
     private fun subjectId(record: RawRecord): String {
-        val value = record.data["subjectId"] ?: return EMPTY_ID
+        val value = record.data.webField("subjectId") ?: return EMPTY_ID
         val text = value.string
         require(text != null) { "A subjectId must be a GUID." }
         return requireNotNull(guid(text)) { "A subjectId must be a GUID." }
     }
 
     private fun subjectTypeOf(record: RawRecord): SubjectType {
-        val value = record.data["subjectType"] ?: return SubjectType.Plant
+        val value = record.data.webField("subjectType") ?: return SubjectType.Plant
         val text = value.string
         require(text != null) { "A subjectType must be text." }
         return SubjectType.entries.firstOrNull { it.name.equals(text, ignoreCase = true) }
@@ -341,10 +342,10 @@ object RecentlyRemoved {
     }
 
     // Only notes are listed, so an entry of a kind this version doesn't know is left out like any other.
-    private fun isNote(record: RawRecord) = record.data["kind"].string.equals(TimelineKind.Note.name, ignoreCase = true)
+    private fun isNote(record: RawRecord) = record.data.webField("kind").string.equals(TimelineKind.Note.name, ignoreCase = true)
 
     private fun photoIdsOf(record: RawRecord): List<String> {
-        val value = record.data["photoIds"] ?: return emptyList()
+        val value = record.data.webField("photoIds") ?: return emptyList()
         require(value is JsonArray) { "A photoIds must be an array." }
         return value.map {
             val text = it.string
@@ -355,12 +356,12 @@ object RecentlyRemoved {
 
     // Core reads a name qualifier it doesn't know as null, so an unknown value is not an error.
     private fun qualifierOf(data: JsonObject): NameQualifier? =
-        data["nameQualifier"].string?.let { DotNetEnum.parse(it, NameQualifier.entries) }
+        data.webField("nameQualifier").string?.let { DotNetEnum.parse(it, NameQualifier.entries) }
 
     // A field Core reads as text must be text or null here too. A record that can't be read is
     // refused, not skipped, when it would change the answer.
     private fun textOf(data: JsonObject, name: String): String? {
-        val value = data[name] ?: return null
+        val value = data.webField(name) ?: return null
         if (value is JsonNull) return null
         require(value is JsonPrimitive && value.isString) { "The field $name must be text or null." }
         return value.content

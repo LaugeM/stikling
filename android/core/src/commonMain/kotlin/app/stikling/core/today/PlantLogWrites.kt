@@ -204,7 +204,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         if (entry.set("deletedAt")) return emptyList()
         val photos = photosOf(entry.dataAsRead(), stored)
         val plant = stored.firstOrNull { it.key.kind == "plants" && it.key.id == validId(plantId) }
-        val cover = guid(plant?.data?.get("coverPhotoId").string)
+        val cover = guid(plant?.data?.webField("coverPhotoId").string)
         return buildList {
             for (row in photos + entry + measurementsOf(entry, stored)) {
                 val stamp = nextStamp(row)
@@ -236,7 +236,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         // A helper can't save measurements
         if (role != CollectionRole.Editor) emptyList() else stored.filter {
             it.key.kind == "measurements" && it.key.space == context.space && !it.set("deletedAt") &&
-                guid(it.data["entryId"].string) == entry.key.id
+                guid(it.data.webField("entryId").string) == entry.key.id
         }
 
     /** The time now for today, and noon for an earlier day, which has no time of day. */
@@ -264,7 +264,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         "A record needs a plant or photo id."
     }.also { require(it != "00000000-0000-0000-0000-000000000000") }
 
-    private fun RawRecord.set(field: String) = dataAsRead()[field].let { it != null && it != JsonNull }
+    private fun RawRecord.set(field: String) = dataAsRead().webField(field).let { it != null && it != JsonNull }
 
     private fun checkCare(plantId: String, record: RawRecord) {
         require(record.key.space == context.space && record.key.kind == "careLogs")

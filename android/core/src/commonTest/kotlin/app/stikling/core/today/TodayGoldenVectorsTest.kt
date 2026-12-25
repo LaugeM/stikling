@@ -1,5 +1,6 @@
 package app.stikling.core.today
 
+import app.stikling.core.respelledRows
 import app.stikling.core.care.TimelineActivity
 import app.stikling.core.goldenVectors
 import app.stikling.core.model.Plant
@@ -46,7 +47,9 @@ internal class TodayStore(private val collection: JsonObject) : RecordStore {
     override suspend fun saveDirectory(directory: CollectionDirectory): Nothing = error("Unexpected saveDirectory")
 }
 
-class TodayGoldenVectorsTest {
+open class TodayGoldenVectorsTest {
+    protected open fun spell(rows: JsonObject) = rows
+
     private val zone = TimeZone.UTC
 
     private suspend fun cases(file: String, result: (TodayData, Instant, Int, JsonObject) -> JsonObject) {
@@ -56,7 +59,7 @@ class TodayGoldenVectorsTest {
             val input = case.getValue("input").jsonObject
             val now = Instant.parse(input.getValue("now").jsonPrimitive.content)
             val days = input["days"]?.jsonPrimitive?.int ?: 1
-            val store = TodayStore(input.getValue("collection").jsonObject)
+            val store = TodayStore(spell(input.getValue("collection").jsonObject))
             val data = TodayLoader(store, store.person).load(store.space, now.day(zone), zone, days)
             assertEquals(case.getValue("expected"), result(data, now, days, input), case.getValue("name").toString())
         }
@@ -100,8 +103,8 @@ class TodayGoldenVectorsTest {
             val collection = input.getValue("collection").jsonObject
             val day = now.day(zone)
             // One store for each read of the history, as the store counts the reads
-            val data = TodayStore(collection).let { TodayLoader(it, it.person).load(it.space, day, zone) }
-            val entries = TodayStore(collection).let { TodayLoader(it, it.person).timeline(it.space, zone) }
+            val data = TodayStore(spell(collection)).let { TodayLoader(it, it.person).load(it.space, day, zone) }
+            val entries = TodayStore(spell(collection)).let { TodayLoader(it, it.person).timeline(it.space, zone) }
             val lastLooked = TimelineActivity.lastBefore(entries, now + 1.days)
             val seen = mutableSetOf<String>()
             val sequence = buildJsonArray {
@@ -249,4 +252,9 @@ class TodayGoldenVectorsTest {
             }
         }
     }
+}
+
+/** The same vectors with every field name spelled another way, so a read by an exact name shows. */
+class RespelledTodayGoldenVectorsTest : TodayGoldenVectorsTest() {
+    override fun spell(rows: JsonObject) = rows.respelledRows()
 }

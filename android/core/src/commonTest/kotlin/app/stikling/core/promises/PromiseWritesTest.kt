@@ -1,5 +1,6 @@
 package app.stikling.core.promises
 
+import app.stikling.core.storage.webField
 import app.stikling.core.goldenVectors
 import app.stikling.core.model.PromiseState
 import app.stikling.core.model.SETTINGS_ID
@@ -16,8 +17,13 @@ import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
+import app.stikling.core.storedRecord
+import app.stikling.core.readAs
 
-class PromiseWritesTest {
+open class PromiseWritesTest {
+    /** Whether the stored records have their fields spelled another way. */
+    protected open val respelled = false
+
     private val space = RecordSpace(RecordOwner.Collection, "synthetic")
     private val person = "abcdef00-1234-4567-89ab-000000000007"
     private val target = "abcdef00-1234-4567-89ab-000000000021"
@@ -44,10 +50,10 @@ class PromiseWritesTest {
             val ctx = WriteContext(space, Instant.parse(requireNotNull(input.text("now"))),
                 UtcOffset.parse(requireNotNull(input.text("offset"))).asTimeZone(), given) { ids[serial++] }
             val role = enumValueOf<CollectionRole>(requireNotNull(input.text("role")))
-            fun rows(kind: String) = stored.getValue(kind).jsonArray.map { RawRecord.read(space, kind, it.toString()) }
+            fun rows(kind: String) = stored.getValue(kind).jsonArray.map { storedRecord(space, kind, it.toString(), respelled) }
             val promises = rows("promises")
             val subjects = listOf("plants", "propagations", "seedLots", "pollen").flatMap(::rows)
-            val pref = stored["settings"]?.takeIf { it != JsonNull }?.let { RawRecord.read(personal, "settings", it.toString()) }
+            val pref = stored["settings"]?.takeIf { it != JsonNull }?.let { storedRecord(personal, "settings", it.toString(), respelled) }
             val actions = PromiseWrites(ctx, role, PromiseRecords(promises, subjects))
             fun run(): List<RecordWrite> = when (action) {
                 "create" -> actions.create(JsonObject(draft.filterKeys { it !in setOf("id", "createdAt", "updatedAt", "deletedAt") }))
@@ -81,10 +87,10 @@ class PromiseWritesTest {
                 val next = expected.getValue(row.key.kind).jsonArray[entries.size].jsonObject
                 if (write is RecordWrite.New && row.key.kind == "settings") {
                     // The web saves every field, the app only the one it turns on.
-                    assertEquals(listOf("id", "promisesOnToday", "createdAt", "updatedAt"), row.data.keys.toList(), name)
-                    assertEquals(next, JsonObject(settingDefaults + row.data + ("deletedAt" to JsonNull)), name)
-                } else assertEquals(next, row.data, "$name: " + row.key.kind)
-                if (write is RecordWrite.New && row.key.kind != "settings") assertEquals(next.keys.toList(), row.data.keys.toList(), "$name: field order")
+                    if (!respelled) assertEquals(listOf("id", "promisesOnToday", "createdAt", "updatedAt"), row.data.keys.toList(), name)
+                    assertEquals(next, JsonObject(settingDefaults + (row.data.readAs(respelled) as JsonObject) + ("deletedAt" to JsonNull)), name)
+                } else assertEquals(next, row.data.readAs(respelled), "$name: " + row.key.kind)
+                if (!respelled && write is RecordWrite.New && row.key.kind != "settings") assertEquals(next.keys.toList(), row.data.keys.toList(), "$name: field order")
                 entries.add(row.data)
                 current[row.key] = row
             }
@@ -116,6 +122,22 @@ class PromiseWritesTest {
             put("of", of); put("subjectId", target); put("to", "Anna"); put("count", count)
             put("state", "Reserved"); put("madeOn", "2026-12-01")
         })
+
+    @Test
+    fun aHandOverReadsThePlantAndWhatSharesItsPotAsTheWebDoes() {
+        val promise = storedPromise("Plant", """"state":"Reserved","deletedAt":null""")
+        // The exact name holds what can't be read, and the spelling the pages read holds a value
+        val plant = subject("plants", """"nickname":"Fern","status":"Active","potsTaken":{},"PotsTaken":"None","LeftTo":"Anna"""")
+        val follower = record("plants", """{"id":"abcdef00-1234-4567-89ab-000000000022","Nickname":"Moss",
+            "CreatedAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00",
+            "PottedWithPlantId":"$target","Status":"Active"}""")
+
+        val result = writer(listOf(promise), listOf(plant, follower)).handOver(opened(promise), sold = false)
+
+        val saved = after(follower, result.writes)
+        assertEquals(JsonPrimitive("GivenAway"), saved.webField("status"))
+        assertEquals(JsonPrimitive("Anna"), saved.webField("leftTo"))
+    }
 
     @Test
     fun aSaleKeepsThePriceStoredInAnotherLetterCase() {
@@ -320,4 +342,8 @@ class PromiseWritesTest {
         }
     }
 
+}
+
+class RespelledPromiseWritesTest : PromiseWritesTest() {
+    override val respelled = true
 }

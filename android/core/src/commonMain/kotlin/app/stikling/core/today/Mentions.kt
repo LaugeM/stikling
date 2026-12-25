@@ -2,12 +2,13 @@ package app.stikling.core.today
 
 import app.stikling.core.sync.string
 import kotlinx.serialization.json.JsonObject
+import app.stikling.core.storage.webField
 
 /** The records named with an @ in a note. The text keeps "@Name", and a name is only a link while the text has it. */
 object Mentions {
     /** The mentions whose "@Name" is still in the text, in the order they are in it. */
     internal fun keep(text: String?, mentions: List<JsonObject>): List<JsonObject> {
-        val names = mentions.map { it["name"].string.orEmpty() }
+        val names = mentions.map { it.webField("name").string.orEmpty() }
         return ranges(text, names).map { (_, name) -> mentions[names.indexOf(name)] }.distinct()
     }
 
