@@ -629,4 +629,45 @@ class WishFormSessionTest {
 
         assertNotNull(photos().single().text("deletedAt"))
     }
+
+    @Test
+    fun aFieldChangedHereAndElsewhereIsNotWrittenOver() = runBlocking {
+        stored(1, """"genus":"Monstera","notes":"Old"""")
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+        stored(1, """"genus":"Monstera","notes":"Theirs"""", "2026-12-17T11:00:00Z")
+
+        form.save(WishForm(genus = "Monstera", notes = "Mine"), emptyList())
+
+        assertFalse(form.state.saved)
+        assertNull(form.state.trouble)
+        assertEquals("Theirs", wishes().single().text("notes"))
+        assertEquals(0, sent)
+    }
+
+    @Test
+    fun theNameOfAWishIsNeverHalfOfEach() = runBlocking {
+        stored(1, """"genus":"Hoya","species":"carnosa"""")
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+        stored(1, """"genus":"Hoya","species":"kerrii"""", "2026-12-17T11:00:00Z")
+
+        form.save(WishForm(genus = "Monstera", species = "carnosa"), emptyList())
+
+        assertFalse(form.state.saved)
+        assertEquals("Hoya" to "kerrii", wishes().single().let { it.text("genus") to it.text("species") })
+    }
+
+    @Test
+    fun aNewWishThatWasSavedAndChangedElsewhereIsNotWrittenOver() = runBlocking {
+        val form = session()
+        form.load(formFallbacks)
+        // An earlier save of this form went through without it hearing so, and then another device changed the wish
+        stored(2, """"genus":"Theirs"""", "2026-12-17T11:00:00Z")
+
+        form.save(WishForm(genus = "Mine"), emptyList())
+
+        assertFalse(form.state.saved)
+        assertEquals("Theirs", wishes().single().text("genus"))
+    }
 }

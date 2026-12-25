@@ -13,6 +13,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
@@ -55,6 +56,8 @@ class NewerVersionFocusTest {
     }
 
     private val title = hasText("This was deleted somewhere else")
+    private val typed = hasSetTextAction() and hasText("Notes")
+    private val other = hasSetTextAction() and hasText("Name")
 
     /** Shows a form with the text field in use. */
     private fun show() {
@@ -69,6 +72,7 @@ class NewerVersionFocusTest {
                     StiklingTheme {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
                             OutlinedTextField("Typed", {}, label = { Text("Notes") })
+                            OutlinedTextField("Other", {}, label = { Text("Name") })
                             NewerVersion(question, Words, enabled = true, onBringBack = {}, onLeave = {})
                         }
                     }
@@ -81,9 +85,9 @@ class NewerVersionFocusTest {
                 }
             }.apply { addView(page) })
         }
-        app.awaitNode(hasSetTextAction())
-        app.onNode(hasSetTextAction()).performClick()
-        app.awaitNode(hasSetTextAction() and isFocused())
+        app.awaitNode(typed)
+        app.onNode(typed).performClick()
+        app.awaitNode(typed and isFocused())
         // The screen reader's picture of the page is up to date before the question comes
         app.mainClock.advanceTimeBy(1_000)
         app.waitForIdle()
@@ -135,5 +139,38 @@ class NewerVersionFocusTest {
         app.runOnUiThread { question.ask(EditQuestion.Deleted) }
 
         app.awaitNode(title and isFocused())
+    }
+
+    @Test
+    fun aBoxTappedMeanwhileKeepsTheFocus() {
+        show()
+
+        app.runOnUiThread { question.ask(EditQuestion.Deleted) }
+        app.awaitNode(title)
+        app.onNode(other).performClick()
+        app.mainClock.advanceTimeBy(3_000)
+        app.waitForIdle()
+
+        assertEquals(false, isFocusedOnTheQuestion())
+        app.onNode(other).assertIsFocused()
+    }
+
+    @Test
+    fun theSameBoxTappedAgainKeepsTheFocusAndTheKeyboard() {
+        show()
+        keyboard(800)
+        app.waitForIdle()
+
+        app.runOnUiThread { question.ask(EditQuestion.Deleted) }
+        app.awaitNode(title)
+        keyboard(0)
+        app.waitForIdle()
+        // The tap opens the keyboard again, and the focus is where it was
+        keyboard(800)
+        app.mainClock.advanceTimeBy(3_000)
+        app.waitForIdle()
+
+        assertEquals(false, isFocusedOnTheQuestion())
+        app.onNode(typed).assertIsFocused()
     }
 }

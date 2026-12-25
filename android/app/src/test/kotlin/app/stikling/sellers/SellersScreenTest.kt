@@ -938,4 +938,20 @@ internal class SellersViewer : StiklingApplication() {
         }
         super.onCreate()
     }
+
+    @Test
+    fun whatIsTypedStaysWhenTheSellerIsMergedElsewhere() {
+        show(seller(1, "Plant shop"), seller(2, "Garden centre"))
+        openSeller("Plant shop")
+        field("Notes").performTextReplacement("By the station")
+
+        mergeElsewhere()
+        val model = model()
+        val view = application.collectionView.value
+        app.runOnUiThread { model.load(view, "en", id(1)) }
+        await { model.data(space, id(1))?.redirect != null || model.data(space, id(2)) != null }
+        app.waitForIdle()
+
+        field("Notes").assertTextContains("By the station")
+    }
 }

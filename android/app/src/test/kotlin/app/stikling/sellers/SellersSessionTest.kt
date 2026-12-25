@@ -1,5 +1,7 @@
 package app.stikling.sellers
 
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.storage.webField
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
@@ -334,5 +336,38 @@ class SellersSessionTest {
 
         val pages = load()
         assertEquals(listOf(id(1), id(2), id(3)), pages.list.map { it.seller.id })
+    }
+
+    private fun changedElsewhere(n: Int, fields: String) = put("sellers", n,
+        """$fields,"createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-21T11:00:00.0000000+00:00"""")
+
+    private fun saving(name: String, notes: String?, opened: OpenedSeller) = runCatching {
+        runBlocking { session().save(id(1), name, SellerKind.Shop, notes, opened) }
+    }.exceptionOrNull()
+
+    @Test
+    fun aFieldChangedHereAndElsewhereIsAskedAbout() {
+        seller(1, "Plant shop")
+        val opened = opened(id(1))
+        changedElsewhere(1, """"name":"Theirs","kind":"Shop","notes":"New"""")
+
+        val asked = saving("Mine", null, opened)
+
+        assertEquals(listOf("name"), ((asked as AskFirst).question as EditQuestion.Newer).conflicts.map { it.unit.name })
+        assertEquals("Theirs", live("sellers").single().text("name"))
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun whatWasTypedGoesToTheSellerItWasMergedInto() {
+        seller(1, "Plant shop")
+        seller(2, "Garden centre")
+        val opened = opened(id(1))
+        changedElsewhere(1, """"name":"Plant shop","kind":"Shop","mergedIntoId":"${id(2)}","deletedAt":"2026-12-21T11:00:00.0000000+00:00"""")
+
+        assertEquals(null, saving("Plant shop", "By the station", opened))
+
+        val target = live("sellers").single()
+        assertEquals("Garden centre" to "By the station", target.text("name") to target.text("notes"))
     }
 }

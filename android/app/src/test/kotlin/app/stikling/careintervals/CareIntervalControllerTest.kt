@@ -822,4 +822,13 @@ class CareIntervalControllerTest {
         assertEquals(SaveIntervalResult.Failed, controller(store).save(opened, draft, "en"))
         assertTrue(backing.list(space, "places").isEmpty())
     }
+
+    @Test
+    fun askingForAnotherRoomKeepsThePickedPlants() = runBlocking {
+        val asked = CareIntervalDraft(scope = CareScope.PickedPlants, plantIds = listOf("a", "b")).withoutRoom()
+
+        assertEquals(CareScope.Room to null, asked.scope to asked.roomText)
+        assertEquals(listOf("a", "b"), asked.setScope(CareScope.PickedPlants, false).plantIds)
+        assertEquals("north", CareIntervalDraft(scope = CareScope.Tag, tag = "north").withoutRoom().setScope(CareScope.Tag, false).tag)
+    }
 }
