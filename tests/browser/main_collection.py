@@ -3,6 +3,7 @@
 Pass its URL in STIKLING_WEB. All API responses come from this test.
 """
 
+import itertools
 import os
 import re
 import unittest
@@ -926,9 +927,12 @@ class MainCollection(unittest.TestCase):
                 return ask(request, ...rest);
             };""")
 
+        pages = itertools.count(100)
+
         def respond(route):
             if route.request.method == "GET" and "/records?" in route.request.url:
-                route.fulfill(json=dict(records=[], next=1, more=True))
+                # A sync gives up when the server's position stands still
+                route.fulfill(json=dict(records=[], next=next(pages), more=True))
             else:
                 self.respond(route)
 
