@@ -254,6 +254,8 @@ public sealed class RoomService(
     public Task<EditOutcome> SaveAsync(Place draft, RecordEdit<Place> edit)
     {
         Tidy(draft);
+        if (!edit.HasTyped(draft) && !edit.IsAsking && !edit.IsBroughtBack)
+            return Task.FromResult(EditOutcome.Done);
         return edit.SaveAsync(draft, ReadAsync, (_, record) => places.SaveAsync(record), p => p.Validate());
     }
 

@@ -152,14 +152,14 @@ public partial class GoldenVectors
                                 await service.MarkAsync(S, Enum.Parse<SupplyEntryKind>(opt.Kind!), opt.Amount, opt.Price, opt.SellerId, clock.GetLocalNow()); break;
                             case "undo": await service.UndoAsync(E); break;
                             case "entryBought":
-                                if (await es.GetAsync(E) is { } entry) await service.UpdateBoughtAsync(entry, details, new(entry)); break;
+                                if (await es.GetAsync(E) is { } entry) refused = !(await service.UpdateBoughtAsync(entry, details, new(entry))).Saved; break;
                             case "low": await service.RunningLowForProductAsync((await pr.GetAsync(ProductId))!); break;
                             case "addLine": await service.AddLineAsync(opt.Text); break;
                             case "addPot": await service.AddPotAsync(chosen!); break;
                             case "tick": await service.TickAsync((await ii.GetAsync(I))!); break;
                             case "untick": await service.UntickAsync((await ii.GetAsync(I))!); break;
                             case "itemBought":
-                                var line = (await ii.GetAsync(I))!; await service.UpdateBoughtAsync(line, details, new(line)); break;
+                                var line = (await ii.GetAsync(I))!; refused = !(await service.UpdateBoughtAsync(line, details, new(line))).Saved; break;
                             case "deleteLine": await service.DeleteLineAsync(I); break;
                             case "return": await service.ReturnAsync(Source); break;
                             case "takeOff":

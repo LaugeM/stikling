@@ -42,6 +42,7 @@ public class PotPhotosTests
         var restored = Outer();
         restored.Id = pot.Id;
         restored.CoverPhotoId = Guid.NewGuid();
+        restored.UpdatedAt = pot.UpdatedAt.AddMinutes(1);
         await pots.SaveAsync(restored);
         Assert.True((await Service.SaveAsync(draft, edit, [])).Saved);
         var saved = (await pots.GetAsync(pot.Id))!;

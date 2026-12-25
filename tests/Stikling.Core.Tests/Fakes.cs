@@ -1755,7 +1755,9 @@ internal static class FormSaves
 {
     public static async Task UpdateAsync(this SellerService service, Guid id, string? name, SellerKind kind, string? notes)
     {
-        var seller = (await service.GetSellersAsync()).Find(id) ?? throw new ArgumentException("The seller is gone.", nameof(id));
+        // A form can't be opened by the old id of one that was merged
+        if ((await service.GetSellersAsync()).Find(id) is not { } seller || seller.Id != id)
+            throw new ArgumentException("The seller is gone.", nameof(id));
         var draft = seller.Copy();
         (draft.Name, draft.Kind, draft.Notes) = (name ?? "", kind, notes);
         ThrowOnErrors(await service.SaveAsync(draft, new(seller, SellerService.Tidy)));

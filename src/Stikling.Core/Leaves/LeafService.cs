@@ -90,15 +90,15 @@ public sealed class LeafService(ILeafRepository leaves, ITimelineRepository time
                 : null;
             if (added is not null)
                 record.TimelineEntryId = added.Id;
-            // The leaf first, so a leaf that is turned down doesn't change its line
-            await leaves.SaveAsync(record);
 
-            if ((line ?? added) is not { } entry)
-                return;
-            (entry.Kind, entry.Event) = (TimelineKind.Change, TimelineEvent.NewLeaf);
-            HistoryText.Set(entry, LeafText.Lines(record));
-            entry.OccurredAt = time.MomentOn(record.On);
-            await (added is null ? timeline.UpdateAsync(entry) : timeline.AddAsync(entry));
+            if ((line ?? added) is { } entry)
+            {
+                (entry.Kind, entry.Event) = (TimelineKind.Change, TimelineEvent.NewLeaf);
+                HistoryText.Set(entry, LeafText.Lines(record));
+                entry.OccurredAt = time.MomentOn(record.On);
+                await (added is null ? timeline.UpdateAsync(entry) : timeline.AddAsync(entry));
+            }
+            await leaves.SaveAsync(record);
         }, l => l.Validate(Today));
     }
 

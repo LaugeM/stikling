@@ -439,7 +439,7 @@ public class KeepNewerSupplyEntryTests : KeepNewerFormTests<SupplyEntry>
 
 // The sheets, which the page around them closes
 
-public abstract class KeepNewerSheetTests<T> : KeepNewerFormTests<T> where T : Entity
+public abstract class KeepNewerSheetTests<T> : KeepNewerFormTests<T> where T : Stikling.Core.Models.Entity
 {
     protected int Done { get; private set; }
 
