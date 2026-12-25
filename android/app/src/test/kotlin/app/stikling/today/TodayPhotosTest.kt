@@ -1,0 +1,85 @@
+package app.stikling.today
+
+import android.graphics.Color
+import android.os.Looper
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import app.stikling.MainActivity
+import app.stikling.StiklingApplication
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.sync.PhotoSize
+import app.stikling.photos.TestPhotos
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.put
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The cover photos on Today's rows, through the real app. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class TodayPhotosTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    private val app = RuntimeEnvironment.getApplication() as StiklingApplication
+    private val space = MainSpaces.collection
+
+    @After
+    fun closeTheStore() = runBlocking { app.records.close() }
+
+    /** A cutting nobody has looked at for years, so its row is under Worth a look on any day. */
+    private fun cutting(number: Int, name: String) =
+        """{"id":"${id(number)}","genus":"$name","startedOn":"2024-01-01"}"""
+
+    private fun row(name: String): SemanticsNodeInteraction {
+        compose.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.onAllNodesWithContentDescription(name, substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        return compose.onNodeWithContentDescription(name, substring = true)
+    }
+
+    /** [TestPhotos.jpeg] is red on the left and blue on the right, which no drawing is. */
+    private fun SemanticsNodeInteraction.showsThePhoto(): Boolean {
+        val image = captureToImage().asAndroidBitmap()
+        val pixels = IntArray(image.width * image.height)
+        image.getPixels(pixels, 0, image.width, 0, 0, image.width, image.height)
+        return pixels.any { Color.red(it) > 200 && Color.green(it) < 60 && Color.blue(it) < 60 } &&
+            pixels.any { Color.blue(it) > 200 && Color.green(it) < 60 && Color.red(it) < 60 }
+    }
+
+    @Test
+    fun aRowShowsItsCoverPhotoAndOneWithoutKeepsTheDrawing() {
+        runBlocking {
+            val store = app.records.open()
+            store.put("propagations", cutting(1, "Hoya"), cutting(2, "Pilea"), cutting(3, "Peperomia"))
+            store.put(
+                "photos",
+                """{"id":"${id(80)}","subjectId":"${id(1)}","subjectType":"Propagation"}""",
+                // Its file never reached this phone
+                """{"id":"${id(81)}","subjectId":"${id(3)}","subjectType":"Propagation"}""",
+            )
+            app.media.putFetchedPhoto(space, id(80), PhotoSize.Thumbnail, TestPhotos.jpeg())
+        }
+
+        val photographed = row("Hoya")
+        compose.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            photographed.showsThePhoto()
+        }
+        assert(!row("Pilea").showsThePhoto())
+        assert(!row("Peperomia").showsThePhoto())
+    }
+}
