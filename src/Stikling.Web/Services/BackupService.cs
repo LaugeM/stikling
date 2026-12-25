@@ -296,7 +296,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             var records = list.ListOrNull(data)
                 ?? throw new InvalidOperationException("The backup is missing one of its lists.");
             foreach (var record in records)
-                if (record.Id == Guid.Empty)
+                if (record is null || record.Id == Guid.Empty)
                     throw new InvalidOperationException("The backup holds a record without an id.");
         }
 

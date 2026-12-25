@@ -1834,11 +1834,11 @@ else
 
             case More.ThisFlowering when viewing is not null:
                 <ul class="flowering-marks">
-                    @foreach (var mark in viewing.Marks.OrderBy(m => m.On.Start).ThenBy(m => m.CreatedAt))
+                    @foreach (var mark in viewing.Marks.OrderBy(m => m.On!.Start).ThenBy(m => m.CreatedAt))
                     {
                         var removing = mark;
                         <li>
-                            <span>@FloweringText.StageLabel(mark.Stage!.Value) · @mark.On.Text()</span>
+                            <span>@FloweringText.StageLabel(mark.Stage!.Value) · @mark.On!.Text()</span>
                             <button type="button" class="btn btn-link btn-sm link-action" disabled="@busy" @onclick="() => RemoveMarkAsync(removing)">@Strings.Common.Remove</button>
                         </li>
                     }

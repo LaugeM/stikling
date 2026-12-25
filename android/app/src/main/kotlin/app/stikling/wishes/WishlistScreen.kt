@@ -50,6 +50,7 @@ import app.stikling.Loading
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.plants.PlantPicture
+import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.wishes.WishCard
 import app.stikling.core.wishes.WishFallbacks
@@ -70,13 +71,18 @@ import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 
+internal fun wishlistViewModelKey(space: RecordSpace) = "wishlist|${space.owner.name}|${space.id}"
+
 /** The wishlist of the collection, under More. */
 @Composable
 internal fun WishlistScreen(collection: CollectionView, onBack: () -> Unit) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
-    val model: WishlistViewModel = viewModel(factory = WishlistViewModel.Factory)
+    val model: WishlistViewModel = viewModel(
+        key = wishlistViewModelKey(collection.space),
+        factory = WishlistViewModel.Factory,
+    )
     val fallbacks = remember(resources) { wishFallbacks(resources) }
     val sync by app.sync.state.collectAsStateWithLifecycle()
     // For a moment after a change of collection the two can differ, so the list is read when they agree

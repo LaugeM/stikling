@@ -1,7 +1,7 @@
 // Picking photos from Google Photos with Google's Photos Picker API. The app gets a short-lived
 // token from Google, makes a picking session, the person picks in Google Photos, and the picked
-// photos are downloaded one at a time and saved with saveFile from photos.js. Nothing goes
-// through Stikling's API.
+// photos are downloaded a few at a time and saved one at a time with saveFile from photos.js.
+// Nothing goes through Stikling's API.
 //
 // The token is only held in a variable here, with its expiry. It is never stored and never
 // passed to .NET, so closing the page drops it.
@@ -12,6 +12,7 @@ const SCOPE = "https://www.googleapis.com/auth/photospicker.mediaitems.readonly"
 const API = "https://photospicker.googleapis.com/v1/";
 const DEFAULT_POLL_MS = 5000;
 const DEFAULT_TIMEOUT_MS = 1800 * 1000;
+const FETCH_CONCURRENCY = 5;
 
 let token = null;
 let expiresAt = 0;
@@ -19,6 +20,7 @@ let granted = false; // a token has been given in this page, so Google needn't a
 let session = null;  // { id, pollMs, deadline }
 let cancelled = false;
 let wake = null;
+let fetchAbort = null;
 let loading = null;
 
 const hasGoogle = () => !!window.google?.accounts?.oauth2;
@@ -167,7 +169,7 @@ async function listItems(id) {
 }
 
 // Polls until the person has picked, then downloads and saves each photo. Progress(n, total)
-// is called on dotnetRef before each one.
+// is called on dotnetRef as they are handled.
 export async function wait(dotnetRef) {
     const current = session;
     if (!current) return { status: "timedOut" };
@@ -206,40 +208,78 @@ export async function wait(dotnetRef) {
 
 async function fetchAll(items, dotnetRef, isCancelled) {
     const photos = items.filter(item => item.type === "PHOTO" && item.mediaFile?.baseUrl);
-    const saved = [];
+    const results = new Array(photos.length).fill(null);
     let failed = items.length - photos.length;
     let networkFailed = false;
+    let nextIndex = 0;
+    let completed = 0;
 
-    for (let i = 0; i < photos.length; i++) {
-        if (isCancelled()) break;
-
+    const reportProgress = async number => {
         try {
-            await dotnetRef.invokeMethodAsync("Progress", i + 1, photos.length);
+            await dotnetRef.invokeMethodAsync("Progress", number, photos.length);
         } catch {
             // Progress is only for show
         }
+    };
 
-        const item = photos[i];
-        let details = null;
-        try {
-            // The photo itself is on Google's image host, not under the API address
-            const response = await fetch(item.mediaFile.baseUrl + "=d", { headers: { "Authorization": `Bearer ${token}` } });
-            if (response.ok) {
-                const blob = await response.blob();
-                const file = new File([blob], item.mediaFile.filename ?? "photo.jpg", {
-                    type: blob.type || item.mediaFile.mimeType,
-                    lastModified: Date.parse(item.createTime) || Date.now()
-                });
-                details = await saveFile(file);
-            }
-        } catch {
-            networkFailed = true;
-        }
-
-        if (details) saved.push(details);
-        else failed++;
+    if (photos.length > 0 && !isCancelled()) {
+        await reportProgress(1);
     }
 
+    // saveFile decodes the photo at full size, so only one runs at a time to keep memory down
+    let queue = Promise.resolve();
+    const save = file => {
+        const result = queue.then(() => isCancelled() ? null : saveFile(file));
+        queue = result.catch(() => { });
+        return result;
+    };
+
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    fetchAbort = controller;
+    try {
+        const workerCount = Math.min(FETCH_CONCURRENCY, photos.length);
+        await Promise.all(Array.from({ length: workerCount }, async () => {
+            while (!isCancelled()) {
+                const index = nextIndex++;
+                if (index >= photos.length) break;
+
+                const item = photos[index];
+                let details = null;
+                try {
+                    // The photo itself is on Google's image host, not under the API address
+                    const init = { headers: { "Authorization": `Bearer ${token}` } };
+                    if (controller) init.signal = controller.signal;
+                    const response = await fetch(item.mediaFile.baseUrl + "=d", init);
+                    if (response.ok) {
+                        const blob = await response.blob();
+                        if (isCancelled()) break;
+                        const file = new File([blob], item.mediaFile.filename ?? "photo.jpg", {
+                            type: blob.type || item.mediaFile.mimeType,
+                            lastModified: Date.parse(item.createTime) || Date.now()
+                        });
+                        details = await save(file);
+                    }
+                } catch {
+                    if (!isCancelled()) networkFailed = true;
+                }
+
+                if (details) {
+                    results[index] = details;
+                } else if (!isCancelled()) {
+                    failed++;
+                }
+
+                completed++;
+                if (!isCancelled() && completed < photos.length) {
+                    await reportProgress(completed + 1);
+                }
+            }
+        }));
+    } finally {
+        if (fetchAbort === controller) fetchAbort = null;
+    }
+
+    const saved = results.filter(Boolean);
     // Photos already saved are kept, so a cancel part way through still returns them
     if (isCancelled() && saved.length === 0) return { status: "cancelled" };
     if (saved.length === 0 && networkFailed) return { status: "failed" };
@@ -248,6 +288,7 @@ async function fetchAll(items, dotnetRef, isCancelled) {
 
 export function cancel() {
     cancelled = true;
+    fetchAbort?.abort();
     wake?.();
     // A running wait ends the session itself once it has stopped
     if (!wake && session) endSession();

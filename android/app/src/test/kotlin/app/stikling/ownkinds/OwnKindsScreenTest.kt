@@ -115,7 +115,7 @@ class OwnKindsScreenTest {
     /** The care page as one who may only look, with the sheet unable to open. */
     @Composable
     private fun ViewerCareScreen() {
-        val model: OwnKindsViewModel = viewModel(factory = OwnKindsViewModel.Factory)
+        val model: OwnKindsViewModel = viewModel(key = kindsOfCareViewModelKey(space), factory = OwnKindsViewModel.Factory)
         LaunchedEffect(Unit) { model.load(CollectionView(space), false) }
         KindsOfCareScreen(model, CollectionView(space), false, false, onBack = {})
     }
@@ -318,7 +318,7 @@ class OwnKindsScreenTest {
                     """{"id":"${id(1)}","name":"Misted","countsAs":null,"onHistory":false,"deletedAt":"2024-01-20T00:00:00Z"}"""),
             ))
         }
-        val model = ViewModelProvider(app.activity, OwnKindsViewModel.Factory)[OwnKindsViewModel::class.java]
+        val model = ViewModelProvider(app.activity, OwnKindsViewModel.Factory)[kindsOfCareViewModelKey(space), OwnKindsViewModel::class.java]
         model.load(CollectionView(space), false)
         waitFor("That kind of care is gone.")
 
@@ -566,13 +566,13 @@ class OwnKindsScreenTest {
         fun top(name: String) = app.onNodeWithText(name).fetchSemanticsNode().positionInRoot.y
         assertTrue(top("Aa") < top("Ab"))
 
-        val model = ViewModelProvider(app.activity, OwnKindsViewModel.Factory)[OwnKindsViewModel::class.java]
+        val model = ViewModelProvider(app.activity, OwnKindsViewModel.Factory)[kindsOfCareViewModelKey(space), OwnKindsViewModel::class.java]
         model.load(CollectionView(space), true)
         // Danish reads Aa as Å, which sorts after z, so Ab comes first
         app.waitUntil(10_000) { top("Ab") < top("Aa") }
     }
 
-    private val model get() = ViewModelProvider(app.activity, OwnKindsViewModel.Factory)[OwnKindsViewModel::class.java]
+    private val model get() = ViewModelProvider(app.activity, OwnKindsViewModel.Factory)[kindsOfCareViewModelKey(space), OwnKindsViewModel::class.java]
 
     /** Counts the saves, each of which takes the pull lock once. Reads don't. */
     private class CountingStore(private val inner: RecordStore) : RecordStore by inner {
@@ -594,7 +594,7 @@ class OwnKindsScreenTest {
         app.waitUntil(10_000) { application.sync.state.value.active?.space == space }
         val opened = CompletableDeferred<Unit>()
         app.activityRule.scenario.onActivity { activity ->
-            val model = ViewModelProvider(activity, OwnKindsViewModel.Factory)[OwnKindsViewModel::class.java]
+            val model = ViewModelProvider(activity, OwnKindsViewModel.Factory)[kindsOfCareViewModelKey(space), OwnKindsViewModel::class.java]
             model.openStore = { opened.await(); application.records.open() }
             model.load(CollectionView(space), false)
             model.load(CollectionView(space), false)
@@ -669,7 +669,7 @@ class OwnKindsScreenTest {
         lateinit var store: CountingStore
         runBlocking { store = CountingStore(application.records.open()) }
         app.activityRule.scenario.onActivity { activity ->
-            ViewModelProvider(activity, OwnKindsViewModel.Factory)[OwnKindsViewModel::class.java].openStore = { store }
+            ViewModelProvider(activity, OwnKindsViewModel.Factory)[kindsOfCareViewModelKey(space), OwnKindsViewModel::class.java].openStore = { store }
         }
         showCare()
         waitFor("No kinds of your own yet.")
@@ -758,7 +758,7 @@ class OwnKindsScreenTest {
     }
 
     /** Scrolls far down the page, starts it over while its records are held back, and looks for the same row. */
-    private fun assertKeepsItsPlace(records: List<RawRecord>, content: @Composable () -> Unit) {
+    private fun assertKeepsItsPlace(records: List<RawRecord>, modelKey: String, content: @Composable () -> Unit) {
         runBlocking { application.records.open().saveLocal(records) }
         application.collectionView.value = CollectionView(space, revision = System.nanoTime())
         val restart = Restart(app)
@@ -770,7 +770,7 @@ class OwnKindsScreenTest {
         val gate = CompletableDeferred<Unit>()
         restart.stop()
         restart.start { owner ->
-            ViewModelProvider(owner, OwnKindsViewModel.Factory)[OwnKindsViewModel::class.java].openStore =
+            ViewModelProvider(owner, OwnKindsViewModel.Factory)[modelKey, OwnKindsViewModel::class.java].openStore =
                 { gate.await(); application.records.open() }
         }
         app.settle()
@@ -781,13 +781,19 @@ class OwnKindsScreenTest {
 
     @Test
     fun theKindsOfCareStayWhereTheyWereWhenThePageStartsOver() =
-        assertKeepsItsPlace((10..49).map { careKind(it, """"name":"Kind $it","countsAs":null,"onHistory":false""") }) {
+        assertKeepsItsPlace(
+            (10..49).map { careKind(it, """"name":"Kind $it","countsAs":null,"onHistory":false""") },
+            kindsOfCareViewModelKey(space),
+        ) {
             KindsOfCareScreen(CollectionView(space), onBack = {})
         }
 
     @Test
     fun theKindsOfMeasurementStayWhereTheyWereWhenThePageStartsOver() =
-        assertKeepsItsPlace((10..49).map { measureKind(it, """"name":"Kind $it","isLength":false""") }) {
+        assertKeepsItsPlace(
+            (10..49).map { measureKind(it, """"name":"Kind $it","isLength":false""") },
+            measurementKindsViewModelKey(space),
+        ) {
             MeasurementKindsScreen(CollectionView(space), onBack = {})
         }
 }

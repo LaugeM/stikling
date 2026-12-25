@@ -61,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
+import app.stikling.core.storage.RecordSpace
 import app.stikling.FirstRunCard
 import app.stikling.LeaveDialog
 import app.stikling.Loading
@@ -172,13 +173,18 @@ private val potErrorSaver = Saver<List<PotFormIssue>, ArrayList<String>>(
     restore = { saved -> saved.map { PotFormIssue(it.substringBefore(':'), it.substringAfter(':')) } },
 )
 
+internal fun potsViewModelKey(space: RecordSpace) = "pots|${space.owner.name}|${space.id}"
+
 /** The pot library of the collection, under More. */
 @Composable
 internal fun PotsScreen(collection: CollectionView, onBack: () -> Unit, shownId: String? = null) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
-    val model: PotsViewModel = viewModel(factory = PotsViewModel.Factory)
+    val model: PotsViewModel = viewModel(
+        key = potsViewModelKey(collection.space),
+        factory = PotsViewModel.Factory,
+    )
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active = sync.active?.takeIf { it.space == collection.space }
     val danish = language.startsWith("da")

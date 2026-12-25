@@ -66,7 +66,7 @@ public sealed class PhotoService(IJSRuntime js, IPhotoRepository photos, TimePro
     public async Task<PhotoSaveResult> RecordAsync(
         SaveResponse response, SubjectType subjectType, Guid subjectId, bool reference = false, bool record = true)
     {
-        var saved = new List<Photo>();
+        var saved = new List<Photo>(response.Saved.Count);
         var undated = 0;
 
         foreach (var file in response.Saved)
@@ -75,7 +75,7 @@ public sealed class PhotoService(IJSRuntime js, IPhotoRepository photos, TimePro
             if (source != PhotoDateSource.Camera)
                 undated++;
 
-            var photo = new Photo
+            saved.Add(new Photo
             {
                 Id = Guid.Parse(file.Id),
                 SubjectType = subjectType,
@@ -84,11 +84,11 @@ public sealed class PhotoService(IJSRuntime js, IPhotoRepository photos, TimePro
                 Width = file.Width,
                 Height = file.Height,
                 IsReference = reference
-            };
-            if (record)
-                await photos.AddAsync(photo);
-            saved.Add(photo);
+            });
         }
+
+        if (record && saved.Count > 0)
+            await photos.AddManyAsync(saved);
 
         return new PhotoSaveResult(saved, response.Failed, undated);
     }
@@ -111,13 +111,14 @@ public sealed class PhotoService(IJSRuntime js, IPhotoRepository photos, TimePro
     /// </summary>
     public async Task RecordSavedAsync(IEnumerable<Photo> saved)
     {
-        foreach (var photo in saved)
-        {
-            await photos.AddAsync(photo);
+        var list = saved as IReadOnlyList<Photo> ?? saved.ToList();
+        if (list.Count == 0)
+            return;
 
-            // The images were stored without being queued to send, so queue them now that the record is there
-            await QueueUploadAsync(photo.Id);
-        }
+        await photos.AddManyAsync(list);
+
+        // The images were stored without being queued to send, so queue them now that the records are there
+        await (await Module).InvokeVoidAsync("queueUploads", list.Select(p => p.Id).ToArray());
     }
 
     /// <summary>An address usable in &lt;img src&gt;, or null if the photo is missing.</summary>

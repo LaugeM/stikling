@@ -998,6 +998,10 @@ public class UnreadableRecordTests
 
         public List<string> Calls { get; } = [];
         public List<string> Written { get; } = [];
+
+        /// <summary>The records saved one at a time, as they were handed to db.js.</summary>
+        public List<object?> Put { get; } = [];
+
         public int Reads { get; private set; }
         public string? Skip { get; set; }
 
@@ -1027,6 +1031,8 @@ public class UnreadableRecordTests
                     return Read<TValue>(Stored(args[0]).FirstOrDefault(r => r.Contains(id)) ?? "null");
                 case "put" or "putMany" or "remove":
                     Written.Add(identifier);
+                    if (identifier == "put")
+                        Put.Add(args![1]);
                     return ValueTask.FromResult(default(TValue)!);
                 case "saveFromServer":
                     var store = (string)args![0]!;

@@ -124,15 +124,29 @@ public sealed class CareService(
             })
             .ToList();
 
-        // A plant set to get a feed with the watering gets it as well, by its own setting
-        var all = IsWatering(kind) ? await logs.GetAllAsync() : null;
+        if (entries.Count == 0)
+            return 0;
+
+        // A plant set to get a feed with the watering gets it as well, by its own setting.
+        // For a multi-plant batch, preload plants, feeds and logs once rather than querying per plant.
+        var batchContext = IsWatering(kind) ? await BatchFeedContext.CreateAsync(entries, plants, feeds, logs) : null;
         // The product and own-kind lists are read once for the whole batch, not once per entry
         var productsOnce = new Lazy<Task<IReadOnlyList<Product>>>(AllProductsAsync);
-        var ownKindsOnce = new Lazy<Task<IReadOnlyList<OwnCareKind>>>(() => ownKinds.GetAllAsync());
+        var ownKindsOnce = new Lazy<Task<IReadOnlyDictionary<Guid, OwnCareKind>>>(OwnKindLookupAsync);
         var extras = new List<CareLog>();
-        foreach (var entry in entries)
-            if (await PlanFeedAsync(entry, all, productsOnce) is { } extra && extra.Validate(Today).Count == 0)
-                extras.Add(extra);
+        Dictionary<Guid, CareLog>? extraByPlant = null;
+        if (batchContext is not null)
+        {
+            foreach (var entry in entries)
+            {
+                if (await PlanFeedAsync(entry, null, productsOnce, batchContext) is { } extra && extra.Validate(Today).Count == 0)
+                {
+                    extras.Add(extra);
+                    extraByPlant ??= [];
+                    extraByPlant[extra.PlantId] = extra;
+                }
+            }
+        }
 
         // Check everything before saving anything, the way potting up does
         if (entries.Concat(extras).SelectMany(e => e.Validate(Today)).FirstOrDefault() is { } error)
@@ -142,7 +156,7 @@ public sealed class CareService(
         {
             await logs.SaveAsync(entry);
             await RecordAsync(entry, label, ownKindsOnce);
-            foreach (var extra in extras.Where(x => x.PlantId == entry.PlantId))
+            if (extraByPlant is not null && extraByPlant.TryGetValue(entry.PlantId, out var extra))
             {
                 await logs.SaveAsync(extra);
                 await RecordAsync(extra, label, ownKindsOnce);
@@ -162,7 +176,7 @@ public sealed class CareService(
     public async Task<int> LogWateringsAsync(IReadOnlyList<PassWatering> items, Func<Enum, string> label)
     {
         var allProducts = items.Any(i => i.Feed is { Products.Count: > 0 }) ? await products.GetAllAsync() : [];
-        var ownKindsOnce = new Lazy<Task<IReadOnlyList<OwnCareKind>>>(() => ownKinds.GetAllAsync());
+        var ownKindsOnce = new Lazy<Task<IReadOnlyDictionary<Guid, OwnCareKind>>>(OwnKindLookupAsync);
 
         var planned = new List<(CareLog Entry, CareLog? Extra)>();
         foreach (var item in items)
@@ -301,12 +315,19 @@ public sealed class CareService(
     // All products, named so a method with its own products parameter can still share one load
     private Task<IReadOnlyList<Product>> AllProductsAsync() => products.GetAllAsync();
 
-    private async Task<CareLog?> PlanFeedAsync(CareLog entry, IReadOnlyList<CareLog>? all, Lazy<Task<IReadOnlyList<Product>>>? productsOnce = null)
+    private async Task<IReadOnlyDictionary<Guid, OwnCareKind>> OwnKindLookupAsync() =>
+        CareLabels.Lookup(await ownKinds.GetAllAsync());
+
+    private async Task<CareLog?> PlanFeedAsync(
+        CareLog entry,
+        IReadOnlyList<CareLog>? all,
+        Lazy<Task<IReadOnlyList<Product>>>? productsOnce = null,
+        BatchFeedContext? batch = null)
     {
         if (!IsWatering(entry.Kind))
             return null;
 
-        if (await FeedDueForAsync(entry, all) is not { } due)
+        if (await FeedDueForAsync(entry, all, batch) is not { } due)
             return null;
         var feed = due.Feed;
 
@@ -349,8 +370,11 @@ public sealed class CareService(
     /// The plant and its watering feed when this entry is a new watering that would bring the feed
     /// with it: the plant has a feed, the feed is live and has products, and the feed is due.
     /// </summary>
-    private async Task<(Plant Plant, Feed Feed)?> FeedDueForAsync(CareLog entry, IReadOnlyList<CareLog>? all)
+    private async Task<(Plant Plant, Feed Feed)?> FeedDueForAsync(CareLog entry, IReadOnlyList<CareLog>? all, BatchFeedContext? batch = null)
     {
+        if (batch is not null)
+            return await batch.FeedDueForAsync(entry);
+
         if (await plants.GetAsync(entry.PlantId) is not { WateringFeedId: { } feedId } plant)
             return null;
         if (await feeds.GetAsync(feedId) is not { IsDeleted: false } feed || feed.Products.Count == 0)
@@ -365,6 +389,120 @@ public sealed class CareService(
             return null;
 
         return (plant, feed);
+    }
+
+    private sealed class BatchFeedContext
+    {
+        private readonly IReadOnlyList<CareLog> entries;
+        private readonly IPlantRepository plantRepo;
+        private readonly IFeedRepository feedRepo;
+        private readonly ICareLogRepository logRepo;
+        private readonly Dictionary<Guid, Plant>? plantsById;
+        private readonly Dictionary<Guid, Feed?> feedCache = [];
+        private Dictionary<Guid, Feed>? allFeedsById;
+        private HashSet<Guid>? existingEntryIds;
+        private Dictionary<Guid, List<CareLog>>? logsByPlant;
+        private bool logsLoaded;
+
+        private BatchFeedContext(
+            IReadOnlyList<CareLog> entries,
+            IPlantRepository plantRepo,
+            IFeedRepository feedRepo,
+            ICareLogRepository logRepo,
+            Dictionary<Guid, Plant>? plantsById)
+        {
+            this.entries = entries;
+            this.plantRepo = plantRepo;
+            this.feedRepo = feedRepo;
+            this.logRepo = logRepo;
+            this.plantsById = plantsById;
+        }
+
+        public static async Task<BatchFeedContext> CreateAsync(
+            IReadOnlyList<CareLog> entries,
+            IPlantRepository plantRepo,
+            IFeedRepository feedRepo,
+            ICareLogRepository logRepo)
+        {
+            Dictionary<Guid, Plant>? plantsById = null;
+            if (entries.Count > 1)
+            {
+                plantsById = [];
+                foreach (var p in await plantRepo.GetAllAsync())
+                    if (!p.IsDeleted)
+                        plantsById[p.Id] = p;
+            }
+            return new BatchFeedContext(entries, plantRepo, feedRepo, logRepo, plantsById);
+        }
+
+        public async Task<(Plant Plant, Feed Feed)?> FeedDueForAsync(CareLog entry)
+        {
+            Plant? plant = plantsById is not null
+                ? plantsById.GetValueOrDefault(entry.PlantId)
+                : await plantRepo.GetAsync(entry.PlantId);
+            if (plant is not { WateringFeedId: { } feedId })
+                return null;
+
+            Feed? feed;
+            if (entries.Count > 1)
+            {
+                if (allFeedsById is null)
+                {
+                    allFeedsById = [];
+                    foreach (var f in await feedRepo.GetAllAsync())
+                        if (!f.IsDeleted)
+                            allFeedsById[f.Id] = f;
+                }
+                feed = allFeedsById.GetValueOrDefault(feedId);
+            }
+            else
+            {
+                if (!feedCache.TryGetValue(feedId, out feed))
+                    feedCache[feedId] = feed = await feedRepo.GetAsync(feedId);
+            }
+
+            if (feed is not { IsDeleted: false } || feed.Products.Count == 0)
+                return null;
+
+            await EnsureLogsIndexedAsync();
+
+            if (existingEntryIds!.Contains(entry.Id))
+                return null;
+
+            IReadOnlyList<CareLog> plantLogs = logsByPlant!.TryGetValue(entry.PlantId, out var list) ? list : [];
+            if (!FeedWithWatering.IsDue(plantLogs, entry, plant.WateringFeedEvery))
+                return null;
+
+            return (plant, feed);
+        }
+
+        private async Task EnsureLogsIndexedAsync()
+        {
+            if (logsLoaded)
+                return;
+
+            logsLoaded = true;
+            var entryIds = new HashSet<Guid>(entries.Count);
+            var plantIds = new HashSet<Guid>(entries.Count);
+            for (var i = 0; i < entries.Count; i++)
+            {
+                entryIds.Add(entries[i].Id);
+                plantIds.Add(entries[i].PlantId);
+            }
+
+            existingEntryIds = [];
+            logsByPlant = [];
+            foreach (var log in await logRepo.GetAllAsync())
+            {
+                if (entryIds.Contains(log.Id))
+                    existingEntryIds.Add(log.Id);
+                if (log.IsDeleted || !plantIds.Contains(log.PlantId))
+                    continue;
+                if (!logsByPlant.TryGetValue(log.PlantId, out var bucket))
+                    logsByPlant[log.PlantId] = bucket = [];
+                bucket.Add(log);
+            }
+        }
     }
 
     /// <summary>
@@ -387,13 +525,13 @@ public sealed class CareService(
     public async Task<HarvestUnit> LastHarvestUnitAsync(Guid plantId) =>
         Harvests.LastUnit(await logs.GetAllAsync(), plantId);
 
-    private async Task RecordAsync(CareLog entry, Func<Enum, string> label, Lazy<Task<IReadOnlyList<OwnCareKind>>>? ownKindsOnce = null)
+    private async Task RecordAsync(CareLog entry, Func<Enum, string> label, Lazy<Task<IReadOnlyDictionary<Guid, OwnCareKind>>>? ownKindsOnce = null)
     {
         IReadOnlyDictionary<Guid, OwnCareKind>? own = null;
         var onHistory = false;
         if (entry.OwnKindId is { } ownId)
         {
-            own = CareLabels.Lookup(ownKindsOnce is not null ? await ownKindsOnce.Value : await ownKinds.GetAllAsync());
+            own = ownKindsOnce is not null ? await ownKindsOnce.Value : CareLabels.Lookup(await ownKinds.GetAllAsync());
             onHistory = own.TryGetValue(ownId, out var kind) && kind.OnHistory;
         }
 

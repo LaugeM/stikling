@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text.Json;
+using Stikling.Core.Models.Json;
 using Stikling.Core.Sync;
 
 namespace Stikling.Core.Backup;
@@ -15,7 +16,8 @@ public static class BackupZip
     public const string DataFile = "data.json";
 
     /// <summary>How data.json is written and read.</summary>
-    public static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web) { WriteIndented = false };
+    public static JsonSerializerOptions Json { get; } =
+        StoredJson.WithoutNulls(new(JsonSerializerDefaults.Web) { WriteIndented = false });
 
     public static string PhotoPath(Guid id, bool thumbnail, string extension) =>
         thumbnail ? $"photos/{id}-small.{extension}" : $"photos/{id}.{extension}";

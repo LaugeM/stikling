@@ -64,7 +64,7 @@ public partial class GoldenVectors
             await service.SetAttentionAsync(p,"Fresh",from);
             cases.Add(new Case($"Reminder {(next ?? "cleared")}",new {action="reminder",record=raw,next},
                 new {flagSince=p.AttentionLater?.FlagSince,from=p.AttentionLater?.From?.ToString(),reason=p.Attention!.Reason,
-                    preserveRaw=p.AttentionLater?.FlagSince.ToString("yyyy-MM-dd")=="2026-12-01" && p.AttentionLater.From.ToString()=="2027-01"}));
+                    preserveRaw=p.AttentionLater?.FlagSince.ToString("yyyy-MM-dd")=="2026-12-01" && p.AttentionLater.From!.ToString()=="2027-01"}));
         }
         Check("propagation-outcome-review.json","Service results for reviewed orphan deletions, localized names and deferred reminders.",cases);
     }

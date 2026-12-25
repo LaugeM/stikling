@@ -77,8 +77,12 @@ public static class RestSeason
         IEnumerable<Plant> plants, Func<Plant, DormantPeriods> periodsOf, Hemisphere hemisphere, DateOnly today)
     {
         var result = new List<(Plant Plant, DateOnly WindowStart)>();
-        foreach (var plant in plants.Where(p => !p.IsDeleted && p.InCollection && !p.IsDormant))
+        foreach (var plant in plants)
         {
+            if (plant.IsDeleted || !plant.InCollection || plant.IsDormant
+                || plant.GrowingSeason is not (GrowingSeason.Summer or GrowingSeason.Winter))
+                continue;
+
             var periods = periodsOf(plant);
             if (WindowStart(plant, periods, hemisphere, today) is { } start && !periods.Starts.Any(s => s >= start))
                 result.Add((plant, start));
