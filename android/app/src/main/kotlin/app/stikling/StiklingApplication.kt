@@ -98,15 +98,19 @@ open class StiklingApplication : Application() {
         reminderScope.launch(Dispatchers.Default) { HistoryText.prepare() }
     }
 
-    // Keep records and bundled names warm across normal Android 14+ app switches (TRIM_MEMORY_BACKGROUND),
-    // trimming half the photo cache first and clearing everything only under real memory pressure.
+    // Android 14 and later only send TRIM_MEMORY_UI_HIDDEN and TRIM_MEMORY_BACKGROUND. Records and bundled
+    // names stay warm while the screen is only hidden, and are freed once the app is in the background.
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         when (level) {
-            ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN,
+            ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
+                photoCache.trimToHalf()
+            }
             ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> {
                 photoCache.trimToHalf()
+                readRecords.clear()
+                names.clear()
             }
             ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW,
             ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL,

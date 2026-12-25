@@ -126,10 +126,9 @@ internal class PhotoBitmapCache(
             cache.get(key)?.let { return@withContext it }
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.path, options)
-            val side = maxOf(options.outWidth, options.outHeight)
-            if (side <= 0) return@withContext null
+            if (options.outWidth <= 0 || options.outHeight <= 0) return@withContext null
             options.inJustDecodeBounds = false
-            options.inSampleSize = sampleSize(side, maxPx)
+            options.inSampleSize = sampleSize(options.outWidth, options.outHeight, maxPx)
             currentCoroutineContext().ensureActive()
             val bitmap = BitmapFactory.decodeFile(file.path, options)?.asImageBitmap() ?: return@withContext null
             cache.put(key, bitmap)
@@ -165,10 +164,9 @@ internal class PhotoBitmapCache(
                 val bytes = media.photo(space, id, size) ?: return@withContext null
                 val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-                val side = maxOf(options.outWidth, options.outHeight)
-                if (side <= 0) return@withContext null
+                if (options.outWidth <= 0 || options.outHeight <= 0) return@withContext null
                 options.inJustDecodeBounds = false
-                options.inSampleSize = sampleSize(side, maxPx)
+                options.inSampleSize = sampleSize(options.outWidth, options.outHeight, maxPx)
                 currentCoroutineContext().ensureActive()
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.asImageBitmap()
             } catch (e: CancellationException) {
@@ -205,12 +203,14 @@ internal class PhotoBitmapCache(
             return minOf(bucket, maxLimit)
         }
 
+        /** Goes by the short side, so a photo cropped to fill its space is never stretched. */
+        internal fun sampleSize(width: Int, height: Int, maxPx: Int): Int = sampleSize(minOf(width, height), maxPx)
+
+        /** The largest power of two that keeps [side] at least [maxPx]. */
         internal fun sampleSize(side: Int, maxPx: Int): Int {
             if (maxPx <= 0) return 1
             var sample = 1
-            val minSide = (maxPx * 3) / 4
-            while (side / sample > maxPx && side / (sample * 2) >= minSide) sample *= 2
-            if (maxPx >= 768 && side / sample > maxPx) sample *= 2
+            while (side / (sample * 2) >= maxPx) sample *= 2
             return sample
         }
     }

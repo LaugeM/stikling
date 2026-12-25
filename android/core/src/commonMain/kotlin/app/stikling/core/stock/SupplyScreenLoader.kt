@@ -133,17 +133,17 @@ internal fun dueStock(shelf: ShelfView, feeds: List<RawRecord>, recipes: List<Ra
     for (row in shelf.supplies) if (row.level != ShelfLevel.Out) addDue(DueKind.Supply,row.raw.key.id,row.name,row.useBy)
     val lastRecipeMixing = HashMap<String, LocalDate>()
     val lastFeedMixing = HashMap<String, LocalDate>()
+    val recipeIds = recipes.mapTo(HashSet()) { it.key.id }
+    val feedIds = feeds.mapTo(HashSet()) { it.key.id }
     for (mixing in mixings) {
-        val day = mixing.data.text("mixedOn")?.let(LocalDate::parse) ?: LocalDate(1, 1, 1)
         val recipe = mixing.data.idAt("recipeId")
-        if (recipe != null) {
-            val prev = lastRecipeMixing[recipe]
-            if (prev == null || day > prev) lastRecipeMixing[recipe] = day
-        } else {
-            val feed = mixing.data.idAt("feedId") ?: continue
-            val prev = lastFeedMixing[feed]
-            if (prev == null || day > prev) lastFeedMixing[feed] = day
-        }
+        val id = recipe ?: mixing.data.idAt("feedId") ?: continue
+        // The date of a mixing whose feed or recipe isn't listed is not read, so a bad one there stops nothing
+        if (id !in if (recipe != null) recipeIds else feedIds) continue
+        val last = if (recipe != null) lastRecipeMixing else lastFeedMixing
+        val day = mixing.data.text("mixedOn")?.let(LocalDate::parse) ?: LocalDate(1, 1, 1)
+        val prev = last[id]
+        if (prev == null || day > prev) last[id] = day
     }
     for ((k, records) in listOf(DueKind.Feed to feeds, DueKind.Recipe to recipes)) for (r in records) {
         val last = if (k == DueKind.Recipe) lastRecipeMixing[r.key.id] else lastFeedMixing[r.key.id]

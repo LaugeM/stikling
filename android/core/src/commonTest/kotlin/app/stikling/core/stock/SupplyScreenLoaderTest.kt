@@ -60,7 +60,9 @@ class SupplyScreenLoaderTest {
           "feeds":[{"id":"${id(11)}","name":"Bloom","keepsMonths":1}],
           "feedMixings":[
             {"id":"${id(12)}","feedId":"${id(11)}","mixedOn":"2026-10-01"},
-            {"id":"${id(13)}","feedId":"${id(11)}","mixedOn":"2026-12-01"}
+            {"id":"${id(13)}","feedId":"${id(11)}","mixedOn":"2026-12-01"},
+            {"id":"${id(14)}","feedId":"${id(15)}","mixedOn":"not a date"},
+            {"id":"${id(16)}","recipeId":"${id(17)}","mixedOn":"2026-13-40"}
           ]
         }""").jsonObject
         val store = TodayStore(edge)

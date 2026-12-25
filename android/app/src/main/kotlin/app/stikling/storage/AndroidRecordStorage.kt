@@ -46,7 +46,8 @@ internal class AndroidRecordStorage(
                     override fun onConfigure(db: SupportSQLiteDatabase) {
                         super.onConfigure(db)
                         db.enableWriteAheadLogging()
-                        db.execSQL("PRAGMA synchronous = NORMAL")
+                        // A commit must be on disk before files are removed on the strength of it, also in a power cut.
+                        db.execSQL("PRAGMA synchronous = FULL")
                         db.query("PRAGMA busy_timeout = 5000").use { it.moveToFirst() }
                     }
                 },

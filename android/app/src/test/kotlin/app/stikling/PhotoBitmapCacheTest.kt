@@ -48,12 +48,23 @@ class PhotoBitmapCacheTest {
 
     @Test
     fun sampleSizeDownscalesThumbnailsToMatchSmallSlots() {
-        assertEquals(2, PhotoBitmapCache.sampleSize(360, 192))
+        assertEquals(1, PhotoBitmapCache.sampleSize(360, 192))
         assertEquals(1, PhotoBitmapCache.sampleSize(360, 384))
         assertEquals(8, PhotoBitmapCache.sampleSize(1600, 192))
         assertEquals(4, PhotoBitmapCache.sampleSize(1600, 384))
-        assertEquals(2, PhotoBitmapCache.sampleSize(1600, 1280))
+        assertEquals(2, PhotoBitmapCache.sampleSize(1600, 768))
+        assertEquals(1, PhotoBitmapCache.sampleSize(1600, 1280))
         assertEquals(1, PhotoBitmapCache.sampleSize(32, 256))
+    }
+
+    @Test
+    fun sampleSizeKeepsTheShortSideOfPortraitAndLandscapePhotosAtTheTarget() {
+        for ((width, height) in listOf(1200 to 1600, 1600 to 1200)) {
+            assertEquals(1, PhotoBitmapCache.sampleSize(width, height, 768))
+            assertEquals(2, PhotoBitmapCache.sampleSize(width, height, 384))
+            assertEquals(4, PhotoBitmapCache.sampleSize(width, height, 192))
+        }
+        assertEquals(2, PhotoBitmapCache.sampleSize(1600, 1600, 768))
     }
 
     @Test
@@ -104,10 +115,10 @@ class PhotoBitmapCacheTest {
             val cache = PhotoBitmapCache(maxBytes = 4 * 1024 * 1024, decodeDispatcher = Dispatchers.Unconfined)
             val photoId = id(1)
 
-            media.putFetchedPhoto(space, photoId, PhotoSize.Thumbnail, png(360, 360, Color.RED))
+            media.putFetchedPhoto(space, photoId, PhotoSize.Thumbnail, png(400, 400, Color.RED))
             val decoded = cache.decodeMedia(media, space, photoId, PhotoSize.Thumbnail, 192)
             assertNotNull(decoded)
-            assertEquals(180, decoded!!.width)
+            assertEquals(200, decoded!!.width)
             val key1 = cache.fileKey(media, space, photoId, PhotoSize.Thumbnail, 192)
             assertNotNull(key1)
             assertSame(decoded, cache.get(key1!!))
@@ -131,7 +142,7 @@ class PhotoBitmapCacheTest {
 
     @Test
     @Suppress("DEPRECATION")
-    fun trimMemoryKeepsRecordsWarmOnBackgroundAndClearsUnderMemoryPressure() = runBlocking {
+    fun trimMemoryKeepsNamesWhileHiddenAndFreesThemInTheBackground() = runBlocking {
         val app = RuntimeEnvironment.getApplication() as StiklingApplication
         val dir = Files.createTempDirectory("photo-cache-trim").toFile()
         try {
@@ -142,14 +153,17 @@ class PhotoBitmapCacheTest {
             assertTrue(app.photoCache.sizeBytes > 0)
 
             val beforeNames = app.names.everyday("en")
-            // Normal Android 14+ app switch delivers TRIM_MEMORY_BACKGROUND (40): keep records & names warm.
-            app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND)
+            app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
             assertSame(beforeNames, app.names.everyday("en"))
+
+            app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND)
+            val afterBackground = app.names.everyday("en")
+            assertNotSame(beforeNames, afterBackground)
 
             // Under actual memory pressure, clear bitmap cache and bundled names.
             app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
             assertEquals(0, app.photoCache.sizeBytes)
-            assertNotSame(beforeNames, app.names.everyday("en"))
+            assertNotSame(afterBackground, app.names.everyday("en"))
 
             assertNotNull(app.photoCache.decodeFile(f1, 192))
             assertTrue(app.photoCache.sizeBytes > 0)

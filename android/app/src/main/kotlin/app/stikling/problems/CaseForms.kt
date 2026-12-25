@@ -337,7 +337,7 @@ internal fun FoundPage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
 
     FormTitle(words.text(R.string.problems_case_where_title), nav, case)
     Muted(words.text(R.string.problems_case_where_hint))
-    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items(shown, key = { it.id }) { plant ->
             CheckRow(
                 words.name(plant).text, plant.id in tickedSet,
@@ -473,7 +473,7 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, case: CaseRead?, p
             }
         }
         if (shown.isEmpty()) Muted(words.text(R.string.problems_case_edit_no_plants_match))
-        if (shown.isNotEmpty()) LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+        if (shown.isNotEmpty()) LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(shown, key = { it.id }) { plant ->
                 val on = plant.id in pickedSet
                 val seenHere = plant.id in foundSet
