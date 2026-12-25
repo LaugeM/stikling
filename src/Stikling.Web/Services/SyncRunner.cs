@@ -683,7 +683,7 @@ public sealed class SyncRunner(
             CollectionId = collection.Id;
             account.SyncVerified = true;
             var access = collection.AccessFor(me.PersonId);
-            var result = await new SyncService(store, api, time).SyncAsync(collection.Id, access, token);
+            var result = await new SyncService(store, api, time, refusals).SyncAsync(collection.Id, access, token);
             Refused = result.Refused;
             Blocked = result.Blocked;
 

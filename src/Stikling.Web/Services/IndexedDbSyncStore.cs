@@ -107,7 +107,7 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
         {
             if (RecordStamp.TryRead(photo, out var stamp))
             {
-                found[stamp.Id] = photo.TryGetProperty("createdBy", out var by) && by.ValueKind == JsonValueKind.String && by.TryGetGuid(out var who)
+                found[stamp.Id] = JsonText.Repaired(photo).TryGetProperty("createdBy", out var by) && by.ValueKind == JsonValueKind.String && by.TryGetGuid(out var who)
                     ? who
                     : null;
             }
@@ -117,7 +117,14 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
 
     public Task<bool> IsPhotoDeletedAsync(Guid id) => IsDeletedAsync(SyncKinds.Photos, id);
 
+    public Task<bool> IsPhotoPendingAsync(Guid id) => IsPendingAsync(SyncKinds.Photos, id);
+
     public Task<bool> IsFileDeletedAsync(Guid id) => IsDeletedAsync(SyncKinds.Files, id);
+
+    public Task<bool> IsFilePendingAsync(Guid id) => IsPendingAsync(SyncKinds.Files, id);
+
+    private async Task<bool> IsPendingAsync(string kind, Guid id) =>
+        await (await Module).InvokeAsync<bool>("isPending", kind, id);
 
     private async Task<bool> IsDeletedAsync(string kind, Guid id) =>
         (await GetAsync(kind, [id])).Any(r => RecordStamp.TryRead(r, out var stamp) && stamp.DeletedAt is not null);

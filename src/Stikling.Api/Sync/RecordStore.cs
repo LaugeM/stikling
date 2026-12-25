@@ -14,7 +14,7 @@ internal static class RecordStore
     /// <summary>
     /// Adds the record, or replaces the stored one when this version wins (SyncRules.Replaces),
     /// giving it the collection's next change number. Older: the stored one is newer and is kept.
-    /// Same: neither wins (the same version again).
+    /// Same: neither wins (the same version again, or the copy a device got of it).
     /// </summary>
     public static RecordWrite Apply(StiklingDbContext db, Collection collection, SyncedRecord? current,
         string kind, RecordStamp stamp, string data, Guid createdBy)
@@ -36,6 +36,8 @@ internal static class RecordStore
         }
 
         var here = new RecordStamp(current.Id, current.UpdatedAt, current.DeletedAt);
+        if (stamp.UpdatedAt == here.UpdatedAt && SentRecord.IsCopyOf(kind, current.Data, data))
+            return RecordWrite.Same;
         if (SyncRules.Replaces(stamp, data, here, current.Data))
         {
             current.Version = ++collection.LastVersion;

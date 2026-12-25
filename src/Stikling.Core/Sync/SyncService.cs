@@ -97,7 +97,8 @@ public sealed record SyncResult(int Received, int Sent, int Refused, int Blocked
 /// any other and spreads to the other devices. What changed on the server is found by its change
 /// numbers rather than by dates, so a device clock that is off can't make a change get skipped.
 /// </summary>
-public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvider? time = null)
+/// <param name="refusals">Hears which records were refused, so the photos and files synced after them can wait for those.</param>
+public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvider? time = null, RefusedUploads? refusals = null)
 {
     /// <summary>How many times the first settings are merged again when they keep changing on this device meanwhile.</summary>
     private const int MaxRounds = 100;
@@ -204,6 +205,14 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                     // It left the device after it was changed. There's nothing to send, only the entry to clear
                     if (record.Data is not { } data)
                         done.Add(record);
+                    // The server would refuse it, and it can't even be written into the request with the others
+                    else if (AsSendable(record.Kind, data) is not { } sendable)
+                    {
+                        if (record.Kind == SyncKinds.Settings || HelperSync.MaySend(record.Kind, data, me))
+                            refused.Add((record.Kind, record.Id));
+                        else
+                            cantSend.Add(record);
+                    }
                     else if (record.Kind == SyncKinds.Settings)
                     {
                         if (await SendSettingsAsync(record.Id, data, firstSettings, cancellationToken) is { } savedHere)
@@ -216,7 +225,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                             refused.Add((record.Kind, record.Id));
                     }
                     else if (HelperSync.MaySend(record.Kind, data, me))
-                        forCollection.Add(record);
+                        forCollection.Add(record with { Data = sendable });
                     else
                         blocked++;
                 }
@@ -249,7 +258,23 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             }
         }
 
+        refusals?.RecordsSent(collectionId, [.. refused.Select(r => r.Id)]);
         return (sent, newer, refused.Count, blocked);
+    }
+
+    /// <summary>
+    /// The record as it can be written into a request, or null when it can't be. A deletion with something
+    /// unreadable in it is sent the way the server keeps it, which leaves that out.
+    /// </summary>
+    private static JsonElement? AsSendable(string kind, JsonElement data)
+    {
+        if (JsonText.IsWhole(data.GetRawText()))
+            return data;
+        // Settings are never stripped, since that would take the person's own away
+        if (kind == SyncKinds.Settings)
+            return null;
+        var stored = SyncRules.AsStored(kind, data);
+        return SyncRules.StoredProblem(stored) is null ? JsonElement.Parse(stored) : null;
     }
 
     /// <summary>Sends the settings and saves what the server kept. Says how many were saved here, or null when it refused them.</summary>
@@ -307,7 +332,10 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         if (!RecordStamp.TryRead(theirs, out var there) || !RecordStamp.TryRead(local, out var here))
             return null;
 
-        var merged = JsonNode.Parse(theirs.GetRawText())!.AsObject();
+        // One field at a time, since a parsed object can't hold the same name twice. The last one counts
+        var merged = new JsonObject();
+        foreach (var field in theirs.EnumerateObject())
+            merged[field.Name] = JsonNode.Parse(field.Value.GetRawText());
         foreach (var field in local.EnumerateObject())
         {
             if (field.Name is "createdAt" or "updatedAt" or "deletedAt")
@@ -340,7 +368,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         foreach (var kind in records.Where(r => SyncKinds.IsKnown(r.Kind)).GroupBy(r => r.Kind))
         {
             var incoming = kind
-                .Select(WithCreatedBy)
+                .Select(r => WithCreatedBy(r with { Data = JsonText.Repaired(r.Data) }))
                 .Select(r => (Json: r.Data.GetRawText(), r.Data, Valid: RecordStamp.TryRead(r.Data, out var stamp), Stamp: stamp))
                 .Where(r => r.Valid)
                 .GroupBy(r => r.Stamp.Id)
@@ -348,8 +376,9 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                 .ToList();
 
             var here = new Dictionary<Guid, (RecordStamp Stamp, string Json, string UpdatedAt, JsonElement Data)>();
-            foreach (var record in await store.GetAsync(kind.Key, incoming.Select(r => r.Stamp.Id).ToList()))
+            foreach (var stored in await store.GetAsync(kind.Key, incoming.Select(r => r.Stamp.Id).ToList()))
             {
+                var record = JsonText.Repaired(stored);
                 if (RecordStamp.TryRead(record, out var stamp))
                     here[stamp.Id] = (stamp, record.GetRawText(), record.GetProperty("updatedAt").GetString()!, record);
             }
@@ -397,8 +426,9 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         if (!HelperSync.Kinds.Contains(record.Kind, StringComparer.Ordinal) || record.Data.ValueKind != JsonValueKind.Object)
             return record;
 
-        var node = JsonNode.Parse(record.Data.GetRawText())!.AsObject();
-        node["createdBy"] = record.CreatedBy?.ToString();
-        return record with { Data = JsonSerializer.SerializeToElement(node) };
+        // A name written twice counts with its last value. JsonNode would throw on it
+        var fields = record.Data.Deserialize<Dictionary<string, JsonElement>>()!;
+        fields["createdBy"] = JsonSerializer.SerializeToElement(record.CreatedBy?.ToString());
+        return record with { Data = JsonSerializer.SerializeToElement(fields) };
     }
 }

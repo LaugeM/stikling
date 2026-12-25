@@ -25,3 +25,25 @@ updates:
     directory: /
     schedule:
       interval: weekly
+
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: weekly
+    groups:
+      compose:
+        patterns:
+          - "androidx.compose.*"
+      androidx:
+        patterns:
+          - "androidx.*"
+      kotlin:
+        patterns:
+          - "org.jetbrains.kotlin*"
+          - "org.jetbrains.kotlinx*"
+      ktor:
+        patterns:
+          - "io.ktor*"
+      sqldelight:
+        patterns:
+          - "app.cash.sqldelight*"

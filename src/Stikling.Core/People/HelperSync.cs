@@ -31,6 +31,8 @@ public static class HelperSync
         if (!Kinds.Contains(kind, StringComparer.Ordinal))
             return HelperKindProblem;
 
+        data = JsonText.Repaired(data);
+
         // A deletion may arrive as only an id and dates, with no kind left to look at
         var deleted = data.TryGetProperty("deletedAt", out var at) && at.ValueKind != JsonValueKind.Null;
         var hasKind = data.TryGetProperty("kind", out var entryKind);
@@ -58,7 +60,7 @@ public static class HelperSync
         if (!me.CanLog || data.ValueKind != JsonValueKind.Object || KindProblem(kind, data) is not null)
             return false;
 
-        return data.TryGetProperty("createdBy", out var by)
+        return JsonText.Repaired(data).TryGetProperty("createdBy", out var by)
             && by.ValueKind == JsonValueKind.String
             && by.TryGetGuid(out var who)
             && who == me.PersonId;

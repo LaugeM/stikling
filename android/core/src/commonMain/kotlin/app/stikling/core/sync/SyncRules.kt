@@ -83,6 +83,9 @@ object SyncRules {
         }
         val projection = buildJsonObject {
             for (name in keptWhenDeleted) {
+                // Without a creation date a record is still read by every app, but with one that isn't a date
+                // the web app can't read any of its kind
+                if (name == "createdAt" && timestamp(record.data[name].string, zone) == null) continue
                 if (record.data.hasValue(name)) put(name, record.data.getValue(name))
             }
             if (kind in namedWhenDeletedKinds) keptName(record.data)?.let { put("name", JsonPrimitive(it)) }
@@ -122,7 +125,13 @@ internal fun nextUpdatedPast(data: JsonObject, now: Instant, zone: TimeZone): In
 internal class SyncVersion private constructor(val json: String, val stamp: RecordStamp, val data: JsonObject) {
     fun replaces(other: SyncVersion): Boolean =
         if (stamp.updatedAt != other.stamp.updatedAt) stamp.updatedAt > other.stamp.updatedAt
-        else canonical(data) > canonical(other.data)
+        else comparable() > other.comparable()
+
+    // Half a surrogate pair counts as the replacement character, which is what the server sends in its place
+    private fun comparable(): String {
+        val whole = repairedJson(json)
+        return canonical(if (whole === json) data else whole.recordObject() ?: data)
+    }
 
     companion object {
         /** Null for what isn't a record with an id and an updatedAt. */
