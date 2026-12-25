@@ -199,13 +199,16 @@ public class UnreadableRecordTests
     {
         await using var context = Context();
         var made = 0;
+        // Rendering throws an exception that comes before it is done, so this one waits until then
+        var rendered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         context.Services.AddScoped<IPlaceRepository>(_ =>
         {
             made++;
-            return FailingRepository.Of<IPlaceRepository>(new InvalidOperationException("The shorter view is broken"));
+            return FailingRepository.Of<IPlaceRepository>(new InvalidOperationException("The shorter view is broken"), rendered.Task);
         });
 
         var boundary = Page<StrictList>(context, Route<Plants>());
+        rendered.SetResult();
 
         var seen = await context.Renderer.UnhandledException.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal("The shorter view is broken", seen.Message);

@@ -74,10 +74,14 @@ public class FailingRepository : DispatchProxy
     /// <summary>What has been called, in order.</summary>
     public List<string> Calls { get; } = [];
 
-    public static T Of<T>(Exception error) where T : class
+    /// <summary>What a call waits for before it fails.</summary>
+    public Task After { get; set; } = Task.CompletedTask;
+
+    public static T Of<T>(Exception error, Task? after = null) where T : class
     {
         var made = Over<T>(null, out var control);
         control.Error = error;
+        control.After = after ?? Task.CompletedTask;
         return made;
     }
 
@@ -97,12 +101,13 @@ public class FailingRepository : DispatchProxy
         var type = targetMethod.ReturnType;
         var result = type.IsGenericType ? type.GetGenericArguments()[0] : typeof(object);
         return typeof(FailingRepository).GetMethod(nameof(FailAsync), BindingFlags.NonPublic | BindingFlags.Static)!
-            .MakeGenericMethod(result).Invoke(null, [Error]);
+            .MakeGenericMethod(result).Invoke(null, [Error, After]);
     }
 
-    private static async Task<T> FailAsync<T>(Exception error)
+    private static async Task<T> FailAsync<T>(Exception error, Task after)
     {
         await Task.Yield();
+        await after;
         throw error;
     }
 }
