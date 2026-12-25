@@ -432,4 +432,7 @@
   <data name="UnreadableRecord" xml:space="preserve">
     <value>Denne version af Stikling kan ikke læse en af dine gemte oplysninger. Den er stadig gemt. Se om der er en opdatering, og prøv så igen.</value>
   </data>
+  <data name="RecordChangedAgain" xml:space="preserve">
+    <value>Den her blev ændret et andet sted mens den blev gemt. Intet blev gemt. Prøv igen.</value>
+  </data>
 </root>

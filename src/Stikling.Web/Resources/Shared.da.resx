@@ -1622,4 +1622,49 @@ Måske</value>
   <data name="LeftOutSearchLinks" xml:space="preserve">
     <value>Resultater uden link kan ikke åbnes før Stikling kan læse det hele igen.</value>
   </data>
+  <data name="NewerTitle" xml:space="preserve">
+    <value>Der er kommet en nyere version</value>
+  </data>
+  <data name="NewerText" xml:space="preserve">
+    <value>Den er gemt et andet sted mens du havde den åben her. Det du har skrevet, er her stadig. Vælg hvad du vil beholde, og gem så igen.</value>
+  </data>
+  <data name="NewerMine" xml:space="preserve">
+    <value>Det du har skrevet</value>
+  </data>
+  <data name="NewerAsOpened" xml:space="preserve">
+    <value>Som det var da du åbnede</value>
+  </data>
+  <data name="NewerReasons" xml:space="preserve">
+    <value>Det du har skrevet, passer ikke sammen med noget der er ændret et andet sted:</value>
+  </data>
+  <data name="NewerMissing" xml:space="preserve">
+    <value>Du har ikke valgt her endnu.</value>
+  </data>
+  <data name="NewerTheirs" xml:space="preserve">
+    <value>Den nyere</value>
+  </data>
+  <data name="NewerEmpty" xml:space="preserve">
+    <value>Tomt</value>
+  </data>
+  <data name="NewerNotHere" xml:space="preserve">
+    <value>Noget der ikke er her længere</value>
+  </data>
+  <data name="NewerOtherField" xml:space="preserve">
+    <value>En anden oplysning</value>
+  </data>
+  <data name="NewerGoneTitle" xml:space="preserve">
+    <value>Det her er slettet et andet sted</value>
+  </data>
+  <data name="NewerGoneText" xml:space="preserve">
+    <value>Det blev slettet mens du havde det åbent her, så der er ikke gemt noget. Det du har skrevet, er her stadig.</value>
+  </data>
+  <data name="NewerGonePhotos" xml:space="preserve">
+    <value>Billederne blev slettet samtidig og kommer ikke med tilbage.</value>
+  </data>
+  <data name="NewerBringBack" xml:space="preserve">
+    <value>Fortryd sletningen og gem</value>
+  </data>
+  <data name="NewerLeaveDeleted" xml:space="preserve">
+    <value>Lad det være slettet</value>
+  </data>
 </root>

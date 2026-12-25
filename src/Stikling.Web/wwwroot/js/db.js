@@ -344,7 +344,28 @@ function webName(name) {
     }).join("");
 }
 
-export async function put(storeName, value, insertOnly = false) {
+// The same moment written two ways, like Z and +00:00 or with fewer decimals. A Date only holds three
+// decimals, so they are compared apart, up to the seven the app reads.
+function moment(text) {
+    const [, whole, decimals = "", zone] = /^(.+?:\d\d)(?:\.(\d+))?(Z|[+-]\d\d:\d\d)$/.exec(text ?? "") ?? [];
+    const seconds = whole ? Date.parse(whole + zone) : NaN;
+    return Number.isNaN(seconds) ? null : `${seconds}.${decimals.slice(0, 7).replace(/0+$/, "")}`;
+}
+
+// Whether a stored record is still the version the pages read. They read the last spelling of the field, and
+// a record without it as the first moment there is. A date that can't be read here is never the same as the
+// one the pages read, and refusing it would leave a record nobody can save, so it lets the write through.
+function isVersion(record, version) {
+    const last = record && Object.keys(record).findLast(name => webName(name) === "UPDATEDAT");
+    if (!record)
+        return false;
+    const stored = moment(last ? record[last] : "0001-01-01T00:00:00Z");
+    return stored === null || stored === moment(version);
+}
+
+// With writesOver the value is only put while the stored record still has that updatedAt. Answers whether
+// it was put when insertOnly or writesOver is given.
+export async function put(storeName, value, insertOnly = false, writesOver = null) {
     if (NOT_RECORDS.has(storeName)) {
         await run(storeName, "readwrite", store => store.put(value));
         return;
@@ -365,6 +386,7 @@ export async function put(storeName, value, insertOnly = false) {
             const stored = request.result;
             // Another tab or a pull may have filled the id since adoption read the list.
             if (insertOnly && stored) return;
+            if (writesOver && !isVersion(stored, writesOver)) return;
             if (stored) {
                 const written = new Set(Object.keys(value).map(webName));
                 for (const [name, field] of Object.entries(stored))
@@ -378,7 +400,7 @@ export async function put(storeName, value, insertOnly = false) {
         };
         return () => didInsert;
     });
-    return insertOnly ? inserted : undefined;
+    return insertOnly || writesOver ? inserted : undefined;
 }
 
 // Puts many values in one store in a single transaction. Record stores put each one on the

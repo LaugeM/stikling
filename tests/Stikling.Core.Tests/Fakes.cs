@@ -2,6 +2,7 @@ using System.Text.Json;
 using Stikling.Core.Away;
 using Stikling.Core.Care;
 using Stikling.Core.Crosses;
+using Stikling.Core.Edits;
 using Stikling.Core.Feeds;
 using Stikling.Core.Fields;
 using Stikling.Core.Flowering;
@@ -63,9 +64,21 @@ internal abstract class FakeRepository<T> : IRepository<T> where T : Entity
     public Task<T?> GetAsync(Guid id) =>
         Task.FromResult(Records.TryGetValue(id, out var item) && !item.IsDeleted ? item : null);
 
+    public Task<T?> GetWithDeletedAsync(Guid id) => Task.FromResult(Records.GetValueOrDefault(id));
+
+    /// <summary>Thrown by the next save, which then writes nothing.</summary>
+    public Exception? FailNextSave { get; set; }
+
     public virtual Task SaveAsync(T item)
     {
         Check(item);
+        if (FailNextSave is { } failure)
+        {
+            FailNextSave = null;
+            throw failure;
+        }
+        if (item.WritesOver is { } version && Records.GetValueOrDefault(item.Id)?.UpdatedAt != version)
+            throw new RecordChangedException();
         Saves++;
         if (stampsDates)
         {
@@ -460,6 +473,9 @@ internal sealed class FakeSellerRepository : ISellerRepository
     public Dictionary<Guid, Seller> Sellers { get; } = [];
     public bool SkipAdoptedInserts { get; set; }
 
+    /// <summary>Thrown by the next save, which then writes nothing.</summary>
+    public Exception? FailNextSave { get; set; }
+
     public Task<bool> AddAdoptedAsync(Seller item)
     {
         return Task.FromResult(!SkipAdoptedInserts && Sellers.TryAdd(item.Id, item));
@@ -469,6 +485,11 @@ internal sealed class FakeSellerRepository : ISellerRepository
 
     public Task SaveAsync(Seller seller)
     {
+        if (FailNextSave is { } failure)
+        {
+            FailNextSave = null;
+            throw failure;
+        }
         if (seller.Validate().FirstOrDefault() is { } error)
             throw new InvalidOperationException(error);
         if (seller.CreatedAt == default)

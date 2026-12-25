@@ -25,6 +25,8 @@ public abstract class IndexedDbEntityRepository<T>(IndexedDb db, TimeProvider ti
         return entity is { IsDeleted: false } ? entity : null;
     }
 
+    public Task<T?> GetWithDeletedAsync(Guid id) => db.GetAsync<T>(kind, id);
+
     /// <summary>True when a record with this id is stored and soft-deleted.</summary>
     public async Task<bool> IsDeletedAsync(Guid id) =>
         await db.GetAsync<T>(kind, id) is { IsDeleted: true };

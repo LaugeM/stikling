@@ -604,7 +604,7 @@ else
             }
 
             @* The key reloads the history after stage changes and potting up *@
-            <Timeline @key="historyVersion" @ref="timeline" SubjectType="SubjectType.Propagation" SubjectId="propagation.Id"
+            <Timeline @key="(propagation.Id, historyVersion)" @ref="timeline" SubjectType="SubjectType.Propagation" SubjectId="propagation.Id"
                       CoverPhotoId="ShownCover" OnCoverChanged="SetCoverAsync" PhotoAge="day => PhotoDayCount.DayLabel(PhotoDayCount.StartOf(propagation), day)"
                       OnSubjectChanged="HistoryChangedDatesAsync" EmptyText="@Strings.Propagations.DetEmptyTimeline" OnBeforeAfter="OpenShareBeforeAfter"
                       OnMeasurementsChanged="() => growthVersion++" />
