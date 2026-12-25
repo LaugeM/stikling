@@ -45,7 +45,7 @@ public class MovableClock(DateTimeOffset now) : TimeProvider
     public override DateTimeOffset GetUtcNow() => Now;
 }
 
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Notifications)]
 public class NotificationTests(ApiFactory api)
 {
     private static string NewEndpoint() => $"https://push.example.test/send/{Guid.NewGuid():N}";

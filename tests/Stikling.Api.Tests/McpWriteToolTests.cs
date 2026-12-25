@@ -16,7 +16,7 @@ namespace Stikling.Api.Tests;
 /// the daily limit, so McpPilot is used for at most 12 writes here, McpPilot3 only for the limit, and every
 /// test makes plants of its own.
 /// </summary>
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Access)]
 public class McpWriteToolTests(ApiFactory api)
 {
     private record Person(Guid PersonId, Guid CollectionId, HttpClient App);

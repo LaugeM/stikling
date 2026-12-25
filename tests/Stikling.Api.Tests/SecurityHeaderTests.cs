@@ -1,7 +1,7 @@
 namespace Stikling.Api.Tests;
 
 /// <summary>The headers every answer from the hosted API carries.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Access)]
 public class SecurityHeaderTests(ApiFactory api)
 {
     private static HttpRequestMessage Health(string? forwardedProto)
@@ -32,7 +32,9 @@ public class SecurityHeaderTests(ApiFactory api)
     [Fact]
     public async Task Hsts_is_left_out_locally()
     {
-        var response = await api.InEnvironment("Development").CreateClient().SendAsync(Health("https"));
+        using var development = api.InEnvironment("Development");
+        using var client = development.CreateClient();
+        using var response = await client.SendAsync(Health("https"));
 
         Assert.False(response.Headers.Contains("Strict-Transport-Security"));
     }

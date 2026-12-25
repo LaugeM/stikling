@@ -1799,7 +1799,7 @@ else
         await Covers.EnsureLoadedAsync();
 
         // Only what's still here: entries left behind by a deleted plant have nowhere to go
-        recent = await Entries.GetRecentAsync(8, names.Keys.ToHashSet(), TodayBoard.LatelySince(Time), Covers.ReferenceIds);
+        recent = TodayBoard.RecentActivity(data.Entries, names.Keys.ToHashSet(), TodayBoard.LatelySince(Time), 8, Covers.ReferenceIds);
 
         monthResult = TodayBoard.FinishedThisMonth(propagations, Time);
         backupReminder = await BackupReminderAsync();
@@ -1822,7 +1822,7 @@ else
             return;
 
         var photos = plantPhotos.Concat(await PhotoRepository.GetOfKindAsync(SubjectType.Propagation)).ToList();
-        var summary = PlantYear.For(season, plants, propagations, photos, await Entries.GetPlantChangesAsync(),
+        var summary = PlantYear.For(season, plants, propagations, photos, data.PlantChanges,
             Today, Time.LocalDay, Labels.DiedInSavedLines());
         if (summary.CardCount < 2)
             return;

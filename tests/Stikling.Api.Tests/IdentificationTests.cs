@@ -50,7 +50,7 @@ public class FakePlantIdentifier : IPlantIdentifier
     }
 }
 
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Notifications)]
 public class IdentificationTests : IDisposable
 {
     private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46];

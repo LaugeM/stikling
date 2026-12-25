@@ -4,6 +4,10 @@ namespace Stikling.Core.Timeline;
 
 public interface ITimelineRepository
 {
+    /// <summary>Every timeline entry that isn't deleted, so a caller needing several views reads the store once.</summary>
+    Task<IReadOnlyList<TimelineEntry>> GetAllAsync() =>
+        throw new NotSupportedException("Reading the whole timeline is not supported by this repository.");
+
     /// <summary>The subject's entries, newest first, excluding deleted ones.</summary>
     Task<IReadOnlyList<TimelineEntry>> GetForAsync(Guid subjectId);
 

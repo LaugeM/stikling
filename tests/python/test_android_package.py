@@ -3,6 +3,7 @@
 Run from the repository root with: python -m unittest
 """
 import json
+import os
 import pathlib
 import re
 import tomllib
@@ -49,11 +50,12 @@ def read_manifest():
 
 
 def find_build_gradle_files():
-    return [
-        path
-        for path in ANDROID.rglob("build.gradle.kts")
-        if "build" not in path.relative_to(ANDROID).parts
-    ]
+    found = []
+    for dirpath, dirnames, filenames in os.walk(ANDROID):
+        dirnames[:] = [d for d in dirnames if d not in ("build", ".gradle")]
+        if "build.gradle.kts" in filenames:
+            found.append(pathlib.Path(dirpath) / "build.gradle.kts")
+    return found
 
 
 class ManifestPermissions(unittest.TestCase):

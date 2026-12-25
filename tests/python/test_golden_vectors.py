@@ -1,5 +1,6 @@
 """Tests for the golden vector files shared by the C# and Kotlin tests. Run from the repository root with: python -m unittest"""
 import json
+import os
 import pathlib
 import re
 import unittest
@@ -18,10 +19,13 @@ def golden_files():
 def kotlin_test_texts():
     """The text of every Kotlin file under android/ in a folder that ends in Test or is test."""
     texts = []
-    for f in ANDROID.rglob("*.kt"):
-        folders = f.relative_to(ANDROID).parts[:-1]
+    for dirpath, dirnames, filenames in os.walk(ANDROID):
+        dirnames[:] = [d for d in dirnames if d not in ("build", ".gradle")]
+        folders = pathlib.Path(dirpath).relative_to(ANDROID).parts
         if any(name.endswith("Test") or name == "test" for name in folders):
-            texts.append(f.read_text(encoding="utf-8"))
+            for filename in filenames:
+                if filename.endswith(".kt"):
+                    texts.append((pathlib.Path(dirpath) / filename).read_text(encoding="utf-8"))
     return texts
 
 
