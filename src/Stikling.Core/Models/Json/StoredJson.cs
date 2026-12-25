@@ -5,10 +5,12 @@ using System.Text.Json.Serialization.Metadata;
 namespace Stikling.Core.Models.Json;
 
 /// <summary>
-/// The one rule for a JSON null in a stored record where this version always has a value. The serializer
-/// puts the null in a list or a text that is never null in C#, and the page that uses it fails. Here such a
-/// field gets the value a new record has, like an empty list, and a null in a list is left out. A field that
-/// may be null keeps it. Everything that reads stored records uses this: the device, a backup and the server.
+/// The one rule for a JSON null in a stored list or text that this version never has as null. The serializer
+/// puts the null in it, and the page that uses it fails. Here such a field gets the value a new record has,
+/// which has to be an empty list or an empty text, since it is saved with the next edit. A null in a list is
+/// left out. A field that may be null keeps it. A null in a number, date, choice or yes/no that can't be empty
+/// isn't covered, and the record still can't be read.
+/// Everything that reads stored records uses this: the device, a backup and the server.
 /// </summary>
 public static class StoredJson
 {

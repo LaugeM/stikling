@@ -8,6 +8,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Stikling.Core;
 using Stikling.Core.Backup;
+using Stikling.Core.Flowering;
 using Stikling.Core.Models;
 using Stikling.Core.Sync;
 using Stikling.Web.Services;
@@ -15,13 +16,23 @@ using Stikling.Web.Services;
 namespace Stikling.Web.Tests;
 
 /// <summary>
-/// A stored record with a JSON null where this version always has a value: a list, a text, or an item in a list.
-/// The records are made from the models, so a new kind of record or a new list is covered without a line here.
+/// A stored record with a JSON null where this version always has a value. In a list or a text it reads as an
+/// empty one, and an item in a list is left out. In a number, date, choice or yes/no the record can't be read.
+/// The records are made from the models, so a new kind of record or a new field is covered without a line here.
 /// </summary>
 public class NullFieldTests
 {
     private const string Id = "11111111-1111-1111-1111-111111111111";
     private const string Kept = "kept";
+
+    // The only fields with a null that are read as something nobody chose, and why that is meant to happen. Both
+    // choices already had to read a name from a later version as something, and a null is read the same way
+    private static readonly Dictionary<string, (object Value, string Reason)> ReadAsAChoice = new()
+    {
+        ["OwnField.kind"] = (OwnFieldKind.Text, "Every value of an own field is stored as text, so it shows whole whatever the kind was"),
+        ["OwnField.for"] = (OwnFieldSubject.Plants, "Own fields are only on plants, so there is nothing else it could be"),
+        ["Seller.kind"] = (SellerKind.Other, "Says that the kind isn't known"),
+    };
 
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
     private static readonly NullabilityInfoContext Nullability = new();
@@ -48,8 +59,8 @@ public class NullFieldTests
         var db = new IndexedDb(browser);
 
         var all = (IList)await Read(db, nameof(IndexedDb.GetAllAsync), type, kind);
-        Check(Assert.Single(all.Cast<object>()), json);
-        Check(await Read(db, nameof(IndexedDb.GetAsync), type, kind, Guid.Parse(Id)), json);
+        Check(Assert.Single(all.Cast<object>()), json, wholeListsAreNull);
+        Check(await Read(db, nameof(IndexedDb.GetAsync), type, kind, Guid.Parse(Id)), json, wholeListsAreNull);
     }
 
     [Theory]
@@ -67,7 +78,7 @@ public class NullFieldTests
 
         var all = (IList)await Read(display, nameof(IndexedDb.GetAllAsync), type, kind);
 
-        Check(Assert.Single(all.Cast<object>()), json);
+        Check(Assert.Single(all.Cast<object>()), json, wholeListsAreNull);
     }
 
     [Theory]
@@ -78,7 +89,64 @@ public class NullFieldTests
 
         var data = await BackupService.ReadAsync(Backup($$"""{"app":"Stikling","version":1,"{{kind}}":[{{json}}]}"""));
 
-        Check(Assert.Single(BackupData.Lists.Single(l => l.Kind.Name == kind).ListOrNull(data)!), json);
+        Check(Assert.Single(BackupData.Lists.Single(l => l.Kind.Name == kind).ListOrNull(data)!), json, wholeListsAreNull);
+    }
+
+    public static TheoryData<string> Kinds() => new(RecordKinds.All.Select(k => k.Name));
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task A_null_in_a_number_a_date_a_choice_or_a_yes_or_no_still_makes_the_record_unreadable(string kind)
+    {
+        var type = RecordKinds.All.Single(k => k.Name == kind).Type;
+        var records = WithOneNullValue(type).ToList();
+        Assert.Contains(records, r => r.Field == $"{type.Name}.createdAt");
+
+        foreach (var (field, record) in records)
+        {
+            if (!field.EndsWith($"{type.Name}.id", StringComparison.Ordinal))
+                record["id"] = Id;
+            var browser = new UnreadableRecordTests.Browser();
+            browser.Store(kind, record.ToJsonString());
+            var db = new IndexedDb(browser);
+            var backup = Backup($$"""{"app":"Stikling","version":1,"{{kind}}":[{{record.ToJsonString()}}]}""");
+
+            if (ReadAsAChoice.TryGetValue(field, out var choice))
+            {
+                var read = Assert.Single(((IList)await Read(db, nameof(IndexedDb.GetAllAsync), type, kind)).Cast<object>());
+                Assert.Equal(choice.Value, Fields(type).Single(f => $"{type.Name}.{f.Property.Name}" == field).Property.Get!(read));
+                await BackupService.ReadAsync(backup);
+                continue;
+            }
+
+            var error = await Xunit.Record.ExceptionAsync(() => Read(db, nameof(IndexedDb.GetAllAsync), type, kind));
+            Assert.True(error is UnreadableRecordException, $"A null in {field} was read as something");
+            Assert.True(await Xunit.Record.ExceptionAsync(() => BackupService.ReadAsync(backup)) is JsonException, $"A null in {field} was read from a backup");
+        }
+    }
+
+    [Theory]
+    [InlineData("""  "on":null,  """)]
+    [InlineData("")]
+    public async Task A_flowering_mark_without_a_day_is_ignored_and_never_gets_one(string on)
+    {
+        var json = $$"""{"id":"{{Id}}","plantId":"{{Id}}",{{on}}"stage":"InFlower","createdAt":"2026-01-01T00:00:00+00:00"}""";
+        var browser = new UnreadableRecordTests.Browser();
+        browser.Store(RecordKinds.FloweringMarks.Name, json);
+        var marks = new IndexedDbFloweringMarkRepository(new IndexedDb(browser), TimeProvider.System);
+
+        Assert.Empty(Flowerings.Of(await marks.GetAllAsync(), Guid.Parse(Id), new DateOnly(2026, 2, 1)));
+
+        await marks.DeleteAsync(Guid.Parse(Id));
+        var deleted = Assert.IsType<FloweringMark>(Assert.Single(browser.Put));
+        Assert.True(deleted.IsDeleted);
+        AssertHasNoDay(deleted);
+
+        var data = await BackupService.ReadAsync(Backup($$"""{"app":"Stikling","version":1,"floweringMarks":[{{json}}]}"""));
+        AssertHasNoDay(Assert.Single(data.FloweringMarks));
+
+        static void AssertHasNoDay(FloweringMark mark) =>
+            Assert.Equal(JsonValueKind.Null, JsonSerializer.SerializeToElement(mark, Web).GetProperty("on").ValueKind);
     }
 
     [Fact]
@@ -170,10 +238,11 @@ public class NullFieldTests
         return stream;
     }
 
-    // Nothing that is never null is null, and saving it again keeps everything else that was in it
-    private static void Check(object record, string json)
+    // Every null reads as empty or as null, never as something nobody wrote, and saving the record again keeps
+    // everything else that was in it
+    private static void Check(object record, string json, bool wholeListsAreNull)
     {
-        AssertNoNulls(record, record.GetType().Name);
+        AssertNothingMadeUp(record, record.GetType().Name, wholeListsAreNull);
         var saved = JsonSerializer.Serialize(record, record.GetType(), Web);
         Assert.Equal(Count(json), Count(saved));
         Assert.True(Count(json) > 0);
@@ -209,6 +278,8 @@ public class NullFieldTests
                         [arguments[0] == typeof(Guid) ? Guid.NewGuid().ToString() : "b"] = Item(arguments[1], wholeListsAreNull),
                     };
             }
+            else if (Nullable.GetUnderlyingType(property.PropertyType) is not null)
+                json[property.Name] = null;
             else if (!property.PropertyType.IsValueType)
                 json[property.Name] = info.WriteState != NullabilityState.Nullable || property.PropertyType == typeof(string) || property.PropertyType == typeof(LooseDate)
                     ? null
@@ -235,7 +306,37 @@ public class NullFieldTests
             ? type.GetGenericArguments()
             : null;
 
-    private static void AssertNoNulls(object value, string path)
+    // One record for each field that is a value which can't be empty, also in the objects inside it, with a null
+    // in that field only. A null in a list of such values is left out, so those aren't here
+    private static IEnumerable<(string Field, JsonObject Record)> WithOneNullValue(Type type)
+    {
+        foreach (var (property, _) in Fields(type))
+        {
+            var field = property.PropertyType;
+            if (property.IsExtensionData || field == typeof(string) || field == typeof(LooseDate) || Nullable.GetUnderlyingType(field) is not null)
+                continue;
+
+            if (field.IsValueType)
+                yield return ($"{type.Name}.{property.Name}", new JsonObject { [property.Name] = null });
+            else
+                foreach (var (inner, value) in InsideOf(field))
+                    yield return ($"{type.Name}.{property.Name}.{inner}", new JsonObject { [property.Name] = value });
+        }
+    }
+
+    private static IEnumerable<(string Field, JsonNode Value)> InsideOf(Type type)
+    {
+        if (type == typeof(string) || type.IsValueType)
+            return [];
+        return Collection(type) switch
+        {
+            { Length: 1 } list => InsideOf(list[0]).Select(i => (i.Field, (JsonNode)new JsonArray(i.Value))),
+            { } map => InsideOf(map[1]).Select(i => (i.Field, (JsonNode)new JsonObject { [map[0] == typeof(Guid) ? Id : "a"] = i.Value })),
+            null => WithOneNullValue(type).Select(i => (i.Field, (JsonNode)i.Record)),
+        };
+    }
+
+    private static void AssertNothingMadeUp(object value, string path, bool wholeListsAreNull)
     {
         if (value is string || value.GetType().IsValueType || value is LooseDate)
             return;
@@ -245,7 +346,7 @@ public class NullFieldTests
             foreach (DictionaryEntry entry in map)
             {
                 Assert.True(entry.Value is not null, $"{path} has a null value");
-                AssertNoNulls(entry.Value, $"{path}[{entry.Key}]");
+                AssertNothingMadeUp(entry.Value, $"{path}[{entry.Key}]", wholeListsAreNull);
             }
             return;
         }
@@ -255,19 +356,34 @@ public class NullFieldTests
             foreach (var item in list)
             {
                 Assert.True(item is not null, $"{path} has a null item");
-                AssertNoNulls(item, $"{path}[]");
+                AssertNothingMadeUp(item, $"{path}[]", wholeListsAreNull);
             }
             return;
         }
 
         foreach (var (property, info) in Fields(value.GetType()))
         {
-            if (property.IsExtensionData || property.PropertyType.IsValueType)
+            var type = property.PropertyType;
+            if (property.IsExtensionData || type.IsValueType && Nullable.GetUnderlyingType(type) is null)
                 continue;
+
             var field = property.Get!(value);
-            Assert.True(field is not null || info.WriteState == NullabilityState.Nullable, $"{path}.{property.Name} is null");
+            var name = $"{path}.{property.Name}";
+            if (info.WriteState == NullabilityState.Nullable)
+            {
+                // These had a null, and it says that nothing was chosen
+                if (type.IsValueType || type == typeof(string) || type == typeof(LooseDate))
+                    Assert.True(field is null, $"{name} was null and is now {field}");
+            }
+            else if (type == typeof(string))
+                Assert.True(field is "", $"{name} was null and is now {field ?? "still null"}");
+            else if (Collection(type) is null)
+                Assert.Fail($"{name} is never null and can't be empty, so a null in it would be saved as something nobody chose");
+            else
+                Assert.True(field is ICollection items && (!wholeListsAreNull || items.Count == 0), $"{name} was null and isn't empty");
+
             if (field is not null)
-                AssertNoNulls(field, $"{path}.{property.Name}");
+                AssertNothingMadeUp(field, name, wholeListsAreNull);
         }
     }
 }

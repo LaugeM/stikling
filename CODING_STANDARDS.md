@@ -12,7 +12,7 @@ People keep their real plants in the app, so their data has to outlive any versi
 - New data is designed so it won't need deleting later. Add fields and records rather than giving old ones a new meaning.
 - Nothing deletes or overwrites someone's data unless they asked for it in the app. When a destructive change is the better one, it is offered next to the safe one with what it would lose, and the safe one is the default.
 - Enums are stored as text. A new value in an existing enum stops older versions of the app reading every record that uses it, so a new meaning gets a field of its own, or the enum is read with `TolerantNullableEnumConverter`.
-- A stored record can have a null where this version always has a value, also in a list. Everything that reads records into their types does it with options from `StoredJson.WithoutNulls`, so pages don't check for it. A field that is never null has a default in its model, and `NullFieldTests` tries every kind.
+- A stored record can have a null for a list or a text that this version never has as null, or in a list. Everything that reads records into their types does it with options from `StoredJson.WithoutNulls`, which puts in the field's default, so pages don't check for it. That default is saved with the next edit, so it has to be an empty list or text. Anything else, like a date, is nullable in its model, and the rules leave the record out. A null in a number, date, choice or yes/no that can't be empty still makes the record unreadable. `NullFieldTests` tries every kind.
 - A pull request that changes how data is stored says so, and says how old data is handled and whether reverting it is safe.
 
 ## Sync and backup round trips
