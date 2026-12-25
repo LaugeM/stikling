@@ -190,6 +190,7 @@
     {
         busy = true;
         error = null;
+        var saved = false;
         try
         {
             var reading = Reading?.Copy() ?? new PlaceReading { PlaceId = PlaceId };
@@ -201,7 +202,7 @@
             reading.Window = window;
             reading.Notes = note;
             await Readings.SaveAsync(reading);
-            await OnSaved.InvokeAsync();
+            saved = true;
         }
         catch (InvalidOperationException ex)
         {
@@ -214,6 +215,8 @@
             error = F(Strings.Pests.CouldntSave, ex.Message);
         }
         busy = false;
+        if (saved)
+            await ReloadAfterSaveAsync(() => OnSaved.InvokeAsync());
     }
 
     private async Task RemoveAsync()
@@ -222,10 +225,11 @@
             return;
 
         busy = true;
+        var deleted = false;
         try
         {
             await Readings.DeleteAsync(reading.Id);
-            await OnSaved.InvokeAsync();
+            deleted = true;
         }
         catch (Exception ex)
         {
@@ -233,5 +237,7 @@
             error = F(Strings.Pests.CouldntDelete, ex.Message);
         }
         busy = false;
+        if (deleted)
+            await ReloadAfterSaveAsync(() => OnSaved.InvokeAsync());
     }
 }

@@ -209,7 +209,7 @@
             }
 
             await OpenChangedAsync(false);
-            await Done.InvokeAsync();
+            await ReloadAfterSaveAsync(() => Done.InvokeAsync());
         }
         catch (Exception ex)
         {

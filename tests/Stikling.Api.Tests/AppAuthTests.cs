@@ -14,7 +14,7 @@ namespace Stikling.Api.Tests;
 /// The Android app's sign-in: Clerk's access tokens for the app's audience, issued to the app's own
 /// client, on /me and /collections and nowhere else.
 /// </summary>
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Access)]
 public class AppAuthTests(ApiFactory api)
 {
     private HttpClient ClientWith(string token)

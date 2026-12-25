@@ -1,4 +1,5 @@
 @page "/backup"
+@using Stikling.Core
 @using Stikling.Core.Sync
 @implements IDisposable
 @inject BackupService Backup
@@ -125,26 +126,33 @@
     <p class="settings-hint">
         @Strings.Account.BackupPhotosIntro
     </p>
-    @if (photoCount == 0)
+    @if (photoListUnreadable)
+    {
+        <p class="settings-message" role="alert">@photoMessage</p>
+    }
+    else if (photoCount == 0)
     {
         <p class="settings-hint">@Strings.Account.BackupNoPhotos</p>
     }
     <label class="form-check">
-        <input type="checkbox" class="form-check-input" @bind="includeGone" disabled="@(busy || photoCount == 0)" />
+        <input type="checkbox" class="form-check-input" @bind="includeGone" disabled="@(busy || photoCount == 0 || photoListUnreadable)" />
         <span class="form-check-label">@Strings.Account.BackupIncludeGone</span>
     </label>
     <label class="form-check">
-        <input type="checkbox" class="form-check-input" @bind="includeReferences" disabled="@(busy || photoCount == 0)" />
+        <input type="checkbox" class="form-check-input" @bind="includeReferences" disabled="@(busy || photoCount == 0 || photoListUnreadable)" />
         <span class="form-check-label">@Strings.Account.BackupIncludeReferences</span>
     </label>
     <div class="settings-actions">
-        <button type="button" class="btn btn-outline-primary" disabled="@(busy || photoCount == 0)" @onclick="DownloadPhotosAsync">
+        <button type="button" class="btn btn-outline-primary" disabled="@(busy || photoCount == 0 || photoListUnreadable)" @onclick="DownloadPhotosAsync">
             @(gathering is { } g ? F(Strings.Account.BackupGathering, g.Done, g.Total) : Strings.Account.BackupDownloadPhotos)
         </button>
     </div>
     @if (photoMessage is not null)
     {
-        <p class="settings-message" role="status">@photoMessage</p>
+        @if (!photoListUnreadable)
+        {
+            <p class="settings-message" role="status">@photoMessage</p>
+        }
     }
 </section>
 
@@ -203,6 +211,7 @@
     private bool hasData; // whether a restore saves a backup of this device first
 
     private int photoCount;
+    private bool photoListUnreadable;
     private bool includeGone = true;
     private bool includeReferences = true;
     private (int Done, int Total)? gathering;
@@ -217,7 +226,15 @@
         folderSupported = await Folder.IsSupportedAsync();
         folderName = folderSupported ? await Folder.GetNameAsync() : null;
         storage = await Db.EstimateAsync();
-        photoCount = (await Db.GetAllAsync(RecordKinds.Photos)).Count(p => !p.IsDeleted);
+        try
+        {
+            photoCount = (await Db.GetAllAsync(RecordKinds.Photos)).Count(p => !p.IsDeleted);
+        }
+        catch (UnreadableRecordException)
+        {
+            photoListUnreadable = true;
+            photoMessage = Strings.Account.BackupPhotosUnreadable;
+        }
         // Only for the wording of the hint, and read without loading Clerk
         signedIn = Account.IsAvailable && await Account.WasSignedInAsync();
     }
@@ -293,6 +310,10 @@
             if (made.MissingFiles > 0)
                 message += " " + Plural.Of(made.MissingFiles, Strings.Account.BackupFilesLeftOut_One, Strings.Account.BackupFilesLeftOut_Other);
         }
+        catch (UnreadableRecordException)
+        {
+            message = Strings.Account.BackupSaveUnreadable;
+        }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Saving the backup failed");
@@ -326,6 +347,10 @@
                 + (summary.Skipped > 0
                     ? " " + Plural.Of(summary.Skipped, Strings.Account.BackupPhotosMissing_One, Strings.Account.BackupPhotosMissing_Other)
                     : "");
+        }
+        catch (UnreadableRecordException)
+        {
+            photoMessage = Strings.Account.BackupPhotosUnreadable;
         }
         catch (Exception ex)
         {
@@ -402,6 +427,14 @@
                     };
                 }
             }
+            catch (UnreadableRecordException)
+            {
+                // Restoring without saving first isn't offered, since the restore needs to read everything too
+                message = Strings.Account.BackupRestoreUnreadable;
+                saveFailed = false;
+                busy = false;
+                return;
+            }
             catch (Exception ex)
             {
                 Logger.LogError(ex, "Saving a backup before restoring failed");
@@ -416,10 +449,11 @@
         message = Strings.Account.BackupRestoring;
         StateHasChanged();
 
+        ImportSummary? summary = null;
         try
         {
             file.Zip.Position = 0;
-            var summary = await Backup.ImportAsync(file.Zip);
+            summary = await Backup.ImportAsync(file.Zip);
             await Covers.RefreshAsync();
             await Theme.ApplySavedAsync();
             await Look.ApplySavedAsync();
@@ -439,6 +473,14 @@
             };
             if (savedAs is not null)
                 message += " " + savedAs;
+        }
+        catch (UnreadableRecordException) when (summary is null)
+        {
+            // Every store is read before the first write, so nothing has changed and the file can be tried again
+            message = Strings.Account.BackupRestoreUnreadable;
+            saveFailed = false;
+            busy = false;
+            return;
         }
         catch (Exception ex)
         {

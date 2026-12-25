@@ -58,3 +58,32 @@ test("open keeps the URL of a file until it is removed or another collection is 
     // A file that isn't here opens nothing
     assert.equal(await attachments.open("missing"), false);
 });
+
+test("concurrent opens of the same file create and cache only one object URL", async () => {
+    const fake = install();
+    const db = await import(DB);
+    const attachments = await import(ATTACHMENTS);
+
+    const tabs = [];
+    fake.window.open = () => {
+        fake.openedTabs++;
+        const tab = { location: { href: "" }, close() { fake.closedTabs++; } };
+        tabs.push(tab);
+        return tab;
+    };
+
+    const id = "concurrent-file";
+    await db.putFileBytes(id, new Blob(["pdf"]));
+
+    const [first, second] = await Promise.all([attachments.open(id), attachments.open(id)]);
+
+    assert.equal(first, true);
+    assert.equal(second, true);
+    assert.equal(fake.urls.created.length, 1);
+    assert.equal(tabs.length, 2);
+    assert.equal(tabs[0].location.href, fake.urls.created[0]);
+    assert.equal(tabs[1].location.href, fake.urls.created[0]);
+
+    await attachments.remove(id);
+    assert.deepEqual(fake.urls.revoked, [fake.urls.created[0]]);
+});

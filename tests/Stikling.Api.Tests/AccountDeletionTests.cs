@@ -11,7 +11,7 @@ using static Stikling.Api.People.MeEndpoints;
 
 namespace Stikling.Api.Tests;
 
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.People)]
 public class AccountDeletionTests(ApiFactory api)
 {
     private static readonly DateTimeOffset Monday = new(2026, 9, 28, 12, 0, 0, TimeSpan.Zero);

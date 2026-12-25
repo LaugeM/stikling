@@ -516,7 +516,7 @@ h1 {
 }
 
 /* Round "add" button floating above the bottom navigation, and above a banner when one shows */
-main.app-content.with-banner .fab {
+main.app-content:is(.with-banner, :has(.record-notice:not(.in-dialog))) .fab {
     bottom: calc(var(--pa-nav-bottom) + 4.5rem);
 }
 

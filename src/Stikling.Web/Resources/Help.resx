@@ -2900,4 +2900,10 @@
     <value>Your public page</value>
     <comment>Heading over a few questions in the Sharing plants topic on the Help page.</comment>
   </data>
+  <data name="UnreadableQ" xml:space="preserve">
+    <value>Why does Stikling say some records couldn’t be read?</value>
+  </data>
+  <data name="UnreadableA1" xml:space="preserve">
+    <value>A newer version may have saved something this version doesn't understand. The records are still on this device. Until they can be read, some pages show a shorter view of your plants, propagations, rooms and history, and you can't change anything there. Today leaves out what is due, because it may already have been done. You also can't save or restore a backup. Reload the app to see if there is an update. Don't clear the data in your browser, since that deletes your records.</value>
+  </data>
 </root>

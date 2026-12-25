@@ -370,6 +370,7 @@
     {
         busy = true;
         error = null;
+        var saved = false;
         try
         {
             var ids = photos.Select(p => p.Id).ToList();
@@ -407,7 +408,7 @@
 
             photos.Clear(); // they belong to the history line now
             await RememberDraftAsync();
-            await OnSaved.InvokeAsync();
+            saved = true;
         }
         catch (ArgumentException ex)
         {
@@ -420,6 +421,8 @@
             error = F(Strings.Pests.CouldntSave, ex.Message);
         }
         busy = false;
+        if (saved)
+            await ReloadAfterSaveAsync(() => OnSaved.InvokeAsync());
     }
 
     private async Task AskDeleteAsync()
@@ -434,10 +437,11 @@
             return;
 
         busy = true;
+        var deleted = false;
         try
         {
             await Problems.RemoveUpdateAsync(Existing);
-            await OnSaved.InvokeAsync();
+            deleted = true;
         }
         catch (Exception ex)
         {
@@ -445,6 +449,8 @@
             error = F(Strings.Pests.CouldntDelete, ex.Message);
         }
         busy = false;
+        if (deleted)
+            await ReloadAfterSaveAsync(() => OnSaved.InvokeAsync());
     }
 
     /// <summary>Photos picked but never saved belong to nothing, so they go when the form does.</summary>

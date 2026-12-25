@@ -128,9 +128,12 @@
         try
         {
             await MeasureService.AddOwnKindAsync(newName, newIsLength);
-            Draft.Own = await MeasureService.GetOwnKindsAsync();
             adding = false;
-            await Changed.InvokeAsync();
+            await ReloadAfterSaveAsync(async () =>
+            {
+                Draft.Own = await MeasureService.GetOwnKindsAsync();
+                await Changed.InvokeAsync();
+            });
         }
         catch (InvalidOperationException ex)
         {

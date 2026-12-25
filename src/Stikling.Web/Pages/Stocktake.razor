@@ -516,7 +516,7 @@ else
                     _ => F(Strings.Stocktake.AnnouncedLabelLost, row.Plant.DisplayName),
                 });
             }
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -575,7 +575,7 @@ else
             await PlantService.CarryStatusToPottedWithAsync(gonePlant, before.Status, Labels.For);
             Announcer.Say(F(Strings.Stocktake.AnnouncedGone, gonePlant.DisplayName));
             goneOpen = false;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {

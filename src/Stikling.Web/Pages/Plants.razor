@@ -541,7 +541,9 @@ else
     @if (HasPane && paneId is { } openId)
     {
         <SidePane Label="@F(Strings.Plants.PaneLabel, OpenName)" Href="@($"plants/{openId}")" OpenText="@Strings.Plants.PaneOpenPage">
-            <PlantDetail @key="openId" Id="openId" InPane="true" />
+            <RecordBoundary @key="openId" RouteOverride="paneRoute">
+                <PlantDetail Id="openId" InPane="true" />
+            </RecordBoundary>
         </SidePane>
     }
     </div>
@@ -961,6 +963,7 @@ else
     // The one the pane shows. It follows Open one render later: the page in the pane reads the address too, and
     // Blazor fails when something starts or stops listening to the address while a change of it is handed out.
     private Guid? paneId;
+    private RouteData? paneRoute;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -970,6 +973,9 @@ else
         {
             await Task.Yield();
             paneId = Open;
+            paneRoute = Open is { } id
+                ? new RouteData(typeof(PlantDetail), new Dictionary<string, object?> { ["Id"] = id })
+                : null;
         }
         // A link to a filter from the plant in the pane, like one of its tags, changes the address of this same page
         if (Asked != askedSeen)
@@ -1719,7 +1725,7 @@ else
             : F(Strings.Plants.ListMovedSome, Labels.Plants(moved), bulkPlace, Labels.Plants(plants.Count - moved));
         bulkMoveOpen = false;
         selected.Clear();
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
         busy = false;
     }
 
@@ -1734,7 +1740,7 @@ else
             await PlantService.SetQuarantineAsync(plant, Time.Today(), Labels.For, days);
         bulkMessage = F(Strings.Plants.ListPutInQuarantineDone, Labels.Plants(plants.Count));
         cameInIds = [];
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
         busy = false;
     }
 
@@ -1805,7 +1811,7 @@ else
         }
         bulkFieldOpen = false;
         selected.Clear();
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
         busy = false;
     }
 
@@ -1830,7 +1836,7 @@ else
                 : F(already, Strings.Plants.ListMarkedSome_One, Strings.Plants.ListMarkedSome_Other, Labels.Plants(changed), what, Labels.Plants(already));
         bulkSwapOpen = false;
         selected.Clear();
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
         busy = false;
     }
 
@@ -1938,7 +1944,7 @@ else
         bulkMessage = F(Strings.Plants.ListCareLogged, Labels.Plants(count));
         bulkCareOpen = false;
         selected.Clear();
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private List<Plant> SelectedPlants => (all ?? []).Where(p => selected.Contains(p.Id)).ToList();
@@ -1969,7 +1975,7 @@ else
         await PlantService.SetStatusAsync(plants, newStatus, Labels.For, potsTaken);
         bulkMessage = F(Strings.Plants.ListStatusUpdated, Labels.For(newStatus), Labels.Plants(plants.Count));
         selected.Clear();
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
         busy = false;
     }
 
@@ -1983,7 +1989,7 @@ else
             : F(bulkTags.Count, Strings.Plants.ListTaggedSome_One, Strings.Plants.ListTaggedSome_Other, Labels.Plants(changed), Labels.Plants(plants.Count - changed));
         bulkTagOpen = false;
         selected.Clear();
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
         busy = false;
     }
 

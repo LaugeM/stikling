@@ -2,6 +2,8 @@ using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Stikling.Core.Models;
 using Stikling.Core.People;
+using Stikling.Core.Propagations;
+using PropagationPage = Stikling.Web.Pages.PropagationDetail;
 
 namespace Stikling.Web.Tests;
 
@@ -123,5 +125,70 @@ public class PropagationPageTests : PropagationPageTestSupport
         await dates[0].ClickAsync(Click);
 
         Assert.Single(page.FindAll("dl.detail-list input[type=date]"));
+    }
+
+    [Fact]
+    public async Task Marking_units_failed_closes_the_sheet_before_reloading()
+    {
+        var cutting = await AddCuttingAsync("Coleus", PropagationStage.Rooted, change: p => p.InitialCount = 2);
+        var page = PropagationPage(cutting.Id);
+        var repository = (InMemoryPropagations)PropagationStore;
+        await page.Find(".dock-stage").ClickAsync(Click);
+        await page.Find(".sheet .text-danger").ClickAsync(Click);
+
+        var (readStarted, releaseRead) = HoldNextRead(repository);
+        var save = page.Find(".sheet .btn-danger").ClickAsync(Click);
+        try
+        {
+            await readStarted.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Empty(page.FindAll(".sheet #failed-note"));
+            Assert.Empty(page.FindAll(".sheet .btn-danger"));
+            Assert.Equal(1, (await PropagationStore.GetAsync(cutting.Id))!.FailedCount);
+        }
+        finally
+        {
+            releaseRead.TrySetResult();
+        }
+        await save;
+    }
+
+    [Fact]
+    public async Task Giving_units_away_closes_the_sheet_before_reloading()
+    {
+        var cutting = await AddCuttingAsync("Coleus", PropagationStage.Rooted, change: p => p.InitialCount = 2);
+        var page = PropagationPage(cutting.Id);
+        var repository = (InMemoryPropagations)PropagationStore;
+        await page.Find(".dock-stage").ClickAsync(Click);
+        await page.FindAll(".sheet .btn-outline-secondary")
+            .Single(button => button.TextContent.Trim() == "Gave some away")
+            .ClickAsync(Click);
+
+        var (readStarted, releaseRead) = HoldNextRead(repository);
+        var save = page.Find(".sheet .btn-primary").ClickAsync(Click);
+        try
+        {
+            await readStarted.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Empty(page.FindAll(".sheet #gave-to"));
+            Assert.Empty(page.FindAll(".sheet .btn-primary"));
+            Assert.Equal(1, (await PropagationStore.GetAsync(cutting.Id))!.GivenAwayCount);
+        }
+        finally
+        {
+            releaseRead.TrySetResult();
+        }
+        await save;
+    }
+
+    private static (Task ReadStarted, TaskCompletionSource ReleaseRead) HoldNextRead(InMemoryPropagations repository)
+    {
+        var readStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        repository.BeforeGetAsync = async _ =>
+        {
+            repository.BeforeGetAsync = null;
+            readStarted.TrySetResult();
+            await releaseRead.Task;
+        };
+        return (readStarted.Task, releaseRead);
     }
 }

@@ -724,13 +724,14 @@ else
             return;
 
         busy = true;
+        var refresh = false;
         try
         {
             var result = await Photos.SaveFromInputAsync(rowInput, SubjectType.Pot, pot.Id);
             photoStatus = result.Message(guessesMatter: false);
             if (draft?.Id == pot.Id)
                 formPhotos.InsertRange(0, result.Saved);
-            await LoadAsync();
+            refresh = result.Saved.Count > 0;
         }
         catch (Exception ex)
         {
@@ -742,6 +743,8 @@ else
             busy = false;
             photoTarget = null;
         }
+        if (refresh)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task OpenPhotosAsync(Pot pot)
@@ -804,6 +807,7 @@ else
             return;
 
         busy = true;
+        var saved = false;
         try
         {
             if (!await PotService.TrySaveAsync(draft, editing is not null, removedInForm))
@@ -817,7 +821,7 @@ else
                 await DeleteFormPhotoAsync(id);
             addedInForm.Clear();
             removedInForm.Clear();
-            await LoadAsync();
+            saved = true;
 
             // Show the list the pot went into, so it can be seen
             if (draft.Kind != kind)
@@ -845,6 +849,8 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     /// <summary>What deleting a pot does to the plants in it and to its photos, said before it happens.</summary>
@@ -892,7 +898,7 @@ else
             }
             if (editing?.Id == pot.Id)
                 await CancelAsync();
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {

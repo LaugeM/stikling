@@ -332,10 +332,11 @@ else
     {
         busy = true;
         errors = [];
+        var saved = false;
         try
         {
             await work();
-            await LoadAsync();
+            saved = true;
         }
         catch (ArgumentException ex)
         {
@@ -349,6 +350,8 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private static string Money(decimal amount) =>

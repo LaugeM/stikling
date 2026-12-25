@@ -146,6 +146,7 @@
     private async Task ToggleWindowAsync(WindowDirection direction)
     {
         busy = true;
+        var saved = false;
         try
         {
             var now = (Place.Windows ?? []).ToList();
@@ -153,7 +154,7 @@
                 now.Add(direction);
             await Rooms.SetWindowsAsync(Place.Id, now);
             message = null;
-            await OnChanged.InvokeAsync();
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -161,5 +162,7 @@
             message = F(Strings.Shared.RoomsSaveError, ex.Message);
         }
         busy = false;
+        if (saved)
+            await ReloadAfterSaveAsync(() => OnChanged.InvokeAsync());
     }
 }

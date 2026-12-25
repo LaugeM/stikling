@@ -396,7 +396,7 @@ else
     private async Task PutBackAsync(Wish wish)
     {
         await WishService.PutBackAsync(wish.Id);
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task ShareAsync()

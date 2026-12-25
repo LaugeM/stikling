@@ -6,7 +6,7 @@ using Stikling.Api.Data;
 
 namespace Stikling.Api.Tests;
 
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Access)]
 public class AuthenticationTests(ApiFactory api)
 {
     private async Task<HttpStatusCode> GetMeWith(string? token)
