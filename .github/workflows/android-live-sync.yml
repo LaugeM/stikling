@@ -44,17 +44,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      # Each job has its own cache, since they need different libraries.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ github.job }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-${{ github.job }}-
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       # The API in Development with its database and photo storage, as on a developer's machine.
-      - name: Start the API
-        run: docker compose up --build --detach
+      # Compile the live sync tests while Docker builds the API and starts SQL Server.
+      - name: Start the API and compile the live sync tests
+        run: |
+          docker compose up --build --detach > "$RUNNER_TEMP/compose.log" 2>&1 &
+          compose_pid=$!
+          gradle_status=0
+          (cd android && ./gradlew --parallel --build-cache :live-sync:testClasses -Pstikling.live=http://localhost:5180) || gradle_status=$?
+          compose_status=0
+          wait "$compose_pid" || compose_status=$?
+          if [ "$compose_status" -ne 0 ] || [ "$gradle_status" -ne 0 ]; then
+            cat "$RUNNER_TEMP/compose.log"
+            exit 1
+          fi
       # SQL Server takes a while to start, and the API migrates it before it answers.
       - name: Wait for the API
         run: |
@@ -65,7 +69,7 @@ jobs:
           exit 1
       - name: Sync the Kotlin engine with the API
         working-directory: android
-        run: ./gradlew :live-sync:test -Pstikling.live=http://localhost:5180
+        run: ./gradlew --build-cache :live-sync:test -Pstikling.live=http://localhost:5180
       - name: Show the API's log
         if: failure()
         run: docker compose logs api

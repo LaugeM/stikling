@@ -110,6 +110,24 @@ class EmulatorCheckTests(unittest.TestCase):
             with self.assertRaises(check.CheckFailed):
                 phone.find("Not there")
 
+    def test_find_with_zero_wait_scrolls_immediately_without_waiting(self):
+        phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
+        calls = []
+
+        def adb(*args, **more):
+            calls.append(args[-1])
+            if "dumpsys" in args[-1]:
+                return "cur=1080x2376"
+            if any("input swipe" in c for c in calls):
+                return SCREEN
+            return SCREEN.replace("Photo of Test fern", "Other row")
+
+        phone.adb = adb
+        with unittest.mock.patch.object(check.time, "sleep", lambda seconds: None):
+            self.assertEqual(500, phone.find("Test fern", wait=0)["top"])
+        dumps = [c for c in calls if "uiautomator" in c]
+        self.assertEqual(2, len(dumps))
+
     def test_the_import_is_started_once_more_but_not_when_the_app_failed(self):
         def prepare(first, crash=""):
             """What the first try shows. A second one works."""

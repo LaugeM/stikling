@@ -38,7 +38,9 @@ val goldenVectors = providers.environmentVariable("STIKLING_GOLDEN_VECTORS")
 tasks.named<Test>("jvmTest") {
     // Node runs every JavaScript file under a directory named "test", including Gradle's report.
     reports.html.outputLocation.set(layout.buildDirectory.dir("reports/unit-tests"))
-    inputs.dir(goldenVectors).withPropertyName("goldenVectors")
+    inputs.dir(goldenVectors)
+        .withPropertyName("goldenVectors")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     environment("STIKLING_GOLDEN_VECTORS", goldenVectors.get())
 }
 
@@ -46,6 +48,8 @@ tasks.withType<KotlinJsTest>().configureEach {
     useMocha {
         timeout = "5000"
     }
-    inputs.dir(goldenVectors).withPropertyName("goldenVectors")
+    inputs.dir(goldenVectors)
+        .withPropertyName("goldenVectors")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     environment("STIKLING_GOLDEN_VECTORS", goldenVectors.get())
 }
