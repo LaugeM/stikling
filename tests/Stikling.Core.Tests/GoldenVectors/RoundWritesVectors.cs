@@ -317,7 +317,7 @@ public partial class GoldenVectors
             async (w, c, a) => { await a.ReadingAsync(plant, 6, Id(203), label); return null; },
             new { plants = new[] { plain }, careLogs = new[] { earlier } }, RoundPerson);
         var farAhead = RoundLog(3, 0, CareKind.MoistureReading, 2,
-            new { createdBy = RoundPerson, updatedAt = RoundNow.AddMinutes(10) });
+            new { createdBy = RoundPerson, updatedAt = RoundNow.AddDays(2) });
         await Run("reading replacing a reading with a clock far ahead", "reading", new { plantId = plant, value = 6, replacing = Id(203) },
             async (w, c, a) => { await a.ReadingAsync(plant, 6, Id(203), label); return null; },
             new { plants = new[] { plain }, careLogs = new[] { farAhead } }, RoundPerson);

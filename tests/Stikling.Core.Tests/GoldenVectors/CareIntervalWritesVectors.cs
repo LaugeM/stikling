@@ -236,7 +236,7 @@ public partial class GoldenVectors
                 new
                 {
                     id = Id(60), kind = "Fertilised", every = 2, unit = "Weeks", scope = "Everywhere",
-                    startsOn = RoundDay.AddDays(-10), createdAt = old, updatedAt = RoundNow.AddMinutes(10), futureInfo
+                    startsOn = RoundDay.AddDays(-10), createdAt = old, updatedAt = RoundNow.AddDays(2), futureInfo
                 });
             await FormCase("Edit stamps an unstamped legacy interval", "edit",
                 new { kind = "Fertilised", every = 1, unit = "Weeks", scope = "Everywhere" },

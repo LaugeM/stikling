@@ -380,8 +380,8 @@ class SyncEngineTest {
     }
 
     @Test
-    fun localEditBeatsThePreviousCopyEvenWhenTheClockIsFiveMinutesBehind() = runTest {
-        val previous = now + 5.minutes
+    fun localEditBeatsThePreviousCopyEvenWhenTheClockIsHoursBehind() = runTest {
+        val previous = now + SyncRules.maxAhead
         val next = SyncRules.nextUpdatedAt(previous, now)
         assertEquals(previous + 100.nanoseconds, next)
         assertEquals(now, SyncRules.nextUpdatedAt(now - 5.minutes, now))
