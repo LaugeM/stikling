@@ -11,6 +11,7 @@
     <string name="newer_not_here">Something that isn\'t here any more</string>
     <string name="newer_gone_title">This was deleted somewhere else</string>
     <string name="newer_gone_text">It was deleted while you had it open here, so nothing has been saved. What you typed is still here.</string>
+    <string name="newer_gone_treatments">Its treatments were deleted with it and don\'t come back.</string>
     <string name="newer_bring_back">Undo the deletion and save</string>
     <string name="newer_leave_deleted">Leave it deleted</string>
 </resources>

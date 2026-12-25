@@ -11,7 +11,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.core.edits.AskFirst
 import app.stikling.core.problems.ProblemBook
+import app.stikling.edits.FormQuestion
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +59,9 @@ internal class ProblemsViewModel(
     private val mutableState = MutableStateFlow(ProblemsUi())
     val state: StateFlow<ProblemsUi> = mutableState.asStateFlow()
 
+    /** What the open form asks before it can be saved. */
+    val question = FormQuestion()
+
     @Volatile
     private var session: ProblemsSession? = null
     private var reading = 0
@@ -89,8 +94,11 @@ internal class ProblemsViewModel(
             try {
                 val made = withContext(Dispatchers.Default) { current.block() }
                 next = page to if (after is After.Open && made is String) After.Open(after.page + made) else after
+                question.clear()
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: AskFirst) {
+                question.ask(e.question)
             } catch (e: Exception) {
                 log(e)
                 failed = true

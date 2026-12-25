@@ -68,6 +68,8 @@ internal fun NewerVersion(
     /** Closes the form without saving. */
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Added when bringing the record back doesn't bring everything back. */
+    goneNote: String? = null,
 ) {
     val question = state.question ?: return
     val colors = MaterialTheme.colorScheme
@@ -96,7 +98,8 @@ internal fun NewerVersion(
                 style = MaterialTheme.typography.titleMedium, color = colors.onSurface,
             )
             Text(
-                stringResource(if (asks) R.string.newer_text else R.string.newer_gone_text),
+                if (asks) stringResource(R.string.newer_text)
+                else listOfNotNull(stringResource(R.string.newer_gone_text), goneNote).joinToString(" "),
                 style = MaterialTheme.typography.bodyLarge, color = colors.onSurface,
             )
         }
