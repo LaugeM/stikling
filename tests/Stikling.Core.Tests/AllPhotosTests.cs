@@ -153,4 +153,28 @@ public class AllPhotosTests
 
         Assert.Equal(["Rare one"], tiles.Select(t => t.Name));
     }
+
+    [Fact]
+    public void Only_rooms_with_photos_can_be_picked_and_a_spot_counts_for_its_room()
+    {
+        var hall = new Place { Name = "Hall" };
+        var kitchen = new Place { Name = "Kitchen" };
+        var shelf = new Place { Name = "Shelf", RoomId = kitchen.Id };
+        var bedroom = new Place { Name = "Bedroom" };
+        var places = new Places([hall, kitchen, shelf, bedroom]);
+        var pictured = new Plant { Nickname = "A", PlaceId = shelf.Id };
+        var bare = new Plant { Nickname = "B", PlaceId = hall.Id };
+        var unplaced = new Plant { Nickname = "C" };
+        var cutting = new Propagation { Nickname = "D", PlaceId = bedroom.Id };
+        var photos = new[]
+        {
+            PhotoOf(pictured.Id, At(2026, 3, 1)), PhotoOf(pictured.Id, At(2026, 3, 2)), PhotoOf(unplaced.Id, At(2026, 3, 1)),
+            PhotoOf(cutting.Id, At(2026, 3, 1), SubjectType.Propagation),
+        };
+        var tiles = Tiles(photos, [pictured, bare, unplaced], [cutting], places);
+
+        var rooms = AllPhotos.RoomsWithPhotos(tiles, [pictured, bare, unplaced], [cutting], places);
+
+        Assert.Equal(["Bedroom", "Kitchen"], rooms.Select(r => r.Name).Order());
+    }
 }

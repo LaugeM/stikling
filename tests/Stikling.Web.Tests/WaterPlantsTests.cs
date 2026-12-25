@@ -148,6 +148,38 @@ public class WaterPlantsTests : BunitContext
         Assert.Empty(cut.FindAll("li.pass-item"));
     }
 
+    [Fact]
+    public async Task Watering_a_plant_and_taking_it_back_shows_at_once_without_reading_every_entry_again()
+    {
+        var room = new Place { Name = "Living room" };
+        await placeStore.SaveAsync(room);
+        foreach (var name in new[] { "Aloe", "Ficus" })
+            await plantStore.SaveAsync(new Plant { Nickname = name, PlaceId = room.Id });
+        Services.AddSingleton(FailingRepository.Over<ICareLogRepository>(careLogStore, out var reads));
+        var cut = Render<WaterPlants>();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("li.pass-item").Count));
+        reads.Calls.Clear();
+        int[] Drawn() => [.. cut.FindComponents<Stikling.Web.Components.PassRowBody>().Select(r => r.RenderCount)];
+        var ficus = Drawn()[1];
+
+        await cut.Find("li.pass-item .pass-anyway").ClickAsync(new());
+
+        Assert.Single(cut.FindAll("li.pass-item.done"));
+        Assert.Single(careLogStore.Records.Values);
+        // The other plant's row wasn't drawn again for it
+        Assert.Equal(ficus, Drawn()[1]);
+
+        await cut.Find("li.pass-item.done button").ClickAsync(new());
+
+        Assert.Empty(cut.FindAll("li.pass-item.done"));
+        Assert.Equal(ficus, Drawn()[1]);
+        Assert.Empty(reads.Calls);
+
+        // The other row still works, and says it was watered the way a page opened again does
+        await cut.FindAll("li.pass-item .pass-anyway")[1].ClickAsync(new());
+        Assert.Contains("Ficus", Assert.Single(cut.FindAll("li.pass-item.done")).TextContent);
+    }
+
     /// <summary>Two rooms, a plant due for water in one and one with the reminder off in the other.</summary>
     private async Task AddDuePlantInTwoRoomsAsync()
     {

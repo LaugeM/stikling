@@ -498,7 +498,7 @@ else
             {
                 @foreach (var plant in visible)
                 {
-                    @GridRow(plant)
+                    <li @key="plant.Id" id="@AnchorOf(plant)">@GridRow(plant)</li>
                 }
             }
             else
@@ -508,7 +508,7 @@ else
                     @GroupHeading(groups[i], i)
                     @foreach (var plant in groups[i].Plants)
                     {
-                        @GridRow(plant)
+                        <li @key="plant.Id" id="@AnchorOf(plant)">@GridRow(plant)</li>
                     }
                 }
             }
@@ -521,7 +521,7 @@ else
             {
                 @foreach (var plant in visible)
                 {
-                    @ListRow(plant)
+                    <li @key="plant.Id" id="@AnchorOf(plant)">@ListRow(plant)</li>
                 }
             }
             else
@@ -531,7 +531,7 @@ else
                     @GroupHeading(groups[i], i)
                     @foreach (var plant in groups[i].Plants)
                     {
-                        @ListRow(plant)
+                        <li @key="plant.Id" id="@AnchorOf(plant)">@ListRow(plant)</li>
                     }
                 }
             }
@@ -1074,7 +1074,8 @@ else
     private bool viewsOpen;
     private string newViewName = ""; // the name in the views sheet's save form
     private SavedView? deletedView; // the view just deleted, until its Undo is tapped or another one goes
-    private Dictionary<Guid, PlantRow> tableValues = [];
+    private Dictionary<Guid, PlantRow>? tableValues;
+    private Func<Dictionary<Guid, PlantRow>>? findTableValues;
     private Dictionary<Guid, FloweringNow> flowering = [];
     private List<PlantRow> tableRows = [];
     private Dictionary<Guid, DateTimeOffset> lastActivity = [];
@@ -1177,6 +1178,7 @@ else
     private async Task SetViewAsync(PlantView value)
     {
         view = value;
+        SortTable();
         await Device.SetAsync(ViewKey, value.ToString());
     }
 
@@ -1205,15 +1207,32 @@ else
     }
 
     // The table shows what the filters let through, in the order of its own sort
-    private void SortTable() =>
+    // Its values are only worked out once it is on screen.
+    private void SortTable()
+    {
+        if (view != PlantView.Table || findTableValues is null)
+            return;
+
+        tableValues ??= findTableValues();
         tableRows = CoreTable.Sort(visible.Select(p => tableValues[p.Id]), tableSort,
             columns.Contains((TableColumn)PlantColumn.Cultivar), e => Labels.For(e), fields);
+    }
 
     private EverydayNameBook? everyday;
     private IReadOnlyList<Wish> wishes = [];
     private IReadOnlyList<Guid> shelfPlaceIds = [];
     private IReadOnlyList<Wish> wishMatches = [];
     private PlantDictionary? dictionary;
+    private Task? dictionaryLoading;
+
+    // The big list of plant names is only for finding wishes by another name, so nothing waits for it. The wishes
+    // are found by their own names until it is here.
+    private async Task LoadDictionaryAsync()
+    {
+        dictionary = await Names.GetDictionaryAsync();
+        wishMatches = WishSearch.OpenWishes(wishes, search, dictionary);
+        await InvokeAsync(StateHasChanged);
+    }
 
     // Own text and choice fields, which the search looks through
     private IReadOnlyList<OwnField> textFields = [];
@@ -1233,7 +1252,6 @@ else
         // Every store is read once, all at the same time
         var fieldsTask = OwnFieldBook.GetAllAsync();
         var everydayTask = Names.GetEverydayNamesAsync();
-        var dictionaryTask = Names.GetDictionaryAsync();
         var wishesTask = WishService.GetAllAsync();
         var shelfPlaceIdsTask = ShelfService.PhotoPlaceIdsAsync();
         var everyPlantTask = Repository.GetAllAsync();
@@ -1248,7 +1266,7 @@ else
         var marksTask = FloweringRepository.GetAllAsync();
         var latestTask = Entries.GetLatestPerSubjectAsync();
         var viewsTask = ViewService.GetAllAsync();
-        await Task.WhenAll(fieldsTask, everydayTask, dictionaryTask, wishesTask, shelfPlaceIdsTask, everyPlantTask,
+        await Task.WhenAll(fieldsTask, everydayTask, wishesTask, shelfPlaceIdsTask, everyPlantTask,
             placesTask, lampsTask, careLogsTask, potsTask, pestCasesTask, problemsTask, marksTask, latestTask, viewsTask);
 
         fields = fieldsTask.Result;
@@ -1260,7 +1278,6 @@ else
             tableSort = new();
         picks.RemoveAll(p => p.FieldId is { } id && !fields.Any(f => f.Id == id));
         everyday = everydayTask.Result;
-        dictionary = dictionaryTask.Result;
         wishes = wishesTask.Result;
         shelfPlaceIds = shelfPlaceIdsTask.Result;
         var everyPlant = everyPlantTask.Result;
@@ -1289,7 +1306,8 @@ else
             .Select(p => (p.Id, Now: FloweringNow.Of(Flowerings.Of(marks[p.Id], p.Id, today), today)))
             .Where(f => f.Now is not null)
             .ToDictionary(f => f.Id, f => f.Now!);
-        tableValues = CoreTable.Rows(all, careLogs, today, places.NameOf,
+        tableValues = null;
+        findTableValues = () => CoreTable.Rows(all, careLogs, today, places.NameOf,
                 p => everyday?.For(p.Genus, Stikling.Core.Models.PlantNames.SpeciesToLookUp(p.Species, p.NameQualifier), p.Cultivar), FloweringFor, everyPlant)
             .ToDictionary(r => r.Plant.Id);
         lastActivity = PlantActivity.Latest(latestTask.Result, careLogs);
@@ -1611,6 +1629,8 @@ else
         taggedElsewhere = PlantTags.LivingElsewhere(livingElsewhere, pickedTags);
         FindGroups();
         wishMatches = WishSearch.OpenWishes(wishes, search, dictionary);
+        if (dictionary is null && dictionaryLoading is null && wishes.Count > 0 && !string.IsNullOrWhiteSpace(search))
+            dictionaryLoading = LoadDictionaryAsync();
         SortTable();
         if (started)
             FilterMemory.Keep("plants", new LastShown(CurrentFilters(), codePick));
@@ -1650,16 +1670,18 @@ else
     // A long list in an order that has letters gets a strip down the side to jump through it
     private bool ShowLetters => view != PlantView.Table && (sort is PlantSort.Name or PlantSort.Genus) && visible.Count >= 30;
 
-    private RenderFragment<Plant> ListRow => plant => @<li @key="plant.Id" id="@(ShowLetters ? letterAnchors.GetValueOrDefault(plant.Id) : null)">
-        <PlantCard Plant="plant" Selectable="selecting" Selected="selected.Contains(plant.Id)"
-                   Open="@(HasPane && plant.Id == Open)" OnToggle="Toggle" Moisture="@MoistureFor(plant)" LastWater="@LastWaterFor(plant)" Pests="@PestsFor(plant)" Flowering="@FloweringFor(plant)"
-                   OpenProblem="@problemPlants.Contains(plant.Id)" Location="@places.NameOf(plant.PlaceId)" PottedWith="@PottedWithName(plant)" QuickActions="true" />
-    </li>;
+    // The <li> with the key is in the list itself. A key inside one of these fragments isn't seen from outside it,
+    // and then a search draws every card and photo again.
+    private string? AnchorOf(Plant plant) => ShowLetters ? letterAnchors.GetValueOrDefault(plant.Id) : null;
 
-    private RenderFragment<Plant> GridRow => plant => @<li @key="plant.Id" id="@(ShowLetters ? letterAnchors.GetValueOrDefault(plant.Id) : null)">
-        <PlantTile Plant="plant" Selectable="selecting" Selected="selected.Contains(plant.Id)" Open="@(HasPane && plant.Id == Open)"
-                   OnToggle="Toggle" Pests="@PestsFor(plant)" Flowering="@FloweringFor(plant)" OpenProblem="@problemPlants.Contains(plant.Id)" PottedWith="@PottedWithName(plant)" QuickActions="true" />
-    </li>;
+    private RenderFragment<Plant> ListRow => plant =>
+        @<PlantCard Plant="plant" Selectable="selecting" Selected="selected.Contains(plant.Id)"
+                    Open="@(HasPane && plant.Id == Open)" OnToggle="Toggle" Moisture="@MoistureFor(plant)" LastWater="@LastWaterFor(plant)" Pests="@PestsFor(plant)" Flowering="@FloweringFor(plant)"
+                    OpenProblem="@problemPlants.Contains(plant.Id)" Location="@places.NameOf(plant.PlaceId)" PottedWith="@PottedWithName(plant)" QuickActions="true" />;
+
+    private RenderFragment<Plant> GridRow => plant =>
+        @<PlantTile Plant="plant" Selectable="selecting" Selected="selected.Contains(plant.Id)" Open="@(HasPane && plant.Id == Open)"
+                    OnToggle="Toggle" Pests="@PestsFor(plant)" Flowering="@FloweringFor(plant)" OpenProblem="@problemPlants.Contains(plant.Id)" PottedWith="@PottedWithName(plant)" QuickActions="true" />;
 
     private RenderFragment GroupHeading(PlantGroup group, int index) => @<li class="group-heading" role="presentation" id="group-@index">
         <h2>

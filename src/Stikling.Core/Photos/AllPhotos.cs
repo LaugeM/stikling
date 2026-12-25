@@ -68,6 +68,18 @@ public static class AllPhotos
         return tiles;
     }
 
+    /// <summary>The rooms that have at least one of the photos in them, in the order of the rooms. A room includes its spots.</summary>
+    public static IReadOnlyList<Place> RoomsWithPhotos(
+        IReadOnlyList<PhotoTile> tiles, IEnumerable<Plant> plants, IEnumerable<Propagation> propagations, Places places)
+    {
+        // Many photos are of the same few plants, and those stand in even fewer places
+        var pictured = tiles.Select(t => (t.Kind, t.SubjectId)).ToHashSet();
+        var used = plants.Where(p => pictured.Contains((SubjectType.Plant, p.Id))).Select(p => p.PlaceId)
+            .Concat(propagations.Where(p => pictured.Contains((SubjectType.Propagation, p.Id))).Select(p => p.PlaceId))
+            .ToHashSet();
+        return [.. places.Rooms.Where(room => used.Any(place => places.IsIn(place, room.Id)))];
+    }
+
     /// <summary>The tiles grouped by the month they were taken in the given zone, newest first.</summary>
     public static IReadOnlyList<PhotoMonth> Months(
         IEnumerable<Photo> photos, IEnumerable<Plant> plants, IEnumerable<Propagation> propagations,

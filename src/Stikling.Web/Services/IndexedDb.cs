@@ -32,15 +32,16 @@ public sealed record StorageEstimate(long Usage, long Quota, bool Persisted);
 /// Typed access to the IndexedDB module. Objects are serialised to JSON on the way in and
 /// back to C# types on the way out by Blazor's JS interop.
 /// </summary>
-public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger = null) : JsModule(js, ModulePath), IRecordStore
+public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger = null, IndexedDbReadCache? cache = null)
+    : JsModule(js, ModulePath), IRecordStore
 {
     internal const string ModulePath = "./js/db.js";
 
     /// <summary>Raised after something is saved or deleted here, so sync can send it.</summary>
     public event Action? Changed;
 
-    /// <summary>Raised with the store name after a record in it is saved or deleted, for listeners that watch one store.</summary>
-    public event Action<string>? StoreChanged;
+    /// <summary>Raised with the store name after a record in it is saved or deleted, for listeners that watch one store. The cache is always the first to hear.</summary>
+    public event Action<string>? StoreChanged = cache is null ? null : cache.Changed;
 
     // Only the private scope created by DisplayCollection has a source. Ordinary repositories,
     // including ones in event handlers, always require every record.
@@ -88,7 +89,7 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
     public async Task<List<T>> GetAllAsync<T>(string store)
     {
         if (displaySource is not { } source)
-            return await ReadStoreAsync<T>(store);
+            return cache is null ? await ReadStoreAsync<T>(store) : await cache.GetAllAsync(store, () => ReadStoreAsync<T>(store));
 
         if (!displayed.TryGetValue((store, typeof(T)), out var reading))
             displayed[(store, typeof(T))] = reading = source.ReadForDisplayAsync<T>(store);
@@ -164,6 +165,8 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
 
     private void Report(string store, Guid id, Exception error)
     {
+        // The next read of the store has to look at the records themselves
+        cache?.Drop(store);
         if (unreadable.Add((store, id)))
             logger?.LogWarning("Cannot read {Store} record {Id} ({Error})", store, id, error.GetType().Name);
     }
@@ -215,7 +218,11 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
     {
         var inserted = await (await Module).InvokeAsync<bool>("put", kind.Name, value, true);
         if (!inserted)
+        {
+            // Another tab or a pull has put it there, so what is held may lack it
+            cache?.Drop(kind.Name);
             return false;
+        }
         Changed?.Invoke();
         StoreChanged?.Invoke(kind.Name);
         return true;
