@@ -136,6 +136,23 @@ open class PropagationListTest {
     }
 
     @Test
+    fun referencePhotosAreKeptApartFromItsOwn() = runTest {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-00000000000$n"
+        fun photo(n: Int, day: Int, more: String) =
+            """{"id":"${id(n)}","subjectId":"${id(1)}","subjectType":"Propagation","takenAt":"2026-03-0${day}T09:00:00Z"$more}"""
+        val reference = ""","isReference":true"""
+        val input = """{"propagations":[{"id":"${id(1)}","coverPhotoId":"${id(3)}"}],"photos":[
+            ${photo(2, 1, "")},${photo(3, 2, reference)},${photo(4, 3, ""","description":"In a shop"$reference""")},
+            ${photo(5, 4, """$reference,"deletedAt":"2026-04-08T00:00:00Z"""")}]}"""
+        val store = TodayStore(spell(Json.parseToJsonElement(input).jsonObject))
+        val row = PropagationLoader(store, store.space, TimeZone.UTC).load(LocalDate(2026, 4, 9), "en").filter(Progress.All).single()
+        assertEquals(listOf(id(2)), row.photos.map { it.id })
+        assertEquals(id(2), row.cover?.id)
+        assertEquals(listOf(id(4), id(3)), row.references.map { it.id })
+        assertEquals("In a shop", row.references.first().description)
+    }
+
+    @Test
     fun aDeleteInAnotherSpellingIsLeftOutOfTheListAndTheHistory() = runTest {
         val id = "abcdef00-1234-4567-89ab-000000000001"
         val other = "abcdef00-1234-4567-89ab-000000000002"

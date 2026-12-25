@@ -253,6 +253,13 @@ private fun Ready(
         showWhenEmpty = doing.standing?.spare != null && page.row.active)
     PromisesSheets(promises)
 
+    val reference = stringResource(R.string.plant_page_reference)
+    fun LazyListScope.references() {
+        if (page.row.references.isNotEmpty()) item(key = "references") {
+            ReferencePhotos(page.row.references, reference, name, photos, Modifier.padding(top = 16.dp)) { viewer = it }
+        }
+    }
+
     val shown = if (lost) state.copy(saved = null, problem = state.problem ?: SaveProblem.Gone) else state
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 720.dp) Row(Modifier.widthIn(max = 1240.dp).fillMaxSize().padding(horizontal = 12.dp)) {
@@ -269,6 +276,7 @@ private fun Ready(
                         ActionRow(bar, page, text)
                     }
                 }
+                references()
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
             }
@@ -278,6 +286,7 @@ private fun Ready(
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
+                references()
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
             }
@@ -291,7 +300,11 @@ private fun Ready(
         }
     }
 
-    viewer?.let { PhotoViewer(page.row.pictures, it, name, text, today, photos) { viewer = null } }
+    viewer?.let { id ->
+        val others = page.row.references.any { it.id == id }
+        PhotoViewer(if (others) page.row.references else page.row.pictures, id, name, text, today, photos,
+            reference.takeIf { others }) { viewer = null }
+    }
     // A write can't be sent twice, and one that is on its way keeps the form until it is known how it went
     val busy = state.busy
     val which = sheet ?: return

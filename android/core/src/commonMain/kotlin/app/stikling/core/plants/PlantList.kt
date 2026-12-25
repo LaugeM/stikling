@@ -50,6 +50,8 @@ class PlantRow internal constructor(
     val cover: PlantPicture?,
     /** Whose it is, when it lives elsewhere and the person has said so. */
     val livesWith: String?,
+    /** What a plant like it looks like, newest first. They are never photos of this one. Only read for its own page. */
+    val references: List<PlantPicture> = emptyList(),
 ) {
     // Don't infer that a plant with an unfamiliar status has left the collection.
     val active = status != null && plant.inCollection
@@ -148,13 +150,16 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
             item.openProblemPlant()?.takeIf { it == target }
         }.isNotEmpty()
         val pictures = live(RecordKinds.photos) { photoId, item ->
-            if (item.flag("isReference") || item.plantId() != target) return@live null
-            PlantPicture(photoId, timestamp(item.text("takenAt"), zone), item.text("description"))
-        }
-        return row(target, data, places, hasProblem, pictures)
+            if (item.plantId() != target) return@live null
+            item.flag("isReference") to PlantPicture(photoId, timestamp(item.text("takenAt"), zone), item.text("description"))
+        }.groupBy({ it.first }, { it.second })
+        return row(target, data, places, hasProblem, pictures[false].orEmpty(), pictures[true].orEmpty())
     }
 
-    private fun row(id: String, data: JsonObject, places: Places, problem: Boolean, photos: List<PlantPicture>): PlantRow {
+    private fun row(
+        id: String, data: JsonObject, places: Places, problem: Boolean, photos: List<PlantPicture>,
+        references: List<PlantPicture> = emptyList(),
+    ): PlantRow {
         val status = data.enumOrDefault("status", PlantStatus.Active)
         val plant = Plant(
             id, nickname = data.text("nickname"), genus = data.text("genus"), species = data.text("species"),
@@ -173,7 +178,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
             problem, data.text("collectionNumber"), data.text("notes"), data.text("source"),
             data.text("acquiredOn"), data.enumOrDefault("origin", PlantOriginName.Purchased)?.name, data.enumOrDefault("medium", GrowingMedium.Soil),
             status, pictures, pictures.firstOrNull { it.id == chosen } ?: pictures.firstOrNull(),
-            data.text("livesWith"),
+            data.text("livesWith"), references.sortedByDescending { it.takenAt },
         )
     }
 }
