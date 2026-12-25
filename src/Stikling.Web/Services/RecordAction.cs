@@ -5,6 +5,11 @@ internal sealed class RecordAction
 {
     private static readonly AsyncLocal<RecordAction?> current = new();
 
+    private static int running;
+
+    /// <summary>Whether anything a page was asked to do is still going on.</summary>
+    internal static bool AnyRunning => Volatile.Read(ref running) > 0;
+
     internal bool HasWrites { get; private set; }
 
     internal static bool HasSaved => current.Value?.HasWrites == true;
@@ -19,6 +24,7 @@ internal sealed class RecordAction
     {
         var previous = current.Value;
         current.Value = this;
+        Interlocked.Increment(ref running);
         try
         {
             await callback();
@@ -26,6 +32,7 @@ internal sealed class RecordAction
         finally
         {
             current.Value = previous;
+            Interlocked.Decrement(ref running);
         }
     }
 }

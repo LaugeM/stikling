@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.JSInterop;
+using Stikling.Core.Models;
 using Stikling.Core.Names;
 using Stikling.Core.Settings;
 
@@ -57,8 +58,13 @@ public sealed class LanguageService(
     /// <param name="orDefault">With no language saved, forget the copy so the browser decides, since it is another person's choice.</param>
     public async Task ApplySavedAsync(bool orDefault = false)
     {
-        var settingsHere = await settings.GetSavedAsync();
-        if (settingsHere?.Language is not { } saved)
+        await ApplyAsync(await settings.GetSavedAsync(), orDefault);
+    }
+
+    /// <summary>The same for settings that aren't in the open database.</summary>
+    internal async Task ApplyAsync(UserSettings? from, bool orDefault)
+    {
+        if (from?.Language is not { } saved)
         {
             if (orDefault)
                 await js.InvokeVoidAsync("stiklingLanguage.set", (string?)null);

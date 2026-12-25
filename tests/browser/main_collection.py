@@ -1179,11 +1179,16 @@ class MainCollection(unittest.TestCase):
         self.page.goto(WEB + "/account")
         self.sync()
         self.choose_a_look()
-        with self.page.expect_navigation(url=WEB + "/"):
-            self.page.evaluate("""() => {
-                localStorage.removeItem('stikling-test-signed-in-at');
-                window.dispatchEvent(new StorageEvent('storage', { key: 'stikling-test-signed-in-at', newValue: null }));
-            }""")
+        self.page.evaluate("""() => {
+            localStorage.removeItem('stikling-test-signed-in-at');
+            window.dispatchEvent(new StorageEvent('storage', { key: 'stikling-test-signed-in-at', newValue: null }));
+        }""")
+        expect(self.page.get_by_text("Not signed in", exact=True)).to_be_visible(timeout=15000)
+        # The page stays with the database it was opened with, and the next one opens the main database
+        self.assertNotEqual(self.open_database(), "stikling")
+        self.page.evaluate("Blazor.navigateTo('/plants')")
+        self.page.wait_for_function("() => localStorage.getItem('stikling-open-collection') === null")
+        self.page.wait_for_load_state()
         self.assertEqual(self.open_database(), "stikling")
         self.assertEqual(self.look(), plain)
 

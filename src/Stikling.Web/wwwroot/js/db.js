@@ -589,6 +589,16 @@ export async function putFetchedFile(id, blob) {
     });
 }
 
+// Puts a file on the list to send when its bytes are here
+export async function queueFileUpload(id) {
+    await transact(["fileBlobs", "fileUploads"], "readwrite", tx => {
+        const bytes = tx.objectStore("fileBlobs").count(id);
+        bytes.onsuccess = () => {
+            if (bytes.result > 0) addUpload(tx, "fileUploads", id);
+        };
+    });
+}
+
 export async function removeFileBytes(id) {
     await transact(["fileBlobs", "fileUploads"], "readwrite", tx => forgetFile(tx, id));
 }
@@ -1193,6 +1203,13 @@ async function changeMain(names, change, mode = "readwrite") {
         // A database that isn't the one in use is closed again, also when the change failed
         if (!inUse) db.close();
     }
+}
+
+// The settings in the main database, for what is shown once it opens in place of a shared collection
+export async function mainSettings() {
+    let settings;
+    await changeMain(["settings"], store => { settings = store.getAll(); }, "readonly");
+    return settings.result[0] ?? null;
 }
 
 // Opening an absent database would create it. Abort that upgrade so an invitation

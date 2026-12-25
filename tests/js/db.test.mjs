@@ -1310,3 +1310,35 @@ test("keeping an already claimed main database apart does not release its owner"
     assert.equal(await db.mainReleased(), false);
     assert.equal(await db.mainCollectionId(), COLLECTION);
 });
+
+test("the settings of the main database are read without leaving the shared one that is open", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "main-settings");
+    assert.equal(await db.mainSettings(), null);
+    await db.put("settings", { id: "s1", theme: "Dark" });
+    await db.openCollection(COLLECTION);
+    await db.put("settings", { id: "s1", theme: "Light" });
+
+    // The app is about to open the main database, and a page saves something meanwhile
+    fake.localStorage.removeItem("stikling-open-collection");
+    const [settings] = await Promise.all([db.mainSettings(), db.put("plants", { id: "late" })]);
+    assert.equal(settings.theme, "Dark");
+    assert.equal((await db.getPending(["plants"], 10)).length, 1);
+
+    await db.openCollection(null);
+    assert.equal(await db.get("plants", "late"), null);
+    assert.equal((await db.getPending(["plants"], 10)).length, 0);
+});
+
+test("a file is listed to be sent only when its bytes are here", async () => {
+    install();
+    const db = await importFresh(DB, "queue-file");
+    await db.putFileBytes("f1", new Blob(["%PDF-1.7"]));
+    await db.removeFileUploads(await db.getFileUploads(null, 10));
+    assert.deepEqual(await db.getFileUploads(null, 10), []);
+
+    await db.queueFileUpload("f1");
+    await db.queueFileUpload("f2");
+    const listed = await db.getFileUploads(null, 10);
+    assert.deepEqual(listed.map(u => u.id ?? u), ["f1"]);
+});

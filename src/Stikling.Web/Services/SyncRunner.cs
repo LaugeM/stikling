@@ -344,7 +344,8 @@ public sealed class SyncRunner(
         try
         {
             await collections.LoadAsync();
-            if (collections.LookingAt is not null)
+            // Whether it may is asked of the main database, which isn't the one open when a session has ended in a shared one
+            if (collections.LookingAt is not null || collections.IsSharedOpen && !await account.WasSignedInAsync())
                 return;
             if (await store.CanAdoptSignedOutAsync() && await adoption.WithoutAccountAsync(await store.GetStateAsync(), await account.WasSignedInAsync()))
                 NotifyChanged(); // so a page opened first shows them
@@ -745,7 +746,7 @@ public sealed class SyncRunner(
                 signedIn = false;
                 await ForgetAsync(clearInbox: false);
                 await ForgetDeletedAccountAsync();
-                await LeaveSharedAsync(keepPage: true);
+                await LeaveSharedAsync();
                 return;
             }
             subject = session.Subject;
@@ -1029,6 +1030,7 @@ public sealed class SyncRunner(
         signedIn = state.SignedIn;
         if (signedIn)
         {
+            collections.StayInShared();
             await SyncNowAsync();
             return;
         }
@@ -1051,21 +1053,50 @@ public sealed class SyncRunner(
     }
 
     /// <summary>
-    /// The sign-in is over, and then the main database is the one that opens. The look on the screen goes when the
-    /// plants there are somebody else's.
+    /// The sign-in is over by itself or in another tab, and then the main database is the one that opens. The page on the
+    /// screen can hold something typed or be saving, so that waits for the next page or the next start. The look changes
+    /// now, since the app can be closed before that.
     /// </summary>
-    private async Task LeaveSharedAsync(bool keepPage = false)
+    private async Task LeaveSharedAsync()
     {
         if (!collections.IsSharedOpen)
             return;
 
-        var mainIsOthers = await collections.IsMainSomeoneElsesAsync();
-        await collections.UseMainAsync();
-        await ApplySettingsAsync(orDefault: mainIsOthers);
-        if (keepPage)
-            await collections.OpenMainKeepingPageAsync();
-        else
-            await collections.OpenMainAsync();
+        // A copy that is only open to look at can stay open without a sign-in
+        var mainIsOthers = false;
+        if (collections.LookingAt is null)
+            collections.OpenMainAtNextPage(() => ApplyMainLookAsync(mainIsOthers));
+        StatusChanged?.Invoke();
+        mainIsOthers = await collections.IsMainSomeoneElsesAsync();
+        await ApplyMainLookAsync(mainIsOthers);
+    }
+
+    /// <summary>
+    /// Shows the look the main database has, while another one is open. Units and dates stay as they are, since a
+    /// number typed on the page would come to mean something else. With no settings there, it goes back to how the app
+    /// looks from new when the plants are somebody else's.
+    /// </summary>
+    private async Task ApplyMainLookAsync(bool mainIsOthers)
+    {
+        try
+        {
+            UserSettings? saved = null;
+            try
+            {
+                saved = await db.GetMainSettingsAsync();
+            }
+            catch (JSException e)
+            {
+                logger.LogWarning(e, "Reading the settings of the main database failed");
+            }
+            await theme.ApplyAsync(saved, mainIsOthers);
+            await look.ApplyAsync(saved, mainIsOthers);
+            await language.ApplyAsync(saved, mainIsOthers);
+        }
+        catch (JSException e)
+        {
+            logger.LogWarning(e, "Going back to the look of the main database failed");
+        }
     }
 
     /// <summary>

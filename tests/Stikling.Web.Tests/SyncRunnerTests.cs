@@ -29,6 +29,8 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
     private readonly Device device = new();
     private HttpListener? server;
     private SyncRunner? runner;
+    private AccountService? account;
+    private CollectionsService? collections;
 
     Task IAsyncLifetime.InitializeAsync() => Task.CompletedTask;
 
@@ -51,16 +53,18 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
         var db = new IndexedDb(device);
         var settings = new SettingsService(new IndexedDbSettingsRepository(db, time));
         var clerk = new AccountSettings("key", "https://clerk.example", new Uri(address));
-        var account = new AccountService(device, Navigation, files, clerk);
+        account = new AccountService(device, Navigation, files, clerk);
         var api = new StiklingApi(clerk, account, null!, null!, files);
-        var collections = new CollectionsService(files, account, Services, store, Navigation, device);
+        // Other tests run actions of their own at the same time
+        collections = new CollectionsService(files, account, Services, store, Navigation, device) { IsBusy = () => false };
         runner = new SyncRunner(
             account, collections, api, store, db, new ThemeService(device, settings), new LookService(device, settings),
             new LanguageService(device, settings, Navigation, new SettingsPageTests.TestHostEnvironment()),
             new DisplayPreferences(settings), NullLogger<SyncRunner>.Instance, new PlantNameService(null!, null!, null!, settings, null!),
             new ShareLinkService(api), new PublicPageService(api, null!, null!, null!), files,
             new NotificationService(device, files, api, account, settings, null!, db, time, NullLogger<NotificationService>.Instance),
-            null!, new Adoption([], (_, _) => { }), device, time);
+            new CalendarFeedService(files, api, account, settings, null!, store, Navigation, time, NullLogger<CalendarFeedService>.Instance),
+            new Adoption([], (_, _) => { }), device, time);
 
         await collections.LoadAsync();
         await runner.StartAsync();
@@ -84,57 +88,204 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
         device.Language = "da";
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("plants")]
-    public async Task A_session_found_to_be_over_by_a_sync_leaves_no_look_on_somebody_elses_plants(string page)
+    /// <summary>The ways a session is found to be over: by a sync, by the page taking its marker away, and by Clerk.</summary>
+    public enum Ending { FoundBySync, MarkerGone, ToldByClerk }
+
+    private async Task StartAndEndSessionAsync(Ending ending = Ending.FoundBySync)
     {
         OpenBesideSomebodyElsesPlants();
-        Navigation.NavigateTo(page);
+        if (ending == Ending.MarkerGone)
+            device.BeforeSync = () => device.Files.Remove("signed-in");
+        if (ending != Ending.ToldByClerk)
+        {
+            await StartAsync();
+            return;
+        }
 
-        await StartAsync();
+        device.Session = new AccountState(true, null, "someone");
+        await StartAsync(Serve(Garden));
+        device.Theme = "dark";
+        device.Language = "da";
+        device.Session = new AccountState(false, null);
+        await account!.OnChanged(device.Session);
+        await UntilAsync(() => device.Language is null);
+    }
 
-        Assert.True(device.MainIsOpen);
-        Assert.Null(device.Files.GetValueOrDefault(OpenCollection.Key));
+    private static async Task UntilAsync(Func<bool> done)
+    {
+        for (var i = 0; i < 200 && !done(); i++)
+            await Task.Delay(10);
+        Assert.True(done());
+    }
+
+    private Task UntilReloadedAsync() => UntilAsync(() => Navigation.History.First().Options.ForceLoad);
+
+    [Theory]
+    [InlineData(Ending.FoundBySync)]
+    [InlineData(Ending.MarkerGone)]
+    [InlineData(Ending.ToldByClerk)]
+    public async Task A_session_that_ends_leaves_an_open_form_and_its_database_alone(Ending ending)
+    {
+        Navigation.NavigateTo("plants/new");
+
+        await StartAndEndSessionAsync(ending);
+        await Task.Delay(100);
+
+        Assert.False(runner!.SignedIn);
+        Assert.Equal(Navigation.BaseUri + "plants/new", Navigation.Uri);
+        Assert.Single(Navigation.History);
+        Assert.DoesNotContain("openCollection", device.Calls);
+        Assert.Equal(Garden.ToString(), device.Files[OpenCollection.Key]);
+        // The app can be closed from here, and the look is all that would follow it to the other plants
         Assert.Equal("system", device.Theme);
         Assert.Null(device.Language);
-        Assert.True(Navigation.History.First().Options.ForceLoad);
-        Assert.Equal("/", new Uri(Navigation.Uri).AbsolutePath);
-        Assert.False(runner!.SignedIn);
     }
 
     [Fact]
-    public async Task A_session_the_page_found_to_be_over_leaves_no_look_on_somebody_elses_plants()
+    public async Task A_session_the_page_found_to_be_over_does_not_load_the_sign_in()
     {
-        OpenBesideSomebodyElsesPlants();
-        // The page takes the marker away between the start of the app and the sync
-        device.BeforeSync = () => device.Files.Remove("signed-in");
+        await StartAndEndSessionAsync(Ending.MarkerGone);
 
-        await StartAsync();
-
-        Assert.True(device.MainIsOpen);
-        Assert.Equal("system", device.Theme);
-        Assert.Null(device.Language);
-        Assert.False(runner!.SignedIn);
-        // Asking would load the sign-in and could mark the person as signed in again
+        // Asking could mark the person as signed in again
         Assert.DoesNotContain("load", device.Calls);
     }
 
     [Theory]
-    [InlineData("account")]
-    [InlineData("sign-in?return=join/abc")]
-    [InlineData("join/abc")]
-    [InlineData("received/abc")]
-    public async Task A_session_found_to_be_over_keeps_a_page_that_is_not_about_the_collection(string page)
+    [InlineData(Ending.FoundBySync)]
+    [InlineData(Ending.ToldByClerk)]
+    public async Task The_next_page_after_a_session_that_ended_opens_the_main_database(Ending ending)
     {
-        OpenBesideSomebodyElsesPlants();
+        Navigation.NavigateTo("plants/new");
+        await StartAndEndSessionAsync(ending);
+        // Chosen on the page that stayed, so it was kept in the shared collection
+        device.Theme = "dark";
+
+        Navigation.NavigateTo("rooms");
+        await UntilReloadedAsync();
+
+        Assert.Null(device.Files[OpenCollection.Key]);
+        Assert.Equal(Navigation.BaseUri + "rooms", Navigation.Uri);
+        Assert.Equal("system", device.Theme);
+        // Everything up to the reload was still kept in the database the app was opened with
+        Assert.DoesNotContain("openCollection", device.Calls);
+    }
+
+    [Theory]
+    [InlineData("account", "account")]
+    [InlineData("sign-in?return=join/abc", "sign-in?return=join/abc")]
+    [InlineData("join/55555555-5555-5555-5555-555555555555", "join/55555555-5555-5555-5555-555555555555")]
+    [InlineData("received/abc", "received/abc")]
+    [InlineData("plants/55555555-5555-5555-5555-555555555555", "")]
+    public async Task The_main_database_opens_at_the_page_gone_to_unless_it_is_about_one_record(string page, string opened)
+    {
+        await StartAndEndSessionAsync();
+
         Navigation.NavigateTo(page);
+        await UntilReloadedAsync();
+
+        Assert.Equal(Navigation.BaseUri + opened, Navigation.Uri);
+    }
+
+    [Fact]
+    public async Task Something_opened_on_the_same_page_does_not_open_the_main_database()
+    {
+        Navigation.NavigateTo("plants");
+        await StartAndEndSessionAsync();
+
+        Navigation.NavigateTo("plants?filter=thirsty");
+        await Task.Delay(200);
+
+        Assert.DoesNotContain(Navigation.History, h => h.Options.ForceLoad);
+        Assert.Equal(Garden.ToString(), device.Files[OpenCollection.Key]);
+    }
+
+    [Fact]
+    public async Task A_save_that_goes_to_another_page_is_over_before_the_main_database_opens()
+    {
+        Navigation.NavigateTo("plants/new");
+        await StartAndEndSessionAsync();
+        var saving = true;
+        collections!.IsBusy = () => saving;
+
+        Navigation.NavigateTo("plants");
+        await Task.Delay(200);
+
+        Assert.DoesNotContain(Navigation.History, h => h.Options.ForceLoad);
+        Assert.Equal(Garden.ToString(), device.Files[OpenCollection.Key]);
+        Assert.DoesNotContain("openCollection", device.Calls);
+
+        saving = false;
+        await UntilReloadedAsync();
+        Assert.Null(device.Files[OpenCollection.Key]);
+    }
+
+    [Fact]
+    public async Task A_long_save_does_not_take_what_is_typed_on_the_page_after_it()
+    {
+        Navigation.NavigateTo("plants/new");
+        await StartAndEndSessionAsync();
+        var saving = true;
+        collections!.IsBusy = () => saving;
+
+        Navigation.NavigateTo("notes/new");
+        await Task.Delay(1500);
+        saving = false;
+        await Task.Delay(200);
+        Assert.DoesNotContain(Navigation.History, h => h.Options.ForceLoad);
+
+        Navigation.NavigateTo("plants");
+        await UntilReloadedAsync();
+    }
+
+    [Fact]
+    public async Task The_answer_to_a_sign_in_from_the_phone_app_is_not_lost_with_a_reload()
+    {
+        await StartAndEndSessionAsync();
+
+        Navigation.NavigateTo("auth/android-callback");
+        await Task.Delay(200);
+        Assert.DoesNotContain(Navigation.History, h => h.Options.ForceLoad);
+
+        Navigation.NavigateTo("plants");
+        await UntilReloadedAsync();
+    }
+
+    [Fact]
+    public async Task What_is_saved_after_the_session_ended_still_has_the_person_and_their_role()
+    {
+        await StartAndEndSessionAsync();
+
+        Assert.Equal(Someone, await collections!.GetPersonIdAsync());
+        Assert.Equal(CollectionRole.Editor, (await collections.GetAccessAsync()).Role);
+        Assert.Equal(Garden, collections.Current?.Id);
+    }
+
+    [Fact]
+    public async Task Signing_in_again_keeps_the_shared_collection_open()
+    {
+        await StartAndEndSessionAsync(Ending.ToldByClerk);
+        device.Session = new AccountState(true, null, "someone");
+        device.Files["signed-in"] = "yes";
+        await account!.OnChanged(device.Session);
+        await UntilAsync(() => runner!.SignedIn);
+
+        Navigation.NavigateTo("plants");
+        await Task.Delay(200);
+
+        Assert.DoesNotContain(Navigation.History, h => h.Options.ForceLoad);
+        Assert.Equal(Garden.ToString(), device.Files[OpenCollection.Key]);
+    }
+
+    [Fact]
+    public async Task The_next_start_after_a_session_that_ended_opens_the_main_database()
+    {
+        await StartAndEndSessionAsync();
+        await runner!.DisposeAsync();
 
         await StartAsync();
 
-        Assert.True(device.MainIsOpen);
-        Assert.True(Navigation.History.First().Options.ForceLoad);
-        Assert.Equal(Navigation.BaseUri + page, Navigation.Uri);
+        Assert.False(collections!.IsSharedOpen);
+        Assert.Null(device.Files[OpenCollection.Key]);
     }
 
     [Fact]
@@ -270,6 +421,8 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
                 case "set":
                     Files[(string)args![0]!] = (string?)args[1];
                     return default!;
+                case "mainSettings":
+                    return JsonSerializer.Deserialize<TValue>(Settings.GetValueOrDefault("") ?? "null", Web)!;
                 case "get":
                     return JsonSerializer.Deserialize<TValue>(Settings.GetValueOrDefault(OpenName) ?? "null", Web)!;
                 case "openCollection":
