@@ -66,6 +66,8 @@ public partial class GoldenVectors
                 Record("\"forPropagation\":\"true\",\"owned\":10", DateTimeOffset.UnixEpoch)),
             Compare("a larger count wins across repaired container names", Container(10, "\"a\\ufffd\""),
                 Container(9, "\"a\\ud800\"")),
+            Compare("a larger count wins beside a field whose name is half a surrogate pair",
+                Record(@"""\ud800"":1,""forPropagation"":true,""owned"":10", DateTimeOffset.UnixEpoch), Container(9)),
             Compare("equal container counts with repaired names do not replace each other",
                 Container(10, "\"a\\ufffd\""), Container(10, "\"a\\ud800\"")),
             Compare("equal container counts with repaired names do not replace in reverse",

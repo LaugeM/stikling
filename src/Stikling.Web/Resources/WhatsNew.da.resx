@@ -505,6 +505,6 @@
     <value>I Android-appen kan en note nu sættes til at vende tilbage, og noter, hvis dag er kommet, vises på I dag under Noter der dukker op igen.</value>
   </data>
   <data name="Dec2026ContainersFromText" xml:space="preserve">
-    <value>Der bliver nu oprettet beholdere ud fra navnene på dine ældre stiklinger.</value>
+    <value>Android-appen føjer nu de beholdere, du har skrevet på ældre stiklinger, til dine beholdere, ligesom webappen gør.</value>
   </data>
 </root>

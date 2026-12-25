@@ -100,7 +100,8 @@ public static class SyncRules
 
     private static bool TryContainerCount(string json, out int count)
     {
-        using var document = JsonDocument.Parse(json);
+        // Reading a name with half a surrogate pair in it throws
+        using var document = JsonDocument.Parse(JsonText.Repaired(json));
         if (document.RootElement.ValueKind != JsonValueKind.Object)
         {
             count = default;

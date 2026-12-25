@@ -642,7 +642,7 @@
     <comment>A line in What's new, December 2026.</comment>
   </data>
   <data name="Dec2026ContainersFromText" xml:space="preserve">
-    <value>Containers are now made from the names on your older cuttings.</value>
+    <value>The Android app now adds the containers you wrote on older cuttings to your list of containers, as the web app does.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
 </root>
