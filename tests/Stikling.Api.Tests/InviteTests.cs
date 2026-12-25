@@ -16,7 +16,7 @@ using static Stikling.Api.People.MeEndpoints;
 
 namespace Stikling.Api.Tests;
 
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.People)]
 public class InviteTests(ApiFactory api)
 {
     private readonly PeopleSupport _people = new(api);
