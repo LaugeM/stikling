@@ -2,6 +2,9 @@ package app.stikling.orders
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.orders.OrderPageRules
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
@@ -107,5 +110,24 @@ class OrderSessionTest {
         val occurred = rows("timeline").map { it.data.getValue("occurredAt").jsonPrimitive.content }
         assertTrue(occurred.any { it.endsWith("+00:00") })
         assertTrue(occurred.any { it.endsWith("+14:00") })
+    }
+
+    @Test
+    fun anOrderDeletedWhileItsFormWasOpenStaysDeleted() = runBlocking<Unit> {
+        parcel()
+        val draft = OrderPageRules.form(session().load(), TodayRecords.today, id(1), { id(9) })!!
+        store.put("orders", """{"id":"${id(1)}","updatedAt":"2026-12-10T00:00:00Z","deletedAt":"2026-12-10T00:00:00Z"}""")
+
+        val typed = draft.copy(draft = draft.draft.copy(notes = "Typed"))
+        assertEquals(EditQuestion.Deleted, (runCatching { session().save(typed) }.exceptionOrNull() as AskFirst).question)
+
+        assertTrue(rows("orders").single().data["deletedAt"]!!.jsonPrimitive.isString)
+        assertEquals(0, sent)
+
+        session().save(typed, EditAnswers(bringBack = true))
+        val back = session().load().parcel(id(1))!!
+        assertEquals("Typed", back.notes)
+        assertEquals("Leaf", back.sellerName)
+        assertEquals(2, back.lines.size)
     }
 }

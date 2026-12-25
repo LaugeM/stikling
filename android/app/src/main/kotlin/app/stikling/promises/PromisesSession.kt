@@ -1,16 +1,16 @@
 package app.stikling.promises
 
-import app.stikling.core.storage.webField
 import app.stikling.ActiveRecords
+import app.stikling.core.edits.EditAnswers
 import app.stikling.core.model.PromiseOf
 import app.stikling.core.promises.PromiseCard
 import app.stikling.core.promises.PromiseCardDraft
 import app.stikling.core.promises.PromiseCardLoader
 import app.stikling.core.promises.PromiseCardRow
+import app.stikling.core.promises.PromiseFormSave
 import app.stikling.core.promises.PromiseRecords
 import app.stikling.core.promises.PromiseWrites
 import app.stikling.core.settings.saveSettingUnlessChosen
-import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
@@ -23,7 +23,6 @@ import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.serialization.json.JsonNull
 
 /** A record a write was going to change is not stored any more. */
 internal class PromiseGoneException : Exception()
@@ -62,16 +61,14 @@ internal class PromisesSession(
     /**
      * Saves a new promise or an edit of one. [card] is the card the row came from. A new promise gets [id], so
      * a second save of the same form, after Android stopped the app during the first, makes no other one. What
-     * was changed in between is saved as an edit of it.
+     * was changed in between is saved as an edit of it. Throws `AskFirst` when something has to be asked before it can be saved.
      */
-    suspend fun save(card: PromiseCard, draft: PromiseCardDraft, row: PromiseCardRow?, id: String? = null) {
-        val made = write(id) { writes, promises ->
-            val again = id?.takeIf { row == null && promises.any { promise -> promise.key.id == id } }
-            // Saving a form whose promise was deleted in the meantime brings it back, which counts as new
-            val restores = row != null && promises.any {
-                it.key.id == row.promise.id && (it.data.webField("deletedAt") ?: JsonNull) != JsonNull
-            }
-            card.save(writes, draft, today(), row, again) to (row == null || restores)
+    suspend fun save(
+        card: PromiseCard, draft: PromiseCardDraft, row: PromiseCardRow?, id: String? = null, answers: EditAnswers = EditAnswers(),
+    ) {
+        val made = write { records ->
+            val saved = PromiseFormSave(context(id), role, records, today()).save(card, draft, row, id, answers)
+            saved.writes to saved.isNew
         }.second
         if (made) later { showOnToday() }
     }
@@ -99,33 +96,31 @@ internal class PromisesSession(
 
     /** Hands a promise over. Returns true when the subject could not be changed and the card must say so. */
     suspend fun handOver(card: PromiseCard, row: PromiseCardRow, paid: Boolean): Boolean =
-        write { writes, _ ->
+        change { writes ->
             val result = card.handOver(writes, row, paid)
             result.writes to result.subjectFailed
         }.second
 
     /** Drops a promise, so it no longer holds anything back. */
     suspend fun drop(card: PromiseCard, row: PromiseCardRow) {
-        write { writes, _ -> card.drop(writes, row) to Unit }
+        change { writes -> card.drop(writes, row) to Unit }
     }
 
     /** Deletes a promise, when [confirmedId] is the id of the row. */
     suspend fun remove(card: PromiseCard, row: PromiseCardRow, confirmedId: String?) {
-        write { writes, _ -> card.remove(writes, row, confirmedId) to Unit }
+        change { writes -> card.remove(writes, row, confirmedId) to Unit }
     }
 
-    /**
-     * Reads the promises and the subjects again under the pull lock, makes a fresh writer from them, and saves
-     * what [build] returns in one transaction.
-     */
-    private suspend fun <T> write(
-        id: String? = null, build: (PromiseWrites, List<RawRecord>) -> Pair<List<RecordWrite>, T>,
-    ): Pair<List<RecordWrite>, T> =
+    private suspend fun <T> change(build: (PromiseWrites) -> Pair<List<RecordWrite>, T>) =
+        write { records -> build(PromiseWrites(context(), role, records)) }
+
+    /** Reads the promises and the subjects again under the pull lock, and saves what [build] makes of them in one transaction. */
+    private suspend fun <T> write(build: (PromiseRecords) -> Pair<List<RecordWrite>, T>): Pair<List<RecordWrite>, T> =
         store.saveWrites(isCurrent, saved, ::PromiseGoneException) {
             val promises = store.list(space, RecordKinds.promises.name)
             val subjects = listOf(
                 RecordKinds.plants, RecordKinds.propagations, RecordKinds.seedLots, RecordKinds.pollen,
             ).flatMap { store.list(space, it.name) }
-            build(PromiseWrites(context(id), role, PromiseRecords(promises, subjects)), promises)
+            build(PromiseRecords(promises, subjects))
         }
 }

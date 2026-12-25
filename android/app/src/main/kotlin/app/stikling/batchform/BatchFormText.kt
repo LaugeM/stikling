@@ -41,7 +41,7 @@ internal class BatchFormText(resources: Resources, danish: Boolean, units: Plant
 
     private fun count(plural: Int, count: Int, vararg more: Any) = resources.getQuantityString(plural, count, count.toString(), *more)
 
-    private fun dried(hours: Int): String {
+    fun dried(hours: Int): String {
         val (amount, inDays) = BatchFormRules.drying(hours)
         return text(R.string.batch_form_dried, if (inDays) days.days(amount) else count(R.plurals.batch_form_hours, amount))
     }

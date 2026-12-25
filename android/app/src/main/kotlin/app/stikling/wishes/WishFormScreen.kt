@@ -60,6 +60,7 @@ import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.MainActivity
 import app.stikling.R
+import app.stikling.ShownWhole
 import app.stikling.StiklingApplication
 import app.stikling.core.names.NameSuggester
 import app.stikling.core.names.PlantNames
@@ -543,7 +544,7 @@ private fun WishFormBody(
                 if (!draft.isNew && canEdit && state.phase == WishFormPhase.Ready) {
                     HorizontalDivider()
                     if (confirmDelete) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ShownWhole(Arrangement.spacedBy(8.dp)) {
                             Text(stringResource(R.string.wishes_wish_edit_delete_confirm) +
                                 if (state.got) " " + stringResource(R.string.wishes_wish_edit_delete_got_note) else "")
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

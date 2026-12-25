@@ -15,11 +15,13 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.core.edits.AskFirst
 import app.stikling.core.names.NameSuggester
 import app.stikling.core.orders.OpenOrder
 import app.stikling.core.orders.OrderPageData
 import app.stikling.core.orders.ParcelChoice
 import app.stikling.core.storage.RecordStore
+import app.stikling.edits.FormQuestion
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +65,9 @@ internal class OrdersViewModel(
     var job by mutableStateOf<OrderJob?>(null)
         private set
 
+    /** What the form that is open asks before it can be saved. */
+    val question = FormQuestion()
+
     private var session: OrderSession? = null
     private var loading: Job? = null
 
@@ -96,7 +101,12 @@ internal class OrdersViewModel(
         null
     }
 
-    fun save(from: String, form: OpenOrder) = run(from, OrderWork.Save) { it.save(form); 0 }
+    fun opened(from: String) = question.opened(from)
+
+    fun save(from: String, form: OpenOrder) {
+        val answers = question.answers
+        run(from, OrderWork.Save) { it.save(form, answers); 0 }
+    }
 
     fun delete(from: String, id: String) = run(from, OrderWork.Delete) { it.delete(id); 0 }
 
@@ -119,6 +129,10 @@ internal class OrdersViewModel(
                 started.copy(state = OrderWorkState.Done, skipped = skipped)
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: AskFirst) {
+                job = null
+                question.ask(e.question)
+                return@launch
             } catch (_: OrderGoneException) {
                 started.copy(state = OrderWorkState.Gone)
             } catch (e: Exception) {
@@ -126,6 +140,7 @@ internal class OrdersViewModel(
                 started.copy(state = OrderWorkState.Failed)
             }
             if (done.state == OrderWorkState.Gone) job = done
+            if (done.state == OrderWorkState.Done && work == OrderWork.Save) question.clear()
             // The page behind the form shows what was saved as soon as the form is gone
             if (done.state != OrderWorkState.Failed) {
                 loading?.cancel()

@@ -108,6 +108,7 @@
     <string name="ci_error_pick_room">Vælg hvilket rum det gælder.</string>
     <string name="ci_error_pick_tag">Vælg hvilket tag det gælder.</string>
     <string name="ci_error_pick_plant">Vælg mindst én plante.</string>
+    <string name="ci_not_allowed">Du kan ikke ændre plejeintervaller i denne samling.</string>
 
     <string name="ci_load_failed">Plejeintervaller kunne ikke læses. Det du har gemt, ligger stadig på denne enhed.</string>
     <string name="ci_try_again">Prøv igen</string>

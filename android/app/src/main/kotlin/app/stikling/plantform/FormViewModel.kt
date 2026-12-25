@@ -14,6 +14,7 @@ import app.stikling.core.plantform.PlantFormDraft
 import app.stikling.core.propagations.PotChoice
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
+import app.stikling.edits.FormQuestion
 import app.stikling.photos.PhotoTarget
 import app.stikling.propagations.potName
 import kotlin.coroutines.cancellation.CancellationException
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonObject
 
 /** What a form's session needs from the app around it. */
 internal class FormTools(
@@ -50,17 +52,20 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
     /** Where the photos of a new plant or propagation wait until it is saved. */
     val photos = if (subject.isNew) PhotoTarget(active.space, type, subject.id, draft = true) else null
 
+    /** What is asked when the record was changed or deleted while the form was open. */
+    val question = FormQuestion()
+
     private var session: FormSession<D>? = null
     private var loading: Job? = null
 
     protected abstract fun session(tools: FormTools): FormSession<D>
 
-    /** Reads what the form offers, for a new revision of the collection or after an error. */
-    fun refresh() {
+    /** Reads what the form offers, for a new revision of the collection or after an error. See [FormSession] for [kept]. */
+    fun refresh(kept: JsonObject?) {
         loading?.cancel()
         loading = viewModelScope.launch {
             try {
-                session().load()
+                session().load(kept)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -73,7 +78,15 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
     // A save starts on the main thread and takes the session before it first waits, so a second tap finds it busy
     fun save(draft: D) {
         val form = session ?: return
-        viewModelScope.launch { form.save(draft) }
+        viewModelScope.launch {
+            form.save(draft, question.answers)
+            val state = form.state
+            when {
+                state.question != null -> question.ask(state.question)
+                state.saved -> question.clear()
+                state.errors.isNotEmpty() -> question.hide()
+            }
+        }
     }
 
     private suspend fun session(): FormSession<D> {

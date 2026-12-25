@@ -1,11 +1,16 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.plantform.*
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.hasValue
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
@@ -37,8 +42,11 @@ class BatchFormSaveTest {
     private fun data(from: PlantFormRecords, request: BatchFormRequest) = assertNotNull(from.batch(request, now, "en"))
     private fun new(from: PlantFormRecords, request: BatchFormRequest = BatchFormRequest()) = from.newBatch(id(500), data(from, request), request, now)
     private fun edit(from: PlantFormRecords, n: Int = 1) = from.editBatch(data(from, BatchFormRequest(id(n))))
-    private fun plan(draft: BatchFormDraft, from: PlantFormRecords, photos: List<StoredPhoto> = emptyList()) =
-        BatchFormSave.plan(draft, from, photos, CollectionRole.Editor, ctx, { "" })
+    private fun plan(draft: BatchFormDraft, from: PlantFormRecords, photos: List<StoredPhoto> = emptyList(), answers: EditAnswers = EditAnswers()) =
+        BatchFormSave.plan(draft, from, photos, CollectionRole.Editor, ctx, { "" }, answers = answers)
+    private fun asked(draft: BatchFormDraft, from: PlantFormRecords, answers: EditAnswers = EditAnswers()) =
+        assertFailsWith<AskFirst> { plan(draft, from, answers = answers) }.question
+    private fun conflicts(draft: BatchFormDraft, from: PlantFormRecords) = assertIs<EditQuestion.Newer>(asked(draft, from)).conflicts
     private fun saved(draft: BatchFormDraft, from: PlantFormRecords, photos: List<StoredPhoto> = emptyList()) =
         assertIs<PlantFormOutcome.Save>(plan(draft, from, photos)).records
     private fun problems(draft: BatchFormDraft, from: PlantFormRecords) = assertIs<PlantFormOutcome.Refused>(plan(draft, from)).errors
@@ -146,14 +154,65 @@ class BatchFormSaveTest {
     }
 
     @Test
-    fun aPropagationDeletedElsewhereComesBackWithTheChanges() {
+    fun aPropagationDeletedElsewhereComesBackWithTheChangesOnceThatIsAnswered() {
         val draft = edit(records(row("propagations", 1, cutting))).edit { it.write("notes", "Mine") }
         val deleted = RawRecord.read(space, "propagations", """{"id":"${id(1)}","deletedAt":"2026-01-05T00:00:00+00:00","updatedAt":"2026-01-05T00:00:00+00:00"}""")
-        val all = saved(draft, records(deleted))
+        assertEquals(EditQuestion.Deleted, asked(draft, records(deleted)))
+        assertEquals(EditQuestion.Deleted, asked(draft, records()))
+        val all = assertIs<PlantFormOutcome.Save>(plan(draft, records(deleted), answers = EditAnswers(bringBack = true))).records
         assertFalse(all.batch.hasValue("deletedAt"))
+        assertTrue(all.batch.batchText("updatedAt")!! > "2026-01-05T00:00:00")
         assertEquals("Cuttings", all.batch.batchText("nickname"))
         assertEquals("Mine", all.batch.batchText("notes"))
-        assertEquals(PlantFormOutcome.Gone, plan(draft, records()))
+    }
+
+    @Test
+    fun aFieldChangedInBothIsAskedAbout() {
+        val draft = edit(records(row("propagations", 1, cutting))).edit { it.write("notes", "Mine").write("nickname", "Fred") }
+        val from = records(row("propagations", 1, "$cutting,\"notes\":\"Theirs\",\"sitterNote\":\"Theirs\""))
+        val conflict = conflicts(draft, from).single()
+        assertEquals(listOf("notes"), conflict.unit.fields)
+
+        fun after(choice: EditChoice) =
+            assertIs<PlantFormOutcome.Save>(plan(draft, from, answers = EditAnswers().pick(conflict, choice))).records.batch
+        for ((choice, notes) in listOf(EditChoice.Mine to "Mine", EditChoice.Newer to "Theirs")) {
+            assertEquals(notes, after(choice).batchText("notes"))
+            assertEquals("Fred", after(choice).batchText("nickname"))
+            assertEquals("Theirs", after(choice).batchText("sitterNote"))
+        }
+    }
+
+    @Test
+    fun aNameIsNeverMixedFromTwoDevices() {
+        val opened = records(row("propagations", 1, "$cutting,\"genus\":\"Podus\",\"species\":\"prima\""))
+        val draft = edit(opened).edit { it.write("species", "secunda") }
+        val from = records(row("propagations", 1, "$cutting,\"genus\":\"Altera\",\"species\":\"prima\""))
+        val conflict = conflicts(draft, from).single()
+        assertEquals("genus", conflict.unit.fields.first())
+        val all = assertIs<PlantFormOutcome.Save>(plan(draft, from, answers = EditAnswers().pick(conflict, EditChoice.Mine))).records
+        assertEquals("Podus" to "secunda", all.batch.batchText("genus") to all.batch.batchText("species"))
+    }
+
+    @Test
+    fun aContainerAndASellerAreAskedAboutByName() {
+        val draft = edit(records(row("propagations", 1, cutting))).edit { it.copy(seller = "Market") }.copy(container = "Jam jar")
+        val from = records(row("propagations", 1, "$cutting,\"container\":\"Clear box\",\"source\":\"Seed shop\""))
+        val asked = conflicts(draft, from)
+        assertEquals(setOf("container", "parentPlantId"), asked.map { it.unit.fields.first() }.toSet())
+        val answers = asked.fold(EditAnswers()) { all, one -> all.pick(one, if (one.unit.fields.first() == "container") EditChoice.Mine else EditChoice.Newer) }
+        val all = assertIs<PlantFormOutcome.Save>(plan(draft, from, answers = answers)).records
+        assertEquals("Jam jar", all.batch.batchText("container"))
+        assertEquals(all.of("pots").single().key.id, all.batch.batchId("containerPotId"))
+        assertEquals("Seed shop", all.batch.batchText("source"))
+    }
+
+    @Test
+    fun aNewerCountThatDoesNotFitIsAskedAbout() {
+        val draft = edit(records(row("propagations", 1, cutting))).edit { it.number("initialCount", "1", units) }
+        val from = records(row("propagations", 1, "$cutting,\"failedCount\":2"))
+        val question = assertIs<EditQuestion.Newer>(asked(draft, from))
+        assertEquals(listOf("failedCount"), question.conflicts.map { it.unit.fields.single() })
+        assertEquals(listOf<Any>(BatchFormProblem.CountBelowUsed), question.reasons.map { (it as PlantFormError).problem })
     }
 
     @Test
@@ -314,5 +373,46 @@ class BatchFormSaveTest {
         val opened = data(from, BatchFormRequest())
         assertTrue(opened.propagations.isEmpty())
         assertEquals("Cuttings", saved(new(from).edit { it.write("nickname", "Cuttings") }, from).batch.batchText("nickname"))
+    }
+
+    /** The propagation the new form [draft] makes, with [changes] made to it somewhere else afterwards. */
+    private fun madeAndChanged(draft: BatchFormDraft, vararg changes: Pair<String, String?>): PlantFormRecords {
+        val before = records()
+        val made = saved(draft, before)
+        val row = made.of("propagations").single()
+        val changed = RawRecord.read(space, "propagations", JsonObject(row.data + changes.associate { it.first to JsonPrimitive(it.second) } +
+            ("updatedAt" to JsonPrimitive("2026-01-06T12:00:00Z"))).toString())
+        return after(after(before, made), listOf(changed))
+    }
+
+    @Test
+    fun aNewFormSavedAgainAsksAboutWhatWasChangedElsewhereAfterTheFirstSave() {
+        val draft = new(records()).edit { it.write("nickname", "Cuttings") }
+
+        val now = madeAndChanged(draft, "nickname" to "Newer", "notes" to "Newer")
+        val conflict = conflicts(draft, now).single()
+        assertEquals("nickname", conflict.unit.name)
+
+        for ((choice, name) in listOf(EditChoice.Mine to "Cuttings", EditChoice.Newer to "Newer")) {
+            val answered = plan(draft, now, answers = EditAnswers().pick(conflict, choice))
+            val stored = when (answered) {
+                is PlantFormOutcome.Save -> after(now, answered.records)
+                else -> now.also { assertEquals(PlantFormOutcome.SavedBefore, answered) }
+            }.raw(RecordKinds.propagations).single().data
+            assertEquals(name to "Newer", stored.batchText("nickname") to stored.batchText("notes"))
+        }
+    }
+
+    @Test
+    fun aRestoredNewFormAsksOnlyAboutWhatWasTypedAfterTheFirstSave() {
+        val sent = new(records()).edit { it.write("nickname", "Cuttings").write("notes", "Sent") }
+        val now = madeAndChanged(sent, "nickname" to "Newer", "notes" to "Newer")
+
+        val typed = sent.edit { it.write("notes", "Typed later") }.continued(edit(now, 500), sent)
+
+        val question = assertIs<EditQuestion.Newer>(asked(typed, now))
+        assertEquals(listOf("notes"), question.conflicts.map { it.unit.name })
+        val saved = assertIs<PlantFormOutcome.Save>(plan(typed, now, answers = EditAnswers().pick(question.conflicts.single(), EditChoice.Mine)))
+        assertEquals("Newer" to "Typed later", saved.records.batch.batchText("nickname") to saved.records.batch.batchText("notes"))
     }
 }
