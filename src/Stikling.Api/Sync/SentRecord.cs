@@ -60,6 +60,10 @@ internal static class SentRecord
         return CanBeRead(withoutNulls, type) ? withoutNulls : null;
     }
 
+    /// <summary>The same as JSON text, so a record that is sent as it is stored is never parsed.</summary>
+    public static string? JsonOf(string kind, string stored) =>
+        JsonText.IsWhole(stored) ? stored : Of(kind, stored)?.GetRawText();
+
     /// <summary>
     /// A stored record for the server's own use, on its pages and in its writer. It reads what a device gets, so
     /// they show the same. Null for one no device gets, and for one this version can't read, like one from a

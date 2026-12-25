@@ -65,19 +65,21 @@ public static class BackupParts
         sizeOf ??= EstimatedBytes;
         var photos = data.Photos.Where(p => !p.IsDeleted).ToList();
         var files = data.Files.Where(f => !f.IsDeleted).ToList();
+        var photosOf = photos.ToLookup(p => (p.SubjectType, p.SubjectId));
+        var filesOf = files.ToLookup(f => (f.SubjectType, f.SubjectId));
         var usedPhotos = new HashSet<Guid>();
         var usedFiles = new HashSet<Guid>();
 
         Item Take(SubjectType type, Guid id, FileSubject fileType)
         {
             var item = new Item();
-            foreach (var photo in photos.Where(p => p.SubjectType == type && p.SubjectId == id))
+            foreach (var photo in photosOf[(type, id)])
             {
                 item.Photos.Add(photo.Id);
                 item.Bytes += sizeOf(photo);
                 usedPhotos.Add(photo.Id);
             }
-            foreach (var file in files.Where(f => f.SubjectType == fileType && f.SubjectId == id))
+            foreach (var file in filesOf[(fileType, id)])
             {
                 item.Files.Add(file.Id);
                 item.Bytes += Math.Max(file.Size, 0);

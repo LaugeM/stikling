@@ -2,6 +2,7 @@ using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using Stikling.Core.Measurements;
 using Stikling.Core.Care;
 
 using Stikling.Core.Fields;
@@ -60,7 +61,8 @@ public class SearchPanelTests : RoomMapTestSupport
             EmptyRepository.Of<IWishRepository>(), EmptyRepository.Of<IPotRepository>(),
             EmptyRepository.Of<ISoilMixRepository>(), EmptyRepository.Of<IFeedRepository>(),
             EmptyRepository.Of<IProductRepository>(), PlaceStore, EmptyRepository.Of<IOwnCareKindRepository>(),
-            EmptyRepository.Of<IOwnFieldRepository>(), Clock));
+            EmptyRepository.Of<IOwnFieldRepository>(),
+            EmptyRepository.Of<IMeasurementRepository>(), EmptyRepository.Of<IOwnMeasureKindRepository>(), Clock));
         Services.AddSingleton(sp => new NameNoteService(EmptyRepository.Of<INameNoteRepository>(),
             sp.GetRequiredService<PlantNameService>()));
         Services.AddSingleton(sp => new DictionaryService(sp.GetRequiredService<PlantNameService>(), PlantStore,
@@ -121,7 +123,8 @@ public class SearchPanelTests : RoomMapTestSupport
                 new IndexedDbWishRepository(db, Clock), new IndexedDbPotRepository(db, Clock),
                 EmptyRepository.Of<ISoilMixRepository>(), EmptyRepository.Of<IFeedRepository>(),
                 EmptyRepository.Of<IProductRepository>(), PlaceStore, EmptyRepository.Of<IOwnCareKindRepository>(),
-                EmptyRepository.Of<IOwnFieldRepository>(), Clock);
+                EmptyRepository.Of<IOwnFieldRepository>(),
+                EmptyRepository.Of<IMeasurementRepository>(), EmptyRepository.Of<IOwnMeasureKindRepository>(), Clock);
         });
         Services.AddScoped(sp => new NameNoteService(EmptyRepository.Of<INameNoteRepository>(), sp.GetRequiredService<PlantNameService>()));
         Services.AddScoped(sp => new DictionaryService(sp.GetRequiredService<PlantNameService>(), sp.GetRequiredService<IPlantRepository>(),

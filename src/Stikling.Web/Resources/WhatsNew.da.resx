@@ -510,4 +510,7 @@
   <data name="Dec2026ContainersFromText" xml:space="preserve">
     <value>Android-appen føjer nu de beholdere, du har skrevet på ældre stiklinger, til dine beholdere, ligesom webappen gør.</value>
   </data>
+  <data name="Dec2026SearchKindName" xml:space="preserve">
+    <value>Søgningen finder nu gamle målinger under det nye navn på en slags, du har omdøbt, sådan som historikken viser dem.</value>
+  </data>
 </root>

@@ -87,11 +87,14 @@ public sealed class MeasurementService(
         return await NamedAsync((await measurements.GetAllAsync()).Where(m => m.SubjectId == subjectId && m.HasKind && live.Contains(m.EntryId)));
     }
 
+    private async Task<IReadOnlyList<Measurement>> NamedAsync(IEnumerable<Measurement> found) =>
+        Named(found, await ownKinds.GetStoredAsync());
+
     // For showing only: each own kind goes by the last name it had, removed or not. A removed kind
     // that lost its name leaves the one on the measurement. Copies, so nothing stored changes.
-    private async Task<IReadOnlyList<Measurement>> NamedAsync(IEnumerable<Measurement> found)
+    private static IReadOnlyList<Measurement> Named(IEnumerable<Measurement> found, IEnumerable<OwnMeasureKind> stored)
     {
-        var kinds = (await ownKinds.GetStoredAsync()).ToDictionary(k => k.Id);
+        var kinds = stored.ToDictionary(k => k.Id);
         return [.. found.Select(m =>
         {
             if (m.OwnKindId is not { } id || !kinds.TryGetValue(id, out var kind) || string.IsNullOrWhiteSpace(kind.Name))
@@ -106,10 +109,19 @@ public sealed class MeasurementService(
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<Measurement>>> ForEntriesAsync(IEnumerable<Guid> entryIds)
     {
         var ids = entryIds.ToHashSet();
-        return OnePerKind(await NamedAsync((await measurements.GetAllAsync()).Where(m => ids.Contains(m.EntryId) && m.HasKind)))
+        var found = (await measurements.GetAllAsync()).Where(m => ids.Contains(m.EntryId));
+        return ByEntry(found, await ownKinds.GetStoredAsync());
+    }
+
+    /// <summary>
+    /// What each entry's history shows: one value for each kind, built-in kinds first, and each own kind
+    /// by the name it goes by now. <paramref name="ownKinds"/> holds the removed ones too.
+    /// </summary>
+    public static IReadOnlyDictionary<Guid, IReadOnlyList<Measurement>> ByEntry(
+        IEnumerable<Measurement> found, IEnumerable<OwnMeasureKind> ownKinds) =>
+        OnePerKind(Named(found.Where(m => m.HasKind), ownKinds))
             .GroupBy(m => m.EntryId)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<Measurement>)MeasureText.InOrder(g));
-    }
 
     /// <summary>The growth curves of a plant or propagation, see <see cref="Curves"/>.</summary>
     /// <summary>
