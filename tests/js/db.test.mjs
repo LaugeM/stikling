@@ -567,6 +567,110 @@ test("an older cursor cannot authorize pending records from an unknown sign-in",
     assert.equal(await db.countPending(), 1);
 });
 
+async function updated(name) {
+    install();
+    const db = await importFresh(DB, name);
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 9, kinds: "plants" });
+    await db.put("plants", { id: "local" });
+    return db;
+}
+const owner = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+const lastSynced = { personId: "person", collectionId: COLLECTION };
+
+test("an owner signed in since the last sync of an older app continues with unsent changes", async () => {
+    const db = await updated("legacy-owner");
+    await db.noteSignIn("first", lastSynced);
+    await db.noteSignIn("first", lastSynced);
+    assert.equal(await db.prepareSync(null, owner, false), true);
+    assert.equal((await db.getSyncState()).cursor, 9);
+    assert.equal(await db.countPending(), 1);
+});
+
+test("an older app's unsent changes need consent when anything about the owner is in doubt", async () => {
+    const doubts = {
+        "nothing known": [db => db.noteSignIn("first"), owner],
+        "another person": [db => db.noteSignIn("first", lastSynced), { ...owner, personId: "other" }],
+        "another sign-in": [db => db.noteSignIn("first", lastSynced), { ...owner, subject: "second" }],
+        "a shared collection": [db => db.noteSignIn("first", lastSynced), { ...owner, isOwner: false }],
+        "another collection last time": [db => db.noteSignIn("first", { ...lastSynced, collectionId: "other" }), owner],
+        "someone else in between": [async db => {
+            await db.noteSignIn("first", lastSynced);
+            await db.noteSignIn("second", lastSynced);
+            await db.noteSignIn("first", lastSynced);
+        }, owner],
+        "a new session": [async db => {
+            await db.noteSignIn("first", lastSynced);
+            await db.noteSignIn("first");
+            await db.noteSignIn("first", lastSynced);
+        }, owner],
+        "signed out": [async db => {
+            await db.noteSignIn("first", lastSynced);
+            await db.forgetSyncState();
+            await db.noteSignIn("first", lastSynced);
+        }, owner],
+    };
+    for (const [name, [signIn, target]] of Object.entries(doubts)) {
+        const db = await updated("legacy-" + name.replaceAll(" ", "-"));
+        await signIn(db);
+        assert.equal(await db.prepareSync(null, target, false), false, name);
+        assert.equal(await db.countPending(), 1, name);
+    }
+});
+
+test("only an unclaimed database or an owner's own gets records made while signed out", async () => {
+    install();
+    const db = await importFresh(DB, "adopt-signed-out");
+    assert.equal(await db.canAdoptSignedOut(), true);
+    await db.prepareSync(null, owner, false);
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 9 });
+    await db.put("plants", { id: "local" });
+    await db.forgetSyncState();
+    assert.equal(await db.canAdoptSignedOut(), true);
+    await db.prepareSync(null, { ...owner, isOwner: false }, true);
+    assert.equal(await db.canAdoptSignedOut(), false);
+    await db.releaseMain();
+    assert.equal(await db.mainCollectionId(), null);
+    assert.equal(await db.canAdoptSignedOut(), true);
+    assert.equal(await db.prepareSync(null, owner, false), false);
+    assert.ok(await db.get("plants", "local"));
+});
+
+test("a kept cursor without a known owner gets no records made while signed out", async () => {
+    const db = await updated("adopt-legacy");
+    await db.forgetSyncState();
+    assert.equal(await db.canAdoptSignedOut(), false);
+});
+
+test("a tab whose own sign out failed can still sync when the cursor can't be put back", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "failed-resume");
+    const target = { ...owner, isOwner: false };
+    await db.noteSignIn("first");
+    await db.prepareSync(null, target, false);
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 9 });
+    await db.put("plants", { id: "pending" });
+    await db.forgetSyncState("failed");
+    fake.indexedDB.dbs.get("stikling").failMode = "quota";
+    await assert.rejects(db.resumeAfterFailedSignOut("failed"));
+    assert.equal(await db.prepareSync(null, target, false), false);
+    assert.equal(await db.prepareSync(null, target, true), true);
+});
+
+test("a failed sign out while an earlier one waits for an answer still lets the person answer", async () => {
+    install();
+    const db = await importFresh(DB, "failed-while-asking");
+    const target = { ...owner, isOwner: false };
+    await db.prepareSync(null, target, false);
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 9 });
+    await db.forgetSyncState("earlier");
+    await db.put("plants", { id: "pending" });
+    await db.noteSignIn("first");
+    await db.forgetSyncState("failed");
+    await db.resumeAfterFailedSignOut("failed");
+    assert.equal(await db.prepareSync(null, target, false), false);
+    assert.equal(await db.prepareSync(null, target, true), true);
+});
+
 test("acknowledging a pulled copy leaves a concurrent edit with the same time pending", async () => {
     install();
     const db = await importFresh(DB, "acknowledge-equal");
@@ -581,7 +685,7 @@ test("acknowledging a pulled copy leaves a concurrent edit with the same time pe
     assert.equal((await db.get("plants", data.id)).nickname, "Fern");
 });
 
-test("a failed shared reset leaves the main cursor safely kept", async () => {
+test("a failed shared reset puts the main cursor back", async () => {
     const fake = install();
     const db = await importFresh(DB, "shared-reset-failure");
     const target = { personId: "person", subject: "first", collectionId: "main", isOwner: false };
@@ -592,9 +696,9 @@ test("a failed shared reset leaves the main cursor safely kept", async () => {
     fake.indexedDB.dbs.get("stikling-" + COLLECTION).failMode = "quota";
     await assert.rejects(db.forgetSyncState("attempt"));
     await db.openCollection(null);
-    assert.equal(await db.getSyncState(), null);
+    assert.equal((await db.getSyncState()).collectionId, "main");
     await db.put("plants", { id: "pending" });
-    assert.equal(await db.prepareSync(null, target, false), false);
+    assert.equal(await db.prepareSync(null, target, false), true);
 });
 
 test("a separate database waits for consent before sending a previous viewer's work", async () => {

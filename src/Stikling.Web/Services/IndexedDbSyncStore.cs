@@ -34,6 +34,14 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task ResumeAfterFailedSignOutAsync(Guid attempt) =>
         await (await Module).InvokeVoidAsync("resumeAfterFailedSignOut", attempt);
 
+    /// <summary>Whether <see cref="Adoption"/> may add to the main database while nobody is signed in: not to a collection the person can't edit.</summary>
+    public async Task<bool> CanAdoptSignedOutAsync() =>
+        await (await Module).InvokeAsync<bool>("canAdoptSignedOut");
+
+    /// <summary>Forgets which collection the main database holds, once its owner's account is deleted. The records stay.</summary>
+    public async Task ReleaseMainAsync() =>
+        await (await Module).InvokeVoidAsync("releaseMain");
+
     public async Task<bool> HasSeparateDatabaseAsync(Guid id) =>
         await (await Module).InvokeAsync<bool>("hasSeparateDatabase", id);
 

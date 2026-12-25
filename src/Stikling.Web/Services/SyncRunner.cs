@@ -305,14 +305,14 @@ public sealed class SyncRunner(
     }
 
     /// <summary>
-    /// At start-up and after a restore, makes what <see cref="Adoption"/> makes, when this device has no
-    /// account. With one, a sync run does it.
+    /// At start-up and after a restore, makes what <see cref="Adoption"/> makes, when nobody is signed in and
+    /// the data here isn't kept from someone else's collection. Signed in, a sync run does it.
     /// </summary>
     public async Task AdoptWithoutAccountAsync()
     {
         try
         {
-            if (await store.MainCollectionIdAsync() is null && await adoption.WithoutAccountAsync(await store.GetStateAsync(), await account.WasSignedInAsync()))
+            if (await store.CanAdoptSignedOutAsync() && await adoption.WithoutAccountAsync(await store.GetStateAsync(), await account.WasSignedInAsync()))
                 NotifyChanged(); // so a page opened first shows them
         }
         catch (JSException e)
@@ -546,6 +546,8 @@ public sealed class SyncRunner(
     private async Task LeaveSharedAsync(bool keepData, bool accountDeleted = false)
     {
         var wasShared = collections.IsSharedOpen;
+        // Read before the list of collections goes. The person's own collection is gone or someone else's once the account is
+        var release = accountDeleted && await collections.OwnsMainAsync();
 
         // The checks before this only looked at the open database, so with a shared one open the main
         // database, which may hold unsent changes, is never emptied. The screens don't offer it either
@@ -554,6 +556,8 @@ public sealed class SyncRunner(
 
         if (!keepData || accountDeleted)
             await collections.ForgetAllSharedAsync();
+        if (release)
+            await store.ReleaseMainAsync();
         if (!keepData)
         {
             await store.ClearAllAsync();

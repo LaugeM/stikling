@@ -9,7 +9,7 @@
 @implements IDisposable
 @* The inside of the People section on the Account page: the collections on this device, who is in the open
    one, inviting, handing over and leaving. The heading is on the page. Everything is fetched when the section
-   loads and after each action, and again when a sync brings in changes. *@
+   loads and after each action, and again when a sync brings in changes or changes the list or what is open. *@
 
 <ReloadOnSync Reload="() => LoadAsync(refresh: false)" />
 
@@ -498,8 +498,20 @@ else
     private IReadOnlyList<CollectionMember> OtherMembers =>
         details is null || registry is null ? [] : [.. details.Members.Where(m => m.PersonId != registry.PersonId)];
 
+    private void OnSyncChanged() => _ = InvokeAsync(async () =>
+    {
+        if (Sync.Running || disposed)
+            return;
+
+        // The first sync decides which collection the device holds, and a later one can change the list
+        var now = await Collections.GetRegistryAsync();
+        if (Collections.Current?.Id != openId || now?.ToJson() != registry?.ToJson() || await Collections.GetAccessAsync() != access)
+            await LoadAsync(refresh: false);
+    });
+
     protected override async Task OnInitializedAsync()
     {
+        Sync.StatusChanged += OnSyncChanged;
         await LoadAsync(refresh: true);
         try
         {
@@ -583,21 +595,33 @@ else
 
         registry = await Collections.GetRegistryAsync();
         current = Collections.Current;
+        // What is shown stays until the new answer is here, unless it is about another collection
+        if (openId != current?.Id || current is null or { Gone: true })
+        {
+            details = null;
+            invites = [];
+        }
         openId = current?.Id;
         access = await Collections.GetAccessAsync();
-        details = null;
-        invites = [];
 
         if (registry is not null && current is { Gone: false } here && loadProblem is null)
         {
             try
             {
-                details = await Api.GetCollectionAsync(here.Id);
+                var found = await Api.GetCollectionAsync(here.Id);
+                List<InviteInfo> open = [];
                 if (access.CanManage)
                 {
                     var listed = await Api.GetInvitesAsync(here.Id);
                     if (listed.Ok)
-                        invites = listed.Value!;
+                        open = listed.Value!;
+                }
+
+                // Another load may have moved on to a different collection meanwhile
+                if (openId == here.Id)
+                {
+                    details = found;
+                    invites = open;
                 }
             }
             catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.Forbidden)
@@ -608,6 +632,12 @@ else
             {
                 loadProblem = Strings.Account.ShareUnreachable;
             }
+        }
+
+        if (loadProblem is not null)
+        {
+            details = null;
+            invites = [];
         }
 
         loaded = true;
@@ -1021,5 +1051,9 @@ else
         inviteAfterName = false;
     }
 
-    public void Dispose() => disposed = true;
+    public void Dispose()
+    {
+        disposed = true;
+        Sync.StatusChanged -= OnSyncChanged;
+    }
 }

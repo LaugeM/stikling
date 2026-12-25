@@ -110,14 +110,20 @@ class MainCollection(unittest.TestCase):
         expect(self.page.get_by_text("Not signed in", exact=True)).to_be_visible()
         self.page.wait_for_function("!localStorage.getItem('stikling-test-person')")
 
-    def add_plant(self):
+    def add_plant(self, **fields):
         key = str(uuid4())
-        self.page.evaluate("""async id => {
+        self.page.evaluate("""async plant => {
             const db = await import('/js/db.js');
             const date = '2026-01-01T00:00:00Z';
-            await db.put('plants', {id, nickname: 'Fern', createdAt: date, updatedAt: date});
-        }""", key)
+            await db.put('plants', {nickname: 'Fern', createdAt: date, updatedAt: date, ...plant});
+        }""", dict(id=key, **fields))
         return key
+
+    def databases(self):
+        return self.page.evaluate("async () => (await indexedDB.databases()).map(d => d.name)")
+
+    def people_row(self, name):
+        return self.page.locator(".people-row").filter(has_text=name)
 
     def test_expired_session_leaves_a_photo_shared_to_the_app(self):
         self.sign_in()
@@ -198,8 +204,7 @@ class MainCollection(unittest.TestCase):
         self.assertEqual(self.pushed, [(X, new)])
 
     def open_garden(self):
-        self.page.reload()
-        self.page.locator(".people-row").filter(has_text="Garden").get_by_role("button", name="Open").click()
+        self.people_row("Garden").get_by_role("button", name="Open").click()
         self.page.wait_for_url(WEB + "/")
         self.page.goto(WEB + "/account")
         self.sync()
@@ -229,7 +234,12 @@ class MainCollection(unittest.TestCase):
         self.button("Sign out").click()
         expect(self.page.locator(".confirm-card")).to_contain_text("only copy")
         expect(self.page.locator(".confirm-card")).to_contain_text("1 change made here")
+        self.page.goto(WEB + "/plants/new")
+        expect(self.page.get_by_text("“Garden” is kept separately on this device", exact=False)).to_be_visible(timeout=15000)
+        self.page.get_by_role("main").get_by_role("link", name="Account", exact=True).click()
+        self.page.wait_for_url(WEB + "/account")
         self.collections = [collection(Y)]
+        self.sync()
         self.open_garden()
         self.assertEqual(self.pushed, [(Y, pending)])
 
@@ -317,6 +327,135 @@ class MainCollection(unittest.TestCase):
         self.sync()
         self.assertEqual(set(self.pulled), {X})
         self.assertEqual(self.pushed, [])
+
+    def update_with_an_unsent_change(self):
+        """Leaves the device as an older version did, with a plant saved offline in the same session."""
+        self.sign_in()
+        self.sync()
+        self.forget_new_metadata()
+        self.pulled.clear()
+        self.pushed.clear()
+        return self.add_plant()
+
+    def expect_question_after_update(self):
+        self.page.reload()
+        expect(self.button("Sync with “Kitchen”")).to_be_visible(timeout=15000)
+        self.page.reload()
+        expect(self.button("Sync with “Kitchen”")).to_be_visible(timeout=15000)
+        self.assertEqual(self.pushed, [])
+        self.assertEqual(self.pulled, [])
+
+    def test_updating_with_an_unsent_change_continues_for_the_same_owner(self):
+        plant = self.update_with_an_unsent_change()
+        self.page.reload()
+        self.sync()
+        self.assertEqual(self.pushed, [(X, plant)])
+        expect(self.page.get_by_text("Sync is paused.", exact=False)).to_have_count(0)
+
+    def test_updating_offline_first_still_continues_for_the_same_owner(self):
+        plant = self.update_with_an_unsent_change()
+        self.offline = True
+        self.page.reload()
+        self.sync()
+        self.offline = False
+        self.page.reload()
+        self.sync()
+        self.assertEqual(self.pushed, [(X, plant)])
+
+    def test_updating_with_an_unsent_change_asks_another_person(self):
+        self.update_with_an_unsent_change()
+        self.person = OTHER
+        self.expect_question_after_update()
+
+    def test_updating_with_an_unsent_change_asks_in_a_shared_collection(self):
+        self.collections = [collection(X, owner=False)]
+        self.update_with_an_unsent_change()
+        self.expect_question_after_update()
+
+    def test_updating_with_an_unsent_change_asks_after_a_later_sign_in(self):
+        self.update_with_an_unsent_change()
+        self.page.evaluate("localStorage.setItem('stikling-test-signed-in-at', new Date().toISOString())")
+        self.expect_question_after_update()
+
+    def test_updating_with_an_unsent_change_asks_without_a_registry(self):
+        self.update_with_an_unsent_change()
+        self.page.evaluate("localStorage.removeItem('stikling-current-person')")
+        self.expect_question_after_update()
+
+    def plant_before_first_sign_in(self):
+        self.page.goto(WEB + "/account")
+        expect(self.page.get_by_text("Not signed in", exact=True)).to_be_visible(timeout=15000)
+        return self.add_plant()
+
+    def open_own_collection(self, name="Kitchen"):
+        with self.page.expect_navigation(url=WEB + "/account"):
+            self.people_row(name).get_by_role("button", name="Open").click()
+        expect(self.button("Sync with “" + name + "”")).to_be_visible(timeout=15000)
+
+    def test_opening_your_own_collection_first_keeps_the_plants_and_the_question(self):
+        plant = self.plant_before_first_sign_in()
+        self.sign_in()
+        self.open_own_collection()
+        self.sign_out()
+        self.sign_in()
+        self.open_own_collection()
+        self.assertEqual(self.pushed, [])
+        self.assertEqual(self.databases(), ["stikling"])
+        self.assertTrue(self.page.evaluate("async id => !!await (await import('/js/db.js')).get('plants', id)", plant))
+
+        # The list follows the answer without the page being opened again
+        self.sync("Sync with “Kitchen”")
+        self.assertEqual(self.pushed, [(X, plant)])
+        expect(self.people_row("Kitchen")).to_contain_text("Open now")
+        expect(self.people_row("Kitchen").get_by_role("button", name="Open", exact=True)).to_have_count(0)
+        expect(self.page.get_by_role("heading", name="Members")).to_be_visible()
+
+    def test_choosing_your_own_collection_after_an_invited_one_leads_to_the_question(self):
+        self.collections = [collection(X), collection(Y, owner=False)]
+        plant = self.plant_before_first_sign_in()
+        self.sign_in()
+        self.people_row("Garden").get_by_role("button", name="Open").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.locator(".open-collection-line button").click()
+        self.page.locator(".switcher-button").filter(has_text="Kitchen").click()
+        self.page.wait_for_url(WEB + "/account")
+        self.sync("Sync with “Kitchen”")
+        self.assertEqual(self.pushed, [(X, plant)])
+        self.assertNotIn("stikling-" + X, self.databases())
+
+    def test_a_new_account_after_a_deleted_one_can_get_the_kept_plants(self):
+        self.sign_in()
+        plant = self.add_plant()
+        self.sync()
+        self.button("Delete account").click()
+        self.button("Delete account").click()
+        expect(self.page.get_by_text("account is deleted", exact=False)).to_be_visible()
+        self.pushed.clear()
+        self.person = OTHER
+        self.collections = [collection(Y)]
+        self.sign_in()
+        self.open_own_collection("Garden")
+        self.assertEqual(self.pushed, [])
+        self.sync("Sync with “Garden”")
+        self.assertEqual(self.pushed, [(Y, plant)])
+
+    def test_sellers_are_made_while_signed_out_only_for_an_owner(self):
+        for owner in (True, False):
+            with self.subTest(owner=owner):
+                self.collections = [collection(X, "Editor" if owner else "Viewer", owner)]
+                self.sign_in()
+                self.sign_out()
+                self.add_plant(source="Flower shop")
+                pending = "async () => (await import('/js/db.js')).countPending()"
+                before = self.page.evaluate(pending)
+                self.page.reload()
+                expect(self.page.get_by_text("Not signed in", exact=True)).to_be_visible(timeout=15000)
+                if owner:
+                    self.page.wait_for_function("async () => (await (await import('/js/db.js')).getAll('sellers')).length === 1")
+                else:
+                    self.page.wait_for_timeout(1500)
+                    self.assertEqual(self.page.evaluate(pending), before)
+                self.clear_device()
 
     def test_first_sign_in_with_only_settings_needs_no_question(self):
         self.page.goto(WEB + "/account")

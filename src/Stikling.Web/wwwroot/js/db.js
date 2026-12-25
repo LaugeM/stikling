@@ -592,8 +592,13 @@ export async function mainCollectionId(personId = null) {
 // A different sign-in may make changes even if /me never answers. Keep that doubt until
 // someone agrees to sync. Signing back in as the first person doesn't clear it.
 const signOutAtLoad = new Map();
+// This tab's own sign outs that failed. The session never ended, so they don't stop it from syncing
+const failedSignOuts = new Set();
 
-export async function noteSignIn(subject) {
+// lastSynced is the owner and collection of the main database's last sync, when an earlier version made
+// it in the session that is still going (AccountService checks that). Only what is known on the first load
+// after the update counts, and it is dropped for good once a later load can't say the same.
+export async function noteSignIn(subject, lastSynced = null) {
     function note(store, name) {
         const kept = store.get("kept");
         kept.onsuccess = () => signOutAtLoad.set(name, kept.result?.attempt);
@@ -601,8 +606,12 @@ export async function noteSignIn(subject) {
         const first = store.get("firstSignIn");
         first.onsuccess = () => {
             const previous = destination.result ?? first.result;
-            if (!previous) store.put({ id: "firstSignIn", subject });
+            const synced = name === MAIN_DB ? lastSynced : null;
+            if (!previous) store.put({ ...synced, id: "firstSignIn", subject });
             else if (previous.subject !== subject) store.put({ id: "differentSignIn" });
+            if (first.result?.personId && (first.result.subject !== subject
+                || first.result.personId !== synced?.personId || first.result.collectionId !== synced.collectionId))
+                store.put({ id: "firstSignIn", subject: first.result.subject });
         };
     }
     await changeMain(["syncState"], store => note(store, MAIN_DB));
@@ -624,12 +633,13 @@ export async function prepareSync(openId, target, confirmed) {
         const state = store.get("state");
         const kept = store.get("kept");
         const destination = store.get("destination");
+        const first = store.get("firstSignIn");
         const different = store.get("differentSignIn");
         let allowed = false;
 
         different.onsuccess = () => {
             // This tab loaded the session before a different tab started signing out.
-            if (kept.result?.attempt && signOutAtLoad.has(db.name)
+            if (kept.result?.attempt && signOutAtLoad.has(db.name) && !failedSignOuts.has(kept.result.attempt)
                 && kept.result.attempt !== signOutAtLoad.get(db.name)) return;
 
             const previous = destination.result;
@@ -661,6 +671,14 @@ export async function prepareSync(openId, target, confirmed) {
             // A matching old cursor identifies the collection but not who made pending
             // changes. Settings belong to the person and never go to the collection.
             const legacy = !previous && !different.result && state.result && sameCollection;
+
+            // Unless the owner has been signed in since that cursor was last used, so the changes are theirs.
+            if (legacy && !openId && target.isOwner && target.subject && first.result?.subject === target.subject
+                && first.result.personId === target.personId && first.result.collectionId === target.collectionId) {
+                allow();
+                return;
+            }
+
             const check = legacy || (openId && sameCollection) || (samePerson && sameCollection)
                 ? ["photoUploads", "fileUploads"]
                 : collectionStores(names);
@@ -690,13 +708,22 @@ export async function forgetSyncState(attempt = null) {
     }
     // Signed out edits always go to main, even if resetting the second database fails.
     await changeMain(["syncState"], forget);
-    if (openDatabaseName() !== MAIN_DB)
+    if (openDatabaseName() === MAIN_DB) return;
+    try {
         await transact("syncState", "readwrite", tx => forget(tx.objectStore("syncState")));
+    } catch (error) {
+        // The sign out stops here, so main goes on where it was
+        await resumeAfterFailedSignOut(attempt).catch(() => { });
+        throw error;
+    }
 }
 
 // Only undo the move made by this failed attempt. A previous sign out, or one in
 // another tab, must still require consent for work done while signed out.
 export async function resumeAfterFailedSignOut(attempt) {
+    // Noted first, in case the cursor can't be put back
+    if (attempt) failedSignOuts.add(attempt);
+
     function resume(store) {
         const state = store.get("state");
         const kept = store.get("kept");
@@ -707,8 +734,30 @@ export async function resumeAfterFailedSignOut(attempt) {
             store.delete("kept");
         };
     }
-    await transact("syncState", "readwrite", tx => resume(tx.objectStore("syncState")));
-    if (openDatabaseName() !== MAIN_DB) await changeMain(["syncState"], resume);
+    try {
+        await changeMain(["syncState"], resume);
+    } finally {
+        if (openDatabaseName() !== MAIN_DB)
+            await transact("syncState", "readwrite", tx => resume(tx.objectStore("syncState")));
+    }
+}
+
+// Whether what the app makes by itself may be added to the main database while nobody is signed in. Someone
+// who can't edit the kept collection could never send it.
+export async function canAdoptSignedOut() {
+    let entries;
+    await changeMain(["syncState"], store => {
+        entries = ["destination", "state", "kept"].map(id => store.get(id));
+    }, "readonly");
+    const [destination, state, kept] = entries.map(request => request.result);
+    return destination ? destination.isOwner === true : !state && !kept;
+}
+
+// The owner's account is deleted, so the records kept here belong to no collection until someone is asked
+export async function releaseMain() {
+    await changeMain(["syncState"], store => {
+        for (const id of ["destination", "state", "kept"]) store.delete(id);
+    });
 }
 
 // Up to max entries from the change list, of the given kinds, each with the record as it is now,

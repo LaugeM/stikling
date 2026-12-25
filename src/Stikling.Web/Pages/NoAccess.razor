@@ -9,12 +9,20 @@
 
 <h1 class="visually-hidden">@Strings.People.CantChangeTitle</h1>
 <p role="status">@Message</p>
+@if (Collections.Proposed is not null)
+{
+    <a class="btn btn-outline-primary" href="account">@Strings.Account.AccountTitle</a>
+}
 
 @code {
     private string Message
     {
         get
         {
+            // The collection is kept in another database, so nobody's rights stand in the way
+            if (Collections.Proposed is { } separate)
+                return F(Strings.People.CantChangePaused, CollectionText.Name(separate));
+
             var here = Collections.Current;
             var name = here is null ? "" : CollectionText.Name(here);
             return string.IsNullOrWhiteSpace(here?.OwnerName)

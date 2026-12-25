@@ -294,6 +294,10 @@
     <value>You can't change this in {0}. The owner can give you more rights.</value>
     <comment>Same, when the owner's name isn't known yet.</comment>
   </data>
+  <data name="CantChangePaused" xml:space="preserve">
+    <value>You can't change the plants here while you're signed in, because “{0}” is kept separately on this device. To make changes in “{0}”, open it under People on the Account page. To change the plants here, sign out and keep the data.</value>
+    <comment>Same, when the plants on screen aren't the ones in the person's collection. {0} is the collection's name.</comment>
+  </data>
   <data name="ByName" xml:space="preserve">
     <value>by {0}</value>
     <comment>After an entry in a shared collection that someone else made. {0} is their name.</comment>

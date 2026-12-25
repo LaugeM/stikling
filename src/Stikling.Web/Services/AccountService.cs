@@ -40,7 +40,8 @@ public sealed record GoogleSettings(string? ClientId)
 }
 
 /// <summary>Who is signed in on this device, as Clerk reports it.</summary>
-public sealed record AccountState(bool SignedIn, string? Email, string? Subject = null);
+/// <param name="SignedInAt">When the session began. Signing out and in again makes a new one.</param>
+public sealed record AccountState(bool SignedIn, string? Email, string? Subject = null, DateTimeOffset? SignedInAt = null);
 
 /// <summary>A passkey the signed-in person has added, as Clerk reports it.</summary>
 public sealed record PasskeyInfo(string Id, string? Name, DateTimeOffset? CreatedAt, DateTimeOffset? LastUsedAt);
@@ -270,7 +271,7 @@ public sealed class AccountService(IJSRuntime js, NavigationManager nav, DeviceF
         {
             try
             {
-                await (await Module).InvokeVoidAsync("noteSignIn", state.Subject);
+                await (await Module).InvokeVoidAsync("noteSignIn", state.Subject, await LastSyncedAsync(state));
             }
             catch (JSException e)
             {
@@ -282,6 +283,23 @@ public sealed class AccountService(IJSRuntime js, NavigationManager nav, DeviceF
         StorageFailed = false;
         subject = state.Subject;
         await files.SetAsync(SignedInKey, state.SignedIn ? "yes" : null);
+    }
+
+    /// <summary>
+    /// The owner and collection the main database last synced with, when that was in the session that is still
+    /// going, so nobody has signed out or in since. Null when it was a shared collection or anything is unknown.
+    /// It is read before the first request to the API, whose answer replaces the list of collections.
+    /// </summary>
+    private async Task<object?> LastSyncedAsync(AccountState state)
+    {
+        if (state.SignedInAt is not { } since
+            || !DateTimeOffset.TryParse(await files.GetAsync(SyncRunner.LastSyncKey), out var synced) || synced <= since)
+            return null;
+
+        var registry = await CollectionsService.ReadRegistryAsync(files, await files.GetAsync(CollectionsService.PersonKey));
+        return registry?.MainCollectionId is { } main && registry.Find(main) is { IsOwner: true, Gone: false }
+            ? new { registry.PersonId, CollectionId = main }
+            : null;
     }
 
     /// <summary>Once a test person has signed out, the next sign-in goes through Clerk again.</summary>

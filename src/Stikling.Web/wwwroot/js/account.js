@@ -69,6 +69,7 @@ function state() {
         subject: user?.id ?? null,
         signedIn: !!user,
         email: user?.primaryEmailAddress?.emailAddress ?? null,
+        signedInAt: window.Clerk.session?.createdAt ?? null,
     };
 }
 

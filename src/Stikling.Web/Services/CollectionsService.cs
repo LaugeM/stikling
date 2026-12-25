@@ -45,7 +45,7 @@ public sealed class CollectionsService(
             return;
 
         // Each person has a registry of their own. The device remembers whose is in use, until someone else's sync takes over
-        registry = await ReadRegistryAsync(await files.GetAsync(PersonKey));
+        registry = await ReadRegistryAsync(files, await files.GetAsync(PersonKey));
         openId = await files.GetOpenCollectionAsync();
 
         // Signed out, or a collection that isn't in this person's list, opens the main database
@@ -62,7 +62,7 @@ public sealed class CollectionsService(
     /// <summary>The key in <see cref="DeviceFiles"/> for the id of the person whose registry is in use.</summary>
     internal const string PersonKey = "current-person";
 
-    private async Task<CollectionRegistry?> ReadRegistryAsync(string? personText)
+    internal static async Task<CollectionRegistry?> ReadRegistryAsync(DeviceFiles files, string? personText)
     {
         if (!Guid.TryParse(personText, out var person))
             return null;
@@ -107,7 +107,7 @@ public sealed class CollectionsService(
         // collection that was open isn't in it, so the main database opens
         if (registry?.PersonId != me.PersonId)
         {
-            registry = await ReadRegistryAsync(me.PersonId.ToString("D"));
+            registry = await ReadRegistryAsync(files, me.PersonId.ToString("D"));
             await files.SetAsync(PersonKey, me.PersonId.ToString("D"));
             if (openId is { } open && registry?.Find(open) is null)
             {
@@ -193,17 +193,46 @@ public sealed class CollectionsService(
         createdBy is { } id && registry is not null && id != registry.PersonId ? NameOf(id) : null;
 
     /// <summary>
+    /// The collection the main database would sync with, while the database is kept apart from it. Null when it
+    /// already syncs, or a shared collection is open.
+    /// </summary>
+    public RegisteredCollection? Proposed =>
+        openId is null && Current is null && registry?.MainCollectionId is { } id ? registry.Find(id) : null;
+
+    /// <summary>
     /// Opens another collection and reloads the app at the front page. Null, or the collection the main
-    /// database holds, opens the main database.
+    /// database holds, opens the main database. So does the one proposed for a main database that belongs to
+    /// no collection yet, since the plants already on the device are there. It opens at the Account page,
+    /// which asks about them.
     /// </summary>
     public async Task SwitchToAsync(Guid? collectionId)
     {
         await LoadAsync();
-        if (collectionId is { } id && id == StoredMain)
-            collectionId = null;
+        var page = "/";
+        if (collectionId is { } id)
+        {
+            // Another tab may have synced or signed out since this one read it
+            StoredMain = await store.MainCollectionIdAsync(registry?.PersonId);
+            if (id == StoredMain)
+                collectionId = null;
+            else if (id == registry?.MainCollectionId && await store.MainCollectionIdAsync() is null
+                && !await store.HasSeparateDatabaseAsync(id))
+            {
+                collectionId = null;
+                page = "/account";
+            }
+        }
 
         await files.SetAsync(OpenCollection.Key, collectionId?.ToString("D"));
-        nav.NavigateTo("/", forceLoad: true);
+        nav.NavigateTo(page, forceLoad: true);
+    }
+
+    /// <summary>Whether the main database holds a collection the person owns, as far as this device knows.</summary>
+    internal async Task<bool> OwnsMainAsync()
+    {
+        await LoadAsync();
+        return registry is not null && await store.MainCollectionIdAsync(registry.PersonId) is { } id
+            && registry.Find(id) is { IsOwner: true };
     }
 
     /// <summary>
