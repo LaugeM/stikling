@@ -41,19 +41,23 @@ internal static class SentRecord
         if (RecordKinds.All.FirstOrDefault(k => k.Name == kind)?.Type is not { } type || CanBeRead(record, type))
             return record;
 
-        var readable = WithoutUnreadable(Rewritten(record, (writer, whole) => WriteWithoutNullItems(writer, whole, type)), kind, type);
+        var readable = WithoutUnreadable(record, kind, type);
         if (CanBeRead(readable, type))
             return readable;
 
         // Other devices still have to hear that something was deleted, so that much is sent
-        return RecordStamp.TryRead(record, out var stamp) && stamp.DeletedAt is not null
-            ? JsonElement.Parse(SyncRules.AsStored(kind, new JsonObject
+        if (RecordStamp.TryRead(record, out var stamp) && stamp.DeletedAt is not null)
+            return JsonElement.Parse(SyncRules.AsStored(kind, new JsonObject
             {
                 ["id"] = stamp.Id,
                 ["updatedAt"] = JsonValue.Create(record.GetProperty("updatedAt")),
                 ["deletedAt"] = JsonValue.Create(record.GetProperty("deletedAt")),
-            }.Deserialize<JsonElement>()))
-            : null;
+            }.Deserialize<JsonElement>()));
+
+        // Last, so it only touches a record that was held back before. Devices hold copies of the others, and
+        // IsCopyOf only knows them while they are repaired the same way as when they were sent
+        var withoutNulls = Rewritten(readable, (writer, whole) => WriteWithoutNullItems(writer, whole, type));
+        return CanBeRead(withoutNulls, type) ? withoutNulls : null;
     }
 
     /// <summary>
