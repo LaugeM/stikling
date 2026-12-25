@@ -31,6 +31,7 @@ import java.nio.file.StandardOpenOption.READ
 import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
@@ -70,6 +71,12 @@ class FileMediaStore(
 
     /** Thumbnails already seen to be readable, so a sync doesn't open every one of them each time. */
     private val readable = mutableSetOf<Path>()
+
+    /** Bumped on every photo write, install, removal or clear so bitmap caches can skip disk stat on unchanged files. */
+    private val photoRevisionCounter = AtomicLong(0L)
+
+    /** Monotonic revision incremented whenever any photo file in this store may have been added, replaced or removed. */
+    val photoRevision: Long get() = photoRevisionCounter.get()
 
     // Staged files live beside the collection, outside tmp. The database receipt determines
     // whether a fresh process installs them or discards them before allowing sync to run.
@@ -156,6 +163,7 @@ class FileMediaStore(
                 readable.remove(target)
                 Files.move(source.resolve(name), target, ATOMIC_MOVE, REPLACE_EXISTING)
             }
+            if (group == PHOTOS && names.isNotEmpty()) photoRevisionCounter.incrementAndGet()
             forceDirectory(folder)
         }
         for (id in names(staged.resolve(DELETED))) {
@@ -177,6 +185,9 @@ class FileMediaStore(
             null
         }
     }
+
+    /** The file where this photo size is kept on disk, whether or not it exists yet. */
+    fun photoPath(space: RecordSpace, id: String, size: PhotoSize): Path = directory(space, id).photo(id, size)
 
     override suspend fun photo(space: RecordSpace, id: String, size: PhotoSize): ByteArray? {
         val path = directory(space, id).photo(id, size)
@@ -236,6 +247,7 @@ class FileMediaStore(
             Files.deleteIfExists(directory.photo(id, PhotoSize.Full))
             Files.deleteIfExists(directory.photo(id, PhotoSize.Thumbnail))
             Files.deleteIfExists(directory.photoUpload(id))
+            photoRevisionCounter.incrementAndGet()
         }
     }
 
@@ -340,6 +352,7 @@ class FileMediaStore(
             deleteTree(directory.resolve(PHOTOS))
             deleteTree(directory.resolve(FILES))
             deleteTree(directory)
+            photoRevisionCounter.incrementAndGet()
         }
     }
 
@@ -375,6 +388,7 @@ class FileMediaStore(
                     if (listed == null || WaitingItem(key, markOf(listed)) in accepted) {
                         those.filter { it != entry }.forEach(Files::deleteIfExists)
                         Files.deleteIfExists(entry)
+                        if (group == PHOTOS) photoRevisionCounter.incrementAndGet()
                     }
                 }
             }
@@ -466,6 +480,7 @@ class FileMediaStore(
             Files.deleteIfExists(temporary)
         }
         forceDirectory(target.parent)
+        if (staged == null && target.parent.fileName?.toString() == PHOTOS) photoRevisionCounter.incrementAndGet()
     }
 
     /**

@@ -58,7 +58,7 @@ object SellerPageLoader {
     private val problems = ArrivalProblemName.entries.map { it.name }
     private fun norm(d: JsonObject, names: String): JsonObject {
         val fields = ("id createdAt deletedAt updatedAt "+names).split(" ")
-        return JsonObject(d.entries.associate { (k,v) -> (fields.firstOrNull { it.equals(k,true) } ?: k) to v })
+        return JsonObject(d.entries.associate { (k,v) -> (fields.firstOrNull { it.isWebField(k) } ?: k) to v })
     }
     private fun <T : Enum<T>> tolerant(value: JsonElement?, options: List<T>): T? =
         (value as? JsonPrimitive)?.takeIf { it.isString }?.content?.let { DotNetEnum.parse(it,options) }

@@ -1,6 +1,5 @@
 package app.stikling.photos
 
-import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -76,9 +75,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -107,10 +104,12 @@ import app.stikling.ActiveRecords
 import app.stikling.BricolageFamily
 import app.stikling.CollectionView
 import app.stikling.OutlineButton
+import app.stikling.PhotoBitmapCache
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.SyncStatus
 import app.stikling.failureMessage
+import app.stikling.rememberPhotoCache
 import app.stikling.core.care.SubjectType
 import app.stikling.core.media.MediaStore
 import app.stikling.core.model.Plant
@@ -638,14 +637,21 @@ private fun PhotoTile(
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(8.dp)
-    val image by produceState<ImageBitmap?>(null, photo.id) {
-        value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(photo.thumbnail.path)?.asImageBitmap() }
-    }
+    val cache = rememberPhotoCache()
     val label = stringResource(R.string.photos_tile, number, takenText(day(photo, now, zone), now, zone).replaceFirstChar { it.lowercase() })
-    Box(
+    BoxWithConstraints(
         modifier.aspectRatio(1f).semantics { contentDescription = label }
             .toggleable(ticked, enabled = !busy, role = Role.Checkbox, onValueChange = onTick),
     ) {
+        val targetPx = maxOf(
+            if (constraints.hasBoundedWidth) constraints.maxWidth else 0,
+            if (constraints.hasBoundedHeight) constraints.maxHeight else 0,
+        )
+        val maxPx = PhotoBitmapCache.bucketPx(targetPx, 384)
+        val (fileKey, cached) = cache.peekFile(photo.thumbnail, maxPx)
+        val image by produceState(cached, photo.id, maxPx, fileKey) {
+            value = cached ?: cache.decodeFile(photo.thumbnail, maxPx)
+        }
         Box(Modifier.matchParentSize().alpha(if (ticked) 1f else 0.5f).clip(shape).background(colors.primaryContainer)) {
             image?.let { Image(it, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         }

@@ -365,7 +365,8 @@ class UnsavedFormsTest {
         }
         fun closed() = ui.waitUntil(20_000) {
             shadowOf(Looper.getMainLooper()).idle()
-            ui.onAllNodes(name).fetchSemanticsNodes().isEmpty()
+            // A save disables typing before it closes the sheet. The label stays until the sheet closes.
+            ui.onAllNodes(hasText(label)).fetchSemanticsNodes().isEmpty()
         }
 
         startOne()

@@ -41,7 +41,7 @@ data class TreatmentStep(val id: String, val daysAfter: Int, val what: String?, 
     fun type(value: String?, recipes: List<TreatmentPlanChoice>) = copy(what = value,
         recipeId = recipeId?.takeIf { id -> recipes.find { it.id == id }?.name?.let(DotNetText::trim) == value?.let(DotNetText::trim) })
     fun days(value: String?) = copy(daysAfter = value.planFormInt() ?: daysAfter)
-    internal fun wire(): JsonObject = JsonObject(original.filterKeys { k -> listOf("id","daysAfter","what","recipeId","notes").none { it.equals(k,true) } } + buildJsonObject {
+    internal fun wire(): JsonObject = JsonObject(original.filterKeys { k -> listOf("id","daysAfter","what","recipeId","notes").none { it.isWebField(k) } } + buildJsonObject {
         put("id",id); put("daysAfter",daysAfter); put("what",what.planJson()); put("recipeId",recipeId.planJson()); put("notes",notes.planJson())
     })
 }
@@ -97,7 +97,7 @@ data class TreatmentPlanDraft(val name: String?, val notes: String?, val steps: 
 private fun RawRecord.withLegacyStepComparisonIds(): RawRecord {
     val steps = data.planList("steps")
     if (steps.none { it.webField("id") == null }) return this
-    val field = data.keys.last { it.equals("steps", ignoreCase = true) }
+    val field = data.keys.last { it.isWebField("steps") }
     val comparison = JsonArray(steps.map {
         if (it.webField("id") == null) JsonObject(it + ("id" to JsonPrimitive(EMPTY))) else it
     })

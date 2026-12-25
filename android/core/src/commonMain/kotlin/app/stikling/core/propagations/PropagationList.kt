@@ -1,5 +1,6 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.care.SubjectType
 import app.stikling.core.PropagationAge
 import app.stikling.core.model.*
 import app.stikling.core.storage.RecordOwner
@@ -133,7 +134,7 @@ private inline fun <reified T> RecordReader.read(fields: JsonObject, merges: Boo
     try { decode<T>(fields, merges) } catch (_: IllegalArgumentException) { null }
 
 internal fun JsonObject.ownEntry() =
-    !batchPresent("deletedAt") && text("subjectType").equals("Propagation", ignoreCase = true)
+    !batchPresent("deletedAt") && value("subjectType", SubjectType.Plant) == SubjectType.Propagation
 
 internal fun JsonObject.text(key: String) = webField(key).string?.trim()?.ifEmpty { null }
 internal fun JsonObject.id(key: String) = guid(text(key))

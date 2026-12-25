@@ -1,5 +1,6 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.storage.isWebField
 import app.stikling.core.measurements.MeasurementAmount
 import app.stikling.core.storage.webField
 import app.stikling.core.model.*
@@ -28,10 +29,10 @@ internal object PropagationFormRow {
     private val choices = setOf("nameQualifier","arrivedIn","verdict")
     private val stamps = listOf("id", "createdAt", "updatedAt", "deletedAt", "inPlantMedium")
 
-    fun unknown(fields: JsonObject) = fields.filterKeys { k -> (names + stamps).none { it.equals(k, true) } }
+    fun unknown(fields: JsonObject) = fields.filterKeys { k -> (names + stamps).none { it.isWebField(k) } }
 
     fun read(fields: JsonObject, base: JsonObject?, key: String, today: LocalDate, update: Boolean = false, original: Boolean = false): JsonObject {
-        require(fields.keys.none { k -> stamps.any { it.equals(k, true) } })
+        require(fields.keys.none { k -> stamps.any { it.isWebField(k) } })
         val data = names.associateWithTo(linkedMapOf()) { k ->
             val value = fields.webField(k) ?: base?.webField(k) ?: default(k)
             val word = value.string
@@ -67,7 +68,7 @@ internal object PropagationFormRow {
                     val keys = if (k == "attention") listOf("reason", "since") else listOf("flagSince", "from")
                     val member = buildJsonObject {
                         for (name in keys) value.webField(name)?.let { put(name,it) }
-                        for ((name,item) in value) if (keys.none { it.equals(name,true) }) put(name,item)
+                        for ((name,item) in value) if (keys.none { it.isWebField(name) }) put(name,item)
                     }
                     require(PlantRecordRules.fits(k,member))
                     member

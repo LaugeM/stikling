@@ -50,7 +50,8 @@ internal class SellersSession(
 
     /**
      * Saves an edit of the seller. Only the fields that differ from [opened], the seller as the form
-     * started, are written, so a change another device made in the meantime is kept.
+     * started, are written, so a change another device made in the meantime is kept. When none of
+     * them differ from what is stored, nothing is written.
      */
     suspend fun save(sellerId: String, name: String?, kind: SellerKind, notes: String?, opened: OpenedSeller) =
         write(sellerId) { rows, detail ->
@@ -59,8 +60,12 @@ internal class SellersSession(
             val effectiveName = if (name == opened.name) current.seller.name else name
             val effectiveKind = if (kind == opened.kind) current.kind else kind
             val effectiveNotes = if (notes == opened.notes) current.notes else notes
-            detail.save(writer, effectiveName, effectiveKind, effectiveNotes,
-                rows.getValue("plants"), rows.getValue("propagations"))
+            if (effectiveName == current.seller.name && effectiveKind == current.kind && effectiveNotes == current.notes) {
+                emptyList()
+            } else {
+                detail.save(writer, effectiveName, effectiveKind, effectiveNotes,
+                    rows.getValue("plants"), rows.getValue("propagations"))
+            }
         }
 
     /** Merges the seller into another one. Everything moves, and the seller is taken off the list. */

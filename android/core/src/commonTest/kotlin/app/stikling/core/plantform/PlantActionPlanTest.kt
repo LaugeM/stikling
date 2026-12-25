@@ -54,6 +54,18 @@ class PlantActionPlanTest {
     }
 
     @Test
+    fun aFuturePlantStatusDoesNotBlockAnotherPlant() {
+        val plants = records(fern(), """{"id":"${id(2)}","Status":99}""")
+        assertIs<PlantActionOutcome.Save>(plan(PlantAction.Delete, plants))
+    }
+
+    @Test
+    fun aSoldPlantStoredByNumberDoesNotBlockDeletingAnotherPlant() {
+        val plants = records(fern(), """{"id":"${id(2)}","Status":3,"Origin":1}""")
+        assertIs<PlantActionOutcome.Save>(plan(PlantAction.Delete, plants))
+    }
+
+    @Test
     fun anActionChangesItsOwnFieldsAndKeepsTheRest() {
         val one = records(fern(""","notes":"Shade","count":3"""))
         assertOnlyChanged(one, after(PlantAction.Quarantine(today, 21), one), "quarantinedSince", "quarantineDays")
@@ -250,7 +262,7 @@ class PlantActionPlanTest {
     @Test
     fun aPlantThatCannotBeReadIsAnErrorAndNotARefusal() {
         val odd = """{"id":"${id(2)}","nickname":"Ivy","medium":"FromTheFuture"}"""
-        assertFailsWith<IllegalStateException> { plan(PlantAction.Delete, records(fern(), odd)) }
+        assertIs<PlantActionOutcome.Save>(plan(PlantAction.Delete, records(fern(), odd)))
         assertFailsWith<IllegalStateException> { plan(PlantAction.Rest(today), records(fern(""","medium":"FromTheFuture""""))) }
         // One that isn't part of it doesn't stop the others
         assertEquals(today.toString(), after(PlantAction.Rest(today), records(fern(), odd)).text("dormantSince"))

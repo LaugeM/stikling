@@ -359,4 +359,23 @@ class PotsLibraryTest {
         assertEquals(newer, problem.latest)
     }
 
+    @Test fun aPlantUsingTheSamePotAsInnerAndOuterIsCountedOnce() {
+        val pot = row("pots", 1, """"name":"Clay","owned":4""")
+        val activeBoth = row("plants", 2, """"innerPotId":"${id(1)}","outerPotId":"${id(1)}"""")
+        val soldBoth = row("plants", 3, """"innerPotId":"${id(1)}","outerPotId":"${id(1)}","status":"Sold","potsTaken":"All"""")
+        val soldInner = row("plants", 4, """"innerPotId":"${id(1)}","outerPotId":"${id(1)}","status":"GivenAway","potsTaken":"Inner"""")
+
+        val library = PotsLibraryLoader.read(
+            listOf(pot), listOf(activeBoth, soldBoth, soldInner), emptyList(), emptyList(), emptyList(),
+            ctx, editor, "en", null, null, false,
+        ) { "Pot" }!!
+
+        val row = library.families.getValue(LibraryKind.Inner).single().rows.single()
+        assertEquals(3, row.linkedPlants)
+        assertEquals(1, row.inUse)
+        assertEquals(2, row.gone)
+        assertEquals(2, row.here)
+        assertEquals(1, row.free)
+    }
+
 }

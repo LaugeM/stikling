@@ -140,12 +140,12 @@ class HistoryWrites(private val c: WriteContext, private val role: CollectionRol
             when {
                 held.isEmpty() -> change(row, buildJsonObject {}, delete = true)
                 asNotes -> change(row, buildJsonObject { put("photoIds", JsonArray(emptyList())); put("kind", "Note") })
-                else -> change(row, measuredLine(held))
+                else -> change(row, measuredLine(held, danish))
             }
         }
     }
 
-    private data class Held(val kind: MeasureKind?, val ownName: String, val length: Boolean, val amount: MeasurementAmount)
+    internal data class Held(val kind: MeasureKind?, val ownName: String, val length: Boolean, val amount: MeasurementAmount)
     private fun storedAmount(raw: JsonPrimitive): MeasurementAmount {
         // Stock's web decimal reader rounds once to even using digits, but returns a display
         // string. Preserve the source scale, capped by System.Decimal, in the new history argument.
@@ -180,39 +180,41 @@ class HistoryWrites(private val c: WriteContext, private val role: CollectionRol
         return Held(kind, data.text("ownKindName").orEmpty(), kind?.let { it != MeasureKind.Leaves } ?: (data.bool("ownKindIsLength") ?: false), value)
     }
 
-    // MeasurementWrites.line is private and consumes planned changes, not stored measurements.
-    private fun measuredLine(values: List<Held>): JsonObject {
-        // A stable culture sort keeps equally collated names in input order without changing their spelling.
-        val collator = FieldNames(danish)
-        val sorted = values.groupBy { it.kind?.ordinal ?: Int.MAX_VALUE }.entries.sortedBy { it.key }.flatMap { (_, group) ->
-            val sameNames = group.groupBy { it.ownName }.mapValues { it.value.iterator() }
-            collator.sorted(group.map { it.ownName }).map { sameNames.getValue(it).next() }
-        }
-        fun arg(text: String? = null, tag: String? = null, number: JsonElement = JsonNull) = buildJsonObject {
-            put("text",JsonPrimitive(text)); put("enum",JsonPrimitive(tag)); put("enums",JsonNull); put("number",number); put("day",JsonNull)
-        }
-        val args = sorted.flatMap { m -> listOf(
-            if (m.kind == null) arg(text=m.ownName) else arg(tag="MeasureKind."+m.kind.name),
-            arg(number=m.amount.json), arg(tag=if(m.length) "MeasureUnit.Length" else "MeasureUnit.Count")) }
-        val english = sorted.joinToString(", ",prefix="Measured: ") { m ->
-            val number = if (m.amount.fraction.length <= 1) m.amount.display else {
-                // Stored historical values need not have the one-decimal form a new measurement would get.
-                val absolute = MeasurementAmount.readStored(JsonPrimitive(m.amount.display.removePrefix("-")))
-                val rounded = absolute.forUnit(true).display
-                if (m.amount.negative && rounded != "0") "-"+rounded else rounded
+    internal companion object {
+        // MeasurementWrites.line is private and consumes planned changes, not stored measurements.
+        internal fun measuredLine(values: List<Held>, danish: Boolean): JsonObject {
+            // A stable culture sort keeps equally collated names in input order without changing their spelling.
+            val collator = FieldNames(danish)
+            val sorted = values.groupBy { it.kind?.ordinal ?: Int.MAX_VALUE }.entries.sortedBy { it.key }.flatMap { (_, group) ->
+                val sameNames = group.groupBy { it.ownName }.mapValues { it.value.iterator() }
+                collator.sorted(group.map { it.ownName }).map { sameNames.getValue(it).next() }
             }
-            val shown = number + if(m.length) " cm" else ""
-            when(m.kind) {
-                MeasureKind.Height -> "$shown tall"
-                MeasureKind.Width -> "$shown wide"
-                MeasureKind.RootLength -> "$shown of roots"
-                MeasureKind.Leaves -> if(m.amount.display == "1") "1 leaf" else "$shown leaves"
-                null -> "${m.ownName} $shown"
+            fun arg(text: String? = null, tag: String? = null, number: JsonElement = JsonNull) = buildJsonObject {
+                put("text",JsonPrimitive(text)); put("enum",JsonPrimitive(tag)); put("enums",JsonNull); put("number",number); put("day",JsonNull)
             }
-        }
-        return buildJsonObject {
-            put("photoIds",JsonArray(emptyList())); put("kind","Change"); put("event","Measured")
-            put("text",english); put("lines",JsonArray(listOf(buildJsonObject { put("key","Measured"); put("args",JsonArray(args)) })))
+            val args = sorted.flatMap { m -> listOf(
+                if (m.kind == null) arg(text=m.ownName) else arg(tag="MeasureKind."+m.kind.name),
+                arg(number=m.amount.json), arg(tag=if(m.length) "MeasureUnit.Length" else "MeasureUnit.Count")) }
+            val english = sorted.joinToString(", ",prefix="Measured: ") { m ->
+                val number = if (m.amount.fraction.length <= 1) m.amount.display else {
+                    // Stored historical values need not have the one-decimal form a new measurement would get.
+                    val absolute = MeasurementAmount.readStored(JsonPrimitive(m.amount.display.removePrefix("-")))
+                    val rounded = absolute.forUnit(true).display
+                    if (m.amount.negative && rounded != "0") "-"+rounded else rounded
+                }
+                val shown = number + if(m.length) " cm" else ""
+                when(m.kind) {
+                    MeasureKind.Height -> "$shown tall"
+                    MeasureKind.Width -> "$shown wide"
+                    MeasureKind.RootLength -> "$shown of roots"
+                    MeasureKind.Leaves -> if(m.amount.display == "1") "1 leaf" else "$shown leaves"
+                    null -> "${m.ownName} $shown"
+                }
+            }
+            return buildJsonObject {
+                put("photoIds",JsonArray(emptyList())); put("kind","Change"); put("event","Measured")
+                put("text",english); put("lines",JsonArray(listOf(buildJsonObject { put("key","Measured"); put("args",JsonArray(args)) })))
+            }
         }
     }
 }

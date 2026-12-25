@@ -41,6 +41,16 @@ class PropagationSpellingTest {
         PotUpWrites(context, CollectionRole.Editor).potUp(batch, request, plants, emptyList(), emptyList(), timeline)
 
     @Test
+    fun finishedBatchesRefuseCareAlsoWhenTheLastStageIsANumber() {
+        for (stage in listOf("3", "4", "\"dOnE\"")) {
+            assertFailsWith<IllegalArgumentException> {
+                PropagationCareWrites.log(batch(""""Stage":$stage"""), PropagationCareKind.ChangedWater,
+                    today, null, null, emptyList(), CollectionRole.Editor, context)
+            }
+        }
+    }
+
+    @Test
     fun aBatchDeletedInAnotherSpellingIsNotWritten() {
         val batch = batch(gone)
         assertFailsWith<IllegalArgumentException> { PotUpWrites(context, CollectionRole.Editor).addNote(batch, "Leaf") }
@@ -115,34 +125,34 @@ class PropagationSpellingTest {
         mapOf(field to value, field.replaceFirstChar { it.uppercaseChar() } to value)
 
     @Test
-    fun aStageIsWrittenInEverySpelling() {
+    fun aStageIsWrittenInOneSpelling() {
         val batch = batch(""""Stage":"Started","deletedAt":null""")
         val writes = PropagationWrites.setStage(batch, PropagationStage.Rooting, false, CollectionRole.Editor, context)
-        assertEquals(both("stage", "Rooting"), spellings(batch, writes, "stage"))
+        assertEquals(mapOf("Stage" to "Rooting"), spellings(batch, writes, "stage"))
     }
 
     @Test
-    fun aRecordedRootIsWrittenInEverySpelling() {
+    fun aRecordedRootIsWrittenInOneSpelling() {
         val batch = batch(""""FirstRootOn":null,"UpdatedAt":"2026-12-01T10:00:00Z","deletedAt":null""")
         val writes = PropagationWrites.recordMilestone(batch, PropagationMilestone.FirstRoot, today,
             CollectionRole.Editor, context)
-        assertEquals(both("firstRootOn", "2026-12-18"), spellings(batch, writes, "firstRootOn"))
+        assertEquals(mapOf("firstRootOn" to "2026-12-18"), spellings(batch, writes, "firstRootOn"))
         assertEquals(mapOf("stage" to "Rooting"), spellings(batch, writes, "stage"))
         assertEquals(both("updatedAt", "2026-12-18T07:15:42+00:00"), spellings(batch, writes, "updatedAt"))
     }
 
     @Test
-    fun aRemovedDateIsRemovedInEverySpelling() {
+    fun aRemovedDateLeavesNoOlderSpelling() {
         val batch = batch(""""FirstLeafOn":"2026-02-01","deletedAt":null""")
         val writes = PropagationWrites.saveDate(batch, PropagationDate.FirstLeaf, null, CollectionRole.Editor, context)
-        assertEquals(both("firstLeafOn", null), spellings(batch, writes, "firstLeafOn"))
+        assertEquals(mapOf<String, String?>("firstLeafOn" to null), spellings(batch, writes, "firstLeafOn"))
     }
 
     @Test
-    fun aNameNoteIsWrittenInEverySpelling() {
+    fun aNameNoteIsWrittenInOneSpelling() {
         val batch = batch(""""NameNote":"","deletedAt":null""")
         val writes = PropagationWrites.setNameNote(batch, "From a friend", CollectionRole.Editor, context)
-        assertEquals(both("nameNote", "From a friend"), spellings(batch, writes, "nameNote"))
+        assertEquals(mapOf("nameNote" to "From a friend"), spellings(batch, writes, "nameNote"))
     }
 
     @Test
@@ -160,17 +170,17 @@ class PropagationSpellingTest {
     }
 
     @Test
-    fun pottingUpCountsInEverySpelling() {
+    fun pottingUpCountsInOneSpelling() {
         val batch = batch(""""PottedUpCount":1,"deletedAt":null""")
         val writes = potUp(batch, PotUpRequest(1, today, "Sprig"))
-        assertEquals(both("pottedUpCount", "2"), spellings(batch, writes, "pottedUpCount"))
+        assertEquals(mapOf("pottedUpCount" to "2"), spellings(batch, writes, "pottedUpCount"))
     }
 
     @Test
-    fun joiningAPotCountsItsPlantsInEverySpelling() {
+    fun joiningAPotCountsItsPlantsInOneSpelling() {
         val pot = record("plants", 2, """"nickname":"Windowsill","medium":"Soil","count":2,"Count":4,"deletedAt":null""")
         val writes = potUp(batch(), PotUpRequest(1, today, "Sprig", intoPlantId = id(2)), listOf(pot))
-        assertEquals(both("count", "5"), spellings(pot, writes, "count"))
+        assertEquals(mapOf("Count" to "5"), spellings(pot, writes, "count"))
     }
 
     @Test

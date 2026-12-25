@@ -1,5 +1,7 @@
 package app.stikling.core.rooms
 
+import app.stikling.core.storage.webField
+import app.stikling.core.sync.SyncRules
 import app.stikling.core.goldenVectors
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
@@ -101,7 +103,9 @@ class PlaceWritesTest {
 
         val merged = writes(places).rename(id(2), "Office").single { it.key.id == id(2) }
 
-        assertEquals(JsonPrimitive(id(1)), merged.data["MergedIntoId"])
+        assertEquals(JsonPrimitive(id(1)), merged.data["mergedIntoId"])
+        assertEquals(JsonPrimitive(id(1)), merged.data.webField("mergedIntoId"))
+        assertEquals(merged.json, SyncRules.asStored("places", merged.json, TimeZone.UTC))
     }
 
     @Test

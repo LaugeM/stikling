@@ -14,6 +14,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.core.storage.RecordStore
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,8 @@ internal class OnePlantViewModel(
     clock: Clock = Clock.System,
     active: ActiveRecords? = null,
     savedState: SavedStateHandle = SavedStateHandle(),
+    /** A test holds the reading back with this. */
+    openStore: suspend () -> RecordStore = { (application as StiklingApplication).records.open() },
 ) : AndroidViewModel(application), OnePlantActions {
     private val mutableState = MutableStateFlow<OnePlantUi>(OnePlantUi.Loading)
     val state: StateFlow<OnePlantUi> = mutableState.asStateFlow()
@@ -76,7 +79,7 @@ internal class OnePlantViewModel(
                 val owner = active ?: app.sync.active()
                 check(owner.canLog)
                 val one = OnePlantSession(
-                    app.records.open(), clock, TimeZone::currentSystemDefault, language,
+                    openStore(), clock, TimeZone::currentSystemDefault, language,
                     failed = ::log, changed = ::publish,
                     active = owner, isCurrent = { app.sync.state.value.active == owner },
                     saved = { app.sync.localWrite(owner) }, earlier = earlierVisit, kept = app.readRecords,

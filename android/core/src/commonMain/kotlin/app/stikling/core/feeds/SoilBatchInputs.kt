@@ -1,5 +1,6 @@
 package app.stikling.core.feeds
 
+import app.stikling.core.model.DotNetText
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.guid
@@ -28,42 +29,42 @@ internal fun RawRecord.checkSoilInput(zone: TimeZone) {
     }
 
     for ((field, value) in data) {
-        val name = field.lowercase()
+        val name = DotNetText.ignoreCaseKey(field)
         when (name) {
-            "id" -> { link(value); require(guid(value.string) == key.id); continue }
-            "createdat", "updatedat" -> { time(value); continue }
-            "deletedat" -> { optional(value, ::time); continue }
+            "ID" -> { link(value); require(guid(value.string) == key.id); continue }
+            "CREATEDAT", "UPDATEDAT" -> { time(value); continue }
+            "DELETEDAT" -> { optional(value, ::time); continue }
         }
         when (key.kind) {
             "soilBatches" -> when (name) {
-                "soilmixid" -> link(value)
-                "mixname", "notes" -> optional(value, ::text)
-                "mixedon" -> day(value)
-                "usedupon" -> optional(value, ::day)
+                "SOILMIXID" -> link(value)
+                "MIXNAME", "NOTES" -> optional(value, ::text)
+                "MIXEDON" -> day(value)
+                "USEDUPON" -> optional(value, ::day)
             }
             "batchMixings" -> when (name) {
-                "batchid" -> link(value)
-                "mixedon" -> day(value)
-                "litres" -> decimal(value)
+                "BATCHID" -> link(value)
+                "MIXEDON" -> day(value)
+                "LITRES" -> decimal(value)
             }
             "supplyEntries" -> when (name) {
-                "supplyid" -> link(value)
-                "at" -> time(value)
-                "amount", "price" -> optional(value, ::decimal)
-                "sellerid", "usedforid" -> optional(value, ::link)
+                "SUPPLYID" -> link(value)
+                "AT" -> time(value)
+                "AMOUNT", "PRICE" -> optional(value, ::decimal)
+                "SELLERID", "USEDFORID" -> optional(value, ::link)
                 // SupplyEntry.Kind has a tolerant converter. Even unknown non-string tokens are valid.
             }
             "soilMixes" -> when (name) {
-                "name", "notes" -> optional(value, ::text)
-                "retiredon" -> optional(value, ::day)
-                "unit" -> feedForm("soilMixes", JsonObject(mapOf("unit" to value)), emptyMap(), false)
-                "ingredients" -> if (value != JsonNull) {
+                "NAME", "NOTES" -> optional(value, ::text)
+                "RETIREDON" -> optional(value, ::day)
+                "UNIT" -> feedForm("soilMixes", JsonObject(mapOf("unit" to value)), emptyMap(), false)
+                "INGREDIENTS" -> if (value != JsonNull) {
                     for (item in requireNotNull(value as? JsonArray)) {
                         if (item == JsonNull) continue
-                        for ((member, entry) in requireNotNull(item as? JsonObject)) when (member.lowercase()) {
-                            "name" -> optional(entry, ::text)
-                            "amount" -> optional(entry, ::decimal)
-                            "supplyid" -> optional(entry, ::link)
+                        for ((member, entry) in requireNotNull(item as? JsonObject)) when (DotNetText.ignoreCaseKey(member)) {
+                            "NAME" -> optional(entry, ::text)
+                            "AMOUNT" -> optional(entry, ::decimal)
+                            "SUPPLYID" -> optional(entry, ::link)
                         }
                     }
                 }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Stikling.Core.Measurements;
 using Stikling.Core.Models;
 using Stikling.Core.Pests;
 using Stikling.Core.Plants;
@@ -28,10 +29,13 @@ public class SearchTests
     private readonly FakeProductRepository products = new();
     private readonly FakePlaceRepository places = new();
     private readonly FakeOwnFieldRepository ownFields = new();
+    private readonly FakeMeasurementRepository measurements = new();
+    private readonly FakeOwnMeasureKindRepository measureKinds = new();
 
     private async Task<SearchIndex> Index() =>
         await new SearchService(plants, propagations, timeline, careLogs, propagationCareLogs, problems, problemUpdates,
-            pestCases, pestTreatments, recipes, wishes, pots, mixes, feeds, products, places, new FakeOwnCareKindRepository(), ownFields, new FixedTime(Now))
+            pestCases, pestTreatments, recipes, wishes, pots, mixes, feeds, products, places, new FakeOwnCareKindRepository(), ownFields,
+            measurements, measureKinds, new FixedTime(Now))
             .LoadAsync(e => e.ToString(), e => e.ToString());
 
     private async Task<SearchResults> Find(string? query) => (await Index()).Find(query);
@@ -200,10 +204,44 @@ public class SearchTests
         careLogs.Logs.Add(entry);
 
         var index = await new SearchService(plants, propagations, timeline, careLogs, propagationCareLogs, problems,
-            problemUpdates, pestCases, pestTreatments, recipes, wishes, pots, mixes, feeds, products, places, kinds, ownFields, new FixedTime(Now))
+            problemUpdates, pestCases, pestTreatments, recipes, wishes, pots, mixes, feeds, products, places, kinds, ownFields,
+            measurements, measureKinds, new FixedTime(Now))
             .LoadAsync(e => e.ToString(), e => e.ToString());
 
         Assert.Equal("Sprayed", Assert.Single(index.Find("rainwater").Notes).Note!.Label);
+    }
+
+    [Fact]
+    public async Task A_measurement_is_found_by_the_name_its_kind_goes_by_now()
+    {
+        var plant = AddPlant("Fern");
+        var service = new MeasurementService(measurements, measureKinds, timeline, new FixedTime(Now));
+        var kind = await service.AddOwnKindAsync("Nodes", isLength: false);
+        var entry = await service.AddMeasuredEntryAsync(SubjectType.Plant, plant.Id, [MeasureValue.OfOwn(kind.Id, 3)]);
+        await service.RenameOwnKindAsync(kind.Id, "Joints");
+
+        var note = Assert.Single((await Find("joints")).Notes);
+
+        Assert.Equal(entry.Id, note.Id);
+        Assert.Equal("Measured: Joints 3", note.Note!.Snippet);
+        Assert.Empty((await Find("nodes")).Notes);
+        Assert.Contains("Nodes", entry.Text);
+
+        // A removed kind keeps the last name it had, as on the history
+        await service.RemoveOwnKindAsync(kind.Id);
+        Assert.Single((await Find("joints")).Notes);
+    }
+
+    [Fact]
+    public async Task A_measurement_entry_whose_values_are_not_here_is_searched_by_its_own_line()
+    {
+        var plant = AddPlant("Fern");
+        var service = new MeasurementService(measurements, measureKinds, timeline, new FixedTime(Now));
+        var kind = await service.AddOwnKindAsync("Nodes", isLength: false);
+        await service.AddMeasuredEntryAsync(SubjectType.Plant, plant.Id, [MeasureValue.OfOwn(kind.Id, 3)]);
+        measurements.Measurements.Clear();
+
+        Assert.Single((await Find("nodes")).Notes);
     }
 
     [Fact]
@@ -211,7 +249,8 @@ public class SearchTests
     {
         var plant = AddPlant(genus: "Dracaena", species: "trifasciata", set: p => p.CollectionNumber = "12");
         var index = await new SearchService(plants, propagations, timeline, careLogs, propagationCareLogs, problems,
-            problemUpdates, pestCases, pestTreatments, recipes, wishes, pots, mixes, feeds, products, places, new FakeOwnCareKindRepository(), ownFields, new FixedTime(Now))
+            problemUpdates, pestCases, pestTreatments, recipes, wishes, pots, mixes, feeds, products, places, new FakeOwnCareKindRepository(), ownFields,
+            measurements, measureKinds, new FixedTime(Now))
             .LoadAsync(e => e.ToString(), e => e.ToString(), (_, species, _) => species == "trifasciata" ? "Snake plant" : null);
 
         Assert.Equal([plant.Id], index.Find("snake").Plants.Select(i => i.Id));

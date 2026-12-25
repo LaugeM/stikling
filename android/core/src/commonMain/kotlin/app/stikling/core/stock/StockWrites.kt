@@ -1,5 +1,6 @@
 package app.stikling.core.stock
 
+import app.stikling.core.storage.isWebField
 import app.stikling.core.sync.updatedToPass
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
@@ -70,7 +71,7 @@ class StockWrites(private val context: WriteContext, private val role: Collectio
     private fun String?.j(): JsonElement = this?.let(::JsonPrimitive) ?: JsonNull
     // JsonSerializerOptions.Web reads property names without case and the last assignment wins.
     private fun JsonObject.stored(key: String): JsonElement? =
-        entries.lastOrNull { it.key.equals(key, ignoreCase = true) }?.value
+        entries.lastOrNull { it.key.isWebField(key) }?.value
     private fun JsonObject.nonnull(key: String) = stored(key)?.takeUnless { it == JsonNull }
     private fun JsonObject.text(key: String): String? = nonnull(key)?.let {
         require(it is JsonPrimitive && it.isString) { "Invalid text in " + key }
@@ -118,7 +119,7 @@ class StockWrites(private val context: WriteContext, private val role: Collectio
         val changes = mutableListOf<JsonEdit>()
         fun change(k: String, v: JsonElement) {
             for (alternative in original.keys) {
-                if (alternative != k && alternative.equals(k, ignoreCase = true))
+                if (alternative != k && alternative.isWebField(k))
                     changes += JsonEdit.Remove(listOf(JsonStep.Field(alternative)))
             }
             changes += JsonEdit.Set(listOf(JsonStep.Field(k)), v)

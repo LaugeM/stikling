@@ -447,6 +447,43 @@ class LocalRemovalTest {
     }
 
     @Test
+    fun whatTheRoleDoesNotSendCannotBeSentAndIsStillTold() = runBlocking {
+        synced()
+        images().queuePhotoUpload(home, id(5))
+        images().queueFileUpload(home, id(5))
+        suspend fun role(role: CollectionRole) =
+            directory(Membership(id(3), "Home", role), Membership(id(4), "Work", CollectionRole.Editor))
+
+        role(CollectionRole.Viewer)
+        val viewer = removal().check(person).waiting
+        assertFalse(viewer.canSend)
+        assertEquals(2, viewer.media)
+        // Still on the list, and only a yes to what was shown can take it.
+        assertEquals(viewer, removal().remove(person))
+        assertEquals(1, images().photoUploads(home, null, 10).size)
+        assertEquals(1, images().fileUploads(home, null, 10).size)
+
+        // A helper sends photos, but no files.
+        role(CollectionRole.Helper)
+        assertTrue(removal().check(person).waiting.canSend)
+        images().unlistPhotoUploads(home, images().photoUploads(home, null, 10))
+        assertFalse(removal().check(person).waiting.canSend)
+
+        role(CollectionRole.Editor)
+        assertTrue(removal().check(person).waiting.canSend)
+    }
+
+    @Test
+    fun aViewersChangesCannotBeSent() = runBlocking {
+        synced()
+        store.saveLocal(listOf(record("photos", """{"id":"${id(6)}"}""", work)))
+        directory(Membership(id(3), "Home", CollectionRole.Editor), Membership(id(4), "Work", CollectionRole.Viewer))
+        val shown = removal().check(person).waiting
+        assertFalse(shown.canSend)
+        assertEquals(1, shown.changes)
+    }
+
+    @Test
     fun aPhotoQueuedAgainAfterTheRemovalWasAcceptedStays() = runBlocking {
         syncedWithSomethingOfEveryKindInTheWay()
         val shown = removal().check(person).waiting
@@ -461,6 +498,7 @@ class LocalRemovalTest {
     @Test
     fun onlyWhatAnOpenCollectionWaitsWithCanBeSent() = runBlocking {
         synced()
+        directory(Membership(id(3), "Home", CollectionRole.Editor), Membership(id(4), "Work", CollectionRole.Editor))
         store.saveLocal(listOf(record("photos", """{"id":"${id(6)}"}""", work)))
         images().queueFileUpload(work, id(5))
         assertTrue(removal().check(person).waiting.canSend)

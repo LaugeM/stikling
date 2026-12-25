@@ -126,7 +126,7 @@ class PotUpWrites(private val context: WriteContext, private val role: Collectio
     /** The record under the names used here, the way the web reads it. */
     private fun read(record: RawRecord): JsonObject = when (record.key.kind) {
         "propagations" -> record.data.asBatchRead()
-        "plants" -> record.data.inAnyCase(plantNames)
+        "plants" -> PlantRecordRules.choicesAsRead(record.data.inAnyCase(plantNames))
         else -> record.data
     }
 

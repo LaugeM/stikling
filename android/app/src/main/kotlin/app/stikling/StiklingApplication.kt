@@ -41,6 +41,7 @@ open class StiklingApplication : Application() {
 
     /** The records of the open collection as Today, the rounds and the widget last read them. */
     internal val readRecords = ReadRecords()
+    internal val photoCache = PhotoBitmapCache()
     internal val media by lazy { app.stikling.storage.FileMediaStore(filesDir.toPath().resolve("media"), Dispatchers.IO) }
     internal val collectionView = kotlinx.coroutines.flow.MutableStateFlow(CollectionView())
     internal val photos by lazy {
@@ -73,6 +74,7 @@ open class StiklingApplication : Application() {
     /** The part of a removal that isn't in the database or the media folder. */
     private fun forget(space: RecordSpace) {
         readRecords.clear()
+        photoCache.evictAll()
         backupDays.forget(space)
         if (space.owner == RecordOwner.Person) {
             times.edit(commit = true) { remove(space.id) }
@@ -96,10 +98,40 @@ open class StiklingApplication : Application() {
         reminderScope.launch(Dispatchers.Default) { HistoryText.prepare() }
     }
 
-    // Reading everything again takes a moment the next time, but it keeps the app from being stopped.
+    // Android 14 and later only send TRIM_MEMORY_UI_HIDDEN and TRIM_MEMORY_BACKGROUND. Records and bundled
+    // names stay warm while the screen is only hidden, and are freed once the app is in the background.
+    @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level < ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) return
+        when (level) {
+            ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
+                photoCache.trimToHalf()
+            }
+            ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> {
+                photoCache.trimToHalf()
+                readRecords.clear()
+                names.clear()
+            }
+            ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW,
+            ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL,
+            ComponentCallbacks2.TRIM_MEMORY_MODERATE,
+            ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> {
+                photoCache.evictAll()
+                readRecords.clear()
+                names.clear()
+            }
+            else -> if (level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) {
+                photoCache.evictAll()
+                readRecords.clear()
+                names.clear()
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onLowMemory() {
+        super.onLowMemory()
+        photoCache.evictAll()
         readRecords.clear()
         names.clear()
     }

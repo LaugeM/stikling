@@ -154,7 +154,7 @@ class PlantCareWrites(
             put("updatedAt", stamp)
             put("deletedAt", JsonNull)
         }
-        require(entry.extra.keys.none { key -> fields.keys.any { it.equals(key, ignoreCase = true) } })
+        require(entry.extra.keys.none { key -> fields.keys.any { it.isWebField(key) } })
         val row = RawRecord.read(context.space, "careLogs", JsonObject(fields + entry.extra).toString())
         require(row.key !in storedKeys)
         add(RecordWrite.New(row))

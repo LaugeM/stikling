@@ -12,7 +12,6 @@ import app.stikling.core.today.WriteContext
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.runBlocking
@@ -72,13 +71,13 @@ class RoundTripTest : LiveTest() {
         assertContains(person.serverPage(space.id), """{"kind":"orders","data":$order,"createdBy":""")
     }
 
-    // The API keeps the text it was sent, but writes it out again on a pull with System.Text.Json
-    // (RecordEndpoints), so spacing, needless escapes and emoji come back in another form.
+    // The API keeps the text it was sent and answers a pull with that same text (PulledPage), so spacing,
+    // needless escapes and emoji come back as they were written.
     private fun otherForms(id: String) =
         """{"id":"$id","createdAt":"${minute(0)}","updatedAt":"${minute(0)}", "escaped":"a\u00e9 \/ \u0041","emoji":"🌱"}"""
 
     @Test
-    fun `a record written in other JSON forms arrives with the same values`() = runBlocking<Unit> {
+    fun `a record written in other JSON forms arrives as it was written`() = runBlocking<Unit> {
         val person = person()
         val first = device(person)
         val space = collectionSpace(person.ownCollection())
@@ -91,8 +90,7 @@ class RoundTripTest : LiveTest() {
         first.sync()
 
         assertEquals(parse(order), second.fields(key))
-        assertNotEquals(order, second.json(key))
-        // The device that wrote it doesn't take the server's rewritten copy of the same version.
+        assertEquals(order, second.json(key))
         assertEquals(order, first.json(key))
     }
 
