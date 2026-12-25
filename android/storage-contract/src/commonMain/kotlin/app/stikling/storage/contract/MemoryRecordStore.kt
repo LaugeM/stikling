@@ -141,11 +141,12 @@ class MemoryRecordStore : SignInStore {
 
     override suspend fun saveLocal(records: List<RawRecord>) = mutex.withLock {
         requireOneSpace(records.map { it.key.space })
-        var newRecords = this.records
-        var newMarks = marks
+        if (records.isEmpty()) return@withLock
+        val newRecords = this.records.toMutableMap()
+        val newMarks = marks.toMutableMap()
         for (record in records) {
-            newRecords = newRecords + (record.key to record)
-            newMarks = newMarks + (record.key to newMark())
+            newRecords[record.key] = record
+            newMarks[record.key] = newMark()
         }
         this.records = newRecords
         marks = newMarks
@@ -163,19 +164,22 @@ class MemoryRecordStore : SignInStore {
 
     private suspend fun applyCopies(copies: List<ServerCopy>): Set<RecordKey> = mutex.withLock {
         requireOneSpace(copies.map { it.record.key.space })
-        var newRecords = records
-        var newMarks = marks
+        if (copies.isEmpty()) return@withLock emptySet()
+        val newRecords = records.toMutableMap()
+        val newMarks = marks.toMutableMap()
+        val newDropped = dropped.toMutableMap()
         val written = mutableSetOf<RecordKey>()
         for (copy in copies) {
             if (storedUpdatedAt(newRecords[copy.record.key]) == copy.expectedUpdatedAt) {
-                newRecords = newRecords + (copy.record.key to copy.record)
-                newMarks = newMarks - copy.record.key
-                dropped = dropped - copy.record.key
+                newRecords[copy.record.key] = copy.record
+                newMarks.remove(copy.record.key)
+                newDropped.remove(copy.record.key)
                 written += copy.record.key
             }
         }
         records = newRecords
         marks = newMarks
+        dropped = newDropped
         written
     }
 
@@ -204,9 +208,10 @@ class MemoryRecordStore : SignInStore {
 
     override suspend fun markSent(sent: List<PendingChange>) = mutex.withLock {
         requireOneSpace(sent.map { it.key.space })
-        var newMarks = marks
+        if (sent.isEmpty()) return@withLock
+        val newMarks = marks.toMutableMap()
         for (entry in sent) {
-            if (newMarks[entry.key] == entry.mark) newMarks = newMarks - entry.key
+            if (newMarks[entry.key] == entry.mark) newMarks.remove(entry.key)
         }
         marks = newMarks
     }
