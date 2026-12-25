@@ -396,6 +396,84 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
         Assert.Empty(Render<SignInEndedNote>().Markup.Trim());
     }
 
+    [Fact]
+    public async Task The_line_about_a_session_that_ended_follows_the_page()
+    {
+        await StartAndEndSessionAsync();
+        Navigation.NavigateTo("rooms");
+        await UntilReloadedAsync();
+        var note = Render<SignInEndedNote>();
+        note.WaitForElement("[role=status]");
+
+        Navigation.NavigateTo("sign-in");
+        note.WaitForAssertion(() => Assert.Empty(note.Markup.Trim()));
+
+        Navigation.NavigateTo("plants");
+        note.WaitForElement("[role=status]");
+    }
+
+    /// <summary>What another tab did with the open collection before this one opened the main database.</summary>
+    public enum Elsewhere { RemovedIt, LeftOnlySettings, DeletedTheAccountOnly }
+
+    [Theory]
+    [InlineData(Elsewhere.RemovedIt, false)]
+    [InlineData(Elsewhere.LeftOnlySettings, false)]
+    [InlineData(Elsewhere.DeletedTheAccountOnly, false)]
+    [InlineData(Elsewhere.RemovedIt, true)]
+    [InlineData(Elsewhere.LeftOnlySettings, true)]
+    [InlineData(Elsewhere.DeletedTheAccountOnly, true)]
+    public async Task Nothing_is_said_about_a_collection_another_tab_took_away(Elsewhere elsewhere, bool nextStart)
+    {
+        await StartAndEndSessionAsync();
+        if (elsewhere == Elsewhere.DeletedTheAccountOnly)
+            device.Files["current-person"] = null;
+        else
+            device.Copies = [device.Copies[0], .. elsewhere == Elsewhere.RemovedIt
+                ? Array.Empty<DeviceCopy>() : [device.Copies[1] with { OnlySettings = true }]];
+
+        if (nextStart)
+        {
+            await runner!.DisposeAsync();
+            await StartAsync();
+        }
+        else
+        {
+            Navigation.NavigateTo("rooms");
+            await UntilReloadedAsync();
+        }
+
+        Assert.Empty(Render<SignInEndedNote>().Markup.Trim());
+    }
+
+    [Fact]
+    public async Task The_line_goes_once_the_collection_it_is_about_is_removed()
+    {
+        await StartAndEndSessionAsync();
+        Navigation.NavigateTo("rooms");
+        await UntilReloadedAsync();
+        var note = Render<SignInEndedNote>();
+        note.WaitForElement("[role=status]");
+
+        Navigation.NavigateTo("account");
+        device.Copies.RemoveAt(1);
+        Navigation.NavigateTo("plants");
+
+        await Task.Delay(100);
+        Assert.Empty(note.Markup.Trim());
+    }
+
+    [Fact]
+    public async Task Deleting_the_account_is_noted_for_other_tabs_before_they_hear_that_the_session_is_over()
+    {
+        SignIn();
+        await StartAsync(Serve(Kitchen));
+
+        await runner!.DeleteAccountAsync([]);
+
+        Assert.Equal(Someone.ToString(), device.DeletedWhenTheSessionEnded);
+        Assert.Null(device.Files["account-deleted"]);
+    }
+
     [Theory]
     [InlineData("account")]
     [InlineData("sign-in")]
@@ -513,6 +591,7 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
                         ("GET", "/me/settings") => settings ? (200, SettingsWithoutLanguage) : (204, ""),
                         ("GET", var path) when path.EndsWith("/records") => (200, """{"records":[],"next":0,"more":false}"""),
                         ("GET", "/health") => (200, "{}"),
+                        ("DELETE", "/me") => (204, ""),
                         _ => (500, ""),
                     };
                     context.Response.StatusCode = status;
@@ -548,6 +627,8 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
         public string? Language { get; set; }
         public Action? BeforeSync { get; set; }
 
+        public string? DeletedWhenTheSessionEnded { get; private set; }
+
         /// <summary>A call by this name waits for the task.</summary>
         public (string Call, Task Until)? Slow { get; set; }
         public bool MainIsOpen { get; private set; }
@@ -567,6 +648,9 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
                     return default!;
                 case "load":
                     return (TValue)(object)Session;
+                case "deleteUser":
+                    DeletedWhenTheSessionEnded = Files.GetValueOrDefault("account-deleted");
+                    return (TValue)(object)(Session = new AccountState(false, null));
                 case "getToken":
                     return (TValue)(object)"token";
                 case "get" when args!.Length == 1:

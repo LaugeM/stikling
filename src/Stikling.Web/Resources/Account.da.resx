@@ -602,7 +602,7 @@
     <value>Ikke logget ind</value>
   </data>
   <data name="SignInEnded" xml:space="preserve">
-    <value>Du er blevet logget ud. Dine planter ligger stadig på enheden. Log ind igen for at se dem og sende det der venter.</value>
+    <value>Du er blevet logget ud. Samlingen du havde åben, ligger stadig på enheden. Du finder den på siden Konto under »Også på denne enhed«.</value>
   </data>
   <data name="AccountSignIn" xml:space="preserve">
     <value>Log ind</value>

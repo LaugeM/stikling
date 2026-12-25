@@ -566,6 +566,7 @@ public sealed class SyncRunner(
                 ownsMain = await collections.OwnsMainAsync();
                 mainIsOthers = await collections.IsMainSomeoneElsesAsync();
                 await api.DeleteMeAsync();
+                await NoteAccountDeletedAsync();
                 await account.DeleteUserAsync();
             }
             catch (Exception e) when (e is HttpRequestException or AccountUnavailableException or JSException or TaskCanceledException)
@@ -588,6 +589,19 @@ public sealed class SyncRunner(
         finally
         {
             await module.InvokeVoidAsync("endSessionEnd");
+        }
+    }
+
+    // Other tabs hear that the session is over when the sign-in is deleted, and then have to know that nobody comes back
+    private async Task NoteAccountDeletedAsync()
+    {
+        try
+        {
+            await collections.NoteAccountDeletedAsync();
+        }
+        catch (JSException e)
+        {
+            logger.LogWarning(e, "Noting for other tabs that the account is deleted failed");
         }
     }
 

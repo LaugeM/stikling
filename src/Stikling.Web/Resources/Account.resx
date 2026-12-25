@@ -667,8 +667,8 @@
     <value>Not signed in</value>
   </data>
   <data name="SignInEnded" xml:space="preserve">
-    <value>You've been signed out. Your plants are still on this device. Sign in again to see them and send what's waiting.</value>
-    <comment>Shown above a page when a sign-in ended by itself and the shared collection that was open has closed. A Sign in link follows it.</comment>
+    <value>You've been signed out. The collection you had open is still on this device. You can find it on the Account page, under “Also on this device”.</value>
+    <comment>Shown above a page when a sign-in ended by itself and the shared collection that was open has closed. Links to sign in and to Account follow it.</comment>
   </data>
   <data name="AccountSignIn" xml:space="preserve">
     <value>Sign in</value>

@@ -41,8 +41,10 @@ public sealed partial class CollectionsService(
     /// <summary>The shared collection that is open, or null when the main database is, or a copy is only open to look at. Kept up to date by <see cref="LoadAsync"/> and every sync.</summary>
     public RegisteredCollection? Open => LookingAt is null && openId is { } id ? registry?.Find(id) : null;
 
-    /// <summary>The key in <see cref="DeviceFiles"/> for the copy that is only open to look at. <c>db.js</c> reads it too, and then writes nothing.</summary>
+    /// <summary>The key in <see cref="DeviceFiles"/> for the id of the shared collection that closed because the sign-in ended.</summary>
     internal const string SignInEndedKey = "sign-in-ended";
+
+    /// <summary>The key in <see cref="DeviceFiles"/> for the copy that is only open to look at. <c>db.js</c> reads it too, and then writes nothing.</summary>
     internal const string LookingKey = "looking-at";
 
     /// <summary>
@@ -366,19 +368,35 @@ public sealed partial class CollectionsService(
 
     /// <summary>
     /// Whether the shared collection that was open closed because the sign-in ended, and nobody has signed in or closed
-    /// the line about it since. It is kept on the device, since the app reloads or starts again in between.
+    /// the line about it since. It is kept on the device, since the app reloads or starts again in between. The databases
+    /// are asked each time, since the collection can be removed at any moment, also in another tab.
     /// </summary>
     internal async Task<bool> HasSignInEndedAsync()
     {
         await LoadAsync();
-        return await files.GetAsync(SignInEndedKey) is not null && !await account.WasSignedInAsync();
+        if (OpenCollection.Parse(await files.GetAsync(SignInEndedKey)) is not { } closed || LookingAt?.Id == closed
+            || await account.WasSignedInAsync())
+            return false;
+
+        try
+        {
+            return (await GetCopiesAsync()).Any(c => c.Id == closed && c.HasData);
+        }
+        catch (JSException)
+        {
+            // Better to say nothing than something that may not be so
+            return false;
+        }
     }
 
     internal Task ForgetSignInEndedAsync() => files.SetAsync(SignInEndedKey, null);
 
-    // Without a list, the account is deleted and can't be signed in to again
-    private Task RememberSignInEndedAsync() =>
-        registry is null ? Task.CompletedTask : files.SetAsync(SignInEndedKey, "yes");
+    // Without a list, the account is deleted or its data removed, maybe in another tab that still had one when this one started
+    private async Task RememberSignInEndedAsync()
+    {
+        if (registry is not null && await files.GetAsync(PersonKey) is not null)
+            await files.SetAsync(SignInEndedKey, openId?.ToString("D"));
+    }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
@@ -569,12 +587,12 @@ public sealed partial class CollectionsService(
         followed = null;
     }
 
-    /// <summary>The key in <see cref="DeviceFiles"/> for the id of the person whose account turned out to be deleted on another device.</summary>
+    /// <summary>The key in <see cref="DeviceFiles"/> for the id of the person whose account is deleted while a tab still has their list.</summary>
     private const string DeletedKey = "account-deleted";
 
     /// <summary>
-    /// Remembers that the account was deleted on another device. The list goes when the sign-in ends, however and whenever
-    /// that is, since the pages still need it until then.
+    /// Remembers that the account was deleted, on another device or just now in this tab, for the other tabs. The list goes
+    /// when the sign-in ends, however and whenever that is, since the pages still need it until then.
     /// </summary>
     internal async Task NoteAccountDeletedAsync()
     {
@@ -583,7 +601,7 @@ public sealed partial class CollectionsService(
             await files.SetAsync(DeletedKey, registry.PersonId.ToString("D"));
     }
 
-    /// <summary>Whether the account of the person whose list is in use was deleted on another device.</summary>
+    /// <summary>Whether the account of the person whose list is in use was deleted on another device or in another tab.</summary>
     internal async Task<bool> IsAccountDeletedAsync()
     {
         await LoadAsync();
