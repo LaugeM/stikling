@@ -50,7 +50,7 @@ object BatchFormSave {
             // An earlier try saved it, and what was typed since then must not be lost
             val edit = BatchFormLoader(now::rows, ctx.zone).load(BatchFormRequest(draft.id), role, today, "en")?.let(BatchFormDraft::of)
                 ?: return PlantFormOutcome.Gone
-            val outcome = plan(draft.continued(edit, null), now, photos, role, ctx, potName, currentName)
+            val outcome = plan(draft.continued(edit, null), now, photos, role, ctx, potName, currentName, answers)
             val same = outcome is PlantFormOutcome.Save &&
                 outcome.records.all { it.key == stored.key && it.data - "updatedAt" == stored.data - "updatedAt" }
             return if (same) PlantFormOutcome.SavedBefore else outcome
