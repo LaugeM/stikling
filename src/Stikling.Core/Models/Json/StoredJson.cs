@@ -60,12 +60,15 @@ public static class StoredJson
         return converter is null ? null : (JsonConverter)Activator.CreateInstance(converter.MakeGenericType(type.GetGenericArguments()))!;
     }
 
-    // A type's own converter reads the text once, where the serializer goes through it twice. Only the
-    // serializer knows whether the options take a number written as text
+    // A type's own converter reads the text once, where the serializer goes through it twice. None for a number,
+    // since only the serializer knows whether the options take one written as text
+    private static JsonConverter<T>? OwnConverter<T>(JsonSerializerOptions options) =>
+        typeof(T) == typeof(int) ? null : (JsonConverter<T>)options.GetConverter(typeof(T));
+
     private static T ReadValue<T>(ref Utf8JsonReader reader, JsonConverter<T>? converter, JsonSerializerOptions options) =>
-        typeof(T) == typeof(int)
+        converter is null
             ? JsonSerializer.Deserialize<T>(ref reader, options)!
-            : (converter ?? (JsonConverter<T>)options.GetConverter(typeof(T))).Read(ref reader, typeof(T), options)!;
+            : converter.Read(ref reader, typeof(T), options)!;
 
     private sealed class ListConverter<T> : JsonConverter<List<T>>
     {
@@ -76,11 +79,12 @@ public static class StoredJson
             if (reader.TokenType != JsonTokenType.StartArray)
                 throw new JsonException();
 
+            var converter = items ?? OwnConverter<T>(options);
             var list = new List<T>();
             while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
             {
                 if (reader.TokenType != JsonTokenType.Null)
-                    list.Add(ReadValue(ref reader, items, options));
+                    list.Add(ReadValue(ref reader, converter, options));
                 // The values in a line of the history go by their place, and a line that says nothing makes the
                 // entry show its text instead of only the lines that are left
                 else if (typeof(T) == typeof(HistoryArg))
@@ -105,6 +109,7 @@ public static class StoredJson
                 throw new JsonException();
 
             var keys = (JsonConverter<TKey>)options.GetConverter(typeof(TKey));
+            var converter = values ?? OwnConverter<TValue>(options);
             var map = new Dictionary<TKey, TValue>();
             while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
             {
@@ -113,7 +118,7 @@ public static class StoredJson
                 if (reader.TokenType == JsonTokenType.Null)
                     map.Remove(key);
                 else
-                    map[key] = ReadValue(ref reader, values, options);
+                    map[key] = ReadValue(ref reader, converter, options);
             }
             return map;
         }
