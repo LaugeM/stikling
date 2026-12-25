@@ -23,11 +23,11 @@ public static class CalendarFeed
     {
         var today = time.Today();
         var result = new List<CalendarDay>();
-        var seasonFactors = new Dictionary<int, double?>();
+        var context = new TodayFeedContext(data, time, today);
         for (var i = 0; i < days; i++)
         {
             var day = today.AddDays(i);
-            var sections = TodaySections.For(data, day, time, seasonFactors: seasonFactors);
+            var sections = TodaySections.For(data, day, time, context);
             var parts = TodayNotice.Parts(sections, leaveOut);
             if (TodayNotice.Join(parts) is not { } text)
                 continue;
