@@ -95,29 +95,37 @@ public class SyncServiceTests
     [Fact]
     public async Task Different_inferred_counts_settle_the_same_way_in_sync_and_restore()
     {
-        var batches = new FakePropagationRepository();
-        async Task<Pot> Infer()
+        async Task<Pot> Infer(int count)
         {
-            var batch = new Propagation { Container = "Jar" };
-            batches.Propagations.Add(batch.Id, batch);
+            var batches = new FakePropagationRepository();
+            for (var i = 0; i < count; i++)
+            {
+                var batch = new Propagation { Container = "Jar" };
+                batches.Propagations.Add(batch.Id, batch);
+            }
             var pots = new FakePotRepository();
             await new PotService(pots, new FakePlantRepository(), new FakePhotoRepository(), batches).AdoptContainersAsync();
             return Assert.Single(pots.Pots.Values);
         }
 
-        var one = await Infer();
-        var two = await Infer();
-        Assert.Equal(1, one.Owned);
+        var two = await Infer(2);
+        var nine = await Infer(9);
+        var ten = await Infer(10);
         Assert.Equal(2, two.Owned);
-        phone.Keep("pots", one);
-        computer.Keep("pots", two);
+        Assert.Equal(9, nine.Owned);
+        Assert.Equal(10, ten.Owned);
+        Assert.Equal(DateTimeOffset.UnixEpoch, two.UpdatedAt);
+        Assert.Equal(DateTimeOffset.UnixEpoch, nine.UpdatedAt);
+        Assert.Equal(DateTimeOffset.UnixEpoch, ten.UpdatedAt);
+        phone.Keep("pots", two);
+        computer.Keep("pots", ten);
         await Sync(phone);
         await Sync(computer);
         await Sync(phone);
-        Assert.Equal(2, phone.Get<Pot>("pots", one.Id)?.Owned);
-        Assert.Equal(2, computer.Get<Pot>("pots", one.Id)?.Owned);
-        Assert.Same(two, Assert.Single(BackupMerge.Merge<Pot>([one], [two], Monday).ToSave));
-        Assert.Empty(BackupMerge.Merge<Pot>([two], [one], Monday).ToSave);
+        Assert.Equal(10, phone.Get<Pot>("pots", two.Id)?.Owned);
+        Assert.Equal(10, computer.Get<Pot>("pots", two.Id)?.Owned);
+        Assert.Same(ten, Assert.Single(BackupMerge.Merge<Pot>([two], [ten], Monday).ToSave));
+        Assert.Empty(BackupMerge.Merge<Pot>([ten], [nine], Monday).ToSave);
     }
 
     [Fact]

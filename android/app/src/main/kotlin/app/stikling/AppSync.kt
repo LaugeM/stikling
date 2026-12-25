@@ -31,6 +31,7 @@ import app.stikling.core.sync.sendsPhotos
 import app.stikling.core.sync.settingsReady
 import app.stikling.core.tidy.RecentlyRemoved
 import app.stikling.core.today.WriteContext
+import app.stikling.pots.adoptContainers
 import app.stikling.sellers.adoptSellers
 import app.stikling.storage.RestoreCleanupException
 import app.stikling.storage.backup.BackupZipReader
@@ -178,7 +179,7 @@ internal class AppSync(
     private val swept = mutableSetOf<RecordSpace>()
     /** The collections of an account that the last run pulled all of. */
     private val pulled = mutableSetOf<RecordSpace>()
-    /** The collections [makeSellers] has run for, and nothing has come to since. */
+    /** The collections adoption has run for, and nothing has come to since. */
     private val adopted = mutableSetOf<RecordSpace>()
     private var job: RunningJob? = null
 
@@ -501,7 +502,7 @@ internal class AppSync(
     }
 
     /**
-     * Makes sellers for the old "Where from" texts in [active]'s collection, as the web does at
+     * Makes sellers and containers for legacy text in [active]'s collection, as the web does at
      * start-up, after a sync and after a restore. The caller holds [operations].
      *
      * Wait for a complete pull so we see existing sellers before inferring any from names.
@@ -519,6 +520,7 @@ internal class AppSync(
                 active.space, Clock.System.now(), TimeZone.currentSystemDefault(), active.personId,
             ) { Uuid.random().toString() }
             open().adoptSellers(context, { isSignedIn(active) }) { localWrite(active) }
+            open().adoptContainers(context, { isSignedIn(active) }) { localWrite(active) }
         } catch (e: CancellationException) {
             synchronized(this) { adopted.remove(active.space) }
             throw e

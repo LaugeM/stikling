@@ -59,13 +59,15 @@ class SellerWrites(
         MergeTargets(byId.values.map { row ->
             val data = row.data
             MergeLink(row.key.id, instant(data, "createdAt") ?: MIN_INSTANT,
-                instant(data, "deletedAt") != null, data.id("mergedIntoId"))
+                instant(data, "deletedAt") != null, data.id("mergedIntoId"),
+                instant(data, "updatedAt") == SyncRules.adoptedAt)
         })
     }
 
     private val liveByName by lazy {
         byId.values.filter { instant(it.data, "deletedAt") == null }
-            .sortedWith(compareBy({ instant(it.data, "createdAt") ?: MIN_INSTANT }, { it.key.id }))
+            .sortedWith(compareBy({ instant(it.data, "updatedAt") == SyncRules.adoptedAt },
+                { instant(it.data, "createdAt") ?: MIN_INSTANT }, { it.key.id }))
             .groupBy { key(it.data.text("name")) }
     }
 

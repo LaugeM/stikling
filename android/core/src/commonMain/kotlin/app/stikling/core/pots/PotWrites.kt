@@ -91,7 +91,8 @@ object PotWrites {
         fun named(nameKey: String, current: String? = null): RawRecord? {
             current?.let { byId[it] }?.takeIf { matches(it, nameKey) }?.let { return it }
             return byId.values.filter { matches(it, nameKey) }
-                .minWithOrNull(compareBy({ it.data.date("createdAt", context) ?: MIN_INSTANT }, { it.key.id }))
+                .minWithOrNull(compareBy({ it.data.date("updatedAt", context) == SyncRules.adoptedAt },
+                    { it.data.date("createdAt", context) ?: MIN_INSTANT }, { it.key.id }))
         }
     }
 
@@ -110,7 +111,7 @@ object PotWrites {
         return RecordWrite.New(RawRecord.read(context.space, pots, data.toString()))
     }
 
-    /** Choose the current matching container, else the oldest with that name, else make one. */
+    /** Choose the current match, else a person's match, else the oldest inferred one, else make one. */
     fun chooseContainer(text: String?, currentId: String?, storedPots: List<RawRecord>,
                         context: WriteContext, role: CollectionRole): ContainerChoice {
         access(context, role)

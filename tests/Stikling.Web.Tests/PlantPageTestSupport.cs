@@ -333,7 +333,7 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
     /// <summary>A collection with no sellers in it, which the page reads as an empty list rather than nothing at all.</summary>
     private sealed class EmptySellers : ISellerRepository
     {
-        public Task AddAdoptedAsync(Seller item) => throw new NotSupportedException();
+        public Task<bool> AddAdoptedAsync(Seller item) => throw new NotSupportedException();
 
         public Task<SellerList> GetSellersAsync() => Task.FromResult(SellerList.None);
 

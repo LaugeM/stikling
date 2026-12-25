@@ -61,8 +61,7 @@ object BackupMerge {
             val current = mine[id]
             when {
                 current == null -> added++
-                current.first.deletedAt != null && stamp.deletedAt == null &&
-                    !(inferredWins != null && stamp.updatedAt == SyncRules.adoptedAt) -> {
+                current.first.deletedAt != null && stamp.deletedAt == null -> {
                     restored.add(id)
                     val at = broughtBackAt(now, current.first.updatedAt)
                     save.add(if (at > stamp.updatedAt) withUpdatedAt(item, at) else item)

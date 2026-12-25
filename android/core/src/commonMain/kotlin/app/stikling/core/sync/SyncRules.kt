@@ -6,7 +6,9 @@ import app.stikling.core.storage.webField
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.nanoseconds
@@ -102,6 +104,13 @@ object SyncRules {
 
     private fun version(raw: String, zone: TimeZone): SyncVersion? =
         raw.recordObject()?.let { SyncVersion.of(raw, it, zone) }
+
+    internal fun containerCount(data: JsonObject): Int? {
+        val forPropagation = data.webField("forPropagation") as? JsonPrimitive
+        if (forPropagation?.booleanOrNull != true) return null
+        val owned = data.webField("owned") as? JsonPrimitive ?: return null
+        return owned.takeIf { !it.isString }?.intOrNull
+    }
 }
 
 /**
@@ -122,9 +131,16 @@ internal fun nextUpdatedPast(data: JsonObject, now: Instant, zone: TimeZone): In
 
 /** One version of a record, parsed once. [data] is what [json] says. */
 internal class SyncVersion private constructor(val json: String, val stamp: RecordStamp, val data: JsonObject) {
-    fun replaces(other: SyncVersion): Boolean =
-        if (stamp.updatedAt != other.stamp.updatedAt) stamp.updatedAt > other.stamp.updatedAt
-        else canonical(data) > canonical(other.data)
+    fun replaces(other: SyncVersion): Boolean {
+        if (stamp.updatedAt != other.stamp.updatedAt) return stamp.updatedAt > other.stamp.updatedAt
+        if (stamp.updatedAt == SyncRules.adoptedAt && stamp.deletedAt == null && other.stamp.deletedAt == null) {
+            val incomingCount = SyncRules.containerCount(data)
+            val currentCount = SyncRules.containerCount(other.data)
+            if (incomingCount != null && currentCount != null && incomingCount != currentCount)
+                return incomingCount > currentCount
+        }
+        return canonical(data) > canonical(other.data)
+    }
 
     companion object {
         /** Null for what isn't a record with an id and an updatedAt. */

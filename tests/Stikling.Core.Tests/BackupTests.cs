@@ -98,6 +98,47 @@ public class BackupTests
     }
 
     [Fact]
+    public void Restore_brings_back_inferred_sellers_containers_and_their_photos()
+    {
+        var seller = new Seller
+        {
+            Id = Guid.NewGuid(), Name = "Oak", CreatedAt = DateTimeOffset.UnixEpoch,
+            UpdatedAt = DateTimeOffset.UnixEpoch
+        };
+        var deletedSeller = new Seller
+        {
+            Id = seller.Id, Name = "Oak", CreatedAt = seller.CreatedAt,
+            UpdatedAt = Now, DeletedAt = Now
+        };
+        var pot = new Pot
+        {
+            Id = Guid.NewGuid(), Name = "Jar", Group = PotGroup.Standalone, ForPropagation = true,
+            Owned = 2, CreatedAt = DateTimeOffset.UnixEpoch, UpdatedAt = DateTimeOffset.UnixEpoch
+        };
+        var deletedPot = new Pot
+        {
+            Id = pot.Id, Name = pot.Name, Group = pot.Group, ForPropagation = true, Owned = 2,
+            CreatedAt = pot.CreatedAt, UpdatedAt = Now, DeletedAt = Now
+        };
+        var photo = new Photo { Id = Guid.NewGuid(), SubjectId = pot.Id, UpdatedAt = DateTimeOffset.UnixEpoch };
+        var deletedPhoto = new Photo
+        {
+            Id = photo.Id, SubjectId = pot.Id, UpdatedAt = Now, DeletedAt = Now
+        };
+
+        var restoredSeller = Assert.Single(BackupMerge.Merge([deletedSeller], [seller], RestoreTime).ToSave);
+        var restoredPot = Assert.Single(BackupMerge.Merge([deletedPot], [pot], RestoreTime).ToSave);
+        var restoredPhoto = Assert.Single(BackupMerge.Merge([deletedPhoto], [photo], RestoreTime).ToSave);
+
+        Assert.False(restoredSeller.IsDeleted);
+        Assert.False(restoredPot.IsDeleted);
+        Assert.False(restoredPhoto.IsDeleted);
+        Assert.Equal(RestoreTime, restoredSeller.UpdatedAt);
+        Assert.Equal(RestoreTime, restoredPot.UpdatedAt);
+        Assert.Equal(pot.Id, restoredPhoto.SubjectId);
+    }
+
+    [Fact]
     public void A_plant_brought_back_is_stamped_with_the_time_of_the_restore()
     {
         var id = Guid.NewGuid();

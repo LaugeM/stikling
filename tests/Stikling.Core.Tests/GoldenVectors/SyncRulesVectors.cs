@@ -34,6 +34,7 @@ public partial class GoldenVectors
 
         string Record(string fields, DateTimeOffset? at = null) =>
             $$"""{"id":"{{Id(1)}}","updatedAt":"{{at ?? Now:O}}",{{fields}}}""";
+        string Container(int owned) => Record($"\"forPropagation\":true,\"owned\":{owned}", DateTimeOffset.UnixEpoch);
 
         var a = Record("\"name\":\"A\"");
         var z = Record("\"name\":\"Z\"");
@@ -56,6 +57,10 @@ public partial class GoldenVectors
                 Record(""" "data":{"z":0,"a":2}"""), Record(""" "data":{"z":9,"a":1}""")),
             Compare("last duplicate key counts", Record("\"name\":\"Z\",\"name\":\"A\""), a),
             Compare("second value wins when a key repeats", Record("\"name\":\"A\",\"name\":\"Z\""), a),
+            Compare("an inferred container with count 2 loses to count 10", Container(2), Container(10)),
+            Compare("an inferred container with count 9 loses to count 10", Container(9), Container(10)),
+            Compare("an inferred container with count 10 beats count 2", Container(10), Container(2)),
+            Compare("an inferred container with count 10 beats count 9", Container(10), Container(9)),
             Compare("array order matters", Record(""" "items":[2,1]"""), Record(""" "items":[1,2]""")),
             Compare("numbers compare as JSON text", Record(""" "n":9"""), Record(""" "n":10""")),
             Compare("escaped non-ASCII sorts before lowercase", Record("\"name\":\"ø\""), Record("\"name\":\"z\""))

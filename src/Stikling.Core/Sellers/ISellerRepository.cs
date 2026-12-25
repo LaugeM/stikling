@@ -17,5 +17,5 @@ public interface ISellerRepository
     Task DeleteAsync(Guid id);
 
     /// <summary>Inserts a record made from text with its original dates, only if the id is free.</summary>
-    Task AddAdoptedAsync(Seller item);
+    Task<bool> AddAdoptedAsync(Seller item);
 }

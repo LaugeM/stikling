@@ -100,4 +100,16 @@ class PotWritesTest {
             PotWrites.chooseContainer("Box", null, listOf(row("pots", """"forPropagation":"maybe"""")), context, editor)
         }
     }
+
+    @Test
+    fun aPersonsContainerWinsOverAnInferredOneWithTheSameName() {
+        val personId = "abcdef00-1234-4567-89ab-000000000102"
+        val inferred = row("pots", """"name":"Jar","forPropagation":true,"createdAt":"1970-01-01T00:00:00Z","updatedAt":"1970-01-01T00:00:00Z"""")
+        val person = RawRecord.read(space, "pots",
+            """{"id":"$personId","name":"Jar","forPropagation":true,"createdAt":"1970-01-02T00:00:00Z","updatedAt":"1970-01-01T00:00:00.0000001Z"}""")
+
+        val choice = PotWrites.chooseContainer("Jar", null, listOf(inferred, person), context, CollectionRole.Editor)
+
+        assertEquals(personId, choice.potId)
+    }
 }

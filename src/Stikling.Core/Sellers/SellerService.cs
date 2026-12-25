@@ -79,12 +79,12 @@ public sealed class SellerService(ISellerRepository sellers, IPlantRepository pl
                 var id = SellerName.IdFor(name);
                 if (all.For(null, name) is not null || all.Has(id))
                     continue;
-                await sellers.AddAdoptedAsync(new Seller
+                if (await sellers.AddAdoptedAsync(new Seller
                 {
                     Id = id, Name = name, Kind = kind,
                     CreatedAt = Adoption.InferredAt, UpdatedAt = Adoption.InferredAt
-                });
-                made++;
+                }))
+                    made++;
             }
             return made;
         }

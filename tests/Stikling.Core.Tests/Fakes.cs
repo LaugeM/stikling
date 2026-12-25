@@ -355,11 +355,11 @@ internal sealed class FixedTime(DateTimeOffset now, TimeSpan offset = default, T
 internal sealed class FakePotRepository : FakeRepository<Pot>, IPotRepository
 {
     public Dictionary<Guid, Pot> Pots => Records;
+    public bool SkipAdoptedInserts { get; set; }
 
-    public Task AddAdoptedAsync(Pot item)
+    public Task<bool> AddAdoptedAsync(Pot item)
     {
-        Pots.Add(item.Id, item);
-        return Task.CompletedTask;
+        return Task.FromResult(!SkipAdoptedInserts && Pots.TryAdd(item.Id, item));
     }
 
     public Task<ContainerList> GetContainersAsync() => Task.FromResult(new ContainerList(Pots.Values));
@@ -431,11 +431,11 @@ internal sealed class FakeSellerRepository : ISellerRepository
     private DateTimeOffset clock = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
     public Dictionary<Guid, Seller> Sellers { get; } = [];
+    public bool SkipAdoptedInserts { get; set; }
 
-    public Task AddAdoptedAsync(Seller item)
+    public Task<bool> AddAdoptedAsync(Seller item)
     {
-        Sellers.Add(item.Id, item);
-        return Task.CompletedTask;
+        return Task.FromResult(!SkipAdoptedInserts && Sellers.TryAdd(item.Id, item));
     }
 
     public Task<SellerList> GetSellersAsync() => Task.FromResult(new SellerList(Sellers.Values));

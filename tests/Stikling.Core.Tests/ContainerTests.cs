@@ -1,6 +1,7 @@
 using Stikling.Core.Models;
 using Stikling.Core.Propagations;
 using Stikling.Core.Pots;
+using Stikling.Core.Sync;
 
 namespace Stikling.Core.Tests;
 
@@ -86,6 +87,19 @@ public class ContainerTests
         Assert.Same(box, new ContainerList([box]).For(null, "  clear   BOX "));
         Assert.Null(new ContainerList([box]).For(null, "Jar"));
         Assert.Null(new ContainerList([box]).For(null, null));
+    }
+
+    [Fact]
+    public void A_persons_container_wins_over_an_inferred_container_with_the_same_name()
+    {
+        var inferred = Box();
+        inferred.CreatedAt = Adoption.InferredAt;
+        inferred.UpdatedAt = Adoption.InferredAt;
+        var person = Box(owned: 10);
+        person.CreatedAt = Now;
+        person.UpdatedAt = Now;
+
+        Assert.Same(person, new ContainerList([inferred, person]).For(null, "Clear box"));
     }
 
     [Fact]
@@ -284,6 +298,16 @@ public class ContainerTests
 
         Assert.Equal(savesBefore, propagations.Saves);
         Assert.Null(one.ContainerPotId);
+    }
+
+    [Fact]
+    public async Task A_container_that_loses_an_insert_race_is_not_counted_as_made()
+    {
+        Add(In("Clear box"));
+        pots.SkipAdoptedInserts = true;
+
+        Assert.Equal(0, await Service.AdoptContainersAsync());
+        Assert.Empty(pots.Pots);
     }
 
     [Fact]

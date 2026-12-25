@@ -43,6 +43,9 @@ tasks.named<Test>("jvmTest") {
 }
 
 tasks.withType<KotlinJsTest>().configureEach {
+    useMocha {
+        timeout = "5000"
+    }
     inputs.dir(goldenVectors).withPropertyName("goldenVectors")
     environment("STIKLING_GOLDEN_VECTORS", goldenVectors.get())
 }

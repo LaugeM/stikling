@@ -63,10 +63,10 @@ public partial class GoldenVectors
         private sealed class Sellers(JsonElement[] rows, List<object> writes, Guid? replacement)
             : Store<Seller>("sellers", rows, writes, s => s.Validate()), ISellerRepository
         {
-            public Task AddAdoptedAsync(Seller item)
+            public Task<bool> AddAdoptedAsync(Seller item)
             {
                 Capture(item);
-                return Task.CompletedTask;
+                return Task.FromResult(true);
             }
 
             public Task<SellerList> GetSellersAsync() => Task.FromResult(new SellerList(All()));

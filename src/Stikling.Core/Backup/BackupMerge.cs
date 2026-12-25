@@ -22,8 +22,8 @@ public sealed record MergeResult<T>(IReadOnlyList<T> ToSave, int Added, int Upda
 /// Deleting is the exception. A delete here is not treated as the newer change, because the
 /// point of restoring a backup is to get back what was deleted after it was made. What comes back
 /// gets a new updatedAt, later than the deletion, or sync would treat the deletion here and on the
-/// server as the newer change and delete it again. A name inferred from text is the exception.
-/// Restoring it must never turn it into an edit that can undo a deletion.
+/// server as the newer change and delete it again. Restoring is an explicit action, so it brings
+/// back inferred sellers and containers too; the restored record is stamped newer than the deletion.
 /// </summary>
 public static class BackupMerge
 {
@@ -39,7 +39,7 @@ public static class BackupMerge
         {
             if (!mine.TryGetValue(item.Id, out var current))
                 added++;
-            else if (current.IsDeleted && !item.IsDeleted && !Inferred(item))
+            else if (current.IsDeleted && !item.IsDeleted)
             {
                 // Deleted here after the backup was made. The backup still has it, so it comes back
                 item.UpdatedAt = BroughtBackAt(item, current, now);

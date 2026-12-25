@@ -57,14 +57,44 @@ public static class SyncRules
 
     /// <summary>
     /// Whether a version of a record takes the place of the one already there. The newest wins,
-    /// the same as when a backup is restored, and a delete is a change like any other. Two
-    /// versions from the same moment are rare, but when they differ, the one whose JSON sorts
-    /// last wins, so every device ends up with the same one.
+    /// and equal-time inferred containers prefer the larger owned count. Other ties use canonical
+    /// JSON, so every device and the server end up with the same one.
     /// </summary>
-    public static bool Replaces(RecordStamp incoming, string incomingJson, RecordStamp current, string currentJson) =>
-        incoming.UpdatedAt != current.UpdatedAt
-            ? incoming.UpdatedAt > current.UpdatedAt
-            : string.CompareOrdinal(Normalised(incomingJson), Normalised(currentJson)) > 0;
+    public static bool Replaces(RecordStamp incoming, string incomingJson, RecordStamp current, string currentJson)
+    {
+        if (incoming.UpdatedAt != current.UpdatedAt)
+            return incoming.UpdatedAt > current.UpdatedAt;
+
+        if (incoming.UpdatedAt == Adoption.InferredAt
+            && incoming.DeletedAt is null && current.DeletedAt is null
+            && TryContainerCount(incomingJson, out var incomingCount)
+            && TryContainerCount(currentJson, out var currentCount)
+            && incomingCount != currentCount)
+            return incomingCount > currentCount;
+
+        return string.CompareOrdinal(Normalised(incomingJson), Normalised(currentJson)) > 0;
+    }
+
+    private static bool TryContainerCount(string json, out int count)
+    {
+        using var document = JsonDocument.Parse(json);
+        if (document.RootElement.ValueKind != JsonValueKind.Object)
+        {
+            count = default;
+            return false;
+        }
+        var isContainer = false;
+        var hasOwned = false;
+        count = default;
+        foreach (var property in document.RootElement.EnumerateObject())
+        {
+            if (string.Equals(property.Name, "forPropagation", StringComparison.OrdinalIgnoreCase))
+                isContainer = property.Value.ValueKind == JsonValueKind.True;
+            else if (string.Equals(property.Name, "owned", StringComparison.OrdinalIgnoreCase))
+                hasOwned = property.Value.ValueKind == JsonValueKind.Number && property.Value.TryGetInt32(out count);
+        }
+        return isContainer && hasOwned;
+    }
 
     // The browser and the server can write the same record with different spacing, escaping or key
     // order. The keys are sorted, at every level, so logically identical objects always compare the same.

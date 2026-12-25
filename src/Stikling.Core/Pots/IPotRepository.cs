@@ -12,5 +12,5 @@ public interface IPotRepository : IRepository<Pot>
     Task<ContainerList> GetContainersAsync();
 
     /// <summary>Inserts a record made from text with its original dates, only if the id is free.</summary>
-    Task AddAdoptedAsync(Pot item);
+    Task<bool> AddAdoptedAsync(Pot item);
 }

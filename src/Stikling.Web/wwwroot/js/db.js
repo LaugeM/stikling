@@ -342,9 +342,10 @@ export async function put(storeName, value, insertOnly = false) {
 
     // A file written deleted frees its bytes in the same step
     const files = storeName === "files";
-    await transact(files ? [storeName, "changes", "fileBlobs", "fileUploads"] : [storeName, "changes"], "readwrite", tx => {
+    const inserted = await transact(files ? [storeName, "changes", "fileBlobs", "fileUploads"] : [storeName, "changes"], "readwrite", tx => {
         const store = tx.objectStore(storeName);
         const request = store.get(value.id);
+        let didInsert = false;
         request.onsuccess = () => {
             // Fields this version of the app doesn't know are kept, so a device that hasn't updated
             // yet doesn't erase what a newer version added on another device. The fields it knows
@@ -357,10 +358,13 @@ export async function put(storeName, value, insertOnly = false) {
                     if (!(name in value)) value[name] = field;
 
             store.put(value);
+            didInsert = true;
             noteChange(tx, storeName, value.id);
             if (files && value.deletedAt) forgetFile(tx, value.id);
         };
+        return () => didInsert;
     });
+    return insertOnly ? inserted : undefined;
 }
 
 // Puts many values in one store in a single transaction. Record stores put each one on the

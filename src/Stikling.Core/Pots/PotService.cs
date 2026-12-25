@@ -85,7 +85,7 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
                 var id = ContainerName.IdFor(name);
                 if (all.For(null, name) is not null || all.Has(id))
                     continue;
-                await pots.AddAdoptedAsync(new Pot
+                if (await pots.AddAdoptedAsync(new Pot
                 {
                     Id = id,
                     CreatedAt = Adoption.InferredAt,
@@ -95,8 +95,8 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
                     Name = name,
                     Owned = Math.Max(1, group.Count(p => p.IsActive)),
                     Material = PotMaterial.Plastic
-                });
-                made++;
+                }))
+                    made++;
             }
             return made;
         }

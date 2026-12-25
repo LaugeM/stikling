@@ -206,7 +206,7 @@
       }
     },
     {
-      "name": "An inferred seller cannot undo a deletion.",
+      "name": "Restore brings back an inferred seller deleted here.",
       "input": {
         "now": "2026-11-01T12:00:00.1234567+00:00",
         "existing": [
@@ -233,14 +233,28 @@
         ]
       },
       "expected": {
-        "toSave": [],
+        "toSave": [
+          {
+            "name": "Old",
+            "kind": "Shop",
+            "notes": null,
+            "mergedIntoId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ],
         "counts": {
           "added": 0,
           "updated": 0,
-          "broughtBack": 0,
-          "skipped": 1
+          "broughtBack": 1,
+          "skipped": 0
         },
-        "restoredIds": []
+        "restoredIds": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ]
       }
     },
     {

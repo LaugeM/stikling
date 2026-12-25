@@ -5,6 +5,8 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.MergeLink
+import app.stikling.core.sync.MergeTargets
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
@@ -142,6 +144,31 @@ class SellerWritesTest {
         assertFailsWith<IllegalArgumentException> { SellerWrites(listOf(seller), context, CollectionRole.Editor) }
         val personal = context.copy(space = RecordSpace(RecordOwner.Person, "owner"))
         assertFailsWith<IllegalArgumentException> { SellerWrites(emptyList(), personal, CollectionRole.Editor) }
+    }
+
+    @Test
+    fun aPersonsSellerWinsOverAnInferredSellerWithTheSameName() {
+        val inferred = row("sellers", """{"id":"$id","name":"Oak","kind":"Shop","createdAt":"1970-01-01T00:00:00Z","updatedAt":"1970-01-01T00:00:00Z"}""")
+        val person = row("sellers", """{"id":"$other","name":"Oak","kind":"Shop","createdAt":"1970-01-02T00:00:00Z","updatedAt":"1970-01-01T00:00:00.0000001Z"}""")
+        val plant = row("plants", """{"id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","source":"Oak"}""")
+
+        val page = SellerPageLoader.read(
+            mapOf("sellers" to listOf(inferred.data, person.data), "plants" to listOf(plant.data)),
+            TimeZone.UTC, "en", CollectionRole.Editor,
+        )
+
+        assertEquals(1, page.list.single { it.seller.id == other }.plantCount)
+        assertEquals(0, page.list.single { it.seller.id == id }.plantCount)
+    }
+
+    @Test
+    fun aPersonSellerWinsAnOppositeMergeCycle() {
+        val targets = MergeTargets(listOf(
+            MergeLink(id, Instant.parse("1970-01-01T00:00:00Z"), true, other, inferred = true),
+            MergeLink(other, Instant.parse("1970-01-02T00:00:00Z"), true, id),
+        ))
+
+        assertEquals(other, targets.find(id))
     }
     @Test
     fun theLastSpellingOfAPriceDecidesWhetherThePlantCanBeRenamed() {

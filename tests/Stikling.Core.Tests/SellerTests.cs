@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Stikling.Core.Models;
 using Stikling.Core.Sellers;
+using Stikling.Core.Sync;
 
 namespace Stikling.Core.Tests;
 
@@ -70,6 +71,16 @@ public class SellerTests
         Assert.Equal(0, await Service.AdoptSourcesAsync());
         Assert.Equal(ids, sellers.Sellers.Keys.Order().ToList());
         Assert.Equal((0, 0), (plants.Saves, propagations.Saves));
+    }
+
+    [Fact]
+    public async Task A_seller_that_loses_an_insert_race_is_not_counted_as_made()
+    {
+        AddPlant("Plantorama");
+        sellers.SkipAdoptedInserts = true;
+
+        Assert.Equal(0, await Service.AdoptSourcesAsync());
+        Assert.Empty(sellers.Sellers);
     }
 
     [Fact]
@@ -275,14 +286,37 @@ public class SellerTests
     }
 
     [Fact]
-    public void Two_merged_the_opposite_way_leave_the_oldest()
+    public void Two_merged_the_opposite_way_leave_the_person_record()
     {
-        var first = new Seller { Name = "A", CreatedAt = DateTimeOffset.UnixEpoch, DeletedAt = DateTimeOffset.UnixEpoch };
-        var second = new Seller { Name = "A", CreatedAt = DateTimeOffset.UnixEpoch.AddDays(1), DeletedAt = DateTimeOffset.UnixEpoch };
-        first.MergedIntoId = second.Id;
-        second.MergedIntoId = first.Id;
+        var inferred = new Seller
+        {
+            Name = "A", CreatedAt = Adoption.InferredAt, UpdatedAt = Adoption.InferredAt,
+            DeletedAt = Adoption.InferredAt
+        };
+        var person = new Seller
+        {
+            Name = "A", CreatedAt = Adoption.InferredAt.AddDays(1), UpdatedAt = Adoption.InferredAt.AddTicks(1),
+            DeletedAt = Adoption.InferredAt
+        };
+        inferred.MergedIntoId = person.Id;
+        person.MergedIntoId = inferred.Id;
 
-        Assert.Equal(first.Id, new SellerList([first, second]).Find(second.Id)?.Id);
+        Assert.Equal(person.Id, new SellerList([inferred, person]).Find(inferred.Id)?.Id);
+    }
+
+    [Fact]
+    public void A_persons_seller_wins_over_an_inferred_seller_with_the_same_name()
+    {
+        var inferred = new Seller
+        {
+            Name = "Oak", CreatedAt = Adoption.InferredAt, UpdatedAt = Adoption.InferredAt
+        };
+        var person = new Seller
+        {
+            Name = "Oak", CreatedAt = Adoption.InferredAt.AddDays(1), UpdatedAt = Adoption.InferredAt.AddTicks(1)
+        };
+
+        Assert.Same(person, new SellerList([inferred, person]).Named(" oak "));
     }
 
     [Fact]
