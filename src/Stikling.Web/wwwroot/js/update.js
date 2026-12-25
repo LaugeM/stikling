@@ -14,9 +14,28 @@ const PENDING_KEY = "stikling-update-pending";
 const MAX_TRIES = 3;
 // How long to wait for the new worker before offering Reload and Later again
 const GIVE_UP_AFTER_MS = 30000;
+// How long to wait for a first registration to get an active worker, which includes downloading the app
+const REGISTRATION_WAIT_MS = 5 * 60 * 1000;
 
 async function registration() {
     return navigator.serviceWorker ? navigator.serviceWorker.getRegistration() : null;
+}
+
+// On a first visit the worker is only registered once the app has started, which can be after
+// watch() runs, so this waits for it. Null when there are no service workers or none turns up.
+async function awaitRegistration() {
+    const reg = await registration();
+    if (reg || !navigator.serviceWorker?.ready) return reg ?? null;
+
+    let timer;
+    try {
+        return await Promise.race([
+            navigator.serviceWorker.ready,
+            new Promise(resolve => { timer = setTimeout(resolve, REGISTRATION_WAIT_MS, null); })
+        ]);
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 async function notify(dotNetRef, updating) {
@@ -57,7 +76,7 @@ function incoming(reg) {
 
 /// Tells .NET when a new version has been downloaded and is waiting.
 export async function watch(dotNetRef) {
-    const reg = await registration();
+    const reg = await awaitRegistration();
     if (!reg) return;
 
     if (pendingTries()) {
