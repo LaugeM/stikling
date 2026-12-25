@@ -339,7 +339,9 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         var merged = new JsonObject(new JsonNodeOptions { PropertyNameCaseInsensitive = true });
         void Set(string name, JsonNode? value)
         {
-            merged.Remove(name);
+            // Only one spelled differently is taken out, so a field otherwise keeps its place
+            if (merged.FirstOrDefault(f => name.Equals(f.Key, StringComparison.OrdinalIgnoreCase)).Key is { } spelled && spelled != name)
+                merged.Remove(spelled);
             merged[name] = value;
         }
 
