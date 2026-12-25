@@ -904,6 +904,53 @@ class MainCollection(unittest.TestCase):
         self.page.wait_for_url(WEB + "/")
         self.assertFalse(self.has_plant(plant))
 
+    def go_to(self, path):
+        """Moves on inside the app, so what it holds in memory is kept."""
+        self.page.evaluate("path => Blazor.navigateTo(path)", path)
+        self.page.wait_for_url(WEB + path)
+
+    def plant_named(self, name, page=None):
+        return (page or self.page).get_by_role("main").get_by_text(name, exact=True).filter(visible=True)
+
+    def test_another_tab_stops_showing_plants_that_are_removed(self):
+        self.sign_in()
+        self.add_plant()
+        self.sync()
+        other = self.context.new_page()
+        other.route(re.compile(r"^https?://(?!" + re.escape(urlparse(WEB).netloc) + r"/)"), self.respond)
+        other.goto(WEB + "/plants")
+        expect(self.plant_named("Fern", other).first).to_be_visible(timeout=15000)
+
+        self.button("Sign out").click()
+        self.button("Remove and sign out").click()
+        self.page.wait_for_url(WEB + "/")
+
+        expect(self.plant_named("Fern", other)).to_have_count(0, timeout=10000)
+        other.close()
+
+    def test_a_removal_that_fails_never_shows_the_plants_of_the_other_copy(self):
+        self.name = "Anna"
+        self.sign_in()
+        self.add_plant(nickname="Anna's fern")
+        self.sign_out()
+        self.person, self.name = OTHER, "Bo"
+        self.leave_a_separate_copy(Y, "Garden", unsent=False)
+        self.sign_in()
+        self.people_row("Garden").get_by_role("button", name="Open").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.goto(WEB + "/plants")
+        expect(self.plant_named("Fern").first).to_be_visible(timeout=15000)
+        self.go_to("/account")
+        self.button("Sign out").click()
+        expect(self.button("Remove and sign out")).to_be_enabled()
+        self.page.evaluate("() => { IDBObjectStore.prototype.clear = function() { this.transaction.abort(); }; }")
+        self.button("Remove and sign out").click()
+        expect(self.page.locator(".confirm-card")).to_contain_text("You're signed out, but this is still on the device")
+
+        self.go_to("/plants")
+        expect(self.plant_named("Anna's fern").first).to_be_visible(timeout=15000)
+        expect(self.plant_named("Fern")).to_have_count(0)
+
     def test_removing_a_lost_collection_mentions_what_was_never_sent(self):
         self.claim_main_beside_an_unsent_separate_copy()
         self.collections = [collection(Y)]

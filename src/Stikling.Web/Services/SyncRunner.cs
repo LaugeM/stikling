@@ -631,8 +631,13 @@ public sealed class SyncRunner(
         // The page has to say what is left, so then the app isn't reloaded until that is settled
         if (left.Count == 0 && reload)
             await collections.OpenMainAsync();
-        else if (left.Count > 0 && collections.IsSharedOpen)
-            await collections.UseMainAsync();
+        else if (left.Count > 0)
+        {
+            if (collections.IsSharedOpen)
+                await collections.UseMainAsync();
+            // Without a reload, what is worked out from the records is still from before
+            NotifyChanged();
+        }
         return left;
     }
 

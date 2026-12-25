@@ -276,6 +276,12 @@ public sealed class CollectionsService(
         createdBy is { } id && registry is not null && id != registry.PersonId ? NameOf(id) : null;
 
     /// <summary>
+    /// Raised when another database is about to open, with or without a reload, so nothing read from the
+    /// one that was open is used again.
+    /// </summary>
+    public event Action? Switching;
+
+    /// <summary>
     /// The collection the main database would sync with, while the database is kept apart from it. Null when it
     /// already syncs, or a shared collection is open.
     /// </summary>
@@ -319,6 +325,7 @@ public sealed class CollectionsService(
     /// <summary>Opens a copy from <see cref="GetOutOfReachAsync"/>: the main database as always, any other one to look at.</summary>
     public async Task OpenCopyAsync(DeviceCopy copy)
     {
+        Switching?.Invoke();
         await files.SetAsync(LookingKey, copy.Id?.ToString("D"));
         await files.SetAsync(OpenCollection.Key, copy.Id?.ToString("D"));
         nav.NavigateTo("/", forceLoad: true);
@@ -326,6 +333,7 @@ public sealed class CollectionsService(
 
     private async Task ReloadToAsync(Guid? collectionId, string page)
     {
+        Switching?.Invoke();
         await files.SetAsync(LookingKey, null);
         await files.SetAsync(OpenCollection.Key, collectionId?.ToString("D"));
         nav.NavigateTo(page, forceLoad: true);
@@ -412,8 +420,9 @@ public sealed class CollectionsService(
     }
 
     /// <summary>Switches the database in use to the main one without reloading. Any sync on the other one has been stopped.</summary>
-    internal async Task UseMainAsync()
+    public async Task UseMainAsync()
     {
+        Switching?.Invoke();
         openId = null;
         LookingAt = null;
         await (await Module).InvokeVoidAsync("openCollection", null);

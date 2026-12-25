@@ -13,6 +13,15 @@ namespace Stikling.Web.Services;
 /// </summary>
 public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.ModulePath), ISyncStore, IPhotoSyncStore, IFileSyncStore
 {
+    /// <summary>
+    /// Raised with the kind after records from the server are saved.
+    /// These writes don't go through <see cref="IndexedDb"/>, and <see cref="SyncRunner.Received"/> only comes when the whole sync is done.
+    /// </summary>
+    public event Action<string>? Stored;
+
+    /// <summary>Raised with the id of a copy, null for the main database, after its records are removed. Other tabs can have it open.</summary>
+    public event Action<Guid?>? Removed;
+
     public async Task<SyncState?> GetStateAsync() =>
         await (await Module).InvokeAsync<SyncState?>("getSyncState");
 
@@ -45,8 +54,17 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     /// Empties the main database, or deletes any other. False when the copy has changed hands or has more unsent in it
     /// than <paramref name="shown"/>, and then nothing is removed.
     /// </summary>
-    public async Task<bool> RemoveCopyAsync(DeviceCopy shown) =>
-        await (await Module).InvokeAsync<bool>("removeCopy", shown.Id, new { shown.Subject, shown.Pending, shown.Media });
+    public async Task<bool> RemoveCopyAsync(DeviceCopy shown)
+    {
+        try
+        {
+            return await (await Module).InvokeAsync<bool>("removeCopy", shown.Id, new { shown.Subject, shown.Pending, shown.Media });
+        }
+        finally
+        {
+            Removed?.Invoke(shown.Id);
+        }
+    }
 
     /// <summary>The copy that was only looked at is one the person syncs after all.</summary>
     public async Task StopLookingAsync() =>
@@ -104,7 +122,14 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
 
     public async Task SaveFromServerAsync(string kind, IReadOnlyList<ServerCopy> records)
     {
-        await (await Module).InvokeVoidAsync("saveFromServer", kind, records);
+        try
+        {
+            await (await Module).InvokeVoidAsync("saveFromServer", kind, records);
+        }
+        finally
+        {
+            Stored?.Invoke(kind);
+        }
     }
 
     public async Task<IReadOnlyList<Guid>> GetUploadsAsync(Guid? after, int max) =>

@@ -15,6 +15,7 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject TourService Tour
+@inject TimeProvider Time
 
 <div class="app-shell">
     <header class="app-header">
@@ -259,8 +260,11 @@
     private void OnStoreChanged(string store)
     {
         if (PestStores.Contains(store))
-            _ = InvokeAsync(CheckPestsAsync);
+            _ = InvokeAsync(() => (pestCheck ??= new(TimeSpan.FromMilliseconds(250), Time, CheckPestsAsync)).RunAsync());
     }
+
+    // A bulk edit writes the same stores hundreds of times, and the count reads all of them, so it waits for the last write
+    private Debounce? pestCheck;
 
     private int pestCheckGen;
 
@@ -330,6 +334,7 @@
         Backup.Restored -= OnRestored;
         Covers.Changed -= OnCoversChanged;
         Db.StoreChanged -= OnStoreChanged;
+        pestCheck?.Dispose();
         Tour.Changed -= OnTourChanged;
         try
         {

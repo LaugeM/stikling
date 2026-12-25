@@ -19,6 +19,7 @@
 @inject TodayService TodayService
 @inject WateringAnswers Answers
 @inject CareService Care
+@inject CoverPhotos Covers
 @inject DeviceFiles Device
 @inject TimeProvider Time
 @inject ILogger<WaterPlants> Logger
@@ -167,7 +168,7 @@ else
                 <ul class="item-list">
                     @foreach (var row in top)
                     {
-                        @RowTemplate(row)
+                        <RenderWhen @key="row.Plant.Id" Shows="ShownOn(row)">@RowTemplate(row)</RenderWhen>
                     }
                 </ul>
             }
@@ -177,7 +178,7 @@ else
                 <ul class="item-list">
                     @foreach (var row in topUp)
                     {
-                        @RowTemplate(row)
+                        <RenderWhen @key="row.Plant.Id" Shows="ShownOn(row)">@RowTemplate(row)</RenderWhen>
                     }
                 </ul>
             }
@@ -187,7 +188,7 @@ else
                 <ul class="item-list">
                     @foreach (var cutting in group.Cuttings)
                     {
-                        @CuttingTemplate(cutting)
+                        <RenderWhen @key="cutting.Propagation.Id" Shows="ShownOn(cutting)">@CuttingTemplate(cutting)</RenderWhen>
                     }
                 </ul>
             }
@@ -239,9 +240,12 @@ else
     private enum Focus { Stay, Next, Same }
 
     private IReadOnlyList<Plant> plants = [];
-    private IReadOnlyList<CareLog> careLogs = [];
+    private List<CareLog> careLogs = [];
+    // The same entries by plant. A plant whose entries change gets a new list
+    private Dictionary<Guid, List<CareLog>> careByPlant = [];
     private IReadOnlyList<Propagation> propagations = [];
-    private IReadOnlyList<PropagationCareLog> cuttingLogs = [];
+    private List<PropagationCareLog> cuttingLogs = [];
+    private Dictionary<Guid, List<PropagationCareLog>> careByCutting = [];
     private IReadOnlyList<Feed> feeds = [];
     private IReadOnlyList<Feed> feedOptions = [];
     private Dictionary<Guid, Pot> pots = [];
@@ -295,7 +299,7 @@ else
         {
             // The plants Today lists under Water now, as they are shown there
             var today = await TodayService.LoadAsync();
-            duePlants = [.. TodaySections.For(today, Today, Time).Shown().WaterNow.Select(d => d.Plant.Id)];
+            duePlants = [.. TodaySections.For(today, Today, Time).Shown().WaterNow.Select(d => d.Plant.Id).Distinct()];
             stage = Stage.Plants;
             Compute();
         }
@@ -377,9 +381,11 @@ else
     {
         places = await RoomService.GetPlacesAsync();
         plants = await Plants.GetAllAsync();
-        careLogs = await CareLogs.GetAllAsync();
+        careLogs = [.. await CareLogs.GetAllAsync()];
+        careByPlant = careLogs.GroupBy(l => l.PlantId).ToDictionary(g => g.Key, g => g.ToList());
         propagations = await PropagationRepository.GetAllAsync();
-        cuttingLogs = await CuttingCare.GetAllAsync();
+        cuttingLogs = [.. await CuttingCare.GetAllAsync()];
+        careByCutting = cuttingLogs.GroupBy(l => l.PropagationId).ToDictionary(g => g.Key, g => g.ToList());
         feeds = await FeedRepository.GetAllAsync();
         feedOptions = [.. feeds
             .Where(f => !f.IsDeleted && f.Products.Count > 0)
@@ -410,6 +416,43 @@ else
         picked = [.. rooms.Select(r => r.Id)];
         stage = Stage.Plants;
     }
+
+    // What a tap saved goes into the entries already read, so a round doesn't read every entry again for each plant
+    private void Keep(params IReadOnlyList<CareLog> saved)
+    {
+        foreach (var entry in saved)
+        {
+            careLogs.RemoveAll(l => l.Id == entry.Id);
+            careLogs.Add(entry);
+            careByPlant[entry.PlantId] = [.. LogsOf(entry.PlantId).Where(l => l.Id != entry.Id), entry];
+        }
+    }
+
+    private void TakeOut(Guid plantId, IReadOnlyList<Guid> removed)
+    {
+        careLogs.RemoveAll(l => removed.Contains(l.Id));
+        careByPlant[plantId] = [.. LogsOf(plantId).Where(l => !removed.Contains(l.Id))];
+    }
+
+    private void KeepCutting(PropagationCareLog saved)
+    {
+        cuttingLogs.RemoveAll(l => l.Id == saved.Id);
+        cuttingLogs.Add(saved);
+        careByCutting[saved.PropagationId] = [.. LogsOfCutting(saved.PropagationId).Where(l => l.Id != saved.Id), saved];
+    }
+
+    private void TakeOutCutting(Guid cuttingId, Guid removed)
+    {
+        cuttingLogs.RemoveAll(l => l.Id == removed);
+        careByCutting[cuttingId] = [.. LogsOfCutting(cuttingId).Where(l => l.Id != removed)];
+    }
+
+    private static readonly List<CareLog> NoLogs = [];
+    private static readonly List<PropagationCareLog> NoCuttingLogs = [];
+
+    private List<CareLog> LogsOf(Guid plantId) => careByPlant.GetValueOrDefault(plantId, NoLogs);
+
+    private List<PropagationCareLog> LogsOfCutting(Guid cuttingId) => careByCutting.GetValueOrDefault(cuttingId, NoCuttingLogs);
 
     private void Compute() =>
         groups = duePlants is { } due
@@ -498,7 +541,6 @@ else
         try
         {
             Announcer.Say(await save());
-            careLogs = await CareLogs.GetAllAsync();
             Compute();
             MoveFocus(focus, row.Plant.Id);
         }
@@ -516,7 +558,7 @@ else
             return Task.CompletedTask;
         return RowAsync(row, async () =>
         {
-            await Answers.ReadingAsync(row.Plant.Id, value, row.Reading?.Id, Labels.For);
+            Keep(await Answers.ReadingAsync(row.Plant.Id, value, row.Reading?.Id, Labels.For));
             // A dry reading takes back an earlier "still damp", the way Dry does
             if (row.Form == WateringForm.TopWatered && value <= row.WaterAt && WaterKey(row.Plant) is var key
                 && putOffs.IsPutOff(key, Today))
@@ -529,7 +571,7 @@ else
     }
 
     private string WaterKey(Plant plant) =>
-        PutOffs.Water(plant.Id, WateringGuess.Waterings(plant, careLogs).Cast<DateOnly?>().LastOrDefault());
+        PutOffs.Water(plant.Id, WateringGuess.Waterings(plant, LogsOf(plant.Id)).Cast<DateOnly?>().LastOrDefault());
 
     // Dry by feel is only kept in this visit. If the plant was put off as still damp, that is taken back.
     private Task DryAsync(PassRow row)
@@ -570,8 +612,8 @@ else
     private Task WateredAsync(PassRow row) =>
         RowAsync(row, async () =>
         {
-            await Care.LogWateringsAsync(
-                [new PassWatering(row.Plant.Id, WateringForms.DoneKind(row.Form), FeedOf(row))], Labels.For);
+            Keep(await Care.LogWateringAsync(
+                new PassWatering(row.Plant.Id, WateringForms.DoneKind(row.Form), FeedOf(row)), Labels.For));
             return F(Strings.Care.WaterWateredAnnounce, row.Plant.DisplayName, WateringText.DoneLabel(row.Form).ToLowerInvariant());
         }, "Logging the watering failed", Focus.Next);
 
@@ -581,7 +623,8 @@ else
             return Task.CompletedTask;
         return RowAsync(row, async () =>
         {
-            await Care.UndoWateringAsync(id);
+            // The entry may already be deleted elsewhere, which undoes nothing, and the row still has to let it go
+            TakeOut(row.Plant.Id, [id, .. await Care.UndoWateringAsync(id)]);
             return F(Strings.Care.WaterUndone, row.Plant.DisplayName);
         }, "Undoing a watering failed", Focus.Same);
     }
@@ -697,13 +740,14 @@ else
     // or on the Fertilised entry saved with a watering
     private string? DoneFeedName(PassRow row)
     {
-        var entry = careLogs.FirstOrDefault(l => l.Id == row.DoneTodayId);
+        var logs = LogsOf(row.Plant.Id);
+        var entry = logs.FirstOrDefault(l => l.Id == row.DoneTodayId);
         if (entry is null)
             return null;
         if (entry.Kind == CareKind.ToppedUp)
             return Clean(entry.FeedName);
-        return careLogs
-            .Where(l => l.PlantId == entry.PlantId && l.Kind == CareKind.Fertilised && l.FeedId is not null
+        return logs
+            .Where(l => l.Kind == CareKind.Fertilised && l.FeedId is not null
                 && l.OccurredOn == entry.OccurredOn && l.CreatedAt >= entry.CreatedAt)
             .OrderBy(l => l.CreatedAt)
             .Select(l => l.FeedName)
@@ -715,6 +759,21 @@ else
             ? F(Strings.Care.WaterDoneWithFeed, WateringText.DoneLabel(row.Form), feed)
             : WateringText.DoneLabel(row.Form);
 
+    // Everything RowTemplate draws from, so a tap on one plant draws that plant's row and not all of them
+    private object?[] ShownOn(PassRow row) =>
+    [
+        row.Plant, row.Plant.UpdatedAt, Covers.Shown(row.Plant.CoverPhotoId), row, LogsOf(row.Plant.Id), check, Today,
+        saving.Contains(row.Plant.Id), pickerOpen.Contains(row.Plant.Id), dryByFeel.Contains(row.Plant.Id),
+        FeedOf(row), feedOptions
+    ];
+
+    private object?[] ShownOn(PassCutting cutting) =>
+    [
+        cutting.Propagation, cutting.Propagation.UpdatedAt, Covers.Shown(cutting.Propagation.CoverPhotoId), cutting,
+        LogsOfCutting(cutting.Propagation.Id), check, Today, saving.Contains(cutting.Propagation.Id),
+        dryByFeel.Contains(cutting.Propagation.Id), cuttingDamp.Contains(cutting.Propagation.Id)
+    ];
+
     private RenderFragment RowTemplate(PassRow row) => __builder =>
     {
         var plantId = row.Plant.Id;
@@ -723,7 +782,7 @@ else
         var answer = AnswerOf(row);
         var feed = FeedOf(row);
         var open = pickerOpen.Contains(plantId);
-        var lastWater = done ? null : CareSummary.LastWater(careLogs, plantId, Today);
+        var lastWater = done ? null : CareSummary.LastWater(LogsOf(plantId), plantId, Today);
         var waterNote = done ? null : string.Join(" · ", new[] { PotWeight.Note(row.Plant.WaterType), PotWeight.DryAt(row.Plant) }.Where(n => n is not null));
 
         // The line under the plant's name, which is also read out in the sentence of the row
@@ -738,7 +797,7 @@ else
         {
             stateLine = MetaOf(row);
         }
-        else if (!done && check == WaterCheck.Meter && CareSummary.LatestMoisture(careLogs, plantId, Today) is { } latest)
+        else if (!done && check == WaterCheck.Meter && CareSummary.LatestMoisture(LogsOf(plantId), plantId, Today) is { } latest)
         {
             stateLine = F(Strings.Care.RoundLastReading, latest.Value, Labels.DaysAgo(latest.DaysAgo))
                 + (lastWater is { } was ? $" · {WateringText.LastWater(was, row.Form)}" : null);
@@ -827,7 +886,6 @@ else
         try
         {
             Announcer.Say(await save());
-            cuttingLogs = await CuttingCare.GetAllAsync();
             Compute();
             MoveFocus(focus, cutting.Propagation.Id);
         }
@@ -848,8 +906,8 @@ else
             var corrected = cutting.Reading is { } earlier
                 ? await CuttingCare.CorrectReadingAsync(cutting.Propagation.Id, earlier.Id, value)
                 : null;
-            if (corrected is null)
-                await CuttingCare.LogAsync(cutting.Propagation, PropagationCareKind.MoistureReading, Today, value);
+            KeepCutting(corrected
+                ?? await CuttingCare.LogAsync(cutting.Propagation, PropagationCareKind.MoistureReading, Today, value));
             return F(Strings.Care.WaterReads, cutting.Propagation.DisplayName, value);
         }, "Saving a meter reading for a cutting failed");
     }
@@ -879,7 +937,7 @@ else
     private Task CuttingWateredAsync(PassCutting cutting) =>
         CuttingAsync(cutting, async () =>
         {
-            await CuttingCare.LogAsync(cutting.Propagation, PropagationCareKind.Watered, Today);
+            KeepCutting(await CuttingCare.LogAsync(cutting.Propagation, PropagationCareKind.Watered, Today));
             return F(Strings.Care.WaterCuttingWatered, cutting.Propagation.DisplayName);
         }, "Logging the watering of a cutting failed", Focus.Next);
 
@@ -890,6 +948,7 @@ else
         return CuttingAsync(cutting, async () =>
         {
             await CuttingCare.DeleteAsync(id);
+            TakeOutCutting(cutting.Propagation.Id, id);
             return F(Strings.Care.WaterUndone, cutting.Propagation.DisplayName);
         }, "Undoing the watering of a cutting failed", Focus.Same);
     }
@@ -933,7 +992,7 @@ else
         var busy = saving.Contains(id);
         var done = cutting.DoneTodayId is not null;
         var answer = AnswerOf(cutting);
-        var last = done ? null : PropagationCareService.Latest(cuttingLogs, id, PropagationCareKind.Watered, Today);
+        var last = done ? null : PropagationCareService.Latest(LogsOfCutting(id), id, PropagationCareKind.Watered, Today);
         var stateLine = done ? null
             : answer != Answer.None ? MetaOf(cutting)
             : last is { } was ? F(Strings.Care.WateringWateredAgo, Labels.DaysAgo(was.DaysAgo))

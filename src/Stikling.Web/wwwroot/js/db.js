@@ -1127,7 +1127,7 @@ async function openExisting(name) {
 }
 
 const SETTINGS_CHANGE = "settings/5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51";
-const nameOf = id => id ? `${MAIN_DB}-${id}` : MAIN_DB;
+export const nameOf = id => id ? `${MAIN_DB}-${id}` : MAIN_DB;
 
 export async function hasSeparateDatabase(id) {
     const db = await openExisting(nameOf(id));
