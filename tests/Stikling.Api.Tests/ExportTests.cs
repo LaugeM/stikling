@@ -183,6 +183,17 @@ public class ExportTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task Account_details_with_half_a_character_dont_break_the_zip()
+    {
+        var me = await SignIn();
+
+        using var zip = await Export(me, """{ "account": { "firstName": "Ada\ud800" } }""");
+
+        Assert.Equal("Ada\ufffd", Read(zip, "account.json").GetProperty("firstName").GetString());
+        Assert.NotNull(zip.GetEntry("person.json"));
+    }
+
+    [Fact]
     public async Task The_account_details_from_the_body_are_in_the_zip()
     {
         var me = await SignIn();

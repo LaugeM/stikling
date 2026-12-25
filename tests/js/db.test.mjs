@@ -243,6 +243,19 @@ test("getPending skips what the cursor already passed and reads each record with
     assert.deepEqual(capped.map(p => p.id), ["b", "c"]);
 });
 
+test("isPending is true until what was sent is marked as sent", async () => {
+    install();
+    const db = await importFresh(DB, "ispending");
+
+    await db.put("photos", { id: "a" });
+    assert.equal(await db.isPending("photos", "a"), true);
+    assert.equal(await db.isPending("files", "a"), false);
+    assert.equal(await db.isPending("photos", "b"), false);
+
+    await db.markSent(await db.getPending(["photos"], 10));
+    assert.equal(await db.isPending("photos", "a"), false);
+});
+
 test("a newly queued upload without a record yet is kept", async () => {
     const fake = install();
     const db = await importFresh(DB, "inflight");

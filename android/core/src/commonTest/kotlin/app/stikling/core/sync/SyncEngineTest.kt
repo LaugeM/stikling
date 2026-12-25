@@ -123,6 +123,8 @@ private class Device : RecordStore {
 
     private val RecordKey.path get() = "$kind/$id"
 
+    override suspend fun isPending(key: RecordKey) = key in marks
+
     override suspend fun markSent(sent: List<PendingChange>) {
         beforeClear()
         for (entry in sent) if (marks[entry.key] == entry.mark) marks.remove(entry.key)

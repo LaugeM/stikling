@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * This is the comparison key in Stikling.Core.Sync.SyncRules, not a storage format.
  * JsonObject already keeps the last value for an exact duplicate name. Sort decoded keys
  * by UTF-16 code unit, keep arrays in order, and do not round-trip numbers through Double.
+ * Half a surrogate pair is replaced before the text is parsed, see [repairedJson].
  */
 internal fun canonical(element: JsonElement): String = buildString { writeValue(element, sortKeys = true) }
 

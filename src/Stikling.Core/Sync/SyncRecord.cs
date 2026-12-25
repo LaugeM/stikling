@@ -17,9 +17,32 @@ public readonly record struct RecordStamp(Guid Id, DateTimeOffset UpdatedAt, Dat
 {
     /// <summary>
     /// Reads the id and dates, under the names the device stores them with. False when the
-    /// record isn't an object with an id and an updatedAt.
+    /// record isn't an object with an id and an updatedAt. A name elsewhere in the record that can't
+    /// be read (see <see cref="JsonText"/>) doesn't matter here, wherever it is.
     /// </summary>
     public static bool TryRead(JsonElement data, out RecordStamp stamp)
+    {
+        try
+        {
+            return TryReadParts(data, out stamp);
+        }
+        catch (InvalidOperationException)
+        {
+            // Looking a name up throws when it meets one it can't read first
+        }
+
+        try
+        {
+            return TryReadParts(JsonText.Repaired(data), out stamp);
+        }
+        catch (InvalidOperationException)
+        {
+            stamp = default;
+            return false;
+        }
+    }
+
+    private static bool TryReadParts(JsonElement data, out RecordStamp stamp)
     {
         stamp = default;
         if (data.ValueKind != JsonValueKind.Object
@@ -72,7 +95,7 @@ public static class SyncRules
             && incomingCount != currentCount)
             return incomingCount > currentCount;
 
-        return string.CompareOrdinal(Normalised(incomingJson), Normalised(currentJson)) > 0;
+        return string.CompareOrdinal(Canonical(incomingJson), Canonical(currentJson)) > 0;
     }
 
     private static bool TryContainerCount(string json, out int count)
@@ -96,12 +119,16 @@ public static class SyncRules
         return isContainer && hasOwned;
     }
 
-    // The browser and the server can write the same record with different spacing, escaping or key
-    // order. The keys are sorted, at every level, so logically identical objects always compare the same.
-    // A key written twice counts once, with its last value, as it does when the record is read
-    private static string Normalised(string json)
+    /// <summary>
+    /// The JSON as versions are compared. The browser and the server can write the same record with different
+    /// spacing, escaping or key order. The keys are sorted, at every level, so logically identical objects
+    /// always compare the same. A key written twice counts once, with its last value, as it does when the
+    /// record is read. Half a surrogate pair counts as the replacement character, which is what a device gets
+    /// for it from the server, so the two copies are the same version.
+    /// </summary>
+    public static string Canonical(string json)
     {
-        using var document = JsonDocument.Parse(json);
+        using var document = JsonDocument.Parse(JsonText.Repaired(json));
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
             WriteCanonical(writer, document.RootElement);
@@ -166,17 +193,22 @@ public static class SyncRules
 
     /// <summary>
     /// The record as the server keeps it: stripped to <see cref="KeptWhenDeleted"/> when it's
-    /// deleted, and to those and its name for <see cref="NamedWhenDeletedKinds"/>. A place or seller
+    /// deleted, without a createdAt that isn't a date, and to those and its name for <see cref="NamedWhenDeletedKinds"/>. A place or seller
     /// merged into another is deleted too, but kept whole. Devices follow
     /// it to where things went, and when two devices merge the same places in opposite directions,
     /// one of the merged places is the one that stays. Any other kind is stripped even when it has a
     /// <c>mergedIntoId</c>, so a deleted plant can't keep its notes on the server that way.
+    /// What is kept whole can still hold something that can't be written again, see <see cref="StoredProblem"/>.
     /// </summary>
     public static string AsStored(string kind, JsonElement data)
     {
-        if (!RecordStamp.TryRead(data, out var stamp) || stamp.DeletedAt is null
-            || (MergeableKinds.Contains(kind, StringComparer.Ordinal)
-                && data.TryGetProperty("mergedIntoId", out var merged) && merged.ValueKind != JsonValueKind.Null))
+        if (!RecordStamp.TryRead(data, out var stamp) || stamp.DeletedAt is null)
+            return data.GetRawText();
+
+        // A deletion goes through although something in it can't be read, since nearly all of it is dropped
+        var readable = JsonText.Repaired(data);
+        if (MergeableKinds.Contains(kind, StringComparer.Ordinal)
+            && readable.TryGetProperty("mergedIntoId", out var merged) && merged.ValueKind != JsonValueKind.Null)
             return data.GetRawText();
 
         using var stream = new MemoryStream();
@@ -185,7 +217,10 @@ public static class SyncRules
             writer.WriteStartObject();
             foreach (var name in KeptWhenDeleted)
             {
-                if (data.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null)
+                // TryRead has read the id and the other dates. Without a creation date a record is still read
+                // by every app, but with one that isn't a date the web app can't read any of its kind
+                if (readable.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null
+                    && (name != "createdAt" || value.ValueKind == JsonValueKind.String && value.TryGetDateTimeOffset(out _)))
                 {
                     writer.WritePropertyName(name);
                     value.WriteTo(writer);
@@ -233,12 +268,28 @@ public static class SyncRules
     {
         if (!RecordStamp.TryRead(data, out var stamp))
             return "A record needs to be an object with an id and an updatedAt.";
-        if (data.GetRawText().Length > MaxRecordLength)
-            return $"A record can be at most {MaxRecordLength} characters of JSON.";
+        try
+        {
+            if (data.GetRawText().Length > MaxRecordLength)
+                return $"A record can be at most {MaxRecordLength} characters of JSON.";
+        }
+        catch (InvalidOperationException)
+        {
+            // The bytes that were sent aren't UTF-8, so there is no text to keep
+            return UnreadableProblem;
+        }
         if (stamp.UpdatedAt > now + MaxAhead)
             return "The record was changed in the future. Check the date and time on the device.";
         return null;
     }
+
+    private const string UnreadableProblem = "The record has text in it that can't be read, so it couldn't be sent back.";
+
+    /// <summary>
+    /// Why the server won't keep what <see cref="AsStored"/> gave, or null when it will. It is asked about
+    /// the stored form and not the sent one, so what is dropped from a deleted record can't hold it back.
+    /// </summary>
+    public static string? StoredProblem(string stored) => JsonText.IsWhole(stored) ? null : UnreadableProblem;
 }
 
 /// <summary><c>POST /collections/{id}/records</c>: changes made on a device.</summary>

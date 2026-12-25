@@ -63,6 +63,12 @@ interface SignInStore : RecordStore {
 /** Something that may be only here. It gets a new mark when it is changed or queued again. */
 data class WaitingItem(val key: RecordKey, val mark: String)
 
+/**
+ * The mark an upload is noted with when the server turned it away for its record, which it refuses.
+ * It has both marks, so the note no longer counts once the record is accepted or either is new.
+ */
+fun waitingFor(uploadMark: String, recordMark: String) = "$uploadMark $recordMark"
+
 /** Why a space can't be removed without asking. A record is counted once. */
 data class OnlyHere(
     /** Records still on the change list. */
@@ -77,6 +83,15 @@ data class OnlyHere(
     val refusedUploads: Set<WaitingItem> = emptySet(),
 ) {
     val records get() = changes + unreadable + turnedAway
+
+    private val turnedAwayMarks by lazy { turnedAway.associate { it.key to it.mark } }
+
+    /** Whether a sync could still send this entry of the upload list. */
+    fun canBeSent(upload: WaitingItem): Boolean {
+        if (upload in refusedUploads) return false
+        val record = turnedAwayMarks[upload.key] ?: return true
+        return upload.copy(mark = waitingFor(upload.mark, record)) !in refusedUploads
+    }
 }
 
 /** Even two members of the same collection have independent edits, cursors and upload lists. */

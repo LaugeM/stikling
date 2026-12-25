@@ -162,6 +162,78 @@
       "expected": true
     },
     {
+      "name": "half a surrogate pair is the same as the replacement character",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"a\\ud800\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"a\\ufffd\"}"
+      },
+      "expected": false
+    },
+    {
+      "name": "the replacement character is the same as half a surrogate pair",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"a\\ufffd\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"a\\udc00\"}"
+      },
+      "expected": false
+    },
+    {
+      "name": "half a surrogate pair sorts as the replacement character",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"\\ud800\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"\\ue000\"}"
+      },
+      "expected": true
+    },
+    {
+      "name": "half a surrogate pair in a nested name",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"data\":{\"\\ud800\":2}}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"data\":{\"\\ufffd\":1}}"
+      },
+      "expected": true
+    },
+    {
+      "name": "names that are the same once repaired count once, with the last value",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"\\ud800\":1,\"\\ud801\":2}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"\\ufffd\":1}"
+      },
+      "expected": true
+    },
+    {
+      "name": "the last of three such names counts, also when the first one comes again",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"\\ud800\":1,\"\\ud801\":2,\"\\ud800\":3}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"\\ufffd\":2}"
+      },
+      "expected": true
+    },
+    {
+      "name": "the same in a nested object in a list",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"data\":[{\"\\ud800\":1,\"\\ufffd\":2,\"\\ud800\":3}]}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"data\":[{\"\\ufffd\":2}]}"
+      },
+      "expected": true
+    },
+    {
+      "name": "a half before an escaped backslash and before a whole pair",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"\\ud800\\\\udc00\\ud800\\ud83c\\udf31\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"\\ufffd\\\\udc00\\ufffd\\ud83c\\udf31\"}"
+      },
+      "expected": false
+    },
+    {
+      "name": "a whole surrogate pair is kept",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"\\ud83c\\udf31\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"\\ufffd\"}"
+      },
+      "expected": false
+    },
+    {
       "name": "escaped non-ASCII sorts before lowercase",
       "input": {
         "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"ø\"}",

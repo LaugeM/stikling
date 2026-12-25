@@ -200,6 +200,8 @@ class MemoryRecordStore : SignInStore {
             .toList()
     }
 
+    override suspend fun isPending(key: RecordKey) = mutex.withLock { key in marks }
+
     override suspend fun markSent(sent: List<PendingChange>) = mutex.withLock {
         requireOneSpace(sent.map { it.key.space })
         var newMarks = marks
@@ -222,6 +224,10 @@ class MemoryRecordStore : SignInStore {
         mutex.withLock { mediaNotes = mediaNotes - keys.toSet() }
 
     override suspend fun noteRefused(changes: List<WaitingItem>) = mutex.withLock { refused = refused + changes }
+
+    override suspend fun turnedAwayMark(key: RecordKey) = mutex.withLock {
+        marks[key]?.takeIf { WaitingItem(key, it) in refused } ?: dropped[key]
+    }
 
     override suspend fun noteRefusedUploads(uploads: List<WaitingItem>) =
         mutex.withLock { refusedUploads = refusedUploads + uploads }

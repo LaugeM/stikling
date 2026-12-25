@@ -36,6 +36,7 @@ internal class TodayStore(private val collection: JsonObject) : RecordStore {
     override suspend fun saveFromServer(copies: List<ServerCopy>): Nothing = error("Unexpected save")
     override suspend fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): Nothing =
         error("Unexpected pending")
+    override suspend fun isPending(key: RecordKey): Nothing = error("Unexpected isPending")
     override suspend fun markSent(sent: List<PendingChange>): Nothing = error("Unexpected markSent")
     override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>): Nothing =
         error("Unexpected findMany")

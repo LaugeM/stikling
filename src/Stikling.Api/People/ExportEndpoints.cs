@@ -89,10 +89,11 @@ public static class ExportEndpoints
         try
         {
             var parsed = JsonSerializer.Deserialize<ExportRequest>(buffer.ToArray(), Json);
-            return new Body(parsed?.Account is { ValueKind: JsonValueKind.Object } account ? account : null);
+            return new Body(parsed?.Account is { ValueKind: JsonValueKind.Object } account ? JsonText.Repaired(account) : null);
         }
-        catch (JsonException)
+        catch (Exception e) when (e is JsonException or InvalidOperationException)
         {
+            // InvalidOperationException when bytes in a text aren't UTF-8, which is only found when it's read
             return null;
         }
     }

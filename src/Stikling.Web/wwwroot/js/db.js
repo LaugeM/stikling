@@ -591,6 +591,11 @@ export async function countPending() {
     return await run("changes", "readonly", store => store.count());
 }
 
+// Whether this record has a change the server hasn't taken yet, also one it refused
+export async function isPending(kind, id) {
+    return await run("changes", "readonly", store => store.count(`${kind}/${id}`)) > 0;
+}
+
 // Takes sent records off the change list, unless they changed again since they were read
 export async function markSent(sent) {
     await transact("changes", "readwrite", tx => {
