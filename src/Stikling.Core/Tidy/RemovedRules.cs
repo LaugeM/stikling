@@ -38,6 +38,9 @@ public static class RemovedRules
     /// <summary>How long a removed thing is listed and its photo images are kept on the device.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromDays(30);
 
+    /// <summary>How far apart a photo and its entry can be deleted and still have gone in the same step.</summary>
+    public static readonly TimeSpan SameStep = TimeSpan.FromMinutes(1);
+
     /// <summary>Whether a removal at this moment is still within <see cref="Window"/>, inclusive.</summary>
     public static bool IsRecent(DateTimeOffset removedAt, DateTimeOffset now) => removedAt >= now - Window;
 

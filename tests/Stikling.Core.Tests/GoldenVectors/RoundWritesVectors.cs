@@ -156,6 +156,8 @@ public partial class GoldenVectors
         public Dictionary<Guid, TimelineEntry> Stored { get; } = [];
         public List<JsonElement> Written { get; } = [];
 
+        public Task<TimelineEntry?> GetWithDeletedAsync(Guid id) => Task.FromResult(Stored.GetValueOrDefault(id));
+
         public Task AddAsync(TimelineEntry entry)
         {
             entry.Id = world.NextId();
@@ -312,7 +314,7 @@ public partial class GoldenVectors
             new { plants = new[] { plain } }, RoundPerson, 101);
 
         var earlier = RoundLog(3, 0, CareKind.MoistureReading, 2,
-            new { createdBy = RoundPerson, futureField = new { a = 1 }, updatedAt = RoundNow.AddMinutes(2) });
+            new { createdBy = RoundPerson, futureField = new { a = 1 }, updatedAt = RoundNow.AddHours(23) });
         await Run("reading replacing an earlier reading", "reading", new { plantId = plant, value = 6, replacing = Id(203) },
             async (w, c, a) => { await a.ReadingAsync(plant, 6, Id(203), label); return null; },
             new { plants = new[] { plain }, careLogs = new[] { earlier } }, RoundPerson);

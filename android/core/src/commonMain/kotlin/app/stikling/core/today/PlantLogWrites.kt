@@ -13,6 +13,7 @@ import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
+import app.stikling.core.tidy.deletedTogether
 import app.stikling.core.timeline.BringBackChoice
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.UtcOffset
@@ -206,10 +207,12 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         val plant = stored.firstOrNull { it.key.kind == "plants" && it.key.id == validId(plantId) }
         val cover = guid(plant?.data?.webField("coverPhotoId").string)
         return buildList {
-            for (row in photos + entry + measurementsOf(entry, stored)) {
+            fun deleted(row: RawRecord): RecordWrite.Edit {
                 val stamp = nextStamp(row)
-                add(RecordWrite.Edit(row.key, row.data.setEdits("updatedAt", stamp) + row.data.setEdits("deletedAt", stamp)))
+                return RecordWrite.Edit(row.key, row.data.setEdits("updatedAt", stamp) + row.data.setEdits("deletedAt", stamp))
             }
+            addAll(if (photos.isEmpty()) listOf(deleted(entry)) else deletedTogether((photos + entry).map(::deleted), context))
+            addAll(measurementsOf(entry, stored).map(::deleted))
             // A plant without the photo shows the newest one, so a helper doesn't need to change it
             if (plant != null && role == CollectionRole.Editor && photos.any { it.key.id == cover }) {
                 add(RecordWrite.Edit(plant.key, listOf(set("coverPhotoId", JsonNull), set("updatedAt", nextStamp(plant)))))

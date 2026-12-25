@@ -263,7 +263,7 @@ class PlaceWrites(private val records: List<RawRecord>, private val role: Collec
 
     private fun result() = written.map { working.getValue(it) }
 
-    // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead
+    // Entity.TouchUpdatedAt: one tick past the stored text when the clock is behind it, the clock when it is more than a day ahead
     private fun stampAfter(record: RawRecord): String = formStamp(nextUpdatedPast(record.data, ctx.now, ctx.zone))
 
     private fun name(value: Enum<*>?): JsonElement = value?.let { JsonPrimitive(it.name) } ?: JsonNull

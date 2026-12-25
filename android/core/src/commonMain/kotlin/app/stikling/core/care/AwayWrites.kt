@@ -57,7 +57,7 @@ object AwayWrites {
         }
     }
 
-    // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead.
+    // Entity.TouchUpdatedAt: one tick past the stored text when the clock is behind it, the clock when it is more than a day ahead.
     private fun nextUpdatedAt(stored: RawRecord, now: Instant, zone: TimeZone): JsonPrimitive =
         JsonPrimitive(RecordStamp.text(nextUpdatedPast(stored.data, now, zone)))
 
