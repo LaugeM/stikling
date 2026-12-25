@@ -8,6 +8,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.core.storage.MainSpaces
@@ -102,5 +103,26 @@ class TodayPhotosTest {
             photographed.showsThePhoto()
         }
         assert(!row("Ivy, ").showsThePhoto())
+    }
+
+    @Test
+    fun aPhotoThatArrivesWhileTodayIsOpenTakesTheDrawingsPlace() {
+        runBlocking {
+            val store = app.records.open()
+            store.put("propagations", cutting(1, "Hoya"))
+            store.put("photos", """{"id":"${id(80)}","subjectId":"${id(1)}","subjectType":"Propagation"}""")
+        }
+        val photographed = row("Hoya")
+        compose.waitForIdle()
+        assert(!photographed.showsThePhoto())
+
+        // As after a sync that fetched the thumbnail
+        runBlocking { app.media.putFetchedPhoto(space, id(80), PhotoSize.Thumbnail, TestPhotos.jpeg()) }
+        app.collectionView.value = CollectionView(revision = app.collectionView.value.revision + 1)
+
+        compose.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            photographed.showsThePhoto()
+        }
     }
 }

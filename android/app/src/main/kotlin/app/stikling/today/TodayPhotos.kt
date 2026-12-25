@@ -4,7 +4,7 @@ import android.util.Log
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -18,16 +18,19 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.plants.LocalPhoto
 import kotlinx.datetime.TimeZone
 
-/** Where the photos on Today's rows are read from. Without it the rows keep their drawings. */
-internal data class RowPhotos(val media: MediaStore, val space: RecordSpace)
+/**
+ * Where the photos on Today's rows are read from. Without it the rows keep their drawings. A new [revision], as after
+ * a sync, reads them again, since a photo may have arrived.
+ */
+internal data class RowPhotos(val media: MediaStore, val space: RecordSpace, val revision: Long)
 
-internal val LocalRowPhotos = staticCompositionLocalOf<RowPhotos?> { null }
+internal val LocalRowPhotos = compositionLocalOf<RowPhotos?> { null }
 
 /** The app's own photos in [space]. */
 @Composable
-internal fun rowPhotos(space: RecordSpace?): RowPhotos? {
+internal fun rowPhotos(space: RecordSpace?, revision: Long): RowPhotos? {
     val media = (LocalContext.current.applicationContext as StiklingApplication).media
-    return space?.let { RowPhotos(media, it) }
+    return space?.let { RowPhotos(media, it, revision) }
 }
 
 /** The row's cover photo, or [drawing] when it has none and while the photo is being read. */
@@ -43,7 +46,7 @@ internal fun PhotoOr(
     }
     LocalPhoto(
         photos.media, photos.space, PlantPicture(photoId, null, null), row.name, least,
-        shape = RoundedCornerShape(10.dp), inRow = true, instead = drawing, over = over,
+        shape = RoundedCornerShape(10.dp), inRow = true, revision = photos.revision, instead = drawing, over = over,
     )
 }
 

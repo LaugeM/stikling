@@ -586,7 +586,7 @@ internal fun StiklingApp(
             CompositionLocalProvider(
                 LocalUnsavedForms provides unsaved,
                 LocalOpenProblem provides ::openProblems,
-                LocalRowPhotos provides rowPhotos(sync.active?.space),
+                LocalRowPhotos provides rowPhotos(sync.active?.space, collection.revision),
                 LocalReportProblem provides report.takeIf { sync.active?.canEdit == true },
             ) { key(current, searchOpen) {
                 val page = problems

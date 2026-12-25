@@ -38,13 +38,15 @@ internal fun LocalPhoto(
     fetchFull: suspend (String) -> Boolean = { false },
     /** In a list the name is right beside the photo, so a screen reader only hears what the photo adds. */
     inRow: Boolean = false,
+    /** A new one reads the photo again, and what is shown stays until it has. */
+    revision: Long = 0,
     /** Shown while there is no image, in place of the icon and its background. */
     instead: (@Composable () -> Unit)? = null,
     /** Drawn on top of the image once it is there. */
     over: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     key(space, picture?.id, large) {
-        val image by produceState<ImageBitmap?>(null) {
+        val image by produceState<ImageBitmap?>(null, revision) {
             if (picture == null) return@produceState
             suspend fun read(size: PhotoSize) = withContext(Dispatchers.Default) {
                 media.decode(space, picture.id, size, if (large) 1280 else 384)
