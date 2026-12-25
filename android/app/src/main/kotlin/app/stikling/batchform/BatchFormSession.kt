@@ -3,6 +3,7 @@ package app.stikling.batchform
 import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
+import app.stikling.core.edits.EditAnswers
 import app.stikling.core.names.NameSearchIndex
 import app.stikling.core.names.PlantDictionary
 import app.stikling.core.photos.StoredPhoto
@@ -44,8 +45,8 @@ internal class BatchFormSession(
         return Opened(if (stored) records.editBatch(data) else records.newBatch(subject.id, data, request, now), data)
     }
 
-    override fun plan(draft: BatchFormDraft, records: PlantFormRecords, photos: List<StoredPhoto>, context: WriteContext) =
-        BatchFormSave.plan(draft, records, photos, CollectionRole.Editor, context, potName, state.dictionary::current)
+    override fun plan(draft: BatchFormDraft, records: PlantFormRecords, photos: List<StoredPhoto>, context: WriteContext, answers: EditAnswers) =
+        BatchFormSave.plan(draft, records, photos, CollectionRole.Editor, context, potName, state.dictionary::current, answers)
 }
 
 internal class BatchFormViewModel(app: StiklingApplication, private val subject: PlantFormSubject, private val active: ActiveRecords, private val language: String) :

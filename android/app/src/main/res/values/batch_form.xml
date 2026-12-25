@@ -62,6 +62,7 @@
     <string name="batch_form_correct_counts">Correct these if one was potted up, given away or marked failed by mistake. Any left over go back to growing.</string>
     <string name="batch_form_correct_plants">Plants potted up from it stay in your collection.</string>
     <string name="batch_form_rooted_hint">Filled in by itself when you move it to rooted. Change it if it rooted earlier.</string>
+    <string name="batch_form_split_off">Split off</string>
     <string name="batch_form_came_up">Came up</string>
     <string name="batch_form_first_up">First on</string>
     <string name="batch_form_seeds_hint">How many seeds have come up so far, out of the number sown. Leave empty until the first one does.</string>

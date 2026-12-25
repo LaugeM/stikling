@@ -70,8 +70,11 @@ data class EditAnswers(
 
 /** What a form asks before it can be saved. */
 sealed interface EditQuestion {
-    /** [reasons] is what would be wrong if the form and the newer version were put together as they are. */
-    data class Newer(val conflicts: List<EditConflict>, val reasons: List<Enum<*>> = emptyList()) : EditQuestion
+    /**
+     * [reasons] is what would be wrong if the form and the newer version were put together as they are, in the form's own
+     * type for what is wrong with it.
+     */
+    data class Newer(val conflicts: List<EditConflict>, val reasons: List<Any> = emptyList()) : EditQuestion
 
     /** The record was deleted while the form was open. */
     data object Deleted : EditQuestion
@@ -84,7 +87,7 @@ sealed interface EditQuestion {
 class AskFirst(val question: EditQuestion) : Exception()
 
 /** The form and the newer version can't be put together, and nothing newer is to blame. */
-class EditsDontFit(val reasons: List<Enum<*>>) : Exception()
+class EditsDontFit(val reasons: List<Any>) : Exception()
 
 /**
  * How the fields of a form go together. A field that is in none of these stands on its own, and is chosen as it is.
@@ -105,7 +108,7 @@ class EditShape(val groups: List<List<String>> = emptyList(), val sets: Set<Stri
      */
     fun merge(
         opened: JsonObject, mine: JsonObject, newer: JsonObject, answers: EditAnswers = EditAnswers(),
-        errors: (JsonObject) -> List<Enum<*>> = { emptyList() },
+        errors: (JsonObject) -> List<Any> = { emptyList() },
     ): JsonObject {
         if (newer == opened) return mine
         fun put(ask: Set<String> = emptySet(), keep: Set<String> = emptySet()) = together(opened, mine, newer, ask) { unit, a, b ->
@@ -203,7 +206,7 @@ class FormEdits<T>(private val serializer: KSerializer<T>, vararg groups: List<S
             fields.filter { it.second.kind == StructureKind.MAP }.map { it.first }.toSet())
     }
 
-    fun merge(opened: T, mine: T, newer: T, answers: EditAnswers = EditAnswers(), errors: (T) -> List<Enum<*>> = { emptyList() }): T {
+    fun merge(opened: T, mine: T, newer: T, answers: EditAnswers = EditAnswers(), errors: (T) -> List<Any> = { emptyList() }): T {
         if (newer == opened) return mine
         return read(shape.merge(json(opened), json(mine), json(newer), answers) { errors(read(it)) })
     }

@@ -14,6 +14,7 @@ import app.stikling.core.plantform.PlantFormDraft
 import app.stikling.core.propagations.PotChoice
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
+import app.stikling.edits.FormQuestion
 import app.stikling.photos.PhotoTarget
 import app.stikling.propagations.potName
 import kotlin.coroutines.cancellation.CancellationException
@@ -50,6 +51,9 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
     /** Where the photos of a new plant or propagation wait until it is saved. */
     val photos = if (subject.isNew) PhotoTarget(active.space, type, subject.id, draft = true) else null
 
+    /** What is asked when the record was changed or deleted while the form was open. */
+    val question = FormQuestion()
+
     private var session: FormSession<D>? = null
     private var loading: Job? = null
 
@@ -73,7 +77,15 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
     // A save starts on the main thread and takes the session before it first waits, so a second tap finds it busy
     fun save(draft: D) {
         val form = session ?: return
-        viewModelScope.launch { form.save(draft) }
+        viewModelScope.launch {
+            form.save(draft, question.answers)
+            val state = form.state
+            when {
+                state.question != null -> question.ask(state.question)
+                state.saved -> question.clear()
+                state.errors.isNotEmpty() -> question.hide()
+            }
+        }
     }
 
     private suspend fun session(): FormSession<D> {

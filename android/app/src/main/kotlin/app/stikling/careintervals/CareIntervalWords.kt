@@ -45,7 +45,7 @@ internal class CareIntervalWords(
         }
     }
 
-    override fun reason(reason: Enum<*>): String = CareIntervalTexts.problemText(resources, reason as CareIntervalProblem)
+    override fun reason(reason: Any): String = CareIntervalTexts.problemText(resources, reason as CareIntervalProblem)
 
     private fun covers(input: CareIntervalInput): String {
         val newPlace = input.placeId?.takeIf { it.startsWith(NEW_PLACE) }?.removePrefix(NEW_PLACE)

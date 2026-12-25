@@ -1,7 +1,11 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditShape
 import app.stikling.core.plantform.FormDraft
 import app.stikling.core.plantform.PlantFormDraft
+import app.stikling.core.plantform.PlantFormError
+import app.stikling.core.plantform.PlantFormSave
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.plantform.PlantRecordRules
 import app.stikling.core.plantform.formText
@@ -39,7 +43,7 @@ data class OtherParent(val id: String, val fields: JsonObject) {
 @Serializable
 data class BatchFormDraft(
     val form: PlantFormDraft,
-    /** The whole record as the form opened it, which comes back if it was deleted since. Null for a new one. */
+    /** The whole record as the form opened it, which is what comes back if it was deleted since. Null for a new one. */
     val row: JsonObject? = null,
     val openedContainer: String? = null,
     val container: String? = null,
@@ -135,10 +139,46 @@ data class BatchFormDraft(
         return if (dried) next.dry(dryFirst, dryAmount, dryInDays) else next
     }
 
+    /**
+     * What was changed here, put onto the propagation as it is stored now, which [stored] is the form for. Throws AskFirst
+     * when the person has to choose between the two.
+     */
+    internal fun onto(stored: BatchFormDraft, answers: EditAnswers, errors: (JsonObject) -> List<PlantFormError>): BatchFormDraft {
+        val merged = shape.merge(parts(form.opened, form.openedSeller, openedContainer), parts(form.values, form.seller, container, form.newRoom, form.newSpot),
+            parts(stored.form.opened, stored.form.openedSeller, stored.openedContainer), answers, errors)
+        // A name that is still the stored one keeps its exact text, so it isn't taken for a new one
+        fun name(key: String, now: String?) = merged[key].string.let { if (it == formText(now)) now else it }
+        return stored.copy(
+            form = stored.form.copy(values = JsonObject(stored.form.values + merged.filterKeys { it in stored.form.values }),
+                seller = name("seller", stored.form.openedSeller), newRoom = merged["newRoom"].string, newSpot = merged["newSpot"].string),
+            container = name("container", stored.openedContainer),
+            otherParent = otherParent?.takeIf { it.id == merged["parentPlantId"].string },
+        ).withDrying()
+    }
+
+    /** A seller and a container are compared by name, since the id only follows once it is saved. */
+    private fun parts(values: JsonObject, seller: String?, container: String?, newRoom: String? = null, newSpot: String? = null) =
+        JsonObject(values - setOf("sellerId", "source", "containerPotId") + mapOf("seller" to seller, "container" to container,
+            "newRoom" to newRoom, "newSpot" to newSpot).mapValues { JsonPrimitive(formText(it.value)) })
+
     override fun followPhotos(oldest: LocalDate?, today: LocalDate) = edit { it.followPhotos("startedOn", oldest, today) }
     fun keepToday(today: LocalDate) = edit { it.keepToday(today, "startedOn") }
 
     companion object {
+        /** The names are the web's, as far as this form has the fields. A place is chosen with what was typed for a new one. */
+        private val shape = EditShape(
+            groups = listOf(
+                listOf("genus", "species", "cultivar", "nameQualifier", "nameNote"),
+                listOf("parentPlantId", "parentIsGuess", "seller"),
+                listOf("medium", "soilMixId", "soilBatchId"),
+                listOf("type", "seedsGerminated", "firstGerminatedOn", "cormSizeMm"),
+                listOf("verdict", "verdictReason", "verdictRating"),
+                listOf("attention", "attentionLater"),
+                listOf("placeId", "newRoom", "newSpot"),
+            ),
+            sets = PlantFormSave.lists,
+        )
+
         internal fun new(id: String, data: BatchFormData, request: BatchFormRequest, places: Places, today: LocalDate): BatchFormDraft {
             val fields = PropagationFormRow.read(data.fields, null, id, today, original = true)
             val place = fields.batchId("placeId")?.let(places::find)?.id

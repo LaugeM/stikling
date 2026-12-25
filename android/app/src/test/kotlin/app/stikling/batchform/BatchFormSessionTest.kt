@@ -2,6 +2,8 @@ package app.stikling.batchform
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.propagations.BatchFormDraft
 import app.stikling.core.propagations.BatchFormProblem
@@ -140,6 +142,15 @@ class BatchFormSessionTest {
         form.save(typed)
 
         assertFalse(form.state.saved)
+        assertEquals(EditQuestion.Deleted, form.state.question)
         assertNotNull(batch().text("deletedAt"))
+
+        form.save(typed, EditAnswers(bringBack = true))
+
+        assertTrue(form.state.saved)
+        assertNull(form.state.question)
+        assertNull(batch().text("deletedAt"))
+        assertEquals("Fred", batch().text("nickname"))
+        assertNotNull(batch()["future"])
     }
 }

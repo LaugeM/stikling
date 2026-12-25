@@ -613,5 +613,5 @@ private class CaseFormWords(private val words: ProblemWords, private val book: P
         }
     }
 
-    override fun reason(reason: Enum<*>) = words.text(errorText(reason as CaseFormError))
+    override fun reason(reason: Any) = words.text(errorText(reason as CaseFormError))
 }

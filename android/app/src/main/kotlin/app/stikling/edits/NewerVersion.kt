@@ -48,7 +48,7 @@ internal interface EditWords {
     /** What [values] of a unit are, or null when there is nothing in it. */
     fun value(unit: EditUnit, values: JsonObject): String?
 
-    fun reason(reason: Enum<*>): String
+    fun reason(reason: Any): String
 }
 
 private val CardShape = RoundedCornerShape(12.dp)

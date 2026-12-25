@@ -1,5 +1,8 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditBase
+import app.stikling.core.edits.EditsDontFit
 import app.stikling.core.storage.webField
 import app.stikling.core.photos.PhotoWrites
 import app.stikling.core.photos.StoredPhoto
@@ -36,13 +39,14 @@ object BatchFormSave {
         potName: (PotChoice) -> String,
         /** The genus and species a plant goes by now, from the list of names. */
         currentName: (String?, String?) -> Pair<String?, String?> = { genus, species -> genus to species },
+        /** What the person has answered about a propagation that was changed or deleted while the form was open. */
+        answers: EditAnswers = EditAnswers(),
     ): PlantFormOutcome {
         require(BatchFormRules.canEdit(role)) { "role" }
         val today = ctx.now.toLocalDateTime(ctx.zone).date
         val stored = now.raw(RecordKinds.propagations).firstOrNull { it.key.id == draft.id }
-        val deleted = stored?.data?.batchPresent("deletedAt") == true
-        if (if (draft.isNew) deleted else stored == null) return PlantFormOutcome.Gone
         if (draft.isNew && stored != null) {
+            if (stored.data.batchPresent("deletedAt")) return PlantFormOutcome.Gone
             // An earlier try saved it, and what was typed since then must not be lost
             val edit = BatchFormLoader(now::rows, ctx.zone).load(BatchFormRequest(draft.id), role, today, "en")?.let(BatchFormDraft::of)
                 ?: return PlantFormOutcome.Gone
@@ -52,12 +56,35 @@ object BatchFormSave {
             return if (same) PlantFormOutcome.SavedBefore else outcome
         }
 
-        val form = draft.form
-        val opened = draft.row?.let { RawRecord.read(ctx.space, RecordKinds.propagations.name, it.toString()) }
-        // One that was deleted since comes back as the form opened it, like on the web
-        val base = if (deleted) requireNotNull(opened).data else stored?.data ?: JsonObject(emptyMap())
         val errors = mutableListOf<PlantFormError>()
-        for (key in form.typed.keys) if (draft.isWrong(key, now.settings.units)) errors += PlantFormError(PlantFormProblem.NotANumber, key)
+        for (key in draft.form.typed.keys) if (draft.isWrong(key, now.settings.units)) errors += PlantFormError(PlantFormProblem.NotANumber, key)
+        if (draft.isNew) return write(draft, null, errors, now, photos, role, ctx, potName, currentName)
+
+        // What is wrong in the form itself comes before any question
+        errors += BatchFormChecks.problems(draft.form.values, today, draft.dryWrong, true, 0)
+        if (errors.isNotEmpty()) return PlantFormOutcome.Refused(errors)
+        val opened = RawRecord.read(ctx.space, RecordKinds.propagations.name, requireNotNull(draft.row).toString())
+        val base = EditBase.of(stored, opened, answers, ctx)
+        if (base.row.data == draft.row) return write(draft, base, errors, now, photos, role, ctx, potName, currentName)
+        val newer = requireNotNull(now.replacing(base.row).batch(BatchFormRequest(draft.id), ctx.now, "en"))
+        val merged = try {
+            draft.onto(BatchFormDraft.of(newer), answers) { BatchFormChecks.problems(it, today, false, true, newer.made) }
+        } catch (e: EditsDontFit) {
+            return PlantFormOutcome.Refused(e.reasons.filterIsInstance<PlantFormError>())
+        }
+        return write(merged, base, errors, now, photos, role, ctx, potName, currentName)
+    }
+
+    /** [onto] is the propagation the form is saved onto, null for a new one, and [errors] is what is wrong already. */
+    private fun write(
+        draft: BatchFormDraft, onto: EditBase?, errors: MutableList<PlantFormError>, now: PlantFormRecords, photos: List<StoredPhoto>,
+        role: CollectionRole, ctx: WriteContext, potName: (PotChoice) -> String,
+        currentName: (String?, String?) -> Pair<String?, String?>,
+    ): PlantFormOutcome {
+        val today = ctx.now.toLocalDateTime(ctx.zone).date
+        val form = draft.form
+        val stored = onto?.row
+        val base = stored?.data ?: JsonObject(emptyMap())
         val changes = changes(form, base).toMutableMap()
         val place = PlantFormSave.place(form, now.places, role, ctx)
         if (place == null) errors += PlantFormError(PlantFormProblem.PlaceGone, "placeId")
@@ -85,15 +112,14 @@ object BatchFormSave {
             addAll(parent)
             addAll(sellerWrites)
             addAll(containerWrites)
-            if (stored == null) {
+            if (onto == null) {
                 val batch = forms.create(draft.id, fields, photos.map { PlantLogPhoto(it.id, it.taken(ctx.now, ctx.zone).first) }, parents = known)
                 val record = batch.filterIsInstance<RecordWrite.New>().first { it.record.key.kind == RecordKinds.propagations.name }.record
                 addAll(PlantFormSave.photoRecords(record, photos, role, ctx))
                 addAll(batch)
             } else {
-                val was = requireNotNull(opened)
-                addAll(forms.update(stored, was, fields, known, now.lookups(placeWrites.map { it.record }, potName)).writes)
-                addAll(PhotoWrites(ctx, role).add(if (deleted) was else stored, photos))
+                addAll(onto.writes(forms.update(onto.row, onto.row, fields, known, now.lookups(placeWrites.map { it.record }, potName)).writes +
+                    PhotoWrites(ctx, role).add(onto.row, photos), ctx))
             }
             if (draft.isNew && draft.markWishGot) addAll(gotWish(draft, fields, now, role, ctx, currentName))
         }

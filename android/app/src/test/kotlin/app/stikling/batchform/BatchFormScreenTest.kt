@@ -163,6 +163,29 @@ class BatchFormScreenTest {
     }
 
     @Test
+    fun aNicknameChangedElsewhereIsAskedAboutBeforeItIsSaved() {
+        seed(batch = cuttings)
+        tap("Propagate")
+        await("Cuttings")
+        ui.onNodeWithText("Cuttings").performClick()
+        await(hasContentDescription("Edit propagation"))
+        ui.onNodeWithContentDescription("Edit propagation").performClick()
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Nickname", "Fred")
+        seed(batch = cuttings.replace("Cuttings", "Wilma").replace("Old note", "New note"))
+        tap("Save")
+
+        await("There is a newer version")
+        assertEquals("Wilma", batches().single().text("nickname"))
+        ui.onNode(hasText("Wilma") and isSelectable()).performScrollTo().assertIsNotSelected()
+        ui.onNode(hasText("Fred") and isSelectable()).performScrollTo().performClick()
+        tap("Save")
+
+        ui.waitUntil(10_000) { batches().single().text("nickname") == "Fred" }
+        assertEquals("New note", batches().single().text("notes"))
+    }
+
+    @Test
     fun aParentThatIsSomeoneElsesIsSavedWithIt() {
         seed()
         show("newbatch:|${id(2)}")
