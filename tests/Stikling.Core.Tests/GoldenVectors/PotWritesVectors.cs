@@ -61,6 +61,12 @@ public partial class GoldenVectors
 
         private sealed class Pots(World world) : RawRepo<Pot>(world, "pots"), IPotRepository
         {
+            public Task<bool> AddAdoptedAsync(Pot item)
+            {
+                Capture(item);
+                return Task.FromResult(true);
+            }
+
             public Task<ContainerList> GetContainersAsync() => Task.FromResult(new ContainerList(All()));
             public Task<IReadOnlyList<Pot>> GetAllAsync() =>
                 Task.FromResult<IReadOnlyList<Pot>>(All().Where(p => !p.IsDeleted).ToList());

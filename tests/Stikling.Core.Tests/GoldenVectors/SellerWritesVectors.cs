@@ -43,7 +43,7 @@ public partial class GoldenVectors
                 e.DeletedAt = e.UpdatedAt;
                 Capture(e);
             }
-            private void Capture(T e)
+            protected void Capture(T e)
             {
                 var after = Json(e);
                 if (rows.TryGetValue(e.Id, out var raw))
@@ -63,6 +63,12 @@ public partial class GoldenVectors
         private sealed class Sellers(JsonElement[] rows, List<object> writes, Guid? replacement)
             : Store<Seller>("sellers", rows, writes, s => s.Validate()), ISellerRepository
         {
+            public Task<bool> AddAdoptedAsync(Seller item)
+            {
+                Capture(item);
+                return Task.FromResult(true);
+            }
+
             public Task<SellerList> GetSellersAsync() => Task.FromResult(new SellerList(All()));
             public override Task SaveAsync(Seller seller)
             {

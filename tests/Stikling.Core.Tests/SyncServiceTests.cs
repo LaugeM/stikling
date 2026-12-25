@@ -1,8 +1,11 @@
 using System.Text.Json;
+using Stikling.Core.Backup;
 using Stikling.Core.Care;
 using Stikling.Core.Measurements;
 using Stikling.Core.Models;
 using Stikling.Core.People;
+using Stikling.Core.Pots;
+using Stikling.Core.Sellers;
 using Stikling.Core.Sync;
 
 namespace Stikling.Core.Tests;
@@ -28,6 +31,102 @@ public class SyncServiceTests
 
     private static JsonElement Json(object record) =>
         JsonSerializer.SerializeToElement(record, record.GetType(), FakeSyncStore.Json);
+
+    [Fact]
+    public async Task Records_inferred_during_an_interrupted_upload_give_way_when_it_finishes()
+    {
+        var plants = new FakePlantRepository();
+        var batches = new FakePropagationRepository();
+        var sellers = new FakeSellerRepository();
+        var pots = new FakePotRepository();
+        var subjects = new[] { "Oak", "Elm", "Ash" }.Select(name =>
+        {
+            var plant = Plant("Fern", Monday);
+            plant.Source = name;
+            return plant;
+        }).ToArray();
+        var batch = new Propagation { Container = "Jar", CreatedAt = Monday, UpdatedAt = Monday };
+        var oak = SellerName.IdFor("Oak");
+        var waiting = new Seller[]
+        {
+            new() { Id = oak, Name = "Renamed", UpdatedAt = Monday },
+            new() { Id = SellerName.IdFor("Elm"), Name = "Elm", MergedIntoId = oak, DeletedAt = Monday, UpdatedAt = Monday },
+            new() { Id = SellerName.IdFor("Ash"), Name = "Ash", DeletedAt = Monday, UpdatedAt = Monday }
+        };
+        var jar = new Pot { Id = ContainerName.IdFor("Jar"), Name = "Jar", ForPropagation = true, Owned = 7, UpdatedAt = Monday };
+        foreach (var plant in subjects) phone.Keep(Plants, plant);
+        phone.Keep("propagations", batch);
+        foreach (var seller in waiting) phone.Keep("sellers", seller);
+        phone.Keep("pots", jar);
+
+        // Only the subjects have reached the server when the second device joins.
+        await server.PushAsync(collectionId, [.. subjects.Select(p => new SyncRecord(Plants, Json(p))),
+            new SyncRecord("propagations", Json(batch))]);
+        await Sync(computer);
+        foreach (var plant in subjects) plants.Plants.Add(plant.Id, computer.Get<Plant>(Plants, plant.Id)!);
+        batches.Propagations.Add(batch.Id, computer.Get<Propagation>("propagations", batch.Id)!);
+        Assert.Equal(3, await new SellerService(sellers, plants, batches).AdoptSourcesAsync());
+        Assert.Equal(1, await new PotService(pots, plants, new FakePhotoRepository(), batches).AdoptContainersAsync());
+        foreach (var seller in sellers.Sellers.Values) computer.Save("sellers", seller);
+        computer.Save("pots", pots.Pots[jar.Id]);
+        await Sync(computer);
+        foreach (var item in waiting.Cast<Entity>().Append(jar))
+        {
+            var made = server.Find(collectionId, item is Pot ? "pots" : "sellers", item.Id)!.Value;
+            Assert.Equal(DateTimeOffset.UnixEpoch, made.GetProperty("createdAt").GetDateTimeOffset());
+            Assert.Equal(DateTimeOffset.UnixEpoch, made.GetProperty("updatedAt").GetDateTimeOffset());
+        }
+
+        await Sync(phone);
+        await Sync(computer);
+        foreach (var device in new[] { phone, computer })
+        {
+            Assert.Equal("Renamed", device.Get<Seller>("sellers", oak)?.Name);
+            Assert.Equal(oak, device.Get<Seller>("sellers", waiting[1].Id)?.MergedIntoId);
+            Assert.True(device.Get<Seller>("sellers", waiting[2].Id)?.IsDeleted);
+            Assert.Equal(7, device.Get<Pot>("pots", jar.Id)?.Owned);
+        }
+        foreach (var seller in waiting)
+            Assert.True(JsonElement.DeepEquals(JsonSerializer.Deserialize<JsonElement>(SyncRules.AsStored("sellers", Json(seller))),
+                server.Find(collectionId, "sellers", seller.Id)!.Value));
+        Assert.Equal(7, server.Find(collectionId, "pots", jar.Id)!.Value.GetProperty("owned").GetInt32());
+    }
+
+    [Fact]
+    public async Task Different_inferred_counts_settle_the_same_way_in_sync_and_restore()
+    {
+        async Task<Pot> Infer(int count)
+        {
+            var batches = new FakePropagationRepository();
+            for (var i = 0; i < count; i++)
+            {
+                var batch = new Propagation { Container = "Jar" };
+                batches.Propagations.Add(batch.Id, batch);
+            }
+            var pots = new FakePotRepository();
+            await new PotService(pots, new FakePlantRepository(), new FakePhotoRepository(), batches).AdoptContainersAsync();
+            return Assert.Single(pots.Pots.Values);
+        }
+
+        var two = await Infer(2);
+        var nine = await Infer(9);
+        var ten = await Infer(10);
+        Assert.Equal(2, two.Owned);
+        Assert.Equal(9, nine.Owned);
+        Assert.Equal(10, ten.Owned);
+        Assert.Equal(DateTimeOffset.UnixEpoch, two.UpdatedAt);
+        Assert.Equal(DateTimeOffset.UnixEpoch, nine.UpdatedAt);
+        Assert.Equal(DateTimeOffset.UnixEpoch, ten.UpdatedAt);
+        phone.Keep("pots", two);
+        computer.Keep("pots", ten);
+        await Sync(phone);
+        await Sync(computer);
+        await Sync(phone);
+        Assert.Equal(10, phone.Get<Pot>("pots", two.Id)?.Owned);
+        Assert.Equal(10, computer.Get<Pot>("pots", two.Id)?.Owned);
+        Assert.Same(ten, Assert.Single(BackupMerge.Merge<Pot>([two], [ten], Monday).ToSave));
+        Assert.Empty(BackupMerge.Merge<Pot>([ten], [nine], Monday).ToSave);
+    }
 
     [Fact]
     public async Task The_first_sync_sends_what_was_on_the_device_before_signing_in()

@@ -1,4 +1,5 @@
 using Stikling.Core.Models;
+using Stikling.Core.Sync;
 using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
 using Strings = Stikling.Core.Resources;
@@ -78,8 +79,12 @@ public sealed class SellerService(ISellerRepository sellers, IPlantRepository pl
                 var id = SellerName.IdFor(name);
                 if (all.For(null, name) is not null || all.Has(id))
                     continue;
-                await sellers.SaveAsync(new Seller { Id = id, Name = name, Kind = kind });
-                made++;
+                if (await sellers.AddAdoptedAsync(new Seller
+                {
+                    Id = id, Name = name, Kind = kind,
+                    CreatedAt = Adoption.InferredAt, UpdatedAt = Adoption.InferredAt
+                }))
+                    made++;
             }
             return made;
         }

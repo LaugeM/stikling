@@ -10,6 +10,7 @@ import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
+import kotlinx.serialization.json.jsonObject
 
 class SyncRulesTest {
     private val zone = TimeZone.UTC
@@ -76,6 +77,12 @@ class SyncRulesTest {
         assertTrue(SyncRules.replaces(record(data = "[2,1]"), record(data = "[1,2]"), zone))
         assertTrue(SyncRules.replaces(record(data = "1.0"), record(data = "1"), zone))
         assertTrue(SyncRules.replaces(record("2026-11-01T13:00:00.1234567+01:00"), record(), zone))
+    }
+
+    @Test
+    fun onlyBooleanTrueMarksAnInferredContainer() {
+        assertEquals(10, SyncRules.containerCount(wireJson.parseToJsonElement("""{"forPropagation":true,"owned":10}""").jsonObject))
+        assertNull(SyncRules.containerCount(wireJson.parseToJsonElement("""{"forPropagation":"true","owned":10}""").jsonObject))
     }
 
     @Test

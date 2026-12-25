@@ -80,8 +80,12 @@ class WishScreenLoader(private val store: RecordStore, private val space: Record
             val items = live("orderItems").filter { it.idAt("plantId") == null && it.idAt("propagationId") == null && it.bool("didNotCome") != true }
                 .groupBy { it.idAt("orderId") }
             val sellers = rows["sellers"].orEmpty().associateBy(::id)
-            val links = MergeTargets(sellers.map { (id,o) -> MergeLink(id,stamp(o,"createdAt"),o.text("deletedAt") != null,o.idAt("mergedIntoId")) })
-            val liveSellers = sellers.values.filter { it.text("deletedAt") == null }.sortedWith(compareBy({stamp(it,"createdAt")},{id(it)}))
+            val links = MergeTargets(sellers.map { (id,o) ->
+                val createdAt = stamp(o, "createdAt")
+                MergeLink(id, createdAt, o.text("deletedAt") != null, o.idAt("mergedIntoId"), isInferredByCreatedAt(createdAt))
+            })
+            val liveSellers = authoredFirstByCreatedAt(sellers.values.filter { it.text("deletedAt") == null },
+                { stamp(it, "createdAt") }, ::id)
             fun seller(o: JsonObject): String? {
                 val name = cleanSeller(o.text("sellerName")); val sid = o.idAt("sellerId")
                 val resolved = if (sid != null) links.find(sid) else name?.let { n -> liveSellers.firstOrNull {

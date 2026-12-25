@@ -507,4 +507,7 @@
   <data name="Dec2026RemovedKindName" xml:space="preserve">
     <value>Hvis du omdøber en plejetype eller en type måling du selv har tilføjet, og senere fjerner den, viser plejeloggen og dine målinger nu det nye navn på alle dine enheder.</value>
   </data>
+  <data name="Dec2026ContainersFromText" xml:space="preserve">
+    <value>Android-appen føjer nu de beholdere, du har skrevet på ældre stiklinger, til dine beholdere, ligesom webappen gør.</value>
+  </data>
 </root>

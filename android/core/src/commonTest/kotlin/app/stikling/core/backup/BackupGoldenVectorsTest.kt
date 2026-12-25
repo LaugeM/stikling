@@ -2,6 +2,7 @@ package app.stikling.core.backup
 
 import app.stikling.core.goldenVectors
 import app.stikling.core.sync.RecordStamp
+import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.wireJson
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonArray
@@ -47,6 +48,7 @@ class BackupGoldenVectorsTest {
                 input.sellers("incoming"),
                 Instant.parse(input.getValue("now").jsonPrimitive.content),
                 stampOf = { requireNotNull(RecordStamp.read(it, zone)) },
+                inferredWins = { a, b -> SyncRules.replaces(a.toString(), b.toString(), zone) },
                 withUpdatedAt = ::restamp,
             )
             val actual = buildJsonObject {

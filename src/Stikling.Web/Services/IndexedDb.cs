@@ -179,6 +179,16 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
             await ReadAsync<T>(store, entity.Id);
     }
 
+    internal async Task<bool> InsertAsync<T>(RecordKind<T> kind, T value) where T : Entity
+    {
+        var inserted = await (await Module).InvokeAsync<bool>("put", kind.Name, value, true);
+        if (!inserted)
+            return false;
+        Changed?.Invoke();
+        StoreChanged?.Invoke(kind.Name);
+        return true;
+    }
+
     public async Task PutAsync<T>(string store, T value)
     {
         RequireWritable();

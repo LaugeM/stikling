@@ -535,8 +535,8 @@
               "notes": null,
               "coverPhotoId": null,
               "id": "7f8ac004-9757-5690-b39e-050d5a26e17f",
-              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
-              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "createdAt": "1970-01-01T00:00:00+00:00",
+              "updatedAt": "1970-01-01T00:00:00+00:00",
               "deletedAt": null
             }
           },
@@ -557,8 +557,8 @@
               "notes": null,
               "coverPhotoId": null,
               "id": "7fd34ff6-55da-5607-8956-2d2ad709c814",
-              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
-              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "createdAt": "1970-01-01T00:00:00+00:00",
+              "updatedAt": "1970-01-01T00:00:00+00:00",
               "deletedAt": null
             }
           }
