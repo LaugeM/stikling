@@ -450,7 +450,7 @@ public class CoreAlgorithmsPerfTests
             new FakePropagationCareLogRepository(), new FakeProblemRepository(), new FakeProblemUpdateRepository(), new FakePestCaseRepository(),
             new FakePestTreatments(), new FakeTreatmentRecipeRepository(), new FakeWishRepository(), new FakePotRepository(), new FakeSoilMixRepository(),
             new FakeFeedRepository(), new FakeProductRepository(), new FakePlaceRepository(), new FakeOwnCareKindRepository(), new FakeOwnFieldRepository(),
-            new FixedTime(Now)).LoadAsync(e => e.ToString(), e => e.ToString());
+            new FakeMeasurementRepository(), new FakeOwnMeasureKindRepository(), new FixedTime(Now)).LoadAsync(e => e.ToString(), e => e.ToString());
 
         var notes = index.Find("leaf").Notes;
         Assert.Equal(["Carl", "Anna", "bob", "Bob", "Anna"], notes.Select(n => n.Title));
