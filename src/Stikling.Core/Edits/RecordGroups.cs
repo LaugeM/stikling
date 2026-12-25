@@ -28,7 +28,10 @@ public static class RecordGroups
                 nameof(Plant.GetAgainWhy), nameof(Plant.LeftTo), nameof(Plant.LeftFor), nameof(Plant.SoldPrice), nameof(Plant.PotsTaken)
             ],
             [nameof(Plant.OuterPotId), nameof(Plant.WaterInOuterPot), nameof(Plant.OuterPotWatering), nameof(Plant.ReservoirFillCm)],
-            [nameof(Plant.SoilMixId), nameof(Plant.SoilBatchId)],
+            // A mix belongs to the soil it was picked for
+            [nameof(Plant.Medium), nameof(Plant.SoilMixId), nameof(Plant.SoilBatchId)],
+            // Only a plant that rests in summer or winter has a way of resting
+            [nameof(Plant.GrowingSeason), nameof(Plant.RestHow)],
             [nameof(Plant.WateringFeedId), nameof(Plant.WateringFeedEvery)],
             [nameof(Plant.DryWeightGrams), nameof(Plant.WateredWeightGrams), nameof(Plant.WeighedOn)],
             [nameof(Plant.QuarantinedSince), nameof(Plant.QuarantineDays)],
@@ -44,7 +47,9 @@ public static class RecordGroups
             // A cutting comes from a plant of one's own or from somewhere else, never both
             [nameof(Propagation.ParentPlantId), nameof(Propagation.ParentIsGuess), nameof(Propagation.Source), nameof(Propagation.SellerId)],
             [nameof(Propagation.Container), nameof(Propagation.ContainerPotId)],
-            [nameof(Propagation.SoilMixId), nameof(Propagation.SoilBatchId)],
+            [nameof(Propagation.Medium), nameof(Propagation.SoilMixId), nameof(Propagation.SoilBatchId)],
+            // What came up only belongs to seeds, and the size to a corm
+            [nameof(Propagation.Type), nameof(Propagation.SeedsGerminated), nameof(Propagation.FirstGerminatedOn), nameof(Propagation.CormSizeMm)],
             [nameof(Propagation.Verdict), nameof(Propagation.VerdictReason), nameof(Propagation.VerdictRating)],
             [nameof(Propagation.Attention), nameof(Propagation.AttentionLater)]
         ],
@@ -61,6 +66,21 @@ public static class RecordGroups
         [typeof(Product)] =
         [
             [nameof(Product.DefaultDose), nameof(Product.Unit), nameof(Product.Per), nameof(Product.PerUnit)]
+        ],
+        // The amounts are counted in the unit
+        [typeof(SoilMix)] =
+        [
+            [nameof(SoilMix.Ingredients), nameof(SoilMix.Unit)]
+        ],
+        // How long to wait before eating is for what is in it
+        [typeof(TreatmentRecipe)] =
+        [
+            [nameof(TreatmentRecipe.Ingredients), nameof(TreatmentRecipe.DaysBeforeEating)]
+        ],
+        // The wait before the next round is counted from the last step
+        [typeof(TreatmentPlan)] =
+        [
+            [nameof(TreatmentPlan.Steps), nameof(TreatmentPlan.RepeatAfterDays)]
         ]
     };
 

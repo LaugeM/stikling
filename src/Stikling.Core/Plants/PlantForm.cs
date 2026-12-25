@@ -48,7 +48,12 @@ public sealed class PlantForm
     private Plant? startedWith;
     private readonly PlantDictionary? dictionary;
     private string? sellerTextStart;
+    private readonly (string? Text, Guid? Written, Guid? PlaceId) locationStart;
     private bool quarantineTouched;
+
+    // A seller or place there is none of yet. It is stored with the plant, so a form that is left leaves nothing behind
+    private SellerChoice? seller;
+    private PlaceChoice? place;
     private bool mediumPicked;
 
     // What a save has done, so saving again after a failure carries on instead of starting over
@@ -93,6 +98,7 @@ public sealed class PlantForm
         dictionary = data.Dictionary;
 
         Location = data.Places.NameOf(plant.PlaceId);
+        locationStart = (Location, plant.PlaceId, data.Places.Find(plant.PlaceId)?.Id);
 
         // A feed deleted since it was picked reads as off, so saving the plant clears it the same way
         if (plant.WateringFeedId is { } feedId && !Feeds.Any(f => f.Id == feedId))
@@ -106,8 +112,19 @@ public sealed class PlantForm
             fieldInputs[field.Id] = plant.OwnFields.GetValueOrDefault(field.Id);
 
         if (!IsNew)
-            Edit = new RecordEdit<Plant>(plant);
+            Edit = StartEdit();
     }
+
+    private RecordEdit<Plant> StartEdit() => new(Plant, plant =>
+    {
+        PlantService.Tidy(plant);
+        // A place that was merged into another reads as that one, and one that isn't here any more as none
+        if (plant.PlaceId == locationStart.Written)
+            plant.PlaceId = locationStart.PlaceId;
+        // Saving links a seller that is only written in Source, here and on every other device
+        if (plant.SellerId is null && SellerList.For(null, plant.Source) is { } known)
+            (plant.SellerId, plant.Source) = (known.Id, known.Name);
+    });
 
     private readonly IReadOnlyList<Wish> wishes;
 
@@ -376,32 +393,31 @@ public sealed class PlantForm
                 Plant.OwnFields[fieldId] = value;
         }
 
-        // Saving also links a plant that only has its seller written in Source
-        if (SellerText != sellerTextStart || (Plant.SellerId is null && SellerList.For(null, Plant.Source) is not null))
+        if (SellerText != sellerTextStart)
         {
-            var choice = await deps.SellerService.ChooseAsync(SellerText, SellerName.Guess(Plant.Origin), Plant.SellerId);
-            Plant.SellerId = choice.SellerId;
-            Plant.Source = choice.Source;
+            seller = await deps.SellerService.FindAsync(SellerText, SellerName.Guess(Plant.Origin), Plant.SellerId, seller);
+            Plant.SellerId = seller.SellerId;
+            Plant.Source = seller.Source;
             sellerTextStart = SellerText;
         }
 
-        Plant.PlaceId = await deps.RoomService.PlaceIdAsync(Location, Plant.PlaceId);
+        // A place left as it was stays the same one, also when it was given another name meanwhile
+        if (!IsNew && Location == locationStart.Text)
+            Plant.PlaceId = locationStart.PlaceId;
+        else
+        {
+            place = await deps.RoomService.FindPlaceAsync(Location, Plant.PlaceId, place);
+            Plant.PlaceId = place.PlaceId;
+        }
 
         // What the change is worked out from before the write, and kept once it's written
         if (!written)
         {
-            cameInsideAtSave = CameInside;
             startMoveAtSave = OffersTransition && TrackTransition;
             // A new plant counts from what the form started with, like a duplicate's values
             likesBefore = Original ?? startedWith ?? new Plant();
         }
-        var quarantine = (Plant.QuarantinedSince, Plant.QuarantineDays);
-        if (cameInsideAtSave && BackQuarantine)
-        {
-            // Set before the save, so it's one write and the history says it went into quarantine
-            Plant.QuarantinedSince = Today;
-            Plant.QuarantineDays = QuarantineLength;
-        }
+        var offeredInside = CameInside;
 
         var created = false;
         Exception? laterError = null;
@@ -410,6 +426,7 @@ public sealed class PlantForm
         if (IsNew)
         {
             var wish = MarkWishGot ? WishHere : null;
+            await StoreWhatItPointsAtAsync(Plant);
             try
             {
                 await deps.PlantService.CreateAsync(Plant, photos);
@@ -424,7 +441,7 @@ public sealed class PlantForm
             IsNew = false;
             Stored = true;
             Original = Plant.Copy();
-            Edit = new RecordEdit<Plant>(Plant);
+            Edit = StartEdit();
             if (wish is not null)
             {
                 // The plant is saved by now, so a wish that can't be moved is reported apart from the save
@@ -440,14 +457,26 @@ public sealed class PlantForm
         }
         else
         {
-            var places = await deps.RoomService.GetPlacesAsync();
             var edit = Edit!;
+            NameNewRecords(edit);
             // The change is worked out from the version it replaces, so the history doesn't get what another device changed
             async Task WriteAsync(Plant? stored, Plant plant)
             {
                 var was = stored ?? Original!;
+                await StoreWhatItPointsAtAsync(plant);
+                var places = await deps.RoomService.GetPlacesAsync();
                 if (!written)
+                {
                     likesBefore = was;
+                    // By the place it ends up in, which can be the one another device moved it to
+                    cameInsideAtSave = offeredInside && PlantService.CameInside(Original!.PlaceId, plant.PlaceId, places);
+                    if (cameInsideAtSave && BackQuarantine && !was.InQuarantine)
+                    {
+                        // Set before the save, so it's one write and the history says it went into quarantine
+                        plant.QuarantinedSince = Today;
+                        plant.QuarantineDays = QuarantineLength;
+                    }
+                }
                 await deps.PlantService.UpdateAsync(was, plant, label, PotName, MixName, id => places.NameOf(id), FindPot, FeedName,
                     was.PlaceId != plant.PlaceId ? await deps.LampLinesAsync() : null);
             }
@@ -456,11 +485,7 @@ public sealed class PlantForm
             {
                 var outcome = await edit.SaveAsync(Plant, deps.ReadAsync, WriteAsync, p => p.Validate(Today));
                 if (!outcome.Saved)
-                {
-                    // Set again by the next save, if it is still ticked then
-                    (Plant.QuarantinedSince, Plant.QuarantineDays) = quarantine;
                     return new PlantFormResult(outcome.Errors) { NeedsAnswer = outcome.Errors.Count == 0 };
-                }
             }
             catch (PartlySavedException ex)
             {
@@ -491,5 +516,34 @@ public sealed class PlantForm
         return others.Count > 0
             ? new PlantFormResult([], created, others, changed, laterError)
             : new PlantFormResult([], created, [], [], laterError);
+    }
+
+    // A question can be about a seller or place that is only stored once the plant is
+    private void NameNewRecords(RecordEdit edit)
+    {
+        if (seller?.New is { } newSeller)
+            edit.NewNames[newSeller.Id] = newSeller.Name;
+        if (place is { New.Count: > 0, PlaceId: { } id })
+            edit.NewNames[id] = Location!.Trim();
+    }
+
+    /// <summary>
+    /// Stores the seller and place typed in the form when the plant about to be written uses them, and links a plant
+    /// that only has its seller written in Source.
+    /// </summary>
+    private async Task StoreWhatItPointsAtAsync(Plant plant)
+    {
+        if (seller?.New is { } newSeller && plant.SellerId == newSeller.Id)
+        {
+            await deps.SellerService.AddAsync(newSeller);
+            seller = seller with { New = null };
+        }
+        if (place is { New.Count: > 0 } && plant.PlaceId == place.PlaceId)
+        {
+            await deps.RoomService.AddAsync(place);
+            place = place with { New = [] };
+        }
+        if (plant.SellerId is null && (await deps.SellerService.GetSellersAsync()).For(null, plant.Source) is { } written)
+            (plant.SellerId, plant.Source) = (written.Id, written.Name);
     }
 }

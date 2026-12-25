@@ -8,7 +8,11 @@ using static Stikling.Core.Text.Format;
 namespace Stikling.Core.Sellers;
 
 /// <summary>The seller a form's "Where from" text came to, and the text to keep in Source beside it.</summary>
-public sealed record SellerChoice(Guid? SellerId, string? Source);
+public sealed record SellerChoice(Guid? SellerId, string? Source)
+{
+    /// <summary>The seller, when there was none with that name. It is not stored until <see cref="SellerService.AddAsync"/>.</summary>
+    public Seller? New { get; init; }
+}
 
 /// <summary>
 /// Sellers: finding or making the one a form typed in, renaming, merging and deleting, and
@@ -29,23 +33,36 @@ public sealed class SellerService(ISellerRepository sellers, IPlantRepository pl
     /// </summary>
     public async Task<SellerChoice> ChooseAsync(string? text, SellerKind kindIfNew, Guid? currentId = null)
     {
+        var choice = await FindAsync(text, kindIfNew, currentId);
+        if (choice.New is { } seller)
+            await AddAsync(seller);
+        return choice;
+    }
+
+    /// <summary>
+    /// The same as <see cref="ChooseAsync"/> without storing anything, for a form that may still be left. A seller
+    /// there is none of yet comes in <see cref="SellerChoice.New"/>.
+    /// </summary>
+    /// <param name="earlier">What this gave the last time, so the same name keeps the id it got.</param>
+    public async Task<SellerChoice> FindAsync(string? text, SellerKind kindIfNew, Guid? currentId = null, SellerChoice? earlier = null)
+    {
         if (SellerName.Clean(text) is not { } name)
             return new SellerChoice(null, null);
 
         var all = await sellers.GetSellersAsync();
-        var seller = all.Find(currentId) is { } current && SellerName.Same(current.Name, name) ? current
-            : all.Named(name) ?? await AddAsync(all, name, kindIfNew);
-        return new SellerChoice(seller.Id, seller.Name);
-    }
+        if ((all.Find(currentId) is { } current && SellerName.Same(current.Name, name) ? current : all.Named(name)) is { } seller)
+            return new SellerChoice(seller.Id, seller.Name);
+        if (earlier?.New is { } made && SellerName.Same(made.Name, name))
+            return earlier;
 
-    private async Task<Seller> AddAsync(SellerList all, string name, SellerKind kind)
-    {
         // The same id on every device, unless that id is taken by a seller that was renamed or deleted
         var id = SellerName.IdFor(name);
-        var seller = new Seller { Id = all.Has(id) ? Guid.NewGuid() : id, Name = name, Kind = kind };
-        await sellers.SaveAsync(seller);
-        return seller;
+        var added = new Seller { Id = all.Has(id) ? Guid.NewGuid() : id, Name = name, Kind = kindIfNew };
+        return new SellerChoice(added.Id, added.Name) { New = added };
     }
+
+    /// <summary>Stores a seller that <see cref="FindAsync"/> found no other for.</summary>
+    public Task AddAsync(Seller seller) => sellers.SaveAsync(seller);
 
     /// <summary>
     /// Makes sure a seller exists for each name written in the Source of plants and propagations

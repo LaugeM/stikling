@@ -99,6 +99,17 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
 
     // What every stored plant follows. Safe to run again. A collection number is only tidied when it
     // was typed now, so an older one like "#117A" stays as it was until someone edits it
+    /// <summary>
+    /// The fields as they are stored whatever was typed in them, so a form can tell a value that only looks different
+    /// from one that was changed. The number is left alone, since one that wasn't changed is stored as it was.
+    /// </summary>
+    internal static void Tidy(Plant plant)
+    {
+        plant.Tags = PlantTags.Normalize(plant.Tags);
+        plant.NeedsAHand = NeedsAHand.Normalize(plant.NeedsAHand);
+        Normalize(plant, numberChanged: false);
+    }
+
     private static void Normalize(Plant plant, bool numberChanged = true)
     {
         if (numberChanged)

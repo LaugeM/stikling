@@ -15,7 +15,8 @@ internal sealed record EditUnit(IReadOnlyList<string> Fields, string? Key)
 }
 
 /// <param name="Record">The stored version with what the form changed. Fields this version of the app doesn't know stay as stored.</param>
-internal sealed record MergeResult(JsonObject Record, IReadOnlyList<EditConflict> Conflicts);
+/// <param name="OnlyNewer">The names of the units that took the newer value without asking, since the form didn't change them.</param>
+internal sealed record MergeResult(JsonObject Record, IReadOnlyList<EditConflict> Conflicts, IReadOnlyList<string> OnlyNewer);
 
 /// <summary>Puts a form's draft together with a newer version of the record, field by field, as they are stored.</summary>
 internal static class RecordMerge
@@ -47,28 +48,46 @@ internal static class RecordMerge
         return FieldsOf(typeof(T)).Keys.All(field => Same(json[field], empty[field]));
     }
 
-    /// <param name="chooseAll">Ask about every newer value the draft doesn't have, not only the ones changed in both.</param>
+    /// <summary>Gives a record the values it has in <paramref name="json"/> in every field a form can change.</summary>
+    public static void PutBack<T>(T record, JsonObject json) where T : Entity
+    {
+        var was = FromJson<T>(json);
+        foreach (var property in FieldsOf(typeof(T)).Values)
+            property.SetValue(record, property.GetValue(was));
+    }
+
+    /// <param name="opened">The three versions to compare, each with what the form tidies by itself done to it.</param>
+    /// <param name="onto">The stored version as it is, which the result starts from.</param>
+    /// <param name="alsoAsk">The names of units to ask about though only the newer version changed them.</param>
     /// <param name="answer">What the person picked for a field that was asked about, with the values it is about now.</param>
     public static MergeResult Merge(
-        Type type, JsonObject opened, JsonObject draft, JsonObject stored, bool chooseAll, Func<EditUnit, JsonNode?, JsonNode?, EditChoice?> answer)
+        Type type, JsonObject opened, JsonObject draft, JsonObject stored, JsonObject onto, IReadOnlySet<string> alsoAsk,
+        Func<EditUnit, JsonNode?, JsonNode?, EditChoice?> answer)
     {
         var fields = FieldsOf(type);
-        var record = stored.DeepClone().AsObject();
+        var record = onto.DeepClone().AsObject();
         var conflicts = new List<EditConflict>();
+        var onlyNewer = new List<string>();
 
         void Take(EditUnit unit, JsonNode? was, JsonNode? mine, JsonNode? newer, IReadOnlyList<string> differing, Action useMine)
         {
             if (Same(mine, newer))
                 return;
             var typed = !Same(mine, was);
-            var changed = !Same(newer, was);
-            if (changed && (typed || chooseAll))
+            if (Same(newer, was))
             {
-                var choice = answer(unit, mine, newer);
-                conflicts.Add(new EditConflict(unit, mine?.DeepClone(), newer?.DeepClone()) { Fields = differing, Choice = choice });
-                typed = choice == EditChoice.Mine;
+                useMine();
+                return;
             }
-            if (typed)
+
+            var choice = answer(unit, mine, newer);
+            if (!typed && choice is null && !alsoAsk.Contains(unit.Name))
+            {
+                onlyNewer.Add(unit.Name);
+                return;
+            }
+            conflicts.Add(new EditConflict(unit, mine?.DeepClone(), newer?.DeepClone()) { Fields = differing, WasTyped = typed, Choice = choice });
+            if (choice == EditChoice.Mine)
                 useMine();
         }
 
@@ -110,7 +129,7 @@ internal static class RecordMerge
             });
         }
 
-        return new MergeResult(record, conflicts);
+        return new MergeResult(record, conflicts, onlyNewer);
     }
 
     private static JsonNode? Part(JsonObject record, IReadOnlyList<string> names) =>

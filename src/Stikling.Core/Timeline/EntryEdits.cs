@@ -1,6 +1,7 @@
 using Stikling.Core.Edits;
 using Stikling.Core.Measurements;
 using Stikling.Core.Models;
+using Strings = Stikling.Core.Resources;
 
 namespace Stikling.Core.Timeline;
 
@@ -71,11 +72,14 @@ public sealed class EntryEdit
     public Task<EditOutcome> SaveAsync(EntryDraft draft, bool asNotes)
     {
         TimelineEntry? entry = null;
-        return question.SaveAsync(draft, ReadAsync, (_, wanted) => WriteAsync(entry ?? Copy(Entry), wanted, asNotes));
+        var hasPhotos = false;
+        return question.SaveAsync(draft, ReadAsync, (_, wanted) => WriteAsync(entry, wanted, asNotes),
+            wanted => WhatIsWrong(wanted, draft, entry ?? Entry, hasPhotos, asNotes));
 
         async Task<EntryDraft?> ReadAsync(Guid id)
         {
             entry = await deps.Timeline.GetWithDeletedAsync(id);
+            hasPhotos = (await deps.Service.PhotosOfAsync(entry ?? Entry)).Count > 0;
             if (entry is null)
                 return null;
 
@@ -96,15 +100,41 @@ public sealed class EntryEdit
         }
     }
 
-    // Each write says which version it writes over, so one that lands in between is read and put together again
-    private async Task WriteAsync(TimelineEntry entry, EntryDraft wanted, bool asNotes)
+    // What can't be stored as it was put together. Correcting an entry says the same, but only once it is too late to ask
+    private IReadOnlyList<string> WhatIsWrong(EntryDraft wanted, EntryDraft draft, TimelineEntry entry, bool hasPhotos, bool asNotes)
     {
+        if (!string.IsNullOrWhiteSpace(wanted.Text))
+            return [];
+        if (!hasPhotos && wanted.Measurements.Count == 0)
+            return [MeasuredEntries.IsMeasured(Entry) ? Strings.Measures.EntryNeedsValue : Strings.Propagations.ErrNoteNeedsText];
+
+        // Only a note comes back, and without text the entry becomes one of photos or measurements. That is fine for
+        // the person who took the text out, but not for a day somebody picked while the text was taken out elsewhere
+        var staysNote = hasPhotos
+            && (asNotes || entry.Kind == TimelineKind.Note && string.IsNullOrWhiteSpace(entry.Text) && deps.Time.LocalDay(entry.OccurredAt) == wanted.Day);
+        var asTyped = string.IsNullOrWhiteSpace(draft.Text) && wanted.ComesBackOn == draft.ComesBackOn;
+        return staysNote || asTyped || wanted.ComesBackOn is null || wanted.ComesBackOn == opened.ComesBackOn
+            ? []
+            : [Strings.Propagations.ErrComingBackNeedsText];
+    }
+
+    // Each write says which version it writes over, so one that lands in between is read and put together again
+    private async Task WriteAsync(TimelineEntry? stored, EntryDraft wanted, bool asNotes)
+    {
+        // An entry that is gone from the store has no version to write over, and is written as it was opened
+        var entry = stored ?? Copy(Entry);
+        if (MeasuredEntries.IsMeasured(entry) && !MeasuredEntries.IsMeasured(Entry) && !string.IsNullOrWhiteSpace(wanted.Text))
+        {
+            // Its text was cleared elsewhere, which left its measurements. With text it is a note again
+            (entry.Kind, entry.Event, entry.Lines, entry.Text) = (Entry.Kind, Entry.Event, Entry.Lines, null);
+        }
+
         var values = wanted.Values;
         await deps.Measurements.CheckAsync(entry, values);
 
-        var bringBack = entry.IsDeleted;
+        var bringBack = stored is null or { IsDeleted: true };
         entry.DeletedAt = null;
-        entry.WritesOver = entry.UpdatedAt == default ? null : entry.UpdatedAt;
+        entry.WritesOver = stored is null || stored.UpdatedAt == default ? null : stored.UpdatedAt;
         try
         {
             var corrected = await deps.Service.CorrectAsync(

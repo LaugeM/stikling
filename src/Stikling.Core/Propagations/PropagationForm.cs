@@ -46,6 +46,12 @@ public sealed class PropagationForm
     private readonly PlantDictionary? dictionary;
     private string? sellerTextStart;
     private string? containerTextStart;
+    private readonly (string? Text, Guid? Written, Guid? PlaceId) locationStart;
+
+    // What there is none of yet. It is stored with the propagation, so a form that is left leaves nothing behind
+    private SellerChoice? seller;
+    private ContainerChoice? container;
+    private PlaceChoice? place;
 
     // The number filled in from the parent, so a change of parent can replace it
     private string? numberSuggested;
@@ -82,6 +88,7 @@ public sealed class PropagationForm
         dictionary = data.Dictionary;
 
         Location = data.Places.NameOf(propagation.PlaceId);
+        locationStart = (Location, propagation.PlaceId, data.Places.Find(propagation.PlaceId)?.Id);
 
         SellerText = data.Sellers.For(propagation.SellerId, propagation.Source)?.Name ?? propagation.Source;
         // A Source that came with the draft, like a wish's "found at", is made into a seller on save
@@ -94,8 +101,10 @@ public sealed class PropagationForm
         LoadDrying();
 
         if (!IsNew)
-            Edit = new RecordEdit<Propagation>(propagation);
+            Edit = StartEdit();
     }
+
+    private RecordEdit<Propagation> StartEdit() => new(Propagation, TidyAll);
 
     private DateOnly Today => deps.Time.Today();
 
@@ -280,51 +289,48 @@ public sealed class PropagationForm
     /// </summary>
     public async Task<PropagationFormResult> SaveAsync(IReadOnlyList<Photo> photos)
     {
-        if (Propagation.Type != PropagationType.Seed)
-        {
-            Propagation.SeedsGerminated = null;
-            Propagation.FirstGerminatedOn = null;
-        }
-        if (Propagation.Type != PropagationType.Corm)
-            Propagation.CormSizeMm = null;
+        Tidy(Propagation);
 
-        Propagation.ClearMixUnlessSoil();
-        Propagation.CollectionNumber = CollectionNumbers.Normalize(Propagation.CollectionNumber);
-
-        var errors = Validate(Propagation);
+        var errors = Propagation.Validate(Today).ToList();
         if (DryInvalid)
             errors.Add(DryMessage);
         if (errors.Count > 0)
             return new PropagationFormResult(errors);
 
+        // A parent takes its place, and what the box says counts again when the parent is taken off
         if (Propagation.ParentPlantId is not null)
+            ClearSource(Propagation);
+        else if (SellerText != sellerTextStart || (Propagation is { SellerId: null, Source: null } && !string.IsNullOrWhiteSpace(SellerText)))
         {
-            Propagation.Source = null;
-            Propagation.SellerId = null;
-        }
-        else if (SellerText != sellerTextStart || (Propagation.SellerId is null && SellerList.For(null, Propagation.Source) is not null))
-        {
-            var choice = await deps.SellerService.ChooseAsync(SellerText, SellerKind.Other, Propagation.SellerId);
-            Propagation.SellerId = choice.SellerId;
-            Propagation.Source = choice.Source;
+            seller = await deps.SellerService.FindAsync(SellerText, SellerKind.Other, Propagation.SellerId, seller);
+            Propagation.SellerId = seller.SellerId;
+            Propagation.Source = seller.Source;
             sellerTextStart = SellerText;
         }
 
-        if (ContainerText != containerTextStart || (Propagation.ContainerPotId is null && ContainerList.For(null, Propagation.Container) is not null))
+        if (ContainerText != containerTextStart)
         {
-            var choice = await deps.PotService.ChooseContainerAsync(ContainerText, Propagation.ContainerPotId);
-            Propagation.ContainerPotId = choice.PotId;
-            Propagation.Container = choice.Name;
+            container = await deps.PotService.FindContainerAsync(ContainerText, Propagation.ContainerPotId, container);
+            Propagation.ContainerPotId = container.PotId;
+            Propagation.Container = container.Name;
             containerTextStart = ContainerText;
         }
 
-        Propagation.PlaceId = await deps.RoomService.PlaceIdAsync(Location, Propagation.PlaceId);
+        // A place left as it was stays the same one, also when it was given another name meanwhile
+        if (!IsNew && Location == locationStart.Text)
+            Propagation.PlaceId = locationStart.PlaceId;
+        else
+        {
+            place = await deps.RoomService.FindPlaceAsync(Location, Propagation.PlaceId, place);
+            Propagation.PlaceId = place.PlaceId;
+        }
 
         var created = false;
         Exception? laterError = null;
         if (IsNew)
         {
             var wish = MarkWishGot ? WishHere : null;
+            await StoreWhatItPointsAtAsync(Propagation);
             try
             {
                 await deps.PropagationService.CreateAsync(Propagation, label(Propagation), photos);
@@ -338,7 +344,7 @@ public sealed class PropagationForm
             IsNew = false;
             Stored = true;
             Original = Propagation.Copy();
-            Edit = new RecordEdit<Propagation>(Propagation);
+            Edit = StartEdit();
             if (wish is not null)
             {
                 // The cutting is saved by now, so a wish that can't be moved is reported apart from the save
@@ -354,12 +360,18 @@ public sealed class PropagationForm
         }
         else
         {
-            var places = await deps.RoomService.GetPlacesAsync();
             var edit = Edit!;
+            NameNewRecords(edit);
+            var plantsFromIt = await deps.CountPlantsFromAsync(Propagation.Id);
+            IReadOnlyList<string> Validate(Propagation propagation) => propagation.PottedUpCount < plantsFromIt
+                ? [.. propagation.Validate(Today), Plural.Of(plantsFromIt, Strings.Propagations.PottedUpBelowPlants_One, Strings.Propagations.PottedUpBelowPlants_Other)]
+                : propagation.Validate(Today);
             // The change is worked out from the version it replaces, so the history doesn't get what another device changed
             async Task WriteAsync(Propagation? stored, Propagation propagation)
             {
                 var was = stored ?? Original!;
+                await StoreWhatItPointsAtAsync(propagation);
+                var places = await deps.RoomService.GetPlacesAsync();
                 await deps.PropagationService.UpdateAsync(was, propagation, label(propagation), id => places.NameOf(id),
                     was.PlaceId != propagation.PlaceId ? await deps.LampLinesAsync() : null);
             }
@@ -381,11 +393,75 @@ public sealed class PropagationForm
         return new PropagationFormResult([], created, laterError);
     }
 
-    private List<string> Validate(Propagation propagation)
+    // What only belongs to another kind of start, or to another medium, isn't kept
+    private static void Tidy(Propagation propagation)
     {
-        var errors = propagation.Validate(Today).ToList();
-        if (!IsNew && propagation.PottedUpCount < PlantsFromIt)
-            errors.Add(Plural.Of(PlantsFromIt, Strings.Propagations.PottedUpBelowPlants_One, Strings.Propagations.PottedUpBelowPlants_Other));
-        return errors;
+        if (propagation.Type != PropagationType.Seed)
+        {
+            propagation.SeedsGerminated = null;
+            propagation.FirstGerminatedOn = null;
+        }
+        if (propagation.Type != PropagationType.Corm)
+            propagation.CormSizeMm = null;
+
+        propagation.ClearMixUnlessSoil();
+        propagation.CollectionNumber = CollectionNumbers.Normalize(propagation.CollectionNumber);
+    }
+
+    private void TidyAll(Propagation propagation)
+    {
+        Tidy(propagation);
+        if (propagation.ParentPlantId is not null)
+            ClearSource(propagation);
+        else
+            propagation.ParentIsGuess = false;
+        // A place that was merged into another reads as that one, and one that isn't here any more as none
+        if (propagation.PlaceId == locationStart.Written)
+            propagation.PlaceId = locationStart.PlaceId;
+        // Saving links a seller or container that is only written as text, here and on every other device
+        if (propagation.SellerId is null && SellerList.For(null, propagation.Source) is { } from)
+            (propagation.SellerId, propagation.Source) = (from.Id, from.Name);
+        if (propagation.ContainerPotId is null && ContainerList.For(null, propagation.Container) is { } standsIn)
+            (propagation.ContainerPotId, propagation.Container) = (standsIn.Id, standsIn.Name);
+    }
+
+    private static void ClearSource(Propagation propagation) => (propagation.Source, propagation.SellerId) = (null, null);
+
+    // A question can be about something that is only stored once the propagation is
+    private void NameNewRecords(RecordEdit edit)
+    {
+        if (seller?.New is { } newSeller)
+            edit.NewNames[newSeller.Id] = newSeller.Name;
+        if (container?.New is { } pot)
+            edit.NewNames[pot.Id] = pot.DisplayName;
+        if (place is { New.Count: > 0, PlaceId: { } id })
+            edit.NewNames[id] = Location!.Trim();
+    }
+
+    /// <summary>
+    /// Stores the seller, container and place typed in the form when the propagation about to be written uses them,
+    /// and links one that only has its seller or container written as text.
+    /// </summary>
+    private async Task StoreWhatItPointsAtAsync(Propagation propagation)
+    {
+        if (seller?.New is { } newSeller && propagation.SellerId == newSeller.Id)
+        {
+            await deps.SellerService.AddAsync(newSeller);
+            seller = seller with { New = null };
+        }
+        if (container?.New is { } pot && propagation.ContainerPotId == pot.Id)
+        {
+            await deps.PotService.AddContainerAsync(pot);
+            container = container with { New = null };
+        }
+        if (place is { New.Count: > 0 } && propagation.PlaceId == place.PlaceId)
+        {
+            await deps.RoomService.AddAsync(place);
+            place = place with { New = [] };
+        }
+        if (propagation is { SellerId: null, ParentPlantId: null } && (await deps.SellerService.GetSellersAsync()).For(null, propagation.Source) is { } from)
+            (propagation.SellerId, propagation.Source) = (from.Id, from.Name);
+        if (propagation.ContainerPotId is null && (await deps.PotService.GetContainersAsync()).For(null, propagation.Container) is { } standsIn)
+            (propagation.ContainerPotId, propagation.Container) = (standsIn.Id, standsIn.Name);
     }
 }
