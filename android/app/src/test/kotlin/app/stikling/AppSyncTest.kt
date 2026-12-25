@@ -2353,6 +2353,26 @@ class AppSyncTest {
     }
 
     @Test
+    fun legacyPropagationContainersAreMadeWhenTheCollectionOpens() = exercise {
+        tokens.saved = null
+        val space = MainSpaces.collection
+        store.saveLocal(listOf(
+            record("propagations", """{"id":"${id(8)}","container":"Jar","stage":"Started"}""", space),
+            record("propagations", """{"id":"${id(9)}","container":"Jar","stage":"Started"}""", space),
+        ))
+        cachedActive()
+
+        shown()
+        idle()
+
+        val made = store.list(space, "pots").single()
+        assertEquals("Jar", made.data["name"]?.jsonPrimitive?.content)
+        assertEquals("2", made.data["owned"]?.jsonPrimitive?.content)
+        assertEquals("1970-01-01T00:00:00+00:00", made.data["updatedAt"]?.jsonPrimitive?.content)
+        assertTrue(adoptFailures.isEmpty())
+    }
+
+    @Test
     fun aRestoreWithNoAccountMakesItsSellersAtOnce() = exercise {
         tokens.saved = null
         shown()

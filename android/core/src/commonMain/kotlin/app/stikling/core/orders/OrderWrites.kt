@@ -211,14 +211,17 @@ private class Changes(val rows: OrderRows, val ctx: WriteContext, val role: Coll
     }
     fun seller(order: JsonObject): Pair<String?, String?> {
         val fallback = clean(order.s("sellerName"))
-        val links = rows.sellers.map { row -> MergeLink(row.key.id, time(row.data, "createdAt"), !live(row), row.data.id("mergedIntoId")) }
+        val links = rows.sellers.map { row -> MergeLink(row.key.id, time(row.data, "createdAt"), !live(row),
+            row.data.id("mergedIntoId"), isInferredByCreatedAt(time(row.data, "createdAt"))) }
         val resolver = MergeTargets(links)
         val byId = order.id("sellerId")
         val id = when {
             byId != null -> resolver.find(byId)
             fallback == null -> null
-            else -> rows.sellers.filter { live(it) && clean(it.data.s("name"))?.let(DotNetText::ignoreCaseKey) == DotNetText.ignoreCaseKey(fallback) }
-                .minWithOrNull(compareBy({ time(it.data, "createdAt") }, { it.key.id }))?.key?.id ?: resolver.find(sellerId(fallback))
+            else -> authoredFirstByCreatedAt(
+                rows.sellers.filter { live(it) && clean(it.data.s("name"))?.let(DotNetText::ignoreCaseKey) == DotNetText.ignoreCaseKey(fallback) },
+                { time(it.data, "createdAt") }, { it.key.id },
+            ).firstOrNull()?.key?.id ?: resolver.find(sellerId(fallback))
         }
         val seller = rows.sellers.firstOrNull { it.key.id == id }
         val last = resolver.deletedEnd(byId)?.let { end -> rows.sellers.firstOrNull { it.key.id == end }?.data?.s("name") }

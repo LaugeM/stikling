@@ -1,4 +1,5 @@
 using Stikling.Core.Models;
+using Stikling.Core.Sync;
 
 namespace Stikling.Core.Sellers;
 
@@ -48,9 +49,12 @@ public sealed class SellerList
 
     public static SellerList None { get; } = new([]);
 
-    /// <summary>The sellers nothing else stands in for, oldest first, so the first of two with one name stays first.</summary>
+    /// <summary>The sellers nothing else stands in for, with inferred sellers after a person's sellers.</summary>
     public IEnumerable<Seller> Live =>
-        byId.Values.Where(s => !s.IsDeleted).OrderBy(s => s.CreatedAt).ThenBy(s => s.Id);
+        byId.Values.Where(s => !s.IsDeleted)
+            .OrderBy(s => s.CreatedAt == Adoption.InferredAt)
+            .ThenBy(s => s.CreatedAt)
+            .ThenBy(s => s.Id);
 
     /// <summary>
     /// The seller with this id, or the one it was merged into. Null for no id, an unknown one,
@@ -75,7 +79,11 @@ public sealed class SellerList
 
             var seen = path.IndexOf(seller);
             if (seen >= 0)
-                return path[seen..].OrderBy(s => s.CreatedAt).ThenBy(s => s.Id).First();
+                return path[seen..]
+                    .OrderBy(s => s.CreatedAt == Adoption.InferredAt)
+                    .ThenBy(s => s.CreatedAt)
+                    .ThenBy(s => s.Id)
+                    .First();
 
             path.Add(seller);
             id = seller.MergedIntoId;
@@ -83,7 +91,7 @@ public sealed class SellerList
         return null;
     }
 
-    /// <summary>A live seller by its name, ignoring case and spacing. The oldest wins if two share it.</summary>
+    /// <summary>A live seller by its name, ignoring case and spacing. A person's seller wins over an inferred one.</summary>
     public Seller? Named(string? name) => Live.FirstOrDefault(s => SellerName.Same(s.Name, name));
 
     /// <summary>True when a record with this id is stored, live, merged or deleted.</summary>

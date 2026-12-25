@@ -2,6 +2,7 @@ package app.stikling.core.backup
 
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.guid
+import app.stikling.core.sync.SyncRules
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Instant
 
@@ -27,21 +28,27 @@ object BackupMerge {
         incoming: Iterable<T>,
         now: Instant,
         stampOf: (T) -> RecordStamp,
+        inferredWins: ((T, T) -> Boolean)? = null,
         withUpdatedAt: (T, Instant) -> T,
     ): MergeResult<T> {
-        val mine = mutableMapOf<String, RecordStamp>()
+        val mine = mutableMapOf<String, Pair<RecordStamp, T>>()
         for (item in existing) {
             val stamp = stampOf(item)
-            require(mine.put(requireNotNull(guid(stamp.id)), stamp) == null) { "Duplicate local id" }
+            require(mine.put(requireNotNull(guid(stamp.id)), stamp to item) == null) { "Duplicate local id" }
         }
 
-        // Keep the first occurrence's position, and the first value when dates tie.
+        // Only inferred records use the sync tie breaker. Other equal dates keep the first copy.
+        fun wins(stamp: RecordStamp, item: T, previous: Pair<RecordStamp, T>): Boolean =
+            stamp.updatedAt > previous.first.updatedAt ||
+                (stamp.updatedAt == SyncRules.adoptedAt && previous.first.updatedAt == stamp.updatedAt &&
+                    inferredWins?.invoke(item, previous.second) == true)
+
         val newest = linkedMapOf<String, Pair<RecordStamp, T>>()
         for (item in incoming) {
             val stamp = stampOf(item)
             val id = requireNotNull(guid(stamp.id))
-            val earlier = newest[id]?.first
-            if (earlier == null || stamp.updatedAt > earlier.updatedAt) newest[id] = stamp to item
+            val earlier = newest[id]
+            if (earlier == null || wins(stamp, item, earlier)) newest[id] = stamp to item
         }
 
         val save = mutableListOf<T>()
@@ -54,13 +61,13 @@ object BackupMerge {
             val current = mine[id]
             when {
                 current == null -> added++
-                current.deletedAt != null && stamp.deletedAt == null -> {
+                current.first.deletedAt != null && stamp.deletedAt == null -> {
                     restored.add(id)
-                    val at = broughtBackAt(now, current.updatedAt)
+                    val at = broughtBackAt(now, current.first.updatedAt)
                     save.add(if (at > stamp.updatedAt) withUpdatedAt(item, at) else item)
                     continue
                 }
-                stamp.updatedAt > current.updatedAt -> updated++
+                wins(stamp, item, current) -> updated++
                 else -> {
                     skipped++
                     continue

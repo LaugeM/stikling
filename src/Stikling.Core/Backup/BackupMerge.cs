@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Stikling.Core.Models;
+using Stikling.Core.Sync;
 
 namespace Stikling.Core.Backup;
 
@@ -20,7 +22,8 @@ public sealed record MergeResult<T>(IReadOnlyList<T> ToSave, int Added, int Upda
 /// Deleting is the exception. A delete here is not treated as the newer change, because the
 /// point of restoring a backup is to get back what was deleted after it was made. What comes back
 /// gets a new updatedAt, later than the deletion, or sync would treat the deletion here and on the
-/// server as the newer change and delete it again.
+/// server as the newer change and delete it again. Restoring is an explicit action, so it brings
+/// back inferred sellers and containers too; the restored record is stamped newer than the deletion.
 /// </summary>
 public static class BackupMerge
 {
@@ -43,7 +46,7 @@ public static class BackupMerge
                 broughtBackIds.Add(item.Id);
                 broughtBack++;
             }
-            else if (item.UpdatedAt > current.UpdatedAt)
+            else if (Wins(item, current))
                 updated++;
             else
             {
@@ -67,10 +70,19 @@ public static class BackupMerge
         return at > item.UpdatedAt ? at : item.UpdatedAt;
     }
 
+    private static bool Inferred(Entity item) =>
+        item is Seller or Pot && item.UpdatedAt == Adoption.InferredAt;
+
+    // Two devices can infer different counts from the batches they have. Settle that tie as sync does.
+    private static bool Wins<T>(T item, T current) where T : Entity =>
+        item.UpdatedAt > current.UpdatedAt || (Inferred(item) && Inferred(current) &&
+            SyncRules.Replaces(new(item.Id, item.UpdatedAt, item.DeletedAt), JsonSerializer.Serialize(item, BackupZip.Json),
+                new(current.Id, current.UpdatedAt, current.DeletedAt), JsonSerializer.Serialize(current, BackupZip.Json)));
+
     /// <summary>
     /// One version of each item. The same id can appear more than once in a hand-edited file;
     /// the newest one wins.
     /// </summary>
     public static IEnumerable<T> Newest<T>(IEnumerable<T> items) where T : Entity =>
-        items.GroupBy(i => i.Id).Select(g => g.MaxBy(i => i.UpdatedAt)!);
+        items.GroupBy(i => i.Id).Select(g => g.Aggregate((a, b) => Wins(b, a) ? b : a));
 }

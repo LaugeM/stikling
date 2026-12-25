@@ -59,11 +59,13 @@ class BatchFormLoader internal constructor(private val read: (String) -> List<Ra
         val places = Places(read("places").mapNotNull { orNull { reader.decode<Place>(it.data, keepMerges = true) } })
 
         fun time(row: RawRecord, key: String) = timestamp(row.data.batchText(key), zone) ?: MIN_INSTANT
-        val oldest = compareBy<RawRecord>({ time(it, "createdAt") }, { it.key.id })
         val allSellers = read("sellers")
         val sellerMap = allSellers.associateBy { it.key.id }
-        val sellerLinks = MergeTargets(allSellers.map { MergeLink(it.key.id, time(it, "createdAt"), it.data.batchPresent("deletedAt"), it.data.batchId("mergedIntoId")) })
-        val liveSellers = live("sellers").sortedWith(oldest)
+        val sellerLinks = MergeTargets(allSellers.map {
+            val createdAt = time(it, "createdAt")
+            MergeLink(it.key.id, createdAt, it.data.batchPresent("deletedAt"), it.data.batchId("mergedIntoId"), isInferredByCreatedAt(createdAt))
+        })
+        val liveSellers = authoredFirstByCreatedAt(live("sellers"), { time(it, "createdAt") }, { it.key.id })
         fun seller(row: JsonObject): RawRecord? {
             val id = row.batchId("sellerId")
             if (id != null) return sellerMap[sellerLinks.find(id)]
@@ -72,7 +74,10 @@ class BatchFormLoader internal constructor(private val read: (String) -> List<Ra
         }
         val sellerText = seller(start)?.data?.batchText("name") ?: start.batchText("source")
 
-        val pots = live("pots").filter { (it.data.webField("forPropagation") as? JsonPrimitive)?.booleanOrNull == true }.sortedWith(oldest)
+        val pots = authoredFirstByCreatedAt(
+            live("pots").filter { (it.data.webField("forPropagation") as? JsonPrimitive)?.takeUnless { value -> value.isString }?.booleanOrNull == true },
+            { time(it, "createdAt") }, { it.key.id },
+        )
         fun pot(row: JsonObject): RawRecord? {
             val id = row.batchId("containerPotId")
             if (id != null) return pots.firstOrNull { it.key.id == id }

@@ -10,6 +10,7 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.select
 import app.stikling.core.sync.RecordStamp
+import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import kotlin.time.Instant
@@ -94,6 +95,10 @@ object BackupRestore {
                 incoming = incoming,
                 now = now,
                 stampOf = { mergeStamp(it, zone) },
+                inferredWins = when (list.kind.name) {
+                    "sellers", "pots" -> { a, b -> SyncRules.replaces(a.json, b.json, zone) }
+                    else -> null
+                },
                 withUpdatedAt = { record, at -> withUpdatedAt(record, RecordStamp.text(at)) },
             )
             changes += merged.toSave

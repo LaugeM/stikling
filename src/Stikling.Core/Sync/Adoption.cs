@@ -8,14 +8,16 @@ public sealed record AdoptionStep(string What, Func<Task<int>> RunAsync);
 
 /// <summary>
 /// Decides when this device makes records out of what older ones hold, like sellers from "Where from"
-/// texts. A seller or container made this way gets the id its name makes and is new, so made from half a
-/// collection it would win over one on the server that was renamed, merged or deleted and hasn't come yet.
-/// With an account it therefore only happens in a sync run that got to the end of the collection. Nothing
+/// texts. Waiting for the whole collection avoids inferring names and counts from a partial pull.
+/// Another device can still be partway through its upload, so inferred records predate any edit. Nothing
 /// is stored: the first such run of every session does it.
 /// </summary>
 /// <param name="steps">Each one is safe to run again.</param>
 public sealed class Adoption(IReadOnlyList<AdoptionStep> steps, Action<AdoptionStep, Exception> failed)
 {
+    /// <summary>Both dates on a seller or container inferred from text, until its first edit changes UpdatedAt.</summary>
+    public static readonly DateTimeOffset InferredAt = DateTimeOffset.UnixEpoch;
+
     // True when the last run got to the end of the collection and nothing is left to do from it
     private bool whole;
     private bool wholeBefore;
