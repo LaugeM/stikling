@@ -34,7 +34,11 @@ val goldenVectors = providers.environmentVariable("STIKLING_GOLDEN_VECTORS")
     .orElse(rootDir.resolve("../tests/golden-vectors").canonicalPath)
 
 tasks.named<Test>("test") {
-    inputs.dir(goldenVectors).withPropertyName("goldenVectors")
+    // Node runs every JavaScript file under a directory named "test", including Gradle's report.
+    reports.html.outputLocation.set(layout.buildDirectory.dir("reports/unit-tests"))
+    inputs.dir(goldenVectors)
+        .withPropertyName("goldenVectors")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     environment("STIKLING_GOLDEN_VECTORS", goldenVectors.get())
 }
 

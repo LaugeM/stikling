@@ -109,9 +109,13 @@ androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(co
 // The history tests read the web's examples, as the tests of :core do.
 val goldenVectors = providers.environmentVariable("STIKLING_GOLDEN_VECTORS")
     .orElse(rootDir.resolve("../tests/golden-vectors").canonicalPath)
+val testForks = providers.gradleProperty("stikling.testForks").map(String::toInt).getOrElse(1)
 
 tasks.withType<Test>().configureEach {
-    inputs.dir(goldenVectors).withPropertyName("goldenVectors")
+    maxParallelForks = testForks
+    inputs.dir(goldenVectors)
+        .withPropertyName("goldenVectors")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     environment("STIKLING_GOLDEN_VECTORS", goldenVectors.get())
 }
 
