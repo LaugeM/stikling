@@ -1,9 +1,11 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using Stikling.Core;
 using Stikling.Core.Edits;
 using Stikling.Core.Models;
+using Stikling.Core.Models.Json;
 using Stikling.Core.Sync;
 
 namespace Stikling.Web.Services;
@@ -47,12 +49,42 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
     // What the private scope has read. Its services ask for the same stores over and over.
     private readonly Dictionary<(string Store, Type Type), Task> displayed = [];
     private readonly HashSet<(string Store, Guid Id)> unreadable = [];
-    private static readonly JsonSerializerOptions Json = new()
+    private static readonly JsonSerializerOptions Json = StoredJson.WithoutNulls(new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
         MaxDepth = 32
-    };
+    });
+
+    /// <summary>
+    /// What JS interop hands over, read with <see cref="Json"/>. Interop's own options can't be changed, and
+    /// they would let a null into a list or a text that is never null.
+    /// </summary>
+    [JsonConverter(typeof(StoredConverterFactory))]
+    private readonly record struct Stored<T>(T Value);
+
+    private sealed class StoredConverterFactory : JsonConverterFactory
+    {
+        public override bool CanConvert(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Stored<>);
+
+        public override JsonConverter CreateConverter(Type type, JsonSerializerOptions options) =>
+            (JsonConverter)Activator.CreateInstance(typeof(StoredConverter<>).MakeGenericType(type.GetGenericArguments()))!;
+    }
+
+    private sealed class StoredConverter<T> : JsonConverter<Stored<T>>
+    {
+        // Used directly, since JsonSerializer.Deserialize would go through the whole text twice
+        private readonly JsonConverter<T> stored = (JsonConverter<T>)Json.GetConverter(typeof(T));
+
+        // db.js answers null for a record that isn't there
+        public override bool HandleNull => true;
+
+        public override Stored<T> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+            reader.TokenType == JsonTokenType.Null ? default : new(stored.Read(ref reader, typeof(T), Json)!);
+
+        public override void Write(Utf8JsonWriter writer, Stored<T> value, JsonSerializerOptions options) =>
+            stored.Write(writer, value.Value, Json);
+    }
 
     public async Task<List<T>> GetAllAsync<T>(string store)
     {
@@ -69,7 +101,7 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         var module = await Module;
         try
         {
-            var all = await module.InvokeAsync<List<T>>("getAll", store);
+            var all = (await module.InvokeAsync<Stored<List<T>>>("getAll", store)).Value;
             // Sync has replaced what couldn't be read
             if (unreadable.Count != 0)
                 unreadable.RemoveWhere(record => record.Store == store);
@@ -89,7 +121,7 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         {
             try
             {
-                return await (await Module).InvokeAsync<List<T>>("getAll", store);
+                return (await (await Module).InvokeAsync<Stored<List<T>>>("getAll", store)).Value;
             }
             catch (Exception e) when (IsDecodingError(e))
             {
@@ -170,7 +202,7 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         var module = await source.Module;
         try
         {
-            var record = await module.InvokeAsync<T?>("get", store, id);
+            var record = (await module.InvokeAsync<Stored<T?>>("get", store, id)).Value;
             source.unreadable.Remove((store, id));
             return record;
         }

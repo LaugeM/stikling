@@ -1,5 +1,6 @@
 package app.stikling.core.fields
 
+import app.stikling.core.plantform.plantAsRead
 import app.stikling.core.plantform.updatedPast
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
@@ -12,6 +13,7 @@ import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.guid
@@ -45,18 +47,18 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
     }
 
     private fun JsonObject.text(name: String): String? {
-        val x = this[name] ?: return null
+        val x = webField(name) ?: return null
         if (x == JsonNull) return null
         return requireNotNull((x as? JsonPrimitive)?.takeIf { it.isString }?.content) { "Invalid field: " + name }
     }
 
     private fun JsonObject.flag(name: String): Boolean {
-        val x = this[name] ?: return false
+        val x = webField(name) ?: return false
         return requireNotNull((x as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull)
     }
 
     private fun JsonObject.strings(name: String): List<String> {
-        val x = this[name] ?: return emptyList()
+        val x = webField(name) ?: return emptyList()
         return requireNotNull(x as? JsonArray).map { v -> requireNotNull((v as? JsonPrimitive)?.takeIf { it.isString }?.content) }
     }
 
@@ -64,7 +66,7 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
 
     private fun RawRecord.definition(): Definition {
         val d = data
-        val kind = (d["kind"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.let { DotNetEnum.parse(it, FieldKind.entries) }
+        val kind = (d.webField("kind") as? JsonPrimitive)?.takeIf { it.isString }?.content?.let { DotNetEnum.parse(it, FieldKind.entries) }
         return Definition(d.text("name").orEmpty(), kind ?: FieldKind.Text, d.strings("choices"), d.flag("isLink"), d.flag("severalPicks"))
     }
 
@@ -75,12 +77,12 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
     }
 
     private fun instant(data: JsonObject, key: String): Instant {
-        if (key !in data) return MIN_INSTANT
+        if (data.webField(key) == null) return MIN_INSTANT
         return requireNotNull(timestamp(data.text(key), context.zone)) { "Invalid timestamp: " + key }
     }
 
     private fun RawRecord.deleted(): Boolean {
-        if (data["deletedAt"] == null || data["deletedAt"] == JsonNull) return false
+        if ((data.webField("deletedAt") ?: JsonNull) == JsonNull) return false
         instant(data, "deletedAt")
         return true
     }
@@ -180,7 +182,7 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
     }
 
     private fun own(row: RawRecord): JsonObject {
-        val values = row.data["ownFields"] ?: return JsonObject(emptyMap())
+        val values = row.data.webField("ownFields") ?: return JsonObject(emptyMap())
         val o = requireNotNull(values as? JsonObject) { "The plant's field values cannot be read." }
         require(o.all { (key, v) -> guid(key) != null && v is JsonPrimitive && v.isString })
         require(o.keys.map { guid(it) }.distinct().size == o.size)
@@ -193,7 +195,7 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
     private fun plantWrite(row: RawRecord, id: String, value: String?): RecordWrite.Edit {
         // Decode into a validation-only view. A quoted count or differently cased status keeps its
         // original raw representation when the edit is applied to the stored plant.
-        val typed = row.data.toMutableMap()
+        val typed = plantAsRead(row).data.toMutableMap()
         for (key in listOf("count", "waterAt", "quarantineDays", "transitionCheckWeeks", "dryWeightGrams",
                 "wateredWeightGrams", "wateringFeedEvery", "verdictRating")) {
             val value = typed[key] ?: continue

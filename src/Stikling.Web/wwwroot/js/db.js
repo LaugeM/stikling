@@ -334,6 +334,16 @@ export function count(storeName) {
     return run(storeName, "readonly", store => store.count());
 }
 
+// Two field names are the same one to the pages when these are equal: in capitals one letter at a time, as
+// System.Text.Json compares them. A dotless i and a long s are letters of their own there, and so is one
+// that takes more than one letter in capitals, like the German sharp s.
+function webName(name) {
+    return Array.from(name, letter => {
+        const capital = letter.toUpperCase();
+        return letter === "\u0131" || letter === "\u017F" || capital.length !== letter.length ? letter : capital;
+    }).join("");
+}
+
 // The same moment written two ways, like Z and +00:00 or with fewer decimals. A Date only holds three
 // decimals, so they are compared apart, up to the seven the app reads.
 function sameMoment(a, b) {
@@ -342,6 +352,13 @@ function sameMoment(a, b) {
         return whole ? `${Date.parse(whole + zone)}.${decimals.slice(0, 7).replace(/0+$/, "")}` : null;
     };
     return parts(a) !== null && parts(a) === parts(b);
+}
+
+// Whether a stored record is still the version the pages read. They read the last spelling of the field, and
+// a record without it as the first moment there is.
+function isVersion(record, version) {
+    const last = record && Object.keys(record).findLast(name => webName(name) === "UPDATEDAT");
+    return !!record && sameMoment(last ? record[last] : "0001-01-01T00:00:00Z", version);
 }
 
 // With writesOver the value is only put while the stored record still has that updatedAt. Answers whether
@@ -361,19 +378,23 @@ export async function put(storeName, value, insertOnly = false, writesOver = nul
         request.onsuccess = () => {
             // Fields this version of the app doesn't know are kept, so a device that hasn't updated
             // yet doesn't erase what a newer version added on another device. The fields it knows
-            // are always written, even when empty, so this never brings back a cleared value.
+            // are always written, even when empty, so this never brings back a cleared value. Another
+            // spelling of a field in value is that field, not one it doesn't know. The pages read the last
+            // spelling, so a kept one would bring the old value back.
             const stored = request.result;
             // Another tab or a pull may have filled the id since adoption read the list.
             if (insertOnly && stored) return;
-            if (writesOver && !sameMoment(stored?.updatedAt, writesOver)) return;
-            if (stored)
+            if (writesOver && !isVersion(stored, writesOver)) return;
+            if (stored) {
+                const written = new Set(Object.keys(value).map(webName));
                 for (const [name, field] of Object.entries(stored))
-                    if (!(name in value)) value[name] = field;
+                    if (!written.has(webName(name))) value[name] = field;
+            }
 
             store.put(value);
             didInsert = true;
             noteChange(tx, storeName, value.id);
-            if (files && value.deletedAt) forgetFile(tx, value.id);
+            if (files && deletedDay(value)) forgetFile(tx, value.id);
         };
         return () => didInsert;
     });
@@ -478,6 +499,16 @@ export async function queuePhotoUpload(id) {
     });
 }
 
+// When a record was deleted, or null when sync, which reads the exact name, or the pages, which read the last
+// spelling in any letter case, see it as not deleted or have a day that can't be read. Only what both call deleted
+// loses its images or bytes, and of two days it is the later.
+function deletedDay(record) {
+    const last = Object.keys(record).findLast(name => name.toLowerCase() === "deletedat");
+    const sync = record.deletedAt, pages = record[last];
+    if (Number.isNaN(Date.parse(sync)) || Number.isNaN(Date.parse(pages))) return null;
+    return Date.parse(pages) > Date.parse(sync) ? pages : sync;
+}
+
 // A deleted photo keeps its images for 30 days so it can be put back. This frees the images of the ones
 // deleted before the cutoff, and takes them off both photo lists. The photo records stay.
 export async function freeDeletedPhotoImages(cutoff) {
@@ -486,7 +517,7 @@ export async function freeDeletedPhotoImages(cutoff) {
         const request = tx.objectStore("photos").getAll();
         request.onsuccess = () => {
             for (const photo of request.result)
-                if (photo.deletedAt && Date.parse(photo.deletedAt) < before) forgetPhoto(tx, photo.id);
+                if (Date.parse(deletedDay(photo)) < before) forgetPhoto(tx, photo.id);
         };
     });
 }
@@ -674,9 +705,9 @@ export async function saveFromServer(kind, copies) {
 
                 store.put(data);
                 tx.objectStore("changes").delete(`${kind}/${data.id}`);
-                if (photos && data.deletedAt) forgetPhoto(tx, data.id);
-                else if (photos) queueDownloadIfMissing(tx, data.id);
-                else if (files && data.deletedAt) forgetFile(tx, data.id);
+                if (photos && deletedDay(data)) forgetPhoto(tx, data.id);
+                else if (photos && !data.deletedAt) queueDownloadIfMissing(tx, data.id);
+                else if (files && deletedDay(data)) forgetFile(tx, data.id);
             };
         }
     });

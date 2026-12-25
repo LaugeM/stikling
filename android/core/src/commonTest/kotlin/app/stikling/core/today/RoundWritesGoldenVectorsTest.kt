@@ -12,9 +12,14 @@ import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
+import app.stikling.core.storedRecord
+import app.stikling.core.readAs
 
 /** Runs tests/golden-vectors/round-writes.json: each answer on the round must write what Stikling.Core writes. */
-class RoundWritesGoldenVectorsTest {
+open class RoundWritesGoldenVectorsTest {
+    /** Whether the stored records have their fields spelled another way. */
+    protected open val respelled = false
+
     private val space = RecordSpace(RecordOwner.Collection, "collection")
     private val kinds = listOf("careLogs", "timeline", "putOffs")
 
@@ -29,7 +34,7 @@ class RoundWritesGoldenVectorsTest {
     private fun JsonObject.rows(kind: String): List<JsonObject> =
         (this[kind] as? JsonArray)?.map { it.jsonObject }.orEmpty()
 
-    private fun JsonObject.records(kind: String) = rows(kind).map { RawRecord.read(space, kind, it.toString()) }
+    private fun JsonObject.records(kind: String) = rows(kind).map { storedRecord(space, kind, it.toString(), respelled) }
 
     private inline fun <reified T> JsonObject.models(kind: String, zone: TimeZone): List<T> =
         rows(kind).mapNotNull { RecordReader(zone).decode<T>(it) }
@@ -100,10 +105,10 @@ class RoundWritesGoldenVectorsTest {
             for (kind in kinds) {
                 val actual = written.filter { it.first.key.kind == kind }
                 val want = expected.getValue(kind).jsonArray
-                assertEquals(want, JsonArray(actual.map { it.first.data }), "$name: $kind")
+                assertEquals(want, JsonArray(actual.map { it.first.data }).readAs(respelled), "$name: $kind")
                 // The text a new record is stored as has the fields in the same order as the C# entity's
                 actual.forEachIndexed { i, (record, isNew) ->
-                    if (isNew) assertEquals(want[i].jsonObject.keys.toList(), record.data.keys.toList(), "$name: $kind field order")
+                    if (isNew && !respelled) assertEquals(want[i].jsonObject.keys.toList(), record.data.keys.toList(), "$name: $kind field order")
                 }
             }
             assertEquals(0, ids.asSequence().count(), "$name: every new id was used")
@@ -126,4 +131,8 @@ class RoundWritesGoldenVectorsTest {
             assertEquals(put.text("id"), PutOffs.id(put.text("key")), case.text("name"))
         }
     }
+}
+
+class RespelledRoundWritesGoldenVectorsTest : RoundWritesGoldenVectorsTest() {
+    override val respelled = true
 }

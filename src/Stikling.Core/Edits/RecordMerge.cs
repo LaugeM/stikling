@@ -2,8 +2,8 @@ using System.Collections;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization.Metadata;
 using Stikling.Core.Models;
+using Stikling.Core.Models.Json;
 
 namespace Stikling.Core.Edits;
 
@@ -20,7 +20,7 @@ internal sealed record MergeResult(JsonObject Record, IReadOnlyList<EditConflict
 /// <summary>Puts a form's draft together with a newer version of the record, field by field, as they are stored.</summary>
 internal static class RecordMerge
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
+    private static readonly JsonSerializerOptions Json = StoredJson.WithoutNulls(new(JsonSerializerDefaults.Web));
 
     // The stored version keeps its own, whatever the form had
     private static readonly HashSet<string> OwnedByStorage =

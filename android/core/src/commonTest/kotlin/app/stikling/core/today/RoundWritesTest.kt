@@ -45,6 +45,14 @@ class RoundWritesTest {
     }
 
     @Test
+    fun aPutOffDeletedUnderAnotherSpellingIsStartedAnew() {
+        val gone = stored("putOffs", "key" to JsonPrimitive("water"), "until" to JsonPrimitive("2026-12-19"),
+            "DeletedAt" to JsonPrimitive("2026-12-18T06:30:00.0000000+00:00"))
+
+        assertIs<RecordWrite.New>(RoundWrites.putOff("water", day, gone, context))
+    }
+
+    @Test
     fun aReadingWithImportedNamesIsReplaced() {
         val record = stored("careLogs", "PlantId" to JsonPrimitive(plantId), "Kind" to JsonPrimitive("MoistureReading"),
             "Moisture" to JsonPrimitive(2))

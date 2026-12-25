@@ -5,6 +5,7 @@ import app.stikling.core.care.AwayStretch
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.TimelineEntry
 import app.stikling.core.storage.isWebField
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.isWireTimestamp
@@ -63,6 +64,17 @@ private val placeNames = setOf(
     "leftOn", "roundOrder", "map", "createdAt", "updatedAt", "deletedAt",
 )
 
+private val lineNames = setOf("key", "args", "text")
+private val lineArgNames = setOf("text", "number", "day", "enum", "enums")
+
+/** The history lines of an entry, with their names and their values' names as they are read. */
+internal fun historyLines(entry: JsonObject): List<JsonObject> =
+    (entry.webField("lines") as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map { stored ->
+        val line = stored.inAnyCase(lineNames)
+        val args = line["args"] as? JsonArray ?: return@map line
+        JsonObject(line + ("args" to JsonArray(args.map { if (it is JsonObject) it.inAnyCase(lineArgNames) else it })))
+    }
+
 /**
  * [names] under the spelling the models have. Core takes a field in any letter case, and the last one wins. A record
  * with nothing to rename is returned as it is.
@@ -78,13 +90,38 @@ internal fun JsonObject.inAnyCase(names: Set<String>): JsonObject {
 /** The record with the names [T] reads. The web takes a field in any letter case, and so does the app. */
 @OptIn(ExperimentalSerializationApi::class)
 @PublishedApi
-internal inline fun <reified T> asRead(stored: JsonObject): JsonObject = when (T::class) {
+internal inline fun <reified T> asRead(stored: JsonObject): JsonObject = objectsInAnyCase(when (T::class) {
     CareInterval::class -> careIntervalFields(stored)
     Place::class -> placeFields(stored)
     CareLog::class -> careLogFields(stored)
     TimelineEntry::class -> timelineFields(stored)
     AwayStretch::class -> awayFields(stored)
     else -> fieldsInAnyCase(stored, serializer<T>().descriptor)
+}, serializer<T>().descriptor)
+
+/**
+ * The objects inside a record, such as a flag or a line of the history, under the names their models read. The web takes
+ * those in any letter case too. A map's keys are data, and are left as they are.
+ */
+@OptIn(ExperimentalSerializationApi::class)
+@PublishedApi
+internal fun objectsInAnyCase(fields: JsonObject, type: SerialDescriptor): JsonObject {
+    if (fields.values.none { it is JsonObject || it is JsonArray }) return fields
+    return JsonObject(fields.mapValues { (name, value) ->
+        val at = type.getElementIndex(name)
+        if (at == CompositeDecoder.UNKNOWN_NAME) value else valueInAnyCase(value, type.getElementDescriptor(at))
+    })
+}
+
+@OptIn(ExperimentalSerializationApi::class)
+private fun valueInAnyCase(value: JsonElement, type: SerialDescriptor): JsonElement = when {
+    type.kind == StructureKind.LIST && value is JsonArray ->
+        JsonArray(value.map { valueInAnyCase(it, type.getElementDescriptor(0)) })
+    type.kind == StructureKind.CLASS && value is JsonObject -> {
+        val names = (0 until type.elementsCount).map(type::getElementName).toSet()
+        objectsInAnyCase(value.inAnyCase(names), type)
+    }
+    else -> value
 }
 
 /** A history line with its names as the app reads them. */

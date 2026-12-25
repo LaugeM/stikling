@@ -16,8 +16,14 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import app.stikling.core.storedRecord
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 
-class PlantPageTest {
+open class PlantPageTest {
+    /** Whether the stored records have their fields spelled another way. */
+    protected open val respelled = false
+
     private val rows = mutableMapOf<String, MutableList<String>>()
     private val me = id(900)
     private fun id(n: Int) = "00000000-0000-4000-8000-${n.toString().padStart(12, '0')}"
@@ -33,7 +39,7 @@ class PlantPageTest {
         val empty = TodayStore(JsonObject(emptyMap()))
         val store = object : RecordStore by empty {
             override suspend fun list(space: RecordSpace, kind: String) =
-                rows[kind].orEmpty().map { RawRecord.read(space, kind, it) }
+                rows[kind].orEmpty().map { storedRecord(space, kind, it, respelled) }
             override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>) =
                 list(space, kind).filter { it.key.id in ids }
         }
@@ -275,6 +281,8 @@ class PlantPageTest {
 
     @Test
     fun aHelperChangesOnlyTheirOwnNotesAndCareAndAViewerNothing() = runTest {
+        // What a helper may change goes by the exact names, as the server checks them
+        if (respelled) return@runTest
         put("plants", 1, """"nickname":"Fern"""")
         care(2, "2026-12-12", """"kind":"Watered"""")
         entry(10, "2026-12-12T08:00:00Z", """"kind":"Note","text":"Mine"""")
@@ -331,4 +339,19 @@ class PlantPageTest {
         put("plants", 1, """"nickname":"Fern","deletedAt":"2026-12-01T10:00:00Z"""")
         assertNull(page())
     }
+    @Test
+    fun aHistoryEntryKeepsItsLines() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        entry(2, "2026-12-10T10:00:00Z", """"kind":"Change","text":"Placed in Window","lines":[{"key":"PlacedIn","args":[{"text":"Window"}]}]""")
+
+        val line = page()!!.diary.flatMap { it.lines }.single().lines.single()
+
+        assertEquals(JsonPrimitive("PlacedIn"), line["key"])
+        assertEquals(JsonPrimitive("Window"), line.getValue("args").jsonArray.single().jsonObject["text"])
+    }
+
+}
+
+class RespelledPlantPageTest : PlantPageTest() {
+    override val respelled = true
 }

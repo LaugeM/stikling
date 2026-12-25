@@ -146,6 +146,24 @@ class PlantSpellingTest {
     }
 
     @Test
+    fun thePickersReadABatchWithImportedNames() {
+        val kinds = with(RecordKinds) { listOf(plants, propagations, places, pots, soilMixes, soilBatches, batchMixings, feeds, sellers, ownFields, growLights) }
+        val rows = mapOf(
+            "places" to """{"id":"${id(2)}","name":"Kitchen"}""",
+            "propagations" to """{"id":"${id(3)}","Nickname":"Cutting","PlaceId":"${id(2)}","Traits":["Fast"],"CollectionNumber":"AB-1"}""",
+        )
+        val records = PlantFormRecords(space, TimeZone.UTC, kinds.associate { kind ->
+            kind.name to listOfNotNull(rows[kind.name]?.let { RawRecord.read(space, kind.name, it) })
+        }, null)
+
+        val choices = records.choices("en")
+
+        assertEquals(1, choices.rooms.single().propagations)
+        assertEquals(listOf("Fast"), choices.traits)
+        assertNotNull(choices.batches.single().number)
+    }
+
+    @Test
     fun aPickerReadsTheLastSpellingOfAPot() {
         val pot = """{"id":"${id(5)}","name":"Old","Name":"New","deletedAt":"$gone","DeletedAt":null}"""
         val choices = records(plant(""""nickname":"A""""), pot).choices("en")

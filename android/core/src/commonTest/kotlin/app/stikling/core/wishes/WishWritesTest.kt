@@ -1,5 +1,6 @@
 package app.stikling.core.wishes
 
+import app.stikling.core.storage.webField
 import app.stikling.core.goldenVectors
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
@@ -30,9 +31,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Instant
+import app.stikling.core.storedRecord
+import app.stikling.core.readAs
 
 /** Runs tests/golden-vectors/wish-writes.json: each wish action must write what Stikling.Core writes. */
-class WishWritesTest {
+open class WishWritesTest {
+    /** Whether the stored records have their fields spelled another way. */
+    protected open val respelled = false
+
     private val space = RecordSpace(RecordOwner.Collection, "synthetic")
 
     @Test
@@ -84,7 +90,7 @@ class WishWritesTest {
             val role = enumValueOf<CollectionRole>(input.text("role")!!)
             val stored = input["stored"]?.jsonObject
             fun rows(kind: String): List<RawRecord> =
-                stored?.get(kind)?.jsonArray?.map { RawRecord.read(space, kind, it.toString()) } ?: emptyList()
+                stored?.get(kind)?.jsonArray?.map { storedRecord(space, kind, it.toString(), respelled) } ?: emptyList()
             val wishRows = rows("wishes")
             val photoRows = rows("photos")
             val wish = input.text("wishId")?.let { id -> wishRows.first { it.key.id == id } }
@@ -141,12 +147,65 @@ class WishWritesTest {
                     is RecordWrite.Edit -> byKey.getValue(write.key).edit(write.edits).data
                 }
                 val expectedRecord = row.getValue("record").jsonObject
-                assertEquals(expectedRecord, data, name)
+                assertEquals(expectedRecord, data.readAs(respelled), name)
                 // The text a new record is stored as has the fields in the same order as the C# entity's.
-                if (write is RecordWrite.New)
+                if (write is RecordWrite.New && !respelled)
                     assertEquals(expectedRecord.keys.toList(), data.keys.toList(), "$name: field order")
             }
             assertEquals(ids.size, idIndex, "$name: every new id was used")
+        }
+    }
+
+    @Test
+    fun aWishWithImportedNamesShowsItsNameAndCanBeEmptied() {
+        val wish = RawRecord.read(space, "wishes", """{"id":"abcdef00-1234-4567-89ab-000000000201",
+            "Genus":"Hoya","Species":"carnosa","NameQualifier":"Cf","Priority":"MustHave","MostToPay":150,
+            "CreatedAt":"2026-01-01T09:00:00Z","updatedAt":"2026-01-01T09:00:00Z"}""")
+        assertEquals("Hoya cf. carnosa", WishWrites.displayName(wish.data))
+        val context = WriteContext(space, Instant.parse("2026-12-17T12:00:00Z"), TimeZone.UTC,
+            "abcdef00-1234-4567-89ab-000000000007") { fail("No new id") }
+
+        val edit = WishWrites.edit(wish, WishForm(genus = "Hoya", species = "carnosa"), context, CollectionRole.Editor)
+
+        val saved = wish.editToSave(edit.edits).data
+        for (name in listOf("nameQualifier", "priority", "mostToPay"))
+            assertEquals(JsonNull, saved.webField(name), name)
+    }
+
+    @Test
+    fun aGotOrDeletedDayWithAnImportedNameCounts() {
+        val plant = "abcdef00-1234-4567-89ab-000000000001"
+        fun record(kind: String, fields: String) = RawRecord.read(space, kind,
+            """{"id":"abcdef00-1234-4567-89ab-000000000201","genus":"Hoya","updatedAt":"2026-01-01T09:00:00Z",$fields}""")
+        val context = WriteContext(space, Instant.parse("2026-12-17T12:00:00Z"), TimeZone.UTC,
+            "abcdef00-1234-4567-89ab-000000000007") { fail("No new id") }
+        val got = record("wishes", """"GotOn":"2026-12-01","PlantId":"$plant"""")
+        val gone = """"DeletedAt":"2026-12-01T09:00:00Z""""
+
+        assertTrue(WishWrites.isGot(got.data))
+        assertEquals(plant, WishWrites.became(got)?.id)
+        assertEquals(emptyList(), WishWrites.delete(record("wishes", gone), emptyList(), context, CollectionRole.Editor).writes)
+        assertFailsWith<IllegalArgumentException> {
+            WishWrites.removePhoto(record("photos", gone), context, CollectionRole.Editor)
+        }
+    }
+
+    @Test
+    fun aWishesPhotoBecomesAReferenceUnderEverySpellingOfIt() {
+        val id = "abcdef00-1234-4567-89ab-000000000201"
+        val plant = "abcdef00-1234-4567-89ab-000000000001"
+        val wish = RawRecord.read(space, "wishes", """{"id":"$id","genus":"Hoya","updatedAt":"2026-01-01T09:00:00Z"}""")
+        val context = WriteContext(space, Instant.parse("2026-12-17T12:00:00Z"), TimeZone.UTC,
+            "abcdef00-1234-4567-89ab-000000000007") { fail("No new id") }
+        for (spellings in listOf(""""isReference":true,"IsReference":false""", """"isReference":false,"IsReference":true""",
+            """"IsReference":false,"isReference":true""", """"IsReference":true,"isReference":false""")) {
+            val photo = RawRecord.read(space, "photos", """{"id":"abcdef00-1234-4567-89ab-000000000010",
+                "subjectId":"$id","subjectType":"Wish","updatedAt":"2026-01-01T09:00:00Z",$spellings}""")
+
+            val moved = WishWrites.markGot(wish, listOf(photo), plant, null, context, CollectionRole.Editor).writes
+                .filterIsInstance<RecordWrite.Edit>().single { it.key == photo.key }
+
+            assertEquals(JsonPrimitive(true), photo.editToSave(moved.edits).data.webField("isReference"), spellings)
         }
     }
 
@@ -164,4 +223,8 @@ class WishWritesTest {
         assertTrue(after["updatedAt"] != JsonNull)
         assertEquals(after["deletedAt"], after["updatedAt"])
     }
+}
+
+class RespelledWishWritesTest : WishWritesTest() {
+    override val respelled = true
 }

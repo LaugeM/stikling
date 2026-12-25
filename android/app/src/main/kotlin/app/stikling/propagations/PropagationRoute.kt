@@ -35,6 +35,7 @@ import app.stikling.StiklingApplication
 import app.stikling.core.model.PropagationType
 import app.stikling.core.care.SubjectType
 import app.stikling.core.propagations.*
+import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
 import app.stikling.photos.AddPhoto
 import app.stikling.photos.PhotoTarget
@@ -50,6 +51,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+
+internal fun propagationActionsViewModelKey(space: RecordSpace) = "propagation-actions|${space.owner.name}|${space.id}"
 
 @Composable
 internal fun PropagationRoute(
@@ -89,7 +92,10 @@ internal fun PropagationRoute(
         val resources = LocalResources.current
         val inches = LocalUnits.current.inches
         val text = remember(resources, language, inches) { PropagationText(resources, inches) }
-        val actions: PropagationActionsViewModel = viewModel(factory = PropagationActionsViewModel.Factory)
+        val actions: PropagationActionsViewModel = viewModel(
+            key = propagationActionsViewModelKey(view.space),
+            factory = PropagationActionsViewModel.Factory,
+        )
         val status by app.sync.state.collectAsStateWithLifecycle()
         // The two can arrive in different frames while the account changes
         val active = status.active?.takeIf { it.space == view.space }

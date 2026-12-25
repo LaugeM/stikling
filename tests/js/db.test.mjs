@@ -51,6 +51,21 @@ test("a write over a version of a record that isn't there is turned down", async
     assert.equal((await db.getPending(["plants"], 10)).length, 0);
 });
 
+test("a write over a version goes by the date the pages read, in another spelling or missing", async () => {
+    install();
+    const db = await importFresh(DB, "writesOverSpelling");
+    const typed = { id: "p1", updatedAt: "2026-01-03T00:00:00Z", nickname: "Typed" };
+
+    await db.put("plants", { id: "p1", updatedAt: "2026-01-01T00:00:00Z", UpdatedAt: "2026-01-02T00:00:00Z" });
+    assert.equal(await db.put("plants", { ...typed }, false, "2026-01-01T00:00:00+00:00"), false);
+    assert.equal(await db.put("plants", { ...typed }, false, "2026-01-02T00:00:00+00:00"), true);
+    assert.deepEqual(await db.get("plants", "p1"), typed);
+
+    await db.put("plants", { id: "p2" });
+    assert.equal(await db.put("plants", { ...typed, id: "p2" }, false, "2026-01-01T00:00:00+00:00"), false);
+    assert.equal(await db.put("plants", { ...typed, id: "p2" }, false, "0001-01-01T00:00:00+00:00"), true);
+});
+
 test("onversionchange closes the connection, and the next one opens the upgraded database again", async () => {
     const fake = install();
     const db = await importFresh(DB, "versionchange");
@@ -232,6 +247,53 @@ test("a transaction aborted without an error says so", async () => {
         error => error.message === "IndexedDB transaction aborted");
 });
 
+test("an edit leaves no other spelling of a field it writes, and keeps what it doesn't know", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "spellings");
+    await db.put("plants", { id: "p1" }); // opens the database
+    const store = fake.storeData("stikling", "plants");
+    const later = { deleted: null, farve: "red", newField: { a: 1 } };
+    // Before and after the exact name, since the pages read the last spelling
+    store.set("p1", { DeletedAt: null, id: "p1", deletedAt: null, nickname: "Old", NickName: "Older", DELETEDAT: null, ...later });
+
+    await db.put("plants", { id: "p1", nickname: "New", deletedAt: "2026-02-01T00:00:00Z" });
+
+    assert.deepEqual(await db.get("plants", "p1"), { id: "p1", nickname: "New", deletedAt: "2026-02-01T00:00:00Z", ...later });
+    assert.deepEqual((await db.getPending(["plants"], 10))[0].data, await db.get("plants", "p1"));
+});
+
+test("only the letters the pages read as the same count as another spelling", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "letters");
+    await db.put("plants", { id: "p1" });
+    const store = fake.storeData("stikling", "plants");
+    // A dotless i, a long s and the Kelvin sign are other letters to System.Text.Json, also in capitals
+    const others = { "l\u0131ght": 1, "\u017Fpecies": 2, "li\u212Aeslight": 3, "stra\u00DFe": 4 };
+    store.set("p1", { id: "p1", ...others, "\u00C6ble": 5, LIGHT: 6 });
+
+    const value = { id: "p1", light: "Low", species: "alba", likesLight: "Low", strasse: 7, "\u00E6ble": 8 };
+    await db.put("plants", { ...value });
+
+    assert.deepEqual(await db.get("plants", "p1"), { ...value, ...others });
+});
+
+test("putMany and a copy from the server replace the stored record with its spellings", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "spellingsreplaced");
+    await db.put("plants", { id: "p1" });
+    const store = fake.storeData("stikling", "plants");
+    const deleted = { id: "p1", updatedAt: "2026-02-01T00:00:00Z", deletedAt: "2026-02-01T00:00:00Z" };
+    const stored = { id: "p1", updatedAt: "2026-01-01T00:00:00Z", deletedAt: null, DeletedAt: null };
+
+    store.set("p1", stored);
+    await db.putMany("plants", [deleted]);
+    assert.deepEqual(await db.get("plants", "p1"), deleted);
+
+    store.set("p1", stored);
+    await db.saveFromServer("plants", [{ data: deleted, replaces: stored.updatedAt }]);
+    assert.deepEqual(await db.get("plants", "p1"), deleted);
+});
+
 test("putMany writes every record and puts each one on the change list", async () => {
     const fake = install();
     const db = await importFresh(DB, "putmany");
@@ -339,6 +401,85 @@ test("putPhotoImages with queue off keeps the images without listing them to sen
 
     await db.putPhotoImages("id2", new Blob(["full"]), null, true);
     assert.equal(await db.countPhotoUploads(), 1);
+});
+
+test("images and bytes are freed only when sync and the pages both read the record as deleted", async () => {
+    install();
+    const db = await importFresh(DB, "halfdeleted");
+    const at = "2026-10-01T10:00:00Z";
+    // Deleted to sync alone, to the pages alone, to both in either order, and to both on two days.
+    const records = [
+        { deletedAt: at, DeletedAt: null },
+        { deletedAt: null, DeletedAt: at },
+        { deletedAt: at, DeletedAt: at },
+        { DeletedAt: at, deletedAt: at },
+        { deletedAt: at, DeletedAt: "2026-12-01T10:00:00Z" },
+    ].map((deleted, i) => ({ id: `r${i}`, ...deleted }));
+    const images = () => Promise.all(records.map(record => db.hasBlob(record.id)));
+    const files = () => Promise.all(records.map(record => db.hasFileBlob(record.id)));
+    const fill = async () => {
+        for (const { id } of records) {
+            await db.putPhotoImages(id, new Blob(["full"]), null, false);
+            await db.putFileBytes(id, new Blob(["x"]));
+        }
+    };
+
+    await fill();
+    for (const record of records) {
+        await db.put("photos", record);
+        await db.put("files", record);
+    }
+    await db.freeDeletedPhotoImages("2026-11-01T10:00:00Z");
+
+    assert.deepEqual(await files(), [true, true, false, false, false]);
+    // The last one was deleted after the cutoff by one of its two days, so its images wait.
+    assert.deepEqual(await images(), [true, true, false, false, true]);
+
+    await fill();
+    const copies = records.map(data => ({ data, replaces: null }));
+    for (const { id } of records) {
+        await db.remove("photos", id);
+        await db.remove("files", id);
+    }
+    await db.saveFromServer("photos", copies);
+    await db.saveFromServer("files", copies);
+
+    assert.deepEqual(await files(), [true, true, false, false, false]);
+    assert.deepEqual(await images(), [true, true, false, false, false]);
+});
+
+test("images and bytes are kept while the day sync or the pages read can't be read", async () => {
+    install();
+    const db = await importFresh(DB, "unreadabledays");
+    const at = "2026-10-01T10:00:00Z";
+    const records = [
+        { deletedAt: at, DeletedAt: "not a day" },
+        { deletedAt: "not a day", DeletedAt: at },
+    ].map((deleted, i) => ({ id: `r${i}`, ...deleted }));
+    const here = () => Promise.all(records.flatMap(({ id }) => [db.hasBlob(id), db.hasFileBlob(id)]));
+    const fill = async () => {
+        for (const { id } of records) {
+            await db.putPhotoImages(id, new Blob(["full"]), null, false);
+            await db.putFileBytes(id, new Blob(["x"]));
+        }
+    };
+
+    await fill();
+    for (const record of records) {
+        await db.put("photos", record);
+        await db.put("files", record);
+    }
+    await db.freeDeletedPhotoImages("2026-11-01T10:00:00Z");
+    assert.deepEqual(await here(), [true, true, true, true]);
+
+    for (const { id } of records) {
+        await db.remove("photos", id);
+        await db.remove("files", id);
+    }
+    const copies = records.map(data => ({ data, replaces: null }));
+    await db.saveFromServer("photos", copies);
+    await db.saveFromServer("files", copies);
+    assert.deepEqual(await here(), [true, true, true, true]);
 });
 
 test("starting over lists every photo with an image here to send, also one with only its thumbnail", async () => {

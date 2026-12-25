@@ -137,19 +137,22 @@ internal class PlaceWriter : ViewModel() {
         busy = true
         done = null
         viewModelScope.launch {
-            val outcome = try {
-                withContext(Dispatchers.Default) { change() }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: PlaceRefused) {
-                PlaceOutcome.Refused(e)
-            } catch (e: Exception) {
-                // Only the type: a message can quote a record
-                Log.e("PlaceWriter", "Changing a room failed: ${e.javaClass.name}")
-                PlaceOutcome.Failed
+            try {
+                val outcome = try {
+                    withContext(Dispatchers.Default) { change() }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: PlaceRefused) {
+                    PlaceOutcome.Refused(e)
+                } catch (e: Exception) {
+                    // Only the type: a message can quote a record
+                    Log.e("PlaceWriter", "Changing a room failed: ${e.javaClass.name}")
+                    PlaceOutcome.Failed
+                }
+                done = PlaceDone(request, outcome)
+            } finally {
+                busy = false
             }
-            busy = false
-            done = PlaceDone(request, outcome)
         }
         return true
     }

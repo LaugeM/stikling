@@ -1,5 +1,6 @@
 package app.stikling.core.measurements
 
+import app.stikling.core.respelledRows
 import app.stikling.core.care.SubjectType
 import app.stikling.core.goldenVectors
 import app.stikling.core.settings.DateStyle
@@ -15,7 +16,9 @@ import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.*
 
-class GrowthCurvePageTest {
+open class GrowthCurvePageTest {
+    protected open fun spell(rows: JsonObject) = rows
+
     private val zone = UtcOffset(hours = 2).asTimeZone()
     private fun cases() = Json.parseToJsonElement(goldenVectors("growth-curve-page")).jsonObject.getValue("cases").jsonArray
     private fun JsonObject.s(k: String) = getValue(k).jsonPrimitive.content
@@ -48,7 +51,7 @@ class GrowthCurvePageTest {
             val da = want.s("language") == "da-DK"
             val target = want.s("subject"); val cutting = target == batch
             val previous = want.optional("previous")
-            val fixture = TodayStore(input)
+            val fixture = TodayStore(spell(input))
             val actual = assertNotNull(loader(fixture, mapOf(plant to profile(plant,previous), batch to profile(batch,null),
                 other to profile(other,null))).load(target.uppercase(),if(cutting) SubjectType.Propagation else SubjectType.Plant, da))
             val words = Words(da)
@@ -133,7 +136,7 @@ class GrowthCurvePageTest {
                 }
             }
             for ((language, order) in case.getValue("expected").jsonObject) {
-                val page = assertNotNull(loader(TodayStore(stored), mapOf(plant to profile(plant, null)))
+                val page = assertNotNull(loader(TodayStore(spell(stored)), mapOf(plant to profile(plant, null)))
                     .load(plant, SubjectType.Plant, danish = language == "da-DK"))
                 assertEquals(order.jsonArray.map { it.jsonPrimitive.content }, page.series.map { it.ownName },
                     "${case.s("name")} $language")
@@ -240,4 +243,9 @@ class GrowthCurvePageTest {
         assertTrue(chart.description.endsWith("latest 0.1 in."))
         assertTrue(chart.points.all { it.label.startsWith("0 in,") })
     }
+}
+
+/** The same vectors with every field name spelled another way, so a read by an exact name shows. */
+class RespelledGrowthCurvePageTest : GrowthCurvePageTest() {
+    override fun spell(rows: JsonObject) = rows.respelledRows()
 }

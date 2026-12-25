@@ -49,6 +49,7 @@ import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.care.CareKind
+import app.stikling.core.storage.RecordSpace
 import app.stikling.plantform.GuardForm
 import app.stikling.rememberKeptListState
 import app.stikling.rooms.Hint
@@ -78,6 +79,8 @@ internal fun withinLetters(old: String, new: String, most: Int = MOST_LETTERS): 
     return new.substring(0, start) + added.take(room) + new.substring(new.length - end)
 }
 
+internal fun kindsOfCareViewModelKey(space: RecordSpace) = "own-care-kinds|${space.owner.name}|${space.id}"
+
 /** The person's own kinds of care, under More. Only for one who may edit the collection. */
 @Composable
 internal fun KindsOfCareScreen(collection: CollectionView, onBack: () -> Unit) {
@@ -85,7 +88,10 @@ internal fun KindsOfCareScreen(collection: CollectionView, onBack: () -> Unit) {
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
     val danish = language == "da"
-    val model: OwnKindsViewModel = viewModel(factory = OwnKindsViewModel.Factory)
+    val model: OwnKindsViewModel = viewModel(
+        key = kindsOfCareViewModelKey(collection.space),
+        factory = OwnKindsViewModel.Factory,
+    )
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active = sync.active?.takeIf { it.space == collection.space }
     LaunchedEffect(collection, active, danish) {

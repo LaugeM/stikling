@@ -60,6 +60,10 @@
         <item quantity="one">%d change, photo or file wasn\'t accepted by the server.</item>
         <item quantity="other">%d changes, photos and files weren\'t accepted by the server.</item>
     </plurals>
+    <plurals name="waiting_deleted_on_server">
+        <item quantity="one">%d item shown on this phone counts as deleted on the server.</item>
+        <item quantity="other">%d items shown on this phone count as deleted on the server.</item>
+    </plurals>
     <string name="waiting_gone_name">The account can\'t open %1$s any more.</string>
     <string name="waiting_gone">The account may not be able to open one of the collections any more.</string>
 </resources>

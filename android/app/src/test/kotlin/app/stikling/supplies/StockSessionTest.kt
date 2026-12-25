@@ -366,4 +366,17 @@ class StockSessionTest {
         for (line in yesterday) run { undo(line) }
         assertEquals(before, store.saves.get())
     }
+
+    @Test
+    fun aPurchaseWhoseDayIsSpelledAnotherWayCanBeUndone() {
+        run { add(id(20), "Labels") }
+        run { tick(list().toBuy.single()) }
+        val data = rows("shoppingItems").single()
+        val spelled = JsonObject(data - "boughtAt" + ("BoughtAt" to data.getValue("boughtAt")))
+        runBlocking { memory.saveLocal(listOf(RawRecord.read(space, "shoppingItems", spelled.toString()))) }
+
+        run { undo(list().boughtToday.single()) }
+
+        assertEquals(listOf("Labels"), list().toBuy.map { it.name })
+    }
 }

@@ -5,6 +5,9 @@ import app.stikling.core.model.DotNetText
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.model.inAnyCase
+import app.stikling.core.model.objectsInAnyCase
+import app.stikling.core.model.Plant
+import kotlinx.serialization.serializer
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.guid
 import kotlinx.datetime.LocalDate
@@ -76,9 +79,12 @@ internal class PlantRow(val data: Map<String, JsonElement>) {
  */
 fun plantAsRead(record: RawRecord): RawRecord {
     val data = record.data
-    val read = data.inAnyCase(plantNames)
-    return if (read === data) record else RawRecord.read(record.key.space, record.key.kind, read.toString())
+    val read = plantObjectsAsRead(data.inAnyCase(plantNames))
+    return if (read == data) record else RawRecord.read(record.key.space, record.key.kind, read.toString())
 }
+
+/** The flags and the stretches inside a plant, under the names their models have. */
+private fun plantObjectsAsRead(fields: JsonObject) = objectsInAnyCase(fields, serializer<Plant>().descriptor)
 
 private val plantNames by lazy {
     PlantRecordRules.changeable + PlantRow.defaults.keys + "createdAt" + "deletedAt" - "id" - "updatedAt"

@@ -463,10 +463,10 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     {
         if (from >= to || to > time.Today())
             throw new ArgumentOutOfRangeException(nameof(to), "A stretch not logged runs forward and ends by today.");
-        if (!plant.NotLogged.Contains(stretch))
+        if (plant.NotLogged.Find(s => s == stretch) is not { } stored)
             return;
 
-        var changed = new NotLoggedStretch(from, to);
+        var changed = stored with { From = from, To = to };
         plant.NotLogged = [.. plant.NotLogged.Where(s => s != stretch && s != changed).Append(changed).OrderBy(s => s.From).ThenBy(s => s.To)];
         await plants.SaveAsync(plant);
     }

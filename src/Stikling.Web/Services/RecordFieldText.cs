@@ -223,7 +223,7 @@ public static partial class RecordFieldText
         (_, Guid id) => nameOf(id) ?? Strings.Shared.NewerNotHere,
         (_, Enum choice) => Choice(choice),
         (_, Attention flag) => flag.Reason,
-        (_, AttentionLater later) => Labels.Date(later.From),
+        (_, AttentionLater later) => later.From is { } from ? Labels.Date(from) : Strings.Shared.NewerEmpty,
         (_, IEnumerable<NutrientAmount> nutrients) => new Product { Nutrients = [.. nutrients] }.NutrientText ?? Strings.Shared.NewerEmpty,
         (_, IEnumerable<PlanStep> steps) => List(steps.Select((step, i) => Step(step, i, nameOf)), "\n"),
         (_, IEnumerable<string> texts) => List(texts, ", "),
