@@ -222,8 +222,10 @@ class LiveSync(unittest.TestCase):
     def databases(self):
         return self.page.evaluate("async () => (await indexedDB.databases()).map(d => d.name)")
 
-    def kept_about_people(self):
-        return self.page.evaluate("Object.keys(localStorage).filter(k => /collections-|current-person|account-deleted/.test(k))")
+    def expect_nobody_remembered(self):
+        """The app says that nobody is signed in before it has finished clearing up, so this waits for it."""
+        self.page.wait_for_function(
+            "() => !Object.keys(localStorage).some(key => /collections-|current-person|account-deleted/.test(key))")
 
     # The cases
 
@@ -434,7 +436,7 @@ class LiveSync(unittest.TestCase):
         self.page.goto(WEB + "/account")
         expect(self.page.get_by_text("Not signed in", exact=True)).to_be_visible()
         self.assertEqual(self.plants_here(), {})
-        self.assertEqual(self.kept_about_people(), [])
+        self.expect_nobody_remembered()
         self.assertEqual(anna.plants(shared), {plant: "Orchid"})
 
     def sync_a_plant_and_settings(self, person):
@@ -452,7 +454,7 @@ class LiveSync(unittest.TestCase):
         expect(self.page.get_by_text("account is deleted", exact=False)).to_be_visible()
         self.assertEqual(gone.ask("/me")[0], 410)
         self.assertEqual(self.plants_here(), {plant: "Fern"})
-        self.assertEqual(self.kept_about_people(), [])
+        self.expect_nobody_remembered()
 
         self.sign_in(following)
         self.assertEqual(following.plants(), {})
@@ -491,7 +493,7 @@ class LiveSync(unittest.TestCase):
         expect(self.page.get_by_text("Not signed in", exact=True)).to_be_visible()
         self.assertEqual(self.plants_here(), {})
         self.assertEqual(self.settings_here(), {})
-        self.assertEqual(self.kept_about_people(), [])
+        self.expect_nobody_remembered()
 
     def test_account_deleted_on_another_device(self):
         gone, following = Person("gone"), Person("following")
@@ -502,7 +504,7 @@ class LiveSync(unittest.TestCase):
         expect(self.page.get_by_text("This account has been deleted", exact=False)).to_be_visible()
         self.sign_out()
         self.assertEqual(self.plants_here(), {plant: "Fern"})
-        self.assertEqual(self.kept_about_people(), [])
+        self.expect_nobody_remembered()
 
         self.sign_in(following)
         self.assertEqual(following.plants(), {})
@@ -543,7 +545,7 @@ class LiveSync(unittest.TestCase):
         other.wait_for_timeout(1000)
         self.assertEqual(self.plants_here(), {})
         self.assertIsNone(self.db("return await db.getSyncState();"))
-        self.assertEqual(self.kept_about_people(), [])
+        self.expect_nobody_remembered()
         self.assertEqual(owner.plants(), {plant: "Fern"})
 
         # And everything comes back

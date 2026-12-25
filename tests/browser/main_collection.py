@@ -1300,7 +1300,7 @@ class MainCollection(unittest.TestCase):
         self.sync()
         expect(self.page.get_by_text("This account has been deleted", exact=False)).to_be_visible()
         self.sign_out()
-        self.assertEqual(self.kept_about("collections-", "current-person", "account-deleted"), [])
+        self.page.wait_for_function("() => !Object.keys(localStorage).some(key => /collections-|current-person|account-deleted/.test(key))")
 
     def test_a_session_that_ends_by_itself_after_the_account_is_deleted_forgets_the_list(self):
         self.sign_in()
