@@ -3030,7 +3030,7 @@ else
             await FloweringService.MarkAsync(plant!, stage, since);
             floweringSaved = FloweringText.Marked(stage);
             historyVersion++;
-            await ReloadFloweringAsync();
+            await ReloadAfterSaveAsync(ReloadFloweringAsync);
         }
         finally
         {
@@ -3049,7 +3049,7 @@ else
             await FloweringService.AddPastAsync(plant!, pastBuds, pastFlower, pastUntil);
             more = More.None;
             floweringPast = false;
-            await ReloadFloweringAsync();
+            await ReloadAfterSaveAsync(ReloadFloweringAsync);
         }
         finally
         {
@@ -3066,7 +3066,7 @@ else
         try
         {
             await FloweringService.StillAsync(plant!, floweringNow.Stage);
-            await ReloadFloweringAsync();
+            await ReloadAfterSaveAsync(ReloadFloweringAsync);
         }
         finally
         {
@@ -3082,7 +3082,7 @@ else
         {
             await FloweringService.RemoveAsync(mark);
             historyVersion++;
-            await ReloadFloweringAsync();
+            await ReloadAfterSaveAsync(ReloadFloweringAsync);
         }
         finally
         {
@@ -3195,7 +3195,7 @@ else
             lostTrackSavedFor = plant.Id;
             lostTrackOffered = false;
             confirmingLostTrack = false;
-            await ReloadCareAsync();
+            await ReloadAfterSaveAsync(() => ReloadCareAsync());
         }
         finally
         {
@@ -3227,7 +3227,7 @@ else
         {
             await PlantService.ChangeNotLoggedAsync(plant, stretch, from, until);
             editingNotLoggedFor = null;
-            await ReloadCareAsync();
+            await ReloadAfterSaveAsync(() => ReloadCareAsync());
         }
         finally
         {
@@ -3247,7 +3247,7 @@ else
             editingNotLoggedFor = null;
             // So I lost track can be offered again when the gap is back
             lostTrackSavedFor = null;
-            await ReloadCareAsync();
+            await ReloadAfterSaveAsync(() => ReloadCareAsync());
         }
         finally
         {

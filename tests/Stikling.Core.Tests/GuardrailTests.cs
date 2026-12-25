@@ -111,6 +111,14 @@ public class GuardrailTests
     }
 
     [Fact]
+    public void A_sheet_that_finishes_a_save_keeps_the_page_callback_out_of_its_save_error_handler()
+    {
+        // The parent can close the sheet before a failed read. A message on that sheet would be invisible.
+        var direct = new Regex(@"await\s+(OnLogged|OnSaved|OnRemoved|Done)\.InvokeAsync\(");
+        Assert.Empty(Matches(SourceFiles("src/Stikling.Web/Components", "*Sheet.razor"), direct));
+    }
+
+    [Fact]
     public void Notices_in_dark_dialogs_keep_contrast_and_the_camera_notice_sits_with_the_controls()
     {
         var notice = File.ReadAllText(RepoFile("src", "Stikling.Web", "Components", "RecordNotice.razor.css"));

@@ -39,7 +39,7 @@ Every record can arrive from another device, a backup or the server, in any orde
 ## Blazor components
 
 - Pages load their data in `OnInitializedAsync` or `OnParametersSetAsync` and handle a parameter that changes while the page is open. Work that outlives the component is cancelled in `Dispose`.
-- Components inherit `RecordComponent`, set in `_Imports.razor`. It hands an `UnreadableRecordException` to the `RecordBoundary` around the page, and every other exception goes on as usual. A component with another base class has to do that itself. A page that catches every exception when saving must say what was and was not saved.
+- Components inherit `RecordComponent`, set in `_Imports.razor`. It hands an `UnreadableRecordException` to the `RecordBoundary` around the page, and every other exception goes on as usual. A component with another base class has to do that itself. An action that stops after a write reports that some changes were saved. Use `ReloadAfterSaveAsync` for the final refresh when all writes have finished. Close a saved sheet before refreshing and keep its callback outside the catch for save errors. A failed refresh must never invite a second save.
 - No `async void`. Event handlers return `Task`, so exceptions reach the error boundary.
 - Code that only works in a browser stays behind a service like `DeviceFiles` or `PhotoService`, never in a page, and the time comes from `TimeProvider` so Core can be tested on a fixed day.
 - Lists and detail pages have `<ReloadOnSync Reload="..." />`. Edit pages don't, so nothing changes under someone filling in a form.
