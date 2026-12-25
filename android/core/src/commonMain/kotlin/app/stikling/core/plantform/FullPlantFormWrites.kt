@@ -74,7 +74,7 @@ object FullPlantFormWrites {
      */
     fun edit(before: RawRecord, changes: JsonObject, lookups: PlantLookups, role: CollectionRole,
              ctx: WriteContext): List<RecordWrite> {
-        val draft = draft(before, changes, PlantRecordRules.changeable, role, ctx)
+        val draft = draft(plantAsRead(before), changes, PlantRecordRules.changeable, role, ctx)
         // The form checks the plant before the rules clear anything
         require(PlantRecordRules.valid(PlantRow(draft), before.key.id, today(ctx))) { "invalid" }
         return update(before, draft, lookups, ctx)
@@ -91,12 +91,12 @@ object FullPlantFormWrites {
         val draft = draft(before, changes, sheet, role, ctx)
         val writes = update(before, draft, PlantLookups(), ctx)
         val saved = PlantRow(applied(before, writes))
-        val was = PlantRow(before.data).status
+        val was = PlantRow(before.data).statusNumber
         val potted = others.filter { other ->
             require(other.key.space == ctx.space && other.key.kind == RecordKinds.plants.name) { "record" }
             val row = PlantRow(other.data)
             other.data["deletedAt"].let { it == null || it == JsonNull } && other.key.id != before.key.id &&
-                row.id("pottedWithPlantId") == before.key.id && row.status == was && row.status != saved.status
+                row.id("pottedWithPlantId") == before.key.id && row.statusNumber == was && row.statusNumber != saved.statusNumber
         }.sortedBy { it.key.id }
 
         return writes + potted.flatMap { other ->
@@ -130,7 +130,8 @@ object FullPlantFormWrites {
     /** `PlantService.UpdateAsync`: the rules in its order, the repository's check and the history. */
     internal fun update(record: RawRecord, after: MutableMap<String, JsonElement>, lookups: PlantLookups,
                        ctx: WriteContext): List<RecordWrite> {
-        val before = PlantRow(record.data)
+        val stored = plantAsRead(record).data
+        val before = PlantRow(stored)
         val today = today(ctx)
         fun set(key: String, value: String?) { after[key] = JsonPrimitive(value) }
         fun clear(vararg keys: String) = keys.forEach { after[it] = JsonNull }
@@ -138,7 +139,7 @@ object FullPlantFormWrites {
         PlantRecordRules.normalize(after, numberChanged = PlantRow(after).text("collectionNumber") != before.text("collectionNumber"))
         val row = PlantRow(after)
         // The day it died, left or came back is what the year in review reads
-        if (before.status != row.status) set("statusSince", today.toString())
+        if (before.statusNumber != row.statusNumber) set("statusSince", today.toString())
         // A new way of watering starts the watering history over
         if (wateringForm(before, lookups) != wateringForm(row, lookups)) set("wateringSince", today.toString())
         // Only a plant that left can take pots, and only the ones it has
@@ -166,7 +167,6 @@ object FullPlantFormWrites {
         if (row.status != PlantStatus.Sold) clear("soldPrice")
         require(PlantRecordRules.valid(row, record.key.id, today)) { "invalid" }
 
-        val stored = record.data
         val created = (stored["createdAt"] as? JsonPrimitive)?.contentOrNull
         if ((timestamp(created, ctx.zone) ?: formEpoch) == formEpoch) set("createdAt", formStamp(ctx.now))
         set("updatedAt", updatedPast(stored, ctx))

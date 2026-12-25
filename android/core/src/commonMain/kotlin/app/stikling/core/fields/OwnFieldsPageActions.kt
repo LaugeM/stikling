@@ -40,7 +40,7 @@ class OwnFieldsPageActions(
     // The existing writer expects camel case. Bind the last spelling on read, but apply only
     // its actual edits to the real record. The normalized snapshot is never stored.
     private fun RawRecord.forService(names: List<String>): RawRecord {
-        if (data.keys.none { stored -> names.any { it != stored && it.equals(stored, true) } }) return this
+        if (data.keys.none { stored -> names.any { it != stored && it.isWebField(stored) } }) return this
         val normalized = data.toMutableMap()
         for (name in names) data.webField(name)?.let { normalized[name] = it }
         return RawRecord.read(key.space, key.kind, JsonObject(normalized).toString())
@@ -51,7 +51,7 @@ class OwnFieldsPageActions(
         val data = originals.getValue(write.key).data
         write.copy(edits = write.edits.map { edit ->
             val field = (edit.path.first() as JsonStep.Field).name
-            val actual = data.keys.lastOrNull { it.equals(field, true) } ?: field
+            val actual = data.keys.lastOrNull { it.isWebField(field) } ?: field
             val path = listOf(JsonStep.Field(actual)) + edit.path.drop(1)
             when (edit) {
                 is JsonEdit.Set -> edit.copy(path = path)
