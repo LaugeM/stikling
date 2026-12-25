@@ -745,7 +745,9 @@ public sealed class SyncRunner(
             {
                 signedIn = false;
                 await ForgetAsync(clearInbox: false);
-                await ForgetDeletedAccountAsync();
+                // Somebody can sign in again meanwhile, and then this sync runs once more
+                if (!signedIn)
+                    await ForgetDeletedAccountAsync();
                 await LeaveSharedAsync();
                 return;
             }
@@ -1039,11 +1041,20 @@ public sealed class SyncRunner(
         {
             // Signed out in another tab. The data stays, like choosing to keep it
             await HaltAsync();
-            await notifications.TurnOffAsync(fromServer: false);
-            await calendar.ForgetDeviceAsync();
-            await ForgetAsync();
-            await ForgetDeletedAccountAsync();
+            if (!signedIn)
+            {
+                await notifications.TurnOffAsync(fromServer: false);
+                await calendar.ForgetDeviceAsync();
+            }
+            if (!signedIn)
+                await ForgetAsync();
+            if (!signedIn)
+                await ForgetDeletedAccountAsync();
             await LeaveSharedAsync();
+
+            // Somebody signed in again while this went on, and the sync that started then can have been cut short
+            if (signedIn)
+                await SyncNowAsync();
         }
         catch (Exception e) when (e is JSException or HttpRequestException or TaskCanceledException)
         {
@@ -1059,7 +1070,7 @@ public sealed class SyncRunner(
     /// </summary>
     private async Task LeaveSharedAsync()
     {
-        if (!collections.IsSharedOpen)
+        if (signedIn || !collections.IsSharedOpen)
             return;
 
         // A copy that is only open to look at can stay open without a sign-in
@@ -1068,7 +1079,12 @@ public sealed class SyncRunner(
             collections.OpenMainAtNextPage(() => ApplyMainLookAsync(mainIsOthers));
         StatusChanged?.Invoke();
         mainIsOthers = await collections.IsMainSomeoneElsesAsync();
+        if (signedIn)
+            return;
         await ApplyMainLookAsync(mainIsOthers);
+        // Signed in again meanwhile, so the collection stays open with its own look
+        if (signedIn)
+            await ApplySettingsAsync(orDefault: false);
     }
 
     /// <summary>

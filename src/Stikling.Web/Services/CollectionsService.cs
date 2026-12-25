@@ -42,6 +42,7 @@ public sealed partial class CollectionsService(
     public RegisteredCollection? Open => LookingAt is null && openId is { } id ? registry?.Find(id) : null;
 
     /// <summary>The key in <see cref="DeviceFiles"/> for the copy that is only open to look at. <c>db.js</c> reads it too, and then writes nothing.</summary>
+    internal const string SignInEndedKey = "sign-in-ended";
     internal const string LookingKey = "looking-at";
 
     /// <summary>
@@ -70,6 +71,8 @@ public sealed partial class CollectionsService(
         // Signed out, or a collection that isn't in this person's list, opens the main database
         if (openId is not null && LookingAt is null && (!await account.WasSignedInAsync() || registry?.Find(openId.Value) is null))
         {
+            if (!await account.WasSignedInAsync())
+                await RememberSignInEndedAsync();
             openId = null;
             await files.SetAsync(OpenCollection.Key, null);
         }
@@ -361,6 +364,22 @@ public sealed partial class CollectionsService(
         moves++;
     }
 
+    /// <summary>
+    /// Whether the shared collection that was open closed because the sign-in ended, and nobody has signed in or closed
+    /// the line about it since. It is kept on the device, since the app reloads or starts again in between.
+    /// </summary>
+    internal async Task<bool> HasSignInEndedAsync()
+    {
+        await LoadAsync();
+        return await files.GetAsync(SignInEndedKey) is not null && !await account.WasSignedInAsync();
+    }
+
+    internal Task ForgetSignInEndedAsync() => files.SetAsync(SignInEndedKey, null);
+
+    // Without a list, the account is deleted and can't be signed in to again
+    private Task RememberSignInEndedAsync() =>
+        registry is null ? Task.CompletedTask : files.SetAsync(SignInEndedKey, "yes");
+
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         // Something opened beside a list, or a filter, is the same page
@@ -388,15 +407,19 @@ public sealed partial class CollectionsService(
             return;
 
         await before();
+        if (move != moves)
+            return;
+        await RememberSignInEndedAsync();
         if (move == moves)
             await ReloadToAsync(null, IsInAnyCollection(address) ? address : "/");
     }
 
     private string PathOf(string address) => nav.ToBaseRelativePath(address).Split('?', '#')[0].ToLowerInvariant();
 
-    // The page of one plant, room and so on isn't in the main database. The code in a link is looked up when it opens
+    // The page of one plant, room and so on isn't in the main database. The code in a link is looked up when it opens,
+    // and the sign-in can carry one to go back to
     private bool IsInAnyCollection(string address) =>
-        PathOf(address).Split('/')[0] is "join" or "received" or "compare" or "l" || !RecordId().IsMatch(address);
+        PathOf(address).Split('/')[0] is "sign-in" or "join" or "received" or "compare" or "l" || !RecordId().IsMatch(address);
 
     [GeneratedRegex("[0-9a-f]{8}-?([0-9a-f]{4}-?){3}[0-9a-f]{12}", RegexOptions.IgnoreCase)]
     private static partial Regex RecordId();

@@ -13,6 +13,7 @@ using Stikling.Core.People;
 using Stikling.Core.Settings;
 using Stikling.Core.Sharing;
 using Stikling.Core.Sync;
+using Stikling.Web.Components;
 using Stikling.Web.Services;
 
 namespace Stikling.Web.Tests;
@@ -32,7 +33,12 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
     private AccountService? account;
     private CollectionsService? collections;
 
-    Task IAsyncLifetime.InitializeAsync() => Task.CompletedTask;
+    Task IAsyncLifetime.InitializeAsync()
+    {
+        Services.AddSingleton(_ => collections!);
+        Services.AddSingleton(_ => runner!);
+        return Task.CompletedTask;
+    }
 
     async Task IAsyncLifetime.DisposeAsync()
     {
@@ -175,6 +181,8 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
     [InlineData("sign-in?return=join/abc", "sign-in?return=join/abc")]
     [InlineData("join/55555555-5555-5555-5555-555555555555", "join/55555555-5555-5555-5555-555555555555")]
     [InlineData("received/abc", "received/abc")]
+    // From a scanned label, which opens the plant once the person is signed in
+    [InlineData("sign-in?return=l%2F55555555555555555555555555555555", "sign-in?return=l%2F55555555555555555555555555555555")]
     [InlineData("plants/55555555-5555-5555-5555-555555555555", "")]
     public async Task The_main_database_opens_at_the_page_gone_to_unless_it_is_about_one_record(string page, string opened)
     {
@@ -274,6 +282,146 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
 
         Assert.DoesNotContain(Navigation.History, h => h.Options.ForceLoad);
         Assert.Equal(Garden.ToString(), device.Files[OpenCollection.Key]);
+    }
+
+    // The first is before anything is forgotten, the next while it is, and the last just before the look changes
+    [Theory]
+    [InlineData("cancelWaiting", true)]
+    [InlineData("forgetSyncState", true)]
+    [InlineData("listCopies", true)]
+    [InlineData("forgetSyncState", false)]
+    [InlineData("listCopies", false)]
+    public async Task Signing_in_again_while_the_ending_is_handled_keeps_the_shared_collection_open(string slow, bool toldByClerk)
+    {
+        OpenBesideSomebodyElsesPlants();
+        device.Session = new AccountState(true, null, "someone");
+        await StartAsync(Serve(Garden));
+        var finished = new TaskCompletionSource();
+        device.Calls.Clear();
+        device.Settings[Garden.ToString()] = SettingsWithoutLanguage.Replace("Light", "Dark");
+        device.Theme = "dark";
+        device.Slow = (slow, finished.Task);
+        var ended = new AccountState(false, null);
+        Task sync = Task.CompletedTask;
+        if (toldByClerk)
+            await account!.OnChanged(ended);
+        else
+        {
+            // Only the sync finds out, so Clerk has reported nothing
+            device.Files.Remove("signed-in");
+            sync = runner!.SyncNowAsync();
+        }
+        await UntilAsync(() => device.Calls.Contains(slow) && !runner!.SignedIn);
+
+        await account!.OnChanged(device.Session);
+        device.Slow = null;
+        finished.SetResult();
+        await sync;
+        await UntilAsync(() => !runner!.Running && runner.SignedIn);
+        await Task.Delay(100);
+        Navigation.NavigateTo("plants");
+        await Task.Delay(200);
+
+        if (slow == "cancelWaiting")
+            Assert.DoesNotContain("forgetSyncState", device.Calls);
+        Assert.DoesNotContain(Navigation.History, h => h.Options.ForceLoad);
+        Assert.Equal(Garden.ToString(), device.Files[OpenCollection.Key]);
+        Assert.Equal("dark", device.Theme);
+        Assert.Equal("yes", device.Files["signed-in"]);
+    }
+
+    [Fact]
+    public async Task Nothing_is_made_for_the_main_database_while_a_shared_one_is_still_open()
+    {
+        await StartAndEndSessionAsync();
+        await runner!.AdoptWithoutAccountAsync();
+        Assert.DoesNotContain("canAdoptSignedOut", device.Calls);
+
+        // At the next start the main database is the open one
+        await runner.DisposeAsync();
+        await StartAsync();
+        await runner.AdoptWithoutAccountAsync();
+        Assert.Contains("canAdoptSignedOut", device.Calls);
+    }
+
+    [Fact]
+    public async Task A_page_still_at_work_on_what_it_was_asked_holds_the_main_database_back()
+    {
+        Navigation.NavigateTo("plants/new");
+        await StartAndEndSessionAsync();
+        collections!.IsBusy = new CollectionsService(null!, null!, null!, null!, null!, null!).IsBusy;
+        var saved = new TaskCompletionSource();
+        var page = Render<RecordBoundary>(p => p
+            .AddCascadingValue(new Microsoft.AspNetCore.Components.RouteData(typeof(SaveButton), new Dictionary<string, object?>()))
+            .AddChildContent<SaveButton>(b => b.Add(c => c.Save, () => saved.Task)));
+
+        var click = page.Find("button").ClickAsync(new());
+        Navigation.NavigateTo("plants");
+        await Task.Delay(300);
+        Assert.DoesNotContain(Navigation.History, h => h.Options.ForceLoad);
+
+        saved.SetResult();
+        await click;
+        await UntilReloadedAsync();
+    }
+
+    private sealed class SaveButton : RecordComponent
+    {
+        [Parameter] public Func<Task> Save { get; set; } = () => Task.CompletedTask;
+
+        protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, () => Save()));
+            builder.CloseElement();
+        }
+    }
+
+    [Fact]
+    public async Task The_page_after_a_session_that_ended_says_so_until_somebody_signs_in()
+    {
+        await StartAndEndSessionAsync();
+        var note = Render<SignInEndedNote>();
+        // The shared plants are still the ones on the screen
+        Assert.Empty(note.Markup.Trim());
+
+        Navigation.NavigateTo("rooms");
+        await UntilReloadedAsync();
+        note = Render<SignInEndedNote>();
+        Assert.Contains("You've been signed out", note.Find("[role=status]").TextContent);
+        Assert.Equal("sign-in", note.Find("a").GetAttribute("href"));
+
+        await account!.OnChanged(new AccountState(true, null, "someone"));
+        Assert.Null(device.Files.GetValueOrDefault("sign-in-ended"));
+        Assert.Empty(Render<SignInEndedNote>().Markup.Trim());
+    }
+
+    [Theory]
+    [InlineData("account")]
+    [InlineData("sign-in")]
+    [InlineData("join/abc")]
+    [InlineData("l/abc")]
+    public async Task A_page_that_offers_the_sign_in_does_not_say_it_twice(string page)
+    {
+        await StartAndEndSessionAsync();
+        Navigation.NavigateTo(page);
+        await UntilReloadedAsync();
+
+        Assert.Empty(Render<SignInEndedNote>().Markup.Trim());
+    }
+
+    [Fact]
+    public async Task The_line_about_a_session_that_ended_shows_at_the_next_start_and_can_be_closed()
+    {
+        await StartAndEndSessionAsync();
+        await runner!.DisposeAsync();
+        await StartAsync();
+        var note = Render<SignInEndedNote>();
+
+        await note.Find("button").ClickAsync(new());
+
+        Assert.Empty(note.Markup.Trim());
+        Assert.Empty(Render<SignInEndedNote>().Markup.Trim());
     }
 
     [Fact]
@@ -399,11 +547,16 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
         public string Theme { get; set; } = "system";
         public string? Language { get; set; }
         public Action? BeforeSync { get; set; }
+
+        /// <summary>A call by this name waits for the task.</summary>
+        public (string Call, Task Until)? Slow { get; set; }
         public bool MainIsOpen { get; private set; }
 
         public async ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
         {
             Calls.Add(identifier);
+            if (Slow is { } slow && slow.Call == identifier)
+                await slow.Until;
             switch (identifier)
             {
                 case "import":
@@ -435,6 +588,7 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
                 case "whoseSettings":
                     return (TValue)(object)(Inherited ? "inherited" : "own");
                 case "prepareSync":
+                case "canAdoptSignedOut":
                     return (TValue)(object)true;
                 case "replaceInheritedSettings":
                     if (!Inherited)
