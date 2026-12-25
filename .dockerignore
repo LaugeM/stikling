@@ -8,6 +8,7 @@
 .github/
 .claude/
 .impeccable/
+android/
 docs/
 infra/
 tools/

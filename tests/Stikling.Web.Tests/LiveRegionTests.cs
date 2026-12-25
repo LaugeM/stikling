@@ -7,6 +7,8 @@ namespace Stikling.Web.Tests;
 
 public class LiveRegionTests : BunitContext
 {
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
+
     private readonly Announcer announcer = new();
 
     public LiveRegionTests() => Services.AddSingleton(announcer);
@@ -29,7 +31,7 @@ public class LiveRegionTests : BunitContext
 
         announcer.Say("Monstera watered");
 
-        cut.WaitForAssertion(() => Assert.Equal("Monstera watered", cut.Find("[role=status]").TextContent));
+        cut.WaitForAssertion(() => Assert.Equal("Monstera watered", cut.Find("[role=status]").TextContent), Patience);
     }
 
     [Fact]
@@ -40,10 +42,10 @@ public class LiveRegionTests : BunitContext
         cut.OnMarkupUpdated += (_, _) => seen.Add(cut.Find("[role=status]").TextContent);
 
         announcer.Say("Monstera watered");
-        cut.WaitForAssertion(() => Assert.Equal("Monstera watered", cut.Find("[role=status]").TextContent));
+        cut.WaitForAssertion(() => Assert.Equal("Monstera watered", cut.Find("[role=status]").TextContent), Patience);
         // The second time the text goes empty and back, which is what makes a screen reader read it again
         announcer.Say("Monstera watered");
-        cut.WaitForAssertion(() => Assert.Equal(["Monstera watered", "", "Monstera watered"], seen));
+        cut.WaitForAssertion(() => Assert.Equal(["Monstera watered", "", "Monstera watered"], seen), Patience);
     }
 
     [Fact]

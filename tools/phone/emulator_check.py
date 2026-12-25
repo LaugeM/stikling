@@ -36,9 +36,9 @@ MORE = [
     ("problems", "problems_pests_title", "problems_open_acase"),
     ("rooms", "rooms_title", ROOM),
     ("wishlist", "wishes_wishlist_title", WISH),
-    ("supplies", "supplies_supplies_back_to_supplies", "supplies_stock_stock_none"),
     ("pots", "pots_title", "pots_intro"),
     ("orders", "orders_list_title", "orders_list_intro"),
+    ("supplies", "supplies_supplies_back_to_supplies", "supplies_stock_stock_none"),
     ("care-intervals", "ci_title", "ci_add"),
     ("care-kinds", "own_kinds_care_title", "own_kinds_care_hint"),
     ("measure-kinds", "own_kinds_measure_title", "own_kinds_measure_hint"),
@@ -185,7 +185,7 @@ class Emulator:
                 raise CheckFailed(f'"{text}" is still on the screen after {seconds} s')
             time.sleep(0.3)
 
-    def find(self, text, whole=False):
+    def find(self, text, whole=False, wait=4):
         """Finds a text on the page, further down too, and moves it away from the bars at the edges.
         Pages open at the top, so it only looks downwards. On a page with two columns it only scrolls
         the one on the right."""
@@ -193,12 +193,15 @@ class Emulator:
         width, height = map(int, re.findall(r"\d+", size))
         before = None
         end = time.monotonic() + 30
-        # The page may still be loading, so it isn't scrolled at once
-        try:
-            self.wait_for(text, whole, seconds=4)
-        except CheckFailed:
-            pass
-        screen = self.last
+        # The page may still be loading, so it isn't scrolled at once unless the caller already waited for it
+        if wait > 0:
+            try:
+                self.wait_for(text, whole, seconds=wait)
+            except CheckFailed:
+                pass
+            screen = self.last
+        else:
+            screen = self.screen()
         while True:
             found = matching(screen, text, whole)
             clear = [n for n in found if height * 0.15 < (n["top"] + n["bottom"]) / 2 < height * 0.75]
@@ -306,7 +309,9 @@ class Walk:
             # The tab that is already open keeps its page, so go by another one
             self.tab("today")
             self.tab("more")
-            self.phone.tap(self.phone.find(self.text[row], whole=True))
+            # More is a static menu, so once its top row is visible there is no need to wait 4 s before scrolling
+            self.phone.wait_for(self.text["rooms_title"], whole=True)
+            self.phone.tap(self.phone.find(self.text[row], whole=True, wait=0))
             self.seen(page, self.text.get(expected, expected))
 
     def form(self):

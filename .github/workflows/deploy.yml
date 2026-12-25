@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   API_IMAGE: ghcr.io/laugem/stikling-api
 
@@ -21,7 +25,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
           persist-credentials: false
+
+      - name: Check whether .NET, Bicep or Docker changed
+        id: scope
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "dotnet=$(python3 .github/scripts/ci_scope.py HEAD^1 HEAD)" >> "$GITHUB_OUTPUT"
+          else
+            echo "dotnet=true" >> "$GITHUB_OUTPUT"
+          fi
 
       # Every file in the checkout, with the allowlist in .gitleaks.toml
       - name: Look for secrets
@@ -32,18 +46,28 @@ jobs:
       # The Bicep version that has types for every API version in infra/, so a build without warnings means
       # the properties were checked. Builds only, nothing is deployed.
       - name: Build the Bicep
+        if: steps.scope.outputs.dotnet == 'true'
         run: |
           az bicep install --version v0.49.2
           az bicep build --file infra/main.bicep --stdout > /dev/null 2> bicep-warnings.txt || { cat bicep-warnings.txt; exit 1; }
           if grep -E "Warning|Error" bicep-warnings.txt; then exit 1; fi
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: steps.scope.outputs.dotnet == 'true'
         with:
           global-json-file: global.json
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.scope.outputs.dotnet == 'true'
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
 
       # Fails on any package, direct or transitive, with a known vulnerability, and when the check itself
       # couldn't ask the package source
       - name: Check for vulnerable packages
+        if: steps.scope.outputs.dotnet == 'true'
         run: |
           dotnet restore Stikling.slnx
           dotnet list Stikling.slnx package --vulnerable --include-transitive --format json > vulnerable.json
@@ -104,14 +128,33 @@ jobs:
             python3 .github/scripts/check-commit-authors.py HEAD^1 HEAD^2
           fi
 
+      - name: Check whether .NET, Bicep or Docker changed
+        id: scope
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "dotnet=$(python3 .github/scripts/ci_scope.py HEAD^1 HEAD)" >> "$GITHUB_OUTPUT"
+          else
+            echo "dotnet=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: steps.scope.outputs.dotnet == 'true'
         with:
           global-json-file: global.json
 
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.scope.outputs.dotnet == 'true'
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
       - name: Test
+        if: steps.scope.outputs.dotnet == 'true'
         run: dotnet test Stikling.slnx --configuration Release
 
       - name: Publish
+        if: steps.scope.outputs.dotnet == 'true'
         # The version is the publish date. The SDK adds "+<commit>" from SourceRevisionId (AppVersion.cs reads both).
         run: |
           dotnet publish src/Stikling.Web --configuration Release --output release \
@@ -120,16 +163,18 @@ jobs:
 
       # The front page, Help, Privacy, Deletion and the guides as plain HTML in every ready language, for search engines and AI tools that don't run the app
       - name: Render the static pages
-        run: dotnet run tools/static-pages/render.cs -- release/static-pages
+        if: steps.scope.outputs.dotnet == 'true'
+        run: dotnet run -c Release tools/static-pages/render.cs -- release/static-pages
 
       # The site is on its own domain, set under Pages in the repository settings, so it's served from the root
       - name: Prepare for GitHub Pages
+        if: steps.scope.outputs.dotnet == 'true'
         run: python3 .github/scripts/prepare-pages.py release/wwwroot "/" release/static-pages
 
       # Hidden files and folders are left out unless asked for, and the Android app's App Link needs
       # /.well-known/assetlinks.json. prepare-pages.py stops the build if anything else hidden is in the site.
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.scope.outputs.dotnet == 'true'
         with:
           path: release/wwwroot
           include-hidden-files: true
@@ -141,9 +186,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
 
+      - name: Check whether .NET, Bicep or Docker changed
+        id: scope
+        run: echo "dotnet=$(python3 .github/scripts/ci_scope.py HEAD^1 HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: Build the API's container image
+        if: steps.scope.outputs.dotnet == 'true'
         run: >
           docker build --file src/Stikling.Api/Dockerfile
           --build-arg SOURCE_REVISION_ID=${{ github.sha }}
