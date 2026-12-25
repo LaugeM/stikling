@@ -11,8 +11,11 @@ import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.isDeletedByNameOnly
 import app.stikling.core.storage.isDeletedToAll
 import app.stikling.core.storage.personId
+import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.SyncKinds
+import app.stikling.core.sync.sendsFiles
+import app.stikling.core.sync.sendsPhotos
 import app.stikling.core.sync.RecordOwner as KindOwner
 import kotlinx.coroutines.CancellationException
 
@@ -70,13 +73,16 @@ internal class LocalRemoval(
 
     private suspend fun check(person: String, images: Set<RecordSpace>): OnPhone {
         val directory = store.directory(person)
-        val open = directory?.collections.orEmpty().filterNot { it.gone }.map { collectionSpace(person, it.id) }.toSet()
+        val roles = directory?.collections.orEmpty().filterNot { it.gone }.associate { collectionSpace(person, it.id) to it.role }
         val names = directory?.collections.orEmpty().associate { collectionSpace(person, it.id) to it.name }
         var waiting = Waiting()
         for (space in (store.recordSpaces() + images).filter { it.personId == person }.sortedBy { it.id }) {
             val here = store.onlyHere(space)
             // Without the list of collections it isn't known whether the account can open this one.
-            val sendable = space.owner == RecordOwner.Person || space in open || directory == null
+            val unknown = space.owner == RecordOwner.Person || directory == null
+            val role = roles[space]
+            // A viewer sends nothing to a collection, so signing in again wouldn't either.
+            val sendable = unknown || role != null && role != CollectionRole.Viewer
             waiting = waiting.copy(
                 changes = waiting.changes + here.changes.size,
                 unreadable = waiting.unreadable + here.unreadable.size,
@@ -95,16 +101,20 @@ internal class LocalRemoval(
             }
             // One still to be sent is counted as that. A collection the account can't open is counted as a whole.
             val counted = listed + here.records.map { it.key }
-            val deleted = if (space !in open) emptyList() else deletedByNameOnly(space).filter { it.key !in counted }
+            val deleted = if (space !in roles) emptyList() else deletedByNameOnly(space).filter { it.key !in counted }
             val deletedKeys = deleted.map { it.key }.toSet()
-            val waits = uploads.count(here::canBeSent)
+            val waits = uploads.filter(here::canBeSent)
+            // The role also decides which images and files sync sends. What it doesn't send stays listed.
+            val goes = waits.any {
+                unknown || if (it.key.kind == SyncKinds.PHOTOS) role?.sendsPhotos == true else role?.sendsFiles == true
+            }
             waiting = waiting.copy(
-                media = waiting.media + waits,
-                turnedAway = waiting.turnedAway + refused.count { it.key !in deletedKeys } + uploads.size - waits,
+                media = waiting.media + waits.size,
+                turnedAway = waiting.turnedAway + refused.count { it.key !in deletedKeys } + uploads.size - waits.size,
                 deletedOnServer = waiting.deletedOnServer + deleted.size,
                 // Signing in again wouldn't bring it back.
-                gone = if (space in open) waiting.gone else waiting.gone + gone(space, names[space]),
-                canSend = waiting.canSend || sendable && waits > 0,
+                gone = if (space in roles) waiting.gone else waiting.gone + gone(space, names[space]),
+                canSend = waiting.canSend || goes,
                 items = waiting.items + refused + deleted,
                 uploads = waiting.uploads + uploads,
             )

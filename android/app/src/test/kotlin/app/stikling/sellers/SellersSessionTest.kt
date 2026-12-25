@@ -11,6 +11,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.storage.contract.MemoryRecordStore
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
@@ -94,6 +95,24 @@ class SellersSessionTest {
         assertEquals("Garden centre", live("propagations").single().text("source"))
         assertEquals(id(1), live("plants").single().text("sellerId"))
         // The seller, the plant and the propagation in one single save
+        assertEquals(1, store.saves.get())
+        assertEquals(1, sent)
+    }
+
+    @Test
+    fun aSecondSaveOfTheSameValuesWritesNothing() {
+        seller(1, "Plant shop")
+        val opened = opened(id(1))
+        runBlocking { session().save(id(1), "Garden centre", SellerKind.Shop, "By the station", opened) }
+        val stored = rows("sellers")
+        time += 1.minutes
+
+        // The slow second tap, from the form as it opened, and one from the form as it starts again.
+        for (form in listOf(opened, opened(id(1)))) {
+            runBlocking { session().save(id(1), "Garden centre", SellerKind.Shop, "By the station", form) }
+        }
+
+        assertEquals(stored, rows("sellers"))
         assertEquals(1, store.saves.get())
         assertEquals(1, sent)
     }
