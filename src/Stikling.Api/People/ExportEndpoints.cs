@@ -20,6 +20,9 @@ public static class ExportEndpoints
     /// <param name="Account">The person's details from the sign-in service, collected by the app.</param>
     public record ExportRequest(JsonElement? Account);
 
+    /// <summary>How many images or files are asked for ahead of the one being written.</summary>
+    public const int OpenAhead = 6;
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     /// <summary>
@@ -148,16 +151,14 @@ public static class ExportEndpoints
                 .OrderBy(i => i.PhotoId).ThenBy(i => i.Size)
                 .ToListAsync(cancel);
 
-            foreach (var image in images)
-                await WriteImageAsync(zip, photos, image, cancel);
+            await WriteBlobsAsync(zip, images, (image, stop) => photos.OpenAsync(PhotoStorage.BlobNameOf(image), stop), ImageName, cancel);
 
             var storedFiles = await db.StoredFiles.AsNoTracking()
                 .Where(f => f.CollectionId == collectionId)
                 .OrderBy(f => f.FileId)
                 .ToListAsync(cancel);
 
-            foreach (var file in storedFiles)
-                await WriteFileAsync(zip, fileStorage, file, cancel);
+            await WriteBlobsAsync(zip, storedFiles, (file, stop) => fileStorage.OpenAsync(FileStorage.BlobNameOf(file), stop), FileName, cancel);
 
             // Whether the plant's or propagation's page is shared, and with what settings. The links that are on
             // now, and the ones this person turned on. A link someone else turned off before is theirs, and
@@ -267,9 +268,11 @@ public static class ExportEndpoints
         await using var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true });
 
         writer.WriteStartArray();
+        // In the order of the table's key, so SQL Server reads only this kind's rows and sorts nothing.
+        // One kind at a time, since EF Core holds a whole result in memory when it may have to try again
         var records = db.Records.AsNoTracking()
             .Where(r => r.CollectionId == collectionId && r.Kind == kind)
-            .OrderBy(r => r.Version)
+            .OrderBy(r => r.Id)
             .Select(r => r.Data)
             .AsAsyncEnumerable();
         await foreach (var data in records.WithCancellation(cancel))
@@ -278,23 +281,57 @@ public static class ExportEndpoints
         await writer.FlushAsync(cancel);
     }
 
-    private static async Task WriteImageAsync(ZipArchive zip, PhotoStorage photos, PhotoImage image, CancellationToken cancel)
+    private static string ImageName(PhotoImage image, ReadOnlySpan<byte> head) =>
+        $"collections/{image.CollectionId}/photos/{image.PhotoId}{(image.Size == PhotoSize.Full ? "" : "-small")}.{PhotoRules.FormatOf(head)?.Extension ?? "bin"}";
+
+    private static string FileName(StoredFile file, ReadOnlySpan<byte> head) =>
+        $"collections/{file.CollectionId}/files/{file.FileId}.{FileRules.FormatOf(head)?.Extension ?? "bin"}";
+
+    private delegate string EntryName<T>(T row, ReadOnlySpan<byte> head);
+
+    /// <summary>
+    /// Writes the blobs of these rows into the ZIP in order, leaving out any that aren't in storage. The next
+    /// <see cref="OpenAhead"/> are opened while one is written, so the wait for storage to answer isn't added
+    /// up over thousands of small images. They are only opened, and their bytes stay on the connection until
+    /// their turn, so the memory this takes doesn't grow with the size of the images.
+    /// </summary>
+    private static async Task WriteBlobsAsync<T>(
+        ZipArchive zip, List<T> rows, Func<T, CancellationToken, Task<Stream?>> open, EntryName<T> nameOf, CancellationToken cancel)
     {
-        await using var blob = await photos.OpenAsync(PhotoStorage.BlobNameOf(image), cancel);
-        if (blob is null)
-            return;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        var opened = new Queue<Task<Stream?>>();
+        var next = 0;
+        try
+        {
+            foreach (var row in rows)
+            {
+                // The one written now, and the ones after it
+                while (opened.Count <= OpenAhead && next < rows.Count)
+                    opened.Enqueue(open(rows[next++], stop.Token));
 
-        var suffix = image.Size == PhotoSize.Full ? "" : "-small";
-        await WriteBlobAsync(zip, blob, head => $"collections/{image.CollectionId}/photos/{image.PhotoId}{suffix}.{PhotoRules.FormatOf(head)?.Extension ?? "bin"}", cancel);
-    }
-
-    private static async Task WriteFileAsync(ZipArchive zip, FileStorage files, StoredFile file, CancellationToken cancel)
-    {
-        await using var blob = await files.OpenAsync(FileStorage.BlobNameOf(file), cancel);
-        if (blob is null)
-            return;
-
-        await WriteBlobAsync(zip, blob, head => $"collections/{file.CollectionId}/files/{file.FileId}.{FileRules.FormatOf(head)?.Extension ?? "bin"}", cancel);
+                await using var blob = await opened.Dequeue();
+                if (blob is not null)
+                    await WriteBlobAsync(zip, blob, head => nameOf(row, head), cancel);
+            }
+        }
+        finally
+        {
+            // Only when the export stopped halfway. What was opened ahead is closed, and how it ended no longer matters
+            if (opened.Count > 0)
+                await stop.CancelAsync();
+            foreach (var left in opened)
+            {
+                try
+                {
+                    if (await left is { } unread)
+                        await unread.DisposeAsync();
+                }
+                catch (Exception)
+                {
+                    // The export has failed already, and that error is the one to pass on
+                }
+            }
+        }
     }
 
     /// <summary>
