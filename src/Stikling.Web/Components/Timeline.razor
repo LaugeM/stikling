@@ -3,6 +3,7 @@
 @inject IPestCaseRepository PestCases
 @inject MentionService MentionLookup
 @inject TimelineService TimelineService
+@inject EntryEdits Corrections
 @inject IPhotoRepository PhotoRepository
 @inject IReceivedHistoryRepository ReceivedHistories
 @inject PhotoService Photos
@@ -113,6 +114,11 @@ else
                             @if (editId == entry.Id)
                             {
                                 <div class="entry-editor">
+                                    @if (edit is { Question: { IsAsking: true } question })
+                                    {
+                                        <NewerVersion Edit="question" Busy="busy" GoneNote="@(entry.PhotoIds.Count > 0 ? Strings.Shared.NewerGonePhotos : null)"
+                                                      OnBringBack="() => SaveEditAsync(entry)" OnLeave="LeaveEditAsync" />
+                                    }
                                     @if (!MeasuredEntries.IsMeasured(entry))
                                     {
                                         <MentionBox @bind-Text="editText" @bind-Picked="editPicked" Rows="2" AriaLabel="@Strings.Propagations.TlCorrectedNote" Own="SubjectId" />
@@ -134,7 +140,7 @@ else
                                     <div class="entry-editor-row">
                                         <button type="button" class="btn btn-primary btn-sm" @onclick="() => SaveEditAsync(entry)"
                                                 disabled="@(busy || !CanSaveEdit(entry, entryPhotos.Count))">@Strings.Common.Save</button>
-                                        <button type="button" class="btn btn-link btn-sm" @onclick="CancelEdit">@Strings.Common.Cancel</button>
+                                        <button type="button" class="btn btn-link btn-sm" @onclick="LeaveEditAsync">@Strings.Common.Cancel</button>
                                     </div>
                                 </div>
                             }
@@ -398,6 +404,7 @@ else
     private int? viewerIndex;
     private CompareState? compare;
     private Guid? editId;
+    private EntryEdit? edit;
     private string? editText;
     private List<Mention> editPicked = [];
     private DateOnly editDay;
@@ -417,6 +424,7 @@ else
         {
             loadedFor = SubjectId;
             openWhenLoaded = null;
+            CancelEdit();
             await LoadAsync();
         }
     }
@@ -445,6 +453,9 @@ else
         var entries = allEntries
             .Where(e => !PhotoKinds.OnlyReferences(e, referenceIds))
             .ToList();
+        // An entry deleted elsewhere while it is being corrected stays, so what was typed doesn't go with it
+        if (editId is { } open && edit is not null && entries.All(e => e.Id != open))
+            entries.Add(edit.Entry);
         received = await ReceivedHistories.GetForAsync(SubjectId);
 
         // Newest first like the own history, and the same way round inside a day
@@ -646,6 +657,7 @@ else
     private void StartEdit(TimelineEntry entry)
     {
         editId = entry.Id;
+        edit = Corrections.Open(entry, measurementsByEntry.GetValueOrDefault(entry.Id) ?? []);
         editText = MeasuredEntries.IsMeasured(entry) ? null : entry.Text;
         editPicked = [.. entry.Mentions ?? []];
         editMeasure = MeasureDraft.For(measurementsByEntry.GetValueOrDefault(entry.Id) ?? []);
@@ -658,7 +670,15 @@ else
     private void CancelEdit()
     {
         editId = null;
+        edit = null;
         editError = null;
+    }
+
+    // Reads the history again, since the entry can have been changed or deleted elsewhere while it was open
+    private async Task LeaveEditAsync()
+    {
+        CancelEdit();
+        await LoadAsync();
     }
 
     private bool HasContent(int photoCount) => photoCount > 0 || !string.IsNullOrWhiteSpace(editText);
@@ -681,6 +701,9 @@ else
 
     private async Task SaveEditAsync(TimelineEntry entry)
     {
+        if (edit is null)
+            return;
+
         busy = true;
         try
         {
@@ -691,13 +714,19 @@ else
                 return;
             }
 
-            await MeasureService.CheckAsync(entry, values);
-            await TimelineService.CorrectAsync(
-                entry, editText, editDay, keepsMeasurements: values.Count > 0, mentions: editPicked, asNotes: !Access.CanEdit);
-            if (Access.CanEdit)
-                await MeasureService.SetForEntryAsync(entry, values);
-            if (entry.Kind == TimelineKind.Note || entry.ComesBackOn is not null)
-                await TimelineService.SetComesBackAsync(entry, editBringBack.Resolve(editDay, Today));
+            var draft = edit.NewDraft();
+            draft.Text = editText;
+            draft.Mentions = editPicked;
+            draft.Day = editDay;
+            draft.ComesBackOn = editBringBack.Resolve(editDay, Today);
+            draft.SetMeasurements(values);
+            editError = null;
+            var outcome = await edit.SaveAsync(draft, asNotes: !Access.CanEdit);
+            if (!outcome.Saved)
+            {
+                editError = outcome.Errors.Count > 0 ? string.Join(" ", outcome.Errors) : null;
+                return;
+            }
             CancelEdit();
             await OnMeasurementsChanged.InvokeAsync();
         }

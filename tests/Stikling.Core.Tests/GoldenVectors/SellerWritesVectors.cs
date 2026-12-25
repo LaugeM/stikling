@@ -117,7 +117,10 @@ public partial class GoldenVectors
                     {
                         switch (action)
                         {
-                            case "choose": result = await service.ChooseAsync(text, kind, id); break;
+                            case "choose":
+                                var choice = await service.ChooseAsync(text, kind, id);
+                                result = new { SellerId = choice.New?.Id ?? choice.SellerId, choice.Source };
+                                break;
                             case "update": await service.UpdateAsync(id!.Value, text, kind, notes); break;
                             case "merge": await service.MergeAsync(id!.Value, intoId!.Value); break;
                             case "delete": await service.DeleteAsync(id!.Value); break;

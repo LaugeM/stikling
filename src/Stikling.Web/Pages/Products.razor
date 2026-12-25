@@ -28,6 +28,11 @@
     </div>
 }
 
+@if (edit is { IsAsking: true })
+{
+    <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="Cancel" />
+}
+
 @if (draft is not null)
 {
     <section class="settings-section supply-form">
@@ -234,6 +239,7 @@ else
     }
 
     private Product? draft;
+    private RecordEdit<Product>? edit;
     private bool editing;
     private Guid? confirming;
 
@@ -355,6 +361,7 @@ else
         editing = false;
         errors = [];
         confirming = null;
+        edit = null;
         draft = new Product();
         LoadNutrients(draft);
     }
@@ -365,12 +372,14 @@ else
         errors = [];
         confirming = null;
         draft = product.Copy();
+        edit = new(draft);
         LoadNutrients(draft);
     }
 
     private void Cancel()
     {
         draft = null;
+        edit = null;
         editing = false;
         errors = [];
     }
@@ -397,9 +406,12 @@ else
         var saved = false;
         try
         {
-            await Repository.SaveAsync(draft);
-            Cancel();
-            saved = true;
+            var outcome = await Repository.SaveAsync(draft, edit, d => d.Validate());
+            errors = [.. outcome.Errors];
+            showErrors = errors.Count > 0;
+            saved = outcome.Saved;
+            if (saved)
+                Cancel();
         }
         catch (InvalidOperationException e)
         {

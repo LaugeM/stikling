@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Stikling.Core.Flowering;
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.People;
 using Stikling.Core.Plants;
@@ -171,6 +172,26 @@ public class ReadCacheTests
             await db.GetAllAsync(RecordKinds.Plants);
             Assert.Equal(before + 1, browser.Reads);
         }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_write_over_a_version_drops_the_store_whether_or_not_it_is_turned_down(bool turnedDown)
+    {
+        var plant = Monstera();
+        browser.Store(RecordKinds.Plants, plant);
+        await cache.StartAsync();
+        await db.GetAllAsync(RecordKinds.Plants);
+        var before = browser.Reads;
+
+        browser.TurnDownWrites = turnedDown;
+        plant.WritesOver = plant.UpdatedAt;
+        var error = await Record.ExceptionAsync(() => db.PutAsync(RecordKinds.Plants, plant));
+
+        Assert.Equal(turnedDown, error is RecordChangedException);
+        await db.GetAllAsync(RecordKinds.Plants);
+        Assert.Equal(before + 1, browser.Reads);
     }
 
     [Fact]
@@ -489,6 +510,7 @@ public class ReadCacheTests
         public List<string?> ToldRemoved { get; } = [];
         public bool CanHearTabs { get; set; } = true;
         public bool FailReads { get; set; }
+        public bool TurnDownWrites { get; set; }
         public TaskCompletionSource? HoldReads { get; set; }
 
         public static JsonElement Json<T>(T record) => JsonSerializer.SerializeToElement(record, Web);
@@ -523,6 +545,8 @@ public class ReadCacheTests
                     if (HoldReads is { } hold)
                         await hold.Task;
                     return JsonSerializer.Deserialize<TValue>(all, Web)!;
+                case "put" when TurnDownWrites:
+                    return (TValue)(object)false;
                 case "put":
                     Put(args![0], JsonSerializer.SerializeToElement(args[1], Web));
                     return typeof(TValue) == typeof(bool) ? (TValue)(object)true : default!;

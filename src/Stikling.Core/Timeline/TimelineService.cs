@@ -130,12 +130,7 @@ public sealed class TimelineService(
         if (day > time.Today())
             throw new ArgumentException(Strings.Propagations.ErrEntryFuture, nameof(day));
 
-        var entryPhotos = new List<Photo>();
-        foreach (var id in entry.PhotoIds)
-        {
-            if (await photos.GetAsync(id) is { } photo)
-                entryPhotos.Add(photo);
-        }
+        var entryPhotos = await PhotosOfAsync(entry);
 
         var measured = MeasuredEntries.IsMeasured(entry);
         var cleanText = measured ? entry.Text : Clean(text);
@@ -198,6 +193,18 @@ public sealed class TimelineService(
         }
 
         return true;
+    }
+
+    /// <summary>The photos of an entry that are still here.</summary>
+    internal async Task<IReadOnlyList<Photo>> PhotosOfAsync(TimelineEntry entry)
+    {
+        var found = new List<Photo>();
+        foreach (var id in entry.PhotoIds)
+        {
+            if (await photos.GetAsync(id) is { } photo)
+                found.Add(photo);
+        }
+        return found;
     }
 
     /// <summary>

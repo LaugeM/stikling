@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Stikling.Core.Backup;
 using Stikling.Core.Models;
 using Stikling.Core.Sync;
+using Stikling.Core.Timeline;
 
 namespace Stikling.Core.Tests;
 
@@ -69,7 +70,8 @@ public class RecordKindTests
     public void Every_entity_has_exactly_one_record_kind()
     {
         var entities = typeof(Entity).Assembly.GetTypes()
-            .Where(t => !t.IsAbstract && t.IsSubclassOf(typeof(Entity)))
+            // What is typed on a history entry is only compared, never stored
+            .Where(t => !t.IsAbstract && t.IsSubclassOf(typeof(Entity)) && t != typeof(EntryDraft))
             .ToList();
 
         foreach (var entity in entities)

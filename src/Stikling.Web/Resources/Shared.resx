@@ -2149,4 +2149,64 @@ Maybe</value>
     <value>Results without a link can't be opened until Stikling can read everything again.</value>
     <comment>Under LeftOutSearch, when some of the results are plain lines.</comment>
   </data>
+  <data name="NewerTitle" xml:space="preserve">
+    <value>There is a newer version</value>
+    <comment>Heading of a notice on a form whose record was changed on another device, in another tab or by someone else while the form was open.</comment>
+  </data>
+  <data name="NewerText" xml:space="preserve">
+    <value>It was saved somewhere else while you had this open. What you typed is still here. Choose what to keep, then save again.</value>
+    <comment>Under NewerTitle, above the fields that were changed in both places.</comment>
+  </data>
+  <data name="NewerMine" xml:space="preserve">
+    <value>What you typed</value>
+    <comment>Over the value that is in the form, one of the two to choose between.</comment>
+  </data>
+  <data name="NewerAsOpened" xml:space="preserve">
+    <value>As it was when you opened it</value>
+    <comment>Used instead of NewerMine over a value that nobody changed in the form.</comment>
+  </data>
+  <data name="NewerReasons" xml:space="preserve">
+    <value>What you typed doesn't fit with something that was changed somewhere else:</value>
+    <comment>Under NewerText. Followed by a list of what would be wrong if both were saved, in the same words as the form's own errors.</comment>
+  </data>
+  <data name="NewerMissing" xml:space="preserve">
+    <value>You haven't chosen here yet.</value>
+    <comment>Under the name of a field to choose a version of, when the person saved again without choosing.</comment>
+  </data>
+  <data name="NewerTheirs" xml:space="preserve">
+    <value>The newer one</value>
+    <comment>Over the value that was saved somewhere else, one of the two to choose between.</comment>
+  </data>
+  <data name="NewerEmpty" xml:space="preserve">
+    <value>Empty</value>
+    <comment>The value of a field with nothing in it, in the choice between two versions.</comment>
+  </data>
+  <data name="NewerNotHere" xml:space="preserve">
+    <value>Something that isn't here any more</value>
+    <comment>The value of a field that points at a room, pot or plant that has been deleted, in the choice between two versions.</comment>
+  </data>
+  <data name="NewerOtherField" xml:space="preserve">
+    <value>Another detail</value>
+    <comment>Names a field that is on no form, in the choice between two versions.</comment>
+  </data>
+  <data name="NewerGoneTitle" xml:space="preserve">
+    <value>This was deleted somewhere else</value>
+    <comment>Heading of a notice on a form whose record was deleted on another device, in another tab or by someone else while the form was open.</comment>
+  </data>
+  <data name="NewerGoneText" xml:space="preserve">
+    <value>It was deleted while you had it open here, so nothing has been saved. What you typed is still here.</value>
+    <comment>Under NewerGoneTitle.</comment>
+  </data>
+  <data name="NewerGonePhotos" xml:space="preserve">
+    <value>Its photos were deleted with it and don't come back.</value>
+    <comment>After NewerGoneText, for a wish.</comment>
+  </data>
+  <data name="NewerBringBack" xml:space="preserve">
+    <value>Undo the deletion and save</value>
+    <comment>Button under NewerGoneText.</comment>
+  </data>
+  <data name="NewerLeaveDeleted" xml:space="preserve">
+    <value>Leave it deleted</value>
+    <comment>Button under NewerGoneText. Closes the form without saving.</comment>
+  </data>
 </root>

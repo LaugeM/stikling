@@ -42,6 +42,11 @@ else
             </div>
         }
 
+        @if (Asking is { } edit)
+        {
+            <NewerVersion Edit="edit" Busy="saving" OnBringBack="SaveAsync" OnLeave="LeaveDeleted" />
+        }
+
         <div class="form-split-main">
         @* Starting from old photos, from the first screen: they come first, and the rest is the usual form *@
         @if (FromPhotos)
@@ -1327,6 +1332,12 @@ else
         }
     }
 
+    /// <summary>Closes the form of a plant that was deleted elsewhere and stays that way. Its own page has nothing to show.</summary>
+    private void LeaveDeleted() => Navigation.NavigateTo("plants");
+
+    // What to ask about a version saved, or a deletion made, while the form was open
+    private RecordEdit? Asking => form?.Edit is { IsAsking: true } edit ? edit : null;
+
     private async Task SaveAsync()
     {
         if (form is null)
@@ -1343,6 +1354,8 @@ else
                 showErrors = true;
                 return;
             }
+            if (result.NeedsAnswer)
+                return;
 
             if (result.Created)
             {
