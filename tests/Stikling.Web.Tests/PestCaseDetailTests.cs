@@ -8,6 +8,7 @@ using Stikling.Core.Photos;
 using Stikling.Core.Pots;
 using Stikling.Core.Timeline;
 using Stikling.Core.Today;
+using Stikling.Web.Components;
 using Stikling.Web.Services;
 using PestCaseDetailPage = Stikling.Web.Pages.PestCaseDetail;
 using PestsPage = Stikling.Web.Pages.Pests;
@@ -61,6 +62,31 @@ public class PestCaseDetailTests : RoomMapTestSupport
         var pestCase = await AddPestCaseAsync(Pest.SpiderMites, Today.AddDays(-3), PestScope.PickedPlants,
             plants: [seen.Id], foundOn: [seen.Id]);
         return (seen, neighbour, pestCase);
+    }
+
+    [Fact]
+    public async Task A_treatment_saved_before_a_bad_record_stops_the_reload_is_reported_on_the_page()
+    {
+        var browser = new UnreadableRecordTests.Browser();
+        var db = new IndexedDb(browser);
+        Services.AddSingleton(EmptyRepository.Of<IPotRepository>());
+        Services.AddSingleton<IPestTreatmentRepository>(new IndexedDbPestTreatmentRepository(db, Clock));
+        Services.AddSingleton(new DeviceFiles(JSInterop.JSRuntime));
+        Services.AddSingleton(new PhotoService(JSInterop.JSRuntime, new InMemoryPhotos(), Clock));
+        var (_, _, item) = await AddCaseWithNeighbourAsync();
+        var page = Render<RecordBoundary>(p => p
+            .AddCascadingValue(new RouteData(typeof(PestCaseDetailPage), new Dictionary<string, object?>()))
+            .AddCascadingValue(MemberAccess.Full(Guid.NewGuid()))
+            .AddChildContent<PestCaseDetailPage>(c => c.Add(x => x.Id, item.Id)));
+        page.FindAll(".detail-actions button").Single(b => b.TextContent.Trim() == "Log treatment").Click();
+        var sheet = page.FindComponent<TreatmentSheet>();
+        browser.Store("pestTreatments", """{"id":"22222222-2222-4222-8222-222222222222","occurredOn":"bad"}""");
+        await sheet.Find("button.btn-primary").ClickAsync(new());
+
+        Assert.Equal(["put"], browser.Written);
+        Assert.Empty(page.FindComponents<TreatmentSheet>());
+        Assert.Contains("Changes saved", page.Find(".record-notice").TextContent);
+        Assert.DoesNotContain("couldn't be finished", page.Markup);
     }
 
     [Fact]

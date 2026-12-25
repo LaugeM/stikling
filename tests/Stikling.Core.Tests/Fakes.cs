@@ -243,30 +243,57 @@ internal sealed class FakeTimelineRepository : ITimelineRepository
 {
     public List<TimelineEntry> Entries { get; } = [];
 
-    public Task<IReadOnlyList<TimelineEntry>> GetForAsync(Guid subjectId) =>
-        Task.FromResult(TimelineOrder.NewestFirst(Entries.Where(e => e.SubjectId == subjectId)));
+    /// <summary>How many times the store was scanned by any read method.</summary>
+    public int Reads { get; private set; }
 
-    public Task<IReadOnlyDictionary<Guid, TimelineEntry>> GetLatestPerSubjectAsync() =>
-        Task.FromResult<IReadOnlyDictionary<Guid, TimelineEntry>>(
-            TimelineOrder.NewestFirst(Entries).GroupBy(e => e.SubjectId).ToDictionary(g => g.Key, g => g.First()));
+    public Task<IReadOnlyList<TimelineEntry>> GetAllAsync()
+    {
+        Reads++;
+        return Task.FromResult<IReadOnlyList<TimelineEntry>>(Entries.Where(e => !e.IsDeleted).ToList());
+    }
+
+    public Task<IReadOnlyList<TimelineEntry>> GetForAsync(Guid subjectId)
+    {
+        Reads++;
+        return Task.FromResult(TimelineViews.ForSubject(Entries, subjectId));
+    }
+
+    public Task<IReadOnlyDictionary<Guid, TimelineEntry>> GetLatestPerSubjectAsync()
+    {
+        Reads++;
+        return Task.FromResult(TimelineViews.LatestPerSubject(Entries));
+    }
 
     public Task<IReadOnlyList<TimelineEntry>> GetRecentAsync(
-        int count, IReadOnlySet<Guid> subjectIds, DateTimeOffset since, IReadOnlySet<Guid>? referencePhotoIds = null) =>
-        Task.FromResult(TodayBoard.RecentActivity(Entries, subjectIds, since, count, referencePhotoIds));
+        int count, IReadOnlySet<Guid> subjectIds, DateTimeOffset since, IReadOnlySet<Guid>? referencePhotoIds = null)
+    {
+        Reads++;
+        return Task.FromResult(TodayBoard.RecentActivity(Entries, subjectIds, since, count, referencePhotoIds));
+    }
 
-    public Task<IReadOnlyList<TimelineEntry>> GetPlantChangesAsync() =>
-        Task.FromResult<IReadOnlyList<TimelineEntry>>(Entries
-            .Where(e => !e.IsDeleted && e.Kind == TimelineKind.Change && e.SubjectType == SubjectType.Plant
-                && TimelineEvents.Of(e) is not (TimelineEvent.LookedOver or TimelineEvent.Measured)).ToList());
+    public Task<IReadOnlyList<TimelineEntry>> GetPlantChangesAsync()
+    {
+        Reads++;
+        return Task.FromResult(TimelineViews.PlantChanges(Entries));
+    }
 
-    public Task<IReadOnlyList<TimelineEntry>> GetComingBackAsync() =>
-        Task.FromResult<IReadOnlyList<TimelineEntry>>(Entries.Where(NotesComingBack.IsWaiting).ToList());
+    public Task<IReadOnlyList<TimelineEntry>> GetComingBackAsync()
+    {
+        Reads++;
+        return Task.FromResult<IReadOnlyList<TimelineEntry>>(Entries.Where(NotesComingBack.IsWaiting).ToList());
+    }
 
-    public Task<IReadOnlyDictionary<Guid, DateTimeOffset>> GetLastActivityBeforeAsync(DateTimeOffset before) =>
-        Task.FromResult(TimelineActivity.LastBefore(Entries, before));
+    public Task<IReadOnlyDictionary<Guid, DateTimeOffset>> GetLastActivityBeforeAsync(DateTimeOffset before)
+    {
+        Reads++;
+        return Task.FromResult(TimelineActivity.LastBefore(Entries, before));
+    }
 
-    public Task<IReadOnlyList<TimelineEntry>> GetSinceAsync(DateTimeOffset since) =>
-        Task.FromResult<IReadOnlyList<TimelineEntry>>(Entries.Where(e => !e.IsDeleted && e.OccurredAt >= since).ToList());
+    public Task<IReadOnlyList<TimelineEntry>> GetSinceAsync(DateTimeOffset since)
+    {
+        Reads++;
+        return Task.FromResult<IReadOnlyList<TimelineEntry>>(Entries.Where(e => !e.IsDeleted && e.OccurredAt >= since).ToList());
+    }
 
     public Task AddAsync(TimelineEntry entry)
     {
@@ -355,6 +382,12 @@ internal sealed class FixedTime(DateTimeOffset now, TimeSpan offset = default, T
 internal sealed class FakePotRepository : FakeRepository<Pot>, IPotRepository
 {
     public Dictionary<Guid, Pot> Pots => Records;
+    public bool SkipAdoptedInserts { get; set; }
+
+    public Task<bool> AddAdoptedAsync(Pot item)
+    {
+        return Task.FromResult(!SkipAdoptedInserts && Pots.TryAdd(item.Id, item));
+    }
 
     public Task<ContainerList> GetContainersAsync() => Task.FromResult(new ContainerList(Pots.Values));
 
@@ -425,6 +458,12 @@ internal sealed class FakeSellerRepository : ISellerRepository
     private DateTimeOffset clock = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
     public Dictionary<Guid, Seller> Sellers { get; } = [];
+    public bool SkipAdoptedInserts { get; set; }
+
+    public Task<bool> AddAdoptedAsync(Seller item)
+    {
+        return Task.FromResult(!SkipAdoptedInserts && Sellers.TryAdd(item.Id, item));
+    }
 
     public Task<SellerList> GetSellersAsync() => Task.FromResult(new SellerList(Sellers.Values));
 

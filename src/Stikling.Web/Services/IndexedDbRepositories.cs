@@ -46,6 +46,8 @@ public sealed class IndexedDbPotRepository(IndexedDb db, TimeProvider time)
     // Deleted pots are kept, so a deleted container's name isn't made again
     public async Task<ContainerList> GetContainersAsync() => new(await GetStoredAsync());
 
+    public Task<bool> AddAdoptedAsync(Pot item) => InsertAsync(item);
+
     protected override IReadOnlyList<string> Validate(Pot pot) => pot.Validate();
 }
 
@@ -164,6 +166,8 @@ public sealed class IndexedDbSellerRepository(IndexedDb db, TimeProvider time)
 {
     // Merged and deleted sellers are kept, so what still points at them can be followed or skipped
     public async Task<SellerList> GetSellersAsync() => new(await GetStoredAsync());
+
+    public Task<bool> AddAdoptedAsync(Seller item) => InsertAsync(item);
 
     protected override IReadOnlyList<string> Validate(Seller seller) => seller.Validate();
 }

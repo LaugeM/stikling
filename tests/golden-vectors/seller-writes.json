@@ -3114,8 +3114,8 @@
               "notes": null,
               "mergedIntoId": null,
               "id": "606e4bae-56a2-5926-9d7f-dd0e99fffdf3",
-              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
-              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "createdAt": "1970-01-01T00:00:00+00:00",
+              "updatedAt": "1970-01-01T00:00:00+00:00",
               "deletedAt": null
             }
           },
@@ -3127,8 +3127,8 @@
               "notes": null,
               "mergedIntoId": null,
               "id": "79f5c52a-3753-5e50-b05a-076741d34615",
-              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
-              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "createdAt": "1970-01-01T00:00:00+00:00",
+              "updatedAt": "1970-01-01T00:00:00+00:00",
               "deletedAt": null
             }
           },
@@ -3140,8 +3140,8 @@
               "notes": null,
               "mergedIntoId": null,
               "id": "3b497f9d-e7b8-50ea-ac4e-a87d1b27bda8",
-              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
-              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "createdAt": "1970-01-01T00:00:00+00:00",
+              "updatedAt": "1970-01-01T00:00:00+00:00",
               "deletedAt": null
             }
           }

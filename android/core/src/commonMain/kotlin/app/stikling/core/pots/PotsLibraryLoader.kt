@@ -10,6 +10,8 @@ import app.stikling.core.storage.*
 import app.stikling.core.settings.LengthUnit
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.SyncRules
+import app.stikling.core.sync.authoredFirstByCreatedAt
 import app.stikling.core.sync.guid
 import app.stikling.core.today.WriteContext
 
@@ -91,7 +93,8 @@ object PotsLibraryLoader {
         val props = live(batches,"propagations")
         val media = live(photos,"photos").sortedByDescending { it.data.instant("takenAt",c) }.groupBy { it.data.idAt("subjectId") }
         val onList = live(shopping,"shoppingItems").filter { it.data.text("boughtAt") == null }.map { it.data.idAt("potId") }.toSet()
-        val containers = ordered.filterValues { it.isContainer }.keys.sortedWith(compareBy({ it.data.instant("createdAt",c) }, { it.key.id }))
+        val containers = authoredFirstByCreatedAt(ordered.filterValues { it.isContainer }.keys,
+            { it.data.instant("createdAt", c) }, { it.key.id })
         val ids = containers.map { it.key.id }.toSet()
         fun containerName(s: String?) = s?.let { text ->
             buildString {

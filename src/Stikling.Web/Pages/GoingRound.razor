@@ -620,13 +620,16 @@ else
             if (advance)
                 await MoveAsync(1);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
         {
             Logger.LogError(ex, "A step in the daily round failed");
             status = F(Strings.Care.RoundSaveFailed, ex.Message);
             Announcer.Say(status);
         }
-        busy = false;
+        finally
+        {
+            busy = false;
+        }
     }
 
     private (RoundCard Card, RoundDay Day) Current => (cards[queue[pos]], days[queue[pos]]);
@@ -693,13 +696,16 @@ else
             if (saved)
                 await RefreshAsync();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
         {
             Logger.LogError(ex, "Adding a photo in the daily round failed");
             status = F(Strings.Care.PhotoRowFailed, ex.Message);
             Announcer.Say(status);
         }
-        busy = false;
+        finally
+        {
+            busy = false;
+        }
     }
 
     // The camera has stored the photo already, so it only goes onto the history
@@ -722,13 +728,16 @@ else
                 await RefreshAsync();
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
         {
             Logger.LogError(ex, "Adding a photo in the daily round failed");
             status = F(Strings.Care.PhotoRowFailed, ex.Message);
             Announcer.Say(status);
         }
-        busy = false;
+        finally
+        {
+            busy = false;
+        }
     }
 
     private void Skip()

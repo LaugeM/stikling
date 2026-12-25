@@ -6,7 +6,7 @@ using static Stikling.Api.People.MeEndpoints;
 
 namespace Stikling.Api.Tests;
 
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Access)]
 public class CollectionTests(ApiFactory api)
 {
     private record SignedIn(HttpClient Client, Guid PersonId, Guid CollectionId);

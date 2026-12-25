@@ -236,21 +236,59 @@ class BackupZipMediaTest : TempFolders() {
     }
 
     @Test
-    fun aPhotoOnlyOneSpellingCallsDeletedKeepsItsImagesInTheBackup() = runTest {
+    fun whatOnlyOneSpellingCallsDeletedKeepsItsImagesInTheBackup() = runTest {
         val source = device()
         source.plant(1)
-        source.save("photos", uuid(2), deletedAt = LATER) {
-            put("subjectType", "Plant")
-            put("subjectId", uuid(1))
-            put("DeletedAt", null as String?)
+        // Photo 2 and file 4 are deleted to sync alone, photo 3 and file 5 to the web alone
+        for ((number, syncDeleted) in listOf(2 to LATER, 3 to null)) {
+            source.save("photos", uuid(number), deletedAt = syncDeleted) {
+                put("subjectType", "Plant")
+                put("subjectId", uuid(1))
+                put("DeletedAt", if (syncDeleted == null) LATER else null)
+            }
+        }
+        for ((number, syncDeleted) in listOf(4 to LATER, 5 to null)) {
+            source.save("files", uuid(number), deletedAt = syncDeleted) {
+                put("subjectType", "Plant")
+                put("subjectId", uuid(1))
+                put("size", 100)
+                put("DeletedAt", if (syncDeleted == null) LATER else null)
+            }
         }
         val image = smallPicture()
-        source.media.putPhoto(collection, uuid(2), image, image, queue = false)
+        for (number in 2..3) source.media.putPhoto(collection, uuid(number), image, image, queue = false)
+        for (number in 4..5) source.media.putFile(collection, uuid(number), pdf("both"))
         val (_, zip) = backUp(source)
 
-        val target = device()
-        restore(zip, target)
+        val saved = entryNames(zip)
+        for (number in 2..3) assertContentEquals(image, entryBytes(zip, "photos/${uuid(number)}.jpg"))
+        for (number in 4..5) assertContentEquals(pdf("both"), entryBytes(zip, "files/${uuid(number)}.pdf"))
+        assertEquals(7, saved.size)
+    }
 
-        assertContentEquals(image, target.media.photo(collection, uuid(2), PhotoSize.Full))
+    @Test
+    fun whatOnlyOneSpellingCallsDeletedIsNotMissedWhenItIsNotHere() = runTest {
+        val source = device()
+        source.plant(1)
+        for ((number, syncDeleted) in listOf(2 to LATER, 3 to null)) {
+            source.save("photos", uuid(number), deletedAt = syncDeleted) {
+                put("subjectType", "Plant")
+                put("subjectId", uuid(1))
+                put("DeletedAt", if (syncDeleted == null) LATER else null)
+            }
+        }
+        for ((number, syncDeleted) in listOf(4 to LATER, 5 to null)) {
+            source.save("files", uuid(number), deletedAt = syncDeleted) {
+                put("subjectType", "Plant")
+                put("subjectId", uuid(1))
+                put("size", 100)
+                put("DeletedAt", if (syncDeleted == null) LATER else null)
+            }
+        }
+        val (built, zip) = backUp(source)
+
+        assertEquals(listOf(0, 0, 0), listOf(built.missingPhotos, built.missingFiles, built.missingThumbnails))
+        assertTrue(built.complete)
+        assertEquals(1, entryNames(zip).size)
     }
 }

@@ -60,6 +60,10 @@
         <item quantity="one">Serveren tog ikke imod %d ændring, billede eller fil.</item>
         <item quantity="other">Serveren tog ikke imod %d ændringer, billeder og filer.</item>
     </plurals>
+    <plurals name="waiting_deleted_on_server">
+        <item quantity="one">%d element, der vises på telefonen, regnes som slettet på serveren.</item>
+        <item quantity="other">%d elementer, der vises på telefonen, regnes som slettet på serveren.</item>
+    </plurals>
     <string name="waiting_gone_name">Kontoen kan ikke længere åbne %1$s.</string>
     <string name="waiting_gone">Kontoen kan måske ikke længere åbne en af samlingerne.</string>
 </resources>

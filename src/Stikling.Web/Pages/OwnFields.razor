@@ -281,7 +281,7 @@ else
     private async Task AddedAsync(OwnField added)
     {
         sheetOpen = false;
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task PickKindAsync(OwnFieldKind kind)
@@ -299,10 +299,11 @@ else
             return;
         busy = true;
         error = null;
+        var changed = false;
         try
         {
             await change(field);
-            await LoadAsync();
+            changed = true;
         }
         catch (InvalidOperationException ex)
         {
@@ -317,6 +318,8 @@ else
         {
             busy = false;
         }
+        if (changed)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private Task RenameAsync() => RunAsync(async field =>
@@ -387,12 +390,13 @@ else
         if (Editing is not { } field)
             return;
         busy = true;
+        var removed = false;
         try
         {
             await FieldService.RemoveAsync(field.Id);
             sheetOpen = false;
             editingId = null;
-            await LoadAsync();
+            removed = true;
         }
         catch (Exception ex)
         {
@@ -404,5 +408,7 @@ else
         {
             busy = false;
         }
+        if (removed)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 }

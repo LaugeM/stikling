@@ -1568,4 +1568,58 @@ Måske</value>
   <data name="TagsPageTitle" xml:space="preserve">
     <value>Tags · Stikling</value>
   </data>
+  <data name="UnreadableTitle" xml:space="preserve">
+    <value>Nogle oplysninger kunne ikke læses</value>
+  </data>
+  <data name="UnreadablePage" xml:space="preserve">
+    <value>Denne version af Stikling kan ikke læse alt hvad der er brug for her. De oplysninger der ikke kan læses, er stadig gemt.</value>
+  </data>
+  <data name="LeftOutNotice" xml:space="preserve">
+    <value>Denne version af Stikling kan ikke læse nogle af dine oplysninger. De er stadig gemt. Her er en kortere visning af resten, og du kan ikke ændre noget her.</value>
+  </data>
+  <data name="UnreadableSettings" xml:space="preserve">
+    <value>Stikling kan ikke læse dine indstillinger. De er stadig gemt på enheden.</value>
+  </data>
+  <data name="LeftOutSearch" xml:space="preserve">
+    <value>Der mangler noget i søgeresultaterne. Denne version af Stikling kan ikke læse alle oplysninger, men de er stadig gemt.</value>
+  </data>
+  <data name="ShowMoreRecords" xml:space="preserve">
+    <value>Vis flere</value>
+  </data>
+  <data name="UnreadableWhat" xml:space="preserve">
+    <value>Der mangler noget i: {0}.</value>
+  </data>
+  <data name="UnreadableDo" xml:space="preserve">
+    <value>Genindlæs Stikling for at se om der er en opdatering. En nyere version kan måske læse dem.</value>
+  </data>
+  <data name="UnreadableMore" xml:space="preserve">
+    <value>Mere om det i Hjælp</value>
+  </data>
+  <data name="UnreadableToday" xml:space="preserve">
+    <value>Du kan ikke se hvad der skal gøres nu, for det kan allerede være gjort. Se på planten og dens historik før du vander, gøder, sprøjter eller potter om.</value>
+  </data>
+  <data name="UnreadableAction" xml:space="preserve">
+    <value>Det kunne ikke gøres færdigt, fordi denne version af Stikling ikke kan læse en af dine gemte oplysninger. Det du har skrevet, er her stadig. Se om der er en opdatering før du prøver igen.</value>
+  </data>
+  <data name="UnreadableSaved" xml:space="preserve">
+    <value>Ændringerne er gemt. Siden er ikke opdateret, fordi Stikling ikke kan læse en af dine gemte oplysninger. Det siden siger du skal gøre, kan allerede være gjort.</value>
+  </data>
+  <data name="UnreadableChanges" xml:space="preserve">
+    <value>Stikling nåede at gemme ændringer før den stødte på en oplysning den ikke kan læse. Der kan mangle noget. Siden er ikke opdateret. Tjek hvad der er gemt før du gør noget igen.</value>
+  </data>
+  <data name="UnreadableReload" xml:space="preserve">
+    <value>Siden er ikke opdateret, fordi denne version af Stikling ikke kan læse en af dine gemte oplysninger. Det siden siger du skal gøre, kan allerede være gjort.</value>
+  </data>
+  <data name="UnreadablePhotos" xml:space="preserve">
+    <value>Billeder</value>
+  </data>
+  <data name="UnreadableOther" xml:space="preserve">
+    <value>Andre oplysninger</value>
+  </data>
+  <data name="UnreadableSpots" xml:space="preserve">
+    <value>Pladser</value>
+  </data>
+  <data name="LeftOutSearchLinks" xml:space="preserve">
+    <value>Resultater uden link kan ikke åbnes før Stikling kan læse det hele igen.</value>
+  </data>
 </root>

@@ -65,7 +65,7 @@ Found a bug, or have a question or an idea? [Open an issue](https://github.com/L
 - Mediabunny (MPL-2.0), and h264-mp4-encoder (MIT, with libmp4v2 under MPL 1.1 inside it), to make the time-lapse video. They are only loaded when someone makes one, and their licences are in `src/Stikling.Web/wwwroot/lib`
 - Clerk's Danish texts for the sign-in box, from @clerk/localizations (MIT)
 - IndexedDB for on-device storage (via a small JS interop module)
-- xUnit for the domain logic and the API, bUnit for components, `node --test` for the JavaScript modules and Python's unittest for the build scripts
+- xUnit for the domain logic and the API, bUnit for components, `node --test "tests/js/*.test.mjs"` for the JavaScript modules and Python's unittest for the build scripts
 - The sync API: ASP.NET Core minimal API with EF Core on SQL Server, photos in Azure Blob Storage, sign-in through Clerk, run locally with Docker Compose
 - The app on GitHub Pages, the API on Azure Container Apps with Azure SQL, described in Bicep and deployed with GitHub Actions
 
@@ -80,7 +80,7 @@ src/Stikling.Api/           The sync API for accounts, records and photos
 tests/Stikling.Core.Tests/  xUnit tests for Core, and guardrail tests that read the source
 tests/Stikling.Web.Tests/   bUnit tests for components
 tests/Stikling.Api.Tests/   xUnit tests for the API, against SQL Server and Azurite in Docker
-tests/js/                   Tests for the JavaScript modules, run with node --test
+tests/js/                   Tests for the JavaScript modules, run with node --test "tests/js/*.test.mjs"
 tests/python/               Tests for the build and merge scripts, run with python -m unittest
 tools/plant-names/          Builds the plant names the app suggests while you type
 tools/static-pages/         Renders the front page, Help, Privacy and Deletion as plain HTML

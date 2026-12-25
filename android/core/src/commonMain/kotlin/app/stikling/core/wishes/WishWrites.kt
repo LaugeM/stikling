@@ -366,7 +366,7 @@ object WishWrites {
         val edits = mutableListOf<JsonEdit>()
         if (data.text("subjectType") != type) edits.set("subjectType", JsonPrimitive(type))
         if (guid(data.text("subjectId")) != subject) edits.set("subjectId", JsonPrimitive(subject))
-        if ((data["isReference"] as? JsonPrimitive)?.booleanOrNull != true) edits.set("isReference", JsonPrimitive(true))
+        if ((data.webField("isReference") as? JsonPrimitive)?.booleanOrNull != true) edits.set("isReference", JsonPrimitive(true))
         edits.putUpdatedAt(data, now, zone)
         return RecordWrite.Edit(photo.key, edits)
     }

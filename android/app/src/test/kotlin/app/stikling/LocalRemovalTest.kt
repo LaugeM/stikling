@@ -350,6 +350,57 @@ class LocalRemovalTest {
         override suspend fun photoUsage(collectionId: String) = PhotoUsage(0, 0)
     }
 
+    /** Deleted to sync and the server, which read the exact name, and shown by the app, which reads the last spelling. */
+    private fun deletedByNameOnly(kind: String, n: Int) = record(
+        kind, """{"id":"${id(n)}","deletedAt":"2026-12-01T10:00:00Z","DeletedAt":null}""", home,
+    )
+
+    private suspend fun checkTheOnlyCopyIsWarnedAbout() {
+        val waiting = removal().check(person).waiting
+        assertEquals(1, waiting.deletedOnServer)
+        assertEquals(Waiting(deletedOnServer = 1, items = waiting.items), waiting)
+        assertEquals(waiting, removal().remove(person))
+        assertEquals("Sam", removal().people().single().name)
+        assertTrue(removal().remove(person, waiting).nothing)
+    }
+
+    @Test
+    fun aPhotoOrAFileThatOnlySyncCallsDeletedIsWarnedAbout() = runBlocking {
+        for ((kind, n) in listOf("photos" to 5, "files" to 5)) {
+            synced()
+            store.saveLocal(listOf(deletedByNameOnly(kind, n)))
+            if (kind == "photos") images().queuePhotoUpload(home, id(n)) else images().queueFileUpload(home, id(n))
+            store.markSent(store.pending(home, kinds, 100, null))
+            syncMedia(UploadOutcome.Uploaded)
+
+            assertTrue(images().photoUploads(home, null, 10).isEmpty() && images().fileUploads(home, null, 10).isEmpty())
+            checkTheOnlyCopyIsWarnedAbout()
+        }
+    }
+
+    @Test
+    fun aPlantThatOnlySyncCallsDeletedIsWarnedAboutInACollectionTheAccountCanOpen() = runBlocking {
+        synced()
+        store.saveLocal(listOf(deletedByNameOnly("plants", 8)))
+        store.markSent(store.pending(home, kinds, 100, null))
+        checkTheOnlyCopyIsWarnedAbout()
+    }
+
+    @Test
+    fun aDeletedRecordGivesNoWarning() = runBlocking {
+        synced()
+        val deleted = """"deletedAt":"2026-12-01T10:00:00Z""""
+        store.saveLocal(listOf("plants" to 8, "photos" to 5, "files" to 5).map { (kind, n) ->
+            record(kind, """{"id":"${id(n)}",$deleted}""", home)
+        })
+        images().queuePhotoUpload(home, id(5))
+        images().queueFileUpload(home, id(5))
+        store.markSent(store.pending(home, kinds, 100, null))
+        syncMedia(UploadOutcome.Uploaded)
+
+        assertEquals(Waiting(), removal().check(person).waiting)
+    }
+
     private suspend fun syncMedia(answer: UploadOutcome) =
         MediaSync(store, images(), Answering(answer), TimeZone.UTC, { home }) { Clock.System.now() }
             .sync(home.id, person, CollectionRole.Editor)

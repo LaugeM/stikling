@@ -388,20 +388,20 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     {
         var counts = new MergeCounts();
         var now = time.GetUtcNow();
-        MergeResult<Photo>? photoMeta = null;
+        // A later store may be unreadable. Keep only the planned writes, in restore order,
+        // so we can stop before the first write without reading the whole device twice.
+        var pending = new List<PreparedRestore>();
+        HashSet<Guid> broughtBackPhotos = [];
         foreach (var list in BackupData.RestoreOrder)
         {
+            var restore = await list.PrepareAsync(data, db, now);
+            pending.Add(restore);
+            counts += restore.Counts;
             if (ReferenceEquals(list, BackupData.PhotoList))
-            {
-                photoMeta = await BackupData.PhotoList.MergeAsync(data, db, now);
-                counts += photoMeta.Counts;
-            }
-            else
-            {
-                // A file the merge deleted frees its bytes when its record is written, in db.js
-                counts += await list.RestoreAsync(data, db, now);
-            }
+                broughtBackPhotos = restore.RestoredIds.ToHashSet();
         }
+        foreach (var restore in pending)
+            await restore.SaveAsync();
 
         // A delete carried over from the backup keeps its image like any other deleted photo: it is freed by the
         // start-up sweep (FreeOldDeletedAsync) once DeletedAt is more than 30 days old, so it can be put back until then
@@ -410,7 +410,6 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         // saved just now. A restore that stopped halfway, e.g. when storage ran out, has already
         // saved the photo details, so restoring again would otherwise leave those photos blank.
         // A photo the backup has is never deleted here after the merge, since it comes back.
-        var broughtBackPhotos = photoMeta?.RestoredIds.ToHashSet() ?? [];
         var restoredPhotos = 0;
         foreach (var photo in BackupMerge.Newest(data.Photos).Where(p => !p.IsDeleted))
         {

@@ -265,6 +265,7 @@
     {
         busy = true;
         error = null;
+        var reload = false;
         try
         {
             // Trying again after the photo step failed finishes the treatment already saved
@@ -311,7 +312,7 @@
                 Navigation.NavigateTo($"pests/{Case.Id}/treatments/{treatmentId}");
                 return;
             }
-            await OnLogged.InvokeAsync();
+            reload = true;
         }
         catch (Exception ex)
         {
@@ -322,6 +323,9 @@
         {
             busy = false;
         }
+
+        if (reload)
+            await ReloadAfterSaveAsync(() => OnLogged.InvokeAsync());
     }
 
 }

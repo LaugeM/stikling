@@ -1,0 +1,109 @@
+@* What can still be read of a page that needs a record this version can't read. Nothing here changes anything. *@
+@inherits ComponentBase
+@using Stikling.Core
+@inject IServiceProvider Services
+
+@if (!loaded)
+{
+    <p class="text-body-secondary">@Strings.Shared.Loading</p>
+}
+else
+{
+    <PageTitle>@(page?.Title ?? Strings.Shared.UnreadableTitle)</PageTitle>
+    <h1>@(page?.Title ?? Strings.Shared.UnreadableTitle)</h1>
+    <div class="settings-message read-only-notice" role="alert">
+        <p>@(page is null ? Strings.Shared.UnreadablePage : Strings.Shared.LeftOutNotice)</p>
+        @if (missing.Count > 0)
+        {
+            <p>@F(Strings.Shared.UnreadableWhat, string.Join(", ", missing))</p>
+        }
+        @if (page?.Warning is { } warning)
+        {
+            <p><strong>@warning</strong></p>
+        }
+        <p>@Strings.Shared.UnreadableDo <a class="link-action" href="help/data#unreadable">@Strings.Shared.UnreadableMore</a></p>
+    </div>
+}
+
+@if (page is not null)
+{
+    @if (!string.IsNullOrWhiteSpace(page.Notes))
+    {
+        <p class="detail-notes">@(page.Notes)</p>
+    }
+    <div class="@(page.Sections.Any(IsLinks) ? "page-wide" : null)">
+        @foreach (var section in page.Sections.Where(s => s.Rows.Count > 0))
+        {
+            <section class="read-only-section">
+                @if (section.Title is not null)
+                {
+                    <h2 class="section-label">@section.Title</h2>
+                }
+                <ul class="item-list @(IsLinks(section) ? "list-grid" : null)">
+                    @foreach (var row in section.Rows.Take(Shown(section)))
+                    {
+                        <li>
+                            @if (row.Href is { } href)
+                            {
+                                <a class="item-card" href="@href">@Text(row)</a>
+                            }
+                            else
+                            {
+                                <div class="item-card">@Text(row)</div>
+                            }
+                        </li>
+                    }
+                </ul>
+                @if (section.Rows.Count > Shown(section))
+                {
+                    <button type="button" class="btn btn-outline-primary mt-3" @onclick="() => shown[section] = Shown(section) + PageSize">@Strings.Shared.ShowMoreRecords</button>
+                }
+            </section>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public RouteData Route { get; set; } = default!;
+
+    /// <summary>What stopped the normal page.</summary>
+    [Parameter] public UnreadableRecordException? Failure { get; set; }
+
+    private const int PageSize = 50;
+    private readonly Dictionary<IndexedDb.DisplayCollection.Section, int> shown = new(ReferenceEqualityComparer.Instance);
+    private bool loaded;
+    private IndexedDb.DisplayCollection.Page? page;
+    private IReadOnlyList<string> missing = [];
+
+    private int Shown(IndexedDb.DisplayCollection.Section section) => shown.GetValueOrDefault(section, PageSize);
+
+    private static bool IsLinks(IndexedDb.DisplayCollection.Section section) => section.Rows.Any(row => row.Href is not null);
+
+    private static RenderFragment Text(IndexedDb.DisplayCollection.Row row) =>
+        @<div class="item-text">
+            <div class="item-name">@row.Title</div>
+            @if (!string.IsNullOrWhiteSpace(row.Detail))
+            {
+                <div class="detail-notes">@row.Detail</div>
+            }
+        </div>;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            (page, missing) = await IndexedDb.DisplayCollection.PageAsync(Services, Route, Failure?.Store);
+        }
+        catch (UnreadableRecordException e)
+        {
+            // Not even the shorter view can be read, and trying again would only fail again
+            missing = [IndexedDb.DisplayCollection.Label(e.Store)];
+        }
+        finally
+        {
+            loaded = true;
+            // Blazor doesn't draw again by itself after another exception, and "Loading" would stay
+            StateHasChanged();
+        }
+    }
+}

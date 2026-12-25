@@ -84,6 +84,19 @@ class PotsLibraryTest {
         assertFalse(library.offersFit); assertTrue(library.inches)
     }
 
+    @Test fun aPersonsContainerGetsTextBasedPropagationCountsBeforeAnInferredContainer() {
+        val inferred = row("pots",1,""""name":"Jar","group":"Standalone","forPropagation":true,"createdAt":"1970-01-01T00:00:00Z","updatedAt":"1970-01-01T00:00:00Z"""")
+        val person = row("pots",2,""""name":"Jar","group":"Standalone","forPropagation":true,"createdAt":"1970-01-02T00:00:00Z","updatedAt":"1970-01-01T00:00:00.0000001Z"""")
+        val batch = row("propagations",3,""""container":"Jar","stage":"Started"""")
+
+        val library = PotsLibraryLoader.read(listOf(inferred,person),emptyList(),listOf(batch),emptyList(),emptyList(),
+            ctx,editor,"en","Propagation",null,false) { "Jar" }!!
+
+        val counts = library.families.getValue(LibraryKind.Propagation).flatMap { it.rows }.associate { it.potId to it.inUse }
+        assertEquals(0, counts[id(1)])
+        assertEquals(1, counts[id(2)])
+    }
+
     @Test fun theRimAndThePhotoRemovalDecisionsDoNotUseRoundedDisplayValues() {
         assertEquals("3.4",LibraryPot(topCm="4",rimMm="3").insideWidthCm())
         assertNull(LibraryPot(topCm="3",rimMm="15").insideWidthCm())

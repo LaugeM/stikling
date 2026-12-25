@@ -257,7 +257,7 @@ else
         try
         {
             await StockService.RunningLowForProductAsync(product);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -394,11 +394,12 @@ else
         }
 
         busy = true;
+        var saved = false;
         try
         {
             await Repository.SaveAsync(draft);
-            await LoadAsync();
             Cancel();
+            saved = true;
         }
         catch (InvalidOperationException e)
         {
@@ -409,6 +410,8 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task DeleteAsync(Product product)
@@ -420,7 +423,7 @@ else
             confirming = null;
             if (draft?.Id == product.Id)
                 Cancel();
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {

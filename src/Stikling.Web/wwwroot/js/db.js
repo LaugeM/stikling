@@ -334,7 +334,7 @@ export function count(storeName) {
     return run(storeName, "readonly", store => store.count());
 }
 
-export async function put(storeName, value) {
+export async function put(storeName, value, insertOnly = false) {
     if (NOT_RECORDS.has(storeName)) {
         await run(storeName, "readwrite", store => store.put(value));
         return;
@@ -342,23 +342,29 @@ export async function put(storeName, value) {
 
     // A file written deleted frees its bytes in the same step
     const files = storeName === "files";
-    await transact(files ? [storeName, "changes", "fileBlobs", "fileUploads"] : [storeName, "changes"], "readwrite", tx => {
+    const inserted = await transact(files ? [storeName, "changes", "fileBlobs", "fileUploads"] : [storeName, "changes"], "readwrite", tx => {
         const store = tx.objectStore(storeName);
         const request = store.get(value.id);
+        let didInsert = false;
         request.onsuccess = () => {
             // Fields this version of the app doesn't know are kept, so a device that hasn't updated
             // yet doesn't erase what a newer version added on another device. The fields it knows
             // are always written, even when empty, so this never brings back a cleared value.
             const stored = request.result;
+            // Another tab or a pull may have filled the id since adoption read the list.
+            if (insertOnly && stored) return;
             if (stored)
                 for (const [name, field] of Object.entries(stored))
                     if (!(name in value)) value[name] = field;
 
             store.put(value);
+            didInsert = true;
             noteChange(tx, storeName, value.id);
-            if (files && value.deletedAt) forgetFile(tx, value.id);
+            if (files && deletedDay(value)) forgetFile(tx, value.id);
         };
+        return () => didInsert;
     });
+    return insertOnly ? inserted : undefined;
 }
 
 // Puts many values in one store in a single transaction. Record stores put each one on the
@@ -459,6 +465,16 @@ export async function queuePhotoUpload(id) {
     });
 }
 
+// When a record was deleted, or null when sync, which reads the exact name, or the pages, which read the last
+// spelling in any letter case, see it as not deleted or have a day that can't be read. Only what both call deleted
+// loses its images or bytes, and of two days it is the later.
+function deletedDay(record) {
+    const last = Object.keys(record).findLast(name => name.toLowerCase() === "deletedat");
+    const sync = record.deletedAt, pages = record[last];
+    if (Number.isNaN(Date.parse(sync)) || Number.isNaN(Date.parse(pages))) return null;
+    return Date.parse(pages) > Date.parse(sync) ? pages : sync;
+}
+
 // A deleted photo keeps its images for 30 days so it can be put back. This frees the images of the ones
 // deleted before the cutoff, and takes them off both photo lists. The photo records stay.
 export async function freeDeletedPhotoImages(cutoff) {
@@ -467,7 +483,7 @@ export async function freeDeletedPhotoImages(cutoff) {
         const request = tx.objectStore("photos").getAll();
         request.onsuccess = () => {
             for (const photo of request.result)
-                if (photo.deletedAt && Date.parse(photo.deletedAt) < before) forgetPhoto(tx, photo.id);
+                if (Date.parse(deletedDay(photo)) < before) forgetPhoto(tx, photo.id);
         };
     });
 }
@@ -655,9 +671,9 @@ export async function saveFromServer(kind, copies) {
 
                 store.put(data);
                 tx.objectStore("changes").delete(`${kind}/${data.id}`);
-                if (photos && data.deletedAt) forgetPhoto(tx, data.id);
-                else if (photos) queueDownloadIfMissing(tx, data.id);
-                else if (files && data.deletedAt) forgetFile(tx, data.id);
+                if (photos && deletedDay(data)) forgetPhoto(tx, data.id);
+                else if (photos && !data.deletedAt) queueDownloadIfMissing(tx, data.id);
+                else if (files && deletedDay(data)) forgetFile(tx, data.id);
             };
         }
     });

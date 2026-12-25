@@ -16,6 +16,7 @@ later on the emulator, and adb on PATH.
 """
 import argparse
 import datetime
+import functools
 import json
 import pathlib
 import re
@@ -58,14 +59,19 @@ class CheckFailed(Exception):
     """Something the app should have done didn't happen."""
 
 
-def texts(folder):
-    """The app's plain texts by name, as they look on screen."""
+@functools.lru_cache(maxsize=None)
+def _read_texts(folder):
     found = {}
     for file in sorted((RES / folder).glob("*.xml")):
         for item in ET.parse(file).getroot().iter("string"):
             text = "".join(item.itertext()).strip().strip('"')
             found[item.get("name")] = re.sub(r"\\(['\"@?])", r"\1", text).replace("\\n", "\n")
-    return found
+    return tuple(found.items())
+
+
+def texts(folder):
+    """The app's plain texts by name, as they look on screen."""
+    return dict(_read_texts(folder))
 
 
 def example(now):

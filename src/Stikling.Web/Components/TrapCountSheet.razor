@@ -75,6 +75,7 @@
     {
         busy = true;
         error = null;
+        var saved = false;
         try
         {
             var entry = PestService.StartTrapCount(Case, occurredOn);
@@ -89,7 +90,7 @@
             }
 
             await Repository.SaveAsync(entry);
-            await OnLogged.InvokeAsync();
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -100,5 +101,8 @@
         {
             busy = false;
         }
+
+        if (saved)
+            await ReloadAfterSaveAsync(() => OnLogged.InvokeAsync());
     }
 }

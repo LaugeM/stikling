@@ -1,6 +1,9 @@
 package app.stikling.core.tidy
 
+import app.stikling.core.asTheWebReads
+import app.stikling.core.doubled
 import app.stikling.core.respelled
+import app.stikling.core.storage.JsonEdit
 import app.stikling.core.goldenVectors
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
@@ -23,6 +26,9 @@ open class RecentlyRemovedTest {
     protected open fun spell(rows: JsonObject) = rows
     /** Putting back writes field names, so only the lists can be compared word for word. */
     protected open val listsOnly = false
+
+    /** A record after a write to it, as the vectors have it. */
+    protected open fun written(stored: RawRecord, edits: List<JsonEdit>): JsonElement = stored.edit(edits).data
 
     private val space = RecordSpace(RecordOwner.Collection, "synthetic")
     private val zone = TimeZone.UTC
@@ -143,7 +149,7 @@ open class RecentlyRemovedTest {
                                 val stored = index[write.key] ?: fail("$name: no stored record for $write")
                                 buildJsonObject {
                                     put("kind", write.key.kind)
-                                    put("record", stored.edit(write.edits).data)
+                                    put("record", written(stored, write.edits))
                                 }
                             }
                             is RecordWrite.New -> fail("$name: putting back never writes a new record")
@@ -161,4 +167,17 @@ open class RecentlyRemovedTest {
 class RespelledRecentlyRemovedTest : RecentlyRemovedTest() {
     override fun spell(rows: JsonObject) = rows.respelled() as JsonObject
     override val listsOnly = true
+}
+
+/** The server refuses a helper's note with two kind fields, so that one field keeps its single spelling. */
+private fun once(row: JsonElement) = JsonObject((row as JsonObject).filterKeys { it != "Kind" })
+
+/** The same vectors with every field under two spellings, and each write saved as the stores save it. */
+open class DoubledRecentlyRemovedTest : RecentlyRemovedTest() {
+    override fun spell(rows: JsonObject) = once(rows.doubled(otherFirst = false))
+    override fun written(stored: RawRecord, edits: List<JsonEdit>) = stored.editToSave(edits).data.asTheWebReads()
+}
+
+class DoubledOtherFirstRecentlyRemovedTest : DoubledRecentlyRemovedTest() {
+    override fun spell(rows: JsonObject) = once(rows.doubled(otherFirst = true))
 }

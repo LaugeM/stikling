@@ -508,6 +508,7 @@
     {
         busy = true;
         error = null;
+        var saved = false;
         try
         {
             Func<Enum, string> label = e => e is CareKind k ? KindLabel(k) : Labels.For(e);
@@ -529,7 +530,7 @@
             ph = null;
             showReadings = false;
             occurredOn = Today;
-            await OnLogged.InvokeAsync();
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -540,5 +541,8 @@
         {
             busy = false;
         }
+
+        if (saved)
+            await ReloadAfterSaveAsync(() => OnLogged.InvokeAsync());
     }
 }

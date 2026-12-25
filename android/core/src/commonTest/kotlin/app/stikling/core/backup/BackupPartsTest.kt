@@ -7,7 +7,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -169,6 +171,27 @@ class BackupPartsTest {
         assertEquals(setOf(fileId(1)), plan.parts[0].fileIds)
         assertEquals(setOf(fileId(2), fileId(3)), plan.parts[1].fileIds)
         assertFalse(plan.parts.any { fileId(4) in it.fileIds })
+    }
+
+    @Test
+    fun whatOnlyOneSpellingCallsDeletedIsSavedWithItsBytes() {
+        // Deleted to sync alone, to the web alone, and to both, with the two names in either order
+        fun spelled(record: JsonObject, sync: Boolean, web: Boolean, webLast: Boolean): JsonObject {
+            val exact = "deletedAt" to if (sync) JsonPrimitive(at) else JsonNull
+            val other = "DeletedAt" to if (web) JsonPrimitive(at) else JsonNull
+            // The web reads the last spelling, which is the exact name when it comes after the other
+            val pair = if (webLast) listOf(exact, other) else listOf(other, "deletedAt" to other.second)
+            return JsonObject(record + pair)
+        }
+        val cases = listOf(true to false, false to true, true to true)
+        val photos = cases.mapIndexed { i, (sync, web) -> spelled(photo(photoId(i + 1), "Plant", monstera), sync, web, true) }
+        val files = cases.mapIndexed { i, (sync, web) -> spelled(attachment(fileId(i + 1), "Plant", monstera, 10), sync, web, true) }
+        val both = spelled(photo(photoId(4), "Plant", monstera), sync = true, web = true, webLast = false)
+
+        val part = BackupParts.plan(file(plants = listOf(record(monstera)), photos = photos + both, files = files)).parts.single()
+
+        assertEquals(setOf(photoId(1), photoId(2)), part.photoIds)
+        assertEquals(setOf(fileId(1), fileId(2)), part.fileIds)
     }
 
     @Test

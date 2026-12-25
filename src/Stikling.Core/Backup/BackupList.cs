@@ -10,6 +10,9 @@ public readonly record struct MergeCounts(int Added, int Updated, int BroughtBac
         new(a.Added + b.Added, a.Updated + b.Updated, a.BroughtBack + b.BroughtBack, a.Skipped + b.Skipped);
 }
 
+/// <summary>The changes to one store, held until every store has been read.</summary>
+public sealed record PreparedRestore(MergeCounts Counts, IReadOnlyList<Guid> RestoredIds, Func<Task> SaveAsync);
+
 /// <summary>
 /// One kind of record paired with its list in <see cref="BackupData"/>, so saving and restoring a
 /// backup can go through every kind without naming each one.
@@ -23,7 +26,14 @@ public abstract class BackupList
 
     /// <summary>Merges the backup's records of the kind into the device (see <see cref="BackupMerge"/>).</summary>
     /// <param name="now">When the restore happens, which records brought back are stamped with.</param>
-    public abstract Task<MergeCounts> RestoreAsync(BackupData data, IRecordStore store, DateTimeOffset now);
+    public async Task<MergeCounts> RestoreAsync(BackupData data, IRecordStore store, DateTimeOffset now)
+    {
+        var restore = await PrepareAsync(data, store, now);
+        await restore.SaveAsync();
+        return restore.Counts;
+    }
+
+    public abstract Task<PreparedRestore> PrepareAsync(BackupData data, IRecordStore store, DateTimeOffset now);
 
     /// <summary>The backup's list for the kind, or null when the file has null where the list belongs.</summary>
     public abstract IReadOnlyList<Entity>? ListOrNull(BackupData data);
@@ -40,18 +50,11 @@ public sealed class BackupList<T>(RecordKind<T> kind, Func<BackupData, List<T>> 
     public override async Task ExportAsync(BackupData data, IRecordStore store) =>
         set(data, await store.GetAllAsync(kind));
 
-    public override async Task<MergeCounts> RestoreAsync(BackupData data, IRecordStore store, DateTimeOffset now) =>
-        (await MergeAsync(data, store, now)).Counts;
-
     public override IReadOnlyList<Entity>? ListOrNull(BackupData data) => get(data);
 
-    /// <summary>Like <see cref="RestoreAsync"/>, with what was written, for a kind that has more to do afterwards.</summary>
-    public async Task<MergeResult<T>> MergeAsync(BackupData data, IRecordStore store, DateTimeOffset now)
+    public override async Task<PreparedRestore> PrepareAsync(BackupData data, IRecordStore store, DateTimeOffset now)
     {
         var result = BackupMerge.Merge(await store.GetAllAsync(kind), get(data), now);
-
-        // One transaction for the whole kind, so a restore doesn't write the same store record by record
-        await store.PutManyAsync(kind, result.ToSave);
-        return result;
+        return new(result.Counts, result.RestoredIds, () => store.PutManyAsync(kind, result.ToSave));
     }
 }

@@ -1,0 +1,148 @@
+@* Around the page. When a record the page needs can't be read, a shorter view of what can be read takes its place.
+   A page someone has already used stays with what they typed, and a notice says what went wrong instead.
+   Only UnreadableRecordException comes here, from RecordComponent. *@
+@inherits ComponentBase
+@using Stikling.Core
+
+<CascadingValue Value="this" IsFixed="true">
+    @if (RouteOverride is not null)
+    {
+        <RecordNotice InPane="true" />
+    }
+    @if (failure is null)
+    {
+        @ChildContent
+    }
+    else
+    {
+        <ReloadOnSync Reload="Recover" />
+        <ReadOnlyPage @key="(route, Visit)" Route="route" Failure="failure" />
+    }
+    @if (RouteOverride is null)
+    {
+        <RecordNotice AboveDock="@HasDetailDock" />
+    }
+</CascadingValue>
+
+@code {
+    [CascadingParameter] public RouteData Route { get; set; } = default!;
+
+    [Parameter] public RouteData? RouteOverride { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private RouteData route = default!;
+    private RenderFragment? content;
+    private UnreadableRecordException? failure;
+    private bool touched;
+    private readonly HashSet<ReloadOnSync> failedReloads = [];
+    private bool syncNotice;
+
+    /// <summary>Counts the pages shown, so a page that has been left can't replace the one after it.</summary>
+    internal int Visit { get; private set; }
+
+    internal Type PageType => route.PageType;
+
+    /// <summary>What went wrong on a page that stayed, or null.</summary>
+    internal string? Notice { get; private set; }
+
+    internal event Action? NoticeChanged;
+
+    private bool HasDetailDock =>
+        route.PageType == typeof(Pages.PlantDetail) || route.PageType == typeof(Pages.PropagationDetail);
+
+    protected override void OnParametersSet()
+    {
+        var currentRoute = RouteOverride ?? Route;
+        // The new route arrives a step before the new page does. Without waiting for the page, the old one
+        // would start again under the new route.
+        if (route is null)
+            route = currentRoute;
+        else if (route != currentRoute && !ReferenceEquals(content, ChildContent))
+        {
+            var otherPage = !SamePage(route, currentRoute);
+            route = currentRoute;
+            if (otherPage || failure is not null)
+                StartOver();
+        }
+        content = ChildContent;
+    }
+
+    private static bool SamePage(RouteData a, RouteData b) =>
+        a.PageType == b.PageType && a.RouteValues.Count == b.RouteValues.Count
+        && a.RouteValues.All(value => b.RouteValues.TryGetValue(value.Key, out var other) && Equals(value.Value, other));
+
+    private void StartOver()
+    {
+        Visit++;
+        failure = null;
+        touched = false;
+        Dismiss();
+    }
+
+    private void Recover() => StartOver();
+
+    /// <summary>Someone has used the page, so it isn't taken away from them.</summary>
+    internal void Touch() => touched = true;
+
+    internal void LoadFailed(int visit, UnreadableRecordException e, bool pageIsEmpty) =>
+        Fail(visit, e, touched && !pageIsEmpty ? Strings.Shared.UnreadableReload : null);
+
+    internal void ActionFailed(int visit, UnreadableRecordException e, bool wrote) =>
+        Fail(visit, e, wrote ? Strings.Shared.UnreadableChanges : Strings.Shared.UnreadableAction);
+
+    internal void AfterSaveFailed(int visit, UnreadableRecordException e) =>
+        Fail(visit, e, RecordAction.HasSaved ? Strings.Shared.UnreadableSaved : Strings.Shared.UnreadableReload);
+
+    internal void ReloadFailed(int visit, UnreadableRecordException e, ReloadOnSync source)
+    {
+        if (visit != Visit || failure is not null)
+            return;
+        failedReloads.Add(source);
+        if (Notice is null)
+            Fail(visit, e, touched ? Strings.Shared.UnreadableReload : null, fromSync: true);
+    }
+
+    internal void Reloaded(int visit, ReloadOnSync source)
+    {
+        if (visit == Visit && failedReloads.Remove(source) && failedReloads.Count == 0 && syncNotice)
+            Say(null);
+    }
+
+    internal void ReloadDisposed(ReloadOnSync source)
+    {
+        if (failedReloads.Remove(source) && failedReloads.Count == 0 && syncNotice)
+            Say(null);
+    }
+
+    internal void Dismiss()
+    {
+        failedReloads.Clear();
+        syncNotice = false;
+        Say(null);
+    }
+
+    // Without a notice, the shorter view takes over
+    private void Fail(int visit, UnreadableRecordException e, string? notice, bool fromSync = false)
+    {
+        if (visit != Visit || failure is not null)
+            return;
+        if (notice is not null)
+        {
+            syncNotice = fromSync;
+            Say(notice);
+            return;
+        }
+        failure = e;
+        Dismiss();
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void Say(string? notice)
+    {
+        if (Notice == notice)
+            return;
+        Notice = notice;
+        NoticeChanged?.Invoke();
+    }
+}

@@ -18,6 +18,22 @@ internal fun JsonElement.respelled(): JsonElement = when (this) {
     else -> this
 }
 
+/**
+ * The same record with every field under both its name and another spelling, holding the same value, at every depth.
+ * The web and sync read it alike, so a rule that answers differently here reads a copy that was changed under only one
+ * of the two. [otherFirst] puts the other spelling before the name.
+ */
+internal fun JsonElement.doubled(otherFirst: Boolean): JsonElement = when (this) {
+    is JsonObject -> JsonObject(buildMap {
+        for ((name, value) in this@doubled) {
+            val spellings = listOf(name, respell(name))
+            for (spelling in if (otherFirst) spellings.reversed() else spellings) put(spelling, value.doubled(otherFirst))
+        }
+    })
+    is JsonArray -> JsonArray(map { it.doubled(otherFirst) })
+    else -> this
+}
+
 /** A vector's collection, one list of records to a kind, with every record respelled. */
 internal fun JsonObject.respelledRows(): JsonObject = JsonObject(mapValues { (_, rows) -> rows.respelled() })
 

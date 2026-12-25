@@ -211,7 +211,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
                 val hostWrites = FullPlantFormWrites.setStatus(subject, changes, emptyList(), role, context)
                 writes.addAll(everySpelling(subject, hostWrites))
                 val edit = hostWrites.filterIsInstance<RecordWrite.Edit>().single()
-                val saved = PlantRow(plantAsRead(subject.edit(edit.edits)).data)
+                val saved = PlantRow(plantAsRead(subject.editToSave(edit.edits)).data)
                 for (other in followers) {
                     // The rules read the plant as the web does. What is saved goes on the record as it is stored.
                     val read = plantAsRead(other)

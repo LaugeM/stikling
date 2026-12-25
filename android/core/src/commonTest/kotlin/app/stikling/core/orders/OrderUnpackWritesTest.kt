@@ -103,6 +103,31 @@ class OrderUnpackWritesTest {
     @Test
     fun aDeletedCuttingIsWrittenPastItsOwnTimestamp() = deletedTargetIsWrittenForward(false)
 
+    @Test
+    fun unpackingBySellerNameChoosesThePersonSellerOverAnInferredOne() {
+        val orderId = "bbbbbbbb-1111-2222-3333-444444444444"
+        val itemId = "cccccccc-1111-2222-3333-444444444444"
+        val inferredId = "dddddddd-1111-2222-3333-444444444444"
+        val personId = "eeeeeeee-1111-2222-3333-444444444444"
+        val now = Instant.parse("2026-03-17T17:00:00Z")
+        val ctx = WriteContext(space, now, TimeZone.UTC, null) { "ffffffff-1111-2222-3333-444444444444" }
+        val order = RawRecord.read(space, "orders",
+            """{"id":"$orderId","sellerName":"Oak","orderedOn":"2026-03-17","createdAt":"2026-03-17T16:00:00Z"}""")
+        val item = RawRecord.read(space, "orderItems",
+            """{"id":"$itemId","orderId":"$orderId","name":"Fern","genus":"Ficus","price":null}""")
+        val inferred = RawRecord.read(space, "sellers",
+            """{"id":"$inferredId","name":"Oak","createdAt":"1970-01-01T00:00:00Z","updatedAt":"2026-03-17T17:00:00Z"}""")
+        val person = RawRecord.read(space, "sellers",
+            """{"id":"$personId","name":"Oak","createdAt":"1970-01-02T00:00:00Z","updatedAt":"2026-03-17T17:00:00Z"}""")
+
+        val result = OrderUnpackWrites.unpack(orderId, LocalDate.parse("2026-03-17"), null,
+            listOf(UnpackChoice(itemId)), OrderRows(orders = listOf(order), items = listOf(item), sellers = listOf(inferred, person)),
+            emptyList(), emptyList(), ctx, CollectionRole.Editor)
+
+        val made = result.writes.filterIsInstance<RecordWrite.New>().single { it.record.key.kind == "plants" }
+        assertEquals(personId, made.record.data["sellerId"]?.jsonPrimitive?.content)
+    }
+
     private fun deletedTargetIsWrittenForward(plant: Boolean) {
         val orderId = "bbbbbbbb-1111-2222-3333-444444444444"
         val itemId = "cccccccc-1111-2222-3333-444444444444"

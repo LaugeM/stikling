@@ -8,7 +8,7 @@ using static Stikling.Api.People.MeEndpoints;
 
 namespace Stikling.Api.Tests;
 
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Sync)]
 public class RecordTests(ApiFactory api)
 {
     private static readonly DateTimeOffset Monday = new(2026, 9, 28, 12, 0, 0, TimeSpan.Zero);
@@ -135,6 +135,38 @@ public class RecordTests(ApiFactory api)
 
         Assert.Empty(again.Newer);
         Assert.Empty((await Pull(me.Client, me.CollectionId, first.Next)).Records);
+    }
+
+    [Fact]
+    public async Task Inferred_container_counts_win_after_repairing_half_surrogate_text()
+    {
+        var me = await SignIn();
+        var id = Guid.NewGuid();
+        var half = "\"Jar \\ud800\"";
+        var replacement = "\"Jar \\ufffd\"";
+
+        async Task<PushResponse> PushContainer(int owned, string name)
+        {
+            var body = "{\"records\":[{\"kind\":\"pots\",\"data\":{\"id\":\"" + id
+                + "\",\"createdAt\":\"1970-01-01T00:00:00Z\",\"updatedAt\":\"1970-01-01T00:00:00Z\","
+                + "\"forPropagation\":true,\"owned\":" + owned + ",\"name\":" + name + "}}]}";
+            using var response = await me.Client.PostAsync($"/collections/{me.CollectionId}/records",
+                new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<PushResponse>(ApiFactory.Json))!;
+        }
+
+        await PushContainer(2, half);
+        var before = await Pull(me.Client, me.CollectionId);
+
+        var larger = await PushContainer(10, replacement);
+        var after = await Pull(me.Client, me.CollectionId, before.Next);
+        Assert.Empty(larger.Newer);
+        Assert.Equal(10, Assert.Single(after.Records).Data.GetProperty("owned").GetInt32());
+
+        var same = await PushContainer(10, half);
+        Assert.Empty(same.Newer);
+        Assert.Empty((await Pull(me.Client, me.CollectionId, after.Next)).Records);
     }
 
     [Fact]

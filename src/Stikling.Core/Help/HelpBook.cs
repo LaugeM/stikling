@@ -230,6 +230,7 @@ public static class HelpBook
         new HelpTopic("data", "TopicDataBackups", "LeadData", HelpBand.StartAndData,
             [new HelpGroup("where-it-lives", "GroupWhereItLives"), new HelpGroup("backups", "GroupBackups"), new HelpGroup("your-account", "GroupYourAccount")],
             [
+                new HelpEntry("unreadable", "Unreadable", "where-it-lives", [new HelpText("UnreadableA1")]),
                 new HelpEntry("where-data-kept", "WhereDataKept", "where-it-lives",
                     [
                         new HelpText("WhereDataKeptA1", HelpWhen.AccountAvailable),
