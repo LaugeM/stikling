@@ -10,6 +10,7 @@ import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
+import kotlinx.serialization.json.jsonObject
 
 class SyncRulesTest {
     private val zone = TimeZone.UTC
@@ -76,6 +77,29 @@ class SyncRulesTest {
         assertTrue(SyncRules.replaces(record(data = "[2,1]"), record(data = "[1,2]"), zone))
         assertTrue(SyncRules.replaces(record(data = "1.0"), record(data = "1"), zone))
         assertTrue(SyncRules.replaces(record("2026-11-01T13:00:00.1234567+01:00"), record(), zone))
+    }
+
+    @Test
+    fun onlyBooleanTrueMarksAnInferredContainer() {
+        assertEquals(10, SyncRules.containerCount(wireJson.parseToJsonElement("""{"forPropagation":true,"owned":10}""").jsonObject))
+        assertNull(SyncRules.containerCount(wireJson.parseToJsonElement("""{"forPropagation":"true","owned":10}""").jsonObject))
+    }
+
+    @Test
+    fun halvesOfSurrogatePairsAreRepairedInTheTextAndNothingElseIs() {
+        for ((json, expected) in listOf(
+            """{"\ud800":1,"\udC00":"\ud800\ud83c\udf31"}""" to """{"\ufffd":1,"\ufffd":"\ufffd\ud83c\udf31"}""",
+            """["\\ud800","\\\ud800","\ud800\\udc00"]""" to """["\\ud800","\\\ufffd","\ufffd\\udc00"]""",
+            """["\ud800\n\udc00"]""" to """["\ufffd\n\ufffd"]""",
+            // Made here, since the JavaScript compiler can write half a pair in a literal as a question mark.
+            "[\"${Char(0xD800)}\",\"${Char(0xDF31)}x\"]" to """["\ufffd","\ufffdx"]""",
+        )) {
+            assertEquals(expected, repairedJson(json))
+            assertEquals(expected, repairedJson(expected))
+        }
+        for (whole in listOf("""["🌱","\ud83c\udf31","\\ud800","\"\\\u0000\uffff"]""", "[\"\\ud83c\uDF31\"]")) {
+            assertTrue(repairedJson(whole) === whole)
+        }
     }
 
     @Test

@@ -15,6 +15,12 @@ public interface IFileSyncStore
 
     /// <summary>True when the file's record on this device is deleted.</summary>
     Task<bool> IsFileDeletedAsync(Guid id);
+
+    /// <summary>
+    /// Whether the file's record is still on the list of changes to send, for example since the server
+    /// refused it. What the server says about the file is then about an older version of it.
+    /// </summary>
+    Task<bool> IsFilePendingAsync(Guid id);
 }
 
 /// <summary>
@@ -77,6 +83,9 @@ public sealed class FileSyncService(IFileSyncStore store, IFileServer server, Re
                     continue;
                 }
 
+                if (refusals.WaitsForRecord(collectionId, id))
+                    continue;
+
                 var outcome = refusals.Has(collectionId, id)
                     ? UploadOutcome.Refused
                     : await server.UploadFileAsync(collectionId, id, cancellationToken);
@@ -87,14 +96,18 @@ public sealed class FileSyncService(IFileSyncStore store, IFileServer server, Re
                 }
 
                 // Not there yet stays on the list until its record has reached the server, and so does a
-                // file the server won't take. Everything else is final: sent, gone from this device, or
-                // deleted on another one.
+                // file the server won't take. So does one deleted on another device while its record here is
+                // newer, for example put back and then refused for its details. Everything else is final:
+                // sent, gone from this device, or deleted on another one.
                 if (outcome == UploadOutcome.Refused)
                 {
                     refusals.Add(collectionId, id);
                     refused++;
                 }
-                else if (outcome != UploadOutcome.NotYet)
+                else if (outcome == UploadOutcome.NotYet
+                    || outcome is UploadOutcome.Gone or UploadOutcome.Forbidden && await store.IsFilePendingAsync(id))
+                    refusals.TurnedAwayForRecord(collectionId, id);
+                else
                     done.Add(id);
                 if (outcome == UploadOutcome.Uploaded)
                     uploaded++;

@@ -1,5 +1,6 @@
 using Stikling.Core.Models;
 using Stikling.Core.Sellers;
+using Stikling.Core.Sync;
 
 namespace Stikling.Core.Pots;
 
@@ -34,13 +35,16 @@ public sealed class ContainerList
 
     public static ContainerList None { get; } = new([]);
 
-    /// <summary>The containers for propagating that aren't deleted, oldest first.</summary>
+    /// <summary>The live containers for propagating, with inferred containers after a person's containers.</summary>
     public IEnumerable<Pot> Live =>
-        byId.Values.Where(IsLive).OrderBy(p => p.CreatedAt).ThenBy(p => p.Id);
+        byId.Values.Where(IsLive)
+            .OrderBy(p => p.CreatedAt == Adoption.InferredAt)
+            .ThenBy(p => p.CreatedAt)
+            .ThenBy(p => p.Id);
 
     private static bool IsLive(Pot pot) => !pot.IsDeleted && pot.ForPropagation;
 
-    /// <summary>A live container by its name, ignoring case and spacing. The oldest wins if two share it.</summary>
+    /// <summary>A live container by its name, ignoring case and spacing. A person's container wins over an inferred one.</summary>
     public Pot? Named(string? name) => Live.FirstOrDefault(p => ContainerName.Same(p.Name, name));
 
     /// <summary>True when a pot with this id is stored, live or deleted.</summary>

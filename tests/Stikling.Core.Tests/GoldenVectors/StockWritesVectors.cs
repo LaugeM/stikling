@@ -87,6 +87,8 @@ public partial class GoldenVectors
         private sealed class Products(World w) : Repo<Product>("products", w), IProductRepository;
         private sealed class Pots(World w) : Repo<Pot>("pots", w), IPotRepository
         {
+            public Task<bool> AddAdoptedAsync(Pot item) => throw new NotSupportedException();
+
             public Task<ContainerList> GetContainersAsync() => throw new NotSupportedException();
         }
         private sealed class World

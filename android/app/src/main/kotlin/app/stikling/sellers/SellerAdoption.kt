@@ -11,8 +11,7 @@ import kotlinx.coroutines.CancellationException
 
 /**
  * Makes a seller for each name written in "Where from" that has none, as the web app does. Only call it for a collection
- * that is here as a whole, and for someone who can edit it. A seller made here gets the id its name makes and the time
- * now, so it would win over a copy on the server that has been renamed, merged or deleted and hasn't come yet.
+ * that is here as a whole, and for someone who can edit it. A seller inferred here gives way to any edit still waiting to upload.
  */
 internal suspend fun RecordStore.adoptSellers(context: WriteContext, isCurrent: () -> Boolean, saved: () -> Unit) {
     saveWrites(isCurrent, saved, { IllegalStateException("A new seller has nothing to change.") }) {

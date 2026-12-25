@@ -1,4 +1,5 @@
 using Stikling.Core.Models;
+using Stikling.Core.Sync;
 using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
 using Stikling.Core.Timeline;
@@ -84,16 +85,18 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
                 var id = ContainerName.IdFor(name);
                 if (all.For(null, name) is not null || all.Has(id))
                     continue;
-                await pots.SaveAsync(new Pot
+                if (await pots.AddAdoptedAsync(new Pot
                 {
                     Id = id,
+                    CreatedAt = Adoption.InferredAt,
+                    UpdatedAt = Adoption.InferredAt,
                     Group = PotGroup.Standalone,
                     ForPropagation = true,
                     Name = name,
                     Owned = Math.Max(1, group.Count(p => p.IsActive)),
                     Material = PotMaterial.Plastic
-                });
-                made++;
+                }))
+                    made++;
             }
             return made;
         }

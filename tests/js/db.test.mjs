@@ -7,6 +7,23 @@ const DB = "../../src/Stikling.Web/wwwroot/js/db.js";
 
 const COLLECTION = "11111111-2222-3333-4444-555555555555";
 
+test("adoption queues a new record and leaves a concurrent edit or deletion alone", async () => {
+    install();
+    const db = await importFresh(DB, "adoption");
+    for (const kind of ["sellers", "pots"]) {
+        const made = { id: "one", updatedAt: "1970-01-01T00:00:00+00:00" };
+        assert.equal(await db.put(kind, made, true), true);
+        assert.equal((await db.getPending([kind], 10)).length, 1);
+        const edited = { id: "one", updatedAt: "2026-01-01T00:00:00Z", owned: 7 };
+        if (kind === "sellers") edited.deletedAt = edited.updatedAt;
+        await db.put(kind, edited);
+        const pending = await db.getPending([kind], 10);
+        assert.equal(await db.put(kind, made, true), false);
+        assert.deepEqual(await db.get(kind, "one"), edited);
+        assert.deepEqual(await db.getPending([kind], 10), pending);
+    }
+});
+
 test("onversionchange closes the connection, and the next one opens the upgraded database again", async () => {
     const fake = install();
     const db = await importFresh(DB, "versionchange");
@@ -224,6 +241,19 @@ test("getPending skips what the cursor already passed and reads each record with
 
     const capped = await db.getPending(["plants"], 2, "plants/a");
     assert.deepEqual(capped.map(p => p.id), ["b", "c"]);
+});
+
+test("isPending is true until what was sent is marked as sent", async () => {
+    install();
+    const db = await importFresh(DB, "ispending");
+
+    await db.put("photos", { id: "a" });
+    assert.equal(await db.isPending("photos", "a"), true);
+    assert.equal(await db.isPending("files", "a"), false);
+    assert.equal(await db.isPending("photos", "b"), false);
+
+    await db.markSent(await db.getPending(["photos"], 10));
+    assert.equal(await db.isPending("photos", "a"), false);
 });
 
 test("a newly queued upload without a record yet is kept", async () => {

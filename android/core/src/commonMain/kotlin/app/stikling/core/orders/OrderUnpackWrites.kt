@@ -173,11 +173,16 @@ private fun sellerFor(order: RawRecord, sellers: List<RawRecord>, c: WriteContex
         out
     }?.toString()?.trimEnd(' ')?.ifEmpty { null }
     val fallback = clean(order.data.text("sellerName"))
-    val links = MergeTargets(sellers.map { MergeLink(it.key.id, it.data.instant("createdAt", c), !it.live(c), it.data.idAt("mergedIntoId")) })
+    val links = MergeTargets(sellers.map {
+        val createdAt = it.data.instant("createdAt", c)
+        MergeLink(it.key.id, createdAt, !it.live(c), it.data.idAt("mergedIntoId"), isInferredByCreatedAt(createdAt))
+    })
     val id = order.data.idAt("sellerId")
-    val resolved = if (id != null || fallback == null) links.find(id) else sellers.filter { it.live(c) &&
-        clean(it.data.text("name"))?.let(DotNetText::ignoreCaseKey) == DotNetText.ignoreCaseKey(fallback) }
-        .minWithOrNull(compareBy({ it.data.instant("createdAt", c) }, { it.key.id }))?.key?.id ?: links.find(sellerId(fallback))
+    val resolved = if (id != null || fallback == null) links.find(id) else authoredFirstByCreatedAt(
+        sellers.filter { it.live(c) &&
+            clean(it.data.text("name"))?.let(DotNetText::ignoreCaseKey) == DotNetText.ignoreCaseKey(fallback) },
+        { it.data.instant("createdAt", c) }, { it.key.id },
+    ).firstOrNull()?.key?.id ?: links.find(sellerId(fallback))
     val last = links.deletedEnd(id)?.let { end -> sellers.firstOrNull { it.key.id == end }?.data?.text("name") }
     return resolved to (sellers.firstOrNull { it.key.id == resolved }?.data?.text("name") ?: clean(last) ?: fallback)
 }

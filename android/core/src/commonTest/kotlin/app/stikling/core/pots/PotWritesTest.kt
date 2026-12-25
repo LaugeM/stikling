@@ -94,10 +94,31 @@ class PotWritesTest {
         assertFailsWith<IllegalArgumentException> { delete(""""subjectId":{}""") }
         assertFailsWith<IllegalArgumentException> { delete(""""subjectId":"$potId","takenAt":"bad"""") }
         assertFailsWith<IllegalArgumentException> {
-            PotWrites.adoptContainers(listOf(row("propagations", """"container":"Box","stage":"Future"""")), listOf(), context, editor)
-        }
-        assertFailsWith<IllegalArgumentException> {
             PotWrites.chooseContainer("Box", null, listOf(row("pots", """"forPropagation":"maybe"""")), context, editor)
         }
+    }
+
+    @Test
+    fun anUnreadablePropagationStageDoesNotBlockAdoptionFromOtherPropagations() {
+        fun propagation(id: Int, stage: String) = RawRecord.read(space, "propagations",
+            """{"id":"00000000-0000-4000-8000-${id.toString().padStart(12, '0')}","container":"Box","stage":$stage}""")
+        val writes = PotWrites.adoptContainers(
+            listOf(propagation(1, "\"Future\""), propagation(2, "[]"), propagation(3, "\"Started\""), propagation(4, "\"Rooted\"")),
+            emptyList(), context, CollectionRole.Editor,
+        )
+
+        assertEquals(2, writes.single().record.data["owned"]?.jsonPrimitive?.int)
+    }
+
+    @Test
+    fun aPersonsContainerWinsOverAnInferredOneWithTheSameName() {
+        val personId = "abcdef00-1234-4567-89ab-000000000102"
+        val inferred = row("pots", """"name":"Jar","forPropagation":true,"createdAt":"1970-01-01T00:00:00Z","updatedAt":"2026-11-01T12:00:00Z"""")
+        val person = RawRecord.read(space, "pots",
+            """{"id":"$personId","name":"Jar","forPropagation":true,"createdAt":"1970-01-02T00:00:00Z","updatedAt":"1970-01-01T00:00:00.0000001Z"}""")
+
+        val choice = PotWrites.chooseContainer("Jar", null, listOf(inferred, person), context, CollectionRole.Editor)
+
+        assertEquals(personId, choice.potId)
     }
 }

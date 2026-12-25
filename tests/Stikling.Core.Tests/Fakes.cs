@@ -355,6 +355,12 @@ internal sealed class FixedTime(DateTimeOffset now, TimeSpan offset = default, T
 internal sealed class FakePotRepository : FakeRepository<Pot>, IPotRepository
 {
     public Dictionary<Guid, Pot> Pots => Records;
+    public bool SkipAdoptedInserts { get; set; }
+
+    public Task<bool> AddAdoptedAsync(Pot item)
+    {
+        return Task.FromResult(!SkipAdoptedInserts && Pots.TryAdd(item.Id, item));
+    }
 
     public Task<ContainerList> GetContainersAsync() => Task.FromResult(new ContainerList(Pots.Values));
 
@@ -425,6 +431,12 @@ internal sealed class FakeSellerRepository : ISellerRepository
     private DateTimeOffset clock = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
     public Dictionary<Guid, Seller> Sellers { get; } = [];
+    public bool SkipAdoptedInserts { get; set; }
+
+    public Task<bool> AddAdoptedAsync(Seller item)
+    {
+        return Task.FromResult(!SkipAdoptedInserts && Sellers.TryAdd(item.Id, item));
+    }
 
     public Task<SellerList> GetSellersAsync() => Task.FromResult(new SellerList(Sellers.Values));
 
@@ -899,6 +911,11 @@ internal sealed class FakePhotoSyncStore : IPhotoSyncStore
     public HashSet<Guid> Deleted { get; } = [];
 
     public Task<bool> IsPhotoDeletedAsync(Guid id) => Task.FromResult(Deleted.Contains(id));
+
+    /// <summary>Photos whose record here hasn't been taken by the server.</summary>
+    public HashSet<Guid> Pending { get; } = [];
+
+    public Task<bool> IsPhotoPendingAsync(Guid id) => Task.FromResult(Pending.Contains(id));
 
     private static IReadOnlyList<Guid> Page(SortedSet<Guid> list, Guid? after, int max) =>
         list.Where(id => after is null || ByText.Compare(id, after.Value) > 0).Take(max).ToList();
@@ -1477,6 +1494,11 @@ internal sealed class FakeFileSyncStore : IFileSyncStore
     public HashSet<Guid> Deleted { get; } = [];
 
     public Task<bool> IsFileDeletedAsync(Guid id) => Task.FromResult(Deleted.Contains(id));
+
+    /// <summary>Files whose record here hasn't been taken by the server.</summary>
+    public HashSet<Guid> Pending { get; } = [];
+
+    public Task<bool> IsFilePendingAsync(Guid id) => Task.FromResult(Pending.Contains(id));
 }
 
 /// <summary>The attached files' bytes of one collection on the server. Each file counts as <see cref="FileBytes"/> towards <see cref="Limit"/>.</summary>

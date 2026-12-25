@@ -43,7 +43,11 @@ class SupplyScreenLoader(private val store: RecordStore, private val space: Reco
             rows.getValue("products"), rows.getValue("pots"), gone, today, zone, language, words.potName)
     }
     private fun sellers(all: List<RawRecord>): StockSellers {
-        val links = all.map { MergeLink(it.key.id, it.time("createdAt", zone), !it.liveOnShelf(), it.data.idAt("mergedIntoId")) }
+        val links = all.map {
+            val createdAt = it.time("createdAt", zone)
+            MergeLink(it.key.id, createdAt, !it.liveOnShelf(), it.data.idAt("mergedIntoId"),
+                isInferredByCreatedAt(createdAt))
+        }
         val names = all.associate { it.key.id to it.data.text("name") }
         return StockSellers(all.filter { it.liveOnShelf() }.map { it.data.text("name").orEmpty() }.sortedBy { it.shelfOrder(language) }, names, MergeTargets(links))
     }

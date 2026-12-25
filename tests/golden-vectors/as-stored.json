@@ -74,6 +74,40 @@
       }
     },
     {
+      "name": "creation isn't a date",
+      "input": {
+        "kind": "plants",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "yesterday",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
+      "name": "creation is a number",
+      "input": {
+        "kind": "plants",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": 42,
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
       "name": "deleted place",
       "input": {
         "kind": "places",

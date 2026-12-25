@@ -13,7 +13,9 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.MergeLink
 import app.stikling.core.sync.MergeTargets
+import app.stikling.core.sync.authoredFirstByCreatedAt
 import app.stikling.core.sync.guid
+import app.stikling.core.sync.isInferredByCreatedAt
 import app.stikling.core.today.TodayStrings
 import app.stikling.core.today.day
 import app.stikling.core.today.sellerId
@@ -81,12 +83,16 @@ class MoneyLoader(private val store: RecordStore, private val space: RecordSpace
             val supplies = byId("supplies"); val products = byId("products"); val pots = byId("pots")
             val sellers = records["sellers"].orEmpty()
             val sellerRows = sellers.associateBy { it.key.id }
-            val links = MergeTargets(sellers.map { MergeLink(it.key.id, it.time("createdAt",zone), !it.liveOnShelf(),it.data.idAt("mergedIntoId")) })
+            val links = MergeTargets(sellers.map {
+                val createdAt = it.time("createdAt",zone)
+                MergeLink(it.key.id, createdAt, !it.liveOnShelf(), it.data.idAt("mergedIntoId"), isInferredByCreatedAt(createdAt))
+            })
             // Match SellerName.Clean (char.IsWhiteSpace, including NEL).
             fun sellerClean(s: String?) = clean(s)?.map { if (DotNetText.isWhiteSpace(it)) ' ' else it }
                 ?.joinToString("")?.split(' ')?.filter(String::isNotEmpty)?.joinToString(" ")
             fun sellerKey(s: String?) = sellerClean(s)?.let(DotNetText::ignoreCaseKey)
-            val named = sellers.filter { it.liveOnShelf() }.sortedWith(compareBy({ it.time("createdAt",zone) },{ it.key.id }))
+            val named = authoredFirstByCreatedAt(sellers.filter { it.liveOnShelf() },
+                { it.time("createdAt", zone) }, { it.key.id })
                 .groupBy { sellerKey(it.data.text("name")) }
             // The web's SellerList.ShownName: the seller the id or the name leads to, else the deleted one the id
             // points at under its last name, else the name kept on the order

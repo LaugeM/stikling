@@ -334,7 +334,7 @@ export function count(storeName) {
     return run(storeName, "readonly", store => store.count());
 }
 
-export async function put(storeName, value) {
+export async function put(storeName, value, insertOnly = false) {
     if (NOT_RECORDS.has(storeName)) {
         await run(storeName, "readwrite", store => store.put(value));
         return;
@@ -342,23 +342,29 @@ export async function put(storeName, value) {
 
     // A file written deleted frees its bytes in the same step
     const files = storeName === "files";
-    await transact(files ? [storeName, "changes", "fileBlobs", "fileUploads"] : [storeName, "changes"], "readwrite", tx => {
+    const inserted = await transact(files ? [storeName, "changes", "fileBlobs", "fileUploads"] : [storeName, "changes"], "readwrite", tx => {
         const store = tx.objectStore(storeName);
         const request = store.get(value.id);
+        let didInsert = false;
         request.onsuccess = () => {
             // Fields this version of the app doesn't know are kept, so a device that hasn't updated
             // yet doesn't erase what a newer version added on another device. The fields it knows
             // are always written, even when empty, so this never brings back a cleared value.
             const stored = request.result;
+            // Another tab or a pull may have filled the id since adoption read the list.
+            if (insertOnly && stored) return;
             if (stored)
                 for (const [name, field] of Object.entries(stored))
                     if (!(name in value)) value[name] = field;
 
             store.put(value);
+            didInsert = true;
             noteChange(tx, storeName, value.id);
             if (files && value.deletedAt) forgetFile(tx, value.id);
         };
+        return () => didInsert;
     });
+    return insertOnly ? inserted : undefined;
 }
 
 // Puts many values in one store in a single transaction. Record stores put each one on the
@@ -583,6 +589,11 @@ export function getPending(kinds, max, after) {
 
 export async function countPending() {
     return await run("changes", "readonly", store => store.count());
+}
+
+// Whether this record has a change the server hasn't taken yet, also one it refused
+export async function isPending(kind, id) {
+    return await run("changes", "readonly", store => store.count(`${kind}/${id}`)) > 0;
 }
 
 // Takes sent records off the change list, unless they changed again since they were read

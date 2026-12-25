@@ -6,7 +6,9 @@ import app.stikling.core.storage.webField
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.nanoseconds
@@ -19,6 +21,8 @@ import kotlin.time.Instant
 object SyncRules {
     const val BATCH_SIZE = 500
     const val MAX_RECORD_LENGTH = 100_000
+    // A name inferred from text must lose to any edit, including one still waiting to upload.
+    val adoptedAt = Instant.fromEpochSeconds(0)
     val maxAhead = 1.days
     val keptWhenDeleted = listOf("id", "createdAt", "updatedAt", "deletedAt")
     val mergeableKinds = listOf("places", "sellers")
@@ -83,6 +87,9 @@ object SyncRules {
         }
         val projection = buildJsonObject {
             for (name in keptWhenDeleted) {
+                // Without a creation date a record is still read by every app, but with one that isn't a date
+                // the web app can't read any of its kind
+                if (name == "createdAt" && timestamp(record.data[name].string, zone) == null) continue
                 if (record.data.hasValue(name)) put(name, record.data.getValue(name))
             }
             if (kind in namedWhenDeletedKinds) keptName(record.data)?.let { put("name", JsonPrimitive(it)) }
@@ -100,6 +107,13 @@ object SyncRules {
 
     private fun version(raw: String, zone: TimeZone): SyncVersion? =
         raw.recordObject()?.let { SyncVersion.of(raw, it, zone) }
+
+    internal fun containerCount(data: JsonObject): Int? {
+        val forPropagation = data.webField("forPropagation") as? JsonPrimitive
+        if (forPropagation == null || forPropagation.isString || forPropagation.booleanOrNull != true) return null
+        val owned = data.webField("owned") as? JsonPrimitive ?: return null
+        return owned.takeIf { !it.isString }?.intOrNull
+    }
 }
 
 /**
@@ -120,9 +134,22 @@ internal fun nextUpdatedPast(data: JsonObject, now: Instant, zone: TimeZone): In
 
 /** One version of a record, parsed once. [data] is what [json] says. */
 internal class SyncVersion private constructor(val json: String, val stamp: RecordStamp, val data: JsonObject) {
-    fun replaces(other: SyncVersion): Boolean =
-        if (stamp.updatedAt != other.stamp.updatedAt) stamp.updatedAt > other.stamp.updatedAt
-        else canonical(data) > canonical(other.data)
+    fun replaces(other: SyncVersion): Boolean {
+        if (stamp.updatedAt != other.stamp.updatedAt) return stamp.updatedAt > other.stamp.updatedAt
+        if (stamp.updatedAt == SyncRules.adoptedAt && stamp.deletedAt == null && other.stamp.deletedAt == null) {
+            val incomingCount = SyncRules.containerCount(data)
+            val currentCount = SyncRules.containerCount(other.data)
+            if (incomingCount != null && currentCount != null && incomingCount != currentCount)
+                return incomingCount > currentCount
+        }
+        return comparable() > other.comparable()
+    }
+
+    // Half a surrogate pair counts as the replacement character, which is what the server sends in its place
+    private fun comparable(): String {
+        val whole = repairedJson(json)
+        return canonical(if (whole === json) data else whole.recordObject() ?: data)
+    }
 
     companion object {
         /** Null for what isn't a record with an id and an updatedAt. */

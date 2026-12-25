@@ -18,10 +18,13 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.setEdits
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.MergeLink
 import app.stikling.core.sync.MergeTargets
+import app.stikling.core.sync.authoredFirstByCreatedAt
 import app.stikling.core.sync.guid
+import app.stikling.core.sync.isInferredByCreatedAt
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.RecordWrite
@@ -58,13 +61,14 @@ class SellerWrites(
         MergeTargets(byId.values.map { row ->
             val data = row.data
             MergeLink(row.key.id, instant(data, "createdAt") ?: MIN_INSTANT,
-                instant(data, "deletedAt") != null, data.id("mergedIntoId"))
+                instant(data, "deletedAt") != null, data.id("mergedIntoId"),
+                isInferredByCreatedAt(instant(data, "createdAt")))
         })
     }
 
     private val liveByName by lazy {
-        byId.values.filter { instant(it.data, "deletedAt") == null }
-            .sortedWith(compareBy({ instant(it.data, "createdAt") ?: MIN_INSTANT }, { it.key.id }))
+        authoredFirstByCreatedAt(byId.values.filter { instant(it.data, "deletedAt") == null },
+            { instant(it.data, "createdAt") }, { it.key.id })
             .groupBy { key(it.data.text("name")) }
     }
 
@@ -117,7 +121,8 @@ class SellerWrites(
         val names = linkedMapOf<String, Pair<String, SellerKind>>()
         for (row in inOrder(plants, "plants") + inOrder(propagations, "propagations")) {
             val wanted = readable { unadopted(row) } ?: continue
-            names.getOrPut(DotNetText.ignoreCaseKey(wanted.first)) { wanted }
+            val nameKey = DotNetText.ignoreCaseKey(wanted.first)
+            if (nameKey !in names) names[nameKey] = wanted
         }
         // A seller whose date of deletion can't be read may well be on the list, so its name counts as taken
         val taken = byId.values.mapNotNullTo(mutableSetOf()) { row ->
@@ -126,7 +131,7 @@ class SellerWrites(
         val writes = names.mapNotNull { (key, wanted) ->
             val (name, kind) = wanted
             val id = idFor(name)
-            if (id in byId || key in taken) null else RecordWrite.New(newSeller(id, name, kind))
+            if (id in byId || key in taken) null else RecordWrite.New(newSeller(id, name, kind, formStamp(SyncRules.adoptedAt)))
         }
         return AdoptedSellers(writes.size, writes)
     }
@@ -267,9 +272,8 @@ class SellerWrites(
         return RecordWrite.Edit(row.key, values.flatMap { (key, value) -> data.setEdits(key, value) })
     }
 
-    private fun newSeller(id: String, name: String, kind: SellerKind): RawRecord {
+    private fun newSeller(id: String, name: String, kind: SellerKind, stamp: String = formStamp(context.now)): RawRecord {
         require(clean(name) != null)
-        val stamp = formStamp(context.now)
         return RawRecord.read(context.space, "sellers", buildJsonObject {
             put("name", name); put("kind", kind.name); put("notes", JsonNull); put("mergedIntoId", JsonNull)
             put("id", id); put("createdAt", stamp); put("updatedAt", stamp); put("deletedAt", JsonNull)

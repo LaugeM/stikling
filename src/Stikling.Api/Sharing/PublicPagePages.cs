@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Stikling.Api.Data;
 using Stikling.Api.Photos;
+using Stikling.Api.Sync;
 using Stikling.Core.Compare;
 using Stikling.Core.Models;
 using Stikling.Core.Sharing;
@@ -280,7 +281,7 @@ public static class PublicPagePages
             .Where(r => r.CollectionId == collectionId && r.Kind == kind && r.DeletedAt == null)
             .Select(r => r.Data)
             .ToListAsync();
-        return rows.Select(SharePageEndpoints.Read<T>).OfType<T>().Where(r => !r.IsDeleted).ToList();
+        return rows.Select(SentRecord.Read<T>).OfType<T>().Where(r => !r.IsDeleted).ToList();
     }
 
     private static async Task<PublicSubjects> SubjectsAsync(StiklingDbContext db, Live live)
@@ -314,7 +315,7 @@ public static class PublicPagePages
                 && db.PhotoImages.Any(i => i.CollectionId == collectionId && i.PhotoId == r.Id && i.Size == PhotoSize.Full))
             .Select(r => r.Data)
             .ToListAsync();
-        return rows.Select(SharePageEndpoints.Read<Photo>).OfType<Photo>().Where(p => !p.IsDeleted).ToList();
+        return rows.Select(SentRecord.Read<Photo>).OfType<Photo>().Where(p => !p.IsDeleted).ToList();
     }
 
     // The photos that have a small image. The others show the full one.
@@ -518,7 +519,7 @@ public static class PublicPagePages
                 BlobName = imageRow == null ? null : imageRow.BlobName,
                 HasFull = db.PhotoImages.Any(i => i.CollectionId == collectionId && i.PhotoId == photoId && i.Size == PhotoSize.Full),
             }).SingleOrDefaultAsync();
-        if (found is not { HasImage: true } || SharePageEndpoints.Read<Photo>(found.Photo) is not { } photo || !PublicCollectionPage.ShowsPhoto(photo))
+        if (found is not { HasImage: true } || SentRecord.Read<Photo>(found.Photo) is not { } photo || !PublicCollectionPage.ShowsPhoto(photo))
             return Results.NotFound();
 
         var plant = photo.SubjectType == SubjectType.Plant ? LiveOne<Plant>(found.Plant) : null;
@@ -538,7 +539,7 @@ public static class PublicPagePages
     }
 
     private static T? LiveOne<T>(string? data) where T : Entity =>
-        data is not null && SharePageEndpoints.Read<T>(data) is { IsDeleted: false } record ? record : null;
+        data is not null && SentRecord.Read<T>(data) is { IsDeleted: false } record ? record : null;
 
     /// <summary>
     /// Whether the page shows this photo, by <see cref="PublicCollectionPage.ServesPhoto"/>. The subject's other
