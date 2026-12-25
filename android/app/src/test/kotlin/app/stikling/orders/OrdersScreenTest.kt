@@ -205,7 +205,7 @@ class OrdersScreenTest {
         press("Save")
 
         await(hasText("There is a newer version"))
-        ui.onNode(hasText("There is a newer version") and isFocused()).assertExists()
+        ui.awaitNode(hasText("There is a newer version") and isFocused())
         assertEquals("12", shipping())
         ui.onNode(hasText("12") and isSelectable()).performScrollTo().assertIsNotSelected()
         ui.onNode(hasText("8") and isSelectable()).performScrollTo().performClick()

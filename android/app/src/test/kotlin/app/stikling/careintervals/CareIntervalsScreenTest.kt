@@ -297,13 +297,14 @@ class CareIntervalsScreenTest {
         app.settle()
         app.onNodeWithText("There is a newer version").assertIsDisplayed()
         // A screen reader is taken to the question, as on the web
-        app.onNode(hasText("There is a newer version") and isFocused()).assertExists()
+        app.awaitNode(hasText("There is a newer version") and isFocused())
 
         // Nothing is picked beforehand, and saving without an answer says so and saves nothing
         app.onNodeWithText("Save").performScrollTo().performClick()
         waitFor("You haven't chosen here yet.")
         app.settle()
         app.onNodeWithText("You haven't chosen here yet.").assertIsDisplayed()
+        app.awaitNode(hasText("Notes") and isFocused())
 
         app.activityRule.scenario.recreate()
         show()

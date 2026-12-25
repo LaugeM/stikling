@@ -18,6 +18,7 @@ import app.stikling.ActiveRecords
 import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingTheme
+import app.stikling.awaitNode
 import app.stikling.account.Login
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
@@ -300,7 +301,7 @@ class ProblemsScreenTest {
         runBlocking { store.saveLocal(listOf(RawRecord.read(space, "pestCases", stored.toString().replace("On the new leaf", "From elsewhere")))) }
         tap("Save")
         waitFor("There is a newer version")
-        app.onNode(hasText("There is a newer version") and isFocused()).assertExists()
+        app.awaitNode(hasText("There is a newer version") and isFocused())
     }
 
     @Test

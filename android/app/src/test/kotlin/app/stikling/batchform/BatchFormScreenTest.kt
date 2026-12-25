@@ -15,6 +15,7 @@ import app.stikling.R
 import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
+import app.stikling.awaitNode
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.storage.MainSpaces
 import app.stikling.plants.DiaryText
@@ -177,7 +178,7 @@ class BatchFormScreenTest {
         tap("Save")
 
         await("There is a newer version")
-        ui.onNode(hasText("There is a newer version") and isFocused()).assertExists()
+        ui.awaitNode(hasText("There is a newer version") and isFocused())
         assertEquals("Wilma", batches().single().text("nickname"))
         ui.onNode(hasText("Wilma") and isSelectable()).performScrollTo().assertIsNotSelected()
         ui.onNode(hasText("Fred") and isSelectable()).performScrollTo().performClick()
