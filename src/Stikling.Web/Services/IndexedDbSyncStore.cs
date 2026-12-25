@@ -10,13 +10,8 @@ namespace Stikling.Web.Services;
 /// change list is kept in the same transaction as each write, and the photo lists in the same
 /// transaction as the images.
 /// </summary>
-public sealed class IndexedDbSyncStore : JsModule, ISyncStore, IPhotoSyncStore, IFileSyncStore
+public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.ModulePath), ISyncStore, IPhotoSyncStore, IFileSyncStore
 {
-    private readonly IndexedDb? database;
-
-    public IndexedDbSyncStore(IJSRuntime js, IndexedDb? database = null) : base(js, IndexedDb.ModulePath) =>
-        this.database = database;
-
     public async Task<SyncState?> GetStateAsync() =>
         await (await Module).InvokeAsync<SyncState?>("getSyncState");
 
@@ -56,7 +51,6 @@ public sealed class IndexedDbSyncStore : JsModule, ISyncStore, IPhotoSyncStore, 
     public async Task SaveFromServerAsync(string kind, IReadOnlyList<ServerCopy> records)
     {
         await (await Module).InvokeVoidAsync("saveFromServer", kind, records);
-        database?.RecordsSavedFromServer(kind, records);
     }
 
     public async Task<IReadOnlyList<Guid>> GetUploadsAsync(Guid? after, int max) =>

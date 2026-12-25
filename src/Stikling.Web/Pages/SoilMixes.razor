@@ -520,11 +520,12 @@ else
             return;
 
         busy = true;
+        var saved = false;
         try
         {
             await Repository.SaveAsync(mix);
-            await ReloadAfterSaveAsync(LoadAsync);
             Cancel();
+            saved = true;
         }
         catch (InvalidOperationException e)
         {
@@ -534,6 +535,8 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     /// <summary>"Chunky soil (Sep 2026)", so a second version says when it started.</summary>
@@ -637,21 +640,16 @@ else
             return;
 
         busy = true;
+        var litres = batchLitres.Value;
+        var saved = false;
+        BatchMixing? mixing = null;
         try
         {
-            var litres = batchLitres.Value;
-            var mixing = toppingUp is { } batchId
+            mixing = toppingUp is { } batchId
                 ? await BatchService.TopUpAsync(batchId, litres, batchDay)
                 : await BatchService.MixAsync(mix, litres, batchDay);
             CloseBatchForm();
-            await ReloadAfterSaveAsync(LoadAsync);
-
-            takeoffLines = await BatchService.TakeoffAsync(mix, litres);
-            if (takeoffLines.Count > 0)
-            {
-                takeoffFor = mixing;
-                takeoffOpen = true;
-            }
+            saved = true;
         }
         catch (InvalidOperationException e)
         {
@@ -660,6 +658,16 @@ else
         finally
         {
             busy = false;
+        }
+        if (saved && mixing is { } completed)
+        {
+            await ReloadAfterSaveAsync(LoadAsync);
+            takeoffLines = await BatchService.TakeoffAsync(mix, litres);
+            if (takeoffLines.Count > 0)
+            {
+                takeoffFor = completed;
+                takeoffOpen = true;
+            }
         }
     }
 
@@ -759,11 +767,12 @@ else
     private async Task SaveLinksAsync(SoilMix mix)
     {
         busy = true;
+        var saved = false;
         try
         {
             await BatchService.LinkSuppliesAsync(mix, linkDraft);
             linking = null;
-            await ReloadAfterSaveAsync(LoadAsync);
+            saved = true;
         }
         catch (InvalidOperationException e)
         {
@@ -773,6 +782,8 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     public async ValueTask DisposeAsync()

@@ -2196,8 +2196,8 @@ else
 
     private async Task AddedAsync()
     {
-        historyVersion++;
         await RefreshGhostAsync();
+        historyVersion++;
         // A new photo can be the evidence of a name check
         if (nameCheck is not null)
             await nameCheck.ReloadAsync();
@@ -3332,10 +3332,10 @@ else
 
     private async Task CareLoggedAsync()
     {
-        await ReloadCareAsync();
         careOpen = false;
         // A notable kind, or an own kind on the history, has just added a line to it
         historyVersion++;
+        await ReloadCareAsync();
     }
 
     private void ShowCuttings()

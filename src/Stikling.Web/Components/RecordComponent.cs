@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Stikling.Core;
+using Stikling.Web.Services;
 
 namespace Stikling.Web.Components;
 
@@ -73,13 +74,14 @@ public abstract class RecordComponent : ComponentBase, IHandleEvent
         handled.Value = true;
         boundary.Touch();
         var visit = boundary.Visit;
+        var action = new RecordAction();
         try
         {
-            await RunAsync(callback, arg);
+            await action.RunAsync(() => RunAsync(callback, arg));
         }
         catch (UnreadableRecordException e)
         {
-            boundary.ActionFailed(visit, e);
+            boundary.ActionFailed(visit, e, action.HasWrites);
             StateHasChanged();
         }
     }
@@ -91,7 +93,8 @@ public abstract class RecordComponent : ComponentBase, IHandleEvent
         await action();
     }
 
-    /// <summary>Reloads after an action has saved, without describing a failed reload as a failed save.</summary>
+    /// <summary>Only for a final refresh, when the caller can continue even if the page is stale.
+    /// Keep writes outside this callback. An interrupted action can have saved only some of its changes.</summary>
     protected async Task ReloadAfterSaveAsync(Func<Task> reload)
     {
         if (Boundary is not { } boundary)
@@ -104,11 +107,10 @@ public abstract class RecordComponent : ComponentBase, IHandleEvent
         try
         {
             await reload();
-            boundary.Reloaded(visit);
         }
         catch (UnreadableRecordException e)
         {
-            boundary.ReloadFailed(visit, e);
+            boundary.AfterSaveFailed(visit, e);
         }
     }
 

@@ -5,6 +5,10 @@
 @using Stikling.Core
 
 <CascadingValue Value="this" IsFixed="true">
+    @if (RouteOverride is not null)
+    {
+        <RecordNotice InPane="true" />
+    }
     @if (failure is null)
     {
         @ChildContent
@@ -14,7 +18,10 @@
         <ReloadOnSync Reload="Recover" />
         <ReadOnlyPage @key="(route, Visit)" Route="route" Failure="failure" />
     }
-    <RecordNotice AboveDock="@HasDetailDock" />
+    @if (RouteOverride is null)
+    {
+        <RecordNotice AboveDock="@HasDetailDock" />
+    }
 </CascadingValue>
 
 @code {
@@ -28,7 +35,8 @@
     private RenderFragment? content;
     private UnreadableRecordException? failure;
     private bool touched;
-    private bool noticeIsStale;
+    private readonly HashSet<ReloadOnSync> failedReloads = [];
+    private bool syncNotice;
 
     /// <summary>Counts the pages shown, so a page that has been left can't replace the one after it.</summary>
     internal int Visit { get; private set; }
@@ -69,7 +77,7 @@
         Visit++;
         failure = null;
         touched = false;
-        Say(null);
+        Dismiss();
     }
 
     private void Recover() => StartOver();
@@ -78,41 +86,54 @@
     internal void Touch() => touched = true;
 
     internal void LoadFailed(int visit, UnreadableRecordException e, bool pageIsEmpty) =>
-        Fail(visit, e, touched && !pageIsEmpty ? Strings.Shared.UnreadableReload : null, stale: true);
+        Fail(visit, e, touched && !pageIsEmpty ? Strings.Shared.UnreadableReload : null);
 
-    internal void ActionFailed(int visit, UnreadableRecordException e) =>
-        Fail(visit, e, Strings.Shared.UnreadableAction, stale: false);
+    internal void ActionFailed(int visit, UnreadableRecordException e, bool wrote) =>
+        Fail(visit, e, wrote ? Strings.Shared.UnreadableChanges : Strings.Shared.UnreadableAction);
 
-    internal void ReloadFailed(int visit, UnreadableRecordException e) =>
-        Fail(visit, e, touched ? Strings.Shared.UnreadableReload : null, stale: true);
+    internal void AfterSaveFailed(int visit, UnreadableRecordException e) =>
+        Fail(visit, e, RecordAction.HasSaved ? Strings.Shared.UnreadableSaved : Strings.Shared.UnreadableReload);
 
-    /// <summary>The page is up to date again.</summary>
-    internal void Reloaded(int visit)
+    internal void ReloadFailed(int visit, UnreadableRecordException e, ReloadOnSync source)
     {
-        if (visit == Visit && noticeIsStale)
+        if (visit != Visit || failure is not null)
+            return;
+        failedReloads.Add(source);
+        if (Notice is null)
+            Fail(visit, e, touched ? Strings.Shared.UnreadableReload : null, fromSync: true);
+    }
+
+    internal void Reloaded(int visit, ReloadOnSync source)
+    {
+        if (visit == Visit && failedReloads.Remove(source) && failedReloads.Count == 0 && syncNotice)
             Say(null);
     }
 
-    internal void Dismiss() => Say(null);
+    internal void Dismiss()
+    {
+        failedReloads.Clear();
+        syncNotice = false;
+        Say(null);
+    }
 
     // Without a notice, the shorter view takes over
-    private void Fail(int visit, UnreadableRecordException e, string? notice, bool stale)
+    private void Fail(int visit, UnreadableRecordException e, string? notice, bool fromSync = false)
     {
         if (visit != Visit || failure is not null)
             return;
         if (notice is not null)
         {
-            Say(notice, stale);
+            syncNotice = fromSync;
+            Say(notice);
             return;
         }
         failure = e;
-        Say(null);
+        Dismiss();
         _ = InvokeAsync(StateHasChanged);
     }
 
-    private void Say(string? notice, bool stale = false)
+    private void Say(string? notice)
     {
-        noticeIsStale = notice is not null && stale;
         if (Notice == notice)
             return;
         Notice = notice;

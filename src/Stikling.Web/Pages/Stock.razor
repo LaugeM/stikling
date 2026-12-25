@@ -410,14 +410,15 @@ else
         }
 
         busy = true;
+        var saved = false;
         try
         {
             await StockService.SaveSupplyAsync(draft);
             if (!editing && level != SupplyLevel.Have)
                 await StockService.MarkAsync(draft.Id, level == SupplyLevel.Low ? SupplyEntryKind.RunningLow : SupplyEntryKind.Out,
                     null, null, null, Time.GetLocalNow());
-            await ReloadAfterSaveAsync(LoadAsync);
             Cancel();
+            saved = true;
         }
         catch (InvalidOperationException e)
         {
@@ -428,6 +429,8 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // Marking

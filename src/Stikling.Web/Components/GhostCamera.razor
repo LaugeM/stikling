@@ -15,7 +15,6 @@
 <dialog class="camera overlay-dialog" aria-label="@Strings.Camera.DialogLabel" @onkeydown="OnKeyDown" tabindex="-1" @ref="dialog">
 @if (Open)
 {
-        <RecordNotice InDialog="true" />
         <div class="camera-stage">
             <video class="camera-video" @ref="video" autoplay muted playsinline></video>
             @if (ghostOn && Selected is { } ghost)
@@ -34,6 +33,7 @@
         </div>
 
         <div class="camera-panel">
+            <RecordNotice InDialog="true" />
             @if (result is CameraStart.Denied or CameraStart.None or CameraStart.Failed)
             {
                 <p class="camera-message" role="alert">@(result == CameraStart.Denied ? Strings.Camera.Denied : Strings.Camera.Unavailable)</p>

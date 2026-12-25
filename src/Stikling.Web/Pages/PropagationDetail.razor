@@ -1292,8 +1292,8 @@ else
 
     private async Task AddedAsync()
     {
-        historyVersion++;
         await RefreshGhostAsync();
+        historyVersion++;
     }
 
     // Closed without a shot: a sheet that was waiting for a retake comes back
@@ -1555,6 +1555,7 @@ else
         if (propagation is null)
             return;
         busy = true;
+        var saved = false;
         try
         {
             var before = propagation.Copy();
@@ -1574,7 +1575,7 @@ else
                 message = photoMessage;
             }
             historyVersion++;
-            await ReloadAfterSaveAsync(LoadAsync);
+            saved = true;
         }
         catch (InvalidOperationException ex)
         {
@@ -1584,6 +1585,8 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task LoadAsync()
@@ -1842,6 +1845,7 @@ else
             return;
         var day = editingDateValue;
         busy = true;
+        var saved = false;
         try
         {
             if (field == StageDate.FirstGerminated)
@@ -1868,7 +1872,7 @@ else
             message = null;
             editingDate = StageDate.None;
             historyVersion++;
-            await ReloadAfterSaveAsync(LoadAsync);
+            saved = true;
         }
         catch (InvalidOperationException ex)
         {
@@ -1879,6 +1883,8 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task ClearDateAsync(StageDate field)
@@ -2056,24 +2062,17 @@ else
             return;
 
         busy = true;
+        IReadOnlyList<Plant> savedPlants = [];
+        Exception? laterError = null;
+        var firstPotUp = propagation.PottedUpCount == 0;
+        var saved = false;
         try
         {
-            var firstPotUp = propagation.PottedUpCount == 0;
             var result = await form.SaveAsync();
+            savedPlants = result.Plants;
+            laterError = result.LaterError;
             stageView = StageView.None;
-            await ReloadAfterSaveAsync(LoadAsync);
-            madePlants = result.Plants;
-            if (firstPotUp && madePlants.Count > 0 && propagation is { } potted)
-                moment = new(madePlants.Count == 1 ? Strings.Propagations.MomentNowPlant : F(Strings.Propagations.MomentNowPlants, madePlants.Count),
-                    Plural.Of(potted.DaysSinceStart(Today), Strings.Propagations.MomentAfterDays_One, Strings.Propagations.MomentAfterDays_Other));
-            if (result.LaterError is { } later)
-            {
-                Logger.LogError(later, "A step after potting up the propagation failed");
-                // The plants were saved before the step that failed, so they are found by their ids
-                madePlants = [.. allPlants.Where(p => form.PlantIds.Contains(p.Id))];
-            }
-            message = madePlants.Count == 1 ? Strings.Propagations.DetPottedUpOne : F(Strings.Propagations.DetPottedUpMany, madePlants.Count);
-            historyVersion++;
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -2086,6 +2085,21 @@ else
         {
             busy = false;
         }
+        if (saved)
+        {
+            await ReloadAfterSaveAsync(LoadAsync);
+            madePlants = savedPlants;
+            if (firstPotUp && madePlants.Count > 0 && propagation is { } potted)
+                moment = new(madePlants.Count == 1 ? Strings.Propagations.MomentNowPlant : F(Strings.Propagations.MomentNowPlants, madePlants.Count),
+                    Plural.Of(potted.DaysSinceStart(Today), Strings.Propagations.MomentAfterDays_One, Strings.Propagations.MomentAfterDays_Other));
+            if (laterError is not null)
+            {
+                Logger.LogError(laterError, "A step after potting up the propagation failed");
+                madePlants = [.. allPlants.Where(p => form.PlantIds.Contains(p.Id))];
+            }
+            message = madePlants.Count == 1 ? Strings.Propagations.DetPottedUpOne : F(Strings.Propagations.DetPottedUpMany, madePlants.Count);
+            historyVersion++;
+        }
     }
 
     private async Task MarkFailedAsync()
@@ -2094,17 +2108,13 @@ else
             return;
 
         busy = true;
+        Exception? laterError = null;
+        var saved = false;
         try
         {
             var result = await form.SaveAsync();
-            // The counts were recorded on the copy the sheet saved, which a sync may have replaced on the page
-            await ReloadAfterSaveAsync(LoadAsync);
-            if (result.LaterError is { } later)
-                Logger.LogError(later, "A step after marking units as failed failed");
-            message = form.Count == 1 ? Strings.Propagations.DetMarkedFailedOne : F(Strings.Propagations.DetMarkedFailedMany, form.Count);
-            historyVersion++;
-            madePlants = [];
-            stageView = StageView.None;
+            laterError = result.LaterError;
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -2117,6 +2127,17 @@ else
         {
             busy = false;
         }
+        if (saved)
+        {
+            // The counts were recorded on the copy the sheet saved, which a sync may have replaced on the page
+            await ReloadAfterSaveAsync(LoadAsync);
+            if (laterError is not null)
+                Logger.LogError(laterError, "A step after marking units as failed failed");
+            message = form.Count == 1 ? Strings.Propagations.DetMarkedFailedOne : F(Strings.Propagations.DetMarkedFailedMany, form.Count);
+            historyVersion++;
+            madePlants = [];
+            stageView = StageView.None;
+        }
     }
 
     private async Task GiveAwayAsync()
@@ -2125,18 +2146,13 @@ else
             return;
 
         busy = true;
+        Exception? laterError = null;
+        var saved = false;
         try
         {
             var result = await form.SaveAsync();
-            // The counts were recorded on the copy the sheet saved, which a sync may have replaced on the page
-            await ReloadAfterSaveAsync(LoadAsync);
-            if (result.LaterError is { } later)
-                Logger.LogError(later, "A step after marking units as given away failed");
-            message = form.Count == 1 ? Strings.Propagations.DetMarkedGivenOne : F(Strings.Propagations.DetMarkedGivenMany, form.Count);
-            historyVersion++;
-            madePlants = [];
-            // Offers to send whoever got it the story, where links are available
-            stageView = Account.IsAvailable ? StageView.PassOn : StageView.None;
+            laterError = result.LaterError;
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -2148,6 +2164,18 @@ else
         finally
         {
             busy = false;
+        }
+        if (saved)
+        {
+            // The counts were recorded on the copy the sheet saved, which a sync may have replaced on the page
+            await ReloadAfterSaveAsync(LoadAsync);
+            if (laterError is not null)
+                Logger.LogError(laterError, "A step after marking units as given away failed");
+            message = form.Count == 1 ? Strings.Propagations.DetMarkedGivenOne : F(Strings.Propagations.DetMarkedGivenMany, form.Count);
+            historyVersion++;
+            madePlants = [];
+            // Offers to send whoever got it the story, where links are available
+            stageView = Account.IsAvailable ? StageView.PassOn : StageView.None;
         }
     }
 

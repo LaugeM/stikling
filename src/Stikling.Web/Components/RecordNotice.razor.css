@@ -21,6 +21,11 @@
     min-width: 12rem;
 }
 
+.record-notice.in-pane {
+    position: sticky;
+    inset: 0 auto auto;
+}
+
 .record-notice.in-dialog {
     position: static;
     margin-bottom: 1rem;
@@ -30,6 +35,10 @@
     border: 1px solid var(--pa-border);
     border-radius: 0.75rem;
     box-shadow: none;
+}
+
+.record-notice.in-dialog .link-action {
+    color: inherit;
 }
 
 @media (max-width: 63.999rem) {

@@ -166,6 +166,7 @@ else
     {
         busy = true;
         error = null;
+        var saved = false;
         try
         {
             if (editing is null)
@@ -184,7 +185,7 @@ else
             }
 
             sheetOpen = false;
-            await ReloadAfterSaveAsync(LoadAsync);
+            saved = true;
         }
         catch (InvalidOperationException ex)
         {
@@ -199,6 +200,8 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task RemoveAsync()
@@ -207,11 +210,12 @@ else
             return;
 
         busy = true;
+        var removed = false;
         try
         {
             await MeasureService.RemoveOwnKindAsync(editing.Id);
             sheetOpen = false;
-            await ReloadAfterSaveAsync(LoadAsync);
+            removed = true;
         }
         catch (Exception ex)
         {
@@ -223,5 +227,7 @@ else
         {
             busy = false;
         }
+        if (removed)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 }

@@ -275,15 +275,12 @@
             return;
 
         busy = true;
+        var reload = false;
         try
         {
             await Promises.SaveAsync(promise);
             CloseForm();
-            await ReloadAfterSaveAsync(async () =>
-            {
-                await LoadAsync();
-                await Changed.InvokeAsync();
-            });
+            reload = true;
         }
         catch (InvalidOperationException ex)
         {
@@ -300,6 +297,12 @@
         {
             busy = false;
         }
+        if (reload)
+            await ReloadAfterSaveAsync(async () =>
+            {
+                await LoadAsync();
+                await Changed.InvokeAsync();
+            });
     }
 
     private void AskHandOver(Promise promise)
@@ -325,15 +328,12 @@
         busy = true;
         handOverError = "";
         warning = "";
+        var reload = false;
         try
         {
             await Promises.HandOverAsync(promise, paid, Labels.For);
             CloseHandOver();
-            await ReloadAfterSaveAsync(async () =>
-            {
-                await LoadAsync();
-                await Changed.InvokeAsync();
-            });
+            reload = true;
         }
         catch (Stikling.Core.PartlySavedException ex)
         {
@@ -341,11 +341,7 @@
             Logger.LogError(ex, "A step after handing over the promise failed");
             CloseHandOver();
             warning = F(Strings.Promises.PartlySaved, promise.To);
-            await ReloadAfterSaveAsync(async () =>
-            {
-                await LoadAsync();
-                await Changed.InvokeAsync();
-            });
+            reload = true;
         }
         catch (InvalidOperationException ex)
         {
@@ -362,6 +358,12 @@
         {
             busy = false;
         }
+        if (reload)
+            await ReloadAfterSaveAsync(async () =>
+            {
+                await LoadAsync();
+                await Changed.InvokeAsync();
+            });
     }
 
     private async Task DropAsync(Promise promise)
@@ -371,14 +373,11 @@
 
         busy = true;
         warning = "";
+        var reload = false;
         try
         {
             await Promises.SetStateAsync(promise, PromiseState.Dropped);
-            await ReloadAfterSaveAsync(async () =>
-            {
-                await LoadAsync();
-                await Changed.InvokeAsync();
-            });
+            reload = true;
         }
         catch (InvalidOperationException ex)
         {
@@ -395,6 +394,12 @@
         {
             busy = false;
         }
+        if (reload)
+            await ReloadAfterSaveAsync(async () =>
+            {
+                await LoadAsync();
+                await Changed.InvokeAsync();
+            });
     }
 
     private async Task DeleteAsync(Guid id)
@@ -403,15 +408,12 @@
             return;
 
         busy = true;
+        var reload = false;
         try
         {
             await Promises.DeleteAsync(id);
             deleting = null;
-            await ReloadAfterSaveAsync(async () =>
-            {
-                await LoadAsync();
-                await Changed.InvokeAsync();
-            });
+            reload = true;
         }
         catch (Exception ex)
         {
@@ -421,6 +423,12 @@
         {
             busy = false;
         }
+        if (reload)
+            await ReloadAfterSaveAsync(async () =>
+            {
+                await LoadAsync();
+                await Changed.InvokeAsync();
+            });
     }
 
     // What handing over does to the plant or the batch underneath, in a sentence

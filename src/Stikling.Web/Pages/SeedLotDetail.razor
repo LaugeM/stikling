@@ -274,11 +274,12 @@ else
             return;
 
         busy = true;
+        var saved = false;
         try
         {
             await Crosses.SaveGerminationTestAsync(test);
             draft = null;
-            await ReloadAfterSaveAsync(LoadAsync);
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -289,6 +290,8 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task DeleteTestAsync(Guid id)
@@ -298,11 +301,12 @@ else
 
         busy = true;
         testErrors = [];
+        var deleted = false;
         try
         {
             await Crosses.DeleteGerminationTestAsync(id);
             deleting = null;
-            await ReloadAfterSaveAsync(LoadAsync);
+            deleted = true;
         }
         catch (Exception ex)
         {
@@ -313,6 +317,8 @@ else
         {
             busy = false;
         }
+        if (deleted)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     /// <summary>What the form for a new test holds. The numbers start empty, so nothing is saved by accident.</summary>
@@ -330,12 +336,13 @@ else
             return;
 
         busy = true;
+        var saved = false;
         try
         {
             var lot = view.Lot.Copy();
             lot.UsedUpOn = used ? Time.Today() : null;
             await Crosses.SaveLotAsync(lot);
-            await ReloadAfterSaveAsync(LoadAsync);
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -345,5 +352,7 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 }

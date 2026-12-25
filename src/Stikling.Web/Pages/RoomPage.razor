@@ -641,10 +641,11 @@ else
     private async Task UseAgainAsync()
     {
         busy = true;
+        var saved = false;
         try
         {
             await Moving.UseAgainAsync(Id);
-            await ReloadAfterSaveAsync(LoadAsync);
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -653,6 +654,8 @@ else
         }
 
         busy = false;
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private void StartLostTrack()
@@ -723,12 +726,13 @@ else
             return;
 
         busy = true;
+        var saved = false;
         try
         {
             await RoomService.SetNotesAsync(here.Place.Id, draft);
             editingNote = false;
             message = null;
-            await ReloadAfterSaveAsync(LoadAsync);
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -737,6 +741,8 @@ else
         }
 
         busy = false;
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task SetFrostFreeAsync(bool on)
@@ -745,11 +751,12 @@ else
             return;
 
         busy = true;
+        var saved = false;
         try
         {
             await RoomService.SetFrostFreeAsync(here.Place.Id, on);
             message = null;
-            await ReloadAfterSaveAsync(LoadAsync);
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -758,6 +765,8 @@ else
         }
 
         busy = false;
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task SetOutdoorsAsync(bool on)
@@ -766,11 +775,12 @@ else
             return;
 
         busy = true;
+        var saved = false;
         try
         {
             await RoomService.SetOutdoorsAsync(here.Place.Id, on);
             message = null;
-            await ReloadAfterSaveAsync(LoadAsync);
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -779,6 +789,8 @@ else
         }
 
         busy = false;
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     /// <summary>
@@ -791,6 +803,7 @@ else
             return;
 
         busy = true;
+        var saved = false;
         try
         {
             if (await RoomService.MergesWithAsync(here.Place.Id, name) is { } twin)
@@ -803,7 +816,7 @@ else
 
             await RoomService.RenameAsync(here.Place.Id, name);
             menu = Menu.None;
-            await ReloadAfterSaveAsync(LoadAsync);
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -815,6 +828,8 @@ else
             // Also when the question is asked, so its own buttons can be used
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task MergeAsync()
@@ -854,6 +869,7 @@ else
             return;
 
         busy = true;
+        var saved = false;
         try
         {
             var (spot, existed) = await RoomService.AddPlaceAsync(spotName, here.Place.Id);
@@ -865,8 +881,8 @@ else
             }
 
             menu = Menu.None;
-            await ReloadAfterSaveAsync(LoadAsync);
             expanded.Add(spot.Id);
+            saved = true;
         }
         catch (ArgumentException ex)
         {
@@ -877,6 +893,8 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task AddRoomAsync(string? roomName)
@@ -942,6 +960,7 @@ else
 
         busy = true;
         photoMessage = null;
+        var refresh = false;
         try
         {
             var result = await Photos.SaveFromInputAsync(input, SubjectType.Place, here.Place.Id);
@@ -949,7 +968,7 @@ else
             if (result.Saved.Count > 0)
             {
                 addOpen = false;
-                await ReloadAfterSaveAsync(LoadAsync);
+                refresh = true;
             }
         }
         catch (Exception ex)
@@ -961,5 +980,7 @@ else
         {
             busy = false;
         }
+        if (refresh)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 }

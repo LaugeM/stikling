@@ -111,17 +111,17 @@ public class GuardrailTests
     }
 
     [Fact]
-    public void Notices_in_dark_dialogs_keep_contrast_and_the_camera_notice_gets_its_own_row()
+    public void Notices_in_dark_dialogs_keep_contrast_and_the_camera_notice_sits_with_the_controls()
     {
         var notice = File.ReadAllText(RepoFile("src", "Stikling.Web", "Components", "RecordNotice.razor.css"));
-        var camera = File.ReadAllText(RepoFile("src", "Stikling.Web", "Components", "GhostCamera.razor.css"));
+        var camera = File.ReadAllText(RepoFile("src", "Stikling.Web", "Components", "GhostCamera.razor"));
         var markup = File.ReadAllText(RepoFile("src", "Stikling.Web", "Components", "RecordNotice.razor"));
         var app = File.ReadAllText(RepoFile("src", "Stikling.Web", "wwwroot", "css", "app.css"));
 
         Assert.Contains("background: transparent;", notice);
         Assert.Contains("color: inherit;", notice);
-        Assert.Contains(".camera ::deep .record-notice.in-dialog", camera);
-        Assert.Contains("flex: 0 0 100%;", camera);
+        Assert.Contains(".record-notice.in-dialog .link-action", notice);
+        Assert.Matches(@"camera-panel"">\s*<RecordNotice", camera);
         Assert.Contains("link-action", markup);
         Assert.Contains(".record-notice:not(.in-dialog)", app);
     }

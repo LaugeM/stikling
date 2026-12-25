@@ -394,11 +394,12 @@ else
         }
 
         busy = true;
+        var saved = false;
         try
         {
             await Repository.SaveAsync(draft);
-            await ReloadAfterSaveAsync(LoadAsync);
             Cancel();
+            saved = true;
         }
         catch (InvalidOperationException e)
         {
@@ -409,6 +410,8 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task DeleteAsync(Product product)

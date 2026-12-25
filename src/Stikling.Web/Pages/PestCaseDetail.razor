@@ -833,7 +833,7 @@ else
         {
             await PestPhotos.RemoveTreatmentAsync(treatment);
             removing = null;
-            await ReloadAsync();
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -847,8 +847,8 @@ else
         try
         {
             await Treatments.SaveAsync(PestService.StartPlantCheck(plant, Today));
-            await ReloadAsync();
             message = F(Strings.Pests.CaseNeighbourChecked, plant.DisplayName);
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -867,8 +867,8 @@ else
             if (!view.Case.PlantIds.Contains(plant.Id))
                 view.Case.PlantIds.Add(plant.Id);
             await Repository.SaveAsync(view.Case);
-            await ReloadAsync();
             message = F(Strings.Pests.CaseNeighbourAdded, plant.DisplayName);
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -888,8 +888,8 @@ else
             view.Case.Status = PestCaseStatus.Resolved;
             view.Case.ResolvedOn = Today;
             await Repository.SaveAsync(view.Case);
-            await ReloadAsync();
             message = Strings.Pests.CaseResolved;
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -932,7 +932,7 @@ else
     {
         var check = view?.IsCheck == true;
         logging = false;
-        await ReloadAsync();
+        await ReloadAfterSaveAsync(ReloadAsync);
         message = check ? Strings.Pests.CheckLogged : Strings.Pests.TreatmentLogged;
     }
 
@@ -941,7 +941,7 @@ else
         counting = false;
         message = null;
         var before = catches.Count;
-        await ReloadAsync();
+        await ReloadAfterSaveAsync(ReloadAsync);
 
         // Only a count that added a catch can have found anything
         askTreatAgain = catches.Count > before && catches[^1].Caught > 0;
@@ -1017,7 +1017,7 @@ else
                 await PestFound.MarkAsync(view.Case, plant, Today, treatments, Labels.English);
                 message = F(Strings.Pests.CaseMarkedSeen, plant.DisplayName);
             }
-            await ReloadAsync();
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -1072,11 +1072,11 @@ else
 
             // Nothing ticked is allowed, so the case may still be waiting to go back
             await PestFound.ResumeAsync(view.Case, treatments);
-            await ReloadAsync();
             asking = false;
             extra = [];
             logging = true;
             message = null;
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -1094,11 +1094,11 @@ else
         view.Case.Status = PestCaseStatus.Active;
         PestService.StatusChanged(view.Case, from, Today, treatments);
         await Repository.SaveAsync(view.Case);
-        await ReloadAsync();
         askTreatAgain = false;
         counting = false;
         logging = true;
         message = null;
+        await ReloadAfterSaveAsync(ReloadAsync);
     }
 
     private static string StepName(PlanStep step) =>
@@ -1153,8 +1153,8 @@ else
             view.Case.StartPlan(plan, planStart);
             await Repository.SaveAsync(view.Case);
             following = false;
-            await ReloadAsync();
             message = F(Strings.Pests.CaseFollowingMessage, plan.Name);
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -1208,8 +1208,8 @@ else
             await Repository.SaveAsync(view.Case);
             creatingPlan = false;
             planDraft = null;
-            await ReloadAsync();
             message = F(Strings.Pests.CaseFollowingMessage, name);
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -1235,8 +1235,8 @@ else
         try
         {
             await Treatments.SaveAsync(PlanProgress.Skip(view.Case, step, Today, view.Round));
-            await ReloadAsync();
             message = Strings.Pests.CaseStepSkippedMessage;
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -1273,8 +1273,8 @@ else
         {
             await PutOffService.PutOffAsync(PutOffs.PlanStep(view.Case.Id, step.Id, view.Round), moveTo);
             movingStep = null;
-            await ReloadAsync();
             message = F(Strings.Pests.CaseStepMoved, Labels.Date(moveTo));
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -1293,8 +1293,8 @@ else
             view.Case.PlanStoppedOn = Today;
             await Repository.SaveAsync(view.Case);
             confirmStop = false;
-            await ReloadAsync();
             message = Strings.Pests.CasePlanStoppedMessage;
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {

@@ -203,6 +203,7 @@
     {
         busy = true;
         error = null;
+        var saved = false;
         try
         {
             await CareService.UpdateAsync(new CareLog
@@ -218,7 +219,7 @@
                 HarvestUnit = harvestAmount is null ? null : harvestUnit,
                 Notes = notes
             }, Today);
-            await ReloadAfterSaveAsync(() => OnDone.InvokeAsync());
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -229,16 +230,20 @@
         {
             busy = false;
         }
+
+        if (saved)
+            await ReloadAfterSaveAsync(() => OnDone.InvokeAsync());
     }
 
     private async Task DeleteAsync()
     {
         busy = true;
         error = null;
+        var deleted = false;
         try
         {
             await CareService.DeleteAsync(Entry.Id);
-            await ReloadAfterSaveAsync(() => OnDone.InvokeAsync());
+            deleted = true;
         }
         catch (Exception ex)
         {
@@ -250,5 +255,8 @@
         {
             busy = false;
         }
+
+        if (deleted)
+            await ReloadAfterSaveAsync(() => OnDone.InvokeAsync());
     }
 }

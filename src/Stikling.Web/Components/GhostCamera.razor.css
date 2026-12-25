@@ -264,11 +264,6 @@
 @media (min-width: 64rem) {
     .camera {
         flex-direction: row;
-        flex-wrap: wrap;
-    }
-
-    .camera ::deep .record-notice.in-dialog {
-        flex: 0 0 100%;
     }
 
     .camera-stage {
@@ -281,6 +276,11 @@
         justify-content: flex-end;
         padding: 1rem 1.25rem 1.5rem;
         border-left: 1px solid #2c3830;
+    }
+
+    .camera-panel:has(.record-notice) {
+        overflow-y: auto;
+        justify-content: safe flex-end;
     }
 
     .camera-strip {

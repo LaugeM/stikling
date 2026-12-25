@@ -1,6 +1,10 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Stikling.Core;
+using Stikling.Core.Care;
+using Stikling.Core.Products;
+using Stikling.Web.Components;
 using Stikling.Core.Crosses;
 using Stikling.Core.Flowering;
 using Stikling.Core.Models;
@@ -28,6 +32,55 @@ public class ListFiltersStayTests : PlantPageTestSupport
         Services.AddSingleton(new PollenService(EmptyRepository.Of<IPollenRepository>(), PlantStore));
         Services.AddSingleton(new SitterSheetActions(JSInterop.JSRuntime));
         Services.AddSingleton(new ExperimentCardService(JSInterop.JSRuntime));
+    }
+
+    [Fact]
+    public async Task List_and_detail_keep_separate_notices_and_saved_care_closes_before_a_failed_reload()
+    {
+        JSInterop.SetupModule("./js/sidepane.js").Setup<bool>("isWide").SetResult(true);
+        var fail = false;
+        var logs = new InMemoryCareLogs();
+        Services.AddSingleton(StubRepository.Of<ICareLogRepository>(
+            new Dictionary<(Type, string), Func<object?[]?, object?>>
+            {
+                [(typeof(IRepository<CareLog>), "GetAllAsync")] = _ => fail
+                    ? Task.FromException<IReadOnlyList<CareLog>>(new UnreadableRecordException("careLogs"))
+                    : logs.GetAllAsync()
+            }));
+        Services.AddSingleton(EmptyRepository.Of<IProductRepository>());
+        Services.AddSingleton<OwnCareKindService>();
+        Services.AddSingleton(provider => new CareService(logs, TimelineStore, PlantStore,
+            provider.GetRequiredService<Stikling.Core.Feeds.IFeedRepository>(),
+            provider.GetRequiredService<IProductRepository>(), provider.GetRequiredService<IOwnCareKindRepository>(), Clock));
+        var plant = await AddPlantAsync("Ada");
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"plants?open={plant.Id}");
+        var page = Render<RecordBoundary>(p => p
+            .AddCascadingValue(new RouteData(typeof(PlantsPage), new Dictionary<string, object?>()))
+            .AddCascadingValue(Editor)
+            .AddChildContent<PlantsPage>());
+        var list = page.FindComponent<PlantsPage>();
+        list.WaitForAssertion(() => Assert.NotEmpty(list.FindAll(".side-pane")), Patience);
+        var detail = list.FindComponent<Pages.PlantDetail>();
+        await detail.WaitForElementAsync("[data-shortcut=water]", Patience);
+        page.Find("input[type=search]").Input("Ada");
+        page.Find(".side-pane [data-shortcut=water]").Click();
+        var sheet = await detail.WaitForElementAsync(".care-sheet button.btn-primary", Patience);
+
+        page.Find("#care-date").Change(Today.ToString("yyyy-MM-dd"));
+        fail = true;
+        await sheet.ClickAsync(new());
+        Assert.Single(logs.Records);
+        page.WaitForAssertion(() =>
+        {
+            Assert.Empty(page.FindAll(".care-sheet"));
+            Assert.Contains("page isn't up to date", page.Find(".side-pane .record-notice.in-pane").TextContent);
+        }, Patience);
+        await page.InvokeAsync(Services.GetRequiredService<SyncRunner>().NotifyChanged);
+        page.WaitForAssertion(() =>
+        {
+            Assert.Single(page.FindAll(".record-notice.in-pane"));
+            Assert.Single(page.FindAll(".record-notice:not(.in-pane)"));
+        }, Patience);
     }
 
     [Fact]

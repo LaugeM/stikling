@@ -146,10 +146,11 @@
     {
         busy = true;
         error = null;
+        var saved = false;
         try
         {
             await Rooms.SetLightCheckAsync(PlaceId, sun, distance, shade);
-            await OnSaved.InvokeAsync();
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -157,5 +158,7 @@
             error = F(Strings.Shared.RoomsSaveError, ex.Message);
         }
         busy = false;
+        if (saved)
+            await ReloadAfterSaveAsync(() => OnSaved.InvokeAsync());
     }
 }

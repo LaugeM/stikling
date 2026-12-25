@@ -2278,14 +2278,12 @@ else
     {
         waterBusy = true;
         waterError = null;
+        var before = sections.WaterChanges.Select(d => d.Propagation.Id).ToList();
+        var saved = false;
         try
         {
-            var before = sections.WaterChanges.Select(d => d.Propagation.Id).ToList();
             await PropagationCare.LogAsync(propagation, PropagationCareKind.ChangedWater, Today);
-            await ReloadAfterSaveAsync(LoadAsync);
-            Announcer.Say(F(Strings.Care.TodayWaterChangedAnnounce, propagation.DisplayName));
-            FocusAfterLeaving(propagation.Id, before, sections.WaterChanges.Select(d => d.Propagation.Id).ToList(),
-                ButtonOf(waterChangedButtons), waterChangesHeading);
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -2293,6 +2291,13 @@ else
             waterError = F(Strings.Care.TodayWaterChangeFailed, ex.Message);
         }
         waterBusy = false;
+        if (saved)
+        {
+            await ReloadAfterSaveAsync(LoadAsync);
+            Announcer.Say(F(Strings.Care.TodayWaterChangedAnnounce, propagation.DisplayName));
+            FocusAfterLeaving(propagation.Id, before, sections.WaterChanges.Select(d => d.Propagation.Id).ToList(),
+                ButtonOf(waterChangedButtons), waterChangesHeading);
+        }
     }
 
     private string NameOf(TimelineEntry entry) => names[entry.SubjectId];

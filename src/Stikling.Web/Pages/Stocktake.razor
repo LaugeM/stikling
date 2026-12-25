@@ -516,7 +516,7 @@ else
                     _ => F(Strings.Stocktake.AnnouncedLabelLost, row.Plant.DisplayName),
                 });
             }
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {

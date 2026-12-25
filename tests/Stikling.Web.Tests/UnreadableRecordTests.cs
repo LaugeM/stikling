@@ -127,6 +127,43 @@ public class UnreadableRecordTests
         Assert.DoesNotContain("Couldn't save", boundary.Markup);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Only_committed_writes_in_this_action_count_when_a_later_step_fails(int writes)
+    {
+        await using var context = Context();
+        var boundary = Page<SeveralSteps>(context, Route<Plants>(), (nameof(SeveralSteps.Count), writes));
+        await boundary.Find("button").ClickAsync(new());
+        Assert.Equal(writes, browser.Written.Count);
+        var notice = boundary.Find("[role=alert]").TextContent;
+        Assert.Contains(writes == 0 ? "couldn't be finished" : "saved changes", notice);
+        if (writes > 0)
+            Assert.Contains("Some steps may still be missing", notice);
+    }
+
+    private sealed class SeveralSteps : RecordComponent
+    {
+        [Inject] public IndexedDb Database { get; set; } = default!;
+        [Parameter] public int Count { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, SaveAsync));
+            builder.CloseElement();
+        }
+
+        private async Task SaveAsync()
+        {
+            for (var i = 0; i < Count; i++)
+                await Database.PutAsync(RecordKinds.Plants, new Plant());
+            await Task.Yield();
+            await Database.GetAllAsync(RecordKinds.Plants);
+        }
+    }
+
     private sealed class SavedThenReloadFailed : RecordComponent
     {
         private string? result;
@@ -145,7 +182,8 @@ public class UnreadableRecordTests
 
         private async Task SaveAsync()
         {
-            await ReloadAfterSaveAsync(() => Task.FromException(new UnreadableRecordException(RecordKinds.Plants.Name)));
+            await ReloadAfterSaveAsync(() =>
+                ReloadAfterSaveAsync(() => Task.FromException(new UnreadableRecordException(RecordKinds.Plants.Name))));
             result = "Saved";
         }
     }
@@ -345,6 +383,10 @@ public class UnreadableRecordTests
         {
             builder.OpenComponent<ReloadOnSync>(0);
             builder.AddAttribute(1, "Reload", EventCallback.Factory.Create(this, LoadAsync));
+            builder.CloseComponent();
+            // The page can reload even if its first card cannot.
+            builder.OpenComponent<ReloadOnSync>(6);
+            builder.AddAttribute(7, "Reload", EventCallback.Factory.Create(this, () => Task.CompletedTask));
             builder.CloseComponent();
             builder.AddContent(2, names);
             builder.OpenElement(3, "input");
@@ -622,48 +664,48 @@ public class UnreadableRecordTests
     }
 
     [Fact]
-    public async Task Reads_of_a_bad_store_at_the_same_time_share_one_search_and_the_shorter_view_reuses_it()
+    public async Task A_shorter_view_reads_an_edit_from_another_tab_even_when_a_record_is_still_bad()
     {
-        var plants = new IndexedDbPlantRepository(db, TimeProvider.System);
-        browser.Slow = true;
         await using var context = Context();
-        context.Services.AddScoped<RoomService>();
-        // On one thread, as in the browser
-        await context.Renderer.Dispatcher.InvokeAsync(async () =>
-        {
-            var reads = Enumerable.Range(0, 5).Select(_ => plants.GetAllAsync()).ToList();
-            foreach (var read in reads)
-                await Assert.ThrowsAsync<UnreadableRecordException>(() => read);
-        });
-        // One typed read each, and one row by row for all of them
-        Assert.Equal(6, browser.Reads);
-        Assert.Single(log.Lines);
-
         var source = context.Services.GetRequiredService<IndexedDb>();
         await Assert.ThrowsAsync<UnreadableRecordException>(() => source.GetAllAsync(RecordKinds.Plants));
-        var before = browser.PlantReads;
-        var page = context.Render<ReadOnlyPage>(p => p.Add(c => c.Route, Route<Rooms>()));
-        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("[role=alert]")));
-        Assert.Equal(0, browser.PlantReads - before);
+        browser.Store("plants", $$"""{"id":"{{Good}}","nickname":"Edited elsewhere"}""",
+            $$"""{"id":"{{Bad}}","createdAt":"some day"}""");
+
+        var page = context.Render<ReadOnlyPage>(p => p.Add(c => c.Route, Route<Plants>()));
+        page.WaitForAssertion(() => Assert.Contains("Edited elsewhere", page.Markup));
+        Assert.DoesNotContain("Monstera", page.Markup);
     }
 
-    [Fact]
-    public async Task A_successful_sync_repair_clears_the_unreadable_store_marker_without_another_read()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Sync_cannot_unlock_a_skipped_or_still_unreadable_record(bool skipped)
     {
-        await using var context = Context();
-        var source = context.Services.GetRequiredService<IndexedDb>();
-        await Assert.ThrowsAsync<UnreadableRecordException>(() => source.GetAllAsync(RecordKinds.Plants));
-        var reads = browser.PlantReads;
+        browser.Store("plants", $$"""{"id":"{{Good}}","createdAt":"bad"}""",
+            $$"""{"id":"{{Bad}}","createdAt":"bad"}""");
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => db.GetAllAsync(RecordKinds.Plants));
 
-        using var document = JsonDocument.Parse(
-            $$"""{"id":"{{Bad}}","nickname":"Fixed","updatedAt":"2026-01-01T00:00:00Z"}""");
-        await new IndexedDbSyncStore(browser, source).SaveFromServerAsync(RecordKinds.Plants.Name,
-            [new ServerCopy(document.RootElement.Clone(), null)]);
+        ServerCopy Copy(string id, string date) => new(JsonSerializer.SerializeToElement(new
+        {
+            id, createdAt = date, updatedAt = "2026-01-01T00:00:00Z"
+        }), null);
+        const string valid = "2026-01-01T00:00:00Z";
+        browser.Skip = skipped ? Bad : null;
+        await new IndexedDbSyncStore(browser).SaveFromServerAsync("plants",
+            [Copy(Good, valid), Copy(Bad, skipped ? valid : "bad again")]);
 
-        var page = context.Render<ReadOnlyPage>(p => p.Add(c => c.Route, Route<Help>()));
-        page.WaitForAssertion(() => Assert.DoesNotContain("Plants", page.Find("[role=alert]").TextContent));
-        Assert.Equal(reads, browser.PlantReads);
-        Assert.Equal("Fixed", (await source.GetAllAsync(RecordKinds.Plants)).Single(plant => plant.Id == new Guid(Bad)).Nickname);
+        async Task ProtectedAsync()
+        {
+            await Assert.ThrowsAsync<UnreadableRecordException>(() => db.DeleteAsync("plants", new Guid(Bad)));
+            await Assert.ThrowsAsync<UnreadableRecordException>(() =>
+                db.PutAsync(RecordKinds.Plants, new Plant { Id = new Guid(Bad) }));
+        }
+        await ProtectedAsync();
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => db.GetAllAsync(RecordKinds.Plants));
+        await db.DeleteAsync("plants", new Guid(Good));
+        await ProtectedAsync();
+        Assert.Equal(["saveFromServer", "remove"], browser.Written);
     }
 
     [Fact]
@@ -897,10 +939,7 @@ public class UnreadableRecordTests
         public List<string> Calls { get; } = [];
         public List<string> Written { get; } = [];
         public int Reads { get; private set; }
-        public int PlantReads { get; private set; }
-
-        /// <summary>A read takes a moment, so several can be under way at once.</summary>
-        public bool Slow { get; set; }
+        public string? Skip { get; set; }
 
         /// <summary>The read of a whole store fails, though every record in it can be read.</summary>
         public bool GetAllFails { get; set; }
@@ -918,12 +957,10 @@ public class UnreadableRecordTests
                     return ValueTask.FromResult((TValue)(object)this);
                 case "getAll":
                     Reads++;
-                    if ((string)args![0]! == RecordKinds.Plants.Name)
-                        PlantReads++;
                     if (GetAllFails)
                         return ValueTask.FromException<TValue>(new JSException("The database is closing"));
                     var all = $"[{string.Join(",", Stored(args![0]))}]";
-                    return Slow ? LaterAsync<TValue>(all) : Read<TValue>(all);
+                    return Read<TValue>(all);
                 // db.js takes a store and an id, unlike the other modules' gets
                 case "get" when args!.Length == 2:
                     var id = args![1]!.ToString()!;
@@ -937,6 +974,8 @@ public class UnreadableRecordTests
                     foreach (var copy in (IReadOnlyList<ServerCopy>)args[1]!)
                     {
                         var incomingId = copy.Data.GetProperty("id").GetString();
+                        if (incomingId == Skip)
+                            continue;
                         current.RemoveAll(record =>
                         {
                             using var existing = JsonDocument.Parse(record);
@@ -956,12 +995,6 @@ public class UnreadableRecordTests
             InvokeAsync<TValue>(identifier, args);
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
-        private static async ValueTask<TValue> LaterAsync<TValue>(string json)
-        {
-            await Task.Delay(20);
-            return await Read<TValue>(json);
-        }
 
         private static ValueTask<TValue> Read<TValue>(string json)
         {

@@ -155,12 +155,13 @@
     {
         busy = true;
         error = null;
+        var saved = false;
         try
         {
             var fed = feed is not null && PropagationCareLog.TakesFeed(kind) ? feed : null;
             var doses = fed is null ? null : fed.Doses(await ProductRepository.GetAllAsync());
             await CareService.LogAsync(Propagation, kind, occurredOn, moisture, doses, fed);
-            await ReloadAfterSaveAsync(() => OnLogged.InvokeAsync());
+            saved = true;
         }
         catch (InvalidOperationException ex)
         {
@@ -172,6 +173,8 @@
             error = Strings.Propagations.CareSaveFailed;
         }
         busy = false;
+        if (saved)
+            await ReloadAfterSaveAsync(() => OnLogged.InvokeAsync());
     }
 
     private async Task RemoveAsync(PropagationCareLog entry)

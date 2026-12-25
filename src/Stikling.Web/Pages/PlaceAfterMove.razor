@@ -147,11 +147,12 @@ else
     {
         busy = true;
         message = null;
+        var saved = false;
         try
         {
             await Moving.PlaceAsync(picks.Select(p => (p.Value.Type, p.Key, p.Value.RoomId)).ToList());
             picks.Clear();
-            await ReloadAfterSaveAsync(LoadAsync);
+            saved = true;
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
@@ -164,5 +165,7 @@ else
         }
 
         busy = false;
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 }

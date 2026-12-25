@@ -134,6 +134,7 @@
     {
         busy = true;
         error = null;
+        var saved = false;
         try
         {
             var light = Light is null ? new GrowLight() : new GrowLight { Id = Light.Id, CreatedAt = Light.CreatedAt, UpdatedAt = Light.UpdatedAt, DeletedAt = Light.DeletedAt };
@@ -143,7 +144,7 @@
             light.HoursPerDay = Number(hoursText);
             light.Notes = note;
             await Lights.SaveAsync(light);
-            await OnSaved.InvokeAsync();
+            saved = true;
         }
         catch (InvalidOperationException ex)
         {
@@ -155,6 +156,8 @@
             error = F(LightStrings.LampSaveError, ex.Message);
         }
         busy = false;
+        if (saved)
+            await ReloadAfterSaveAsync(() => OnSaved.InvokeAsync());
     }
 
     private async Task RemoveAsync()
@@ -163,10 +166,11 @@
             return;
 
         busy = true;
+        var deleted = false;
         try
         {
             await Lights.DeleteAsync(light.Id);
-            await OnSaved.InvokeAsync();
+            deleted = true;
         }
         catch (Exception ex)
         {
@@ -174,5 +178,7 @@
             error = F(LightStrings.LampSaveError, ex.Message);
         }
         busy = false;
+        if (deleted)
+            await ReloadAfterSaveAsync(() => OnSaved.InvokeAsync());
     }
 }
