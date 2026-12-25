@@ -176,7 +176,8 @@ internal fun <D : FormDraft<D>> FormFrame(
         }
         when {
             body != null -> body(form.save.takeUnless { low }, Modifier.weight(1f))
-            draft == null && state.phase == PlantFormPhase.Gone -> Text(stringResource(words.missing), Modifier.padding(16.dp))
+            // Also with a draft: a new one can have been saved just before the app was ended, and deleted before it came back
+            state.phase == PlantFormPhase.Gone -> Text(stringResource(words.missing), Modifier.padding(16.dp))
             state.phase == PlantFormPhase.Failed -> Column(Modifier.widthIn(max = 660.dp).fillMaxWidth().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(stringResource(R.string.plant_form_failed), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
