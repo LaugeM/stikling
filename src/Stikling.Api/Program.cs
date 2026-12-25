@@ -92,6 +92,7 @@ builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy => policy
     // The app is on another origin, and reads how long to wait after a 429
     .WithExposedHeaders("Retry-After")));
 
+builder.Services.AddAnswerCompression();
 builder.Services.AddSingleton<DatabaseHealthCheck>();
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 builder.Services.AddProblemDetails();
@@ -143,6 +144,9 @@ app.Use((context, next) =>
     });
     return next(context);
 });
+
+// Outside everything that writes an answer, so all of them can be compressed
+app.UseResponseCompression();
 
 // Anything that goes wrong answers 500 with no details
 app.UseExceptionHandler(new ExceptionHandlerOptions

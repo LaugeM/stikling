@@ -311,11 +311,11 @@ public static class PublicPagePages
         // By the indexed SubjectId column, so the JSON of the collection's photos is never scanned
         var ids = subjectIds.Select(id => (Guid?)id).ToList();
         var rows = await db.Records.AsNoTracking()
-            .Where(r => r.CollectionId == collectionId && r.Kind == SyncKinds.Photos && r.DeletedAt == null && ids.Contains(r.SubjectId))
+            .Where(r => r.CollectionId == collectionId && r.Kind == SyncKinds.Photos && r.DeletedAt == null && ids.Contains(r.SubjectId)
+                && db.PhotoImages.Any(i => i.CollectionId == collectionId && i.PhotoId == r.Id && i.Size == PhotoSize.Full))
             .Select(r => r.Data)
             .ToListAsync();
-        var photos = rows.Select(SentRecord.Read<Photo>).OfType<Photo>().Where(p => !p.IsDeleted).ToList();
-        return await SharePageEndpoints.WithImagesAsync(db, collectionId, photos);
+        return rows.Select(SentRecord.Read<Photo>).OfType<Photo>().Where(p => !p.IsDeleted).ToList();
     }
 
     // The photos that have a small image. The others show the full one.
@@ -497,41 +497,75 @@ public static class PublicPagePages
         if (PhotoEndpoints.ParseSize(size) is not { } which)
             return Results.NotFound();
 
+        // The photo, the plant or propagation it is of, and its image, in one query. Each is found by its whole
+        // key, so there is at most one of it. Nothing here is kept for the next request, so a page turned off
+        // or a photo hidden or deleted is gone from the next one on
         var collectionId = live.Page.CollectionId;
-        var data = await db.Records.AsNoTracking()
-            .Where(r => r.CollectionId == collectionId && r.Kind == SyncKinds.Photos && r.Id == photoId && r.DeletedAt == null)
-            .Select(r => r.Data)
-            .SingleOrDefaultAsync();
-        if (data is null || SentRecord.Read<Photo>(data) is not { } photo || !PublicCollectionPage.ShowsPhoto(photo))
+        var found = await (
+            from r in db.Records.AsNoTracking()
+            where r.CollectionId == collectionId && r.Kind == SyncKinds.Photos && r.Id == photoId && r.DeletedAt == null
+            from plantRow in db.Records
+                .Where(p => p.CollectionId == collectionId && p.Kind == "plants" && p.Id == r.SubjectId && p.DeletedAt == null).DefaultIfEmpty()
+            from propagationRow in db.Records
+                .Where(p => p.CollectionId == collectionId && p.Kind == "propagations" && p.Id == r.SubjectId && p.DeletedAt == null).DefaultIfEmpty()
+            from imageRow in db.PhotoImages
+                .Where(i => i.CollectionId == collectionId && i.PhotoId == photoId && i.Size == which).DefaultIfEmpty()
+            select new
+            {
+                Photo = r.Data,
+                Plant = plantRow == null ? null : plantRow.Data,
+                Propagation = propagationRow == null ? null : propagationRow.Data,
+                HasImage = imageRow != null,
+                BlobName = imageRow == null ? null : imageRow.BlobName,
+                HasFull = db.PhotoImages.Any(i => i.CollectionId == collectionId && i.PhotoId == photoId && i.Size == PhotoSize.Full),
+            }).SingleOrDefaultAsync();
+        if (found is not { HasImage: true } || SentRecord.Read<Photo>(found.Photo) is not { } photo || !PublicCollectionPage.ShowsPhoto(photo))
             return Results.NotFound();
 
-        Plant? plant = null;
-        Propagation? propagation = null;
-        var pottedUp = new List<Plant>();
-        if (photo.SubjectType == SubjectType.Plant)
-            plant = await SharePageEndpoints.OneAsync<Plant>(db, collectionId, "plants", photo.SubjectId);
-        else if (photo.SubjectType == SubjectType.Propagation)
-        {
-            propagation = await SharePageEndpoints.OneAsync<Propagation>(db, collectionId, "propagations", photo.SubjectId);
-            if (propagation is not null)
-                pottedUp = await SharePageEndpoints.ByPropertyAsync<Plant>(db, collectionId, "plants", "fromPropagationId", propagation.Id);
-        }
-        else
-            return Results.NotFound();
+        var plant = photo.SubjectType == SubjectType.Plant ? LiveOne<Plant>(found.Plant) : null;
+        var propagation = photo.SubjectType == SubjectType.Propagation ? LiveOne<Propagation>(found.Propagation) : null;
         if (plant is null && propagation is null)
             return Results.NotFound();
-
-        var own = await PhotosOfAsync(db, collectionId, [photo.SubjectId]);
-        if (!PublicCollectionPage.ServesPhoto(live.Settings, photo, plant, propagation, own, pottedUp, live.Zone))
+        if (!await ServesAsync(db, live, photo, plant, propagation, found.HasFull))
             return Results.NotFound();
 
-        var image = await PhotoEndpoints.ImageAsync(db, storage, collectionId, photoId, which);
+        var image = await PhotoEndpoints.ImageInAsync(storage, found.BlobName ?? PhotoStorage.LegacyBlobName(collectionId, photoId, which));
         if (image is not IStatusCodeHttpResult { StatusCode: StatusCodes.Status404NotFound })
         {
             http.Response.Headers.CacheControl = "public, max-age=300";
             http.Response.Headers.Append("Vary", "Origin");
         }
         return image;
+    }
+
+    private static T? LiveOne<T>(string? data) where T : Entity =>
+        data is not null && SentRecord.Read<T>(data) is { IsDeleted: false } record ? record : null;
+
+    /// <summary>
+    /// Whether the page shows this photo, by <see cref="PublicCollectionPage.ServesPhoto"/>. The subject's other
+    /// photos and the plants potted up from it can only add a reason to serve it, so they are left out at first,
+    /// and only read when the answer depends on them.
+    /// </summary>
+    /// <param name="hasFull">Whether the photo's full image is on the server. Without it the photo is never a cover.</param>
+    private static async Task<bool> ServesAsync(StiklingDbContext db, Live live, Photo photo, Plant? plant, Propagation? propagation, bool hasFull)
+    {
+        bool Serves(IReadOnlyCollection<Photo> own, IReadOnlyCollection<Plant> pottedUp) =>
+            PublicCollectionPage.ServesPhoto(live.Settings, photo, plant, propagation, own, pottedUp, live.Zone);
+
+        // On a story
+        if (Serves([], []))
+            return true;
+
+        // The cover of a tile. If it wouldn't be that as the only photo, it isn't among the others either, and the
+        // cover the owner chose is the cover whatever the others are. Otherwise the cover is the newest of them
+        if (hasFull && Serves([photo], [])
+            && ((plant?.CoverPhotoId ?? propagation?.CoverPhotoId) == photo.Id
+                || Serves(await PhotosOfAsync(db, live.Page.CollectionId, [photo.SubjectId]), [])))
+            return true;
+
+        // The rooting a plant with a story was potted up from
+        return propagation is not null && live.Settings.Effective.ShowStories
+            && Serves([], await SharePageEndpoints.ByPropertyAsync<Plant>(db, live.Page.CollectionId, "plants", "fromPropagationId", propagation.Id));
     }
 
     // The sitemap: the pages that asked to be listed, with their parts and, with stories on, every story
