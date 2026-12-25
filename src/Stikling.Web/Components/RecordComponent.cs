@@ -91,6 +91,27 @@ public abstract class RecordComponent : ComponentBase, IHandleEvent
         await action();
     }
 
+    /// <summary>Reloads after an action has saved, without describing a failed reload as a failed save.</summary>
+    protected async Task ReloadAfterSaveAsync(Func<Task> reload)
+    {
+        if (Boundary is not { } boundary)
+        {
+            await reload();
+            return;
+        }
+
+        var visit = boundary.Visit;
+        try
+        {
+            await reload();
+            boundary.Reloaded(visit);
+        }
+        catch (UnreadableRecordException e)
+        {
+            boundary.ReloadFailed(visit, e);
+        }
+    }
+
     // The same as in ComponentBase, whose own can't be called from here
     private Task RunAsync(EventCallbackWorkItem callback, object? arg)
     {

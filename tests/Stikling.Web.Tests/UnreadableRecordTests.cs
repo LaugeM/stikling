@@ -12,12 +12,16 @@ using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
 using Stikling.Core.Rooms;
+using Stikling.Core.Settings;
 using Stikling.Core.Sync;
 using Stikling.Core.Timeline;
+using Stikling.Core.Fields;
+using Stikling.Core.Names;
 using Stikling.Core;
 using Stikling.Web.Components;
 using Stikling.Web.Pages;
 using Stikling.Web.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Stikling.Web.Tests;
 
@@ -105,6 +109,45 @@ public class UnreadableRecordTests
 
         boundary.Find("[role=alert] button").Click();
         Assert.Empty(boundary.FindAll("[role=alert]"));
+    }
+
+    [Fact]
+    public async Task A_save_that_succeeds_but_cannot_reload_still_says_it_was_saved()
+    {
+        await using var context = Context();
+        var boundary = Page<SavedThenReloadFailed>(context, Route<Plants>());
+
+        boundary.Find("button").Click();
+
+        boundary.WaitForAssertion(() =>
+        {
+            Assert.Equal("Saved", boundary.Find("[data-result]").TextContent);
+            Assert.Contains("page isn't up to date", boundary.Find("[role=alert]").TextContent);
+        });
+        Assert.DoesNotContain("Couldn't save", boundary.Markup);
+    }
+
+    private sealed class SavedThenReloadFailed : RecordComponent
+    {
+        private string? result;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, SaveAsync));
+            builder.AddContent(2, "Save");
+            builder.CloseElement();
+            builder.OpenElement(3, "p");
+            builder.AddAttribute(4, "data-result", "");
+            builder.AddContent(5, result);
+            builder.CloseElement();
+        }
+
+        private async Task SaveAsync()
+        {
+            await ReloadAfterSaveAsync(() => Task.FromException(new UnreadableRecordException(RecordKinds.Plants.Name)));
+            result = "Saved";
+        }
     }
 
     [Fact]
@@ -599,12 +642,37 @@ public class UnreadableRecordTests
     [Fact]
     public async Task No_backup_is_made()
     {
+        browser.Store(RecordKinds.Plants.Name, $$"""{"id":"{{Good}}","nickname":"Monstera"}""");
+        browser.Store(RecordKinds.Photos.Name, $$"""{"id":"{{Bad}}","takenAt":"broken"}""");
         var backup = Backup();
 
         await Assert.ThrowsAsync<UnreadableRecordException>(() => backup.ExportAsync());
 
         Assert.DoesNotContain(browser.Calls, c => c is "download" or "write" or "share");
         Assert.Empty(browser.Written);
+    }
+
+    [Fact]
+    public async Task Backup_page_opens_and_explains_when_a_photo_record_cannot_be_read()
+    {
+        browser.Store(RecordKinds.Photos.Name, $$"""{"id":"{{Bad}}","takenAt":"broken"}""");
+        await using var context = BackupContext();
+
+        var page = context.Render<BackupAndStorage>();
+
+        page.WaitForAssertion(() =>
+        {
+            Assert.Contains("Backup", page.Find("h1").TextContent);
+            Assert.Contains("can't list or download photos", page.Find("[role=alert]").TextContent);
+        });
+        Assert.DoesNotContain("No photos yet", page.Markup);
+        Assert.Contains(page.FindAll("button"), button =>
+            button.TextContent.Contains("Download photos", StringComparison.Ordinal) && button.HasAttribute("disabled"));
+
+        page.FindAll("button").Single(button =>
+            button.TextContent.Contains("Save a backup", StringComparison.Ordinal)).Click();
+        page.WaitForAssertion(() => Assert.Contains("No backup was saved", page.Markup));
+        Assert.DoesNotContain(browser.Calls, call => call is "download" or "write");
     }
 
     [Fact]
@@ -662,6 +730,46 @@ public class UnreadableRecordTests
         context.Services.AddScoped<ITimelineRepository>(sp =>
             new IndexedDbTimelineRepository(sp.GetRequiredService<IndexedDb>(), TimeProvider.System, null!));
         context.Services.AddScoped<CollectionNumberService>();
+        return context;
+    }
+
+    private BunitContext BackupContext()
+    {
+        var context = new BunitContext();
+        var files = new DeviceFiles(browser);
+        var folder = new BackupFolder(browser);
+        var settings = new SettingsService(EmptyRepository.Of<ISettingsRepository>());
+        var plants = EmptyRepository.Of<IPlantRepository>();
+        var propagations = EmptyRepository.Of<IPropagationRepository>();
+        var places = EmptyRepository.Of<IPlaceRepository>();
+        var collections = new CollectionsService(files, null!, null!, null!, null!, browser);
+        var sync = Sync();
+        var backup = new BackupService(db, null!, null!, sync, files, folder, collections, TimeProvider.System);
+
+        context.Services.AddSingleton<IJSRuntime>(browser);
+        context.Services.AddSingleton<ILogger<IndexedDb>>(log);
+        context.Services.AddSingleton<ILogger<BackupAndStorage>>(NullLogger<BackupAndStorage>.Instance);
+        context.Services.AddSingleton(TimeProvider.System);
+        context.Services.AddSingleton(files);
+        context.Services.AddSingleton(folder);
+        context.Services.AddSingleton(collections);
+        context.Services.AddSingleton(sync);
+        context.Services.AddSingleton(backup);
+        context.Services.AddSingleton<AccountService>(services =>
+            new AccountService(browser, services.GetRequiredService<NavigationManager>(), files, new AccountSettings(null, null, null)));
+        context.Services.AddSingleton(new SettingsService(EmptyRepository.Of<ISettingsRepository>()));
+        context.Services.AddSingleton(new ThemeService(browser, settings));
+        context.Services.AddSingleton(new LookService(browser, settings));
+        context.Services.AddSingleton<LanguageService>(services =>
+            new LanguageService(browser, settings, services.GetRequiredService<NavigationManager>(), null!));
+        context.Services.AddSingleton(new DisplayPreferences(settings));
+        context.Services.AddSingleton(new PlantNameService(null!, plants, propagations, settings, null!));
+        context.Services.AddSingleton(new OwnFieldService(null!, plants));
+        context.Services.AddSingleton(new RoomService(places, plants, propagations));
+        context.Services.AddSingleton(new CoverPhotos(EmptyRepository.Of<IPhotoRepository>()));
+        context.Services.AddSingleton<IPlantRepository>(plants);
+        context.Services.AddSingleton<IPropagationRepository>(propagations);
+        context.Services.AddSingleton(db);
         return context;
     }
 

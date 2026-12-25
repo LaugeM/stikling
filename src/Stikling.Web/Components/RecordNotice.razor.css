@@ -21,11 +21,17 @@
     min-width: 12rem;
 }
 
-.record-notice.in-sheet {
+.record-notice.in-dialog {
     position: static;
     margin-bottom: 1rem;
     padding: 0.6rem 0.75rem;
     border: 1px solid var(--pa-border);
     border-radius: 0.75rem;
     box-shadow: none;
+}
+
+@media (max-width: 63.999rem) {
+    .record-notice.above-dock {
+        bottom: calc(var(--pa-nav-bottom) + 3.75rem);
+    }
 }

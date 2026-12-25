@@ -14,7 +14,7 @@
         <ReloadOnSync Reload="Recover" />
         <ReadOnlyPage @key="(route, Visit)" Route="route" Failure="failure" />
     }
-    <RecordNotice />
+    <RecordNotice AboveDock="@HasDetailDock" />
 </CascadingValue>
 
 @code {
@@ -37,6 +37,9 @@
     internal string? Notice { get; private set; }
 
     internal event Action? NoticeChanged;
+
+    private bool HasDetailDock =>
+        route.PageType == typeof(Pages.PlantDetail) || route.PageType == typeof(Pages.PropagationDetail);
 
     protected override void OnParametersSet()
     {

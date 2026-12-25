@@ -2061,7 +2061,7 @@ else
             var firstPotUp = propagation.PottedUpCount == 0;
             var result = await form.SaveAsync();
             stageView = StageView.None;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
             madePlants = result.Plants;
             if (firstPotUp && madePlants.Count > 0 && propagation is { } potted)
                 moment = new(madePlants.Count == 1 ? Strings.Propagations.MomentNowPlant : F(Strings.Propagations.MomentNowPlants, madePlants.Count),
@@ -2098,7 +2098,7 @@ else
         {
             var result = await form.SaveAsync();
             // The counts were recorded on the copy the sheet saved, which a sync may have replaced on the page
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
             if (result.LaterError is { } later)
                 Logger.LogError(later, "A step after marking units as failed failed");
             message = form.Count == 1 ? Strings.Propagations.DetMarkedFailedOne : F(Strings.Propagations.DetMarkedFailedMany, form.Count);
@@ -2129,7 +2129,7 @@ else
         {
             var result = await form.SaveAsync();
             // The counts were recorded on the copy the sheet saved, which a sync may have replaced on the page
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
             if (result.LaterError is { } later)
                 Logger.LogError(later, "A step after marking units as given away failed");
             message = form.Count == 1 ? Strings.Propagations.DetMarkedGivenOne : F(Strings.Propagations.DetMarkedGivenMany, form.Count);

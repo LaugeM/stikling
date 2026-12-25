@@ -1,17 +1,19 @@
 @* What went wrong on a page that stayed on screen. RecordBoundary shows one above the navigation, and an open
-   Sheet shows its own, since a dialog hides the page behind it. *@
+   dialog shows its own, since it hides the page behind it. *@
 @implements IDisposable
 
 @if (Boundary?.Notice is { } notice)
 {
-    <div class="record-notice @(InSheet ? "in-sheet" : null)" role="alert">
+    <div class="record-notice @(InDialog ? "in-dialog" : null) @(AboveDock ? "above-dock" : null)" role="alert">
         <span>@notice</span>
         <button type="button" class="btn btn-link btn-sm" @onclick="Boundary.Dismiss">@Strings.Common.Close</button>
     </div>
 }
 
 @code {
-    [Parameter] public bool InSheet { get; set; }
+    [Parameter] public bool InDialog { get; set; }
+
+    [Parameter] public bool AboveDock { get; set; }
 
     protected override void OnInitialized()
     {

@@ -947,7 +947,7 @@
     <comment>After Restore, when a record can't be read.</comment>
   </data>
   <data name="BackupPhotosUnreadable" xml:space="preserve">
-    <value>No photos were downloaded, because this version of Stikling can't read one of your records. The photos are still on this device. Check for an update, then try again.</value>
-    <comment>After Download photos, when a record can't be read.</comment>
+    <value>Stikling can't read one of your saved records, so it can't list or download photos. They are still on this device. Check for an update.</value>
+    <comment>On the backup page, when its photo list can't be read.</comment>
   </data>
 </root>
