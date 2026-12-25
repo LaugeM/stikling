@@ -1,0 +1,96 @@
+name: Web live sync
+
+# The web app in a browser against the real API, so it runs when signing in, syncing, the account or db.js changes.
+on:
+  pull_request:
+    paths: &paths
+      - 'src/Stikling.Api/**'
+      - 'src/Stikling.Core/People/**'
+      - 'src/Stikling.Core/Settings/**'
+      - 'src/Stikling.Core/Sync/**'
+      - 'src/Stikling.Web/Pages/Account.razor'
+      - 'src/Stikling.Web/Pages/SignIn.razor'
+      - 'src/Stikling.Web/Components/*Cop*.razor'
+      - 'src/Stikling.Web/Components/PeopleSection.razor'
+      - 'src/Stikling.Web/Services/Account*.cs'
+      - 'src/Stikling.Web/Services/Collection*.cs'
+      - 'src/Stikling.Web/Services/IndexedDb*.cs'
+      - 'src/Stikling.Web/Services/StiklingApi.cs'
+      - 'src/Stikling.Web/Services/Sync*.cs'
+      - 'src/Stikling.Web/wwwroot/js/*account.js'
+      - 'src/Stikling.Web/wwwroot/js/db.js'
+      - 'src/Stikling.Web/wwwroot/js/files.js'
+      - 'src/Stikling.Web/wwwroot/js/sync.js'
+      - 'tests/browser/live_sync.py'
+      - 'global.json'
+      - 'Directory.Build.props'
+      - '.dockerignore'
+      - 'compose.yaml'
+      - '.github/workflows/web-live-sync.yml'
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-live-sync-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  web-live-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      STIKLING_WEB: http://localhost:5170
+      LIVE_SYNC_RESULTS: ${{ github.workspace }}/live-sync-results
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      # The API in Development with its database and photo storage, as on a developer's machine. The web app is built
+      # and the browser fetched while Docker builds the API and starts SQL Server.
+      - name: Start the API, build the web app and fetch the browser
+        run: |
+          docker compose up --build --detach > "$RUNNER_TEMP/compose.log" 2>&1 &
+          compose=$!
+          (pip install --quiet playwright==1.66.1 && playwright install --with-deps --only-shell chromium) > "$RUNNER_TEMP/browser.log" 2>&1 &
+          browser=$!
+          failed=0
+          dotnet build src/Stikling.Web || failed=1
+          wait "$browser" || { cat "$RUNNER_TEMP/browser.log"; failed=1; }
+          wait "$compose" || { cat "$RUNNER_TEMP/compose.log"; failed=1; }
+          exit "$failed"
+      # SQL Server takes a while to start, and the API migrates it before it answers.
+      - name: Start the web app and wait for both
+        run: |
+          mkdir -p "$LIVE_SYNC_RESULTS"
+          nohup dotnet run --project src/Stikling.Web --no-build --urls "$STIKLING_WEB" > "$LIVE_SYNC_RESULTS/web.log" 2>&1 &
+          for attempt in $(seq 1 90); do
+            if curl -fsS --max-time 5 http://localhost:5180/health/live && curl -fsS --max-time 5 -o /dev/null "$STIKLING_WEB"; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Sign in, sync and sign out against the API
+        run: python tests/browser/live_sync.py
+      - name: Save the API's log
+        if: failure()
+        run: docker compose logs api | tee "$LIVE_SYNC_RESULTS/api.log" | tail -200
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: web-live-sync
+          path: live-sync-results
+          retention-days: 7
