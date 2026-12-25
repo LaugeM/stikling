@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Stikling.Core.Models;
+using Stikling.Core.Models.Json;
 using Stikling.Core.People;
 using Stikling.Core.Sync;
 
@@ -16,14 +17,14 @@ namespace Stikling.Api.Sync;
 internal static class SentRecord
 {
     // As the browser database's records are read in the app, where nothing is nested deeper than this
-    private static readonly JsonSerializerOptions OnADevice = new()
+    private static readonly JsonSerializerOptions OnADevice = StoredJson.WithoutNulls(new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
         MaxDepth = 32,
-    };
+    });
 
-    private static readonly JsonSerializerOptions OnTheServer = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions OnTheServer = StoredJson.WithoutNulls(new(JsonSerializerDefaults.Web));
 
     /// <summary>
     /// The record to send, or null when no device could read it. It then stays here and in the export only.

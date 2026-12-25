@@ -205,6 +205,53 @@ test("a transaction aborted without an error says so", async () => {
         error => error.message === "IndexedDB transaction aborted");
 });
 
+test("an edit leaves no other spelling of a field it writes, and keeps what it doesn't know", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "spellings");
+    await db.put("plants", { id: "p1" }); // opens the database
+    const store = fake.storeData("stikling", "plants");
+    const later = { deleted: null, farve: "red", newField: { a: 1 } };
+    // Before and after the exact name, since the pages read the last spelling
+    store.set("p1", { DeletedAt: null, id: "p1", deletedAt: null, nickname: "Old", NickName: "Older", DELETEDAT: null, ...later });
+
+    await db.put("plants", { id: "p1", nickname: "New", deletedAt: "2026-02-01T00:00:00Z" });
+
+    assert.deepEqual(await db.get("plants", "p1"), { id: "p1", nickname: "New", deletedAt: "2026-02-01T00:00:00Z", ...later });
+    assert.deepEqual((await db.getPending(["plants"], 10))[0].data, await db.get("plants", "p1"));
+});
+
+test("only the letters the pages read as the same count as another spelling", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "letters");
+    await db.put("plants", { id: "p1" });
+    const store = fake.storeData("stikling", "plants");
+    // A dotless i, a long s and the Kelvin sign are other letters to System.Text.Json, also in capitals
+    const others = { "l\u0131ght": 1, "\u017Fpecies": 2, "li\u212Aeslight": 3, "stra\u00DFe": 4 };
+    store.set("p1", { id: "p1", ...others, "\u00C6ble": 5, LIGHT: 6 });
+
+    const value = { id: "p1", light: "Low", species: "alba", likesLight: "Low", strasse: 7, "\u00E6ble": 8 };
+    await db.put("plants", { ...value });
+
+    assert.deepEqual(await db.get("plants", "p1"), { ...value, ...others });
+});
+
+test("putMany and a copy from the server replace the stored record with its spellings", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "spellingsreplaced");
+    await db.put("plants", { id: "p1" });
+    const store = fake.storeData("stikling", "plants");
+    const deleted = { id: "p1", updatedAt: "2026-02-01T00:00:00Z", deletedAt: "2026-02-01T00:00:00Z" };
+    const stored = { id: "p1", updatedAt: "2026-01-01T00:00:00Z", deletedAt: null, DeletedAt: null };
+
+    store.set("p1", stored);
+    await db.putMany("plants", [deleted]);
+    assert.deepEqual(await db.get("plants", "p1"), deleted);
+
+    store.set("p1", stored);
+    await db.saveFromServer("plants", [{ data: deleted, replaces: stored.updatedAt }]);
+    assert.deepEqual(await db.get("plants", "p1"), deleted);
+});
+
 test("putMany writes every record and puts each one on the change list", async () => {
     const fake = install();
     const db = await importFresh(DB, "putmany");

@@ -487,6 +487,35 @@ public class UnreadableTextTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task A_null_for_a_list_or_in_one_is_kept_and_sent_and_does_not_stop_the_server()
+    {
+        var me = await SignIn();
+        Guid id = Guid.NewGuid(), half = Guid.NewGuid();
+        await Push(me, ("plants", Record(id, """ "nickname":"Fern","tags":[null,"rare"],"traits":null,"notLogged":null,"ownFields":null """)));
+        await Store(me, "timeline", half, Record(half, """ "text":"\ud800","photoIds":[null],"edits":null """));
+
+        var pulled = (await Pull(me)).Records.ToDictionary(r => r.Data.GetProperty("id").GetGuid(), r => r.Data);
+        Assert.Equal(JsonValueKind.Null, pulled[id].GetProperty("traits").ValueKind);
+        Assert.Equal(2, pulled[id].GetProperty("tags").GetArrayLength());
+        Assert.Equal("\ufffd", pulled[half].GetProperty("text").GetString());
+
+        await api.WithDbAsync(async db =>
+        {
+            var collection = await db.Collections.SingleAsync(c => c.Id == me.CollectionId);
+            var records = new ServerRecords(db, collection, me.PersonId, TimeProvider.System, canWrite: false);
+            var plant = Assert.Single(await records.Plants.GetAllAsync());
+            Assert.Equal(["rare"], plant.Tags);
+            Assert.Empty(plant.Traits);
+        });
+
+        var share = await me.Client.PostAsJsonAsync($"/collections/{me.CollectionId}/shares",
+            new CreateShareLinkRequest(SubjectType.Plant, id, "Europe/Copenhagen"), ApiFactory.Json);
+        var link = (await share.Content.ReadFromJsonAsync<ShareLinkInfo>(ApiFactory.Json))!;
+        var page = await api.CreateClient().GetAsync($"/s/{link.Url[(link.Url.LastIndexOf('/') + 1)..]}");
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+    }
+
+    [Fact]
     public async Task The_export_has_a_record_stored_before_as_it_is()
     {
         var me = await SignIn();
