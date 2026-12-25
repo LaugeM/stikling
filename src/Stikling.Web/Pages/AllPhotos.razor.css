@@ -25,16 +25,21 @@
 .all-photos-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 0.25rem;
-    margin: 0;
+    column-gap: 0.25rem;
+    /* Under each row, so every row is as tall as the next. js/photogrid.js counts on it being the column gap */
+    padding-bottom: 0.25rem;
+}
+
+.all-photos-grid:empty {
+    height: 0;
     padding: 0;
-    list-style: none;
 }
 
 @media (min-width: 40rem) {
     .all-photos-grid {
         grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
-        gap: 0.4rem;
+        column-gap: 0.4rem;
+        padding-bottom: 0.4rem;
     }
 }
 

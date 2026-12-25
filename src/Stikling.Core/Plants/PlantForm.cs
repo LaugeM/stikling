@@ -535,7 +535,11 @@ public sealed class PlantForm
     {
         if (seller?.New is { } newSeller && plant.SellerId == newSeller.Id)
         {
-            await deps.SellerService.AddAsync(newSeller);
+            // Sync can have brought one with this name, or taken its id, since the form looked
+            seller = await deps.SellerService.FindAsync(newSeller.Name, newSeller.Kind, null, seller);
+            if (seller.New is { } missing)
+                await deps.SellerService.AddAsync(missing);
+            (plant.SellerId, plant.Source) = (seller.SellerId, seller.Source);
             seller = seller with { New = null };
         }
         if (place is { New.Count: > 0 } && plant.PlaceId == place.PlaceId)

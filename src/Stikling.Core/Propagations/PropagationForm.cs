@@ -446,12 +446,19 @@ public sealed class PropagationForm
     {
         if (seller?.New is { } newSeller && propagation.SellerId == newSeller.Id)
         {
-            await deps.SellerService.AddAsync(newSeller);
+            // Sync can have brought one with this name, or taken its id, since the form looked
+            seller = await deps.SellerService.FindAsync(newSeller.Name, newSeller.Kind, null, seller);
+            if (seller.New is { } missing)
+                await deps.SellerService.AddAsync(missing);
+            (propagation.SellerId, propagation.Source) = (seller.SellerId, seller.Source);
             seller = seller with { New = null };
         }
         if (container?.New is { } pot && propagation.ContainerPotId == pot.Id)
         {
-            await deps.PotService.AddContainerAsync(pot);
+            container = await deps.PotService.FindContainerAsync(pot.Name, null, container);
+            if (container.New is { } missing)
+                await deps.PotService.AddContainerAsync(missing);
+            (propagation.ContainerPotId, propagation.Container) = (container.PotId, container.Name);
             container = container with { New = null };
         }
         if (place is { New.Count: > 0 } && propagation.PlaceId == place.PlaceId)

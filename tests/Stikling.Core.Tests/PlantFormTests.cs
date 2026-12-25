@@ -388,6 +388,32 @@ public class PlantFormTests
         Assert.Equal("Plant fair", sellers.Sellers[stored.SellerId!.Value].Name);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_seller_that_came_while_the_question_was_open_is_not_written_over(bool deleted)
+    {
+        var plant = await Stored();
+        var form = (await Forms().EditAsync(plant.Id, Label))!;
+        Elsewhere(plant, p => p.Nickname = "From the other device");
+        (form.Plant.Nickname, form.SellerText) = ("Typed", "Plant fair");
+        Assert.True((await form.SaveAsync([])).NeedsAnswer);
+
+        var came = new Seller
+        {
+            Id = SellerName.IdFor("Plant fair"), Name = "Plant fair", Kind = SellerKind.Shop, Notes = "Every May",
+            DeletedAt = deleted ? DateTimeOffset.UtcNow : null
+        };
+        sellers.Sellers[came.Id] = came;
+        Choose(form, EditChoice.Mine);
+        Assert.Empty((await form.SaveAsync([])).Errors);
+
+        var kept = sellers.Sellers[came.Id];
+        Assert.Equal((SellerKind.Shop, "Every May", deleted), (kept.Kind, kept.Notes, kept.IsDeleted));
+        var used = sellers.Sellers[plants.Plants[plant.Id].SellerId!.Value];
+        Assert.Equal(("Plant fair", false, deleted ? 2 : 1), (used.Name, used.IsDeleted, sellers.Sellers.Count));
+    }
+
     [Fact]
     public async Task A_room_that_was_not_kept_is_not_made()
     {

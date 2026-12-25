@@ -137,6 +137,29 @@ public class PropagationFormTests
     }
 
     [Fact]
+    public async Task A_seller_and_container_that_came_while_the_question_was_open_are_not_written_over()
+    {
+        var cutting = await StoredPropagation();
+        var form = (await Forms().EditAsync(cutting.Id, Label))!;
+        Elsewhere(cutting, p => p.Nickname = "From the other device");
+        (form.Propagation.Nickname, form.SellerText, form.ContainerText) = ("Typed", "Plant fair", "Glass");
+        Assert.True((await form.SaveAsync([])).NeedsAnswer);
+
+        // One has the id the name makes, and the other was made by hand and has its own
+        var seller = new Seller { Id = SellerName.IdFor("Plant fair"), Name = "Plant fair", Notes = "Every May" };
+        sellers.Sellers[seller.Id] = seller;
+        var glass = new Pot { Name = "Glass", ForPropagation = true, Owned = 7 };
+        pots.Pots[glass.Id] = glass;
+        Choose(form, EditChoice.Mine);
+        Assert.Empty((await form.SaveAsync([])).Errors);
+
+        Assert.Equal("Every May", Assert.Single(sellers.Sellers.Values).Notes);
+        Assert.Equal(7, Assert.Single(pots.Pots.Values).Owned);
+        var stored = propagations.Propagations[cutting.Id];
+        Assert.Equal((seller.Id, glass.Id), (stored.SellerId, stored.ContainerPotId));
+    }
+
+    [Fact]
     public async Task A_container_the_form_links_by_itself_is_not_asked_about()
     {
         var glass = new Pot { Name = "Glass", ForPropagation = true };

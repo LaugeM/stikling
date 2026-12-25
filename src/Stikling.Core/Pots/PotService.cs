@@ -49,7 +49,7 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
     /// The same as <see cref="ChooseContainerAsync"/> without storing anything, for a form that may still be left. A
     /// container there is none of yet comes in <see cref="ContainerChoice.New"/>.
     /// </summary>
-    /// <param name="earlier">What this gave the last time, so the same name keeps the id it got.</param>
+    /// <param name="earlier">What this gave the last time, so the same name keeps the id it got while no stored pot has it.</param>
     public async Task<ContainerChoice> FindContainerAsync(string? text, Guid? currentId = null, ContainerChoice? earlier = null)
     {
         if (ContainerName.Clean(text) is not { } name)
@@ -60,7 +60,7 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
             return new ContainerChoice(current.Id, current.Name);
         if (all.Named(name) is { } named)
             return new ContainerChoice(named.Id, named.Name);
-        if (earlier?.New is { } before && ContainerName.Same(before.Name, name))
+        if (earlier?.New is { } before && ContainerName.Same(before.Name, name) && !all.Has(before.Id))
             return earlier;
 
         // The same id on every device, unless that id is taken by a pot that was renamed or deleted

@@ -43,7 +43,7 @@ public sealed class SellerService(ISellerRepository sellers, IPlantRepository pl
     /// The same as <see cref="ChooseAsync"/> without storing anything, for a form that may still be left. A seller
     /// there is none of yet comes in <see cref="SellerChoice.New"/>.
     /// </summary>
-    /// <param name="earlier">What this gave the last time, so the same name keeps the id it got.</param>
+    /// <param name="earlier">What this gave the last time, so the same name keeps the id it got while no stored seller has it.</param>
     public async Task<SellerChoice> FindAsync(string? text, SellerKind kindIfNew, Guid? currentId = null, SellerChoice? earlier = null)
     {
         if (SellerName.Clean(text) is not { } name)
@@ -52,7 +52,7 @@ public sealed class SellerService(ISellerRepository sellers, IPlantRepository pl
         var all = await sellers.GetSellersAsync();
         if ((all.Find(currentId) is { } current && SellerName.Same(current.Name, name) ? current : all.Named(name)) is { } seller)
             return new SellerChoice(seller.Id, seller.Name);
-        if (earlier?.New is { } made && SellerName.Same(made.Name, name))
+        if (earlier?.New is { } made && SellerName.Same(made.Name, name) && !all.Has(made.Id))
             return earlier;
 
         // The same id on every device, unless that id is taken by a seller that was renamed or deleted
