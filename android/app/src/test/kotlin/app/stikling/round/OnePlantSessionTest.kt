@@ -23,6 +23,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -587,5 +588,37 @@ class OnePlantSessionTest {
         assertTrue(one.addNote(note("Another leaf")))
         assertEquals(2, rawKind("timeline").size)
         assertTrue(failures.isEmpty())
+    }
+
+    /** The stored record with these fields' names capitalised, as another writer may have spelled them. */
+    private suspend fun respell(kind: String, vararg fields: String) {
+        val data = rawKind(kind).single()
+        val spelled = data.mapKeys { (name, _) -> if (name in fields) name.replaceFirstChar(Char::uppercaseChar) else name }
+        store.saveLocal(listOf(RawRecord.read(space, kind, JsonObject(spelled).toString())))
+    }
+
+    @Test
+    fun aNoteWhoseFieldsAreSpelledAnotherWayIsStillTheSameNote() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val one = opened()
+        val sent = note(day = day(-1)).copy(bringBack = BringBackChoice(BringBack.SameDayNextYear))
+        one.addNote(sent)
+        respell("timeline", "text", "occurredAt", "comesBackOn", "createdAt")
+
+        assertTrue(one.addNote(sent))
+
+        assertEquals(1, rawKind("timeline").size)
+    }
+
+    @Test
+    fun aPlantDeletedUnderAnotherSpellingTakesNoNote() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val one = opened()
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","DeletedAt":"$stamp"}""")
+
+        assertFalse(one.addNote(note()))
+
+        assertEquals(SaveProblem.PlantGone, one.snapshot.noteProblem)
+        assertTrue(rawKind("timeline").isEmpty())
     }
 }

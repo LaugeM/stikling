@@ -5,6 +5,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.webField
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -84,7 +85,15 @@ class DeletedMedia(
         }
     }
 
-    private fun deletedAt(record: RawRecord): Instant? = timestamp(record.data["deletedAt"].string, zone)
+    /**
+     * When the record was deleted, or null when sync, which reads the exact name, or the web, which reads the last
+     * spelling, sees it as not deleted. Of two days it is the later, so nothing is freed before both say so.
+     */
+    private fun deletedAt(record: RawRecord): Instant? {
+        val sync = timestamp(record.data["deletedAt"].string, zone) ?: return null
+        val web = timestamp(record.data.webField("deletedAt").string, zone) ?: return null
+        return maxOf(sync, web)
+    }
 
     private companion object {
         const val PAGE = 500

@@ -50,7 +50,10 @@ public sealed record CollectionRegistry(
 
     public string ToJson() => JsonSerializer.Serialize(this, Json);
 
-    /// <summary>Reads what <see cref="ToJson"/> wrote. Null when there is nothing, or it can't be read.</summary>
+    /// <summary>
+    /// Reads what <see cref="ToJson"/> wrote. Null when there is nothing, or it can't be read. A null for the list
+    /// or in it is left out, and the next sync fills in what is missing.
+    /// </summary>
     public static CollectionRegistry? FromJson(string? text)
     {
         if (string.IsNullOrEmpty(text))
@@ -58,7 +61,9 @@ public sealed record CollectionRegistry(
 
         try
         {
-            return JsonSerializer.Deserialize<CollectionRegistry>(text, Json);
+            return JsonSerializer.Deserialize<CollectionRegistry>(text, Json) is { } registry
+                ? registry with { Collections = [.. (registry.Collections ?? []).Where(c => c is not null)] }
+                : null;
         }
         catch (JsonException)
         {

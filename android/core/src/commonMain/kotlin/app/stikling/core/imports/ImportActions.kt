@@ -56,7 +56,7 @@ object ImportActions {
         fun collectWrites(writes:List<RecordWrite>) {
             for(w in writes) when(w) {
                 is RecordWrite.New->{ require(w.record.key !in current) { "id" };collect(w.record) }
-                is RecordWrite.Edit->collect(requireNotNull(current[w.key]).edit(w.edits))
+                is RecordWrite.Edit->collect(requireNotNull(current[w.key]).editToSave(w.edits))
             }
         }
         fun all(kind:String)=current.values.filter { it.key.kind==kind }

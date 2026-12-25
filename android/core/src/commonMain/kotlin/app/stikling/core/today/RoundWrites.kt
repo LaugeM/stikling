@@ -1,5 +1,6 @@
 package app.stikling.core.today
 
+import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.care.*
 import app.stikling.core.model.*
@@ -145,7 +146,7 @@ object RoundWrites {
     /** PutOffService.PutOffAsync. existing is the stored put-off with PutOffs.id(key), or null. */
     fun putOff(key: String, until: LocalDate, existing: RawRecord?, context: WriteContext): RecordWrite {
         // A deleted put-off is not found by the web repository, so a new record takes its place
-        if (existing != null && existing.data["deletedAt"].let { it == null || it is JsonNull }) {
+        if (existing != null && !MeasurementForm.isDeleted(existing)) {
             return RecordWrite.Edit(existing.key, listOf(
                 JsonEdit.Set(field("until"), JsonPrimitive(until.toString())),
                 JsonEdit.Set(field("updatedAt"), JsonPrimitive(nextUpdatedAt(existing, context.now, context.zone))),

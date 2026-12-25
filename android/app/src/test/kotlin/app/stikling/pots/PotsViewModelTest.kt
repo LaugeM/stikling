@@ -8,7 +8,12 @@ import app.stikling.core.pots.LibraryPot
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.PhotoSize
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -128,5 +133,49 @@ class PotsViewModelTest {
         waitFor { !model.busy }
         assertTrue(model.goneError(space))
         assertEquals(null, model.savedForm)
+    }
+
+    @Test
+    fun aPhotoBroughtBackUnderAnotherSpellingKeepsItsFiles() {
+        val photo = """"id":"${id(9)}","subjectType":"Pot","subjectId":"${id(1)}","takenAt":"2024-01-01T00:00:00Z""""
+        val store = runBlocking {
+            app.records.open().also { store ->
+                store.saveLocal(listOf(
+                    RawRecord.read(space, "pots", """{"id":"${id(1)}","name":"Box","group":"Inner","topCm":"13"}"""),
+                    RawRecord.read(space, "photos", "{$photo}"),
+                ))
+                app.media.putPhoto(space, id(9), byteArrayOf(1), byteArrayOf(2))
+            }
+        }
+        val view = CollectionView(space, revision = System.nanoTime())
+        app.collectionView.value = view
+        val model = PotsViewModel(app)
+        model.load(view, "en") { "Box" }
+        waitFor { model.data(space) != null || model.failed }
+
+        // Holds back the freeing of the files until the photo has been brought back, as a sync can
+        val held = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val holder = CoroutineScope(Dispatchers.IO).launch {
+            app.media.withSpaceLock(space) {
+                held.complete(Unit)
+                release.await()
+            }
+        }
+        runBlocking { held.await() }
+        model.remove(view, "en", id(1), { "Box" })
+        fun deletedAt() = runBlocking {
+            store.findMany(space, "photos", listOf(id(9))).single().data["deletedAt"] as? JsonPrimitive
+        }
+        waitFor { deletedAt()?.isString == true }
+        runBlocking {
+            store.saveLocal(listOf(RawRecord.read(space, "photos", """{$photo,"deletedAt":${deletedAt()},"DeletedAt":null}""")))
+        }
+        release.complete(Unit)
+        waitFor { model.removedId != null }
+        runBlocking { holder.join() }
+
+        assertEquals(id(1), model.removedId)
+        assertTrue(runBlocking { app.media.hasPhoto(space, id(9), PhotoSize.Full) })
     }
 }

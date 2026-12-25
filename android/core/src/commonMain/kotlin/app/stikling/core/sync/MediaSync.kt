@@ -8,6 +8,8 @@ import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.WaitingItem
+import app.stikling.core.storage.isDeletedByNameOnly
+import app.stikling.core.storage.isDeletedToAll
 import app.stikling.core.storage.select
 import app.stikling.core.storage.waitingFor
 import app.stikling.core.storage.RecordOwner as SpaceOwner
@@ -252,13 +254,14 @@ class MediaSync(
 
     /**
      * After records were saved from the server: frees the images of photos and the bytes of files
-     * that arrived deleted, when they are still deleted here.
+     * that arrived deleted, when they are still deleted here. Only what sync and the web both read as deleted is
+     * freed, since the images here can be the only ones.
      */
     suspend fun forgetDeleted(space: RecordSpace, saved: List<RawRecord>) {
         for (record in saved) {
-            if (!record.data.hasValue("deletedAt")) continue
+            if (!record.data.isDeletedToAll()) continue
             if (record.key.kind == SyncKinds.PHOTOS || record.key.kind == SyncKinds.FILES) {
-                deletedMedia.freeIf(space, record.key.kind, record.key.id) { it.data.hasValue("deletedAt") }
+                deletedMedia.freeIf(space, record.key.kind, record.key.id) { it.data.isDeletedToAll() }
             }
         }
     }
@@ -416,7 +419,7 @@ class MediaSync(
         collectionId: String, space: RecordSpace, ids: List<String>, found: Map<String, RawRecord>,
     ) {
         val here = ids.filter {
-            !found.getValue(it).data.hasValue("deletedAt") && media.hasAnyPhoto(space, it)
+            !found.getValue(it).data.isDeletedToAll() && media.hasAnyPhoto(space, it)
         }
         if (here.isEmpty()) return
         val stored = server.storedPhotos(collectionId, here)
@@ -470,9 +473,14 @@ class MediaSync(
     }
 
     // Read again right before each upload, since sending the ones before it can take minutes. What is
-    // deleted here comes off the list, and Put back lists it again.
-    private suspend fun isDeleted(space: RecordSpace, kind: String, id: String): Boolean =
-        records.findMany(space, kind, listOf(id)).singleOrNull()?.data?.hasValue("deletedAt") == true
+    // deleted here comes off the list, and Put back lists it again. One that is still shown here is
+    // remembered, since the image or file can be the only copy.
+    private suspend fun isDeleted(space: RecordSpace, kind: String, id: String): Boolean {
+        val data = records.findMany(space, kind, listOf(id)).singleOrNull()?.data ?: return false
+        if (!data.hasValue("deletedAt")) return false
+        if (data.isDeletedByNameOnly()) records.noteMediaOnlyHere(listOf(RecordKey(space, kind, id)))
+        return true
+    }
 
     // Bytes that aren't an image or a file, or that were cut off, are not kept. They would be taken
     // for the real thing, and nothing would fetch them again.
@@ -498,7 +506,9 @@ class MediaSync(
         return withContext(NonCancellable) {
             media.putFetchedFile(space, id, bytes)
             media.withSpaceLock(space) {
-                isLive(space, SyncKinds.FILES, id).also { if (!it) media.removeFile(space, id) }
+                val record = records.findMany(space, SyncKinds.FILES, listOf(id)).singleOrNull()
+                if (record == null || record.data.isDeletedToAll()) media.removeFile(space, id)
+                record != null && !record.data.hasValue("deletedAt")
             }
         }
     }

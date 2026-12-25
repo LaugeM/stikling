@@ -52,6 +52,20 @@ public class CollectionRegistryTests
         Assert.Empty(after.Find(newcomer)!.People);
     }
 
+    [Theory]
+    [InlineData("""  "collections":null  """, 0)]
+    [InlineData("""  "personName":"Anna"  """, 0)]
+    [InlineData("""  "collections":[null,{"id":"11111111-1111-1111-1111-111111111111","name":"Mum's plants","people":null}]  """, 1)]
+    public void A_null_for_the_list_or_in_it_is_left_out_and_the_next_sync_works(string fields, int kept)
+    {
+        var read = CollectionRegistry.FromJson($$"""{"personId":"{{Me}}",{{fields}}}""")!;
+
+        Assert.Equal(kept, read.Collections.Count);
+        Assert.All(read.Collections, c => Assert.Empty(c.People));
+        Assert.Null(read.Find(OwnId));
+        Assert.Equal(kept + 1, Merge(read, OwnId, Own()).Collections.Count);
+    }
+
     [Fact]
     public void A_collection_that_left_me_is_kept_as_gone_and_comes_back_when_the_person_is_added_again()
     {
