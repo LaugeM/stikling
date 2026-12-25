@@ -183,6 +183,8 @@ else
     private bool loaded;
     private bool isRound;
     private bool persisted;
+    private (Guid CaseId, Guid? TreatmentId)? loadedFor;
+    private int loadGeneration;
 
     // One save at a time, so a quick second tap can't race the save that creates the treatment
     private readonly SemaphoreSlim saving = new(1, 1);
@@ -205,10 +207,27 @@ else
 
     private int StepNumber => item is null || StepOfTreatment is not { } step ? 0 : item.PlanSteps.FindIndex(s => s.Id == step.Id) + 1;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
+        var target = (CaseId, TreatmentId);
+        if (loadedFor == target)
+            return;
+
+        loadedFor = target;
+        var gen = ++loadGeneration;
+        loaded = false;
+        persisted = false;
+        error = null;
+        what = null;
+        notes = null;
+        item = null;
+        treatment = null;
+        groups = [];
         isRound = TreatmentId is null;
+
         var found = await Cases.GetAsync(CaseId);
+        if (gen != loadGeneration)
+            return;
         if (found is not { IsDeleted: false })
         {
             loaded = true;
@@ -219,11 +238,15 @@ else
             .Where(r => !r.IsDeleted)
             .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
+        if (gen != loadGeneration)
+            return;
 
         PestTreatment? chosen = null;
         if (TreatmentId is { } id)
         {
             var treated = await Treatments.GetAsync(id);
+            if (gen != loadGeneration)
+                return;
             if (treated is { IsDeleted: false, Kind: PestTreatmentKind.Treated } && treated.CaseId == CaseId)
             {
                 chosen = treated;
@@ -233,6 +256,8 @@ else
         else if (found.IsOpen)
         {
             var all = PestService.TreatmentsFor(await Treatments.GetAllAsync(), CaseId);
+            if (gen != loadGeneration)
+                return;
             var step = found.PlanRunning && PlanProgress.CurrentIndex(found, all) is >= 0 and var index
                 ? found.PlanSteps[index]
                 : null;
@@ -249,7 +274,11 @@ else
             what = chosen.RecipeId is null ? chosen.What : null;
             notes = chosen.Notes;
             plants = await PlantRepository.GetAllAsync();
+            if (gen != loadGeneration)
+                return;
             places = await RoomService.GetPlacesAsync();
+            if (gen != loadGeneration)
+                return;
             Compute();
         }
         loaded = true;
@@ -260,63 +289,84 @@ else
 
     // Saves at once, so leaving the page loses nothing. The change is taken back if saving fails.
     // A new round is saved at its first change, and then the address becomes the treatment's own.
-    private async Task ChangeTicksAsync(Action change)
+    private async Task ChangeTicksAsync(Action<PestTreatment> change)
     {
-        if (treatment is null)
+        if (treatment is not { } current)
             return;
 
+        var gen = loadGeneration;
+        var caseId = CaseId;
         await saving.WaitAsync();
-        error = null;
-        var before = treatment.TreatedPlantIds is null ? null : treatment.TreatedPlantIds.ToList();
-        change();
-        Compute();
         try
         {
-            await Treatments.SaveAsync(treatment);
-            if (!persisted)
+            if (gen != loadGeneration || !ReferenceEquals(treatment, current))
+                return;
+
+            error = null;
+            var before = current.TreatedPlantIds is null ? null : current.TreatedPlantIds.ToList();
+            change(current);
+            Compute();
+            try
             {
-                persisted = true;
-                Navigation.NavigateTo($"pests/{CaseId}/treatments/{treatment.Id}", replace: true);
+                await Treatments.SaveAsync(current);
+                if (gen != loadGeneration || !ReferenceEquals(treatment, current))
+                    return;
+                if (!persisted)
+                {
+                    persisted = true;
+                    loadedFor = (caseId, current.Id);
+                    Navigation.NavigateTo($"pests/{caseId}/treatments/{current.Id}", replace: true);
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Saving a tick on a treatment failed");
-            treatment.TreatedPlantIds = before;
-            error = F(Strings.Pests.TickFailed, ex.Message);
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Saving a tick on a treatment failed");
+                current.TreatedPlantIds = before;
+                if (gen == loadGeneration && ReferenceEquals(treatment, current))
+                    error = F(Strings.Pests.TickFailed, ex.Message);
+            }
+            finally
+            {
+                if (gen == loadGeneration && ReferenceEquals(treatment, current))
+                    Compute();
+            }
         }
         finally
         {
-            Compute();
             saving.Release();
         }
     }
 
     private Task ToggleAsync(Guid plantId) =>
-        ChangeTicksAsync(() => TreatmentChecklist.Toggle(treatment!, plantId));
+        ChangeTicksAsync(t => TreatmentChecklist.Toggle(t, plantId));
 
     private Task TickAllAsync(ChecklistGroup group, bool on) =>
-        ChangeTicksAsync(() => TreatmentRound.TickAll(treatment!, group, on));
+        ChangeTicksAsync(t => TreatmentRound.TickAll(t, group, on));
 
     // A change to what is used or the notes is saved only once the treatment has been saved, so
     // an untouched round leaves nothing behind
-    private async Task SaveDetailsAsync(Action change)
+    private async Task SaveDetailsAsync(Action<PestTreatment> change)
     {
-        if (treatment is null)
+        if (treatment is not { } current)
             return;
 
+        var gen = loadGeneration;
         await saving.WaitAsync();
         try
         {
+            if (gen != loadGeneration || !ReferenceEquals(treatment, current))
+                return;
+
             error = null;
-            change();
+            change(current);
             if (persisted)
-                await Treatments.SaveAsync(treatment);
+                await Treatments.SaveAsync(current);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Saving a treatment's details failed");
-            error = F(Strings.Pests.RoundSaveFailed, ex.Message);
+            if (gen == loadGeneration && ReferenceEquals(treatment, current))
+                error = F(Strings.Pests.RoundSaveFailed, ex.Message);
         }
         finally
         {
@@ -327,18 +377,18 @@ else
     private Task PickRecipeAsync(TreatmentRecipe? recipe)
     {
         what = null;
-        return SaveDetailsAsync(() => TreatmentRound.UseRecipe(treatment!, recipe, null));
+        return SaveDetailsAsync(t => TreatmentRound.UseRecipe(t, recipe, null));
     }
 
     private Task WhatChangedAsync(ChangeEventArgs e)
     {
         what = e.Value?.ToString();
-        return SaveDetailsAsync(() => TreatmentRound.UseRecipe(treatment!, null, what));
+        return SaveDetailsAsync(t => TreatmentRound.UseRecipe(t, null, what));
     }
 
     private Task NotesChangedAsync(ChangeEventArgs e)
     {
         notes = e.Value?.ToString();
-        return SaveDetailsAsync(() => treatment!.Notes = Clean(notes));
+        return SaveDetailsAsync(t => t.Notes = Clean(notes));
     }
 }

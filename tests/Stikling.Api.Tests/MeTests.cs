@@ -7,7 +7,7 @@ using static Stikling.Api.People.MeEndpoints;
 
 namespace Stikling.Api.Tests;
 
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Sync)]
 public class MeTests(ApiFactory api)
 {
     private static Task<MeResponse?> GetMe(HttpClient client) =>

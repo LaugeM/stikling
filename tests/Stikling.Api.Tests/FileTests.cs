@@ -16,7 +16,7 @@ using static Stikling.Api.People.MeEndpoints;
 namespace Stikling.Api.Tests;
 
 /// <summary>The bytes of attached files: sending, fetching, the shared space, who may, and what erases them.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Sync)]
 public class FileTests(ApiFactory api)
 {
     private static readonly DateTimeOffset Monday = new(2026, 9, 28, 12, 0, 0, TimeSpan.Zero);

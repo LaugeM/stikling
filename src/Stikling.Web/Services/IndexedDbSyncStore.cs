@@ -74,8 +74,10 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task<IReadOnlyList<JsonElement>> GetAsync(string kind, IReadOnlyCollection<Guid> ids) =>
         ids.Count == 0 ? [] : await (await Module).InvokeAsync<List<JsonElement>>("getMany", kind, ids);
 
-    public async Task SaveFromServerAsync(string kind, IReadOnlyList<ServerCopy> records) =>
+    public async Task SaveFromServerAsync(string kind, IReadOnlyList<ServerCopy> records)
+    {
         await (await Module).InvokeVoidAsync("saveFromServer", kind, records);
+    }
 
     public async Task<IReadOnlyList<Guid>> GetUploadsAsync(Guid? after, int max) =>
         await (await Module).InvokeAsync<List<Guid>>("getPhotoUploads", after, max);

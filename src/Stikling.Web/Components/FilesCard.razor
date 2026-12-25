@@ -200,7 +200,7 @@ else
         {
             busy = false;
         }
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task OpenAsync(AttachedFile file)
@@ -258,7 +258,7 @@ else
             busy = false;
         }
         Close();
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task SaveToDeviceAsync()
@@ -287,6 +287,6 @@ else
             busy = false;
         }
         Close();
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 }

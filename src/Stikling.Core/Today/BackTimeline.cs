@@ -11,11 +11,21 @@ public static class BackTimeline
     /// (for what has been looked over) and the newest entry of each subject (for how long since a
     /// cutting in water was looked at), each once.
     /// </summary>
-    public static async Task<IReadOnlyList<TimelineEntry>> LoadAsync(ITimelineRepository entries, DateOnly backDay, TimeProvider time)
+    public static async Task<IReadOnlyList<TimelineEntry>> LoadAsync(ITimelineRepository entries, DateOnly backDay, TimeProvider time) =>
+        From(await entries.GetAllAsync(), backDay, time);
+
+    /// <summary>The same entries as <see cref="LoadAsync"/>, worked out in memory from an already-read timeline.</summary>
+    public static IReadOnlyList<TimelineEntry> From(
+        IEnumerable<TimelineEntry> entries,
+        DateOnly backDay,
+        TimeProvider time,
+        IReadOnlyDictionary<Guid, TimelineEntry>? latest = null,
+        IReadOnlyList<TimelineEntry>? changes = null)
     {
-        var since = await entries.GetSinceAsync(time.MomentAt(backDay.ToDateTime(TimeOnly.MinValue)));
-        var latest = await entries.GetLatestPerSubjectAsync();
-        var changes = await entries.GetPlantChangesAsync();
+        var sinceMoment = time.MomentAt(backDay.ToDateTime(TimeOnly.MinValue));
+        var since = entries.Where(e => !e.IsDeleted && e.OccurredAt >= sinceMoment);
+        latest ??= TimelineViews.LatestPerSubject(entries);
+        changes ??= TimelineViews.PlantChanges(entries);
         return [.. changes.Concat(since).Concat(latest.Values).DistinctBy(e => e.Id)];
     }
 }

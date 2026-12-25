@@ -142,7 +142,7 @@ else
         {
             if (await StockService.AddLineAsync(newText) is not null)
                 newText = null;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -160,7 +160,7 @@ else
                 await StockService.MarkAsync(status.Supply.Id, SupplyEntryKind.Bought, null, null, null, Time.GetLocalNow());
             else if (row.Item is { } item)
                 await StockService.TickAsync(item);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -177,7 +177,7 @@ else
                 await StockService.UndoAsync(entry.Id);
             else if (row.Item is { } item)
                 await StockService.UntickAsync(item);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -191,7 +191,7 @@ else
         try
         {
             await StockService.DeleteLineAsync(item.Id);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -214,7 +214,7 @@ else
         else if (editing?.Item is { } item)
             await StockService.UpdateBoughtAsync(item, details);
         sheetOpen = false;
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     /// <summary>"10 L · 45 · Plantorama" of what was written down, or null when nothing was.</summary>

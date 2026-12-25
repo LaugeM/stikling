@@ -610,19 +610,25 @@ else
         // Only an editor can change measurements. The ones on a deleted entry don't show anywhere
         if (Access.CanEdit)
             await TimelineService.RemoveMeasurementsAsync(entry.Id);
-        await LoadAsync();
-        await OnMeasurementsChanged.InvokeAsync();
-        if (cleared.Count > 0)
-            await OnSubjectChanged.InvokeAsync();
+        await ReloadAfterSaveAsync(async () =>
+        {
+            await LoadAsync();
+            await OnMeasurementsChanged.InvokeAsync();
+            if (cleared.Count > 0)
+                await OnSubjectChanged.InvokeAsync();
+        });
     }
 
     private async Task DeletePhotoAsync(Photo photo)
     {
         await RemovePhotoAsync(photo.Id);
         await TimelineService.RemoveEmptiedEntriesAsync(SubjectId, photo.Id, asNotes: !Access.CanEdit);
-        await LoadAsync();
-        await OnMeasurementsChanged.InvokeAsync();
-        viewerIndex = photos.Count == 0 ? null : Math.Min(viewerIndex ?? 0, photos.Count - 1);
+        await ReloadAfterSaveAsync(async () =>
+        {
+            await LoadAsync();
+            await OnMeasurementsChanged.InvokeAsync();
+            viewerIndex = photos.Count == 0 ? null : Math.Min(viewerIndex ?? 0, photos.Count - 1);
+        });
     }
 
     private async Task RemovePhotoAsync(Guid photoId)
@@ -709,7 +715,7 @@ else
             busy = false;
         }
 
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private DateOnly LocalDay(DateTimeOffset moment) => Time.LocalDay(moment);
@@ -759,7 +765,7 @@ else
         : day == Today.AddDays(-1) ? Strings.Propagations.TlYesterday
         : Labels.Date(day);
 
-    private static string KindLabel(TimelineEntry entry) => TimelineEvents.Of(entry) switch
+    internal static string KindLabel(TimelineEntry entry) => TimelineEvents.Of(entry) switch
     {
         // Photos a helper added are notes without text, since a helper can't send entries of the kind Photo
         _ when entry.Kind == TimelineKind.Note && string.IsNullOrWhiteSpace(entry.Text) && entry.PhotoIds.Count > 0 => Strings.Propagations.TlKindPhoto,

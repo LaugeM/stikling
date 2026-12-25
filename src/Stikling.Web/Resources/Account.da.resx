@@ -880,4 +880,13 @@
   <data name="SharedPending" xml:space="preserve">
     <value>Delte samlinger på enheden har ændringer eller filer, der venter på at blive sendt. Hvis du sletter din konto, fjernes disse kopier, selvom du beholder dine andre data. Gem først en sikkerhedskopi af hver samling.</value>
   </data>
+  <data name="BackupSaveUnreadable" xml:space="preserve">
+    <value>Der blev ikke gemt nogen sikkerhedskopi, fordi denne version af Stikling ikke kan læse en af dine oplysninger. Den ligger stadig på enheden. Se om der er en opdatering, og prøv så igen.</value>
+  </data>
+  <data name="BackupRestoreUnreadable" xml:space="preserve">
+    <value>Intet blev gendannet, fordi denne version af Stikling ikke kan læse en af de oplysninger der allerede er på enheden. Intet er ændret, og den fil du valgte, er stadig klar.</value>
+  </data>
+  <data name="BackupPhotosUnreadable" xml:space="preserve">
+    <value>Stikling kan ikke læse en af dine gemte oplysninger og kan derfor ikke vise eller hente billederne. De ligger stadig på enheden. Se om der er en opdatering.</value>
+  </data>
 </root>

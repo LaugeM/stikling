@@ -427,15 +427,16 @@ class SellersScreenTest {
         field("Name").performTextReplacement("Garden centre")
         val model = model()
         val view = application.collectionView.value
-        // Two saves on the same turn: the second finds the first still running and does nothing
+        // The first save is held, so it still runs when the second comes. Without that a quick save
+        // can be over before the call that started it returns, and the second is then a new save
+        store.gate = CompletableDeferred()
         app.runOnUiThread {
             model.save(view, id(1), "Garden centre", SellerKind.Shop, null,
                 OpenedSeller("Plant shop", SellerKind.Shop, null))
             model.save(view, id(1), "Garden centre", SellerKind.Shop, null,
                 OpenedSeller("Plant shop", SellerKind.Shop, null))
         }
-        await { !model.busy }
-        app.waitForIdle()
+        release(store)
         assertEquals("Garden centre", rows("sellers").single().text("name"))
         assertEquals(1, store.saves.get())
     }

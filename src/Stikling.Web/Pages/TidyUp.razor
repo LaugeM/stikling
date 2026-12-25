@@ -158,11 +158,12 @@ else
     private async Task RemoveAsync(string name, Func<Task<bool>> remove)
     {
         busy = true;
+        var refreshed = false;
         try
         {
             message = await remove() ? F(Strings.Tidy.Removed, name) : F(Strings.Tidy.StillUsed, name);
             confirming = null;
-            await LoadAsync();
+            refreshed = true;
         }
         catch (Exception ex)
         {
@@ -173,16 +174,19 @@ else
         {
             busy = false;
         }
+        if (refreshed)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task NotTheSameAsync(SamePair pair)
     {
         busy = true;
+        var saved = false;
         try
         {
             await Tidy.NotTheSameAsync(pair.First.Id, pair.Second.Id);
             message = F(Strings.Tidy.NotTheSameDone, pair.First.DisplayName, pair.Second.DisplayName);
-            await LoadAsync();
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -193,5 +197,7 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 }

@@ -368,14 +368,20 @@ public abstract class InMemoryRecords<T> : IRepository<T> where T : Entity
 {
     public Dictionary<Guid, T> Records { get; } = [];
 
+    public Func<Guid, Task>? BeforeGetAsync { get; set; }
+
     /// <summary>When set, the next save throws with this message and keeps nothing, like a full disk.</summary>
     public string? FailNextSaveWith { get; set; }
 
     public Task<IReadOnlyList<T>> GetAllAsync() =>
         Task.FromResult<IReadOnlyList<T>>([.. Records.Values.Where(r => !r.IsDeleted)]);
 
-    public Task<T?> GetAsync(Guid id) =>
-        Task.FromResult(Records.TryGetValue(id, out var record) && !record.IsDeleted ? record : null);
+    public async Task<T?> GetAsync(Guid id)
+    {
+        if (BeforeGetAsync is { } beforeGet)
+            await beforeGet(id);
+        return Records.TryGetValue(id, out var record) && !record.IsDeleted ? record : null;
+    }
 
     public Task SaveAsync(T item)
     {
@@ -426,33 +432,63 @@ public sealed class InMemoryTimeline : ITimelineRepository
 {
     public List<TimelineEntry> Entries { get; } = [];
 
+    /// <summary>How many times the store was read.</summary>
+    public int Reads { get; private set; }
+
     private IReadOnlyList<TimelineEntry> Live => [.. Entries.Where(e => !e.IsDeleted)];
 
-    public Task<IReadOnlyList<TimelineEntry>> GetForAsync(Guid subjectId) =>
-        Task.FromResult<IReadOnlyList<TimelineEntry>>([.. Live.Where(e => e.SubjectId == subjectId).OrderByDescending(e => e.OccurredAt)]);
+    public Task<IReadOnlyList<TimelineEntry>> GetAllAsync()
+    {
+        Reads++;
+        return Task.FromResult(Live);
+    }
 
-    public Task<IReadOnlyDictionary<Guid, TimelineEntry>> GetLatestPerSubjectAsync() =>
-        Task.FromResult<IReadOnlyDictionary<Guid, TimelineEntry>>(
+    public Task<IReadOnlyList<TimelineEntry>> GetForAsync(Guid subjectId)
+    {
+        Reads++;
+        return Task.FromResult<IReadOnlyList<TimelineEntry>>([.. Live.Where(e => e.SubjectId == subjectId).OrderByDescending(e => e.OccurredAt)]);
+    }
+
+    public Task<IReadOnlyDictionary<Guid, TimelineEntry>> GetLatestPerSubjectAsync()
+    {
+        Reads++;
+        return Task.FromResult<IReadOnlyDictionary<Guid, TimelineEntry>>(
             Live.GroupBy(e => e.SubjectId).ToDictionary(g => g.Key, g => g.OrderByDescending(e => e.OccurredAt).First()));
+    }
 
     public Task<IReadOnlyList<TimelineEntry>> GetRecentAsync(
-        int count, IReadOnlySet<Guid> subjectIds, DateTimeOffset since, IReadOnlySet<Guid>? referencePhotoIds = null) =>
-        Task.FromResult<IReadOnlyList<TimelineEntry>>(
+        int count, IReadOnlySet<Guid> subjectIds, DateTimeOffset since, IReadOnlySet<Guid>? referencePhotoIds = null)
+    {
+        Reads++;
+        return Task.FromResult<IReadOnlyList<TimelineEntry>>(
             [.. Live.Where(e => e.OccurredAt >= since && subjectIds.Contains(e.SubjectId)).OrderByDescending(e => e.OccurredAt).Take(count)]);
+    }
 
-    public Task<IReadOnlyList<TimelineEntry>> GetPlantChangesAsync() =>
-        Task.FromResult<IReadOnlyList<TimelineEntry>>(
+    public Task<IReadOnlyList<TimelineEntry>> GetPlantChangesAsync()
+    {
+        Reads++;
+        return Task.FromResult<IReadOnlyList<TimelineEntry>>(
             [.. Live.Where(e => e.Kind == TimelineKind.Change && e.SubjectType == SubjectType.Plant)]);
+    }
 
-    public Task<IReadOnlyDictionary<Guid, DateTimeOffset>> GetLastActivityBeforeAsync(DateTimeOffset before) =>
-        Task.FromResult<IReadOnlyDictionary<Guid, DateTimeOffset>>(
+    public Task<IReadOnlyDictionary<Guid, DateTimeOffset>> GetLastActivityBeforeAsync(DateTimeOffset before)
+    {
+        Reads++;
+        return Task.FromResult<IReadOnlyDictionary<Guid, DateTimeOffset>>(
             Live.Where(e => e.OccurredAt < before).GroupBy(e => e.SubjectId).ToDictionary(g => g.Key, g => g.Max(e => e.OccurredAt)));
+    }
 
-    public Task<IReadOnlyList<TimelineEntry>> GetComingBackAsync() =>
-        Task.FromResult<IReadOnlyList<TimelineEntry>>([.. Live.Where(NotesComingBack.IsWaiting)]);
+    public Task<IReadOnlyList<TimelineEntry>> GetComingBackAsync()
+    {
+        Reads++;
+        return Task.FromResult<IReadOnlyList<TimelineEntry>>([.. Live.Where(NotesComingBack.IsWaiting)]);
+    }
 
-    public Task<IReadOnlyList<TimelineEntry>> GetSinceAsync(DateTimeOffset since) =>
-        Task.FromResult<IReadOnlyList<TimelineEntry>>([.. Live.Where(e => e.OccurredAt >= since)]);
+    public Task<IReadOnlyList<TimelineEntry>> GetSinceAsync(DateTimeOffset since)
+    {
+        Reads++;
+        return Task.FromResult<IReadOnlyList<TimelineEntry>>([.. Live.Where(e => e.OccurredAt >= since)]);
+    }
 
     public Task AddAsync(TimelineEntry entry)
     {

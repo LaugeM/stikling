@@ -465,16 +465,18 @@ else
     private async Task SavedAsync()
     {
         sheet = Shown.None;
-        await ReloadAsync();
+        await ReloadAfterSaveAsync(ReloadAsync);
     }
 
     private async Task CloseAsync(ProblemOutcome outcome)
     {
         busy = true;
         closeError = null;
+        var saved = false;
         try
         {
             await ProblemService.CloseAsync(problem!, outcome, closeOn);
+            saved = true;
             if (outcome == ProblemOutcome.Died)
             {
                 cause = ProblemText.CauseOfDeath(problem!);
@@ -484,7 +486,6 @@ else
             {
                 sheet = Shown.None;
             }
-            await ReloadAsync();
         }
         catch (ArgumentException ex)
         {
@@ -494,6 +495,8 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(ReloadAsync);
     }
 
     // The same change the plant page makes from its It died sheet
@@ -508,7 +511,7 @@ else
             await PlantService.UpdateAsync(before, plant, Labels.For);
             sheet = Shown.None;
             status = Strings.Pests.ProblemMarkedDied;
-            await ReloadAsync();
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -522,7 +525,7 @@ else
         try
         {
             await ProblemService.ReopenAsync(problem!);
-            await ReloadAsync();
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {

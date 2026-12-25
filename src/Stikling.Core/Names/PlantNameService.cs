@@ -100,7 +100,7 @@ public sealed class PlantNameService(
     /// </summary>
     public async Task<EverydayNameBook> GetEverydayNamesAsync()
     {
-        var loading = book ??= LoadBookAsync();
+        var loading = book is null or { IsFaulted: true } ? book = LoadBookAsync() : book;
         var (names, complete) = await loading;
         // Offline before the files were ever cached: none this time, and the next call tries again
         if (!complete && book == loading)
@@ -162,7 +162,9 @@ public sealed class PlantNameService(
         return (files, complete);
     }
 
-    private Task<Languages> GetLanguagesAsync() => languages ??= DecideLanguagesAsync();
+    // Settings that couldn't be read are read again next time
+    private Task<Languages> GetLanguagesAsync() =>
+        languages is null or { IsFaulted: true } ? languages = DecideLanguagesAsync() : languages;
 
     // English is always loaded. Danish is loaded on a device whose browser lists Danish, so typing
     // "svigermors tunge" works there whichever names are shown, and wherever Danish is chosen.

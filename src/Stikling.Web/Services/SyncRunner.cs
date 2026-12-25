@@ -2,6 +2,7 @@ using Strings = Stikling.Web.Resources;
 using System.Net;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
+using Stikling.Core;
 using Stikling.Core.Models;
 using Stikling.Core.Names;
 using Stikling.Core.People;
@@ -39,6 +40,10 @@ public sealed class SyncRunner(
     TimeProvider time) : JsModule(js, ModulePath), ISyncNow
 {
     internal const string ModulePath = "./js/sync.js";
+
+    /// <summary>True when the last sync that brought something left settings this version can't read.</summary>
+    public bool SettingsUnavailable { get; private set; }
+
     /// <summary>When the open database last synced. A shared collection's database has its id added, see <see cref="DeviceFiles.KeyForOpenAsync"/>.</summary>
     internal const string LastSyncKey = "last-sync";
 
@@ -743,10 +748,19 @@ public sealed class SyncRunner(
 
             if (result.Received > 0)
             {
-                await theme.ApplySavedAsync();
-                await look.ApplySavedAsync();
-                await language.ApplySavedAsync();
-                await display.ApplySavedAsync();
+                try
+                {
+                    await theme.ApplySavedAsync();
+                    await look.ApplySavedAsync();
+                    await language.ApplySavedAsync();
+                    await display.ApplySavedAsync();
+                    SettingsUnavailable = false;
+                }
+                catch (UnreadableRecordException)
+                {
+                    // The layout says so. The pages still hear about the records, and the photos still sync.
+                    SettingsUnavailable = true;
+                }
                 names.SettingsChanged();
             }
 

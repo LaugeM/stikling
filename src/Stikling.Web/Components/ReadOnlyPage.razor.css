@@ -1,0 +1,13 @@
+.read-only-notice p {
+    margin: 0 0 0.4rem;
+}
+
+.read-only-section {
+    margin-top: 1.25rem;
+}
+
+/* There is no page to open for the whole text of a line, so it wraps instead of being cut */
+.item-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

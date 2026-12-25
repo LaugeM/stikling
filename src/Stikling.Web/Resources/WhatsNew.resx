@@ -648,4 +648,7 @@
     <value>The Android app now adds the containers you wrote on older cuttings to your list of containers, as the web app does.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026Unreadable" xml:space="preserve">
+    <value>If Stikling can’t read a record, you can still see the rest of your plants and cuttings. A message tells you when something is missing.</value>
+  </data>
 </root>

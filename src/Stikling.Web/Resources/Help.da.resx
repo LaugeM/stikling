@@ -2196,4 +2196,10 @@
   <data name="GroupYourPublicPage" xml:space="preserve">
     <value>Din offentlige side</value>
   </data>
+  <data name="UnreadableQ" xml:space="preserve">
+    <value>Hvorfor står der at nogle oplysninger ikke kunne læses?</value>
+  </data>
+  <data name="UnreadableA1" xml:space="preserve">
+    <value>En nyere version kan have gemt noget som denne version ikke forstår. Oplysningerne ligger stadig på enheden. Indtil de kan læses, viser nogle sider en kortere visning af dine planter, stiklinger, rum og historik, og der kan du ikke ændre noget. I dag viser ikke hvad der skal gøres, for det kan allerede være gjort. Du kan heller ikke gemme eller gendanne en sikkerhedskopi. Genindlæs appen for at se om der er en opdatering. Undlad at rydde data i browseren, for så bliver dine oplysninger slettet.</value>
+  </data>
 </root>

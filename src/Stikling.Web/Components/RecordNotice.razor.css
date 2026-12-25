@@ -1,0 +1,48 @@
+/* Sits just above the navigation like the bar for a new version, and over it when both show */
+.record-notice {
+    position: fixed;
+    left: var(--pa-nav-side);
+    right: 0;
+    bottom: var(--pa-nav-bottom);
+    z-index: 13;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem var(--pa-column-inset);
+    background: var(--pa-surface);
+    border-top: 1px solid var(--pa-border);
+    box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08);
+    font-size: 0.9rem;
+}
+
+.record-notice > span {
+    flex: 1;
+    min-width: 12rem;
+}
+
+.record-notice.in-pane {
+    position: sticky;
+    inset: 0 auto auto;
+}
+
+.record-notice.in-dialog {
+    position: static;
+    margin-bottom: 1rem;
+    padding: 0.6rem 0.75rem;
+    background: transparent;
+    color: inherit;
+    border: 1px solid var(--pa-border);
+    border-radius: 0.75rem;
+    box-shadow: none;
+}
+
+.record-notice.in-dialog .link-action {
+    color: inherit;
+}
+
+@media (max-width: 63.999rem) {
+    .record-notice.above-dock {
+        bottom: calc(var(--pa-nav-bottom) + 3.75rem);
+    }
+}

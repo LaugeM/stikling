@@ -2196,8 +2196,8 @@ else
 
     private async Task AddedAsync()
     {
-        historyVersion++;
         await RefreshGhostAsync();
+        historyVersion++;
         // A new photo can be the evidence of a name check
         if (nameCheck is not null)
             await nameCheck.ReloadAsync();
@@ -2357,7 +2357,7 @@ else
         if (plant is null)
             return;
         await PlantService.SetNameNoteAsync(plant.Id, note);
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // "3rd generation from the kitchen Monstera", the oldest one linking to its page
@@ -2761,7 +2761,7 @@ else
             var (message, _) = await SubjectPhotos.TakeAsync(input, plant);
             actionNote = message;
         }
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     });
 
     private async Task LoadAsync()
@@ -2794,7 +2794,7 @@ else
             // Every store is read once, all at the same time
             var allPropagationsTask = PropagationRepository.GetAllAsync();
             var crossBookTask = CrossService.GetBookAsync();
-            var plantEntriesTask = TimelineRepository.GetForAsync(plant.Id);
+            var allEntriesTask = TimelineRepository.GetAllAsync();
             var originTask = FindOriginAsync();
             var placesTask = RoomService.GetPlacesAsync();
             var sellersTask = SellerService.GetSellersAsync();
@@ -2807,20 +2807,18 @@ else
             var batchesTask = BatchService.GetOptionsAsync();
             var feedsTask = FeedRepository.GetAllAsync();
             var lastSeenTask = StocktakeService.GetLastSeenAsync(plant.Id);
-            await Task.WhenAll(allPropagationsTask, crossBookTask, plantEntriesTask, originTask, placesTask, sellersTask,
+            await Task.WhenAll(allPropagationsTask, crossBookTask, allEntriesTask, originTask, placesTask, sellersTask,
                 ownFieldsTask, allCasesTask, pestTreatmentsTask, potsTask, potCoversTask, mixesTask, batchesTask, feedsTask, lastSeenTask);
             if (gen != loadGeneration)
                 return;
 
             var allPropagations = allPropagationsTask.Result;
-            var givenEntries = new List<TimelineEntry>();
-            var ownEntriesTasks = allPropagations.Where(p => !p.IsDeleted && p.ParentPlantId == plant.Id)
-                .Select(own => TimelineRepository.GetForAsync(own.Id)).ToList();
-            await Task.WhenAll(ownEntriesTasks);
-            if (gen != loadGeneration)
-                return;
-            foreach (var ownEntries in ownEntriesTasks)
-                givenEntries.AddRange(ownEntries.Result);
+            var allEntries = allEntriesTask.Result;
+            var ownIds = allPropagations.Where(p => !p.IsDeleted && p.ParentPlantId == plant.Id)
+                .Select(own => own.Id).ToHashSet();
+            var givenEntries = ownIds.Count == 0
+                ? []
+                : TimelineOrder.NewestFirst(allEntries.Where(e => ownIds.Contains(e.SubjectId)));
             given = PlantLineage.Given(plant, all, allPropagations, givenEntries);
             numberClashes = CollectionNumbers.Clashes(plant.CollectionNumber, plant.Id, all, allPropagations);
             propagations = new PropagationFilter(Progress: ProgressFilter.All)
@@ -2832,7 +2830,7 @@ else
             sharingCode = lineageOrigin.Code is { } code ? LineageOrigins.SharingCode(code, all, plant.Id, crossBook.Crossings) : [];
             crossOrigin = crossBook.OriginOf(plant);
             plantCrosses = [.. crossBook.CrossesOf(plant, asPollenParent: false), .. crossBook.CrossesOf(plant, asPollenParent: true).Where(c => !c.IsSelf)];
-            earlierUntil = fromPropagation is null ? null : CarriedPhotos.PotUpDay(plant, plantEntriesTask.Result, Time);
+            earlierUntil = fromPropagation is null ? null : CarriedPhotos.PotUpDay(plant, TimelineViews.ForSubject(allEntries, plant.Id), Time);
 
             careFor = careBook.Find(plant.Genus, plant.Species, plant.NameQualifier);
             origin = originTask.Result;
@@ -2858,9 +2856,9 @@ else
 
             if (gen != loadGeneration)
                 return;
-            await ReloadCareAsync();
+            await ReloadCareAsync(TimelineViews.PlantChanges(allEntries));
             await ReloadFloweringAsync();
-            await ReloadLeavesAsync();
+            await ReloadLeavesAsync(allEntries);
             await ReloadProblemsAsync();
             // The checks of an unsure name can come from another device too, so they follow a reload of the page
             if (nameCheck is not null)
@@ -2905,7 +2903,7 @@ else
     {
         more = More.None;
         historyVersion++;
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // The Leaves card: the plant's own leaves and those of the cutting it came from
@@ -2916,7 +2914,7 @@ else
     private Guid? LeafPhoto(Leaf leaf) =>
         leaf.TimelineEntryId is { } entryId && leafPhotos.TryGetValue(entryId, out var photoId) ? photoId : null;
 
-    private async Task ReloadLeavesAsync()
+    private async Task ReloadLeavesAsync(IReadOnlyList<TimelineEntry>? allEntries = null)
     {
         if (plant is null)
             return;
@@ -2926,16 +2924,18 @@ else
         if (gen != loadGeneration)
             return;
         var photos = new Dictionary<Guid, Guid>();
-        foreach (var subjectId in leaves.Select(l => l.Leaf.SubjectId).Distinct())
+        var subjectIds = leaves.Select(l => l.Leaf.SubjectId).ToHashSet();
+        if (subjectIds.Count > 0)
         {
-            foreach (var entry in await TimelineRepository.GetForAsync(subjectId))
+            var entries = allEntries ?? await TimelineRepository.GetAllAsync();
+            if (gen != loadGeneration)
+                return;
+            foreach (var entry in TimelineOrder.NewestFirst(entries.Where(e => subjectIds.Contains(e.SubjectId))))
             {
                 if (entry.PhotoIds.Count > 0)
                     photos[entry.Id] = entry.PhotoIds[0];
             }
         }
-        if (gen != loadGeneration)
-            return;
         leafPhotos = photos;
 
         // The sheet for a leaf follows it, and goes if it is gone
@@ -2958,7 +2958,7 @@ else
         more = More.None;
         editingLeaf = null;
         historyVersion++;
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task ReloadFloweringAsync()
@@ -3030,7 +3030,7 @@ else
             await FloweringService.MarkAsync(plant!, stage, since);
             floweringSaved = FloweringText.Marked(stage);
             historyVersion++;
-            await ReloadFloweringAsync();
+            await ReloadAfterSaveAsync(ReloadFloweringAsync);
         }
         finally
         {
@@ -3049,7 +3049,7 @@ else
             await FloweringService.AddPastAsync(plant!, pastBuds, pastFlower, pastUntil);
             more = More.None;
             floweringPast = false;
-            await ReloadFloweringAsync();
+            await ReloadAfterSaveAsync(ReloadFloweringAsync);
         }
         finally
         {
@@ -3066,7 +3066,7 @@ else
         try
         {
             await FloweringService.StillAsync(plant!, floweringNow.Stage);
-            await ReloadFloweringAsync();
+            await ReloadAfterSaveAsync(ReloadFloweringAsync);
         }
         finally
         {
@@ -3082,7 +3082,7 @@ else
         {
             await FloweringService.RemoveAsync(mark);
             historyVersion++;
-            await ReloadFloweringAsync();
+            await ReloadAfterSaveAsync(ReloadFloweringAsync);
         }
         finally
         {
@@ -3195,7 +3195,7 @@ else
             lostTrackSavedFor = plant.Id;
             lostTrackOffered = false;
             confirmingLostTrack = false;
-            await ReloadCareAsync();
+            await ReloadAfterSaveAsync(() => ReloadCareAsync());
         }
         finally
         {
@@ -3227,7 +3227,7 @@ else
         {
             await PlantService.ChangeNotLoggedAsync(plant, stretch, from, until);
             editingNotLoggedFor = null;
-            await ReloadCareAsync();
+            await ReloadAfterSaveAsync(() => ReloadCareAsync());
         }
         finally
         {
@@ -3247,7 +3247,7 @@ else
             editingNotLoggedFor = null;
             // So I lost track can be offered again when the gap is back
             lostTrackSavedFor = null;
-            await ReloadCareAsync();
+            await ReloadAfterSaveAsync(() => ReloadCareAsync());
         }
         finally
         {
@@ -3255,7 +3255,7 @@ else
         }
     }
 
-    private async Task ReloadCareAsync()
+    private async Task ReloadCareAsync(IReadOnlyList<TimelineEntry>? plantChanges = null)
     {
         if (plant is null)
             return;
@@ -3288,17 +3288,23 @@ else
         moisture = CareSummary.LatestMoisture(all, plant.Id, Today);
         reservoir = CareSummary.LatestReservoir(all, plant.Id, Today);
         careCalendar = CareCalendar.Build(all, plant.Id, Today);
-        await ReloadWateringLineAsync(all);
+        plantChanges ??= await TimelineRepository.GetPlantChangesAsync();
+        if (gen != loadGeneration)
+            return;
+        await ReloadWateringLineAsync(all, plantChanges);
+        if (gen != loadGeneration)
+            return;
+        var currentSettings = await SettingsService.GetAsync();
         if (gen != loadGeneration)
             return;
         recentChanges = RecentChanges.Of(
-            plant, all, await TimelineRepository.GetPlantChangesAsync(), Today,
-            RecentChanges.DaysOf((await SettingsService.GetAsync()).RecentChangesDays), Time.LocalDay);
-        nextRoundDay = RoundSchedule.Next((await SettingsService.GetAsync()).RoundDays, Today);
+            plant, all, plantChanges, Today,
+            RecentChanges.DaysOf(currentSettings.RecentChangesDays), Time.LocalDay);
+        nextRoundDay = RoundSchedule.Next(currentSettings.RoundDays, Today);
     }
 
     // Only said when the reminder is on for the collection and for this plant
-    private async Task ReloadWateringLineAsync(IReadOnlyList<CareLog> allCare)
+    private async Task ReloadWateringLineAsync(IReadOnlyList<CareLog> allCare, IReadOnlyList<TimelineEntry> plantChanges)
     {
         wateringLine = null;
         wateringSeasonsLine = null;
@@ -3306,18 +3312,17 @@ else
             || !(await SettingsService.GetAsync()).WateringReminder)
             return;
 
-        var timeline = await TimelineRepository.GetPlantChangesAsync();
         var lights = await LightService.GetAllAsync();
         var stretches = await AwayService.GetAllAsync();
         var hemisphere = Seasons.HemisphereOf(Time);
 
         var guess = WateringRound.GuessFor(
-            plant, await Repository.GetAllAsync(), allCare, timeline,
+            plant, await Repository.GetAllAsync(), allCare, plantChanges,
             id => pots.FirstOrDefault(p => p.Id == id), lights, places, stretches, hemisphere, Time);
         wateringLine = WateringText.Summary(guess);
 
         var seasons = WateringSeasons.Of(
-            plant, allCare, timeline, GrowLights.IsLit(plant, lights, places), hemisphere, stretches, Time);
+            plant, allCare, plantChanges, GrowLights.IsLit(plant, lights, places), hemisphere, stretches, Time);
         wateringSeasonsLine = seasons is null ? null : WateringText.Seasonal(seasons, guess.Form);
     }
 
@@ -3332,10 +3337,10 @@ else
 
     private async Task CareLoggedAsync()
     {
-        await ReloadCareAsync();
         careOpen = false;
         // A notable kind, or an own kind on the history, has just added a line to it
         historyVersion++;
+        await ReloadCareAsync();
     }
 
     private void ShowCuttings()
@@ -3473,11 +3478,13 @@ else
     // These change other plants too, so the page is read again after
     private async Task SaveChangeAsync(Func<Task> change)
     {
+        var saved = false;
         await ChangeAsync(async () =>
         {
             try
             {
                 await change();
+                saved = true;
             }
             catch (InvalidOperationException ex)
             {
@@ -3486,7 +3493,10 @@ else
             }
             actionNote = null;
         });
-        await LoadAsync();
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
+        else
+            await LoadAsync();
     }
 
     private Task PotTogetherAsync() => SaveChangeAsync(async () =>
@@ -3590,7 +3600,7 @@ else
             await PestTreatmentRepository.SaveAsync(entry);
             more = More.None;
             actionNote = Strings.PlantDetail.CheckedNoSigns;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
