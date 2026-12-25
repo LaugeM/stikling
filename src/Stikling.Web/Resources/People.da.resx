@@ -262,7 +262,7 @@
     <value>Du kan ikke ændre det her i {0}. Ejeren kan give dig flere rettigheder.</value>
   </data>
   <data name="CantChangePaused" xml:space="preserve">
-    <value>Du kan ikke ændre planterne her mens du er logget ind, fordi »{0}« ligger for sig på denne enhed. Åbn »{0}« under Personer på siden Konto, hvis du vil ændre noget i den. Vil du ændre planterne her, så log ud og behold dine data.</value>
+    <value>Du kan ikke ændre planterne her mens du er logget ind, fordi »{0}« ligger for sig på denne enhed. Åbn »{0}« under Personer på siden Konto hvis du vil ændre noget i den. Vil du ændre planterne her, så log ud og behold dataene.</value>
   </data>
   <data name="ByName" xml:space="preserve">
     <value>af {0}</value>
