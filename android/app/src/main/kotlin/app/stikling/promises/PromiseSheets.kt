@@ -41,6 +41,8 @@ import app.stikling.core.promises.PromiseCard
 import app.stikling.core.promises.PromiseCardDraft
 import app.stikling.core.promises.PromiseCardRow
 import app.stikling.core.promises.PromiseRefused
+import app.stikling.edits.FormQuestion
+import app.stikling.edits.NewerVersion
 import app.stikling.plantform.SwitchRow
 import app.stikling.plants.ControlShape
 import app.stikling.plants.ProblemLine
@@ -145,6 +147,7 @@ internal fun PromiseFormSheet(
     danish: Boolean,
     busy: Boolean,
     problem: PromiseProblem?,
+    question: FormQuestion,
     change: (PromiseDraft) -> Unit,
     close: () -> Unit,
     submit: () -> Unit,
@@ -255,14 +258,19 @@ internal fun PromiseFormSheet(
             // A refused write says why, above the buttons
             problem?.let { ProblemLine(promiseProblemText(it)) }
 
-            Button({
+            val save = {
                 if (ready) submit() else {
+                    question.hide()
                     change(draft.copy(tried = true))
                     val wrong = listOf(toError, countError, priceError).indexOfFirst { it != null }
                     focus[wrong].requestFocus()
                     scope.launch { places[wrong].bringIntoView() }
+                    Unit
                 }
-            },
+            }
+            NewerVersion(question, promiseEditWords(danish), !busy, onBringBack = save, onLeave = close)
+
+            Button(save,
                 Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy, shape = ControlShape) {
                 Text(stringResource(R.string.plant_page_save))
             }

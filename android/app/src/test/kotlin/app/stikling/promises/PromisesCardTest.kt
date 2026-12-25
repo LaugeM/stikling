@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -276,7 +277,7 @@ class PromisesCardTest {
     }
 
     @Test
-    fun anEditOnTopOfAChangeFromElsewhereIsRefused() {
+    fun aNameChangedElsewhereIsAskedAboutBeforeItIsSaved() {
         show(plant(1), promise(10, "Plant", 1, "Anna"))
         tap(R.string.rooms_edit)
         type(R.string.promises_sellers_promises_to, "Ben")
@@ -285,9 +286,12 @@ class PromisesCardTest {
         // The card has read the change
         waitFor("Carl")
         tapSave()
-        waitFor(string(R.string.promises_sellers_promises_err_stale))
+        waitFor(string(R.string.newer_title))
         field(R.string.promises_sellers_promises_to).assertTextContains("Ben")
         assertEquals("Carl", rows("promises").single().text("to"))
+        app.onNode(hasText("Ben") and isSelectable()).performScrollTo().performClick()
+        tapSave()
+        await { rows("promises").single().text("to") == "Ben" }
     }
 
     @Test
