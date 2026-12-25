@@ -1,6 +1,8 @@
 package app.stikling.core.today
 
 import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditUnit
 import app.stikling.core.edits.FormEdits
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.sync.nextUpdatedPast
@@ -78,9 +80,8 @@ object CaseWrites {
         }
     }
 
-    private val edits = FormEdits(
-        CaseForm.serializer(), listOf("status", "resolvedOn"), listOf("scope", "placeId", "plantIds"),
-    )
+    private val covered = listOf("scope", "placeId", "plantIds")
+    private val edits = FormEdits(CaseForm.serializer(), listOf("status", "resolvedOn"), covered)
 
     /** The form as it is filled in from a stored case. */
     fun form(case: JsonObject, zone: TimeZone): CaseForm {
@@ -97,12 +98,21 @@ object CaseWrites {
     /**
      * What to save when the case may have been changed somewhere else since the form read [opened]. [newer] is how it is
      * stored now. Throws AskFirst when the person has to choose first. See [FormEdits].
+     *
+     * The pest is only seen on plants the case covers. So a plant that one side marked since the form opened, and the other
+     * side doesn't cover, is named in the question, since the mark and its line in the history go away with that choice.
      */
     fun merge(opened: CaseForm, mine: CaseForm, newer: CaseForm, answers: EditAnswers, today: LocalDate): CaseForm {
         if (newer == opened) return mine
         // The order of the picked plants means nothing, so another order isn't a change
         fun CaseForm.like(other: CaseForm) = if (plantIds.toSet() == other.plantIds.toSet()) copy(plantIds = other.plantIds) else this
-        return edits.merge(opened, mine.like(newer).like(opened), newer.like(opened), answers) { errors(it, today) }
+        fun CaseForm.covers(plant: String) = scope != PestScope.PickedPlants || plantIds.any { it.equals(plant, ignoreCase = true) }
+        fun CaseForm.seen() = foundOnPlantIds.filter(::covers).map { it.lowercase() }
+        val marked = (mine.seen() + newer.seen()).distinct() - opened.foundOnPlantIds.map { it.lowercase() }.toSet()
+        val loses = mapOf(EditChoice.Mine to marked.filterNot(mine::covers), EditChoice.Newer to marked.filterNot(newer::covers))
+        return edits.merge(opened, mine.like(newer).like(opened), newer.like(opened), answers, mapOf(EditUnit(covered).name to loses)) {
+            errors(it, today)
+        }
     }
 
     /** A step of the plan that was left out today. */
