@@ -24,6 +24,10 @@ import app.stikling.core.today.careLogFields
 import app.stikling.core.today.displayName
 import kotlin.time.Clock
 import kotlin.time.Instant
+import app.stikling.core.measurements.EntryMeasure
+import app.stikling.core.measurements.MeasurementAmount
+import app.stikling.core.measurements.MeasurementForm
+import app.stikling.core.timeline.HistoryWrites
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
@@ -32,6 +36,10 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
 
 private const val RESERVOIR_READING_ID = "3271b0ba-716f-4e1d-9872-565911c5d149"
+
+private fun measuredRow(values: List<EntryMeasure>, danish: Boolean) = HistoryWrites.measuredLine(values.map {
+    HistoryWrites.Held(it.kind, it.name.orEmpty(), it.length, MeasurementAmount.readStored(it.value))
+}, danish)
 
 /** Loaded search index alongside the cover photos for plants and propagations. */
 class SearchCatalog(
@@ -435,6 +443,10 @@ class SearchLoader(
             }
         }
 
+        // Each own kind by the name it goes by now, as on the history
+        val measured = MeasurementForm.byEntry(store.list(space, RecordKinds.measurements.name), zone, language == "da",
+            MeasurementForm.kindNames(store.list(space, RecordKinds.ownMeasureKinds.name)))
+
         val timeline = live(RecordKinds.timeline.name) { id, stored ->
             val data = timelineFields(stored)
             val subjectId = guid(data.text("subjectId")) ?: return@live null
@@ -450,8 +462,13 @@ class SearchLoader(
             if (entry.kind != TimelineKind.Note && entry.kind != TimelineKind.Change) continue
             if (entry.event == TimelineEvent.Problem || entry.subjectType == SubjectType.Pot) continue
             val (ownerType, ownerName) = owner(entry.subjectType, entry.subjectId) ?: continue
+            // An entry of measurements is written again from them, since its own line keeps the name a kind had
+            val values = measured[entry.id].takeIf { entry.kind == TimelineKind.Change && entry.event == TimelineEvent.Measured }
             val shown = if (entry.kind == TimelineKind.Note) entry.text.orEmpty()
-                else written(ownerType, entry.text, entry.lines, entry.event).orEmpty()
+                else if (values == null) written(ownerType, entry.text, entry.lines, entry.event).orEmpty()
+                else measuredRow(values, language == "da").let { row ->
+                    written(ownerType, row.rawText("text"), (row["lines"] as JsonArray).map { it.jsonObject }, entry.event).orEmpty()
+                }
             if (entry.kind == TimelineKind.Change && entry.subjectType == SubjectType.Plant) {
                 val folded = SearchText.fold(SearchIndex.collapse(shown))
                 val day = entry.occurredAt.toLocalDateTime(zone).date
