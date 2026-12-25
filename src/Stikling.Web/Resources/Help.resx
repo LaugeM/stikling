@@ -337,7 +337,7 @@
     <comment>Answer to "How do I delete my account?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="DeleteAccountA2" xml:space="preserve">
-    <value>You choose whether this device keeps what it has. If it does, the app carries on without an account, like before you signed in. Your other devices stop syncing and keep what is on them.</value>
+    <value>You choose whether this device keeps what it has. If it does, the app carries on without an account, like before you signed in. Collections kept separately from the plants you see when signed out are removed either way. Your other devices stop syncing and keep what is on them.</value>
     <comment>Answer to "How do I delete my account?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WhoSeePlantsQ" xml:space="preserve">

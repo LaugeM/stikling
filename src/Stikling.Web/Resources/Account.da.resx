@@ -568,6 +568,12 @@
   <data name="AccountKeepsWhatItHas" xml:space="preserve">
     <value>Enheden beholder det den har, og appen fortsætter uden en konto.</value>
   </data>
+  <data name="AccountSeparateRemoved" xml:space="preserve">
+    <value>Disse samlinger ligger for sig på enheden: {0}. Når du sletter din konto, bliver de fjernet fra den, også selvom du beholder de andre planter. Vil du have en kopi, så åbn samlingen og gem en sikkerhedskopi først.</value>
+  </data>
+  <data name="AccountKeepsOthers" xml:space="preserve">
+    <value>De andre planter bliver på enheden, og appen fortsætter uden en konto.</value>
+  </data>
   <data name="AccountDeleteButton" xml:space="preserve">
     <value>Slet konto</value>
   </data>
@@ -631,8 +637,14 @@
   <data name="AccountDeleted" xml:space="preserve">
     <value>Din konto er slettet. Alt på denne enhed er her stadig.</value>
   </data>
+  <data name="AccountDeletedOthersKept" xml:space="preserve">
+    <value>Din konto er slettet. De planter du ser nu, er stadig på enheden.</value>
+  </data>
   <data name="AccountDeleteFailed" xml:space="preserve">
     <value>Din konto kunne ikke slettes. Tjek at du er online, og prøv igen.</value>
+  </data>
+  <data name="AccountDeletedDataLeft" xml:space="preserve">
+    <value>Din konto er slettet, men noget af dataene ligger måske stadig på enheden, fordi ikke alt kunne fjernes. Slet Stiklings data i din browser for at fjerne resten. Gem en sikkerhedskopi først hvis der er planter her du vil beholde.</value>
   </data>
   <data name="AccountSignOutFailed" xml:space="preserve">
     <value>Kunne ikke logge helt ud. Tjek forbindelsen og den ledige plads på enheden, og prøv igen.</value>
@@ -881,7 +893,7 @@
     <value>Nogle billeder eller filer venter stadig på at blive synkroniseret. De bliver på enheden.</value>
   </data>
   <data name="SharedPending" xml:space="preserve">
-    <value>Delte samlinger på enheden har ændringer eller filer, der venter på at blive sendt. Hvis du sletter din konto, fjernes disse kopier, selvom du beholder dine andre data. Gem først en sikkerhedskopi af hver samling.</value>
+    <value>Nogle af ændringerne, billederne eller filerne i dem er ikke sendt til serveren.</value>
   </data>
   <data name="BackupSaveUnreadable" xml:space="preserve">
     <value>Der blev ikke gemt nogen sikkerhedskopi, fordi denne version af Stikling ikke kan læse en af dine oplysninger. Den ligger stadig på enheden. Se om der er en opdatering, og prøv så igen.</value>

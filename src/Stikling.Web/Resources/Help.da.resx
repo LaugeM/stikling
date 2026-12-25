@@ -256,7 +256,7 @@
     <value>Tryk på &lt;em&gt;Slet konto&lt;/em&gt; nederst på siden Konto i Indstillinger. Det sletter alt hvad din konto har på Stiklings server, også billederne, og dit login. Det kan ikke fortrydes. En samling som andre er med i, bliver hos dem.</value>
   </data>
   <data name="DeleteAccountA2" xml:space="preserve">
-    <value>Du vælger om denne enhed skal beholde det den har. Gør den det, fortsætter appen uden konto, ligesom før du loggede ind. Dine andre enheder holder op med at synkronisere og beholder det der er på dem.</value>
+    <value>Du vælger om denne enhed skal beholde det den har. Gør den det, fortsætter appen uden konto, ligesom før du loggede ind. Samlinger der ligger for sig, adskilt fra de planter du ser når du er logget ud, bliver fjernet uanset hvad. Dine andre enheder holder op med at synkronisere og beholder det der er på dem.</value>
   </data>
   <data name="WhoSeePlantsQ" xml:space="preserve">
     <value>Hvem kan se mine planter?</value>

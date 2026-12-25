@@ -630,6 +630,14 @@
   <data name="AccountKeepsWhatItHas" xml:space="preserve">
     <value>This device keeps what it has, and the app carries on without an account.</value>
   </data>
+  <data name="AccountSeparateRemoved" xml:space="preserve">
+    <value>These collections are kept separately on this device: {0}. Deleting your account removes them from it, even if you keep the other plants. To keep a copy, open the collection and save a backup first.</value>
+    <comment>Shown when deleting the account. {0} is the names of the collections, separated by commas.</comment>
+  </data>
+  <data name="AccountKeepsOthers" xml:space="preserve">
+    <value>The other plants stay on this device, and the app carries on without an account.</value>
+    <comment>Used instead of AccountKeepsWhatItHas when AccountSeparateRemoved is shown.</comment>
+  </data>
   <data name="AccountDeleteButton" xml:space="preserve">
     <value>Delete account</value>
   </data>
@@ -701,8 +709,16 @@
   <data name="AccountDeleted" xml:space="preserve">
     <value>Your account is deleted. Everything on this device is still here.</value>
   </data>
+  <data name="AccountDeletedOthersKept" xml:space="preserve">
+    <value>Your account is deleted. The plants you see now are still on this device.</value>
+    <comment>Used instead of AccountDeleted when collections kept separately were removed with the account.</comment>
+  </data>
   <data name="AccountDeleteFailed" xml:space="preserve">
     <value>Couldn't delete your account. Check that you're online and try again.</value>
+  </data>
+  <data name="AccountDeletedDataLeft" xml:space="preserve">
+    <value>Your account is deleted, but some of its data may still be on this device, because it couldn't all be removed. To remove the rest, clear Stikling's data in your browser. Save a backup first if there are plants here you want to keep.</value>
+    <comment>Shown when the account was deleted but clearing up on the device failed.</comment>
   </data>
   <data name="AccountSignOutFailed" xml:space="preserve">
     <value>Couldn't finish signing out. Check your connection and the space available on this device, then try again.</value>
@@ -980,7 +996,7 @@
     <value>Some photos or files are still waiting to sync. They stay on this device.</value>
   </data>
   <data name="SharedPending" xml:space="preserve">
-    <value>Shared collections on this device have changes or uploads waiting. Deleting your account removes these copies even if you keep your other data. Save a backup of each collection first.</value>
+    <value>Some of the changes, photos or files in them haven't been sent to the server.</value>
   </data>
   <data name="BackupSaveUnreadable" xml:space="preserve">
     <value>No backup was saved, because this version of Stikling can't read one of your records. The record is still on this device. Check for an update, then try again.</value>

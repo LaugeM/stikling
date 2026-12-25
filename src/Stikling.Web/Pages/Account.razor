@@ -183,14 +183,20 @@ else if (account is { SignedIn: true })
                 <strong>@Strings.Account.AccountDeleteHeading</strong><br />
                 @Strings.Account.AccountDeleteExplain
             </p>
-            @if (sharedPending)
+            @if (separateNames.Count > 0)
             {
-                <p role="alert">@Strings.Account.SharedPending</p>
+                <p role="alert">
+                    @F(Strings.Account.AccountSeparateRemoved, string.Join(", ", separateNames))
+                    @if (sharedPending)
+                    {
+                        @:@Strings.Account.SharedPending
+                    }
+                </p>
             }
             @if (Collections.IsSharedOpen)
             {
                 <p class="settings-hint">@Strings.People.RemoveNeedsOwnCollection</p>
-                <p class="settings-hint">@Strings.Account.AccountKeepsWhatItHas</p>
+                <p class="settings-hint">@KeepsText</p>
             }
             else
             {
@@ -200,7 +206,7 @@ else if (account is { SignedIn: true })
                     <label class="form-check-label" for="delete-here-too">@Strings.Account.AccountRemoveHereToo</label>
                 </div>
                 <p class="settings-hint">
-                    @(removeHereToo ? Strings.Account.AccountEmptyAfter : Strings.Account.AccountKeepsWhatItHas)
+                    @(removeHereToo ? Strings.Account.AccountEmptyAfter : KeepsText)
                 </p>
             }
             <div class="settings-actions">
@@ -259,6 +265,7 @@ else
     private SignOutCheck? signOut;
     private bool deleting; // the question about deleting the account is open
     private bool sharedPending;
+    private IReadOnlyList<string> separateNames = []; // the collections that go with the account
     private bool removeHereToo;
     private bool downloading;
     private PhotoUsage? photoUsage;
@@ -482,11 +489,14 @@ else
         }
     }
 
+    private string KeepsText => separateNames.Count > 0 ? Strings.Account.AccountKeepsOthers : Strings.Account.AccountKeepsWhatItHas;
+
     private async Task AskDeleteAccount()
     {
         accountMessage = null;
         try
         {
+            separateNames = await Collections.SeparateNamesAsync();
             var shared = await Collections.CountSharedUnsentAsync();
             sharedPending = shared.Pending + shared.Photos > 0;
         }
@@ -515,11 +525,12 @@ else
 
             account = new AccountState(false, null);
             deleting = false;
-            accountMessage = Strings.Account.AccountDeleted;
+            accountMessage = separateNames.Count > 0 ? Strings.Account.AccountDeletedOthersKept : Strings.Account.AccountDeleted;
         }
         catch (Exception e) when (e is HttpRequestException or AccountUnavailableException or JSException or TaskCanceledException)
         {
-            accountMessage = Strings.Account.AccountDeleteFailed;
+            // The sign-in goes after the account on the server, so without it only the clearing up here failed
+            accountMessage = await Accounts.WasSignedInAsync() ? Strings.Account.AccountDeleteFailed : Strings.Account.AccountDeletedDataLeft;
         }
         finally
         {
