@@ -63,6 +63,12 @@ else
                         {
                             <p class="people-sub">@CollectionText.Hint(collection)</p>
                         }
+                        @if (isOpen && hasOtherCopy)
+                        {
+                            <p class="people-sub">@Strings.People.OtherCopyHint</p>
+                            <button type="button" class="btn btn-link btn-sm link-action" disabled="@busy"
+                                    @onclick="() => Collections.OpenOtherCopyAsync(collection.Id)">@Strings.People.OpenOtherCopy</button>
+                        }
                     }
                 </li>
             }
@@ -368,7 +374,8 @@ else
                     }
                 }
 
-                @if (access.CanLeave && Collections.IsSharedOpen)
+                @* Not while the main database holds it too, since leaving couldn't take that copy off the device *@
+                @if (access.CanLeave && Collections.IsSharedOpen && !hasOtherCopy)
                 {
                     @if (leaving)
                     {
@@ -445,6 +452,7 @@ else
     private CollectionRegistry? registry;
     private RegisteredCollection? current;
     private Guid? openId;
+    private bool hasOtherCopy; // the main database and a separate one both hold the open collection
     private MemberAccess access = MemberAccess.Full(Guid.Empty);
     private CollectionDetails? details;
     private List<InviteInfo> invites = [];
@@ -595,6 +603,14 @@ else
 
         registry = await Collections.GetRegistryAsync();
         current = Collections.Current;
+        try
+        {
+            hasOtherCopy = await Collections.HasOtherCopyAsync();
+        }
+        catch (JSException)
+        {
+            loadProblem = Strings.Account.AccountStorageFailed;
+        }
         // What is shown stays until the new answer is here, unless it is about another collection
         if (openId != current?.Id || current is null or { Gone: true })
         {

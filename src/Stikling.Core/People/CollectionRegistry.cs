@@ -72,7 +72,8 @@ public sealed record CollectionRegistry(
     /// <item>A registry of another person is never merged: the caller reads the one of the person who is signed in.</item>
     /// <item>The suggested main collection is the one the database holds if the person is still in it,
     /// else the one they own, else the first. Only the database can say whether it is safe to sync.</item>
-    /// <item>A collection that has left <c>/me</c> is kept as gone, except the main database's, which is dropped.</item>
+    /// <item>A collection that has left <c>/me</c> is kept as gone. The main database's is dropped, unless the
+    /// device also has a separate copy of it.</item>
     /// </list>
     /// </summary>
     /// <param name="previous">The registry from before, if any.</param>
@@ -80,9 +81,10 @@ public sealed record CollectionRegistry(
     /// <param name="storedMain">
     /// The collection the main database syncs with, read from that database even when another is open.
     /// </param>
+    /// <param name="mainHasSeparateCopy">Whether <paramref name="storedMain"/> has a separate database here too.</param>
     public static CollectionRegistry Merge(
         CollectionRegistry? previous, Guid personId, string? personName,
-        IReadOnlyList<RegisteredCollection> mine, Guid? storedMain)
+        IReadOnlyList<RegisteredCollection> mine, Guid? storedMain, bool mainHasSeparateCopy = false)
     {
         if (previous is not null && previous.PersonId != personId)
             previous = null;
@@ -106,7 +108,7 @@ public sealed record CollectionRegistry(
         // Only a separate database can be opened as a former collection.
         foreach (var before in previous?.Collections ?? [])
         {
-            if (mine.Any(c => c.Id == before.Id) || before.Id == storedMain)
+            if (mine.Any(c => c.Id == before.Id) || (before.Id == storedMain && !mainHasSeparateCopy))
                 continue;
             collections.Add(before with { Gone = true });
         }

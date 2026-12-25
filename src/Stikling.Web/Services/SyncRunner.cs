@@ -95,6 +95,9 @@ public sealed class SyncRunner(
 
     public sealed record SyncChoice(Guid PersonId, Guid CollectionId, string Name, bool IsOwner);
     public SyncChoice? AwaitingConfirmation { get; private set; }
+
+    /// <summary>Whether the collection in <see cref="AwaitingConfirmation"/> also has a separate copy on this device, which stays when the person agrees.</summary>
+    public bool ChoiceHasSeparateCopy { get; private set; }
     private SyncChoice? confirmed;
 
     /// <summary>One attempt only, for the person and collection named on the Account page.</summary>
@@ -724,6 +727,7 @@ public sealed class SyncRunner(
             var choice = new SyncChoice(me.PersonId, collection.Id, CollectionText.Name(collection), collection.IsOwner);
             if (!await store.PrepareSyncAsync(openId, me.PersonId, session.Subject, collection.Id, collection.IsOwner, approval == choice))
             {
+                ChoiceHasSeparateCopy = openId is null && await store.HasSeparateDatabaseAsync(collection.Id);
                 AwaitingConfirmation = choice;
                 ShowingConfirmation = true;
                 Problem = F(Strings.Account.ConfirmSync, choice.Name);

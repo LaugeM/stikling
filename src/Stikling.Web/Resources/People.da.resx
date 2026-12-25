@@ -33,6 +33,12 @@
   <data name="OpenNow" xml:space="preserve">
     <value>Åben nu</value>
   </data>
+  <data name="OtherCopyHint" xml:space="preserve">
+    <value>Der er to kopier af samlingen på enheden. Kun den der er åben, synkroniserer.</value>
+  </data>
+  <data name="OpenOtherCopy" xml:space="preserve">
+    <value>Åbn den anden kopi</value>
+  </data>
   <data name="Open" xml:space="preserve">
     <value>Åbn</value>
   </data>

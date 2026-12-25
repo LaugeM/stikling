@@ -502,7 +502,10 @@
     <value>Alle i samlingen kan se det, du sender. Ændringer, du ikke har lov til at sende, bliver her. Hvis planterne her tilhører en anden, kan du holde dem adskilt og åbne samlingen herunder eller logge ud og beholde dem her.</value>
   </data>
   <data name="ConfirmSyncHintNoSeparate" xml:space="preserve">
-    <value>Alle i samlingen kan se det, du sender. Ændringer, du ikke har lov til at sende, bliver på enheden. Hvis dataene tilhører en anden, så log ud og behold dem her.</value>
+    <value>Alle i samlingen kan se det du sender. Ændringer du ikke har lov til at sende, bliver på enheden. Hvis dataene tilhører en anden, så log ud og behold dem her.</value>
+  </data>
+  <data name="ConfirmSyncSeparateCopy" xml:space="preserve">
+    <value>Den kopi af »{0}« du har holdt for sig, bliver også på enheden sammen med det i den der ikke er sendt. Du kan åbne den under Personer.</value>
   </data>
   <data name="KeepApartAndOpen" xml:space="preserve">
     <value>Hold planterne her for sig og åbn »{0}«</value>

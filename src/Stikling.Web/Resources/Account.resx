@@ -563,6 +563,10 @@
   <data name="ConfirmSyncHintNoSeparate" xml:space="preserve">
     <value>Everyone in the collection can see what you send. If your role prevents you from sending a change, it stays on this device. If the data belongs to someone else, sign out and keep it here.</value>
   </data>
+  <data name="ConfirmSyncSeparateCopy" xml:space="preserve">
+    <value>The copy of “{0}” you kept apart stays on this device too, with anything in it that hasn't been sent. You can open it under People.</value>
+    <comment>Shown with ConfirmSync when the collection also has a database of its own on the device. {0} is the collection's name.</comment>
+  </data>
   <data name="KeepApartAndOpen" xml:space="preserve">
     <value>Keep these plants apart and open “{0}”</value>
     <comment>{0} is the name of the collection.</comment>

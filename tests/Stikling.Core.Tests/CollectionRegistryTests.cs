@@ -98,6 +98,17 @@ public class CollectionRegistryTests
     }
 
     [Fact]
+    public void A_former_main_collection_stays_in_the_list_while_the_device_has_a_separate_copy()
+    {
+        var before = CollectionRegistry.Merge(null, Me, "Anna", [Own(), Shared()], storedMain: SharedId);
+
+        var update = CollectionRegistry.Merge(before, Me, "Anna", [Own()], storedMain: SharedId, mainHasSeparateCopy: true);
+
+        Assert.True(update.Find(SharedId)!.Gone);
+        Assert.Equal(OwnId, update.MainCollectionId);
+    }
+
+    [Fact]
     public void A_suggested_destination_is_still_separate_if_membership_changes_again()
     {
         var before = Merge(null, SharedId, Shared(), Own());

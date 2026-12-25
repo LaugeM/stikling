@@ -118,6 +118,19 @@ test("deleteCollectionDatabase ignores anything that isn't a collection id", asy
     await db.deleteCollectionDatabase(null);
 });
 
+test("countSharedUnsent includes records, photos and files from a separate copy", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "count-shared-unsent");
+    await db.openCollection(COLLECTION);
+    await db.put("changes", { id: "plant", kind: "plants" });
+    const separate = fake.indexedDB.dbs.get(`stikling-${COLLECTION}`);
+    separate.objectStoreNames.contains = name => separate.objectStoreNames.includes(name);
+    await db.put("photoUploads", { id: "photo" });
+    await db.put("fileUploads", { id: "file" });
+
+    assert.deepEqual(await db.countSharedUnsent([COLLECTION]), [1, 2]);
+});
+
 test("forgetSyncState forgets the open database and nothing else in it", async () => {
     install();
     const db = await importFresh(DB, "forgetmain");

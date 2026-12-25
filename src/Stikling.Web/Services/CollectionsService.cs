@@ -71,8 +71,14 @@ public sealed class CollectionsService(
         return read?.PersonId == person ? read : null;
     }
 
-    /// <summary>The collection whose database is open: the shared one, or else the one the main database holds. Null before the first sync.</summary>
-    public RegisteredCollection? Current => (openId ?? StoredMain) is { } id ? registry?.Find(id) : null;
+    /// <summary>
+    /// The collection whose database is open: the shared one, or else the one the main database holds. Null before
+    /// the first sync, and when the main database holds one the person is no longer in.
+    /// </summary>
+    public RegisteredCollection? Current => openId is { } id ? registry?.Find(id) : MainEntry;
+
+    // One that is gone is only in the list because of its separate copy
+    private RegisteredCollection? MainEntry => StoredMain is { } id && registry?.Find(id) is { Gone: false } main ? main : null;
 
     /// <summary>
     /// Asks the server for the person's collections and name and brings the list up to date, so a collection
@@ -120,7 +126,8 @@ public sealed class CollectionsService(
         var mine = me.Collections
             .Select(c => new RegisteredCollection(c.Id, c.Name, CollectionRoles.Parse(c.Role), c.ManagesPeople, c.IsOwner, c.OwnerName))
             .ToList();
-        var updated = CollectionRegistry.Merge(registry, me.PersonId, me.Name, mine, StoredMain);
+        var separateCopy = StoredMain is { } main && mine.All(c => c.Id != main) && await store.HasSeparateDatabaseAsync(main);
+        var updated = CollectionRegistry.Merge(registry, me.PersonId, me.Name, mine, StoredMain, separateCopy);
 
         await SaveRegistryAsync(updated);
         return updated;
@@ -155,7 +162,7 @@ public sealed class CollectionsService(
         if (await MustOpenSeparatelyAsync(registry.MainCollectionId))
             return new MemberAccess(registry.PersonId, CollectionRole.Viewer, false, false);
 
-        return StoredMain is { } main && registry.Find(main) is { IsOwner: false } shared
+        return MainEntry is { IsOwner: false } shared
             ? shared.AccessFor(registry.PersonId)
             : MemberAccess.Full(registry.PersonId);
     }
@@ -214,6 +221,20 @@ public sealed class CollectionsService(
         await SwitchToAsync(collectionId, openSeparately: true);
     }
 
+    /// <summary>
+    /// Whether this device has two copies of the open collection: one in the main database and one of its own.
+    /// That happens when someone kept the plants here apart from it first, and later chose to sync them with it.
+    /// Neither is ever taken away because of the other, since either can hold something that isn't sent.
+    /// </summary>
+    public async Task<bool> HasOtherCopyAsync()
+    {
+        await LoadAsync();
+        return Current is { } here && here.Id == StoredMain && (IsSharedOpen || await store.HasSeparateDatabaseAsync(here.Id));
+    }
+
+    /// <summary>Opens the other of the two copies, see <see cref="HasOtherCopyAsync"/>.</summary>
+    public Task OpenOtherCopyAsync(Guid collectionId) => SwitchToAsync(collectionId, openSeparately: !IsSharedOpen);
+
     private async Task SwitchToAsync(Guid? collectionId, bool openSeparately)
     {
         await LoadAsync();
@@ -222,7 +243,7 @@ public sealed class CollectionsService(
         {
             // Another tab may have synced or signed out since this one read it
             StoredMain = await store.MainCollectionIdAsync(registry?.PersonId);
-            if (id == StoredMain && !openSeparately)
+            if (id == StoredMain && !openSeparately && registry?.Find(id) is not { Gone: true })
                 collectionId = null;
             else if (!openSeparately && id == registry?.MainCollectionId && await store.MainCollectionIdAsync() is null
                 && !await store.HasSeparateDatabaseAsync(id))
@@ -246,12 +267,13 @@ public sealed class CollectionsService(
 
     /// <summary>
     /// Takes a shared collection off this device: its database, the entry in the list and what was kept about
-    /// it. If it is open, the main database opens. The main database isn't a shared one and stays.
+    /// it. If it is open, the main database opens. The main database isn't a shared one and stays, also when it
+    /// holds the same collection.
     /// </summary>
     public async Task RemoveFromDeviceAsync(Guid collectionId)
     {
         await LoadAsync();
-        if (collectionId == StoredMain)
+        if (collectionId == StoredMain && openId != collectionId)
             return;
 
         var wasOpen = openId == collectionId;
@@ -297,15 +319,26 @@ public sealed class CollectionsService(
             nav.NavigateTo("/", forceLoad: true);
     }
 
-    private async Task<List<Guid>> SharedIdsAsync()
+    // The one the main database holds is among them, since it can have a database of its own as well
+    private List<Guid> SharedIds => [.. (registry?.Collections ?? []).Select(c => c.Id)];
+
+    /// <summary>The names of the collections that have a database of their own on this device, apart from the main one.</summary>
+    public async Task<IReadOnlyList<string>> SeparateNamesAsync()
     {
-        StoredMain = await store.MainCollectionIdAsync(registry?.PersonId);
-        return (registry?.Collections ?? []).Where(c => c.Id != StoredMain).Select(c => c.Id).ToList();
+        await LoadAsync();
+        var names = new List<string>();
+        foreach (var collection in registry?.Collections ?? [])
+        {
+            if (await store.HasSeparateDatabaseAsync(collection.Id))
+                names.Add(CollectionText.Name(collection));
+        }
+        return names;
     }
 
     internal async Task<(int Pending, int Photos)> CountSharedUnsentAsync()
     {
-        var ids = await SharedIdsAsync();
+        await LoadAsync();
+        var ids = SharedIds;
         if (ids.Count == 0)
             return (0, 0);
         var counts = await (await Module).InvokeAsync<int[]>("countSharedUnsent", ids);
@@ -313,14 +346,14 @@ public sealed class CollectionsService(
     }
 
     /// <summary>
-    /// Deletes every shared collection's database and the list of collections, for removing the data from this
-    /// device and for deleting the account. The main database is left to the caller. If a shared collection was
+    /// Deletes every separate database and the list of collections, for removing the data from this device and
+    /// for deleting the account. The main database is left to the caller. If a shared collection was
     /// open, the app has to be reloaded afterwards, which <see cref="SwitchToAsync"/> does.
     /// </summary>
     public async Task ForgetAllSharedAsync()
     {
         await LoadAsync();
-        var shared = await SharedIdsAsync();
+        var shared = SharedIds;
         if (openId is { } open && !shared.Contains(open))
             shared.Add(open);
 
