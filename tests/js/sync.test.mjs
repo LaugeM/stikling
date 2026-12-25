@@ -24,3 +24,29 @@ test("cancelWaiting gives up a wait for another tab's lock without failing", asy
 
     assert.equal(ran, false);
 });
+
+test("a second tab cannot start sync while sign out waits for the account service", async () => {
+    install();
+    let exclusive;
+    Object.defineProperty(globalThis.navigator, "locks", {
+        configurable: true,
+        value: {
+            async request(name, options, work) {
+                if (!work) return exclusive = options();
+                if (options.mode === "shared") await exclusive;
+                return work();
+            }
+        }
+    });
+    const first = await importFresh(SYNC, "signing-out");
+    const second = await importFresh(SYNC, "syncing");
+    await first.beginSignOut();
+    let ran = false;
+    const sync = second.runLocked({ invokeMethodAsync: async () => { ran = true; } }, "RunAsync");
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(ran, false);
+    first.endSignOut();
+    await sync;
+    second.forget();
+    assert.equal(ran, true);
+});

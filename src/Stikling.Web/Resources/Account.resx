@@ -965,4 +965,10 @@
   <data name="OpenSeparateCollection" xml:space="preserve">
     <value>Sync is paused. Open “{0}” under People to sync it separately. The plants here will stay on this device.</value>
   </data>
+  <data name="MediaWaiting" xml:space="preserve">
+    <value>Some photos or files are still waiting to sync. They stay on this device.</value>
+  </data>
+  <data name="SharedPending" xml:space="preserve">
+    <value>Shared collections on this device have changes or uploads waiting. Deleting your account removes these copies even if you keep your other data. Save a backup of each collection first.</value>
+  </data>
 </root>

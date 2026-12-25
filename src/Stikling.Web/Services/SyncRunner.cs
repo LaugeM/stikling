@@ -113,7 +113,7 @@ public sealed class SyncRunner(
     public async Task<string?> MainCollectionNameAsync()
     {
         var registry = await collections.GetRegistryAsync();
-        return await store.MainCollectionIdAsync() is { } id && registry?.Find(id) is { Gone: false } main
+        return await store.MainCollectionIdAsync(registry?.PersonId) is { } id && registry?.Find(id) is { Gone: false } main
             ? CollectionText.Name(main)
             : null;
     }
@@ -127,8 +127,13 @@ public sealed class SyncRunner(
     /// <summary>Photos and files the server won't take because of their format or size. They stay on this device.</summary>
     public int RefusedMedia { get; private set; }
 
+    public int WaitingMedia { get; private set; }
+
+    public async Task<bool> HasUnconfirmedDataAsync() =>
+        !collections.IsSharedOpen && await store.HasUnconfirmedDataAsync(collections.Current?.Id);
+
     /// <summary>True when the last sync left something the person should look at, for the dot on Settings and More in the menu. Nothing counts as a problem while the browser is offline.</summary>
-    public bool HasProblem => !Running && !offline && (Problem is not null || Refused > 0 || Blocked > 0 || PhotosFull || RefusedMedia > 0);
+    public bool HasProblem => !Running && !offline && (Problem is not null || Refused > 0 || Blocked > 0 || PhotosFull || RefusedMedia > 0 || WaitingMedia > 0);
 
     private Guid? CollectionId { get; set; }
 
@@ -307,7 +312,7 @@ public sealed class SyncRunner(
     {
         try
         {
-            if (await adoption.WithoutAccountAsync(await store.GetStateAsync(), await account.WasSignedInAsync()))
+            if (await store.MainCollectionIdAsync() is null && await adoption.WithoutAccountAsync(await store.GetStateAsync(), await account.WasSignedInAsync()))
                 NotifyChanged(); // so a page opened first shows them
         }
         catch (JSException e)
@@ -455,6 +460,20 @@ public sealed class SyncRunner(
         signedIn = false;
         await HaltAsync();
 
+        var module = await Module;
+        try
+        {
+            await module.InvokeVoidAsync("beginSignOut");
+            await SignOutLockedAsync(keepData, redirectUrl);
+        }
+        finally
+        {
+            await module.InvokeVoidAsync("endSignOut");
+        }
+    }
+
+    private async Task SignOutLockedAsync(bool keepData, string redirectUrl)
+    {
         // The sign out can navigate away before it returns. Reset the cursor first.
         var attempt = Guid.NewGuid();
         try
@@ -555,7 +574,7 @@ public sealed class SyncRunner(
     public async Task RunAsync()
     {
         // The lock can be given after signing out or a restore began
-        if (!signedIn || paused)
+        if (!signedIn || paused || !await account.WasSignedInAsync())
             return;
 
         var token = stopping.Token;
@@ -659,7 +678,7 @@ public sealed class SyncRunner(
             token.ThrowIfCancellationRequested();
             // A collection already kept separately must stay reachable there. Claiming
             // the main database for it would hide the separate copy and its pending work.
-            if (openId is null && collections.StoredMain != collection.Id && await store.HasSeparateDatabaseAsync(collection.Id))
+            if (await collections.MustOpenSeparatelyAsync(collection.Id))
             {
                 CollectionId = null;
                 LastSynced = null;
@@ -733,6 +752,7 @@ public sealed class SyncRunner(
             var attached = await new FileSyncService(store, api, refusals).SyncAsync(collection.Id, access, token);
             PhotosFull |= attached.CollectionFull;
             RefusedMedia += attached.Refused;
+            WaitingMedia = await store.CountPhotoUploadsAsync() + await store.CountFileUploadsAsync();
             filesNotOnServer.Clear();
 
             // Last, and it never throws, so the names can't hold up anything else
@@ -892,6 +912,7 @@ public sealed class SyncRunner(
         Blocked = 0;
         PhotosFull = false;
         RefusedMedia = 0;
+        WaitingMedia = 0;
         refusals.Clear();
         CollectionId = null;
         notOnServer.Clear();

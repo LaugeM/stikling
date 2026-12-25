@@ -867,4 +867,10 @@
   <data name="OpenSeparateCollection" xml:space="preserve">
     <value>Synkronisering er sat på pause. Åbn »{0}« under Personer for at synkronisere den for sig. Planterne her bliver på enheden.</value>
   </data>
+  <data name="MediaWaiting" xml:space="preserve">
+    <value>Nogle billeder eller filer venter stadig på at blive synkroniseret. De bliver på enheden.</value>
+  </data>
+  <data name="SharedPending" xml:space="preserve">
+    <value>Delte samlinger på enheden har ændringer eller filer, der venter på at blive sendt. Hvis du sletter din konto, fjernes disse kopier, selvom du beholder dine andre data. Gem først en sikkerhedskopi af hver samling.</value>
+  </data>
 </root>

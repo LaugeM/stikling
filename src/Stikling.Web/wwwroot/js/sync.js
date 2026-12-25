@@ -39,6 +39,26 @@ const waiters = new Set();
 // don't sync at once and race on the cursor or double up the rate-limited traffic. Where the
 // browser has no locks (Firefox private mode), it runs directly. When it is done, the other
 // tabs are told, so what one synced shows in them.
+const sessionLock = "stikling-session";
+
+// Sign out changes the main database and can remove every shared database. Hold the
+// exclusive lock until the session has ended or the failed sign out has been undone.
+let release;
+export function beginSignOut() {
+    if (!navigator.locks?.request) return;
+    return new Promise((resolve, reject) => {
+        navigator.locks.request(sessionLock, () => new Promise(done => {
+            release = done;
+            resolve();
+        })).catch(reject);
+    });
+}
+
+export function endSignOut() {
+    release?.();
+    release = null;
+}
+
 export async function runLocked(dotnet, method) {
     const name = `stikling-sync-${openDatabaseName()}`;
     const waiter = new AbortController();
@@ -50,7 +70,11 @@ export async function runLocked(dotnet, method) {
 
     waiters.add(waiter);
     try {
-        if (navigator.locks?.request) await navigator.locks.request(name, { signal: waiter.signal }, work);
+        if (navigator.locks?.request) {
+            const signal = waiter.signal;
+            await navigator.locks.request(name, { signal }, () =>
+                navigator.locks.request(sessionLock, { mode: "shared", signal }, work));
+        }
         else await work();
     } catch (error) {
         // Given up while another tab held the lock, which isn't a failure

@@ -240,8 +240,16 @@ public sealed class AccountService(IJSRuntime js, NavigationManager nav, DeviceF
     [JSInvokable]
     public async Task OnChanged(AccountState state)
     {
-        await RememberAsync(state);
-        Changed?.Invoke(state);
+        try
+        {
+            await RememberAsync(state);
+            Changed?.Invoke(state);
+        }
+        catch (AccountUnavailableException e) when (e.StorageFailed)
+        {
+            // Clerk calls this independently of the page that started the sign in.
+            nav.NavigateTo("account", replace: true);
+        }
     }
 
     /// <summary>Clerk moves between pages through Blazor's router, so the app isn't reloaded.</summary>
@@ -251,6 +259,7 @@ public sealed class AccountService(IJSRuntime js, NavigationManager nav, DeviceF
     // A notification or calendar entry can contain plant names too. Wait for sync to
     // check the collection before sending anything made from the records on this device.
     internal bool SyncVerified { get; set; }
+    internal bool StorageFailed { get; private set; }
     private string? subject;
 
     private async Task RememberAsync(AccountState state)
@@ -266,9 +275,11 @@ public sealed class AccountService(IJSRuntime js, NavigationManager nav, DeviceF
             catch (JSException e)
             {
                 subject = null;
+                StorageFailed = true;
                 throw new AccountUnavailableException(e, storageFailed: true);
             }
         }
+        StorageFailed = false;
         subject = state.Subject;
         await files.SetAsync(SignedInKey, state.SignedIn ? "yes" : null);
     }

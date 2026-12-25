@@ -50,6 +50,26 @@ public class SyncServiceTests
     }
 
     [Fact]
+    public async Task Starting_over_recognises_stripped_deletions_and_the_author_added_by_the_server()
+    {
+        var deleted = Plant("Hoya", Monday);
+        deleted.DeletedAt = Monday;
+        phone.Keep(Plants, deleted);
+        server.Add(collectionId, Plants, JsonElement.Parse(SyncRules.AsStored(Plants, Json(deleted))));
+        var id = Guid.NewGuid();
+        var log = Json(new { id, updatedAt = Monday, createdBy = (Guid?)null });
+        phone.Records[("careLogs", id)] = log;
+        server.Add(collectionId, "careLogs", log, Editor.PersonId);
+
+        var result = await Sync(phone, canEdit: false);
+
+        Assert.Equal(0, result.Blocked);
+        Assert.Empty(phone.Pending);
+        Assert.Equal("Hoya", phone.Get<Plant>(Plants, deleted.Id)!.Nickname);
+        Assert.Equal(Editor.PersonId, phone.Records[("careLogs", id)].GetProperty("createdBy").GetGuid());
+    }
+
+    [Fact]
     public async Task The_first_sync_sends_what_was_on_the_device_before_signing_in()
     {
         var plant = Plant("Monstera", Monday);
@@ -821,15 +841,15 @@ public class SyncServiceTests
     }
 
     [Fact]
-    public async Task A_change_a_viewer_cant_send_is_dropped_also_when_it_cant_be_written()
+    public async Task A_change_a_viewer_cant_send_stays_pending_also_when_it_cant_be_written()
     {
         var id = Guid.NewGuid();
         Change(Plants, id, Raw(id, """ "notes":"\ud800" """));
 
         var result = await Sync(phone, canEdit: false);
 
-        Assert.Equal(1, result.Dropped);
-        Assert.Empty(phone.Pending);
+        Assert.Equal(1, result.Blocked);
+        Assert.Single(phone.Pending);
     }
 
     [Fact]

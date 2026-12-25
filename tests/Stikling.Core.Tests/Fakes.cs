@@ -701,7 +701,7 @@ internal sealed class FakeSyncStore : ISyncStore
         {
             var key = (kind, copy.Data.GetProperty("id").GetGuid());
             var here = Records.TryGetValue(key, out var current) ? UpdatedAt(current) : null;
-            if (here != copy.Replaces)
+            if (here != copy.Replaces || copy.Compared is { } before && !JsonElement.DeepEquals(current, before))
                 continue;
 
             if (!copy.Acknowledged)
@@ -896,6 +896,9 @@ internal sealed class FakePhotoSyncStore : IPhotoSyncStore
 
     /// <summary>Photos whose record here is deleted.</summary>
     public HashSet<Guid> Deleted { get; } = [];
+
+    public Task<bool> HasImageAsync(Guid id, PhotoSize size) =>
+        Task.FromResult(Images.Contains((id, size)));
 
     public Task<bool> IsPhotoDeletedAsync(Guid id) => Task.FromResult(Deleted.Contains(id));
 

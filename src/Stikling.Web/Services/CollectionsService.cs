@@ -55,7 +55,7 @@ public sealed class CollectionsService(
             await files.SetAsync(OpenCollection.Key, null);
         }
 
-        StoredMain = registry is null ? null : await store.MainCollectionIdAsync();
+        StoredMain = registry is null ? null : await store.MainCollectionIdAsync(registry.PersonId);
         loaded = true;
     }
 
@@ -116,7 +116,7 @@ public sealed class CollectionsService(
             }
         }
 
-        StoredMain = await store.MainCollectionIdAsync();
+        StoredMain = await store.MainCollectionIdAsync(me.PersonId);
         var mine = me.Collections
             .Select(c => new RegisteredCollection(c.Id, c.Name, CollectionRoles.Parse(c.Role), c.ManagesPeople, c.IsOwner, c.OwnerName))
             .ToList();
@@ -152,10 +152,16 @@ public sealed class CollectionsService(
         if (openId is { } id)
             return registry.Find(id)?.AccessFor(registry.PersonId) ?? new MemberAccess(registry.PersonId, CollectionRole.Viewer, false, false);
 
+        if (await MustOpenSeparatelyAsync(registry.MainCollectionId))
+            return new MemberAccess(registry.PersonId, CollectionRole.Viewer, false, false);
+
         return StoredMain is { } main && registry.Find(main) is { IsOwner: false } shared
             ? shared.AccessFor(registry.PersonId)
             : MemberAccess.Full(registry.PersonId);
     }
+
+    internal async Task<bool> MustOpenSeparatelyAsync(Guid? collectionId) =>
+        openId is null && collectionId is { } id && StoredMain != id && await store.HasSeparateDatabaseAsync(id);
 
     /// <summary>The signed-in person's id, or null when nobody is. It is what new care entries, photos and notes are marked with.</summary>
     public async Task<Guid?> GetPersonIdAsync()
@@ -255,7 +261,7 @@ public sealed class CollectionsService(
 
     private async Task<List<Guid>> SharedIdsAsync()
     {
-        StoredMain = await store.MainCollectionIdAsync();
+        StoredMain = await store.MainCollectionIdAsync(registry?.PersonId);
         return (registry?.Collections ?? []).Where(c => c.Id != StoredMain).Select(c => c.Id).ToList();
     }
 

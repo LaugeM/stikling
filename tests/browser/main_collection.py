@@ -71,6 +71,8 @@ class MainCollection(unittest.TestCase):
             if request.method == "PUT":
                 return route.fulfill(json=request.post_data_json)
             return route.fulfill(status=204)
+        if path.endswith("/files/stored"):
+            return route.fulfill(json=dict(files=[]))
         if path.endswith("/photos/usage"):
             return route.fulfill(json=dict(usedBytes=0, limitBytes=1000))
         if path.endswith(("/shares", "/invites", "/filtered")):
@@ -84,7 +86,7 @@ class MainCollection(unittest.TestCase):
         return self.page.get_by_role("button", name=text, exact=True)
 
     def sign_in(self):
-        self.page.goto(WEB + "/sign-in?return=account")
+        self.page.goto(WEB + "/sign-in")
         self.page.locator("#test-person").fill("first" if self.person == PERSON else "second")
         self.button("Sign in as a test person").click()
         self.page.wait_for_url(WEB + "/account")
@@ -225,6 +227,7 @@ class MainCollection(unittest.TestCase):
         self.assertEqual(self.pushed, [])
         expect(self.page.get_by_text("Open “Garden” under People", exact=False)).to_be_visible()
         self.button("Sign out").click()
+        expect(self.page.locator(".confirm-card")).to_contain_text("only copy")
         expect(self.page.locator(".confirm-card")).to_contain_text("1 change made here")
         self.collections = [collection(Y)]
         self.open_garden()
@@ -324,6 +327,93 @@ class MainCollection(unittest.TestCase):
         }""")
         self.sign_in()
         self.assertEqual(set(self.pulled), {X})
+
+    def test_offline_owner_with_an_established_destination_gets_no_false_warning(self):
+        self.sign_in()
+        self.add_plant()
+        self.sync()
+        self.offline = True
+        self.page.reload()
+        self.button("Sign out").click()
+        expect(self.button("Remove and sign out")).to_be_enabled()
+        expect(self.page.locator(".confirm-card")).not_to_contain_text("only copy")
+
+    def test_offline_sign_out_warns_about_legacy_data_with_empty_queues(self):
+        self.sign_in()
+        self.add_plant()
+        self.sign_out()
+        self.forget_new_metadata()
+        self.offline = True
+        self.sign_in()
+        self.button("Sign out").click()
+        expect(self.page.locator(".confirm-card")).to_contain_text("only copy")
+
+    def test_callback_reports_a_full_device_before_sync(self):
+        def script(route):
+            route.fulfill(content_type="text/javascript", headers={"Access-Control-Allow-Origin": "*"}, body="""
+                window.Clerk = {
+                    load: async () => {},
+                    addListener: callback => window.changed = callback,
+                    mountSignIn: () => {},
+                    unmountSignIn: () => {}
+                };
+            """)
+
+        self.page.route("**/npm/@clerk/**", script)
+        self.page.goto(WEB + "/sign-in")
+        self.page.wait_for_function("!!window.changed")
+        self.page.evaluate("""async () => {
+            const read = IDBObjectStore.prototype.get;
+            IDBObjectStore.prototype.get = function(key) {
+                if (this.name === 'syncState' && key === 'firstSignIn')
+                    throw new DOMException('Full', 'QuotaExceededError');
+                return read.call(this, key);
+            };
+            window.Clerk.user = {id: 'first'};
+            await window.changed();
+        }""")
+        expect(self.page.get_by_text("Couldn't access storage", exact=False)).to_be_visible()
+        self.assertEqual(self.pulled, [])
+
+    def test_forbidden_file_stays_visible_across_a_reload(self):
+        self.sign_in()
+        key = str(uuid4())
+        self.page.route("**/files/" + key, lambda route: route.fulfill(status=403))
+        self.page.evaluate("""async id => {
+            const db = await import('/js/db.js');
+            await db.putFileBytes(id, new Blob(['pending']));
+        }""", key)
+        self.sync()
+        expect(self.page.get_by_text("still waiting to sync", exact=False)).to_be_visible()
+        self.collections = [collection(X, "Viewer", owner=False)]
+        self.page.reload()
+        self.sync()
+        expect(self.page.get_by_text("still waiting to sync", exact=False)).to_be_visible()
+
+    def test_viewer_sees_an_upload_waiting_even_without_pending_records(self):
+        self.collections = [collection(X, "Viewer", owner=False)]
+        self.sign_in()
+        self.page.evaluate("""async id => {
+            const db = await import('/js/db.js');
+            await db.putFileBytes(id, new Blob(['pending']));
+        }""", str(uuid4()))
+        self.sync()
+        expect(self.page.get_by_text("still waiting to sync", exact=False)).to_be_visible()
+        expect(self.page.get_by_text("kept the same on every device", exact=False)).to_have_count(0)
+
+    def test_invited_person_can_open_a_separate_copy_of_the_kept_collection(self):
+        self.hand_over()
+        self.sign_out()
+        self.person = OTHER
+        self.collections = [collection(Y), collection(X, owner=False)]
+        self.sign_in()
+        self.page.locator(".people-row").filter(has_text="Kitchen").get_by_role("button", name="Open").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.goto(WEB + "/account")
+        self.sync()
+        self.assertEqual(self.pulled[-1], X)
+        self.assertEqual(self.pushed, [])
+        self.assertEqual(self.page.evaluate("async () => (await import('/js/db.js')).openDatabaseName()"), "stikling-" + X)
 
     def test_kept_data_after_an_old_sign_out_needs_a_fresh_choice(self):
         self.sign_in()

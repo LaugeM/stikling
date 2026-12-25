@@ -18,8 +18,11 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task SaveStateAsync(SyncState state) =>
         await (await Module).InvokeVoidAsync("saveSyncState", state);
 
-    public async Task<Guid?> MainCollectionIdAsync() =>
-        await (await Module).InvokeAsync<Guid?>("mainCollectionId");
+    public async Task<Guid?> MainCollectionIdAsync(Guid? personId = null) =>
+        await (await Module).InvokeAsync<Guid?>("mainCollectionId", personId);
+
+    public async Task<bool> HasUnconfirmedDataAsync(Guid? currentId) =>
+        await (await Module).InvokeAsync<bool>("hasUnconfirmedData", currentId);
 
     public async Task<bool> PrepareSyncAsync(Guid? openId, Guid personId, string? subject, Guid collectionId, bool isOwner, bool confirmed) =>
         await (await Module).InvokeAsync<bool>("prepareSync", openId, new { personId, subject, collectionId, isOwner }, confirmed);
@@ -114,6 +117,9 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
         }
         return found;
     }
+
+    public async Task<bool> HasImageAsync(Guid id, PhotoSize size) =>
+        await (await Module).InvokeAsync<bool>("hasBlob", size == PhotoSize.Full ? id.ToString() : $"{id}:thumb");
 
     public Task<bool> IsPhotoDeletedAsync(Guid id) => IsDeletedAsync(SyncKinds.Photos, id);
 

@@ -28,6 +28,20 @@ public class FileSyncServiceTests
     }
 
     [Fact]
+    public async Task Restricted_roles_clear_only_the_bytes_the_server_has()
+    {
+        var id = Add();
+        var missing = Add();
+        server.Files.Add(id);
+        await Sync(Viewer);
+        Assert.Equal([missing], phone.Uploads);
+        server.Files.Add(missing);
+        await Sync(Helper);
+        Assert.Empty(phone.Uploads);
+        Assert.Empty(server.Tried);
+    }
+
+    [Fact]
     public async Task A_role_change_during_upload_keeps_the_only_copy_pending()
     {
         var id = Add();

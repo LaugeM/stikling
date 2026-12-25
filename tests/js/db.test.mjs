@@ -580,3 +580,63 @@ test("acknowledging a pulled copy leaves a concurrent edit with the same time pe
     assert.equal(await db.countPending(), 1);
     assert.equal((await db.get("plants", data.id)).nickname, "Fern");
 });
+
+test("a failed shared reset leaves the main cursor safely kept", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "shared-reset-failure");
+    const target = { personId: "person", subject: "first", collectionId: "main", isOwner: false };
+    await db.prepareSync(null, target, false);
+    await db.saveSyncState({ collectionId: "main", cursor: 9 });
+    await db.openCollection(COLLECTION);
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 1 });
+    fake.indexedDB.dbs.get("stikling-" + COLLECTION).failMode = "quota";
+    await assert.rejects(db.forgetSyncState("attempt"));
+    await db.openCollection(null);
+    assert.equal(await db.getSyncState(), null);
+    await db.put("plants", { id: "pending" });
+    assert.equal(await db.prepareSync(null, target, false), false);
+});
+
+test("a separate database waits for consent before sending a previous viewer's work", async () => {
+    install();
+    const db = await importFresh(DB, "shared-person");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: false };
+    await db.openCollection(COLLECTION);
+    assert.equal(await db.prepareSync(COLLECTION, target, false), true);
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 3 });
+    await db.put("plants", { id: "local" });
+    const next = { ...target, subject: "second", personId: "other" };
+    assert.equal(await db.prepareSync(COLLECTION, next, false), false);
+    assert.equal(await db.countPending(), 1);
+    assert.equal(await db.prepareSync(COLLECTION, next, true), true);
+    assert.equal(await db.prepareSync(COLLECTION, next, false), true);
+});
+
+test("a server author cannot overwrite a concurrent edit with the same timestamp", async () => {
+    install();
+    const db = await importFresh(DB, "author-race");
+    const compared = { id: "p1", updatedAt: "2026-01-01", createdBy: null };
+    await db.put("photos", { ...compared, caption: "added" });
+    await db.saveFromServer("photos", [{ data: { ...compared, createdBy: "person" }, replaces: compared.updatedAt, compared }]);
+    assert.equal((await db.get("photos", "p1")).caption, "added");
+    assert.equal(await db.countPending(), 1);
+});
+
+test("a stale tab cannot reclaim or write the cursor while sign out is in progress", async () => {
+    install();
+    const first = await importFresh(DB, "leaving");
+    const second = await importFresh(DB, "late-pull");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+    const state = { collectionId: COLLECTION, cursor: 9 };
+    await first.noteSignIn(target.subject);
+    await first.prepareSync(null, target, false);
+    await first.saveSyncState(state);
+    await second.noteSignIn(target.subject);
+    await first.forgetSyncState("leaving");
+    assert.equal(await second.prepareSync(null, target, false), false);
+    await assert.rejects(second.saveSyncState(state));
+    assert.equal(await first.getSyncState(), null);
+    await second.noteSignIn(target.subject);
+    assert.equal(await second.prepareSync(null, target, false), true);
+    assert.equal((await second.getSyncState()).cursor, 0);
+});

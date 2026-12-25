@@ -25,7 +25,8 @@ public sealed record PendingRecord(string Kind, Guid Id, JsonElement? Data, stri
 /// there was none. It is only saved if that copy is still there unchanged.
 /// </param>
 /// <param name="Acknowledged">Only clear the pending change. Keep the local record and its media.</param>
-public sealed record ServerCopy(JsonElement Data, string? Replaces, bool Acknowledged = false);
+/// <param name="Compared">When only the server author changed, check the entire original record before saving it.</param>
+public sealed record ServerCopy(JsonElement Data, string? Replaces, bool Acknowledged = false, JsonElement? Compared = null);
 
 /// <summary>The records on this device, and what sync needs to keep track of there.</summary>
 public interface ISyncStore
@@ -211,7 +212,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                         if (record.Kind == SyncKinds.Settings || HelperSync.MaySend(record.Kind, data, me))
                             refused.Add((record.Kind, record.Id));
                         else
-                            cantSend.Add(record);
+                            blocked++;
                     }
                     else if (record.Kind == SyncKinds.Settings)
                     {
@@ -388,10 +389,14 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             {
                 if (!here.TryGetValue(stamp.Id, out var current))
                     copies.Add(new ServerCopy(data, null));
-                else if (JsonElement.DeepEquals(data, current.Data))
+                else if (stamp == current.Stamp && SameStoredCopy(kind.Key, data, current.Data))
                 {
-                    // Starting over queued even matching records. Leave the record and its media alone.
-                    copies.Add(new ServerCopy(current.Data, current.UpdatedAt, Acknowledged: true));
+                    // Keep the full local deletion. For a live record the server knows who made it,
+                    // which also decides whose images a helper can send.
+                    if (stamp.DeletedAt is null && !JsonElement.DeepEquals(data, current.Data))
+                        copies.Add(new ServerCopy(data, current.UpdatedAt, Compared: current.Data));
+                    else
+                        copies.Add(new ServerCopy(current.Data, current.UpdatedAt, Acknowledged: true));
                 }
                 // A stripped deletion with matching dates can still differ, for example in the
                 // last name of a removed kind. Keep the local copy and any pending change.
@@ -405,6 +410,21 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         }
 
         return saved;
+    }
+
+    // Compare what the server actually keeps. It supplies the author separately and
+    // drops most fields of a deletion. Names and merge targets it keeps still matter.
+    private static bool SameStoredCopy(string kind, JsonElement incoming, JsonElement local)
+    {
+        if (JsonElement.DeepEquals(incoming, local))
+            return true;
+        if (HelperSync.Kinds.Contains(kind, StringComparer.Ordinal))
+        {
+            var author = incoming.GetProperty("createdBy");
+            local = WithCreatedBy(new SyncRecord(kind, local, author.ValueKind == JsonValueKind.Null ? null : author.GetGuid())).Data;
+        }
+        return JsonElement.DeepEquals(JsonElement.Parse(SyncRules.AsStored(kind, incoming)),
+            JsonElement.Parse(SyncRules.AsStored(kind, local)));
     }
 
     /// <summary>

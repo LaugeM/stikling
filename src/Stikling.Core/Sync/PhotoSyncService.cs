@@ -28,6 +28,8 @@ public interface IPhotoSyncStore
     /// refused it. What the server says about the photo is then about an older version of it.
     /// </summary>
     Task<bool> IsPhotoPendingAsync(Guid id);
+
+    Task<bool> HasImageAsync(Guid id, PhotoSize size);
 }
 
 /// <summary>What happened to one image sent to the server.</summary>
@@ -94,7 +96,7 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server,
     /// </param>
     public async Task<PhotoSyncResult> SyncAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken = default)
     {
-        var (uploaded, full, refused) = me.CanLog ? await UploadAsync(collectionId, me, cancellationToken) : (0, false, 0);
+        var (uploaded, full, refused) = await UploadAsync(collectionId, me, cancellationToken);
         var downloaded = await DownloadAsync(collectionId, cancellationToken);
         return new PhotoSyncResult(uploaded, downloaded, full, refused);
     }
@@ -112,18 +114,15 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server,
                 break;
             after = batch[^1];
 
-            // Leave other people's photos on the list. This device might have the only copy.
+            // A helper can check all photos but can only send their own.
             var done = new List<Guid>();
-            var ours = batch;
-            if (!me.CanEdit)
-            {
-                var by = await store.GetCreatedByAsync(batch);
-                ours = [.. batch.Where(id => by.TryGetValue(id, out var who) && who == me.PersonId)];
-            }
+            IReadOnlyDictionary<Guid, Guid?>? authors = null;
+            if (me.CanLog && !me.CanEdit)
+                authors = await store.GetCreatedByAsync(batch);
 
             // A photo whose images are already there only comes off the list
-            var stored = ours.Count == 0 ? new Dictionary<Guid, StoredPhoto>() : (await server.GetStoredAsync(collectionId, ours)).ToDictionary(p => p.Id);
-            foreach (var id in ours)
+            var stored = (await server.GetStoredAsync(collectionId, batch)).ToDictionary(p => p.Id);
+            foreach (var id in batch)
             {
                 stored.TryGetValue(id, out var there);
                 if (there is { Thumbnail: true, Full: true })
@@ -138,6 +137,15 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server,
                 {
                     refusals.Forget(id);
                     done.Add(id);
+                    continue;
+                }
+
+                // Everyone can check which sizes reached the server. A device may only have a thumbnail.
+                if (!me.CanLog || authors is not null && authors.GetValueOrDefault(id) != me.PersonId)
+                {
+                    if ((there?.Thumbnail == true || !await store.HasImageAsync(id, PhotoSize.Thumbnail))
+                        && (there?.Full == true || !await store.HasImageAsync(id, PhotoSize.Full)))
+                        done.Add(id);
                     continue;
                 }
 
@@ -165,9 +173,8 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server,
 
                     if (outcome == UploadOutcome.Gone || outcome == UploadOutcome.Forbidden)
                     {
-                        // Final, unless the record here is newer than the one the server answered from. One
-                        // put back here and then refused for its details still needs its images once they're
-                        // put right
+                        // A role can change during upload. A deletion can also be older than a
+                        // restored record here whose details the server has refused.
                         keep = outcome == UploadOutcome.Forbidden || await store.IsPhotoPendingAsync(id);
                         turnedAway = false;
                         break;

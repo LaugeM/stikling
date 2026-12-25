@@ -73,7 +73,7 @@ else if (account is { SignedIn: true })
                 <p class="settings-hint">
                     @(unsent.MainName is { } name ? F(Strings.Account.SignedOutCollection, name) : Strings.Account.SignedOutLocal)
                 </p>
-                @if (!Collections.IsSharedOpen && Sync.AwaitingConfirmation is not null)
+                @if (unsent.Unconfirmed)
                 {
                     <p class="settings-hint">@Strings.Account.UnconfirmedData</p>
                 }
@@ -169,6 +169,10 @@ else if (account is { SignedIn: true })
                 <strong>@Strings.Account.AccountDeleteHeading</strong><br />
                 @Strings.Account.AccountDeleteExplain
             </p>
+            @if (sharedPending)
+            {
+                <p role="alert">@Strings.Account.SharedPending</p>
+            }
             @if (Collections.IsSharedOpen)
             {
                 <p class="settings-hint">@Strings.People.RemoveNeedsOwnCollection</p>
@@ -229,7 +233,7 @@ else
 
 @code {
     /// <summary>What removing the data at sign-out would lose, once a last sync has had its go.</summary>
-    private sealed record SignOutCheck(bool Checking, int Pending = 0, int Photos = 0, string? MainName = null);
+    private sealed record SignOutCheck(bool Checking, int Pending = 0, int Photos = 0, string? MainName = null, bool Unconfirmed = false);
 
     private AccountState? account;
     private bool accountChecking;
@@ -240,6 +244,7 @@ else
     private string? accountMessage;
     private SignOutCheck? signOut;
     private bool deleting; // the question about deleting the account is open
+    private bool sharedPending;
     private bool removeHereToo;
     private bool downloading;
     private PhotoUsage? photoUsage;
@@ -260,7 +265,7 @@ else
         Accounts.Changed += OnAccountChanged;
         Sync.StatusChanged += OnSyncChanged;
         // Clerk is only loaded on a device where someone signed in, so it stays out of the way otherwise
-        accountChecking = await Accounts.WasSignedInAsync();
+        accountChecking = Accounts.StorageFailed || await Accounts.WasSignedInAsync();
         accountHintRead = true;
     }
 
@@ -400,6 +405,8 @@ else
                 return Strings.Account.AccountPhotosFull;
             if (Sync.RefusedMedia > 0)
                 return Plural.Of(Sync.RefusedMedia, Strings.Account.AccountRefusedMedia_One, Strings.Account.AccountRefusedMedia_Other);
+            if (Sync.WaitingMedia > 0)
+                return Strings.Account.MediaWaiting;
             return null;
         }
     }
@@ -461,9 +468,19 @@ else
         }
     }
 
-    private void AskDeleteAccount()
+    private async Task AskDeleteAccount()
     {
         accountMessage = null;
+        try
+        {
+            var shared = await Collections.CountSharedUnsentAsync();
+            sharedPending = shared.Pending + shared.Photos > 0;
+        }
+        catch (JSException)
+        {
+            accountMessage = Strings.Account.AccountStorageFailed;
+            return;
+        }
         removeHereToo = false;
         deleting = true;
     }
@@ -508,8 +525,9 @@ else
         {
             var (pending, photos) = await Sync.CountUnsentAsync();
             var mainName = await Sync.MainCollectionNameAsync();
+            var unconfirmed = await Sync.HasUnconfirmedDataAsync();
             if (signOut is not null)
-                signOut = new SignOutCheck(Checking: false, pending, photos, mainName);
+                signOut = new SignOutCheck(Checking: false, pending, photos, mainName, unconfirmed);
         }
         catch (JSException)
         {
