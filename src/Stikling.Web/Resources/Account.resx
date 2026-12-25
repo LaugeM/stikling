@@ -579,7 +579,7 @@
     <value>Sync is paused. Do you want to sync this device with “{0}”?</value>
   </data>
   <data name="ConfirmSyncKeepSettings" xml:space="preserve">
-    <value>To keep them, open your collection by itself below, or sign out and keep what is on this device.</value>
+    <value>To keep them, open the collection by itself below, or sign out and keep what is on this device.</value>
   </data>
   <data name="ConfirmSyncKeepSettingsNoSeparate" xml:space="preserve">
     <value>To keep them, sign out and keep what is on this device.</value>

@@ -1199,7 +1199,7 @@ class MainCollection(unittest.TestCase):
         card = self.page.locator(".confirm-card")
         expect(card).to_contain_text("Do you want to sync this device with “Garden”?")
         expect(card).to_contain_text("has settings that haven't been sent")
-        expect(card).to_contain_text("To keep them, open your collection by itself")
+        expect(card).to_contain_text("To keep them, open the collection by itself")
         expect(card).not_to_contain_text("plants")
         self.assertEqual(set(self.pulled), {X})
 

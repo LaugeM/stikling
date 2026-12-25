@@ -517,7 +517,7 @@
     <value>Synkronisering er sat på pause. Vil du synkronisere enheden med »{0}«?</value>
   </data>
   <data name="ConfirmSyncKeepSettings" xml:space="preserve">
-    <value>Vil du beholde dem, kan du åbne din samling for sig herunder eller logge ud og beholde det der er på enheden.</value>
+    <value>Vil du beholde dem, kan du åbne samlingen for sig herunder eller logge ud og beholde det der er på enheden.</value>
   </data>
   <data name="ConfirmSyncKeepSettingsNoSeparate" xml:space="preserve">
     <value>Vil du beholde dem, så log ud og behold det der er på enheden.</value>
