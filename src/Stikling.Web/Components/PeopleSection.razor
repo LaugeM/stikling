@@ -109,7 +109,7 @@ else
                     var options = RoleChoice.ForChange(access, target);
                     var isYou = member.PersonId == registry.PersonId;
                     var hasName = !string.IsNullOrWhiteSpace(registry.PersonName);
-                    <li class="people-row" @key="collection.Id">
+                    <li class="people-row">
                         @if (isYou && showNameDialog && !inviteAfterName)
                         {
                             <NameDialog Name="@registry.PersonName" OnSaved="NameSavedAsync" OnCancel="CancelNameDialog" />
