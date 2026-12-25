@@ -16,6 +16,11 @@
     <p class="settings-hint">@Strings.Pests.PlansIntro</p>
 }
 
+@if (edit is { IsAsking: true })
+{
+    <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="Cancel" />
+}
+
 @if (draft is not null)
 {
     <TreatmentPlanForm Draft="draft" Recipes="recipes" Editing="editing" Busy="busy" Errors="errors"
@@ -84,6 +89,7 @@ else
     private List<string> errors = [];
 
     private TreatmentPlan? draft;
+    private RecordEdit<TreatmentPlan>? edit;
     private bool editing;
 
     protected override Task OnInitializedAsync() => LoadAsync();
@@ -115,6 +121,7 @@ else
     {
         editing = false;
         errors = [];
+        edit = null;
         draft = new TreatmentPlan { Steps = [new PlanStep()] };
     }
 
@@ -123,11 +130,13 @@ else
         editing = true;
         errors = [];
         draft = plan.Copy();
+        edit = new(draft);
     }
 
     private void Cancel()
     {
         draft = null;
+        edit = null;
         editing = false;
         errors = [];
     }
@@ -153,9 +162,11 @@ else
         var saved = false;
         try
         {
-            await Repository.SaveAsync(draft);
-            Cancel();
-            saved = true;
+            var outcome = await Repository.SaveAsync(draft, edit, d => d.Validate());
+            errors = [.. outcome.Errors];
+            saved = outcome.Saved;
+            if (saved)
+                Cancel();
         }
         catch (InvalidOperationException e)
         {

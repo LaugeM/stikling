@@ -153,6 +153,15 @@ public partial class GoldenVectors
                         ? Json(new { id = old.Id, createdAt = old.CreatedAt, updatedAt = gone, deletedAt = gone }) : Json(row);
                 }
                 var result = await form.SaveAsync([]);
+                Assert.Equal(deletedAs is not null, result.NeedsAnswer);
+                if (result.NeedsAnswer)
+                {
+                    // Nothing is written until the person wants it back
+                    Assert.Empty(repo.Written);
+                    Assert.Empty(w.Timeline.Written);
+                    form.Edit!.BringBack();
+                    result = await form.SaveAsync([]);
+                }
                 Assert.Null(result.LaterError);
                 var rejected = result.Errors.Count > 0;
                 Assert.Equal(refused, rejected);

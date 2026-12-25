@@ -293,7 +293,7 @@
     <comment>Answer to "When does it sync?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WhenSyncA3" xml:space="preserve">
-    <value>Without a connection, everything works as usual and your changes wait on the phone until they can be sent. If the same thing was changed on two devices, the newer change wins, the same as when a backup is restored. If the server can't take a photo or a file because of its format or size, it stays on the device you added it on, and the Account page says so.</value>
+    <value>Without a connection, everything works as usual and your changes wait on the phone until they can be sent. If the same thing was changed on two devices, the newer change wins, the same as when a backup is restored. If a change arrives while you're editing the same plant, propagation, wish or note, both are kept when you save, and you choose where they differ. If the server can't take a photo or a file because of its format or size, it stays on the device you added it on, and the Account page says so.</value>
     <comment>Answer to "When does it sync?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="ThereLimitOnPhotosQ" xml:space="preserve">

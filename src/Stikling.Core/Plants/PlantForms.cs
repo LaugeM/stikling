@@ -65,6 +65,9 @@ public sealed class PlantForms(
         growLights is null ? Task.FromResult<Func<Guid?, Guid?, IReadOnlyList<Models.HistoryLine>>?>(null)
         : growLights.MoveLinesAsync().ContinueWith(t => (Func<Guid?, Guid?, IReadOnlyList<Models.HistoryLine>>?)t.Result);
 
+    /// <summary>The plant as it is stored now, also when it was deleted.</summary>
+    internal Task<Plant?> ReadAsync(Guid id) => plants.GetWithDeletedAsync(id);
+
     /// <summary>Whether a plant is stored. When that can't be read either, it counts as stored, so its photos are kept.</summary>
     internal async Task<bool> IsStoredAsync(Guid id)
     {

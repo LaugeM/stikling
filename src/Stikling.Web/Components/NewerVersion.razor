@@ -1,0 +1,127 @@
+@* Shown on a form when saving found that its record was changed or deleted somewhere else meanwhile. It asks which
+   version of a field to keep, or whether to bring the record back. The rule is RecordEdit in Core. The page renders
+   this while Edit.IsAsking, near the form's errors. *@
+@inject RecordNames Names
+@inject PageScripts Scripts
+
+<section id="newer-version" class="newer-version" role="group" aria-labelledby="newer-version-title" tabindex="-1">
+    @if (Edit.IsGone)
+    {
+        <h2 id="newer-version-title">@Strings.Shared.NewerGoneTitle</h2>
+        <p>@Strings.Shared.NewerGoneText @GoneNote</p>
+        <div class="newer-actions">
+            <button type="button" class="btn btn-outline-primary" disabled="@Busy" @onclick="BringBackAsync">@Strings.Shared.NewerBringBack</button>
+            <button type="button" class="btn btn-link" disabled="@Busy" @onclick="OnLeave">@Strings.Shared.NewerLeaveDeleted</button>
+        </div>
+    }
+    else if (Edit is { Mine: { } mine, Newer: { } newer })
+    {
+        <h2 id="newer-version-title">@Strings.Shared.NewerTitle</h2>
+        <p>@Strings.Shared.NewerText</p>
+        @if (Edit.Reasons.Count > 0)
+        {
+            <p class="newer-reasons">@Strings.Shared.NewerReasons</p>
+            <ul>
+                @foreach (var reason in Edit.Reasons)
+                {
+                    <li>@reason</li>
+                }
+            </ul>
+        }
+        @for (var i = 0; i < Edit.Conflicts.Count; i++)
+        {
+            var conflict = Edit.Conflicts[i];
+            var group = $"newer-{i}";
+            var ownEntry = own.GetValueOrDefault(conflict);
+            <fieldset @key="conflict" id="@group" tabindex="-1" aria-describedby="@(IsMissing(conflict) ? $"{group}-missing" : null)">
+                <legend>@RecordFieldText.Heading(conflict, newer.GetType(), ownEntry)</legend>
+                @if (IsMissing(conflict))
+                {
+                    <p id="@group-missing" class="newer-missing">@Strings.Shared.NewerMissing</p>
+                }
+                <div class="newer-choices">
+                    @Option(conflict, EditChoice.Mine, group, conflict.WasTyped ? Strings.Shared.NewerMine : Strings.Shared.NewerAsOpened, RecordFieldText.Lines(conflict, mine, NameOf, ownEntry))
+                    @Option(conflict, EditChoice.Newer, group, Strings.Shared.NewerTheirs, RecordFieldText.Lines(conflict, newer, NameOf, ownEntry))
+                </div>
+            </fieldset>
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public RecordEdit Edit { get; set; } = default!;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Added when bringing the record back doesn't bring everything back.</summary>
+    [Parameter]
+    public string? GoneNote { get; set; }
+
+    /// <summary>Saves again, now that the record may come back.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnBringBack { get; set; }
+
+    /// <summary>Closes the form without saving.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnLeave { get; set; }
+
+    private readonly Dictionary<Guid, string?> names = [];
+    private readonly Dictionary<EditConflict, OwnEntry?> own = [];
+    private int shown;
+
+    private string? NameOf(Guid id) => Edit.NewNames.GetValueOrDefault(id) ?? names.GetValueOrDefault(id);
+
+    private static bool IsMissing(EditConflict conflict) => conflict is { WasSkipped: true, Choice: null };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        foreach (var conflict in Edit.Conflicts)
+        {
+            if (Guid.TryParse(conflict.Key, out var ownId) && !own.ContainsKey(conflict))
+                own[conflict] = await Names.FindOwnAsync(conflict.Fields[0], ownId);
+
+            foreach (var record in new[] { Edit.Mine, Edit.Newer }.OfType<Entity>())
+            {
+                foreach (var (field, id) in RecordFieldText.Ids(conflict, record).ToList())
+                {
+                    if (!names.ContainsKey(id))
+                        names[id] = await Names.FindAsync(field, id);
+                }
+            }
+        }
+    }
+
+    // Each time saving stops to ask, not when an answer is picked
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (shown == Edit.TimesAsked)
+            return;
+        shown = Edit.TimesAsked;
+        // After a save with a choice missing, the first one that is still open
+        var missing = Edit.Conflicts.ToList().FindIndex(IsMissing);
+        await Scripts.ShowAlertAsync(missing < 0 ? "newer-version" : $"newer-{missing}");
+    }
+
+    private Task BringBackAsync()
+    {
+        Edit.BringBack();
+        return OnBringBack.InvokeAsync();
+    }
+
+    private RenderFragment Option(EditConflict conflict, EditChoice choice, string group, string caption, IReadOnlyList<FieldLine> lines) => __builder =>
+    {
+        <label class="newer-choice @(conflict.Choice == choice ? "picked" : null)">
+            <input type="radio" class="form-check-input" name="@group" value="@(choice == EditChoice.Mine ? "mine" : "newer")"
+                   checked="@(conflict.Choice == choice)" @onchange="() => conflict.Choice = choice" />
+            <span class="newer-choice-body">
+                <span class="newer-choice-caption">@caption</span>
+                @foreach (var line in lines)
+                {
+                    <span class="newer-choice-value">@if (line.Label is { } label) {<span class="newer-choice-label">@label: </span>}@line.Text</span>
+                }
+            </span>
+        </label>
+    };
+}

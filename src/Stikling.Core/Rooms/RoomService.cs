@@ -16,6 +16,10 @@ public sealed record RoomRename(string Name, int Plants, int Propagations, bool 
     public int Total => Plants + Propagations;
 }
 
+/// <summary>The room or spot a form's text came to.</summary>
+/// <param name="New">The rooms and spots there were none of, the room first. They are not stored until <see cref="RoomService.AddAsync"/>.</param>
+public sealed record PlaceChoice(Guid? PlaceId, IReadOnlyList<Place> New);
+
 /// <summary>
 /// Rooms and spots: finding or making the one a form typed in, and renaming. Renaming onto a
 /// name that already exists merges the two, which is how duplicates like "Stue" and
@@ -47,20 +51,46 @@ public sealed class RoomService(
     /// <param name="current">The place it is in now. When that is a place from before a move house and the text still names it, it stays there.</param>
     public async Task<Guid?> PlaceIdAsync(string? place, Guid? current = null)
     {
+        var choice = await FindPlaceAsync(place, current);
+        await AddAsync(choice);
+        return choice.PlaceId;
+    }
+
+    /// <summary>
+    /// The same as <see cref="PlaceIdAsync"/> without storing anything, for a form that may still be left. What there
+    /// is none of yet comes in <see cref="PlaceChoice.New"/>.
+    /// </summary>
+    /// <param name="earlier">What this gave the last time, so the same names keep the ids they got.</param>
+    public async Task<PlaceChoice> FindPlaceAsync(string? place, Guid? current = null, PlaceChoice? earlier = null)
+    {
         var (roomName, spotName) = RoomName.Split(place);
         if (roomName is null)
-            return null;
+            return new PlaceChoice(null, []);
 
         var all = await places.GetPlacesAsync();
         if (current is not null && all.IsFromBeforeMove(current) && all.Find(current) is { } kept
             && RoomName.Same(all.NameOf(kept.Id), place))
-            return kept.Id;
-        var room = all.RoomNamed(roomName) ?? await AddAsync(new Place { Name = roomName });
-        if (spotName is null)
-            return room.Id;
+            return new PlaceChoice(kept.Id, []);
 
-        var spot = all.SpotNamed(room.Id, spotName) ?? await AddAsync(new Place { Name = spotName, RoomId = room.Id });
-        return spot.Id;
+        var added = new List<Place>();
+        Place Add(string name, Guid? roomId)
+        {
+            var made = earlier?.New.FirstOrDefault(p => p.RoomId == roomId && RoomName.Same(p.Name, name))
+                ?? new Place { Name = name, RoomId = roomId };
+            added.Add(made);
+            return made;
+        }
+
+        var room = all.RoomNamed(roomName) ?? Add(roomName, null);
+        var found = spotName is null ? room : all.SpotNamed(room.Id, spotName) ?? Add(spotName, room.Id);
+        return new PlaceChoice(found.Id, added);
+    }
+
+    /// <summary>Stores the rooms and spots that <see cref="FindPlaceAsync"/> found no others for.</summary>
+    public async Task AddAsync(PlaceChoice choice)
+    {
+        foreach (var place in choice.New)
+            await AddAsync(place);
     }
 
     /// <summary>

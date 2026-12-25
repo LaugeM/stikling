@@ -258,6 +258,9 @@
   <data name="ErrEntryFuture" xml:space="preserve">
     <value>En post kan ikke have en dato i fremtiden.</value>
   </data>
+  <data name="ErrComingBackNeedsText" xml:space="preserve">
+    <value>En note skal have noget tekst for at blive vist igen.</value>
+  </data>
   <data name="ErrNoteNeedsText" xml:space="preserve">
     <value>En note skal have noget tekst.</value>
   </data>

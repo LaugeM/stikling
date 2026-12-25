@@ -36,7 +36,7 @@ public partial class GoldenVectors
                     existed = found.Existed;
                 }
                 else
-                    result = await service.PlaceIdAsync(name, current);
+                    result = repo.IdFor(await service.PlaceIdAsync(name, current));
             }
             catch (ArgumentException e) { refused = e.ParamName; }
             cases.Add(new(label, new { action, name, parent, current, role = role.ToString(), now = at ?? Now,
@@ -70,12 +70,17 @@ public partial class GoldenVectors
         internal sealed class PlacesStore(IEnumerable<JsonElement> rows, DateTimeOffset at) : IPlaceRepository
         {
             readonly List<Place> places = rows.Select(Read<Place>).ToList();
+            readonly Dictionary<Guid, Guid> fixedIds = [];
             public List<JsonElement> Writes { get; } = [];
+            // The service makes its own ids, so each is swapped for one the Android test can be given
+            public Guid? IdFor(Guid? made) => made is { } id ? fixedIds.GetValueOrDefault(id, id) : null;
             public Task<Places> GetPlacesAsync() => Task.FromResult(new Places(places.Where(p => !p.IsDeleted || p.MergedIntoId != null)));
             public Task SaveAsync(Place place)
             {
                 Assert.Empty(place.Validate());
-                place.Id = Id(81 + Writes.Count);
+                fixedIds[place.Id] = Id(81 + Writes.Count);
+                place.Id = fixedIds[place.Id];
+                place.RoomId = IdFor(place.RoomId);
                 place.CreatedAt = at;
                 place.TouchUpdatedAt(at);
                 places.Add(place);

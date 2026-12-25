@@ -10,6 +10,8 @@ public sealed class IndexedDbTimelineRepository(IndexedDb db, TimeProvider time,
     public async Task<IReadOnlyList<TimelineEntry>> GetAllAsync() =>
         (await db.GetAllAsync(RecordKinds.Timeline)).Where(e => !e.IsDeleted).ToList();
 
+    public async Task<TimelineEntry?> GetWithDeletedAsync(Guid id) => await db.GetAsync(RecordKinds.Timeline, id);
+
     public async Task<IReadOnlyList<TimelineEntry>> GetForAsync(Guid subjectId) =>
         TimelineViews.ForSubject(await db.GetAllAsync(RecordKinds.Timeline), subjectId);
 
