@@ -2,12 +2,17 @@ package app.stikling.problems
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.model.Pest
 import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.PestScope
 import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.model.ProblemSign
 import app.stikling.core.storage.JsonEdit
+import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
@@ -15,6 +20,7 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.CaseForm
+import app.stikling.core.today.CaseWrites
 import app.stikling.core.today.CloseOutcome
 import app.stikling.core.today.UpdateAction
 import app.stikling.core.today.UpdateTrend
@@ -28,8 +34,11 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -176,7 +185,7 @@ class ProblemsSessionTest {
         assertEquals(listOf(ProblemRecords.fig), data("pestCases", ProblemRecords.thrips).list("foundOnPlantIds"))
 
         session.editCase(
-            ProblemRecords.thrips,
+            data("pestCases", ProblemRecords.thrips).toString(),
             CaseForm(
                 pest = Pest.Thrips, startedOn = day(-10), status = PestCaseStatus.Monitoring, resolvedOn = null,
                 scope = PestScope.PickedPlants, placeId = null, plantIds = listOf(ProblemRecords.fern, ProblemRecords.fig),
@@ -275,5 +284,64 @@ class ProblemsSessionTest {
         }
         assertEquals(1, all("problems").size)
         assertEquals(0, saves)
+    }
+
+    private val key = RecordKey(space, "pestCases", ProblemRecords.thrips)
+
+    private suspend fun elsewhere(vararg fields: Pair<String, JsonElement>) {
+        store.edit(key, fields.map { (name, value) -> JsonEdit.Set(listOf(JsonStep.Field(name)), value) })
+    }
+
+    @Test
+    fun aCaseKeepsWhatAnotherDeviceChangedWhileItsFormWasOpen() = runBlocking {
+        val opened = data("pestCases", ProblemRecords.thrips)
+        val form = CaseWrites.form(opened, TimeZone.UTC)
+        // The other device saw the pest on one more plant, which has a line in that plant's history already
+        val both = JsonArray(listOf(ProblemRecords.fern, ProblemRecords.fig).map(::JsonPrimitive))
+        elsewhere("notes" to JsonPrimitive("From elsewhere"), "plantIds" to both, "foundOnPlantIds" to both)
+        val lines = all("timeline").size
+
+        session().editCase(opened.toString(), form.copy(intervalDays = 9))
+
+        val after = data("pestCases", ProblemRecords.thrips)
+        assertEquals("9", after.text("intervalDays"))
+        assertEquals("From elsewhere", after.text("notes"))
+        assertEquals(listOf(ProblemRecords.fern, ProblemRecords.fig), after.list("foundOnPlantIds"))
+        assertEquals("true", after.text("fromNewerVersion"))
+        assertEquals(lines, all("timeline").size)
+    }
+
+    @Test
+    fun aStatusChangedInBothPlacesIsAskedAboutTogetherWithItsDay() = runBlocking {
+        val opened = data("pestCases", ProblemRecords.thrips)
+        val form = CaseWrites.form(opened, TimeZone.UTC).copy(status = PestCaseStatus.Monitoring)
+        elsewhere("status" to JsonPrimitive("Resolved"), "resolvedOn" to JsonPrimitive(day(-1).toString()))
+
+        val asked = assertThrows(AskFirst::class.java) { runBlocking { session().editCase(opened.toString(), form) } }
+        assertEquals("Resolved", data("pestCases", ProblemRecords.thrips).text("status"))
+
+        val conflict = (asked.question as EditQuestion.Newer).conflicts.single()
+        assertEquals(listOf("status", "resolvedOn"), conflict.unit.fields)
+        session().editCase(opened.toString(), form, EditAnswers().pick(conflict, EditChoice.Mine))
+        val after = data("pestCases", ProblemRecords.thrips)
+        assertEquals("Monitoring", after.text("status"))
+        assertEquals(null, after.text("resolvedOn"))
+    }
+
+    @Test
+    fun aCaseDeletedWhileItsFormWasOpenOnlyComesBackWhenAskedFor() = runBlocking {
+        val opened = data("pestCases", ProblemRecords.thrips)
+        val form = CaseWrites.form(opened, TimeZone.UTC).copy(intervalDays = 9)
+        session().deleteCase(ProblemRecords.thrips)
+
+        val asked = assertThrows(AskFirst::class.java) { runBlocking { session().editCase(opened.toString(), form) } }
+        assertEquals(EditQuestion.Deleted, asked.question)
+        assertTrue(data("pestCases", ProblemRecords.thrips).text("deletedAt") != null)
+
+        session().editCase(opened.toString(), form, EditAnswers(bringBack = true))
+        val after = data("pestCases", ProblemRecords.thrips)
+        assertEquals(null, after.text("deletedAt"))
+        assertEquals("9", after.text("intervalDays"))
+        assertEquals("true", after.text("fromNewerVersion"))
     }
 }

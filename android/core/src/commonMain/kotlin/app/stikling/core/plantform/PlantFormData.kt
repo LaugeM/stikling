@@ -90,6 +90,9 @@ class PlantFormRecords internal constructor(
     private fun read(kind: String) = if (kind == RecordKinds.plants.name) readPlants else all[kind]
     /** A plant's record as it is stored, which is what a change is saved on. */
     internal fun storedPlant(id: String) = all.getValue(RecordKinds.plants.name).firstOrNull { it.key.id == id }
+    /** The same records, with [row] in place of the one that is stored. */
+    fun replacing(row: RawRecord) = PlantFormRecords(space, zone,
+        all + (row.key.kind to rows(row.key.kind).filterNot { it.key == row.key } + row), settingsRecord)
     private fun live(kind: RecordKind) = raw(kind).mapNotNull { row -> row.data.takeUnless { it.isDeleted() }?.let { row.key.id to it } }
     private inline fun <reified T : Any> read(rows: List<RawRecord>, keepMerges: Boolean = false): List<T> = rows.mapNotNull {
         try { reader.decode<T>(it.data, keepMerges) } catch (_: IllegalArgumentException) { null }

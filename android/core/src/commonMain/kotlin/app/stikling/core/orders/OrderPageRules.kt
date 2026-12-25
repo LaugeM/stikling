@@ -1,5 +1,7 @@
 package app.stikling.core.orders
 
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
 import app.stikling.core.storage.isWebField
 import app.stikling.core.measurements.*
 import app.stikling.core.model.DotNetText
@@ -171,28 +173,34 @@ object OrderPageRules {
     }
 
     /**
-     * The writes for what the person changed, worked into the records as they are in [rows]. Null when the new order was saved
-     * and deleted since, so there is nothing to go on with.
+     * The writes for what the person changed, worked into the records as they are in [rows]. What another device changed
+     * since the form opened is kept, and what both changed is asked about with [AskFirst], as is an order that was deleted.
+     * Null when the new order was saved and deleted since, so there is nothing to go on with.
      */
-    fun save(form: OpenOrder, rows: OrderRows, c: WriteContext, role: CollectionRole): List<RecordWrite>? {
+    fun save(
+        form: OpenOrder, rows: OrderRows, c: WriteContext, role: CollectionRole, answers: EditAnswers = EditAnswers(),
+    ): List<RecordWrite>? {
         require(errors(form).isEmpty())
+        if (form.draft.isNew) {
+            val stored = rows.orders.firstOrNull { it.key.id == form.draft.id } ?: return write(form, rows, c, role)
+            if (!stored.live(c)) return null
+            // An earlier save of it went through, and the order can have been changed since
+        }
+        val onto = OrderEdits.onto(form, rows, c, role, answers)
+        return onto.back.fold(write(onto.form, onto.rows, c, role)) { writes, base -> base.writes(writes, c) }
+    }
+
+    /** [form] was opened from [rows], or is put together with them. */
+    private fun write(form: OpenOrder, rows: OrderRows, c: WriteContext, role: CollectionRole): List<RecordWrite> {
         val draft = form.draft
         val opened = form.opened
-        val before = form.rows(c)
         val stored = rows.orders.firstOrNull { it.key.id == draft.id }
-        val deleted = stored?.live(c) == false
-        if (deleted && draft.isNew) return null
 
         val sellerWrites = mutableListOf<RecordWrite>()
         val head = buildJsonObject {
             put("id", draft.id)
-            val ordered = draft.isNew || draft.orderedOn != opened.orderedOn
-            val expected = draft.isNew || draft.expectedOn != opened.expectedOn
-            // Two days that don't fit together can't be stored, so the pair the person sees is saved when another device moved the other
-            val ends = if (expected) draft.expectedOn else stored?.data?.text("expectedOn")
-            val clash = ordered != expected && ends != null && ends < (if (ordered) draft.orderedOn else stored?.data?.text("orderedOn").orEmpty())
-            if (ordered || clash) put("orderedOn", draft.orderedOn)
-            if (expected || clash) put("expectedOn", draft.expectedOn)
+            if (draft.isNew || draft.orderedOn != opened.orderedOn) put("orderedOn", draft.orderedOn)
+            if (draft.isNew || draft.expectedOn != opened.expectedOn) put("expectedOn", draft.expectedOn)
             if (draft.isNew || draft.shipping != opened.shipping) put("shipping", requireNotNull(parsePrice(draft.shipping, form.language)))
             if (draft.isNew || draft.notes != opened.notes) put("notes", orderWords(draft.notes))
             if (draft.isNew || tidySeller(draft.seller) != tidySeller(opened.seller)) {
@@ -205,7 +213,6 @@ object OrderPageRules {
         val repriced = mutableSetOf<String>()
         val lines = kept(form).mapNotNull { line ->
             val was = opened.lines.firstOrNull { it.id == line.id }
-            val away = rows.items.firstOrNull { it.key.id == line.id }?.live(c) == false
             val fields = buildJsonObject {
                 if (was == null) {
                     put("wishId", line.wishId)
@@ -217,19 +224,15 @@ object OrderPageRules {
                 if (line.price != line.priceWas) {
                     put("price", requireNotNull(parsePrice(line.price, form.language)))
                     repriced += line.id
-                } else if (was == null || away && (deleted || line != was)) {
-                    // The plant's price can have changed since it was picked, and the one stored on the item can be older still
+                } else if (was == null) {
+                    // The plant's price can have changed since it was picked
                     val plant = rows.plants.firstOrNull { it.key.id == line.plantId && it.live(c) }
-                    val paid = plant?.data?.webField("pricePaid")?.takeIf { it != JsonNull }
-                    // A plant without a price doesn't take the item's own with it
-                    if (plant != null && (paid != null || was == null)) put("price", paid ?: JsonNull)
-                    else if (was == null) put("price", requireNotNull(parsePrice(line.price, form.language)))
+                    put("price", if (plant != null) plant.data.webField("pricePaid") ?: JsonNull else requireNotNull(parsePrice(line.price, form.language)))
                 }
             }
-            // An order that comes back brings all of its items. Otherwise one that wasn't touched stays as another device left it.
-            if (fields.isEmpty() && !deleted) null else JsonObject(fields + ("id" to JsonPrimitive(line.id)))
+            if (fields.isEmpty()) null else JsonObject(fields + ("id" to JsonPrimitive(line.id)))
         }
-        val writes = OrderWrites.save(head, lines, draft.removed.toSet(), rows, before, c, role, repriced, apart = 1.microseconds)
+        val writes = OrderWrites.save(head, lines, draft.removed.toSet(), rows, OrderRows(), c, role, repriced, apart = 1.microseconds)
         return sellerWrites + writes.filterNot { it is RecordWrite.Edit && it.edits.all { edit -> edit.path == updatedAt(rows, it) } }
     }
 

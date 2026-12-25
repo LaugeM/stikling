@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -352,6 +353,22 @@ class SellersScreenTest {
         app.onNodeWithText("Delete").performClick()
         await { rows("sellers").isEmpty() }
         waitFor("No sellers yet.")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h480dp")
+    fun theDeleteQuestionIsShownWholeOnAShortScreen() {
+        show(seller(1, "Plant shop"))
+        openSeller("Plant shop")
+        tap("Delete")
+        waitFor("Delete Plant shop?")
+        app.waitForIdle()
+
+        val screen = app.onRoot().getUnclippedBoundsInRoot()
+        for (button in listOf("Delete", "Cancel")) {
+            val bounds = app.onNodeWithText(button).assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertTrue("$button is cut off: $bounds in $screen", bounds.bottom <= screen.bottom)
+        }
     }
 
     @Test

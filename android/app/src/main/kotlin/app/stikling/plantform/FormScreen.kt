@@ -40,6 +40,9 @@ import app.stikling.MainActivity
 import app.stikling.PhotoBitmapCache
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.edits.EditWords
+import app.stikling.edits.FormQuestion
+import app.stikling.edits.NewerVersion
 import app.stikling.rememberPhotoCache
 import app.stikling.core.plantform.FormDraft
 import app.stikling.photos.AddPhotoButton
@@ -67,7 +70,7 @@ internal class FormWords(
 
 /** A form as it is on screen: what is typed, how far it is, and what can be done with it. */
 internal class FormView<D : FormDraft<D>>(
-    val state: FormState<D>, val draft: D?, val canEdit: Boolean, val photos: List<WaitingPhoto>, val photosBusy: Boolean,
+    val state: FormState<D>, val question: FormQuestion, val draft: D?, val canEdit: Boolean, val photos: List<WaitingPhoto>, val photosBusy: Boolean,
     /** One hung and is tried again at the next start, unless the form is left. Or the form came back and its photos aren't read yet. */
     val photoLater: Boolean,
     val update: ((D) -> D) -> Unit, val retry: () -> Unit, val save: () -> Unit, val leave: () -> Unit, val removePhoto: (String) -> Unit,
@@ -84,13 +87,13 @@ internal fun <D : FormDraft<D>> FormRoute(
     app: StiklingApplication, model: FormViewModel<D>, formId: String, drafts: Saver<D?, String>, active: ActiveRecords, revision: Long,
     leave: () -> Unit, saved: () -> Unit, screen: @Composable (FormView<D>) -> Unit,
 ) {
+    var draft by rememberSaveable(stateSaver = drafts) { mutableStateOf<D?>(null) }
     LifecycleStartEffect(model, revision) {
-        model.refresh()
+        model.refresh(draft?.openedRow)
         onStopOrDispose {}
     }
     val state by model.state.collectAsStateWithLifecycle()
     val guard = LocalUnsavedForms.current
-    var draft by rememberSaveable(stateSaver = drafts) { mutableStateOf<D?>(null) }
     // The form as Save was last tapped, to know what was changed after that if the app ends before it hears how it went
     var sent by rememberSaveable(stateSaver = drafts) { mutableStateOf<D?>(null) }
     LaunchedEffect(state.start) {
@@ -121,10 +124,10 @@ internal fun <D : FormDraft<D>> FormRoute(
     val activity = LocalActivity.current as? MainActivity
     val photosUnread = target != null && photos.waiting == null && guard?.hasPhotos(formId) == true
     val form = FormView(
-        state, draft, active.canEdit, photos = mine, photosBusy = target in photos.busy && target != null, photoLater = target in photos.later || photosUnread,
+        state, model.question, draft, active.canEdit, photos = mine, photosBusy = target in photos.busy && target != null, photoLater = target in photos.later || photosUnread,
         // What is typed while a save runs would be lost when the form closes, so nothing changes until it is known how it went
         update = { change -> if (model.state.value.let { !it.busy && !it.saved }) draft = draft?.let(change) },
-        retry = model::refresh, save = {
+        retry = { model.refresh(draft?.openedRow) }, save = {
             draft?.let {
                 sent = it
                 model.save(it)
@@ -173,7 +176,8 @@ internal fun <D : FormDraft<D>> FormFrame(
         }
         when {
             body != null -> body(form.save.takeUnless { low }, Modifier.weight(1f))
-            draft == null && state.phase == PlantFormPhase.Gone -> Text(stringResource(words.missing), Modifier.padding(16.dp))
+            // Also with a draft: a new one can have been saved just before the app was ended, and deleted before it came back
+            state.phase == PlantFormPhase.Gone -> Text(stringResource(words.missing), Modifier.padding(16.dp))
             state.phase == PlantFormPhase.Failed -> Column(Modifier.widthIn(max = 660.dp).fillMaxWidth().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(stringResource(R.string.plant_form_failed), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -236,6 +240,8 @@ private fun SideOrUnder(beside: Boolean, first: @Composable () -> Unit, second: 
 @Composable
 internal fun <D : FormDraft<D>> FormBody(
     form: FormView<D>, words: FormWords, save: (() -> Unit)?, modifier: Modifier, problems: List<String>, reveal: (Set<String>) -> Unit,
+    /** How the form says what is asked about a newer version. Null for one that doesn't ask. */
+    edits: EditWords? = null,
     first: @Composable () -> Unit, more: @Composable () -> Unit,
 ) {
     val state = form.state
@@ -266,6 +272,7 @@ internal fun <D : FormDraft<D>> FormBody(
                 if (state.errors.isNotEmpty()) Notice(stringResource(R.string.plant_form_errors), Modifier.focusRequester(errors).focusable(),
                     problems)
                 SideOrUnder(wide, { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { first() } }) { more() }
+                if (edits != null) NewerVersion(form.question, edits, enabled = !state.busy && !state.saved, onBringBack = form.save, onLeave = form.leave)
             }
         }
         if (save != null || state.trouble != null || form.photosBusy) {

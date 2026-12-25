@@ -2,6 +2,10 @@ package app.stikling.promises
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.model.PromiseOf
 import app.stikling.core.model.PromiseState
 import app.stikling.core.model.SETTINGS_ID
@@ -402,7 +406,7 @@ class PromisesSessionTest {
     }
 
     @Test
-    fun anEditOnTopOfAnotherDevicesChangeIsRefused() {
+    fun anEditIsPutTogetherWithAnotherDevicesChange() {
         plant(1)
         promise(10, "Plant", 1, "Anna")
         val card = runBlocking { loadCard(PromiseOf.Plant, id(1), asksCount = false) }
@@ -413,14 +417,60 @@ class PromisesSessionTest {
                 """{"id":"${id(10)}","of":"Plant","subjectId":"${id(1)}","to":"Anna","state":"Reserved","madeOn":"2026-12-01","count":null,"price":null,"note":"From another device","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-21T11:00:00.0000000+00:00","deletedAt":null}""")))
         }
 
-        val refused = runCatching {
-            runBlocking { session().save(card, PromiseCardDraft(to = "Ben", state = PromiseState.Reserved), row) }
-        }
+        runBlocking { session().save(card, PromiseCardDraft(to = "Ben", state = PromiseState.Reserved), row) }
 
-        assertTrue(refused.isFailure)
-        assertTrue(refused.exceptionOrNull() is PromiseRefused.Stale)
+        val saved = live("promises").single()
+        assertEquals("Ben", saved.text("to"))
+        assertEquals("From another device", saved.text("note"))
+        assertEquals(1, sent)
+    }
+
+    @Test
+    fun aFieldChangedHereAndElsewhereIsAskedAbout() {
+        plant(1)
+        promise(10, "Plant", 1, "Anna", price = "50")
+        val card = runBlocking { loadCard(PromiseOf.Plant, id(1), asksCount = false) }
+        val row = card.rows.single()
+        promise(10, "Plant", 1, "Carl", price = "60")
+        val typed = row.draft().copy(to = "Ben")
+
+        val question = (runCatching { runBlocking { session().save(card, typed, row) } }.exceptionOrNull() as AskFirst).question as EditQuestion.Newer
+
+        assertEquals(listOf("to"), question.conflicts.map { it.unit.name })
+        assertEquals("Carl", live("promises").single().text("to"))
         assertEquals(0, store.saves.get())
-        assertEquals(0, sent)
+        runBlocking { session().save(card, typed, row, answers = EditAnswers().pick(question.conflicts.single(), EditChoice.Mine)) }
+        val saved = live("promises").single()
+        assertEquals(listOf("Ben", "60"), listOf(saved.text("to"), saved.text("price")))
+    }
+
+    @Test
+    fun anEditOfAPromiseHandedOverMeanwhileIsRefused() {
+        plant(1)
+        promise(10, "Plant", 1, "Anna")
+        val card = runBlocking { loadCard(PromiseOf.Plant, id(1), asksCount = false) }
+        promise(10, "Plant", 1, "Anna", state = "HandedOver")
+
+        val refused = runCatching { runBlocking { session().save(card, PromiseCardDraft(to = "Ben"), card.rows.single()) } }
+
+        assertTrue(refused.exceptionOrNull() is PromiseRefused.Settled)
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun aPromiseOnlyComesBackWhenThereIsStillEnoughLeft() {
+        propagation(1, remaining = 1)
+        promise(10, "Propagation", 1, "Anna", count = 1)
+        val card = runBlocking { loadCard(PromiseOf.Propagation, id(1)) }
+        put("promises", 10, """"updatedAt":"2026-12-21T11:00:00.0000000+00:00","deletedAt":"2026-12-21T11:00:00.0000000+00:00"""")
+        promise(11, "Propagation", 1, "Carl", count = 1)
+
+        val refused = runCatching { runBlocking {
+            session().save(card, card.rows.single().draft(), card.rows.single(), answers = EditAnswers(bringBack = true))
+        } }
+
+        assertTrue(refused.exceptionOrNull() is PromiseRefused.TooMany)
+        assertEquals("Carl", live("promises").single().text("to"))
     }
 
     @Test
@@ -600,5 +650,59 @@ class PromisesSessionTest {
         assertTrue(error is PromiseRefused.TooMany)
         assertEquals(1, (error as PromiseRefused.TooMany).left)
         assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun aPromiseDeletedWhileItsFormWasOpenStaysDeleted() {
+        plant(1)
+        promise(10, "Plant", 1, "Anna")
+        val card = runBlocking { loadCard(PromiseOf.Plant, id(1), asksCount = false) }
+        runBlocking {
+            memory.saveLocal(listOf(RawRecord.read(space, "promises",
+                """{"id":"${id(10)}","updatedAt":"2026-12-21T11:00:00.0000000+00:00","deletedAt":"2026-12-21T11:00:00.0000000+00:00"}""")))
+        }
+        fun save(answers: EditAnswers) = runCatching { runBlocking {
+            session().save(card, PromiseCardDraft(to = "Ben", state = PromiseState.Reserved), card.rows.single(), answers = answers)
+        } }
+
+        assertEquals(EditQuestion.Deleted, (save(EditAnswers()).exceptionOrNull() as AskFirst).question)
+        assertEquals(emptyList<Any>(), live("promises"))
+
+        save(EditAnswers(bringBack = true)).getOrThrow()
+        val back = live("promises").single()
+        assertEquals(listOf("Ben", id(1), "2026-12-01"), listOf("to", "subjectId", "madeOn").map { back.text(it) })
+    }
+
+    @Test
+    fun aNewerNumberThatCantBeReservedIsAskedAboutWithTheReason() {
+        propagation(1, remaining = 3)
+        promise(10, "Propagation", 1, "Anna", state = "Asked", count = 1)
+        val card = runBlocking { loadCard(PromiseOf.Propagation, id(1)) }
+        val row = card.rows.single()
+        promise(10, "Propagation", 1, "Anna", state = "Asked", count = 5)
+        val typed = row.draft().copy(state = PromiseState.Reserved)
+        fun save(answers: EditAnswers) = runCatching { runBlocking { session().save(card, typed, row, answers = answers) } }.exceptionOrNull()
+
+        val question = (save(EditAnswers()) as AskFirst).question as EditQuestion.Newer
+
+        assertEquals(listOf("count"), question.conflicts.map { it.unit.name })
+        assertEquals(3, (question.reasons.single() as PromiseRefused.TooMany).left)
+        // Five can't be reserved, so picking it still says why
+        val again = (save(EditAnswers().pick(question.conflicts.single(), EditChoice.Newer)) as AskFirst).question as EditQuestion.Newer
+        assertTrue(again.reasons.single() is PromiseRefused.TooMany)
+        assertEquals(null, save(EditAnswers().pick(question.conflicts.single(), EditChoice.Mine)))
+        assertEquals(listOf("Reserved", "1"), live("promises").single().let { listOf(it.text("state"), it.text("count")) })
+    }
+
+    @Test
+    fun aStateFromANewerVersionOfTheAppIsLeftAsItIs() {
+        plant(1)
+        promise(10, "Plant", 1, "Anna", state = "Lent")
+        val card = runBlocking { loadCard(PromiseOf.Plant, id(1), asksCount = false) }
+        val row = card.rows.single()
+
+        runBlocking { session().save(card, row.draft().copy(to = "Ben"), row) }
+
+        assertEquals(listOf("Ben", "Lent"), live("promises").single().let { listOf(it.text("to"), it.text("state")) })
     }
 }

@@ -1,0 +1,1884 @@
+{
+  "description": "A form saved after its record was changed elsewhere, with what is stored or asked at each save.",
+  "cases": [
+    {
+      "name": "Changes to different fields go together.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Before",
+              "notes": "Newer",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          }
+        ]
+      },
+      "expected": [
+        {
+          "saved": {
+            "nickname": "Typed",
+            "notes": "Newer",
+            "quarantinedSince": "2026-10-23",
+            "quarantineDays": 14,
+            "tags": [],
+            "ownFields": {},
+            "pricePaid": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "A field cleared elsewhere stays cleared.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Before",
+              "notes": null,
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          }
+        ]
+      },
+      "expected": [
+        {
+          "saved": {
+            "nickname": "Typed",
+            "notes": null,
+            "quarantinedSince": "2026-10-23",
+            "quarantineDays": 14,
+            "tags": [],
+            "ownFields": {},
+            "pricePaid": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "The same change in both places is no question.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Same",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Same",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          }
+        ]
+      },
+      "expected": [
+        {
+          "saved": {
+            "nickname": "Same",
+            "notes": "Before",
+            "quarantinedSince": "2026-10-23",
+            "quarantineDays": 14,
+            "tags": [],
+            "ownFields": {},
+            "pricePaid": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "Spaces and line endings are no change.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "One\nTwo",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Before",
+              "notes": " One\r\nTwo ",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Before",
+              "notes": "Newer",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          }
+        ]
+      },
+      "expected": [
+        {
+          "saved": {
+            "nickname": "Before",
+            "notes": "Newer",
+            "quarantinedSince": "2026-10-23",
+            "quarantineDays": 14,
+            "tags": [],
+            "ownFields": {},
+            "pricePaid": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "A field changed in both places is asked about, and the typed value can be kept.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Newer",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          },
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Newer",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {
+              "nickname": "Mine"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "asked": [
+            {
+              "fields": [
+                "nickname"
+              ],
+              "key": null,
+              "mine": {
+                "nickname": "Typed"
+              },
+              "newer": {
+                "nickname": "Newer"
+              },
+              "wasTyped": true,
+              "choice": null
+            }
+          ],
+          "reasons": []
+        },
+        {
+          "saved": {
+            "nickname": "Typed",
+            "notes": "Before",
+            "quarantinedSince": "2026-10-23",
+            "quarantineDays": 14,
+            "tags": [],
+            "ownFields": {},
+            "pricePaid": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "The newer value can be picked.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Newer",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          },
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Newer",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {
+              "nickname": "Newer"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "asked": [
+            {
+              "fields": [
+                "nickname"
+              ],
+              "key": null,
+              "mine": {
+                "nickname": "Typed"
+              },
+              "newer": {
+                "nickname": "Newer"
+              },
+              "wasTyped": true,
+              "choice": null
+            }
+          ],
+          "reasons": []
+        },
+        {
+          "saved": {
+            "nickname": "Newer",
+            "notes": "Before",
+            "quarantinedSince": "2026-10-23",
+            "quarantineDays": 14,
+            "tags": [],
+            "ownFields": {},
+            "pricePaid": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "One of two questions left open is asked again with the other answered.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": "Typed",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Newer",
+              "notes": "Newer",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          },
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": "Typed",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Newer",
+              "notes": "Newer",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {
+              "nickname": "Mine"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "asked": [
+            {
+              "fields": [
+                "nickname"
+              ],
+              "key": null,
+              "mine": {
+                "nickname": "Typed"
+              },
+              "newer": {
+                "nickname": "Newer"
+              },
+              "wasTyped": true,
+              "choice": null
+            },
+            {
+              "fields": [
+                "notes"
+              ],
+              "key": null,
+              "mine": {
+                "notes": "Typed"
+              },
+              "newer": {
+                "notes": "Newer"
+              },
+              "wasTyped": true,
+              "choice": null
+            }
+          ],
+          "reasons": []
+        },
+        {
+          "asked": [
+            {
+              "fields": [
+                "nickname"
+              ],
+              "key": null,
+              "mine": {
+                "nickname": "Typed"
+              },
+              "newer": {
+                "nickname": "Newer"
+              },
+              "wasTyped": true,
+              "choice": "Mine"
+            },
+            {
+              "fields": [
+                "notes"
+              ],
+              "key": null,
+              "mine": {
+                "notes": "Typed"
+              },
+              "newer": {
+                "notes": "Newer"
+              },
+              "wasTyped": true,
+              "choice": null
+            }
+          ],
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "name": "A newer value than the one that was answered is asked about again.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Newer",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          },
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Newest",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {
+              "nickname": "Mine"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "asked": [
+            {
+              "fields": [
+                "nickname"
+              ],
+              "key": null,
+              "mine": {
+                "nickname": "Typed"
+              },
+              "newer": {
+                "nickname": "Newer"
+              },
+              "wasTyped": true,
+              "choice": null
+            }
+          ],
+          "reasons": []
+        },
+        {
+          "asked": [
+            {
+              "fields": [
+                "nickname"
+              ],
+              "key": null,
+              "mine": {
+                "nickname": "Typed"
+              },
+              "newer": {
+                "nickname": "Newest"
+              },
+              "wasTyped": true,
+              "choice": null
+            }
+          ],
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "name": "Typing more after keeping what was typed is not asked about again.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Newer",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          },
+          {
+            "mine": {
+              "nickname": "Typed more",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Newer",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {
+              "nickname": "Mine"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "asked": [
+            {
+              "fields": [
+                "nickname"
+              ],
+              "key": null,
+              "mine": {
+                "nickname": "Typed"
+              },
+              "newer": {
+                "nickname": "Newer"
+              },
+              "wasTyped": true,
+              "choice": null
+            }
+          ],
+          "reasons": []
+        },
+        {
+          "saved": {
+            "nickname": "Typed more",
+            "notes": "Before",
+            "quarantinedSince": "2026-10-23",
+            "quarantineDays": 14,
+            "tags": [],
+            "ownFields": {},
+            "pricePaid": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "Typing more after picking the newer value is asked about again.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Newer",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          },
+          {
+            "mine": {
+              "nickname": "Typed more",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Newer",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {
+              "nickname": "Newer"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "asked": [
+            {
+              "fields": [
+                "nickname"
+              ],
+              "key": null,
+              "mine": {
+                "nickname": "Typed"
+              },
+              "newer": {
+                "nickname": "Newer"
+              },
+              "wasTyped": true,
+              "choice": null
+            }
+          ],
+          "reasons": []
+        },
+        {
+          "asked": [
+            {
+              "fields": [
+                "nickname"
+              ],
+              "key": null,
+              "mine": {
+                "nickname": "Typed more"
+              },
+              "newer": {
+                "nickname": "Newer"
+              },
+              "wasTyped": true,
+              "choice": null
+            }
+          ],
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "name": "Fields that belong together are chosen as one.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 30,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-30",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          },
+          {
+            "mine": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 30,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-30",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {
+              "quarantinedSince": "Mine"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "asked": [
+            {
+              "fields": [
+                "quarantinedSince",
+                "quarantineDays"
+              ],
+              "key": null,
+              "mine": {
+                "quarantinedSince": "2026-10-23",
+                "quarantineDays": 30
+              },
+              "newer": {
+                "quarantinedSince": "2026-10-30",
+                "quarantineDays": 14
+              },
+              "wasTyped": true,
+              "choice": null
+            }
+          ],
+          "reasons": []
+        },
+        {
+          "saved": {
+            "nickname": "Before",
+            "notes": "Before",
+            "quarantinedSince": "2026-10-23",
+            "quarantineDays": 30,
+            "tags": [],
+            "ownFields": {},
+            "pricePaid": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "What each side added to and took off a list goes together.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [
+            "kept",
+            "off here",
+            "off there"
+          ],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [
+                "kept",
+                "off there",
+                "typed"
+              ],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [
+                "kept",
+                "off here",
+                "newer"
+              ],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          }
+        ]
+      },
+      "expected": [
+        {
+          "saved": {
+            "nickname": "Before",
+            "notes": "Before",
+            "quarantinedSince": "2026-10-23",
+            "quarantineDays": 14,
+            "tags": [
+              "kept",
+              "newer",
+              "typed"
+            ],
+            "ownFields": {},
+            "pricePaid": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "Each entry of a field with keys stands on its own.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {
+            "abcdef00-1234-4567-89ab-000000000201": "Before",
+            "abcdef00-1234-4567-89ab-000000000202": "Before"
+          },
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {
+                "abcdef00-1234-4567-89ab-000000000201": "Typed",
+                "abcdef00-1234-4567-89ab-000000000202": "Before"
+              },
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {
+                "abcdef00-1234-4567-89ab-000000000201": "Before",
+                "abcdef00-1234-4567-89ab-000000000202": "Newer"
+              },
+              "pricePaid": null
+            },
+            "picks": {}
+          }
+        ]
+      },
+      "expected": [
+        {
+          "saved": {
+            "nickname": "Before",
+            "notes": "Before",
+            "quarantinedSince": "2026-10-23",
+            "quarantineDays": 14,
+            "tags": [],
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000201": "Typed",
+              "abcdef00-1234-4567-89ab-000000000202": "Newer"
+            },
+            "pricePaid": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "An entry removed in the form and changed elsewhere is asked about.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {
+            "abcdef00-1234-4567-89ab-000000000201": "Before",
+            "abcdef00-1234-4567-89ab-000000000202": "Before"
+          },
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {
+                "abcdef00-1234-4567-89ab-000000000202": "Before"
+              },
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {
+                "abcdef00-1234-4567-89ab-000000000201": "Newer",
+                "abcdef00-1234-4567-89ab-000000000202": "Before"
+              },
+              "pricePaid": null
+            },
+            "picks": {}
+          },
+          {
+            "mine": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {
+                "abcdef00-1234-4567-89ab-000000000202": "Before"
+              },
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {
+                "abcdef00-1234-4567-89ab-000000000201": "Newer",
+                "abcdef00-1234-4567-89ab-000000000202": "Before"
+              },
+              "pricePaid": null
+            },
+            "picks": {
+              "ownFields/abcdef00-1234-4567-89ab-000000000201": "Mine"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "asked": [
+            {
+              "fields": [
+                "ownFields"
+              ],
+              "key": "abcdef00-1234-4567-89ab-000000000201",
+              "mine": {
+                "ownFields": null
+              },
+              "newer": {
+                "ownFields": "Newer"
+              },
+              "wasTyped": true,
+              "choice": null
+            }
+          ],
+          "reasons": []
+        },
+        {
+          "saved": {
+            "nickname": "Before",
+            "notes": "Before",
+            "quarantinedSince": "2026-10-23",
+            "quarantineDays": 14,
+            "tags": [],
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000202": "Before"
+            },
+            "pricePaid": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "A newer value that doesn't fit is asked about with the reason.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [
+          [
+            "nickname",
+            "notes"
+          ]
+        ],
+        "opened": {
+          "nickname": null,
+          "notes": null,
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": null,
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": null,
+              "notes": "Newer",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          },
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": null,
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": null,
+              "notes": "Newer",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {
+              "notes": "Newer"
+            }
+          },
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": null,
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": null,
+              "notes": "Newer",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {
+              "notes": "Mine"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "asked": [
+            {
+              "fields": [
+                "notes"
+              ],
+              "key": null,
+              "mine": {
+                "notes": null
+              },
+              "newer": {
+                "notes": "Newer"
+              },
+              "wasTyped": false,
+              "choice": null
+            }
+          ],
+          "reasons": [
+            "nickname+notes"
+          ]
+        },
+        {
+          "asked": [
+            {
+              "fields": [
+                "notes"
+              ],
+              "key": null,
+              "mine": {
+                "notes": null
+              },
+              "newer": {
+                "notes": "Newer"
+              },
+              "wasTyped": false,
+              "choice": "Newer"
+            }
+          ],
+          "reasons": [
+            "nickname+notes"
+          ]
+        },
+        {
+          "saved": {
+            "nickname": "Typed",
+            "notes": null,
+            "quarantinedSince": "2026-10-23",
+            "quarantineDays": 14,
+            "tags": [],
+            "ownFields": {},
+            "pricePaid": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "Two newer values that only fit when both are left out are asked about together.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [
+          [
+            "nickname",
+            "notes"
+          ],
+          [
+            "nickname",
+            "quarantineDays"
+          ]
+        ],
+        "opened": {
+          "nickname": null,
+          "notes": null,
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": null,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": null,
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": null,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": null,
+              "notes": "Newer",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 20,
+              "tags": [
+                "newer"
+              ],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          }
+        ]
+      },
+      "expected": [
+        {
+          "asked": [
+            {
+              "fields": [
+                "notes"
+              ],
+              "key": null,
+              "mine": {
+                "notes": null
+              },
+              "newer": {
+                "notes": "Newer"
+              },
+              "wasTyped": false,
+              "choice": null
+            },
+            {
+              "fields": [
+                "quarantineDays"
+              ],
+              "key": null,
+              "mine": {
+                "quarantineDays": null
+              },
+              "newer": {
+                "quarantineDays": 20
+              },
+              "wasTyped": false,
+              "choice": null
+            }
+          ],
+          "reasons": [
+            "nickname+notes",
+            "nickname+quarantineDays"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A list only the newer version changed is asked about when it doesn't fit.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [
+          [
+            "nickname",
+            "tags"
+          ]
+        ],
+        "opened": {
+          "nickname": null,
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": null,
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [
+                "newer"
+              ],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          },
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": null,
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [
+                "newer"
+              ],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {
+              "tags": "Mine"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "asked": [
+            {
+              "fields": [
+                "tags"
+              ],
+              "key": null,
+              "mine": {
+                "tags": []
+              },
+              "newer": {
+                "tags": [
+                  "newer"
+                ]
+              },
+              "wasTyped": false,
+              "choice": null
+            }
+          ],
+          "reasons": [
+            "nickname+tags"
+          ]
+        },
+        {
+          "saved": {
+            "nickname": "Typed",
+            "notes": "Before",
+            "quarantinedSince": "2026-10-23",
+            "quarantineDays": 14,
+            "tags": [],
+            "ownFields": {},
+            "pricePaid": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "The same number written in another way is no change.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": 5
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": 5.0
+            },
+            "newer": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": 7
+            },
+            "picks": {}
+          }
+        ]
+      },
+      "expected": [
+        {
+          "saved": {
+            "nickname": "Before",
+            "notes": "Before",
+            "quarantinedSince": "2026-10-23",
+            "quarantineDays": 14,
+            "tags": [],
+            "ownFields": {},
+            "pricePaid": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "The same number typed in both places is no question.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [],
+        "opened": {
+          "nickname": "Before",
+          "notes": "Before",
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": 5
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": 7.00
+            },
+            "newer": {
+              "nickname": "Before",
+              "notes": "Before",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": 7
+            },
+            "picks": {}
+          }
+        ]
+      },
+      "expected": [
+        {
+          "saved": {
+            "nickname": "Before",
+            "notes": "Before",
+            "quarantinedSince": "2026-10-23",
+            "quarantineDays": 14,
+            "tags": [],
+            "ownFields": {},
+            "pricePaid": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "Something wrong that no newer value is to blame for is refused.",
+      "input": {
+        "groups": [
+          [
+            "quarantinedSince",
+            "quarantineDays"
+          ]
+        ],
+        "sets": [
+          "tags"
+        ],
+        "keyed": [
+          "ownFields"
+        ],
+        "notBoth": [
+          [
+            "nickname",
+            "notes"
+          ]
+        ],
+        "opened": {
+          "nickname": null,
+          "notes": null,
+          "quarantinedSince": "2026-10-23",
+          "quarantineDays": 14,
+          "tags": [],
+          "ownFields": {},
+          "pricePaid": null
+        },
+        "saves": [
+          {
+            "mine": {
+              "nickname": "Typed",
+              "notes": "Typed",
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "newer": {
+              "nickname": null,
+              "notes": null,
+              "quarantinedSince": "2026-10-23",
+              "quarantineDays": 14,
+              "tags": [
+                "newer"
+              ],
+              "ownFields": {},
+              "pricePaid": null
+            },
+            "picks": {}
+          }
+        ]
+      },
+      "expected": [
+        {
+          "refused": [
+            "nickname+notes"
+          ]
+        }
+      ]
+    }
+  ]
+}

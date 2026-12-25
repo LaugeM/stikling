@@ -192,6 +192,48 @@ class OrdersScreenTest {
         ui.onNode(hasSetTextAction() and hasText("8")).assertExists()
     }
 
+    private fun shipping() = live("orders").single()["shipping"]?.jsonPrimitive?.contentOrNull
+
+    @Test
+    fun aShippingPriceChangedElsewhereIsAskedAboutBeforeItIsSaved() {
+        parcel()
+        openOrders()
+        tap("Leaf shop")
+        press("Edit")
+        type("Shipping", "8")
+        put("orders" to """{"id":"${id(1)}","sellerName":"Leaf shop","orderedOn":"2026-12-01","shipping":12,"notes":"New note","createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-03T00:00:00Z"}""")
+        press("Save")
+
+        await(hasText("There is a newer version"))
+        ui.awaitNode(hasText("There is a newer version") and isFocused())
+        assertEquals("12", shipping())
+        ui.onNode(hasText("12") and isSelectable()).performScrollTo().assertIsNotSelected()
+        ui.onNode(hasText("8") and isSelectable()).performScrollTo().performClick()
+        press("Save")
+
+        awaitState { shipping() == "8" }
+        assertEquals("New note", live("orders").single()["notes"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun anOrderDeletedWhileItsFormWasOpenOnlyComesBackWhenAskedTo() {
+        parcel()
+        openOrders()
+        tap("Leaf shop")
+        press("Edit")
+        type("Shipping", "8")
+        deleteOrder()
+        press("Save")
+
+        await(hasText("This was deleted somewhere else"))
+        assertTrue(live("orders").isEmpty())
+        ui.onNode(button("Delete order")).assertDoesNotExist()
+        tap("Undo the deletion and save")
+
+        awaitState { live("orders").size == 1 }
+        assertEquals("8", shipping())
+    }
+
     @Test
     fun anOrderExpectedTodayOpensItsBoxFromToday() {
         parcel(expected = LocalDate.now().toString())
