@@ -78,15 +78,11 @@ object SellerPageLoader {
             val kind = if (!d.containsKey("kind")) SellerKind.Shop else tolerant(d["kind"],SellerKind.entries) ?: SellerKind.Other
             id to SellerEntry(s,kind,d.text("notes"),0,0)
         }
-        val inferred = rows["sellers"].orEmpty().associate { source ->
-            val d = norm(source,"updatedAt")
-            requireNotNull(d.idAt("id")) to (d.text("updatedAt")?.let { timestamp(it,zone) } == SyncRules.adoptedAt)
-        }
         val targets = MergeTargets(all.values.map { it.seller }.map {
-            MergeLink(it.id,it.createdAt,it.isDeleted,it.mergedIntoId,inferred[it.id] == true)
+            MergeLink(it.id,it.createdAt,it.isDeleted,it.mergedIntoId,isInferredByCreatedAt(it.createdAt))
         })
-        val live = all.values.filterNot { it.seller.isDeleted }
-            .sortedWith(compareBy({ inferred[it.seller.id] == true },{ it.seller.createdAt },{ it.seller.id }))
+        val live = authoredFirstByCreatedAt(all.values.filterNot { it.seller.isDeleted },
+            { it.seller.createdAt }, { it.seller.id })
         fun clean(s: String?) = s?.fold(StringBuilder()) { b,c ->
             if (!DotNetText.isWhiteSpace(c)) b.append(c) else if (b.isNotEmpty() && b.last()!=' ') b.append(' ') else b
         }?.toString()?.trimEnd(' ')?.ifEmpty { null }

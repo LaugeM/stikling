@@ -38,7 +38,7 @@ public sealed class ContainerList
     /// <summary>The live containers for propagating, with inferred containers after a person's containers.</summary>
     public IEnumerable<Pot> Live =>
         byId.Values.Where(IsLive)
-            .OrderBy(p => p.UpdatedAt == Adoption.InferredAt)
+            .OrderBy(p => p.CreatedAt == Adoption.InferredAt)
             .ThenBy(p => p.CreatedAt)
             .ThenBy(p => p.Id);
 

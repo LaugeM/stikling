@@ -61,6 +61,8 @@ public partial class GoldenVectors
             Compare("an inferred container with count 9 loses to count 10", Container(9), Container(10)),
             Compare("an inferred container with count 10 beats count 2", Container(10), Container(2)),
             Compare("an inferred container with count 10 beats count 9", Container(10), Container(9)),
+            Compare("a text true is not an inferred-container flag", Container(9),
+                Record("\"forPropagation\":\"true\",\"owned\":10", DateTimeOffset.UnixEpoch)),
             Compare("array order matters", Record(""" "items":[2,1]"""), Record(""" "items":[1,2]""")),
             Compare("numbers compare as JSON text", Record(""" "n":9"""), Record(""" "n":10""")),
             Compare("escaped non-ASCII sorts before lowercase", Record("\"name\":\"ø\""), Record("\"name\":\"z\""))

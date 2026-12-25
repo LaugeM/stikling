@@ -148,7 +148,7 @@ class SellerWritesTest {
 
     @Test
     fun aPersonsSellerWinsOverAnInferredSellerWithTheSameName() {
-        val inferred = row("sellers", """{"id":"$id","name":"Oak","kind":"Shop","createdAt":"1970-01-01T00:00:00Z","updatedAt":"1970-01-01T00:00:00Z"}""")
+        val inferred = row("sellers", """{"id":"$id","name":"Oak","kind":"Shop","createdAt":"1970-01-01T00:00:00Z","updatedAt":"2026-12-18T07:15:42Z"}""")
         val person = row("sellers", """{"id":"$other","name":"Oak","kind":"Shop","createdAt":"1970-01-02T00:00:00Z","updatedAt":"1970-01-01T00:00:00.0000001Z"}""")
         val plant = row("plants", """{"id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","source":"Oak"}""")
 
@@ -163,12 +163,38 @@ class SellerWritesTest {
 
     @Test
     fun aPersonSellerWinsAnOppositeMergeCycle() {
+        val mergedAt = "2026-12-18T07:15:42Z"
+        val inferred = row("sellers", """{"id":"$id","name":"Oak","mergedIntoId":"$other","createdAt":"1970-01-01T00:00:00Z","updatedAt":"$mergedAt","deletedAt":"$mergedAt"}""")
+        val person = row("sellers", """{"id":"$other","name":"Oak","mergedIntoId":"$id","createdAt":"1970-01-02T00:00:00Z","updatedAt":"$mergedAt","deletedAt":"$mergedAt"}""")
+
+        assertEquals(other, SellerWrites(listOf(inferred, person), context, CollectionRole.Editor).sellerId(id, null))
+        assertEquals(other, SellerPageLoader.read(
+            mapOf("sellers" to listOf(inferred.data, person.data)), TimeZone.UTC, "en", CollectionRole.Editor, id,
+        ).redirect)
+    }
+
+    @Test
+    fun oppositeMergesBetweenPersonSellersKeepTheOldest() {
         val targets = MergeTargets(listOf(
-            MergeLink(id, Instant.parse("1970-01-01T00:00:00Z"), true, other, inferred = true),
-            MergeLink(other, Instant.parse("1970-01-02T00:00:00Z"), true, id),
+            MergeLink(id, Instant.parse("2026-01-01T00:00:00Z"), true, other),
+            MergeLink(other, Instant.parse("2026-01-02T00:00:00Z"), true, id),
         ))
 
-        assertEquals(other, targets.find(id))
+        assertEquals(id, targets.find(other))
+    }
+
+    @Test
+    fun editingAnInferredSellerDoesNotMakeItWinLookupByName() {
+        val inferred = row("sellers", """{"id":"$id","name":"Oak","kind":"Shop","notes":null,"createdAt":"1970-01-01T00:00:00Z","updatedAt":"1970-01-01T00:00:00Z"}""")
+        val person = row("sellers", """{"id":"$other","name":"Oak","kind":"Shop","createdAt":"1970-01-02T00:00:00Z","updatedAt":"2026-12-18T07:15:42Z"}""")
+        val edit = SellerWrites(listOf(inferred), context, CollectionRole.Editor)
+            .update(id, "Oak", SellerKind.Shop, "Edited", emptyList(), emptyList())
+            .filterIsInstance<RecordWrite.Edit>().single()
+        val edited = inferred.edit(edit.edits)
+
+        assertEquals(JsonPrimitive("1970-01-01T00:00:00Z"), edited.data["createdAt"])
+        assertEquals(JsonPrimitive("2026-12-18T07:15:42+00:00"), edited.data["updatedAt"])
+        assertEquals(other, SellerWrites(listOf(edited, person), context, CollectionRole.Editor).sellerId(null, "Oak"))
     }
     @Test
     fun theLastSpellingOfAPriceDecidesWhetherThePlantCanBeRenamed() {

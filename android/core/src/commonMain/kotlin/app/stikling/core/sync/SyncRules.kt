@@ -107,7 +107,7 @@ object SyncRules {
 
     internal fun containerCount(data: JsonObject): Int? {
         val forPropagation = data.webField("forPropagation") as? JsonPrimitive
-        if (forPropagation?.booleanOrNull != true) return null
+        if (forPropagation == null || forPropagation.isString || forPropagation.booleanOrNull != true) return null
         val owned = data.webField("owned") as? JsonPrimitive ?: return null
         return owned.takeIf { !it.isString }?.intOrNull
     }

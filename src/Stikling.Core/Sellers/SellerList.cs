@@ -52,7 +52,7 @@ public sealed class SellerList
     /// <summary>The sellers nothing else stands in for, with inferred sellers after a person's sellers.</summary>
     public IEnumerable<Seller> Live =>
         byId.Values.Where(s => !s.IsDeleted)
-            .OrderBy(s => s.UpdatedAt == Adoption.InferredAt)
+            .OrderBy(s => s.CreatedAt == Adoption.InferredAt)
             .ThenBy(s => s.CreatedAt)
             .ThenBy(s => s.Id);
 
@@ -80,7 +80,7 @@ public sealed class SellerList
             var seen = path.IndexOf(seller);
             if (seen >= 0)
                 return path[seen..]
-                    .OrderBy(s => s.UpdatedAt == Adoption.InferredAt)
+                    .OrderBy(s => s.CreatedAt == Adoption.InferredAt)
                     .ThenBy(s => s.CreatedAt)
                     .ThenBy(s => s.Id)
                     .First();

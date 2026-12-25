@@ -22,7 +22,9 @@ import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.MergeLink
 import app.stikling.core.sync.MergeTargets
+import app.stikling.core.sync.authoredFirstByCreatedAt
 import app.stikling.core.sync.guid
+import app.stikling.core.sync.isInferredByCreatedAt
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.RecordWrite
@@ -60,14 +62,13 @@ class SellerWrites(
             val data = row.data
             MergeLink(row.key.id, instant(data, "createdAt") ?: MIN_INSTANT,
                 instant(data, "deletedAt") != null, data.id("mergedIntoId"),
-                instant(data, "updatedAt") == SyncRules.adoptedAt)
+                isInferredByCreatedAt(instant(data, "createdAt")))
         })
     }
 
     private val liveByName by lazy {
-        byId.values.filter { instant(it.data, "deletedAt") == null }
-            .sortedWith(compareBy({ instant(it.data, "updatedAt") == SyncRules.adoptedAt },
-                { instant(it.data, "createdAt") ?: MIN_INSTANT }, { it.key.id }))
+        authoredFirstByCreatedAt(byId.values.filter { instant(it.data, "deletedAt") == null },
+            { instant(it.data, "createdAt") }, { it.key.id })
             .groupBy { key(it.data.text("name")) }
     }
 

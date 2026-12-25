@@ -154,7 +154,7 @@ internal class AppSync(
         Log.w("AppSync", "Old deleted photos and files weren't freed: ${it.javaClass.name}")
     },
     private val adoptFailed: (Exception) -> Unit = {
-        Log.w("AppSync", "Sellers weren't made from \"Where from\": ${it.javaClass.name}")
+        Log.w("AppSync", "Seller or container adoption failed: ${it.javaClass.name}")
     },
 ) {
     private val status = MutableStateFlow(SyncStatus())

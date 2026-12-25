@@ -94,7 +94,7 @@ public class ContainerTests
     {
         var inferred = Box();
         inferred.CreatedAt = Adoption.InferredAt;
-        inferred.UpdatedAt = Adoption.InferredAt;
+        inferred.UpdatedAt = Now;
         var person = Box(owned: 10);
         person.CreatedAt = Now;
         person.UpdatedAt = Now;

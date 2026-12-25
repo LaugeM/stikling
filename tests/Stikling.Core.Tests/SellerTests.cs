@@ -288,15 +288,14 @@ public class SellerTests
     [Fact]
     public void Two_merged_the_opposite_way_leave_the_person_record()
     {
+        var changed = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero);
         var inferred = new Seller
         {
-            Name = "A", CreatedAt = Adoption.InferredAt, UpdatedAt = Adoption.InferredAt,
-            DeletedAt = Adoption.InferredAt
+            Name = "A", CreatedAt = Adoption.InferredAt, UpdatedAt = changed, DeletedAt = changed
         };
         var person = new Seller
         {
-            Name = "A", CreatedAt = Adoption.InferredAt.AddDays(1), UpdatedAt = Adoption.InferredAt.AddTicks(1),
-            DeletedAt = Adoption.InferredAt
+            Name = "A", CreatedAt = Adoption.InferredAt.AddDays(1), UpdatedAt = changed, DeletedAt = changed
         };
         inferred.MergedIntoId = person.Id;
         person.MergedIntoId = inferred.Id;
@@ -305,18 +304,60 @@ public class SellerTests
     }
 
     [Fact]
+    public void Two_person_sellers_merged_the_opposite_way_leave_the_oldest()
+    {
+        var first = new Seller
+        {
+            Name = "A", CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            UpdatedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero),
+            DeletedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero)
+        };
+        var second = new Seller
+        {
+            Name = "A", CreatedAt = new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero),
+            UpdatedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero),
+            DeletedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero)
+        };
+        first.MergedIntoId = second.Id;
+        second.MergedIntoId = first.Id;
+
+        Assert.Equal(first.Id, new SellerList([first, second]).Find(second.Id)?.Id);
+    }
+
+    [Fact]
     public void A_persons_seller_wins_over_an_inferred_seller_with_the_same_name()
     {
         var inferred = new Seller
         {
-            Name = "Oak", CreatedAt = Adoption.InferredAt, UpdatedAt = Adoption.InferredAt
+            Name = "Oak", CreatedAt = Adoption.InferredAt, UpdatedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero)
         };
         var person = new Seller
         {
-            Name = "Oak", CreatedAt = Adoption.InferredAt.AddDays(1), UpdatedAt = Adoption.InferredAt.AddTicks(1)
+            Name = "Oak", CreatedAt = Adoption.InferredAt.AddDays(1),
+            UpdatedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero)
         };
 
         Assert.Same(person, new SellerList([inferred, person]).Named(" oak "));
+    }
+
+    [Fact]
+    public async Task Editing_an_inferred_seller_does_not_make_it_win_lookup_by_name()
+    {
+        var inferred = new Seller
+        {
+            Name = "Oak", Kind = SellerKind.Shop, Notes = null,
+            CreatedAt = Adoption.InferredAt, UpdatedAt = Adoption.InferredAt
+        };
+        sellers.Sellers[inferred.Id] = inferred;
+        var person = AddSeller("Oak");
+        person.UpdatedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero);
+        inferred.UpdatedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero);
+        await Service.UpdateAsync(inferred.Id, "Oak", SellerKind.Shop, "Edited");
+
+        var all = await Service.GetSellersAsync();
+        Assert.Equal(Adoption.InferredAt, all.Find(inferred.Id)?.CreatedAt);
+        Assert.NotEqual(Adoption.InferredAt, all.Find(inferred.Id)?.UpdatedAt);
+        Assert.Equal(person.Id, all.Named("Oak")?.Id);
     }
 
     [Fact]

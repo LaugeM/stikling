@@ -14,6 +14,7 @@ import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.SyncRules
+import app.stikling.core.sync.authoredFirstByCreatedAt
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.RecordWrite
@@ -90,9 +91,8 @@ object PotWrites {
 
         fun named(nameKey: String, current: String? = null): RawRecord? {
             current?.let { byId[it] }?.takeIf { matches(it, nameKey) }?.let { return it }
-            return byId.values.filter { matches(it, nameKey) }
-                .minWithOrNull(compareBy({ it.data.date("updatedAt", context) == SyncRules.adoptedAt },
-                    { it.data.date("createdAt", context) ?: MIN_INSTANT }, { it.key.id }))
+            return authoredFirstByCreatedAt(byId.values.filter { matches(it, nameKey) },
+                { it.data.date("createdAt", context) }, { it.key.id }).firstOrNull()
         }
     }
 
@@ -147,16 +147,16 @@ object PotWrites {
             val (name, batches) = group
             val id = containerId(name)
             if (id in all.byId || all.named(key) != null) null
-            else make(id, name, batches.count { isActive(it) }.coerceAtLeast(1), context, SyncRules.adoptedAt)
+            else make(id, name, batches.count { isActive(it) == true }.coerceAtLeast(1), context, SyncRules.adoptedAt)
         }
     }
 
-    private fun isActive(row: JsonObject): Boolean {
+    private fun isActive(row: JsonObject): Boolean? {
         val value = row.storedValue("stage") ?: return true
-        require(value is JsonPrimitive && value != JsonNull)
+        if (value !is JsonPrimitive || value == JsonNull) return null
         val stage = DotNetEnum.parse(value.content, PropagationStage.entries, ignoreCase = true)
         // The numeric convention also allows a newer stage: only Done and Failed are inactive.
-        require(stage != null || value.content.trim().toIntOrNull() != null) { "Cannot read the propagation stage." }
+        if (stage == null && value.content.trim().toIntOrNull() == null) return null
         return stage != PropagationStage.Done && stage != PropagationStage.Failed
     }
 
