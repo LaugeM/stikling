@@ -82,6 +82,8 @@
 
 .newer-choice-body {
     display: grid;
+    /* A short text beside a long one stays at the top of its box */
+    align-content: start;
     min-width: 0;
 }
 
