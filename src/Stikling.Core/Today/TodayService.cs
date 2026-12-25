@@ -51,7 +51,7 @@ public sealed class TodayService(
         var propagationsTask = propagations.GetAllAsync();
         var settingsTask = settings.GetAsync();
         var putOffsTask = putOffs.GetAsync(today);
-        var latestTask = entries.GetLatestPerSubjectAsync();
+        var entriesTask = entries.GetAllAsync();
         var propagationCareTask = propagationCareLogs.GetAllAsync();
         var problemsTask = problems.AllAsync();
         var problemUpdatesTask = problems.AllUpdatesAsync();
@@ -61,29 +61,28 @@ public sealed class TodayService(
         var ownKindsTask = ownKinds.GetAllAsync();
         var feedsTask = feeds.GetAllAsync();
         var newestPhotosTask = photos.GetNewestPerSubjectAsync();
-        var lastActivityTask = entries.GetLastActivityBeforeAsync(time.MomentAt(today.ToDateTime(TimeOnly.MinValue)));
-        var comingBackTask = entries.GetComingBackAsync();
-        var plantChangesTask = entries.GetPlantChangesAsync();
         var lightsTask = lights.GetAllAsync();
         var potsTask = pots.GetAllAsync();
         var pestCasesTask = pestCases.GetAllAsync();
         var pestTreatmentsTask = pestTreatments.GetAllAsync();
         var stocktakeEntriesTask = stocktakeEntries.GetAllAsync();
-        await Task.WhenAll(stretchesTask, plantsTask, propagationsTask, settingsTask, putOffsTask, latestTask,
+        await Task.WhenAll(stretchesTask, plantsTask, propagationsTask, settingsTask, putOffsTask, entriesTask,
             propagationCareTask, problemsTask, problemUpdatesTask, placesTask, careIntervalsTask, careLogsTask, ownKindsTask,
-            feedsTask, newestPhotosTask, lastActivityTask, comingBackTask, plantChangesTask, lightsTask, potsTask,
-            pestCasesTask, pestTreatmentsTask, stocktakeEntriesTask);
+            feedsTask, newestPhotosTask, lightsTask, potsTask, pestCasesTask, pestTreatmentsTask, stocktakeEntriesTask);
 
         var stretches = stretchesTask.Result;
         var propagationCare = propagationCareTask.Result;
+        var allEntries = entriesTask.Result;
+        var latest = TimelineViews.LatestPerSubject(allEntries);
+        var lastActivity = TimelineActivity.LastBefore(allEntries, time.MomentAt(today.ToDateTime(TimeOnly.MinValue)));
+        var comingBack = allEntries.Where(NotesComingBack.IsWaiting).ToList();
+        var plantChanges = TimelineViews.PlantChanges(allEntries);
 
-        // The list on the day back reads the timeline from the day back, so each distinct day back is read once
-        var backDayTasks = new Dictionary<DateOnly, Task<IReadOnlyList<TimelineEntry>>>();
+        // The list on the day back works out its view from the same timeline snapshot
+        var backTimelines = new Dictionary<DateOnly, IReadOnlyList<TimelineEntry>>();
         for (var i = 0; i < Math.Max(days, 1); i++)
-            if (AwayTime.BackDay(stretches, today.AddDays(i)) is { } backDay && !backDayTasks.ContainsKey(backDay))
-                backDayTasks[backDay] = BackTimeline.LoadAsync(entries, backDay, time);
-        await Task.WhenAll(backDayTasks.Values);
-        var backTimelines = backDayTasks.ToDictionary(kv => kv.Key, kv => kv.Value.Result);
+            if (AwayTime.BackDay(stretches, today.AddDays(i)) is { } backDay && !backTimelines.ContainsKey(backDay))
+                backTimelines[backDay] = BackTimeline.From(allEntries, backDay, time, latest, plantChanges);
 
         return new TodayData
         {
@@ -91,7 +90,7 @@ public sealed class TodayService(
             Propagations = propagationsTask.Result,
             Settings = settingsTask.Result,
             PutOffs = putOffsTask.Result,
-            Latest = latestTask.Result,
+            Latest = latest,
             // Logging care on a propagation is looking at it too
             PropagationCareDays = PropagationCareService.NewestDays(propagationCare),
             PropagationCareLogs = propagationCare,
@@ -104,9 +103,10 @@ public sealed class TodayService(
             Feeds = feedsTask.Result,
             NewestPhotos = newestPhotosTask.Result,
             Stretches = stretches,
-            LastActivity = lastActivityTask.Result,
-            ComingBack = comingBackTask.Result,
-            PlantChanges = plantChangesTask.Result,
+            LastActivity = lastActivity,
+            ComingBack = comingBack,
+            PlantChanges = plantChanges,
+            Entries = allEntries,
             Lights = lightsTask.Result,
             PotsById = potsTask.Result.ToDictionary(p => p.Id),
             PestCases = pestCasesTask.Result,

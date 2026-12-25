@@ -113,6 +113,8 @@ async function urlFor(id) {
     const blob = await getFileBlob(id);
     if (!blob) return null;
 
+    // Another call may have made one while the file was read
+    if (urlCache.has(id)) return urlCache.get(id);
     const url = URL.createObjectURL(blob);
     urlCache.set(id, url);
     return url;

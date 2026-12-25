@@ -7,23 +7,21 @@ namespace Stikling.Web.Services;
 
 public sealed class IndexedDbTimelineRepository(IndexedDb db, TimeProvider time, CollectionsService people) : ITimelineRepository
 {
+    public async Task<IReadOnlyList<TimelineEntry>> GetAllAsync() =>
+        (await db.GetAllAsync(RecordKinds.Timeline)).Where(e => !e.IsDeleted).ToList();
+
     public async Task<IReadOnlyList<TimelineEntry>> GetForAsync(Guid subjectId) =>
-        TimelineOrder.NewestFirst((await db.GetAllAsync(RecordKinds.Timeline)).Where(e => e.SubjectId == subjectId));
+        TimelineViews.ForSubject(await db.GetAllAsync(RecordKinds.Timeline), subjectId);
 
     public async Task<IReadOnlyDictionary<Guid, TimelineEntry>> GetLatestPerSubjectAsync() =>
-        TimelineOrder.NewestFirst(await db.GetAllAsync(RecordKinds.Timeline))
-            .GroupBy(e => e.SubjectId)
-            .ToDictionary(g => g.Key, g => g.First());
+        TimelineViews.LatestPerSubject(await db.GetAllAsync(RecordKinds.Timeline));
 
     public async Task<IReadOnlyList<TimelineEntry>> GetRecentAsync(
         int count, IReadOnlySet<Guid> subjectIds, DateTimeOffset since, IReadOnlySet<Guid>? referencePhotoIds = null) =>
         TodayBoard.RecentActivity(await db.GetAllAsync(RecordKinds.Timeline), subjectIds, since, count, referencePhotoIds);
 
     public async Task<IReadOnlyList<TimelineEntry>> GetPlantChangesAsync() =>
-        (await db.GetAllAsync(RecordKinds.Timeline))
-            .Where(e => !e.IsDeleted && e.Kind == TimelineKind.Change && e.SubjectType == SubjectType.Plant
-                && TimelineEvents.Of(e) is not (TimelineEvent.LookedOver or TimelineEvent.Measured))
-            .ToList();
+        TimelineViews.PlantChanges(await db.GetAllAsync(RecordKinds.Timeline));
 
     public async Task<IReadOnlyList<TimelineEntry>> GetComingBackAsync() =>
         (await db.GetAllAsync(RecordKinds.Timeline)).Where(NotesComingBack.IsWaiting).ToList();
