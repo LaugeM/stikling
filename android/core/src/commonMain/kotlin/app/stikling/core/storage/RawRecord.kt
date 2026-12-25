@@ -130,6 +130,16 @@ fun JsonObject.webField(name: String): JsonElement? =
 fun JsonObject.isDeletedToAll(): Boolean =
     this["deletedAt"].let { it != null && it != JsonNull } && webField("deletedAt").let { it != null && it != JsonNull }
 
+/** Deleted to sync or to the web, when the two don't agree. */
+fun JsonObject.isDeletedToOne(): Boolean =
+    !isDeletedToAll() && listOf(this["deletedAt"], webField("deletedAt")).any { it != null && it != JsonNull }
+
+/**
+ * Deleted to sync and the server, which read the exact name, and not to the web, which reads the last spelling. The
+ * record is shown here, and the server keeps it as deleted.
+ */
+fun JsonObject.isDeletedByNameOnly(): Boolean = this["deletedAt"].let { it != null && it != JsonNull } && !isDeletedToAll()
+
 /**
  * Whether System.Text.Json reads this name as [name]. Kotlin also folds letters such as a dotless i or a long s
  * into ASCII, and a field spelled with one of those is another field to the web.

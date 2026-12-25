@@ -359,6 +359,40 @@ test("images and bytes are freed only when sync and the pages both read the reco
     assert.deepEqual(await images(), [true, true, false, false, false]);
 });
 
+test("images and bytes are kept while the day sync or the pages read can't be read", async () => {
+    install();
+    const db = await importFresh(DB, "unreadabledays");
+    const at = "2026-10-01T10:00:00Z";
+    const records = [
+        { deletedAt: at, DeletedAt: "not a day" },
+        { deletedAt: "not a day", DeletedAt: at },
+    ].map((deleted, i) => ({ id: `r${i}`, ...deleted }));
+    const here = () => Promise.all(records.flatMap(({ id }) => [db.hasBlob(id), db.hasFileBlob(id)]));
+    const fill = async () => {
+        for (const { id } of records) {
+            await db.putPhotoImages(id, new Blob(["full"]), null, false);
+            await db.putFileBytes(id, new Blob(["x"]));
+        }
+    };
+
+    await fill();
+    for (const record of records) {
+        await db.put("photos", record);
+        await db.put("files", record);
+    }
+    await db.freeDeletedPhotoImages("2026-11-01T10:00:00Z");
+    assert.deepEqual(await here(), [true, true, true, true]);
+
+    for (const { id } of records) {
+        await db.remove("photos", id);
+        await db.remove("files", id);
+    }
+    const copies = records.map(data => ({ data, replaces: null }));
+    await db.saveFromServer("photos", copies);
+    await db.saveFromServer("files", copies);
+    assert.deepEqual(await here(), [true, true, true, true]);
+});
+
 test("starting over lists every photo with an image here to send, also one with only its thumbnail", async () => {
     install();
     const db = await importFresh(DB, "startover");

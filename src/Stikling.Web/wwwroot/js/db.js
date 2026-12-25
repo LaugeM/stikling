@@ -466,12 +466,12 @@ export async function queuePhotoUpload(id) {
 }
 
 // When a record was deleted, or null when sync, which reads the exact name, or the pages, which read the last
-// spelling in any letter case, see it as not deleted. Only what both call deleted loses its images or bytes, and of
-// two days it is the later.
+// spelling in any letter case, see it as not deleted or have a day that can't be read. Only what both call deleted
+// loses its images or bytes, and of two days it is the later.
 function deletedDay(record) {
     const last = Object.keys(record).findLast(name => name.toLowerCase() === "deletedat");
     const sync = record.deletedAt, pages = record[last];
-    if (!sync || !pages) return null;
+    if (Number.isNaN(Date.parse(sync)) || Number.isNaN(Date.parse(pages))) return null;
     return Date.parse(pages) > Date.parse(sync) ? pages : sync;
 }
 

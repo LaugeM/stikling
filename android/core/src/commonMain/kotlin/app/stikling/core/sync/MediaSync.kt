@@ -8,6 +8,7 @@ import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.WaitingItem
+import app.stikling.core.storage.isDeletedByNameOnly
 import app.stikling.core.storage.isDeletedToAll
 import app.stikling.core.storage.select
 import app.stikling.core.storage.waitingFor
@@ -418,7 +419,7 @@ class MediaSync(
         collectionId: String, space: RecordSpace, ids: List<String>, found: Map<String, RawRecord>,
     ) {
         val here = ids.filter {
-            !found.getValue(it).data.hasValue("deletedAt") && media.hasAnyPhoto(space, it)
+            !found.getValue(it).data.isDeletedToAll() && media.hasAnyPhoto(space, it)
         }
         if (here.isEmpty()) return
         val stored = server.storedPhotos(collectionId, here)
@@ -472,9 +473,14 @@ class MediaSync(
     }
 
     // Read again right before each upload, since sending the ones before it can take minutes. What is
-    // deleted here comes off the list, and Put back lists it again.
-    private suspend fun isDeleted(space: RecordSpace, kind: String, id: String): Boolean =
-        records.findMany(space, kind, listOf(id)).singleOrNull()?.data?.hasValue("deletedAt") == true
+    // deleted here comes off the list, and Put back lists it again. One that is still shown here is
+    // remembered, since the image or file can be the only copy.
+    private suspend fun isDeleted(space: RecordSpace, kind: String, id: String): Boolean {
+        val data = records.findMany(space, kind, listOf(id)).singleOrNull()?.data ?: return false
+        if (!data.hasValue("deletedAt")) return false
+        if (data.isDeletedByNameOnly()) records.noteMediaOnlyHere(listOf(RecordKey(space, kind, id)))
+        return true
+    }
 
     // Bytes that aren't an image or a file, or that were cut off, are not kept. They would be taken
     // for the real thing, and nothing would fetch them again.

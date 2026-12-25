@@ -265,4 +265,30 @@ class BackupZipMediaTest : TempFolders() {
         for (number in 4..5) assertContentEquals(pdf("both"), entryBytes(zip, "files/${uuid(number)}.pdf"))
         assertEquals(7, saved.size)
     }
+
+    @Test
+    fun whatOnlyOneSpellingCallsDeletedIsNotMissedWhenItIsNotHere() = runTest {
+        val source = device()
+        source.plant(1)
+        for ((number, syncDeleted) in listOf(2 to LATER, 3 to null)) {
+            source.save("photos", uuid(number), deletedAt = syncDeleted) {
+                put("subjectType", "Plant")
+                put("subjectId", uuid(1))
+                put("DeletedAt", if (syncDeleted == null) LATER else null)
+            }
+        }
+        for ((number, syncDeleted) in listOf(4 to LATER, 5 to null)) {
+            source.save("files", uuid(number), deletedAt = syncDeleted) {
+                put("subjectType", "Plant")
+                put("subjectId", uuid(1))
+                put("size", 100)
+                put("DeletedAt", if (syncDeleted == null) LATER else null)
+            }
+        }
+        val (built, zip) = backUp(source)
+
+        assertEquals(listOf(0, 0, 0), listOf(built.missingPhotos, built.missingFiles, built.missingThumbnails))
+        assertTrue(built.complete)
+        assertEquals(1, entryNames(zip).size)
+    }
 }

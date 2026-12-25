@@ -106,6 +106,30 @@ class MediaSyncTest {
     private fun storedCalls() = server.calls.filter { it.startsWith("stored") }
 
     @Test
+    fun whatOnlySyncCallsDeletedIsRememberedWhenItComesOffTheUploadList() = runTest {
+        for (n in 1..3) takenPhoto(n)
+        for (n in 4..5) addedFile(n)
+        // As the server has them after sync, which reads the exact name
+        val shown = "\"deletedAt\":\"2026-12-01T10:00:00Z\",\"DeletedAt\":null"
+        records.saveLocal(listOf(
+            spelled("photos", 1, "\"createdBy\":\"$ME\",$shown"),
+            spelled("photos", 2, "\"createdBy\":\"someone else\",$shown"),
+            spelled("files", 4, shown),
+        ))
+        delete("photos", 3)
+        delete("files", 5)
+        recordsSent()
+
+        // A helper doesn't have the server take what someone else added
+        upload(CollectionRole.Helper)
+        uploadFiles()
+
+        assertTrue(listedPhotos().isEmpty())
+        assertTrue(listedFiles().isEmpty())
+        assertEquals(setOf("photos" to id(1), "photos" to id(2), "files" to id(4)), notes().map { it.kind to it.id }.toSet())
+    }
+
+    @Test
     fun theThumbnailGoesUpBeforeTheFullImage() = runTest {
         takenPhoto(1)
         assertEquals(PhotoSyncResult(1, 0, false), upload())
