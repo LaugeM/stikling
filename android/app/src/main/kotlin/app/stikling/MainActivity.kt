@@ -114,6 +114,7 @@ import app.stikling.settings.PersonalSettingsViewModel
 import app.stikling.settings.unitsOf
 import app.stikling.today.ComingBackUi
 import app.stikling.today.EasyDay
+import app.stikling.today.LocalRowPhotos
 import app.stikling.today.OnTimePassing
 import app.stikling.today.TodayAwayActions
 import app.stikling.today.TodayAwayState
@@ -126,6 +127,7 @@ import app.stikling.ownkinds.KindsOfCareScreen
 import app.stikling.ownkinds.MeasurementKindsScreen
 import app.stikling.supplies.SuppliesScreen
 import app.stikling.sellers.SellersScreen
+import app.stikling.today.rowPhotos
 import app.stikling.wishes.WishlistScreen
 
 class MainActivity : ComponentActivity() {
@@ -584,6 +586,7 @@ internal fun StiklingApp(
             CompositionLocalProvider(
                 LocalUnsavedForms provides unsaved,
                 LocalOpenProblem provides ::openProblems,
+                LocalRowPhotos provides rowPhotos(sync.active?.space, collection.revision),
                 LocalReportProblem provides report.takeIf { sync.active?.canEdit == true },
             ) { key(current, searchOpen) {
                 val page = problems

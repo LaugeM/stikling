@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,9 +38,15 @@ internal fun LocalPhoto(
     fetchFull: suspend (String) -> Boolean = { false },
     /** In a list the name is right beside the photo, so a screen reader only hears what the photo adds. */
     inRow: Boolean = false,
+    /** A new one reads the photo again, and what is shown stays until it has. */
+    revision: Long = 0,
+    /** Shown while there is no image, in place of the icon and its background. */
+    instead: (@Composable () -> Unit)? = null,
+    /** Drawn on top of the image once it is there. */
+    over: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     key(space, picture?.id, large) {
-        val image by produceState<ImageBitmap?>(null) {
+        val image by produceState<ImageBitmap?>(null, revision) {
             if (picture == null) return@produceState
             suspend fun read(size: PhotoSize) = withContext(Dispatchers.Default) {
                 media.decode(space, picture.id, size, if (large) 1280 else 384)
@@ -54,7 +61,8 @@ internal fun LocalPhoto(
             if (fetchFull(picture.id)) read(PhotoSize.Full)?.let { value = it }
         }
         // A whole photo rarely has the shape of its space, so what is left over stays the colour of the page
-        val behind = if (crop || image == null) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+        val behind = if (image == null && instead != null || image != null && !crop) Color.Transparent
+            else MaterialTheme.colorScheme.primaryContainer
         Box(modifier.clip(shape).background(behind),
             contentAlignment = Alignment.Center) {
             val photo = image
@@ -62,6 +70,9 @@ internal fun LocalPhoto(
                 val named = if (inRow) null else stringResource(R.string.plants_photo, name)
                 Image(photo, picture?.description ?: named,
                     Modifier.matchParentSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit)
+                over?.invoke(this)
+            } else if (instead != null) {
+                instead()
             } else {
                 Icon(painterResource(R.drawable.ic_plants),
                     if (picture != null) {
