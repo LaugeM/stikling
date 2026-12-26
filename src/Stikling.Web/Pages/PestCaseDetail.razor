@@ -649,7 +649,20 @@ else
     private IReadOnlyList<PestTreatment> treatments = [];
     private IReadOnlyList<TrapCatch> catches = [];
     private bool loaded;
-    private bool logging;
+    private bool isLogging;
+
+    private bool logging
+    {
+        get => isLogging;
+        set
+        {
+            isLogging = value;
+            // The next form is for the case as it is then
+            if (!value)
+                loggingFor = null;
+        }
+    }
+
     private bool counting;
     private bool askTreatAgain;
     private bool asking;
@@ -964,7 +977,7 @@ else
 
     private async Task LoggedAsync()
     {
-        var check = view?.IsCheck == true;
+        var check = (loggingFor?.View ?? view)?.IsCheck == true;
         logging = false;
         await ReloadAfterSaveAsync(ReloadAsync);
         message = check ? Strings.Pests.CheckLogged : Strings.Pests.TreatmentLogged;

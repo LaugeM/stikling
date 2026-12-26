@@ -99,7 +99,10 @@ public sealed class LeafService(ILeafRepository leaves, ITimelineRepository time
                 (entry.Kind, entry.Event) = (TimelineKind.Change, TimelineEvent.NewLeaf);
                 HistoryText.Set(entry, LeafText.Lines(record));
                 entry.OccurredAt = time.MomentOn(record.On);
-                await (added is null ? timeline.UpdateAsync(entry) : timeline.AddAsync(entry));
+                if (added is null)
+                    await timeline.UpdateAsync(entry);
+                else
+                    await PartlySavedException.AfterSaveAsync(() => timeline.AddAsync(entry));
             }
             if (added is null)
                 await leaves.SaveAsync(record);

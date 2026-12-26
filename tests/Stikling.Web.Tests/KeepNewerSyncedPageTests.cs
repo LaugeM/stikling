@@ -2,6 +2,8 @@ using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Stikling.Core;
+using Stikling.Core.Edits;
 using Stikling.Core.Leaves;
 using Stikling.Core.Lights;
 using Stikling.Core.Models;
@@ -393,4 +395,142 @@ public class KeepNewerSyncedPageTests : KeepNewerTestSupport
         page.WaitForAssertion(() => Assert.Equal("That case doesn't exist or was deleted.", page.Find(".care-sheet .alert").TextContent));
         Assert.Empty(Stored.All(RecordKinds.PestTreatments));
     }
+
+    // The form keeps the case it was opened for while it is open, and the next one is for the case as it is then
+
+    [Theory]
+    [InlineData("Cancel")]
+    [InlineData("Close")]
+    public async Task A_treatment_form_opened_again_is_for_the_step_that_is_due_now(string closing)
+    {
+        var plant = await PlantAsync();
+        var item = new PestCase { StartedOn = Today, Scope = PestScope.PickedPlants, PlantIds = [plant.Id], FoundOnPlantIds = [plant.Id] };
+        item.StartPlan(new TreatmentPlan { Name = "Plan", Steps = [new() { What = "Shower" }, new() { What = "Soap" }] }, Today);
+        await SeedAsync(Get<IPestCaseRepository>(), item);
+        var page = Page<PestCasePage>(item.Id);
+        Containing(page, ".detail-actions button", "Log treatment").Click();
+        Assert.Contains("Step 1 of 2", page.WaitForElement(".care-sheet").TextContent);
+        await SeedAsync(Get<IPestTreatmentRepository>(),
+            new PestTreatment { CaseId = item.Id, OccurredOn = Today, What = "Shower", PlanStepId = item.PlanSteps[0].Id });
+        Sync(page);
+        Assert.Contains("Step 1 of 2", page.Find(".care-sheet").TextContent);
+
+        Button(page, closing).Click();
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".care-sheet")));
+        Containing(page, ".detail-actions button", "Log treatment").Click();
+
+        Assert.Contains("Step 2 of 2", page.WaitForElement(".care-sheet").TextContent);
+        page.Find(".care-sheet .care-actions .btn-primary").Click();
+        page.WaitForAssertion(() => Assert.Equal(
+            item.PlanSteps.Select(s => s.Id.ToString()).Order(),
+            Stored.All(RecordKinds.PestTreatments).Select(t => t["planStepId"]!.ToString()).Order()));
+    }
+
+    [Fact]
+    public async Task A_form_opened_again_is_for_a_check_when_the_case_is_only_watched_now()
+    {
+        var (item, page) = await OpenCaseAsync();
+        Containing(page, ".detail-actions button", "Log treatment").Click();
+        page.WaitForElement("#treatment-what");
+        Stored.ChangeElsewhere(RecordKinds.PestCases, item.Id, "status", "Monitoring");
+        Sync(page);
+        page.Find("#treatment-what");
+
+        Button(page, "Cancel").Click();
+        Containing(page, ".detail-actions button", "Log check").Click();
+
+        page.WaitForElement(".care-sheet");
+        Assert.Empty(page.FindAll("#treatment-what"));
+        page.Find(".care-sheet .care-actions .btn-primary").Click();
+        page.WaitForAssertion(() => Assert.Equal("Checked", Assert.Single(Stored.All(RecordKinds.PestTreatments))["kind"]!.ToString()));
+    }
+
+    [Fact]
+    public async Task Care_stays_typed_when_the_plant_is_deleted_elsewhere()
+    {
+        var plant = await PlantAsync();
+        var page = Page<PlantPage>(plant.Id);
+        page.WaitForElement("button[data-shortcut=water]").Click();
+        Type(page, "#care-notes", "Typed");
+        Stored.DeleteElsewhere(RecordKinds.Plants, plant.Id);
+
+        Sync(page);
+
+        Assert.Equal("Typed", page.Find("#care-notes").GetAttribute("value"));
+        page.Find(".care-sheet .care-actions .btn-primary").Click();
+        page.WaitForAssertion(() => Assert.Equal("That plant doesn't exist or was deleted.", page.Find(".care-sheet .alert").TextContent));
+        Assert.Empty(Stored.All(RecordKinds.CareLogs));
+        Assert.Equal("Typed", page.Find("#care-notes").GetAttribute("value"));
+
+        // The page says it is gone when the sheet closes
+        Close(page);
+        page.WaitForAssertion(() => Assert.Contains("That plant doesn't exist or was deleted.", page.Markup));
+        Assert.Empty(page.FindAll(".care-sheet"));
+    }
+
+    [Fact]
+    public async Task A_problem_changed_after_its_line_failed_doesnt_ask_about_what_was_typed()
+    {
+        var problem = await ProblemAsync(await PlantAsync());
+        var page = Page<ProblemPage>(problem.Id);
+        Containing(page, "button.link-action", "Change what you saw").Click();
+        Type(page, "dialog textarea", "First");
+        Stored.DeleteElsewhere(RecordKinds.Problems, problem.Id);
+        DeleteLines();
+        Button(page, "Save").Click();
+        page.WaitForElement(".newer-version");
+        Stored.FailNextWriteOf(RecordKinds.Timeline);
+        BringBack(page);
+        page.WaitForElement("dialog [role=alert]");
+
+        Type(page, "dialog textarea", "Second");
+        Button(page, "Save").Click();
+
+        page.WaitForAssertion(() => Assert.Equal("Second", Stored.Text(RecordKinds.Problems, problem.Id, "note")));
+        page.WaitForAssertion(() => Assert.Single(LiveLines()));
+        Assert.Empty(page.FindAll(".newer-version"));
+    }
+
+    [Fact]
+    public async Task A_line_of_a_problem_that_was_written_before_the_next_one_failed_isnt_written_twice()
+    {
+        var problem = await ProblemAsync(await PlantAsync());
+        (problem.ClosedOn, problem.Outcome) = (new(2026, 6, 14), ProblemOutcome.GotBetter);
+        await SeedAsync(Get<IProblemRepository>(), problem);
+        var edit = new RecordEdit<Problem>(problem);
+        var draft = problem.Copy();
+        draft.Note = "First";
+        Stored.DeleteElsewhere(RecordKinds.Problems, problem.Id);
+        DeleteLines();
+        Assert.False((await Get<ProblemService>().EditAsync(draft, edit)).Saved);
+        edit.BringBack();
+        // The second line fails, after the first is written
+        Stored.BeforeEveryWrite = () =>
+        {
+            if (LiveLines().Count > 0)
+                Stored.FailNextWriteOf(RecordKinds.Timeline);
+        };
+        await Assert.ThrowsAsync<PartlySavedException>(() => Get<ProblemService>().EditAsync(draft, edit));
+        Stored.BeforeEveryWrite = null;
+        Assert.Single(LiveLines());
+
+        var again = problem.Copy();
+        again.Note = "Second";
+        var outcome = await Get<ProblemService>().EditAsync(again, edit);
+
+        Assert.True(outcome.Saved);
+        Assert.Equal("Second", Stored.Text(RecordKinds.Problems, problem.Id, "note"));
+        Assert.Equal(2, LiveLines().Count);
+        Assert.Equal(
+            new[] { "timelineEntryId", "closedTimelineEntryId" }.Select(f => Stored.Text(RecordKinds.Problems, problem.Id, f)).Order(),
+            LiveLines().Select(l => l["id"]!.ToString()).Order());
+    }
+
+    private void DeleteLines()
+    {
+        foreach (var line in Stored.All(RecordKinds.Timeline))
+            Stored.DeleteElsewhere(RecordKinds.Timeline, Guid.Parse(line["id"]!.ToString()));
+    }
+
+    private List<System.Text.Json.Nodes.JsonObject> LiveLines() => [.. Stored.All(RecordKinds.Timeline).Where(l => l["deletedAt"] is null)];
 }

@@ -115,6 +115,9 @@ public sealed class ProblemService(
     {
         problem.Signs = problem.Signs.Distinct().ToList();
         problem.Note = Clean(problem.Note);
+        // A line written before a try failed isn't written again
+        if (edit is { IsBroughtBack: true, Written: { } written })
+            (problem.TimelineEntryId, problem.ClosedTimelineEntryId) = (written.TimelineEntryId, written.ClosedTimelineEntryId);
         Check(problem);
 
         return await edit.SaveAsync(problem, problems.GetWithDeletedAsync, async (_, record) =>
@@ -137,10 +140,13 @@ public sealed class ProblemService(
 
             // The problem first, so one that is turned down doesn't change its line
             await problems.SaveAsync(record);
-            foreach (var line in added)
-                await timeline.AddAsync(line);
-            if (added.All(l => l.Id != record.TimelineEntryId))
-                await Rewrite(record, record.TimelineEntryId, ProblemText.OpenedLines(record), record.StartedOn);
+            await PartlySavedException.AfterSaveAsync(async () =>
+            {
+                foreach (var line in added)
+                    await timeline.AddAsync(line);
+                if (added.All(l => l.Id != record.TimelineEntryId))
+                    await Rewrite(record, record.TimelineEntryId, ProblemText.OpenedLines(record), record.StartedOn);
+            });
         }, p => p.Validate(Today));
     }
 
@@ -168,10 +174,9 @@ public sealed class ProblemService(
                 record.TimelineEntryId = added.Id;
 
             await updates.SaveAsync(record);
-            if (added is not null)
-                await timeline.AddAsync(added);
-            else
-                await Rewrite(problem, record.TimelineEntryId, ProblemText.UpdateLines(record), record.OccurredOn);
+            await PartlySavedException.AfterSaveAsync(() => added is not null
+                ? timeline.AddAsync(added)
+                : Rewrite(problem, record.TimelineEntryId, ProblemText.UpdateLines(record), record.OccurredOn));
         }, u => Errors(problem, u, photoCount));
     }
 
