@@ -227,6 +227,24 @@ class PlantActionPlanTest {
     }
 
     @Test
+    fun theRoomPickedInMoveToIsSavedWhenAnotherDeviceMovedThePlantMeanwhile() {
+        val rooms = listOf("Kitchen", "Hall", "Bedroom").mapIndexed { i, name -> """{"id":"${id(20 + i)}","name":"$name"}""" }
+        val draft = records(fern(""","placeId":"${id(20)}""""), places = rooms).edit(id(1))!!
+        val moved = records(fern(""","placeId":"${id(21)}","notes":"New note""""), places = rooms)
+        val after = after(PlantAction.Form(draft.pickPlace(id(22))), moved)
+        assertEquals(id(22), after.text("placeId"))
+        assertOnlyChanged(moved, after, "placeId")
+        // Also for a room that is made there, and when the other device took the plant out of its room
+        assertIs<PlantActionOutcome.Save>(plan(PlantAction.Form(draft.typeRoom("Office")), moved))
+        assertEquals(id(22), after(PlantAction.Form(draft.pickPlace(id(22))), records(fern(), places = rooms)).text("placeId"))
+        // It is there already
+        assertEquals(id(21), after(PlantAction.Form(draft.pickPlace(id(21))), moved).text("placeId"))
+        // The picked room is gone, also when the plant was moved
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Form(draft.pickPlace(id(22))),
+            records(fern(""","placeId":"${id(21)}""""), places = rooms.take(2))))
+    }
+
+    @Test
     fun someCanOnlyLeaveWhileOneIsLeft() {
         val two = records(fern(""","count":2"""))
         assertEquals(JsonNull, after(PlantAction.GaveSome(1, 2, "A friend", today), two)["count"])

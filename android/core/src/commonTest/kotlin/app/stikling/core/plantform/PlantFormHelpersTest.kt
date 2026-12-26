@@ -14,6 +14,8 @@ import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.*
 import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
 import app.stikling.core.edits.EditQuestion
 import kotlin.test.*
 import kotlin.time.Instant
@@ -210,6 +212,67 @@ class PlantFormHelpersTest {
         assertEquals("Fern two", after.str("nickname"))
         assertEquals(listOf("Both", "Synced", "New"), after.getValue("tags").texts())
         assertEquals(wireJson.parseToJsonElement("""{"Pruning":[4],"Later":[1],"Cuttings":[5]}"""), after["goodMonths"])
+    }
+
+    private val garden = "abcdef00-1234-4567-89ab-000000000011"
+    private val living = "abcdef00-1234-4567-89ab-000000000012"
+    private val hall = "abcdef00-1234-4567-89ab-000000000013"
+    private fun withRooms(plant: RawRecord) = all(plant, raw("places", wireJson.parseToJsonElement("""{"id":"$garden","name":"Garden","outdoors":true}""").jsonObject),
+        raw("places", wireJson.parseToJsonElement("""{"id":"$living","name":"Living room"}""").jsonObject),
+        raw("places", wireJson.parseToJsonElement("""{"id":"$hall","name":"Hall"}""").jsonObject))
+    private fun at(place: String, more: String = "") = withRooms(plant(""""nickname":"Fern","placeId":"$place"$more"""))
+    private fun records(draft: PlantFormDraft, now: PlantFormRecords, answers: EditAnswers = EditAnswers()) =
+        assertIs<PlantFormOutcome.Save>(PlantFormSave.plan(draft, now, emptyList(), CollectionRole.Editor, ctx, false, answers) { "" }).records
+    private fun List<RawRecord>.plantRow() = single { it.key.kind == "plants" }.data
+    private fun List<RawRecord>.checks() = count { it.key.kind == "pestTreatments" }
+
+    @Test
+    fun theTicksForComingInsideAreSavedWhenThePlantWasMovedInElsewhereToo() {
+        val draft = at(garden).edit(plantId)!!.pickPlace(living).write("notes", "x").copy(backQuarantine = true, backChecked = true)
+        assertTrue(draft.cameInside(at(garden).places))
+        // The same room was picked on another device, so there is nothing to ask
+        val same = records(draft, at(living))
+        assertEquals("2026-11-01", same.plantRow().str("quarantinedSince"))
+        assertEquals(1, same.checks())
+
+        // Another room was picked there, and either one is indoors
+        val asked = assertIs<EditQuestion.Newer>(assertFailsWith<AskFirst> { plan(draft, at(hall)) }.question).conflicts.single()
+        for ((choice, room) in listOf(EditChoice.Mine to living, EditChoice.Newer to hall)) {
+            val after = records(draft, at(hall), EditAnswers().pick(asked, choice))
+            assertEquals(room, after.plantRow().str("placeId"))
+            assertEquals("2026-11-01", after.plantRow().str("quarantinedSince"))
+            assertEquals(1, after.checks())
+        }
+
+        // Ticks that were left behind when the plant was put outdoors again are not on the form any more
+        val out = records(draft.pickPlace(garden), at(living))
+        assertNull(out.plantRow().str("quarantinedSince"))
+        assertEquals(0, out.checks())
+    }
+
+    @Test
+    fun aQuarantineSetElsewhereIsNotWrittenOverWhenThePlantComesInside() {
+        val draft = at(garden).edit(plantId)!!.pickPlace(living).write("notes", "x").copy(backQuarantine = true, backChecked = true)
+        val after = records(draft, at(living, ""","quarantinedSince":"2026-10-20","quarantineDays":30"""))
+        assertEquals("2026-10-20", after.plantRow().str("quarantinedSince"))
+        assertEquals("30", after.plantRow().str("quarantineDays"))
+        assertEquals(1, after.checks())
+    }
+
+    @Test
+    fun aMoveToSemiHydroIsFollowedWhenTheMediumWasAlsoChangedElsewhere() {
+        fun medium(name: String, more: String = "") = all(plant(""""nickname":"Fern","medium":"$name"$more"""))
+        val draft = medium("Soil").edit(plantId)!!.pickMedium("Leca").write("notes", "x")
+        assertTrue(draft.offersTransition && draft.trackTransition)
+        val after = records(draft, medium("Leca")).plantRow()
+        assertEquals("2026-11-01" to "Leca", after.str("transitionSince") to after.str("transitionTo"))
+
+        // Not when it is followed there already, when it was turned off here, or when the other medium was kept
+        assertEquals("2026-10-20", records(draft, medium("Leca", ""","transitionSince":"2026-10-20","transitionTo":"Leca"""")).plantRow().str("transitionSince"))
+        assertNull(records(draft.copy(trackTransition = false), medium("Leca")).plantRow().str("transitionSince"))
+        val asked = assertIs<EditQuestion.Newer>(assertFailsWith<AskFirst> { plan(draft, medium("Pon")) }.question).conflicts.single()
+        val kept = records(draft, medium("Pon"), EditAnswers().pick(asked, EditChoice.Newer)).plantRow()
+        assertEquals("Pon" to null, kept.str("medium") to kept.str("transitionSince"))
     }
 
     @Test

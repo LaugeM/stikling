@@ -182,7 +182,6 @@ data class PlantFormDraft(
             // The same for a name, so it isn't taken for a new one
             seller = merged["seller"].string.let { if (it == formText(stored.openedSeller)) stored.openedSeller else it },
             newRoom = merged["newRoom"].string, newSpot = merged["newSpot"].string,
-            backQuarantine = backQuarantine, backChecked = backChecked, trackTransition = trackTransition,
         )
     }
 

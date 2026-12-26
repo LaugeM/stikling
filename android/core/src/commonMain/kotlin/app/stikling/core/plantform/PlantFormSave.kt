@@ -84,13 +84,17 @@ object PlantFormSave {
         } catch (e: EditsDontFit) {
             return PlantFormOutcome.Refused(e.reasons.filterIsInstance<PlantFormError>())
         }
-        return write(merged, base, records, photos, role, ctx, danish, potName)
+        return write(merged, base, records, photos, role, ctx, danish, potName, draft)
     }
 
-    /** Writes what the form changed onto [onto], which is null for a new plant and otherwise the one [now] has. */
+    /**
+     * Writes what the form changed onto [onto], which is null for a new plant and otherwise the one [now] has. [asked] is the
+     * form as the person filled it in. It differs from [draft] when that was put together with a newer plant, and it says
+     * what the form offered and what was ticked there.
+     */
     private fun write(
         draft: PlantFormDraft, onto: EditBase?, now: PlantFormRecords, photos: List<StoredPhoto>, role: CollectionRole, ctx: WriteContext,
-        danish: Boolean, potName: (PotChoice) -> String,
+        danish: Boolean, potName: (PotChoice) -> String, asked: PlantFormDraft = draft,
     ): PlantFormOutcome {
         val stored = onto?.let { now.raw(RecordKinds.plants).first { it.key.id == draft.id } }
         val today = ctx.now.toLocalDateTime(ctx.zone).date
@@ -120,11 +124,13 @@ object PlantFormSave {
         }
 
         val plantWrites = if (stored == null) create(draft, JsonObject(changes), photos, role, ctx) else {
-            if (draft.cameInside(now.places) && draft.backQuarantine) {
+            val cameInside = asked.cameInside(now.places) && draft.cameInside(now.places, asked.opened)
+            // A quarantine another device set while the form was open stays as it is
+            if (cameInside && asked.backQuarantine && PlantRow(draft.opened).text("quarantinedSince") == null) {
                 changes["quarantinedSince"] = JsonPrimitive(today.toString())
                 changes["quarantineDays"] = JsonPrimitive(settings.quarantineDays)
             }
-            onto.writes(edit(draft, stored, JsonObject(changes), now,
+            onto.writes(edit(asked, cameInside, stored, JsonObject(changes),
                 now.lookups(placeWrites.filterIsInstance<RecordWrite.New>().map { it.record }, potName), today, role, ctx) +
                 PhotoWrites(ctx, role).add(stored, photos), ctx)
         }
@@ -286,17 +292,18 @@ object PlantFormSave {
         PhotoWrites(ctx, role).add(subject, photos).filter { it is RecordWrite.New && it.record.key.kind == RecordKinds.photos.name }
 
     private fun edit(
-        draft: PlantFormDraft, stored: RawRecord, changes: JsonObject, now: PlantFormRecords, lookups: PlantLookups,
+        asked: PlantFormDraft, cameInside: Boolean, stored: RawRecord, changes: JsonObject, lookups: PlantLookups,
         today: LocalDate, role: CollectionRole, ctx: WriteContext,
     ): List<RecordWrite> {
         val writes = FullPlantFormWrites.edit(stored, changes, lookups, role, ctx).toMutableList()
-        if (draft.offersTransition && draft.trackTransition) {
+        if (asked.offersTransition && asked.trackTransition) {
             val saved = stored.edit(writes.filterIsInstance<RecordWrite.Edit>().flatMap { it.edits })
-            // Another device may have started following the move already
-            if (!PlantRow(saved.data).let { it.day("transitionSince") != null && !it.transitionSettled })
-                writes += PlantActionWrites.startTransition(saved, today, draft.medium.name, null, lookups, role, ctx)
+            val row = PlantRow(saved.data)
+            // Another device may have started following the move already, or the newer medium was kept
+            if (row.inCollection && row.medium == asked.medium && !(row.day("transitionSince") != null && !row.transitionSettled))
+                writes += PlantActionWrites.startTransition(saved, today, asked.medium.name, null, lookups, role, ctx)
         }
-        if (draft.cameInside(now.places) && draft.backChecked) writes += plantCheck(stored.key.id, today, ctx)
+        if (cameInside && asked.backChecked) writes += plantCheck(stored.key.id, today, ctx)
         return writes
     }
 
@@ -333,9 +340,12 @@ object PlantFormSave {
     )
 }
 
-/** `PlantForm.CameInside`: the plant stood outdoors when the form opened and is now put indoors, so pests are asked about. */
-fun PlantFormDraft.cameInside(places: Places): Boolean {
-    val was = PlantRow(opened)
+/**
+ * `PlantForm.CameInside`: the plant stood outdoors when the form opened and is now put indoors, so pests are asked about.
+ * [from] is how the form opened, for a form that has been put together with a newer plant since.
+ */
+fun PlantFormDraft.cameInside(places: Places, from: JsonObject = opened): Boolean {
+    val was = PlantRow(from)
     if (isNew || was.text("quarantinedSince") != null || !places.isOutdoors(was.id("placeId"))) return false
     val typed = formPlace(newRoom)
     if (typed == null) return placeId?.let(places::find)?.let { !places.isOutdoors(it.id) } == true
