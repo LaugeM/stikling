@@ -77,7 +77,7 @@ internal class StockText(private val resources: Resources, language: String) {
 
     fun withUnit(plain: Int, inUnit: Int, unit: StockUnit?) = if (unit == null) text(plain) else text(inUnit, short(unit))
 
-    private fun amount(amount: String, unit: StockUnit?) =
+    fun amount(amount: String, unit: StockUnit?) =
         diary.number(amount).let { if (unit == null) it else text(R.string.plant_page_harvest, it, short(unit)) }
 
     /** "10 L · 45 · Plantorama" of what was written down about a purchase, or null when nothing was. */

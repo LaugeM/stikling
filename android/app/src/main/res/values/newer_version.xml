@@ -16,6 +16,8 @@
     <string name="newer_gone_text">It was deleted while you had it open here, so nothing has been saved. What you typed is still here.</string>
     <string name="newer_gone_photos">Its photos were deleted with it and don\'t come back.</string>
     <string name="newer_gone_treatments">Its treatments were deleted with it and don\'t come back.</string>
+    <string name="newer_gone_marks">Its purchases and counts were deleted with it and don\'t come back.</string>
+    <string name="newer_gone_spots">Its spots were deleted with it and don\'t come back.</string>
     <string name="newer_loses_seen">Removes the mark that the pest was seen on %1$s, and the line about it in the history.</string>
     <string name="newer_bring_back">Undo the deletion and save</string>
     <string name="newer_leave_deleted">Leave it deleted</string>

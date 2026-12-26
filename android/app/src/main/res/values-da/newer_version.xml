@@ -14,6 +14,8 @@
     <string name="newer_gone_text">Det blev slettet mens du havde det åbent her, så der er ikke gemt noget. Det du har skrevet, er her stadig.</string>
     <string name="newer_gone_photos">Billederne blev slettet samtidig og kommer ikke med tilbage.</string>
     <string name="newer_gone_treatments">Behandlingerne blev slettet samtidig og kommer ikke med tilbage.</string>
+    <string name="newer_gone_marks">Køb og optællinger blev slettet samtidig og kommer ikke med tilbage.</string>
+    <string name="newer_gone_spots">Pladserne i rummet blev slettet samtidig og kommer ikke med tilbage.</string>
     <string name="newer_loses_seen">Fjerner markeringen af at skadedyret er set på %1$s, og linjen om det i historikken.</string>
     <string name="newer_bring_back">Fortryd sletningen og gem</string>
     <string name="newer_leave_deleted">Lad det være slettet</string>

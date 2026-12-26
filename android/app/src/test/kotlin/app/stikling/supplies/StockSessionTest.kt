@@ -3,6 +3,8 @@ package app.stikling.supplies
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
 import app.stikling.core.edits.EditQuestion
 import app.stikling.core.stock.ShelfLevel
 import app.stikling.core.stock.ShoppingLine
@@ -184,6 +186,50 @@ class StockSessionTest {
         assertEquals(listOf("price"), conflicts { save(sheet.copy(fields = sheet.fields.copy(price = "35"))) })
         assertEquals("30", rows("shoppingItems").single().text("price"))
         assertEquals(writes, store.saves.get())
+    }
+
+    @Test
+    fun aDeletedSupplyComesBackWithWhatWasTyped() {
+        leca(""","notes":"Bottom shelf","future":"stays"""")
+        val sheet = SupplySheet.edit(row()).let { it.copy(fields = it.fields.copy(name = "Pebbles")) }
+        put("supplies", 1, """"updatedAt":"2026-12-21T11:00:00Z","deletedAt":"2026-12-21T11:00:00Z"""")
+
+        assertEquals(EditQuestion.Deleted, asked { save(sheet) })
+        run { save(sheet, EditAnswers(bringBack = true)) }
+        val saved = live("supplies").single()
+        assertEquals("Pebbles", saved.text("name"))
+        assertEquals("Bottom shelf", saved.text("notes"))
+        assertEquals("stays", saved.text("future"))
+    }
+
+    @Test
+    fun aPurchaseTakenBackElsewhereIsNotTickedOffAgain() {
+        run { add(id(20), "Labels") }
+        run { tick(list().toBuy.single()) }
+        val line = list().boughtToday.single()
+        val sheet = details(line)
+        run { undo(line) }
+        run { save(sheet.copy(fields = sheet.fields.copy(price = "30"))) }
+
+        assertEquals(null, rows("shoppingItems").single().text("boughtAt"))
+        assertEquals("30", rows("shoppingItems").single().text("price"))
+        assertEquals(listOf("Labels"), list().toBuy.map { it.name })
+    }
+
+    @Test
+    fun aSellerThatIsNotKeptIsNotMade() {
+        run { add(id(20), "Labels") }
+        run { tick(list().toBuy.single()) }
+        val sheet = details(list().boughtToday.single())
+        run { save(sheet.copy(fields = sheet.fields.copy(seller = "Garden centre"))) }
+
+        val other = sheet.copy(fields = sheet.fields.copy(seller = "Market"))
+        val conflict = (asked { save(other) } as EditQuestion.Newer).conflicts.single()
+        assertEquals("sellerId", conflict.unit.name)
+        run { save(other, EditAnswers().pick(conflict, EditChoice.Newer)) }
+        assertEquals(listOf("Garden centre"), rows("sellers").map { it.text("name") })
+        run { save(other, EditAnswers().pick(conflict, EditChoice.Mine)) }
+        assertEquals(2, rows("sellers").size)
     }
 
     @Test

@@ -13,12 +13,14 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.StiklingApplication
+import app.stikling.core.edits.AskFirst
 import app.stikling.core.stock.ShoppingPageData
 import app.stikling.core.stock.StockPageData
 import app.stikling.core.stock.StockWords
 import app.stikling.core.stock.SuppliesPageData
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.propagations.potChoice
+import app.stikling.edits.FormQuestion
 import app.stikling.propagations.potName
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -63,6 +65,9 @@ internal class SuppliesViewModel(application: Application) : AndroidViewModel(ap
         private set
     var problem by mutableStateOf<StockProblem?>(null)
         private set
+
+    /** What is asked before the open sheet can be saved, and what was answered. */
+    val question = FormQuestion()
 
     /** The key of the last change that was saved, so the sheet it came from can close. */
     var done by mutableStateOf<String?>(null)
@@ -133,12 +138,18 @@ internal class SuppliesViewModel(application: Application) : AndroidViewModel(ap
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) { session.change() }
+                if (question.form == key) question.clear()
                 done = key
                 said = says
                 again()
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (asked: AskFirst) {
+                question.ask(asked.question)
+                // The page behind the sheet shows what the question is about
+                again()
             } catch (error: Exception) {
+                question.hide()
                 val gone = error is StockGoneException
                 if (gone) again() else log(error)
                 broughtIntoView = false

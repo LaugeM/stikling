@@ -1,5 +1,9 @@
 package app.stikling.core.stock
 
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import kotlinx.coroutines.test.runTest
 import app.stikling.core.goldenVectors
 import app.stikling.core.storage.*
@@ -77,17 +81,37 @@ class SupplyScreenTest {
     @Test fun onlyWhatWasChangedOnTheFormGoesOnTopOfWhatIsStored() {
         val opened = SupplyForm("LECA",StockKind.Mixing,StockUnit.Litres,notes="Old")
         val now = opened.copy(name="LECA 8-16 mm",notes="From another device",keepsMonths=6)
-        assertEquals(now.copy(unit=StockUnit.Packs,notes=null),opened.copy(unit=StockUnit.Packs,notes=null).onto(opened,now))
-        assertEquals(now,opened.onto(opened,now))
+        assertEquals(now.copy(unit=StockUnit.Packs),opened.copy(unit=StockUnit.Packs).onto(opened,now,EditAnswers(),day))
+        assertEquals(now,opened.onto(opened,now,EditAnswers(),day))
+    }
+
+    @Test fun aNoteThatWasChangedOnBothSidesIsAskedAbout() {
+        val opened = SupplyForm("LECA",StockKind.Mixing,StockUnit.Litres,notes="Old")
+        val now = opened.copy(notes="From another device",keepsMonths=6)
+        val typed = opened.copy(notes=null)
+        val asked = assertFailsWith<AskFirst> { typed.onto(opened,now,EditAnswers(),day) }.question as EditQuestion.Newer
+        val conflict = asked.conflicts.single()
+        assertEquals("notes",conflict.unit.name)
+        assertEquals(now.copy(notes=null),typed.onto(opened,now,EditAnswers().pick(conflict,EditChoice.Mine),day))
+        assertEquals(now,typed.onto(opened,now,EditAnswers().pick(conflict,EditChoice.Newer),day))
+    }
+
+    @Test fun aPurchaseThatWasTakenBackStaysSo() {
+        val opened = BoughtStart(StockUnit.Litres,day,"2.5",null,null,false)
+        val now = opened.copy(day=day,isBought=false)
+        val typed = PurchaseDetails(day,stockNumber("2.5"),stockNumber("12"),null)
+        assertEquals(PurchaseDetails(null,stockNumber("2.5"),stockNumber("12"),null),typed.onto(opened,now,EditAnswers()))
     }
 
     @Test fun onlyWhatWasChangedOnAPurchaseGoesOnTopOfWhatIsStored() {
         val opened = BoughtStart(StockUnit.Litres,day,"2.5",null,id(1),false)
         val now = opened.copy(amount="4",price="30",sellerId=id(2))
         val same = PurchaseDetails(day,stockNumber("2.5"),null,id(1),false)
-        assertEquals(PurchaseDetails(day,stockNumber("4"),stockNumber("30"),id(2),false),same.onto(opened,now))
+        assertEquals(PurchaseDetails(day,stockNumber("4"),stockNumber("30"),id(2),false),same.onto(opened,now,EditAnswers()))
         val typed = same.copy(day=LocalDate(2026,12,20),price=stockNumber("12"))
-        assertEquals(PurchaseDetails(LocalDate(2026,12,20),stockNumber("4"),stockNumber("12"),id(2),false),typed.onto(opened,now))
+        val asked = assertFailsWith<AskFirst> { typed.onto(opened,now,EditAnswers()) }.question as EditQuestion.Newer
+        assertEquals(PurchaseDetails(LocalDate(2026,12,20),stockNumber("4"),stockNumber("12"),id(2),false),
+            typed.onto(opened,now,EditAnswers().pick(asked.conflicts.single(),EditChoice.Mine)))
     }
 
     @Test fun aCategoryOfANewerVersionDoesNotStopTheStock() = runTest {

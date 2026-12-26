@@ -17,6 +17,7 @@ import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
@@ -61,13 +62,18 @@ internal data class SupplyFields(
 internal data class SupplySheet(
     override val key: String, val id: String?, val opened: SupplyFields, val fields: SupplyFields = opened,
     val level: ShelfLevel = ShelfLevel.Have,
+    /** The supply as it was when the sheet opened, which is what comes back when it was deleted meanwhile. */
+    val row: JsonObject? = null,
+    /** It had been bought or counted, which doesn't come back with it. */
+    val hadMarks: Boolean = false,
 ) : StockSheet {
     val isNew get() = id == null
     override val changed get() = fields != opened || level != ShelfLevel.Have
 
     companion object {
         fun new() = SupplySheet(newKey(), null, SupplyFields(SupplyScreenRules.newForm))
-        fun edit(row: ShelfRow) = SupplySheet(newKey(), row.raw.key.id, SupplyFields(row.form))
+        fun edit(row: ShelfRow) = SupplySheet(newKey(), row.raw.key.id, SupplyFields(row.form), row = row.raw.data,
+            hadMarks = row.lastBought != null || row.countedOn != null || row.level != ShelfLevel.Have)
     }
 }
 
@@ -91,6 +97,8 @@ internal data class BoughtSheet(
     val offersPots: Boolean = false,
     /** The language the numbers are read in, as the sheet opened. */
     val danish: Boolean = false,
+    /** The purchase as it was when the sheet opened, which is what comes back when it was deleted meanwhile. */
+    val row: JsonObject? = null,
 ) : StockSheet {
     override val changed get() = fields != opened
 
@@ -115,7 +123,8 @@ internal data class BoughtSheet(
         fun edit(line: ShoppingLine, start: BoughtStart, seller: String?, danish: Boolean = false) = BoughtSheet(newKey(), line.name, start.unit,
             entryId = line.entry?.key?.id, itemId = line.item?.key?.id,
             opened = BoughtFields(start.day, boxed(start.amount, danish), boxed(start.price, danish), seller.orEmpty()),
-            sellerId = start.sellerId, offersPots = start.showRaisePot, danish = danish)
+            sellerId = start.sellerId, offersPots = start.showRaisePot, danish = danish,
+            row = (line.entry ?: line.item)?.data)
     }
 }
 
@@ -147,7 +156,7 @@ internal data class DeleteSheet(override val key: String, val supplyId: String, 
 }
 
 /** A stored number as its box opens with it, with the sign the language has for decimals. */
-private fun boxed(stored: String?, danish: Boolean) = stored.orEmpty().let { if (danish) it.replace('.', ',') else it }
+internal fun boxed(stored: String?, danish: Boolean) = stored.orEmpty().let { if (danish) it.replace('.', ',') else it }
 
 /** The stored number behind what a box opened with. */
 private fun unboxed(opened: String) = opened.replace(',', '.').ifEmpty { null }
