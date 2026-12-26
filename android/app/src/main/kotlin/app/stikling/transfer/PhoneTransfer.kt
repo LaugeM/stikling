@@ -12,6 +12,10 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
+internal fun moveInOneStep(from: File, to: File) {
+    Files.move(from.toPath(), to.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+}
+
 /**
  * Moves the records, images and files straight to a new phone when Android copies one phone to
  * another. Everything here goes along, also what an earlier sign-in left hidden, since some of it
@@ -25,9 +29,7 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 internal class PhoneTransfer(
     files: File,
     private val database: File,
-    private val moveAtOnce: (File, File) -> Unit = { from, to ->
-        Files.move(from.toPath(), to.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
-    },
+    private val moveAtOnce: (File, File) -> Unit = ::moveInOneStep,
 ) {
     private val files = files.canonicalFile
     private val media = File(this.files, MEDIA)

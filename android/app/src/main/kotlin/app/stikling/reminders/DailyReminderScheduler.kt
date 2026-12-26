@@ -13,9 +13,6 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -24,9 +21,6 @@ import kotlinx.datetime.toLocalDateTime
 
 /** The clock the notification reads. Tests set it. */
 internal var reminderClock: Clock = Clock.System
-
-/** Where the receivers and the app start do their work, so a receiver can return before it ends. */
-internal val reminderScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
 internal const val REMINDER_LOG_TAG = "DailyReminder"
 

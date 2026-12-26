@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
@@ -95,19 +97,20 @@ class PlantPageScreenTest {
     fun closeStore() = runBlocking { app.records.close() }
 
     private fun page(role: CollectionRole = CollectionRole.Editor, plant: String = "", note: String = "New leaf", noted: Int = -1, care: String = "Rain",
-        noteDeleted: Boolean = false, ownMeasure: String? = null, comingBack: String = ""): PlantPage {
+        noteDeleted: Boolean = false, ownMeasure: String? = null, comingBack: String = "", photo: String? = null): PlantPage {
         val store = MemoryRecordStore()
         return runBlocking {
             store.put("plants", """{"id":"${id(1)}","nickname":"Fern"$plant}""")
             store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$note","occurredAt":"${day(noted)}T10:00:00Z"${if (noteDeleted) ""","deletedAt":"${day(0)}T10:00:00Z"""" else ""}$comingBack}""")
             store.put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"$care"}""")
+            if (photo != null) store.put("photos", photo)
             if (ownMeasure != null) store.put("ownMeasureKinds", """{"id":"${id(60)}","name":"$ownMeasure","isLength":true}""")
             PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(1), "en", id(98), role, TodayRecords.today)!!
         }
     }
 
-    private fun show(role: CollectionRole = CollectionRole.Editor, plant: String = "", comingBack: String = "") {
-        state = PlantPageState(PlantPagePhase.Ready, page(role, plant, comingBack = comingBack), TodayRecords.today)
+    private fun show(role: CollectionRole = CollectionRole.Editor, plant: String = "", comingBack: String = "", photo: String? = null) {
+        state = PlantPageState(PlantPagePhase.Ready, page(role, plant, comingBack = comingBack, photo = photo), TodayRecords.today)
         val photos = PagePhotos(app.media, MainSpaces.collection) { false }
         ui.activityRule.scenario.onActivity {
             it.setContent {
@@ -125,6 +128,32 @@ class PlantPageScreenTest {
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("$entry. More about this entry"))
         ui.onNodeWithContentDescription("$entry. More about this entry").performClick()
         ui.onNodeWithText(item).performClick()
+    }
+
+    @Test
+    fun aReferencePhotoIsShownApartFromTheDiaryAndOpens() = aReferencePhoto()
+
+    @Test
+    @Config(qualifiers = "en-rGB-w1000dp-h800dp")
+    fun aReferencePhotoIsShownOnAWideScreenToo() = aReferencePhoto()
+
+    /** The small photo, by what TalkBack says a tap on it does. */
+    private val referencePhoto = SemanticsMatcher("opens a reference photo") {
+        it.config.getOrNull(SemanticsActions.OnClick)?.label == "Open reference photo"
+    }
+
+    private fun aReferencePhoto() {
+        show(photo = """{"id":"${id(70)}","subjectType":"Plant","subjectId":"${id(1)}","isReference":true,
+            "takenAt":"${day(-3)}T10:00:00Z","description":"A grown one in a shop"}""")
+        // On a wide screen the diary has the second of the two columns.
+        val list = ui.onAllNodes(hasScrollToIndexAction()).onLast()
+        list.performScrollToNode(hasText("Reference · not this plant"))
+        list.performScrollToNode(referencePhoto)
+        ui.onNodeWithText("A grown one in a shop", substring = true).assertDoesNotExist()
+        ui.onNode(referencePhoto).performClick()
+        ui.onNodeWithText("A grown one in a shop", substring = true).assertExists()
+        ui.onNodeWithContentDescription("Close photo").performClick()
+        ui.onNodeWithText("A grown one in a shop", substring = true).assertDoesNotExist()
     }
 
     @Test
