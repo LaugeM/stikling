@@ -622,9 +622,11 @@ class PropagationActionsTest {
     @Test
     fun aNewModelRecoversTheCorrectionAfterSyncStrippedTheEntry() {
         val history = "unknown field"
-        val typed = "Two roots" + "x".repeat(32_000)
-        save(entry(""","future":"$history""""))
+        val original = "x".repeat(300_000)
+        val typed = original + "!"
         openProfile()
+        val raw = entry(""","future":"$history"""")
+        save(RawRecord.read(main, "timeline", raw.json.replace("Roots showing", original)))
         val handle = SavedStateHandle()
         val application = app
         fun waitForModel(ready: () -> Boolean) = ui.waitUntil(10_000) {
@@ -639,6 +641,13 @@ class PropagationActionsTest {
             sheet.correct.change(sheet.entry!!, text = typed)
         }
         val saved = ui.runOnIdle { handle.savedStateProvider().saveState() }
+        val parcel = android.os.Parcel.obtain()
+        try {
+            parcel.writeBundle(saved)
+            assertTrue(parcel.dataSize() < 4096)
+        } finally {
+            parcel.recycle()
+        }
         val reloaded = SavedStateHandle.createHandle(saved, null)
         assertTrue(reloaded.get<android.os.Bundle>("openNote")!!.getString("note")!!.startsWith("@"))
         runBlocking {
@@ -648,7 +657,8 @@ class PropagationActionsTest {
         waitForModel { second.sheet?.data != null }
         ui.runOnIdle {
             assertEquals(typed, second.sheet!!.correct.text)
-            assertEquals("Roots showing", second.sheet!!.entry!!.text)
+            assertEquals(original, second.sheet!!.entry!!.text)
+            assertEquals(original, second.sheet!!.correct.shown.text)
             second.correctEntry()
         }
         waitForModel { second.sheet?.question?.question == EditQuestion.Deleted && !second.busy }

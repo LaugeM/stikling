@@ -9,6 +9,7 @@ import app.stikling.edits.SheetCopy
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.today.NoteShown
 import app.stikling.edits.FormQuestion
 import app.stikling.edits.deletedElsewhere
@@ -22,6 +23,9 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -85,6 +89,7 @@ class BroughtBackEntryTest {
         val form = before.state.departure!!.to(PlantStatus.GivenAway).write("leftTo", "A neighbour")
         store.put("plants", """{"id":"${id(1)}","nickname":"New name",$dates}""")
         before.load()
+        files.root.resolve(copy.token).writeText("broken source")
         store.deletedElsewhere(mapOf("plants" to id(1)), by = id(98), at = TodayRecords.now + 1.minutes)
 
         assertEquals(PlantPagePhase.Gone, page(SheetCopy(files.root, copy.token)).state.phase)
@@ -139,6 +144,75 @@ class BroughtBackEntryTest {
         assertNull(read(owner))
     }
 
+    @Test
+    fun editingWaitsForTheSourceAndItsPrivateCopy() = runBlocking {
+        note()
+        val waiting = CompletableDeferred<Unit>()
+        val proceed = CompletableDeferred<Unit>()
+        val delayed = object : RecordStore by store {
+            override suspend fun find(key: RecordKey): RawRecord? {
+                if (key.kind == "timeline") {
+                    waiting.complete(Unit)
+                    proceed.await()
+                }
+                return store.find(key)
+            }
+        }
+        val copy = SheetCopy(files.root)
+        val session = PlantPageSession(delayed, clock, TimeZone.UTC, "en", id(1), ActiveRecords(),
+            isCurrent = { true }, saved = {}, sheetCopy = copy)
+        val opening = launch { session.correcting(id(40)) }
+        withTimeout(10_000) { waiting.await() }
+        assertNull(session.state.correcting)
+        proceed.complete(Unit)
+        opening.join()
+        assertEquals(id(40), session.state.correcting?.entry?.id)
+        assertNotNull(copy.read(ActiveRecords(), id(1), id(40), setOf("timeline")))
+    }
+
+    @Test
+    fun largeCorrectionsKeepTheExactSnapshotIfEitherFileIsLost() = runBlocking {
+        val copy = SheetCopy(files.root)
+        val original = "ø".repeat(300_000)
+        val typed = original + "!"
+        val before = copy.saveText("shown", original)!!
+        val changes = copy.saveText("changes", typed)!!
+        assertTrue((before.length + changes.length) * 2 < 1024)
+        files.root.resolve("${copy.token}.changes").delete()
+        files.root.resolve("${copy.token}.shown").writeText("wrong version")
+        val reopened = SheetCopy(files.root, copy.token)
+        assertEquals(typed, reopened.readText("changes", changes))
+        assertEquals(original, reopened.readText("shown", before))
+        reopened.saveText("changes", typed + "?")
+        assertNull(reopened.readText("changes", changes))
+        reopened.clear()
+        assertTrue(files.root.listFiles()!!.isEmpty())
+    }
+
+    @Test
+    fun aHelperCannotConfirmCareAfterSyncCorrectedItsCreator() = runBlocking {
+        val owner = ActiveRecords(Login(id(97)), id(97), id(2), CollectionRole.Helper)
+        fun log(by: String) = RawRecord.read(owner.space, "careLogs",
+            """{"id":"${id(30)}","createdBy":"$by","deletedAt":"2026-12-11T12:00:00Z",$dates}""")
+        store.saveLocal(listOf(
+            RawRecord.read(owner.space, "plants", """{"id":"${id(1)}","nickname":"Fern",$dates}"""),
+            RawRecord.read(owner.space, "careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered",
+                "occurredOn":"${day(-2)}","createdBy":"${id(97)}",$dates}"""),
+        ))
+        val page = PlantPageSession(store, clock, TimeZone.UTC, "en", id(1), owner, isCurrent = { true },
+            saved = { fail("Unexpected write") }, question = question)
+        page.correcting(id(30))
+        suspend fun save() = page.correctCare(id(30)) { CareForm.of(it).copy(notes = "Rain").entry(day(0)) }
+        store.saveLocal(listOf(log(id(97))))
+        assertFalse(save())
+        assertEquals(EditQuestion.Deleted, question.question)
+        question.bringBack()
+        store.saveLocal(listOf(log(id(98))))
+        assertFalse(save())
+        assertEquals(SaveProblem.Refused, page.state.problem)
+        assertEquals(log(id(98)).json, store.list(owner.space, "careLogs").single().json)
+    }
+
     private suspend fun note() {
         store.put("plants", """{"id":"${id(1)}","nickname":"Fern",$dates}""")
         store.put("timeline", """{"id":"${id(40)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"New leaf",
@@ -147,7 +221,7 @@ class BroughtBackEntryTest {
 
     private suspend fun assertNoteIsBack() {
         val note = only("timeline")
-        assertEquals(listOf("Two leaves", id(1), "Plant", "Note", "7", id(97), null),
+        assertEquals(listOf("Two leaves", id(1), "Plant", "Note", "7", id(98), null),
             listOf("text", "subjectId", "subjectType", "kind", "future", "createdBy", "deletedAt").map { note.text(it) })
         assertTrue(note.text("occurredAt")!!.startsWith("2026-12-10"))
         assertTrue(Instant.parse(note.text("updatedAt")!!) > TodayRecords.now + 1.minutes)
@@ -184,7 +258,7 @@ class BroughtBackEntryTest {
             correctCare(id(30), was = { CareForm.of(it).entry(day(0)) }) { CareForm.of(it).copy(notes = "Weak").entry(day(0)) }
         }
         val log = only("careLogs")
-        assertEquals(listOf("Weak", id(1), "Fertilised", day(-2).toString(), "Mix", "7", id(97), null),
+        assertEquals(listOf("Weak", id(1), "Fertilised", day(-2).toString(), "Mix", "7", id(98), null),
             listOf("notes", "plantId", "kind", "occurredOn", "feedName", "future", "createdBy", "deletedAt").map { log.text(it) })
     }
 }

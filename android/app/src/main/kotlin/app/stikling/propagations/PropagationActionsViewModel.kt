@@ -304,7 +304,7 @@ internal class PropagationActionsViewModel(
         val text = if (raw != null && raw.startsWith("@")) {
             val person = checkNotNull(saved?.getString("person"))
             val folder = SheetCopy.folder(app.noBackupFilesDir, RecordSpace(RecordOwner.Person, person))
-            SheetCopy(folder, raw.drop(1)).readText("draft", raw)
+            SheetCopy(folder, raw.drop(1).substringBefore(':')).readText("draft", raw)
         } else raw
         text?.let { Json.decodeFromString<SavedInput>(it) }
     }.getOrNull())
@@ -492,14 +492,9 @@ internal class PropagationActionsViewModel(
         }
     }
 
-    /** What was typed can't be saved any more, so it isn't asked about when the sheet closes. */
+    /** The source might be missing. Keep the draft until the person discards it or sync supplies the entry. */
     private fun entryGone(open: SheetState) {
         open.entry = null
-        open.correct.text = null
-        open.correct.day = null
-        open.correct.measure = MeasureDraft()
-        open.correct.bringBack = null
-        open.correct.shown = NoteShown()
         open.openedEntry = null
         open.question.clear()
         open.error = ActionError.EntryGone

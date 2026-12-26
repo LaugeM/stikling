@@ -179,39 +179,9 @@ internal class PlantPageSession(
     suspend fun load() = reading.withLock {
         try {
             withContext(Dispatchers.Default) {
-                val current = reader.page(plantId, language, active.personId, role, today())
-                if (restoringDeparture) {
-                    leavingRow = sheetCopy?.read(active, plantId, plantId, setOf(key.kind))?.row
-                    restoringDeparture = false
-                }
-                val page = current ?: leavingRow?.takeIf { state.page == null }?.let {
-                    PlantReader(store.showing(OpenedEntry(it)), space, zone).page(plantId, language, active.personId, role, today())
-                }
-                val stored = if (current == null) leavingRow else store.find(key)?.takeUnless(MeasurementForm::isDeleted)
-                if (stored != null) row = stored
-                // Keep the latest live fields, while the form keeps its own original answers.
-                if (current != null && stored != null && leavingRow != null && isCurrent()) {
-                    leavingRow = stored
-                    sheetCopy?.keep(active, plantId, OpenedEntry(stored))
-                }
-                // The page stays while the sheet is open, so saving can ask whether the plant comes back
-                if (page == null && leavingRow != null && state.page != null) return@withContext
-                val departure = stored?.let { PlantDeparture.read(plantAsRead(it).data) }
-                // The others in its pot name it
-                val standing = stored?.let { PlantStanding.read(it, store.mentioning(space, RecordKinds.plants.name, plantId), zone) }
-                val correcting = correctingId?.let { id ->
-                    val live = page?.let { corrected(it, id) }
-                    if (live != null && live.entry.canChange && isCurrent()) {
-                        try {
-                            sheetCopy?.keep(active, plantId, live.opened)
-                        } catch (e: java.io.IOException) {
-                            failed(e)
-                            update { it.copy(problem = SaveProblem.Failed) }
-                        }
-                    }
-                    live ?: state.correcting?.takeIf { it.entry.id == id } ?: page?.let { recover(id) }
-                }
-                update { it.copy(phase = if (page == null) PlantPagePhase.Gone else PlantPagePhase.Ready, page = page, today = today(), departure = departure, standing = standing, correcting = correcting) }
+                val correcting = correctingId
+                if (correcting != null || restoringDeparture || leavingRow != null) store.withPullLock { readPage(correcting) }
+                else readPage(null)
             }
             // An open sheet follows what a sync brought
             if (state.offers is OffersState.Ready) readOffers()
@@ -221,6 +191,45 @@ internal class PlantPageSession(
             failed(e)
             update { if (it.page == null) it.copy(phase = PlantPagePhase.Failed) else it }
         }
+    }
+
+    private suspend fun readPage(entryId: String?) {
+        val current = reader.page(plantId, language, active.personId, role, today())
+        if (restoringDeparture) {
+            leavingRow = sheetCopy?.read(active, plantId, plantId, setOf(key.kind))?.row
+            restoringDeparture = false
+        }
+        val page = current ?: leavingRow?.takeIf { state.page == null }?.let {
+            PlantReader(store.showing(OpenedEntry(it)), space, zone).page(plantId, language, active.personId, role, today())
+        }
+        val stored = if (current == null) leavingRow else store.find(key)?.takeUnless(MeasurementForm::isDeleted)
+        if (stored != null) row = stored
+        // Keep the latest live fields, while the form keeps its own original answers.
+        if (current != null && stored != null && leavingRow != null && isCurrent()) {
+            leavingRow = stored
+            sheetCopy?.keep(active, plantId, OpenedEntry(stored))
+        }
+        // The page stays while the sheet is open, so saving can ask whether the plant comes back
+        if (page == null && leavingRow != null && state.page != null) return
+        val departure = stored?.let { PlantDeparture.read(plantAsRead(it).data) }
+        // The others in its pot name it
+        val standing = stored?.let { PlantStanding.read(it, store.mentioning(space, RecordKinds.plants.name, plantId), zone) }
+        val correcting = entryId?.let { id ->
+            val live = page?.let { corrected(it, id) }
+            if (live != null && live.entry.canChange && isCurrent()) {
+                try {
+                    sheetCopy?.keep(active, plantId, live.opened)
+                } catch (e: java.io.IOException) {
+                    failed(e)
+                    update { it.copy(problem = SaveProblem.Failed) }
+                }
+            }
+            val previous = state.correcting?.takeIf { it.entry.id == id }
+            live ?: if (previous != null) previous.takeIf {
+                store.find(it.opened.row.key)?.let(MeasurementForm::isDeleted) != false
+            } else page?.let { recover(id) }
+        }
+        update { it.copy(phase = if (page == null) PlantPagePhase.Gone else PlantPagePhase.Ready, page = page, today = today(), departure = departure, standing = standing, correcting = correcting) }
     }
 
     /** The sheet that corrects this entry is open, or none is. The entry is kept as it was, in case it is deleted meanwhile. */

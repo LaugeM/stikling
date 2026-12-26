@@ -179,22 +179,21 @@ internal class PropagationSession(
     /** The same with what it is made from, for a sheet that has to be able to bring it back. */
     suspend fun openedEntry(
         batchId: String, entryId: String, copy: SheetCopy? = null, restoring: Boolean = false,
-    ): OpenedBatchEntry? {
+    ): OpenedBatchEntry? = store.withPullLock {
+        // Read the row, the entry the person sees and its measurements from the same pull.
         val row = timeline(entryId)?.takeUnless(MeasurementForm::isDeleted)
-        val current = if (row != null) entry(batchId, entryId) else null
-        if (row == null || current == null) {
-            // Sync may have deleted the entry between the two reads. Never substitute a copy for a live entry.
-            if (!restoring || timeline(entryId)?.let { !MeasurementForm.isDeleted(it) } == true) return null
-            val opened = copy?.read(active, batchId, entryId, setOf(RecordKinds.timeline.name)) ?: return null
+        if (row == null) {
+            if (!restoring) return@withPullLock null
+            val opened = copy?.read(active, batchId, entryId, setOf(RecordKinds.timeline.name)) ?: return@withPullLock null
             val entry = PropagationLoader(store.showing(opened), space, zone)
-                .entry(batchId, entryId, language == "da", active.personId, role) ?: return null
+                .entry(batchId, entryId, language == "da", active.personId, role) ?: return@withPullLock null
             val pictures = opened.row.data.webField("photoIds") as? kotlinx.serialization.json.JsonArray
-            return OpenedBatchEntry(entry.copy(hasPhotos = !pictures.isNullOrEmpty()), opened).takeIf { entry.canCorrect }
+            return@withPullLock OpenedBatchEntry(entry.copy(hasPhotos = !pictures.isNullOrEmpty()), opened).takeIf { entry.canCorrect }
         }
-        val entry = current
+        val entry = entry(batchId, entryId) ?: return@withPullLock null
         val opened = OpenedEntry.of(row, list(RecordKinds.measurements.name))
         if (entry.canCorrect && isCurrent()) copy?.keep(active, batchId, opened)
-        return OpenedBatchEntry(entry, opened)
+        OpenedBatchEntry(entry, opened)
     }
 
     /**

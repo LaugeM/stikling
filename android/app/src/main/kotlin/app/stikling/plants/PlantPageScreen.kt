@@ -3,6 +3,7 @@ package app.stikling.plants
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -101,7 +102,8 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     var token by rememberSaveable { mutableStateOf(Uuid.random().toString()) }
     val language = stringResource(R.string.today_language)
     // Another person, role or collection gets a page of its own, so nothing typed for one is saved in another
-    val model: PlantPageViewModel = viewModel(key = "plant-page|$plantId|${active.space.id}|${active.hashCode()}|$language",
+    val position = LocalOpenForms.current?.top
+    val model: PlantPageViewModel = viewModel(key = "plant-page|$position|$plantId|${active.space.id}|${active.hashCode()}|$language",
         factory = viewModelFactory { initializer { PlantPageViewModel(app, plantId, active, language,
             SheetCopy(SheetCopy.folder(app.noBackupFilesDir, active.person), token), sheet.value) } })
     // Returning to this page can reuse its model after the previous navigation state was dropped.
@@ -427,7 +429,16 @@ private fun Ready(
                 NewerVersion(actions.question, LeavingWords(LocalResources.current, language == "da"), !busy, ::save, close)
             }, submit = ::save)
         }
-        // The entry is gone, or the person may no longer change it. What was typed can't be saved, so it isn't asked about.
+        corrected != null && entry == null && canLog && drafts.isCorrected(id) && actions is PlantPageViewModel -> {
+            // Keep the draft even if the private source file is gone. Sync may supply the entry again.
+            Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save),
+                false, false, SaveProblem.Gone, close, {}, changed = true) {
+                val changes = drafts.changes(id)
+                (changes["text"] ?: changes["notes"])?.jsonPrimitive?.contentOrNull?.let { words ->
+                    SelectionContainer { Text(words) }
+                }
+            }
+        }
         else -> LaunchedEffect(which) {
             lost = entry == null && drafts.isCorrected(id)
             if (which.startsWith("correct:")) drafts.clear(which)
@@ -635,8 +646,12 @@ private fun rememberDrafts(copy: SheetCopy?): Drafts {
     val careBefore = rememberSaveable { mutableStateOf("") }
     val corrections = rememberSaveable(stateSaver = edits("changes")) { mutableStateOf(emptyMap()) }
     val shown = rememberSaveable(stateSaver = edits("shown")) { mutableStateOf(emptyMap()) }
-    val departure = rememberSaveable { mutableStateOf("") }
-    val opened = rememberSaveable { mutableStateOf("") }
+    fun leaving(part: String) = Saver<String, String>(
+        save = { if (copy == null) it else copy.saveText(part, it) },
+        restore = { if (copy == null) it else copy.readText(part, it) },
+    )
+    val departure = rememberSaveable(stateSaver = leaving("departure")) { mutableStateOf("") }
+    val opened = rememberSaveable(stateSaver = leaving("before")) { mutableStateOf("") }
     val leavingSent = rememberSaveable { mutableStateOf(false) }
     return remember { Drafts(note, care, careBefore, corrections, shown, departure, opened, leavingSent) }
 }
