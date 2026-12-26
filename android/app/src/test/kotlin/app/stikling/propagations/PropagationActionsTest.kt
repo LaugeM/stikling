@@ -621,39 +621,45 @@ class PropagationActionsTest {
 
     @Test
     fun aNewModelRecoversTheCorrectionAfterSyncStrippedTheEntry() {
-        val history = "x".repeat(300_000)
+        val history = "unknown field"
+        val typed = "Two roots" + "x".repeat(32_000)
         save(entry(""","future":"$history""""))
         openProfile()
         val handle = SavedStateHandle()
-        val first = ui.runOnIdle { PropagationActionsViewModel(app, handle) }
+        val application = app
+        fun waitForModel(ready: () -> Boolean) = ui.waitUntil(10_000) {
+            ui.onAllNodes(isRoot()).fetchSemanticsNodes()
+            ready()
+        }
+        val first = ui.runOnIdle { PropagationActionsViewModel(application, handle) }
         ui.runOnIdle { first.open(SheetKind.Correct, id, main, entryId) }
-        ui.waitUntil(10_000) { first.sheet?.data != null }
+        waitForModel { first.sheet?.data != null }
         ui.runOnIdle {
             val sheet = first.sheet!!
-            sheet.correct.change(sheet.entry!!, text = "Two roots")
+            sheet.correct.change(sheet.entry!!, text = typed)
         }
-        ui.waitUntil(10_000) { handle.get<String>("note")?.contains("Two roots") == true }
-        val saved = handle.get<String>("note")!!
-        assertTrue(saved.length < 4096)
+        val saved = ui.runOnIdle { handle.savedStateProvider().saveState() }
+        val reloaded = SavedStateHandle.createHandle(saved, null)
+        assertTrue(reloaded.get<android.os.Bundle>("openNote")!!.getString("note")!!.startsWith("@"))
         runBlocking {
             app.records.open().deletedElsewhere(mapOf("timeline" to entryId), by = id, at = Instant.parse("2026-03-07T12:00:00Z"))
         }
-        val second = ui.runOnIdle { PropagationActionsViewModel(app, SavedStateHandle(mapOf("note" to saved))) }
-        ui.waitUntil(10_000) { second.sheet?.data != null }
+        val second = ui.runOnIdle { PropagationActionsViewModel(application, reloaded) }
+        waitForModel { second.sheet?.data != null }
         ui.runOnIdle {
-            assertEquals("Two roots", second.sheet!!.correct.text)
+            assertEquals(typed, second.sheet!!.correct.text)
             assertEquals("Roots showing", second.sheet!!.entry!!.text)
             second.correctEntry()
         }
-        ui.waitUntil(10_000) { second.sheet?.question?.question == EditQuestion.Deleted && !second.busy }
+        waitForModel { second.sheet?.question?.question == EditQuestion.Deleted && !second.busy }
         assertNotNull(text(list("timeline").single()["deletedAt"]))
         ui.runOnIdle {
             second.sheet!!.question.bringBack()
             second.correctEntry()
         }
-        ui.waitUntil(10_000) { second.sheet == null }
+        waitForModel { second.sheet == null }
         val restored = list("timeline").single()
-        assertEquals("Two roots", text(restored["text"]))
+        assertEquals(typed, text(restored["text"]))
         assertEquals(history, text(restored["future"]))
     }
 

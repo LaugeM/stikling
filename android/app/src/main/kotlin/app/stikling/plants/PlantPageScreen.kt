@@ -180,7 +180,7 @@ private fun Ready(
     // The open sheet: "note", "care", or "correct" and "delete" with the id of the entry
     var sheet by openSheet
     var viewer by rememberSaveable { mutableStateOf<String?>(null) }
-    val drafts = rememberDrafts()
+    val drafts = rememberDrafts((actions as? PlantPageViewModel)?.copy)
     val acting = rememberActionDraft()
     val unsaved = rememberUnsaved()
     // A note and care stay when their sheet is closed, so it is the way back from the page that would lose them
@@ -330,6 +330,8 @@ private fun Ready(
     val here = remember(page, id) { if (id.isEmpty()) null else page.diary.firstNotNullOfOrNull { day -> day.entries.find { it.id == id } } }
     // One that was deleted elsewhere stays while something is typed in it, and saving asks whether it is to come back
     val kept = state.correcting?.takeIf { here == null && id == corrected && it.entry.id == id && drafts.isCorrected(id) }
+    // Wait for the original record before accepting edits that may need it after sync.
+    if (corrected != null && here != null && actions is PlantPageViewModel && state.correcting?.entry?.id != id) return
     val entry = here ?: kept?.entry
     when {
         which == "note" && canLog -> {
@@ -620,12 +622,19 @@ private class Drafts(
 }
 
 @Composable
-private fun rememberDrafts(): Drafts {
+private fun rememberDrafts(copy: SheetCopy?): Drafts {
+    fun edits(part: String) = Saver<Map<String, JsonObject>, String>(
+        save = { values -> Json.encodeToString(values).let { if (copy == null) it else copy.saveText(part, it) } },
+        restore = { saved ->
+            val text = if (copy == null) saved else copy.readText(part, saved)
+            text?.let { runCatching { Json.decodeFromString<Map<String, JsonObject>>(it) }.getOrNull() }
+        },
+    )
     val note = rememberSaveable(stateSaver = jsonSaver<NoteDraft>()) { mutableStateOf(NoteDraft()) }
     val care = rememberSaveable { mutableStateOf("") }
     val careBefore = rememberSaveable { mutableStateOf("") }
-    val corrections = rememberSaveable(stateSaver = jsonSaver<Map<String, JsonObject>>()) { mutableStateOf(emptyMap()) }
-    val shown = rememberSaveable(stateSaver = jsonSaver<Map<String, JsonObject>>()) { mutableStateOf(emptyMap()) }
+    val corrections = rememberSaveable(stateSaver = edits("changes")) { mutableStateOf(emptyMap()) }
+    val shown = rememberSaveable(stateSaver = edits("shown")) { mutableStateOf(emptyMap()) }
     val departure = rememberSaveable { mutableStateOf("") }
     val opened = rememberSaveable { mutableStateOf("") }
     val leavingSent = rememberSaveable { mutableStateOf(false) }

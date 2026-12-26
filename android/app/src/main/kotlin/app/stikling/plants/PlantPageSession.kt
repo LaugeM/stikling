@@ -32,6 +32,7 @@ import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.mentioning
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.NoteCorrections
@@ -188,6 +189,11 @@ internal class PlantPageSession(
                 }
                 val stored = if (current == null) leavingRow else store.find(key)?.takeUnless(MeasurementForm::isDeleted)
                 if (stored != null) row = stored
+                // Keep the latest live fields, while the form keeps its own original answers.
+                if (current != null && stored != null && leavingRow != null && isCurrent()) {
+                    leavingRow = stored
+                    sheetCopy?.keep(active, plantId, OpenedEntry(stored))
+                }
                 // The page stays while the sheet is open, so saving can ask whether the plant comes back
                 if (page == null && leavingRow != null && state.page != null) return@withContext
                 val departure = stored?.let { PlantDeparture.read(plantAsRead(it).data) }
@@ -343,6 +349,8 @@ internal class PlantPageSession(
     ) = write { context ->
         val row = store.find(RecordKey(space, RecordKinds.careLogs.name, logId))
         val (now, base) = if (row == null || MeasurementForm.isDeleted(row)) {
+            if (role == CollectionRole.Helper && row != null)
+                require(HelperSync.maySend(row.key.kind, row.json, active.personId.orEmpty(), role))
             val kept = keptWhenDeleted<DiaryCare>(logId)
             (kept.entry as DiaryCare) to EditBase.of(row, kept.opened.row, question.answers, context)
         } else stored<DiaryCare>(logId).first to EditBase.of(row, row, question.answers, context)

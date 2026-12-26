@@ -5,7 +5,7 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import android.os.Bundle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.AndroidViewModel
@@ -26,6 +26,8 @@ import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.MainSpaces
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.today.NoteShown
 import app.stikling.edits.FormQuestion
@@ -296,7 +298,16 @@ internal class PropagationActionsViewModel(
         private set
 
     // Kept until the same person has the same collection open again
-    private var restoring by mutableStateOf(savedState.get<String>(NOTE)?.let { Json.decodeFromString<SavedInput>(it) })
+    private var restoring by mutableStateOf(runCatching {
+        val saved = savedState.get<Bundle>("openNote")
+        val raw = saved?.getString(NOTE) ?: savedState.get<String>(NOTE)
+        val text = if (raw != null && raw.startsWith("@")) {
+            val person = checkNotNull(saved?.getString("person"))
+            val folder = SheetCopy.folder(app.noBackupFilesDir, RecordSpace(RecordOwner.Person, person))
+            SheetCopy(folder, raw.drop(1)).readText("draft", raw)
+        } else raw
+        text?.let { Json.decodeFromString<SavedInput>(it) }
+    }.getOrNull())
 
     private fun unsaved(): SavedInput? = restoring ?: sheet?.takeIf { it.isChanged }?.let {
         val space = it.owner.space.id
@@ -316,8 +327,18 @@ internal class PropagationActionsViewModel(
     }
 
     init {
-        viewModelScope.launch {
-            snapshotFlow { unsaved() }.collect { input -> savedState[NOTE] = input?.let { Json.encodeToString(it) } }
+        savedState.remove<String>(NOTE)
+        savedState.setSavedStateProvider("openNote") {
+            Bundle().apply {
+                unsaved()?.let { input ->
+                    val text = Json.encodeToString(input)
+                    val owner = sheet?.owner?.person ?: RecordSpace(RecordOwner.Person,
+                        input.person ?: MainSpaces.person.id)
+                    val copy = input.copyToken?.let { SheetCopy(SheetCopy.folder(app.noBackupFilesDir, owner), it) }
+                    putString("person", owner.id)
+                    putString(NOTE, if (copy == null) text else copy.saveText("draft", text))
+                }
+            }
         }
         viewModelScope.launch {
             combine(app.sync.state, app.collectionView) { status, view -> status.active to view.space }.collect { (active, space) ->

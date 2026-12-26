@@ -83,6 +83,8 @@ class BroughtBackEntryTest {
         val before = page(copy)
         before.leaving(true)
         val form = before.state.departure!!.to(PlantStatus.GivenAway).write("leftTo", "A neighbour")
+        store.put("plants", """{"id":"${id(1)}","nickname":"New name",$dates}""")
+        before.load()
         store.deletedElsewhere(mapOf("plants" to id(1)), by = id(98), at = TodayRecords.now + 1.minutes)
 
         assertEquals(PlantPagePhase.Gone, page(SheetCopy(files.root, copy.token)).state.phase)
@@ -94,7 +96,7 @@ class BroughtBackEntryTest {
         question.bringBack()
         assertTrue(restored.leave(form))
         val plant = only("plants")
-        assertEquals(listOf("Fern", "GivenAway", "A neighbour", null),
+        assertEquals(listOf("New name", "GivenAway", "A neighbour", null),
             listOf("nickname", "status", "leftTo", "deletedAt").map { plant.text(it) })
     }
 

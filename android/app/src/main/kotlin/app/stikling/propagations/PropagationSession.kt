@@ -181,14 +181,17 @@ internal class PropagationSession(
         batchId: String, entryId: String, copy: SheetCopy? = null, restoring: Boolean = false,
     ): OpenedBatchEntry? {
         val row = timeline(entryId)?.takeUnless(MeasurementForm::isDeleted)
-        if (row == null) {
-            if (!restoring) return null
+        val current = if (row != null) entry(batchId, entryId) else null
+        if (row == null || current == null) {
+            // Sync may have deleted the entry between the two reads. Never substitute a copy for a live entry.
+            if (!restoring || timeline(entryId)?.let { !MeasurementForm.isDeleted(it) } == true) return null
             val opened = copy?.read(active, batchId, entryId, setOf(RecordKinds.timeline.name)) ?: return null
             val entry = PropagationLoader(store.showing(opened), space, zone)
                 .entry(batchId, entryId, language == "da", active.personId, role) ?: return null
-            return OpenedBatchEntry(entry, opened).takeIf { entry.canCorrect }
+            val pictures = opened.row.data.webField("photoIds") as? kotlinx.serialization.json.JsonArray
+            return OpenedBatchEntry(entry.copy(hasPhotos = !pictures.isNullOrEmpty()), opened).takeIf { entry.canCorrect }
         }
-        val entry = entry(batchId, entryId) ?: return null
+        val entry = current
         val opened = OpenedEntry.of(row, list(RecordKinds.measurements.name))
         if (entry.canCorrect && isCurrent()) copy?.keep(active, batchId, opened)
         return OpenedBatchEntry(entry, opened)

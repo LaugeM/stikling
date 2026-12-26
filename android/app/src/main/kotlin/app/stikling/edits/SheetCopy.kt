@@ -43,14 +43,45 @@ internal class SheetCopy(private val root: File, val token: String = UUID.random
     suspend fun read(active: ActiveRecords, subject: String, id: String, kinds: Set<String>): OpenedEntry? =
         withContext(Dispatchers.IO) {
             if (!active.canLog || !file.exists()) return@withContext null
-            val copy = Json.decodeFromString<Copy>(file.readText())
+            val copy = runCatching { Json.decodeFromString<Copy>(file.readText()) }.getOrNull() ?: return@withContext null
             if (copy.owner != active.sheetOwner || copy.subject != subject || copy.kind !in kinds) return@withContext null
             val row = RawRecord.read(active.space, copy.kind, copy.json)
             if (row.key.id != id) return@withContext null
             OpenedEntry.of(row, copy.measurements.map { RawRecord.read(active.space, RecordKinds.measurements.name, it) })
         }
 
-    suspend fun clear() = withContext(Dispatchers.IO) { file.delete() }
+    suspend fun clear() = withContext(Dispatchers.IO) {
+        file.delete()
+        for (part in listOf("changes", "shown", "draft")) File(root, "$token.$part").delete()
+    }
+
+    // Only called when Android takes a snapshot. Long notes and the text they replaced
+    // can otherwise exhaust the activity's shared Binder buffer.
+    fun saveText(part: String, text: String): String? {
+        if (text.length <= 16_384) return text
+        return try {
+            writeText(part, text)
+            "@$token"
+        } catch (_: java.io.IOException) {
+            // If storage is full, only keep what fits safely in the activity state.
+            text.takeIf { it.length <= 32_768 }
+        }
+    }
+
+    private fun writeText(part: String, text: String) {
+        root.mkdirs()
+        val target = File(root, "$token.$part")
+        val temp = File.createTempFile("draft", null, root)
+        try {
+            temp.writeText(text)
+            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            temp.delete()
+        }
+    }
+
+    fun readText(part: String, text: String): String? =
+        if (text == "@$token") runCatching { File(root, "$token.$part").readText() }.getOrNull() else text
 
     companion object {
         fun folder(base: File, person: RecordSpace) =
