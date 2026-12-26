@@ -53,7 +53,7 @@ object PlantFormSave {
         if (draft.isNew && stored != null) {
             // An earlier try saved it, and what was typed since then must not be lost
             val edit = now.edit(draft.id) ?: return PlantFormOutcome.Gone
-            val outcome = plan(draft.continued(edit, null), now, photos, role, ctx, danish, potName, answers)
+            val outcome = plan(draft.continued(edit, null), now, photos, role, ctx, danish, answers, potName)
             val same = outcome is PlantFormOutcome.Save &&
                 outcome.records.all { it.key == stored.key && it.data - "updatedAt" == now.storedPlant(draft.id)?.data.orEmpty() - "updatedAt" }
             return if (same) PlantFormOutcome.SavedBefore else outcome
