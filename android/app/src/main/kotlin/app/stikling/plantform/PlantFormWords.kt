@@ -123,7 +123,7 @@ internal class PlantFormWords(private val text: PlantFormText, private val ui: F
 
     private fun place(values: JsonObject): String? {
         plain(values, "newRoom")?.let { return it }
-        val id = plain(values, "placeId") ?: return null
+        val id = plain(values, "placeId") ?: return text.text(R.string.act_potup_no_room)
         return joined(ui.records.places.nameOf(id) ?: missing, plain(values, "newSpot"))
     }
 
