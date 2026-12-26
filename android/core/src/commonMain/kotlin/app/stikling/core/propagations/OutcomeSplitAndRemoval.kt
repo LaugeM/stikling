@@ -75,7 +75,11 @@ internal fun removeBatchEntry(row:RawRecord?,entry:RawRecord,stored:List<RawReco
     } == SubjectType.Propagation.name
     val b = row?.takeIf { isBatch && it.live(c) && e.idAt("subjectId") == it.key.id }?.let { OutcomeBatch(it,CollectionRole.Editor,c) }
     val cleared = linkedSetOf<PropagationMilestone>()
-    if (b != null) {
+    // A note, photo or measurement can come back through a correction. Even stray lines on
+    // those entries can't own the batch's dates.
+    if (b != null && entry.live(c) && outcomeEnum<TimelineKind>(e.webField("kind")) == TimelineKind.Change.name &&
+        outcomeEnum<TimelineEvent>(e.webField("event"), tolerant = true) != TimelineEvent.Measured.name &&
+        !TimelineEvent.Measured.name.equals(e.text("event"), ignoreCase = true)) {
         val rawLines = e.webField("lines")
         val observations = if (rawLines != null && rawLines != JsonNull) {
             require(rawLines is JsonArray)
@@ -88,13 +92,13 @@ internal fun removeBatchEntry(row:RawRecord?,entry:RawRecord,stored:List<RawReco
                 val number = (args.singleOrNull() as? JsonObject)?.webField("number")
                 storedDecimal(number)?.let { key to it }
             }
-        } else if (e.webField("kind")?.let { outcomeEnum<TimelineKind>(it) } == TimelineKind.Change.name) {
+        } else {
             e.webText("text").orEmpty().split('\n').mapNotNull { text ->
                 val m = Regex("""First (root|leaf) on day (-?[0-9]+(?:\.[0-9]+)?)""").matchEntire(text) ?: return@mapNotNull null
                 val n = runCatching { storedDecimal(JsonPrimitive(m.groupValues[2].trim())) }.getOrNull() ?: return@mapNotNull null
                 (if(m.groupValues[1]=="leaf") "FirstLeafOnDay" else "FirstRootOnDay") to n
             }
-        } else emptyList()
+        }
         for ((key,n) in observations) {
             val m = when(key) { "FirstLeafOnDay" -> PropagationMilestone.FirstLeaf; "FirstRootOnDay" -> PropagationMilestone.FirstRoot; else -> continue }
             val field = if(m == PropagationMilestone.FirstRoot) "firstRootOn" else "firstLeafOn"

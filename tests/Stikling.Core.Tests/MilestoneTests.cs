@@ -300,6 +300,7 @@ public class MilestoneTests
         await service.SetStageAsync(corms, PropagationStage.Rooting, Label, seenToday: true);
         var entry = Assert.Single(timeline.Entries);
         Assert.Contains("First root on day 12", entry.Text);
+        Assert.False(TimelineService.CanCorrect(entry));
 
         var cleared = await service.DeleteEntryAsync(entry);
 

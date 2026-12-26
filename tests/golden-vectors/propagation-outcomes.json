@@ -9093,6 +9093,519 @@
       }
     },
     {
+      "name": "Ignore milestone lines on a correctable Note",
+      "input": {
+        "record": {
+          "nickname": "Cutting",
+          "collectionNumber": null,
+          "genus": null,
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "2026-12-06",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": "2026-12-08",
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 3,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "laterClient": {
+            "unknown": [
+              "kept"
+            ]
+          }
+        },
+        "entry": {
+          "createdBy": null,
+          "subjectType": "Propagation",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+          "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+          "kind": "Note",
+          "text": "First root on day 2",
+          "lines": [
+            {
+              "key": "FirstRootOnDay",
+              "args": [
+                {
+                  "text": null,
+                  "enum": null,
+                  "enums": null,
+                  "number": 2,
+                  "day": null
+                }
+              ]
+            }
+          ],
+          "event": null,
+          "failReason": null,
+          "count": null,
+          "price": null,
+          "photoIds": [],
+          "relatedType": null,
+          "relatedId": null,
+          "pestCaseId": null,
+          "pestTreatmentId": null,
+          "comesBackOn": null,
+          "cameBackDoneOn": null,
+          "mentions": null,
+          "edits": [],
+          "id": "abcdef00-1234-4567-89ab-000000000129",
+          "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureTimelineField": "retained"
+        },
+        "action": "deleteEntry",
+        "count": null,
+        "value": null,
+        "text": null,
+        "on": null,
+        "price": null,
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "splitId": "abcdef00-1234-4567-89ab-000000000150",
+        "nextIds": [
+          "abcdef00-1234-4567-89ab-000000000151",
+          "abcdef00-1234-4567-89ab-000000000152"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "propagations": [],
+        "timeline": [
+          {
+            "createdBy": null,
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Note",
+            "text": "First root on day 2",
+            "lines": [
+              {
+                "key": "FirstRootOnDay",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 2,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000129",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "futureTimelineField": "retained"
+          }
+        ],
+        "undone": []
+      }
+    },
+    {
+      "name": "Ignore milestone lines on a correctable Photo",
+      "input": {
+        "record": {
+          "nickname": "Cutting",
+          "collectionNumber": null,
+          "genus": null,
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "2026-12-06",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": "2026-12-08",
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 3,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "laterClient": {
+            "unknown": [
+              "kept"
+            ]
+          }
+        },
+        "entry": {
+          "createdBy": null,
+          "subjectType": "Propagation",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+          "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+          "kind": "Photo",
+          "text": "First root on day 2",
+          "lines": [
+            {
+              "key": "FirstRootOnDay",
+              "args": [
+                {
+                  "text": null,
+                  "enum": null,
+                  "enums": null,
+                  "number": 2,
+                  "day": null
+                }
+              ]
+            }
+          ],
+          "event": null,
+          "failReason": null,
+          "count": null,
+          "price": null,
+          "photoIds": [],
+          "relatedType": null,
+          "relatedId": null,
+          "pestCaseId": null,
+          "pestTreatmentId": null,
+          "comesBackOn": null,
+          "cameBackDoneOn": null,
+          "mentions": null,
+          "edits": [],
+          "id": "abcdef00-1234-4567-89ab-000000000129",
+          "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureTimelineField": "retained"
+        },
+        "action": "deleteEntry",
+        "count": null,
+        "value": null,
+        "text": null,
+        "on": null,
+        "price": null,
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "splitId": "abcdef00-1234-4567-89ab-000000000150",
+        "nextIds": [
+          "abcdef00-1234-4567-89ab-000000000151",
+          "abcdef00-1234-4567-89ab-000000000152"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "propagations": [],
+        "timeline": [
+          {
+            "createdBy": null,
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Photo",
+            "text": "First root on day 2",
+            "lines": [
+              {
+                "key": "FirstRootOnDay",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 2,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000129",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "futureTimelineField": "retained"
+          }
+        ],
+        "undone": []
+      }
+    },
+    {
+      "name": "Ignore milestone lines on a correctable Change",
+      "input": {
+        "record": {
+          "nickname": "Cutting",
+          "collectionNumber": null,
+          "genus": null,
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "2026-12-06",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": "2026-12-08",
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 3,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "laterClient": {
+            "unknown": [
+              "kept"
+            ]
+          }
+        },
+        "entry": {
+          "createdBy": null,
+          "subjectType": "Propagation",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+          "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+          "kind": "Change",
+          "text": "First root on day 2",
+          "lines": [
+            {
+              "key": "FirstRootOnDay",
+              "args": [
+                {
+                  "text": null,
+                  "enum": null,
+                  "enums": null,
+                  "number": 2,
+                  "day": null
+                }
+              ]
+            }
+          ],
+          "event": "Measured",
+          "failReason": null,
+          "count": null,
+          "price": null,
+          "photoIds": [],
+          "relatedType": null,
+          "relatedId": null,
+          "pestCaseId": null,
+          "pestTreatmentId": null,
+          "comesBackOn": null,
+          "cameBackDoneOn": null,
+          "mentions": null,
+          "edits": [],
+          "id": "abcdef00-1234-4567-89ab-000000000129",
+          "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureTimelineField": "retained"
+        },
+        "action": "deleteEntry",
+        "count": null,
+        "value": null,
+        "text": null,
+        "on": null,
+        "price": null,
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "splitId": "abcdef00-1234-4567-89ab-000000000150",
+        "nextIds": [
+          "abcdef00-1234-4567-89ab-000000000151",
+          "abcdef00-1234-4567-89ab-000000000152"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "propagations": [],
+        "timeline": [
+          {
+            "createdBy": null,
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Change",
+            "text": "First root on day 2",
+            "lines": [
+              {
+                "key": "FirstRootOnDay",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 2,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": "Measured",
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000129",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "futureTimelineField": "retained"
+          }
+        ],
+        "undone": []
+      }
+    },
+    {
       "name": "Structured milestone dates",
       "input": {
         "record": {
