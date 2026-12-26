@@ -10,6 +10,7 @@ import app.stikling.core.storage.ReadRecords
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.timeline.HistoryText
+import app.stikling.edits.SheetCopy
 import app.stikling.reminders.DailyReminderScheduler
 import app.stikling.reminders.ReminderNotification
 import app.stikling.reminders.ReminderPreferences
@@ -81,6 +82,7 @@ open class StiklingApplication : Application() {
         photoCache.evictAll()
         backupDays.forget(space)
         if (space.owner == RecordOwner.Person) {
+            check(SheetCopy.folder(noBackupFilesDir, space).deleteRecursively())
             times.edit(commit = true) { remove(space.id) }
             choices.edit(commit = true) { remove(space.id) }
         }
@@ -97,6 +99,7 @@ open class StiklingApplication : Application() {
         ReminderNotification.createChannel(this)
         sync
         val started = System.currentTimeMillis()
+        appScope.launch(Dispatchers.IO) { SheetCopy.clean(noBackupFilesDir) }
         appScope.launch(Dispatchers.IO) { clearOldBackupWork(cacheDir, started) }
         // Ahead of the first history that needs them, so no screen waits for it
         appScope.launch(Dispatchers.Default) { HistoryText.prepare() }

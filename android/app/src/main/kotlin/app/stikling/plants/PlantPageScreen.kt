@@ -46,6 +46,8 @@ import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.SubjectType
 import app.stikling.core.today.NoteShown
 import app.stikling.edits.NewerVersion
+import app.stikling.edits.SheetCopy
+import app.stikling.edits.sheetOwner
 import app.stikling.largeText
 import app.stikling.core.care.CareKind
 import app.stikling.core.measurements.MeasureDraft
@@ -94,11 +96,16 @@ internal class PlantLinks(
 }
 
 @Composable
-internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: ActiveRecords, revision: Long, links: PlantLinks) {
+internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: ActiveRecords, revision: Long, links: PlantLinks) = key(plantId, active.sheetOwner) {
+    val sheet = rememberSaveable { mutableStateOf<String?>(null) }
+    var token by rememberSaveable { mutableStateOf(Uuid.random().toString()) }
     val language = stringResource(R.string.today_language)
     // Another person, role or collection gets a page of its own, so nothing typed for one is saved in another
     val model: PlantPageViewModel = viewModel(key = "plant-page|$plantId|${active.space.id}|${active.hashCode()}|$language",
-        factory = viewModelFactory { initializer { PlantPageViewModel(app, plantId, active, language) } })
+        factory = viewModelFactory { initializer { PlantPageViewModel(app, plantId, active, language,
+            SheetCopy(SheetCopy.folder(app.noBackupFilesDir, active.person), token), sheet.value) } })
+    // Returning to this page can reuse its model after the previous navigation state was dropped.
+    SideEffect { token = model.copy.token }
     LifecycleStartEffect(model, revision) {
         model.refresh()
         onStopOrDispose {}
@@ -106,7 +113,7 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     DisposableEffect(model) { onDispose(model::left) }
     val state by model.state.collectAsStateWithLifecycle()
     val photos = remember(active) { PagePhotos(app.media, active.space) { app.sync.fetchFullPhoto(active.space, it) } }
-    PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space) {
+    PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet) {
         AddPhoto(PhotoTarget(active.space, SubjectType.Plant, plantId), it)
     }
 }
@@ -118,6 +125,7 @@ internal fun PlantPageScreen(
     state: PlantPageState, canLog: Boolean, language: String, photos: PagePhotos, actions: PlantPageActions, links: PlantLinks,
     /** Measurements are records of their own, which only an editor can change. */
     canMeasure: Boolean = false, space: RecordSpace? = null,
+    openSheet: MutableState<String?> = rememberSaveable { mutableStateOf<String?>(null) },
     addPhoto: @Composable (Modifier) -> Unit = {},
 ) {
     val page = state.page
@@ -140,7 +148,7 @@ internal fun PlantPageScreen(
             LaunchedEffect(forms) { forms?.run { close(top) } }
             Message(R.string.plants_missing, links, null)
         }
-        else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, addPhoto)
+        else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, openSheet, addPhoto)
     }
 }
 
@@ -158,7 +166,7 @@ private fun Message(message: Int, links: PlantLinks, retry: (() -> Unit)?) {
 @Composable
 private fun Ready(
     page: PlantPage, state: PlantPageState, canLog: Boolean, language: String, photos: PagePhotos, actions: PlantPageActions, leads: PlantLinks,
-    canMeasure: Boolean, space: RecordSpace?, addPhoto: @Composable (Modifier) -> Unit,
+    canMeasure: Boolean, space: RecordSpace?, openSheet: MutableState<String?>, addPhoto: @Composable (Modifier) -> Unit,
 ) {
     val resources = LocalResources.current
     val inches = LocalUnits.current.inches
@@ -170,7 +178,7 @@ private fun Ready(
     val large = largeText()
 
     // The open sheet: "note", "care", or "correct" and "delete" with the id of the entry
-    var sheet by rememberSaveable { mutableStateOf<String?>(null) }
+    var sheet by openSheet
     var viewer by rememberSaveable { mutableStateOf<String?>(null) }
     val drafts = rememberDrafts()
     val acting = rememberActionDraft()

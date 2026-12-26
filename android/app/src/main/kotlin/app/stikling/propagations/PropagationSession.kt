@@ -20,6 +20,8 @@ import app.stikling.core.today.OpenedEntry
 import app.stikling.core.today.PlantLogWrites
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import app.stikling.edits.SheetCopy
+import app.stikling.edits.showing
 import app.stikling.storage.saveWrites
 import app.stikling.measures.noteOnce
 import kotlin.time.Clock
@@ -175,10 +177,21 @@ internal class PropagationSession(
         PropagationLoader(store, space, zone).entry(batchId, entryId, language == "da", active.personId, role)
 
     /** The same with what it is made from, for a sheet that has to be able to bring it back. */
-    suspend fun openedEntry(batchId: String, entryId: String): OpenedBatchEntry? {
+    suspend fun openedEntry(
+        batchId: String, entryId: String, copy: SheetCopy? = null, restoring: Boolean = false,
+    ): OpenedBatchEntry? {
+        val row = timeline(entryId)?.takeUnless(MeasurementForm::isDeleted)
+        if (row == null) {
+            if (!restoring) return null
+            val opened = copy?.read(active, batchId, entryId, setOf(RecordKinds.timeline.name)) ?: return null
+            val entry = PropagationLoader(store.showing(opened), space, zone)
+                .entry(batchId, entryId, language == "da", active.personId, role) ?: return null
+            return OpenedBatchEntry(entry, opened).takeIf { entry.canCorrect }
+        }
         val entry = entry(batchId, entryId) ?: return null
-        val row = timeline(entryId)?.takeUnless(MeasurementForm::isDeleted) ?: return null
-        return OpenedBatchEntry(entry, OpenedEntry.of(row, list(RecordKinds.measurements.name)))
+        val opened = OpenedEntry.of(row, list(RecordKinds.measurements.name))
+        if (entry.canCorrect && isCurrent()) copy?.keep(active, batchId, opened)
+        return OpenedBatchEntry(entry, opened)
     }
 
     /**

@@ -1,7 +1,11 @@
 package app.stikling.plants
 
 import app.stikling.ActiveRecords
+import app.stikling.account.Login
 import app.stikling.core.edits.EditQuestion
+import app.stikling.core.model.PlantStatus
+import app.stikling.core.sync.CollectionRole
+import app.stikling.edits.SheetCopy
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
@@ -23,10 +27,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /** An entry that another device deleted while its sheet was open, with the deletion as a sync leaves it. */
 class BroughtBackEntryTest {
+    @get:Rule val files = TemporaryFolder()
     private val memory = MemoryRecordStore()
     private var broken = false
     private val store = object : RecordStore by memory {
@@ -39,18 +46,21 @@ class BroughtBackEntryTest {
     private val question = FormQuestion()
     private val dates = """"createdAt":"2026-12-10T12:00:00Z","updatedAt":"2026-12-10T12:00:00Z""""
 
-    private suspend fun page() = PlantPageSession(
+    private suspend fun page(copy: SheetCopy? = null, sheet: String? = null) = PlantPageSession(
         store, clock, TimeZone.UTC, "en", id(1), ActiveRecords(), isCurrent = { true }, saved = {}, question = question,
+        sheetCopy = copy, restoredSheet = sheet,
     ).also { it.load() }
 
     private suspend fun only(kind: String) = store.list(MainSpaces.collection, kind).single().data
     private fun JsonObject.text(name: String) = (this[name] as? JsonPrimitive)?.contentOrNull
 
     private suspend fun bringsBack(entryId: String, deleted: Map<String, String>, save: suspend PlantPageSession.() -> Boolean) {
-        val page = page()
-        page.correcting(entryId)
+        val copy = SheetCopy(files.root)
+        page(copy).correcting(entryId)
         store.deletedElsewhere(deleted, by = id(98), at = TodayRecords.now + 1.minutes)
-        page.load()
+        val page = page(SheetCopy(files.root, copy.token), "correct:$entryId")
+        assertEquals(entryId, page.state.correcting?.entry?.id)
+        assertTrue(page.state.page!!.diary.none { day -> day.entries.any { it.id == entryId } })
 
         assertFalse(page.save())
         assertEquals(EditQuestion.Deleted, question.question)
@@ -64,6 +74,67 @@ class BroughtBackEntryTest {
         assertEquals(entryId, page.state.correcting?.entry?.id)
         broken = false
         assertTrue(page.save())
+    }
+
+    @Test
+    fun aDeletedPlantIsOnlyShownUntilTheDepartureIsConfirmed() = runBlocking {
+        note()
+        val copy = SheetCopy(files.root)
+        val before = page(copy)
+        before.leaving(true)
+        val form = before.state.departure!!.to(PlantStatus.GivenAway).write("leftTo", "A neighbour")
+        store.deletedElsewhere(mapOf("plants" to id(1)), by = id(98), at = TodayRecords.now + 1.minutes)
+
+        assertEquals(PlantPagePhase.Gone, page(SheetCopy(files.root, copy.token)).state.phase)
+        val restored = page(SheetCopy(files.root, copy.token), "gone")
+        assertEquals(PlantPagePhase.Ready, restored.state.phase)
+        assertFalse(restored.leave(form))
+        assertEquals(EditQuestion.Deleted, question.question)
+        assertNotNull(only("plants").text("deletedAt"))
+        question.bringBack()
+        assertTrue(restored.leave(form))
+        val plant = only("plants")
+        assertEquals(listOf("Fern", "GivenAway", "A neighbour", null),
+            listOf("nickname", "status", "leftTo", "deletedAt").map { plant.text(it) })
+    }
+
+    @Test
+    fun aNewerWriteAfterReopeningStillNeedsAnAnswer() = runBlocking {
+        note()
+        val copy = SheetCopy(files.root)
+        page(copy).correcting(id(40))
+        val original = only("timeline").toString()
+        store.deletedElsewhere(mapOf("timeline" to id(40)), by = id(98), at = TodayRecords.now + 1.minutes)
+        val restored = page(SheetCopy(files.root, copy.token), "correct:${id(40)}")
+        suspend fun save() = restored.correctNote(id(40), was = NoteShown("New leaf")) { _, on -> "Two leaves" to on }
+        assertFalse(save())
+        assertEquals(EditQuestion.Deleted, question.question)
+        question.bringBack()
+        store.put("timeline", original.replace("New leaf", "Three leaves"))
+        assertFalse(save())
+        assertTrue(question.question is EditQuestion.Newer)
+        assertEquals("Three leaves", only("timeline").text("text"))
+    }
+
+    @Test
+    fun theCopyBelongsToOnePersonCollectionRoleAndSheet() = runBlocking {
+        note()
+        val copy = SheetCopy(files.root)
+        val opened = page().also { it.correcting(id(40)) }.state.correcting!!.opened
+        val owner = ActiveRecords(Login(id(97)), id(97), id(2), CollectionRole.Editor)
+        val row = RawRecord.read(owner.space, "timeline", opened.row.json)
+        copy.keep(owner, id(1), opened.copy(row = row))
+        suspend fun read(active: ActiveRecords, plant: String = id(1), entry: String = id(40)) =
+            SheetCopy(files.root, copy.token).read(active, plant, entry, setOf("timeline"))
+        assertNotNull(read(owner.copy(login = Login(id(97)))))
+        assertNull(read(owner.copy(personId = id(98))))
+        assertNull(read(owner.copy(collectionId = id(3))))
+        assertNull(read(owner.copy(role = CollectionRole.Helper)))
+        assertNull(read(owner.copy(role = CollectionRole.Viewer)))
+        assertNull(read(owner, plant = id(4)))
+        assertNull(read(owner, entry = id(41)))
+        copy.clear()
+        assertNull(read(owner))
     }
 
     private suspend fun note() {

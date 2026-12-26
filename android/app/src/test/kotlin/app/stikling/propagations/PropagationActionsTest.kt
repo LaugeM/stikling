@@ -5,12 +5,16 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.TimelineKind
+import app.stikling.core.edits.EditQuestion
+import app.stikling.edits.deletedElsewhere
+import kotlin.time.Instant
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.propagations.BatchHistory
 import app.stikling.core.propagations.PotUpStart
@@ -613,6 +617,44 @@ class PropagationActionsTest {
         openProfile()
         entryMenu("Correct entry")
         ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun aNewModelRecoversTheCorrectionAfterSyncStrippedTheEntry() {
+        val history = "x".repeat(300_000)
+        save(entry(""","future":"$history""""))
+        openProfile()
+        val handle = SavedStateHandle()
+        val first = ui.runOnIdle { PropagationActionsViewModel(app, handle) }
+        ui.runOnIdle { first.open(SheetKind.Correct, id, main, entryId) }
+        ui.waitUntil(10_000) { first.sheet?.data != null }
+        ui.runOnIdle {
+            val sheet = first.sheet!!
+            sheet.correct.change(sheet.entry!!, text = "Two roots")
+        }
+        ui.waitUntil(10_000) { handle.get<String>("note")?.contains("Two roots") == true }
+        val saved = handle.get<String>("note")!!
+        assertTrue(saved.length < 4096)
+        runBlocking {
+            app.records.open().deletedElsewhere(mapOf("timeline" to entryId), by = id, at = Instant.parse("2026-03-07T12:00:00Z"))
+        }
+        val second = ui.runOnIdle { PropagationActionsViewModel(app, SavedStateHandle(mapOf("note" to saved))) }
+        ui.waitUntil(10_000) { second.sheet?.data != null }
+        ui.runOnIdle {
+            assertEquals("Two roots", second.sheet!!.correct.text)
+            assertEquals("Roots showing", second.sheet!!.entry!!.text)
+            second.correctEntry()
+        }
+        ui.waitUntil(10_000) { second.sheet?.question?.question == EditQuestion.Deleted && !second.busy }
+        assertNotNull(text(list("timeline").single()["deletedAt"]))
+        ui.runOnIdle {
+            second.sheet!!.question.bringBack()
+            second.correctEntry()
+        }
+        ui.waitUntil(10_000) { second.sheet == null }
+        val restored = list("timeline").single()
+        assertEquals("Two roots", text(restored["text"]))
+        assertEquals(history, text(restored["future"]))
     }
 
     @Test
