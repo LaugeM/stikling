@@ -533,4 +533,39 @@ public class KeepNewerSyncedPageTests : KeepNewerTestSupport
     }
 
     private List<System.Text.Json.Nodes.JsonObject> LiveLines() => [.. Stored.All(RecordKinds.Timeline).Where(l => l["deletedAt"] is null)];
+
+    private async Task<(Problem Problem, IRenderedComponent<IComponent> Page)> OpenEndingsAsync()
+    {
+        var problem = await ProblemAsync(await PlantAsync());
+        IRenderedComponent<IComponent> page = Page<ProblemPage>(problem.Id);
+        Containing(page, "button", "It's over").Click();
+        return (problem, page);
+    }
+
+    [Fact]
+    public async Task A_problem_closed_elsewhere_says_how_it_ended_and_does_not_open_it_died()
+    {
+        var (problem, page) = await OpenEndingsAsync();
+        Stored.ChangeElsewhere(RecordKinds.Problems, problem.Id, "closedOn", "2026-06-14");
+        Stored.ChangeElsewhere(RecordKinds.Problems, problem.Id, "outcome", "GotBetter");
+
+        page.Find("dialog .sheet-action.danger").Click();
+
+        page.WaitForAssertion(() => Assert.Contains("already closed somewhere else", page.Find(".action-message").TextContent));
+        Assert.Contains(ProblemText.Outcome(ProblemOutcome.GotBetter), page.Find(".action-message").TextContent);
+        Assert.Equal("GotBetter", Stored.Text(RecordKinds.Problems, problem.Id, "outcome"));
+        Assert.DoesNotContain(page.FindComponents<Sheet>(), s => s.Instance.Open);
+    }
+
+    [Fact]
+    public async Task A_problem_closed_without_its_line_says_that_it_was_saved()
+    {
+        var (problem, page) = await OpenEndingsAsync();
+        Stored.FailNextWriteOf(RecordKinds.Timeline);
+
+        page.Find("dialog .sheet-action").Click();
+
+        page.WaitForAssertion(() => Assert.Contains("It was saved, but", page.Find(".action-message").TextContent));
+        Assert.Equal("GotBetter", Stored.Text(RecordKinds.Problems, problem.Id, "outcome"));
+    }
 }

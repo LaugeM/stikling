@@ -1996,7 +1996,17 @@ else
         busy = true;
         leaving = null;
         var plants = SelectedPlants;
-        await PlantService.SetStatusAsync(plants, newStatus, Labels.For, potsTaken);
+        try
+        {
+            await PlantService.SetStatusAsync(plants, newStatus, Labels.For, potsTaken);
+        }
+        catch (Exception ex)
+        {
+            // They stay picked, so doing it again finishes the ones that are left
+            bulkMessage = F(Strings.PlantDetail.CouldntSave, ex.Message);
+            busy = false;
+            return;
+        }
         bulkMessage = F(Strings.Plants.ListStatusUpdated, Labels.For(newStatus), Labels.Plants(plants.Count));
         selected.Clear();
         await ReloadAfterSaveAsync(LoadAsync);

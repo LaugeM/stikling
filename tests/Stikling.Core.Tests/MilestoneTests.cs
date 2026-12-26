@@ -187,6 +187,7 @@ public class MilestoneTests
     public async Task Recording_a_milestone_saves_it_and_goes_on_the_history()
     {
         var corms = Corms();
+        propagations.Propagations[corms.Id] = corms;
 
         await service.RecordMilestoneAsync(corms, Milestone.FirstRoot, Label);
 
@@ -252,6 +253,7 @@ public class MilestoneTests
     public async Task A_first_leaf_can_be_recorded_on_a_chosen_day()
     {
         var corms = Corms();
+        propagations.Propagations[corms.Id] = corms;
 
         await service.RecordMilestoneAsync(corms, Milestone.FirstLeaf, Label, Today.AddDays(-5));
 

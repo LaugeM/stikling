@@ -333,9 +333,16 @@
         if (plants.FirstOrDefault(p => p.Id == id) is not { } plant)
             return;
 
-        var before = plant.Copy();
-        plant.WaterBy = Enum.TryParse<WaterMethod>(value, out var method) ? method : null;
-        await PlantService.UpdateAsync(before, plant, Labels.For);
+        WaterMethod? wanted = Enum.TryParse<WaterMethod>(value, out var method) ? method : null;
+        await PlantService.ChangeAsync(plant, p =>
+        {
+            if (p.WaterBy == wanted)
+                return false;
+            p.WaterBy = wanted;
+            return true;
+        }, Labels.For);
+        if (plant.IsDeleted)
+            plants = [.. plants.Where(p => p.Id != id)];
         Rebuild();
     }
 

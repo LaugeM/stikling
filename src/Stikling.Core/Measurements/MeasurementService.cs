@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Timeline;
 using Strings = Stikling.Core.Resources;
@@ -225,6 +226,22 @@ public sealed class MeasurementService(
         return kind;
     }
 
+    /// <summary>Renames a kind from its form, unless it has to ask first because it got another name or was removed elsewhere.</summary>
+    public async Task<EditOutcome> RenameOwnKindAsync(SheetEdit<OwnMeasureKind> sheet, string name)
+    {
+        var trimmed = (name ?? "").Trim();
+        await CheckFreeAsync(sheet.Id, trimmed);
+        return await sheet.SaveAsync(k => k.Name = trimmed, ownKinds.GetWithDeletedAsync, (_, kind) => ownKinds.SaveAsync(kind), k => k.Validate());
+    }
+
+    private async Task CheckFreeAsync(Guid id, string name)
+    {
+        if (IsBuiltInName(name))
+            throw new InvalidOperationException(F(Strings.Measures.KindNameBuiltIn, name));
+        if ((await ownKinds.GetAllAsync()).Any(k => k.Id != id && SameName(k.Name, name)))
+            throw new InvalidOperationException(F(Strings.Measures.KindNameTaken, name));
+    }
+
     /// <summary>Renames a kind. It keeps its id, so measurements already written show the new name.</summary>
     public async Task RenameOwnKindAsync(Guid id, string name)
     {
@@ -234,10 +251,7 @@ public sealed class MeasurementService(
             throw new InvalidOperationException(Strings.Measures.KindNeedsName);
         if (kind.Name == trimmed)
             return;
-        if (IsBuiltInName(trimmed))
-            throw new InvalidOperationException(F(Strings.Measures.KindNameBuiltIn, trimmed));
-        if ((await ownKinds.GetAllAsync()).Any(k => k.Id != id && SameName(k.Name, trimmed)))
-            throw new InvalidOperationException(F(Strings.Measures.KindNameTaken, trimmed));
+        await CheckFreeAsync(id, trimmed);
 
         kind.Name = trimmed;
         await ownKinds.SaveAsync(kind);

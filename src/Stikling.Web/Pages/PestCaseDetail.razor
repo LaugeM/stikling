@@ -911,10 +911,14 @@ else
         busy = true;
         try
         {
-            if (!view.Case.PlantIds.Contains(plant.Id))
-                view.Case.PlantIds.Add(plant.Id);
-            await Repository.SaveAsync(view.Case);
-            message = F(Strings.Pests.CaseNeighbourAdded, plant.DisplayName);
+            var changed = await Repository.ChangeAsync(view.Case, c =>
+            {
+                if (c.PlantIds.Contains(plant.Id))
+                    return false;
+                c.PlantIds.Add(plant.Id);
+                return true;
+            });
+            message = changed ? F(Strings.Pests.CaseNeighbourAdded, plant.DisplayName) : null;
             await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
@@ -932,10 +936,7 @@ else
         resolving = true;
         try
         {
-            view.Case.Status = PestCaseStatus.Resolved;
-            view.Case.ResolvedOn = Today;
-            await Repository.SaveAsync(view.Case);
-            message = Strings.Pests.CaseResolved;
+            message = await Repository.ChangeAsync(view.Case, c => PestService.Resolve(c, Today)) ? Strings.Pests.CaseResolved : null;
             await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
@@ -1062,8 +1063,17 @@ else
             else
             {
                 await PestFound.MarkAsync(view.Case, plant, Today, treatments, Labels.English);
-                message = F(Strings.Pests.CaseMarkedSeen, plant.DisplayName);
+                // Nothing is marked on a case that was deleted meanwhile, and the page says that it is gone
+                message = PestService.IsFoundOn(view.Case, plant.Id) && !view.Case.IsDeleted
+                    ? F(Strings.Pests.CaseMarkedSeen, plant.DisplayName)
+                    : null;
             }
+            await ReloadAfterSaveAsync(ReloadAsync);
+        }
+        catch (Stikling.Core.PartlySavedException ex)
+        {
+            // It is marked on the case. Only the line on the plant's history is missing
+            message = F(Strings.Shared.SavedButNotAll, ex.Message);
             await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
@@ -1125,6 +1135,12 @@ else
             message = null;
             await ReloadAfterSaveAsync(ReloadAsync);
         }
+        catch (Stikling.Core.PartlySavedException ex)
+        {
+            // The plant is marked on the case, so trying again goes on with the next one
+            message = F(Strings.Shared.SavedButNotAll, ex.Message);
+            await ReloadAfterSaveAsync(ReloadAsync);
+        }
         finally
         {
             busy = false;
@@ -1137,13 +1153,11 @@ else
         if (view is null)
             return;
 
-        var from = view.Case.Status;
-        view.Case.Status = PestCaseStatus.Active;
-        PestService.StatusChanged(view.Case, from, Today, treatments);
-        await Repository.SaveAsync(view.Case);
+        await Repository.ChangeAsync(view.Case, c => PestService.TreatAgain(c, Today, treatments));
         askTreatAgain = false;
         counting = false;
-        logging = true;
+        // Resolved or deleted elsewhere: there is nothing to treat, and the page shows that
+        logging = view.Case is { IsDeleted: false, Status: PestCaseStatus.Active };
         message = null;
         await ReloadAfterSaveAsync(ReloadAsync);
     }
@@ -1197,10 +1211,9 @@ else
         busy = true;
         try
         {
-            view.Case.StartPlan(plan, planStart);
-            await Repository.SaveAsync(view.Case);
+            var started = await Repository.ChangeAsync(view.Case, c => PestService.StartPlan(c, plan, planStart));
             following = false;
-            message = F(Strings.Pests.CaseFollowingMessage, plan.Name);
+            message = started ? F(Strings.Pests.CaseFollowingMessage, plan.Name) : null;
             await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
@@ -1256,11 +1269,12 @@ else
             }
             var name = planDraft.Name;
             await PlanRepository.SaveAsync(planDraft);
-            view.Case.StartPlan(planDraft, planStart);
-            await Repository.SaveAsync(view.Case);
+            var plan = planDraft;
+            var started = await Repository.ChangeAsync(view.Case, c => PestService.StartPlan(c, plan, planStart));
             creatingPlan = false;
             planDraft = null;
-            message = F(Strings.Pests.CaseFollowingMessage, name);
+            // The plan is kept with the others when another one was started on the case meanwhile
+            message = started ? F(Strings.Pests.CaseFollowingMessage, name) : null;
             await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
@@ -1342,10 +1356,10 @@ else
         busy = true;
         try
         {
-            view.Case.PlanStoppedOn = Today;
-            await Repository.SaveAsync(view.Case);
+            var (planId, startedOn) = (view.Case.PlanId, view.Case.PlanStartedOn);
+            var stopped = await Repository.ChangeAsync(view.Case, c => PestService.StopPlan(c, planId, startedOn, Today));
             confirmStop = false;
-            message = Strings.Pests.CasePlanStoppedMessage;
+            message = stopped ? Strings.Pests.CasePlanStoppedMessage : null;
             await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally

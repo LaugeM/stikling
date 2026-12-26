@@ -112,6 +112,40 @@ public class PestCaseDetailTests : RoomMapTestSupport
     }
 
     [Fact]
+    public async Task Adding_a_neighbour_keeps_what_another_device_wrote_on_the_case()
+    {
+        var (_, neighbour, pestCase) = await AddCaseWithNeighbourAsync();
+        var cut = CasePage(pestCase.Id);
+        cut.WaitForAssertion(() => cut.Find(".case-main .fold-row"));
+        cut.Find(".case-main .fold-row").Click();
+        var elsewhere = pestCase.Copy();
+        elsewhere.Notes = "From the other device";
+        PestCaseStore.Records[pestCase.Id] = elsewhere;
+
+        cut.FindAll(".neighbour-list button").Single(b => b.TextContent == "Add to case").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains(neighbour.Id, PestCaseStore.Records[pestCase.Id].PlantIds));
+        Assert.Equal("From the other device", PestCaseStore.Records[pestCase.Id].Notes);
+    }
+
+    [Fact]
+    public async Task Adding_a_neighbour_does_not_bring_a_deleted_case_back()
+    {
+        var (_, _, pestCase) = await AddCaseWithNeighbourAsync();
+        var cut = CasePage(pestCase.Id);
+        cut.WaitForAssertion(() => cut.Find(".case-main .fold-row"));
+        cut.Find(".case-main .fold-row").Click();
+        var elsewhere = pestCase.Copy();
+        elsewhere.DeletedAt = Clock.GetUtcNow();
+        PestCaseStore.Records[pestCase.Id] = elsewhere;
+
+        cut.FindAll(".neighbour-list button").Single(b => b.TextContent == "Add to case").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".neighbour-list")));
+        Assert.True(PestCaseStore.Records[pestCase.Id].IsDeleted);
+    }
+
+    [Fact]
     public async Task Neighbours_fold_behind_one_check_row_until_it_is_clicked()
     {
         var (_, _, pestCase) = await AddCaseWithNeighbourAsync();
@@ -242,4 +276,26 @@ public class PestCaseDetailTests : RoomMapTestSupport
     private sealed class InMemoryTreatmentPlans : InMemoryRecords<TreatmentPlan>, ITreatmentPlanRepository;
 
     private sealed class InMemoryTreatmentRecipes : InMemoryRecords<TreatmentRecipe>, ITreatmentRecipeRepository;
+
+    [Fact]
+    public async Task Marking_a_plant_on_a_case_deleted_elsewhere_does_not_say_it_was_marked()
+    {
+        var room = await AddRoomAsync("Living room");
+        var seen = await AddPlantAsync(room, "Fig");
+        var unseen = await AddPlantAsync(room, "Monstera");
+        var pestCase = await AddPestCaseAsync(Pest.SpiderMites, Today.AddDays(-3), PestScope.PickedPlants,
+            plants: [seen.Id, unseen.Id], foundOn: [seen.Id]);
+        var page = CasePage(pestCase.Id);
+        var button = page.WaitForElements("button[aria-pressed=false]").First(b => b.TextContent.Trim() == "Seen here");
+        // The page has the stored record itself, so the deleted one is a copy
+        var deleted = pestCase.Copy();
+        deleted.DeletedAt = Clock.GetUtcNow();
+        PestCaseStore.Records[pestCase.Id] = deleted;
+
+        button.Click();
+
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll("button[aria-pressed]")));
+        Assert.DoesNotContain("as seen", page.Markup);
+        Assert.DoesNotContain(unseen.Id, deleted.FoundOnPlantIds);
+    }
 }

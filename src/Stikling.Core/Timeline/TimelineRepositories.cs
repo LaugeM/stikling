@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 
 namespace Stikling.Core.Timeline;
@@ -85,4 +86,14 @@ public interface IPhotoRepository
     Task UpdateAsync(Photo photo);
 
     Task DeleteAsync(Guid id);
+}
+
+public static class PhotoChanges
+{
+    /// <summary>
+    /// Changes the details of the newest version of a photo, and gives <paramref name="shown"/> what was stored. False
+    /// with nothing written when the photo is gone or there is nothing to change (see <see cref="RecordChanges"/>).
+    /// </summary>
+    public static Task<bool> ChangeAsync(this IPhotoRepository photos, Photo shown, Func<Photo, bool> change) =>
+        RecordChanges.ChangeAsync(shown, photos.GetAsync, (_, photo) => photos.UpdateAsync(photo), change);
 }

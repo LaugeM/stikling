@@ -329,7 +329,7 @@ else
                 <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => OpenMore(More.PassOn)">@Strings.PlantDetail.SendHistory</button>
             }
 
-            <AttentionPanel Current="plant.Attention" Later="plant.AttentionLater" NextRoundDay="nextRoundDay" Editing="false" EditingChanged="_ => OpenMore(More.Flag)"
+            <AttentionPanel Current="plant.Attention" Later="plant.AttentionLater" NextRoundDay="nextRoundDay" Editing="false" EditingChanged="_ => { OpenMore(More.Flag); OpenSheet(More.Flag); }"
                             Suggestions="AttentionPanel.PlantReasons" OnSave="SetAttentionAsync" />
 
             <p class="profile-facts">@FactsLine</p>
@@ -1210,7 +1210,15 @@ else
         </Extra>
     </ShareSheet>
 
-    <Sheet Title="@MoreTitle" Open="more != More.None" OpenChanged="open => { if (!open) { more = More.None; confirmDelete = false; } }">
+    <Sheet Title="@MoreTitle" Open="more != More.None" OpenChanged="open => { if (!open) { CloseSheet(); confirmDelete = false; } }">
+        @if (sheet is { Edit.IsAsking: true } && more is More.Flag or More.Verdict or More.Status)
+        {
+            <NewerVersion Edit="sheet.Edit" Busy="busy" OnBringBack="SaveSheetAgainAsync" OnLeave="LeaveDeletedAsync" />
+        }
+        @foreach (var error in sheetErrors)
+        {
+            <div class="alert alert-danger" role="alert">@error</div>
+        }
         @switch (more)
         {
             case More.Menu:
@@ -1404,7 +1412,7 @@ else
                 <ul class="sheet-actions">
                     @BackRow
                     <li>
-                        <button type="button" class="sheet-action" @onclick="() => more = More.Flag">
+                        <button type="button" class="sheet-action" @onclick="() => OpenSheet(More.Flag)">
                             <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Flag</svg>
                             <span class="sheet-action-text"><b>@(plant.Attention is null ? Strings.PlantDetail.FlagIt : Strings.PlantDetail.ChangeFlag)</b><small>@Strings.PlantDetail.FlagHint</small></span>
                         </button>
@@ -1412,7 +1420,7 @@ else
                     @if (Verdicts.ShowsFor(plant))
                     {
                         <li>
-                            <button type="button" class="sheet-action" @onclick="() => more = More.Verdict">
+                            <button type="button" class="sheet-action" @onclick="() => OpenSheet(More.Verdict)">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.CheckBox</svg>
                                 <span class="sheet-action-text"><b>@Strings.Shared.VerdictTitle</b><small>@(Verdicts.Summary(plant.Verdict, plant.VerdictReason, plant.VerdictRating) ?? Strings.Shared.VerdictMenuHint)</small></span>
                             </button>
@@ -1760,7 +1768,7 @@ else
                 break;
 
             case More.Flag:
-                <AttentionPanel Current="plant.Attention" Later="plant.AttentionLater" NextRoundDay="nextRoundDay" Editing="true" EditingChanged="_ => more = More.None"
+                <AttentionPanel Current="plant.Attention" Later="plant.AttentionLater" NextRoundDay="nextRoundDay" Editing="true" @ref="flagPanel" EditingChanged="_ => CloseSheet()"
                                 Suggestions="AttentionPanel.PlantReasons" OnSave="SetAttentionAsync" />
                 break;
 
@@ -1772,7 +1780,7 @@ else
                 </div>
                 <div class="form-actions">
                     <button type="button" class="btn btn-primary" disabled="@busy" @onclick="SetDormantAsync">@Strings.PlantDetail.MarkDormant</button>
-                    <button type="button" class="btn btn-link" @onclick="() => more = More.Menu">@Strings.Common.Back</button>
+                    <button type="button" class="btn btn-link" @onclick="() => CloseSheet(More.Menu)">@Strings.Common.Back</button>
                 </div>
                 break;
 
@@ -1879,7 +1887,7 @@ else
                 <div class="form-text mb-3">@Strings.PlantDetail.QuarantineNote</div>
                 <div class="form-actions">
                     <button type="button" class="btn btn-primary" disabled="@(busy || quarantineDays is < 1 or > 365)" @onclick="SetQuarantineAsync">@Strings.Plants.ListPutInQuarantine</button>
-                    <button type="button" class="btn btn-link" @onclick="() => more = More.Menu">@Strings.Common.Back</button>
+                    <button type="button" class="btn btn-link" @onclick="() => CloseSheet(More.Menu)">@Strings.Common.Back</button>
                 </div>
                 break;
 
@@ -1922,7 +1930,7 @@ else
                 <div class="form-actions">
                     <button type="button" class="btn btn-primary" disabled="@busy" @onclick="SaveTransitionStepAsync">@Strings.Common.Save</button>
                     <button type="button" class="btn btn-outline-primary" disabled="@busy" @onclick="UntickTransitionStepAsync">@Strings.PlantDetail.Untick</button>
-                    <button type="button" class="btn btn-link" @onclick="() => more = More.None">@Strings.Common.Back</button>
+                    <button type="button" class="btn btn-link" @onclick="() => CloseSheet()">@Strings.Common.Back</button>
                 </div>
                 break;
 
@@ -1968,8 +1976,8 @@ else
                 break;
 
             case More.Verdict:
-                <VerdictEditor @key="plant.Id" Verdict="plant.Verdict" Reason="@plant.VerdictReason" Rating="plant.VerdictRating"
-                               Busy="busy" PassLeadsToGone="true" OnSave="SaveVerdictAsync" OnBack="() => more = More.Menu" />
+                <VerdictEditor @key="plant.Id" @ref="verdictEditor" Verdict="plant.Verdict" Reason="@plant.VerdictReason" Rating="plant.VerdictRating"
+                               Busy="busy" PassLeadsToGone="true" OnSave="SaveVerdictAsync" OnBack="() => CloseSheet(More.Menu)" />
                 break;
 
             case More.Status:
@@ -2745,15 +2753,22 @@ else
     {
         if (plant is null)
             return;
-        var before = plant.Copy();
         var (genus, species) = (await Names.GetDictionaryAsync()).Current(pick.Suggestion.Genus, pick.Suggestion.Species);
         genus ??= pick.Suggestion.Genus;
         species ??= pick.Suggestion.Species;
-        plant.Cultivar = IdentificationRules.CultivarAfterPick(before.Genus, before.Species, before.Cultivar, genus, species);
-        plant.Genus = genus;
-        plant.Species = species;
-        plant.NameQualifier = IdentificationRules.QualifierAfterPick(before.NameQualifier);
-        await PlantService.UpdateAsync(before, plant, Labels.For);
+        await PlantService.ChangeAsync(plant, p =>
+        {
+            // Another device can have settled the name since the page was opened
+            if (!IdentificationRules.NameWanted(p.Genus, p.NameQualifier))
+                return false;
+            p.Cultivar = IdentificationRules.CultivarAfterPick(p.Genus, p.Species, p.Cultivar, genus, species);
+            p.Genus = genus;
+            p.Species = species;
+            p.NameQualifier = IdentificationRules.QualifierAfterPick(p.NameQualifier);
+            return true;
+        }, Labels.For);
+        if (plant.IsDeleted)
+            return;
 
         actionNote = null;
         if (pick.PhotoInput is { } input)
@@ -2875,7 +2890,8 @@ else
 
     // The sheets that hold something typed and ask, or say so, when what it is about was deleted
     private bool IsTyping =>
-        careOpen || more is More.Leaf or More.ThisLeaf or More.Problem or More.ProblemUpdate;
+        careOpen
+        || more is More.Leaf or More.ThisLeaf or More.Problem or More.ProblemUpdate or More.Flag or More.Verdict or More.Status;
 
     private bool goneBehind; // the plant was deleted while a sheet was open, so the page loads again when it closes
 
@@ -3552,6 +3568,7 @@ else
     private void OpenDormant()
     {
         since = Today;
+        OpenDay(plant!.DormantSince);
         more = More.Dormant;
     }
 
@@ -3560,6 +3577,7 @@ else
         since = Today;
         quarantineDays = plant?.QuarantineDays
             ?? (await SettingsService.GetAsync()).QuarantineDays ?? Plant.DefaultQuarantineDays;
+        OpenDay(plant?.QuarantinedSince);
         more = More.Quarantine;
     }
 
@@ -3568,6 +3586,7 @@ else
         since = Today;
         transitionTo = plant?.Medium is GrowingMedium.Leca or GrowingMedium.Pon ? plant.Medium : GrowingMedium.Leca;
         transitionWeeks = Plant.DefaultTransitionCheckWeeks;
+        wasInTransition = plant?.InTransition == true;
         more = More.Transition;
     }
 
@@ -3581,6 +3600,12 @@ else
             await PestFound.MarkAsync(open, plant!, Today, PestService.TreatmentsFor(pestTreatments, open.Id), Labels.English);
             more = More.None;
             Navigation.NavigateTo($"pests/{open.Id}");
+        }
+        catch (Stikling.Core.PartlySavedException ex)
+        {
+            // It is marked on the case. Only the line on the plant's history is missing
+            more = More.None;
+            actionNote = F(Strings.Shared.SavedButNotAll, ex.Message);
         }
         finally
         {
@@ -3633,7 +3658,7 @@ else
         leftFor = plant.LeftFor;
         soldPrice = plant.SoldPrice;
         potsTaken = plant.PotsTaken;
-        more = More.Status;
+        OpenSheet(More.Status);
     }
 
     private async Task SaveVerdictAsync((KeepVerdict? Verdict, string? Reason, int? Rating) choice)
@@ -3641,15 +3666,13 @@ else
         if (plant is null)
             return;
 
-        // A new Pass on a plant still in the collection leads on to marking it gone. Changing the reason
-        // or rating of an earlier one doesn't ask again.
-        var leadToGone = choice.Verdict == KeepVerdict.Pass && plant.Verdict != KeepVerdict.Pass && !plant.IsGone;
-        await ChangeAsync(async () =>
-        {
-            await PlantService.SetVerdictAsync(plant, choice.Verdict, choice.Reason, choice.Rating, Labels.For);
-        });
+        var before = sheet?.Shown.Verdict;
+        var saved = await SaveSheetAsync(s => PlantService.SetVerdictAsync(s, choice.Verdict, choice.Reason, choice.Rating, Labels.For));
 
-        if (leadToGone)
+        // A new Pass on a plant still in the collection leads on to marking it gone. Changing the reason
+        // or rating of an earlier one doesn't ask again. It goes by what was stored, since the person can
+        // have picked what another device wrote.
+        if (saved && before != KeepVerdict.Pass && plant is { Verdict: KeepVerdict.Pass, IsGone: false })
         {
             OpenStatus(PlantStatus.Died);
             leftBecause = LeftBecause.Culled;
@@ -3660,8 +3683,12 @@ else
     {
         if (plant is null || plant.CoverPhotoId == photoId)
             return;
-        plant.CoverPhotoId = photoId;
-        await Repository.SaveAsync(plant);
+        await Repository.ChangeAsync(plant, p =>
+        {
+            p.CoverPhotoId = photoId;
+            return true;
+        });
+        await LeaveIfGoneAsync();
     }
 
     private static readonly (SpareMark? Value, string Label)[] SwapChoices =
@@ -3679,6 +3706,7 @@ else
         try
         {
             await PlantService.SetSpareAsync([plant], mark);
+            await LeaveIfGoneAsync();
         }
         finally
         {
@@ -3691,9 +3719,84 @@ else
         if (plant is null)
             return;
         await PlantService.SetFavouriteAsync(plant, !plant.Favourite);
+        await LeaveIfGoneAsync();
     }
 
     private string TagLink(string tag) => $"plants?tag={Uri.EscapeDataString(tag)}";
+
+    // What is typed in a sheet about the plant, as it was when the sheet opened
+    private SheetEdit<Plant>? sheet;
+    private VerdictEditor? verdictEditor;
+    private AttentionPanel? flagPanel;
+    private IReadOnlyList<string> sheetErrors = [];
+
+    private void OpenSheet(More to)
+    {
+        sheet = new(plant!);
+        sheetErrors = [];
+        more = to;
+    }
+
+    private void CloseSheet(More to = More.None)
+    {
+        sheet = null;
+        sheetErrors = [];
+        more = to;
+    }
+
+    // The record comes back with what the sheet holds now, which can be more than when saving stopped to ask
+    private Task SaveSheetAgainAsync() => more switch
+    {
+        More.Verdict when verdictEditor is not null => verdictEditor.SaveAsync(),
+        More.Flag when flagPanel is not null => flagPanel.SaveAsync(),
+        More.Status => SaveStatusAsync(),
+        _ => Task.CompletedTask
+    };
+
+    // Saves what was typed in the sheet, which stays open while it asks about something changed elsewhere
+    private async Task<bool> SaveSheetAsync(Func<SheetEdit<Plant>, Task<EditOutcome>> save)
+    {
+        if (sheet is null)
+            return false;
+        busy = true;
+        try
+        {
+            var outcome = await save(sheet);
+            sheetErrors = outcome.Errors;
+            if (!outcome.Saved)
+                return false;
+            // A sync loaded the page again while the sheet was open, so what was saved isn't on the plant it shows
+            var isShown = ReferenceEquals(sheet.Shown, plant);
+            CloseSheet();
+            historyVersion++;
+            if (!isShown)
+                await ReloadAfterSaveAsync(LoadAsync);
+            return true;
+        }
+        catch (Stikling.Core.PartlySavedException ex)
+        {
+            // Saved, but not its line on the history or something that goes with it. Saving again finishes what is left
+            sheetErrors = [F(Strings.Shared.SavedButNotAll, ex.Message)];
+            historyVersion++;
+            return false;
+        }
+        catch (RecordChangedException ex)
+        {
+            sheetErrors = [ex.Message];
+            return false;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    /// <summary>The plant was deleted elsewhere and stays that way, so the page says that it is gone.</summary>
+    private async Task LeaveDeletedAsync()
+    {
+        CloseSheet();
+        await ReloadAfterSaveAsync(LoadAsync);
+    }
 
     private DateOnly? nextRoundDay;
 
@@ -3701,18 +3804,50 @@ else
     {
         if (plant is null)
             return;
-        await PlantService.SetAttentionAsync(plant, change.Reason, change.From);
+        // Done and Remove have nothing typed
+        if (more != More.Flag)
+        {
+            await PlantService.SetAttentionAsync(plant, change.Reason, change.From);
+            await LeaveIfGoneAsync();
+            return;
+        }
+        await SaveSheetAsync(s => PlantService.SetAttentionAsync(s, change.Reason, change.From));
+    }
+
+    // A button on something that was deleted elsewhere changes nothing, and the page then says that it is gone
+    private async Task LeaveIfGoneAsync()
+    {
+        if (plant is { IsDeleted: true })
+            await LeaveDeletedAsync();
+    }
+
+    // The day a sheet opened with, so one set on another device while it is open isn't replaced without a word
+    private PickedDay? picked;
+    private bool wasInTransition;
+
+    private void OpenDay(DateOnly? stored)
+    {
+        picked = new(stored);
+        sheetErrors = [];
     }
 
     // Each change goes on the history, like it does from the edit form
-    private async Task ChangeAsync(Func<Task> change)
+    private async Task ChangeAsync(Func<Task> change, PickedDay? day = null)
     {
         busy = true;
+        actionNote = null;
         try
         {
             await change();
+            if (day is { WasChangedElsewhere: true })
+            {
+                sheetErrors = [Labels.ChangedElsewhere(day)];
+                return;
+            }
+            sheetErrors = [];
             more = More.None;
             historyVersion++;
+            await LeaveIfGoneAsync();
         }
         finally
         {
@@ -3727,10 +3862,15 @@ else
         ChangeAsync(() => PlantService.SetDormantAsync(plant!, null, Labels.For));
 
     private Task SetDormantAsync() =>
-        ChangeAsync(() => PlantService.SetDormantAsync(plant!, since, Labels.For));
+        ChangeAsync(() => PlantService.SetDormantAsync(plant!, since, Labels.For, picked), picked);
 
     private Task StartTransitionAsync() =>
-        ChangeAsync(() => PlantService.StartTransitionAsync(plant!, since, transitionTo, transitionWeeks, Labels.For));
+        ChangeAsync(async () =>
+        {
+            if (!await PlantService.StartTransitionAsync(plant!, since, transitionTo, transitionWeeks, Labels.For, wasInTransition)
+                && plant is { IsDeleted: false })
+                actionNote = Strings.PlantDetail.TransitionStartedElsewhere;
+        });
 
     // An unticked step is ticked for today; a ticked one opens the sheet to change its day or untick it
     private Task TapTransitionStepAsync(TransitionStep step, string name, DateOnly? doneOn)
@@ -3743,7 +3883,7 @@ else
         return ChangeAsync(async () =>
         {
             var hadFirstNewLeaf = plant!.FirstNewLeafOn is not null;
-            await PlantService.SetTransitionStepAsync(plant!, step, Today, Labels.For);
+            await PlantService.SetTransitionStepAsync(plant!, step, Today, Labels.For, new(null));
             if (step == TransitionStep.FirstNewLeaf && !hadFirstNewLeaf && plant.FirstNewLeafOn is not null)
                 moment = new(Strings.PlantDetail.MomentFirstNewLeaf, plant.DisplayName);
         });
@@ -3759,6 +3899,7 @@ else
         stepName = name;
         stepDay = day;
         stepErrors = [];
+        OpenDay(day);
         more = More.TransitionStep;
     }
 
@@ -3769,11 +3910,11 @@ else
         stepErrors = [.. test.Validate(Today).Where(Plant.IsStepError)];
         if (stepErrors.Count > 0)
             return;
-        await ChangeAsync(() => PlantService.SetTransitionStepAsync(plant!, editingStep, stepDay, Labels.For));
+        await ChangeAsync(() => PlantService.SetTransitionStepAsync(plant!, editingStep, stepDay, Labels.For, picked), picked);
     }
 
     private Task UntickTransitionStepAsync() =>
-        ChangeAsync(() => PlantService.SetTransitionStepAsync(plant!, editingStep, null, Labels.For));
+        ChangeAsync(() => PlantService.SetTransitionStepAsync(plant!, editingStep, null, Labels.For, picked), picked);
 
     private void SetStepDay(Plant target, DateOnly day)
     {
@@ -3800,9 +3941,15 @@ else
 
     private Task SetQuarantineAsync() => ChangeAsync(async () =>
     {
-        plant!.QuarantineDays = quarantineDays;
-        await PlantService.SetQuarantineAsync(plant, since, Labels.For);
-    });
+        await PlantService.ChangeAsync(plant!, p =>
+        {
+            if (picked?.MayReplace(p.QuarantinedSince, since) == false)
+                return false;
+            p.QuarantinedSince = since;
+            p.QuarantineDays = quarantineDays;
+            return true;
+        }, Labels.For);
+    }, picked);
 
     private void OpenShare()
     {
@@ -3834,14 +3981,12 @@ else
     // Giving it away or selling it offers to send its history right away, where links are available
     private async Task SaveStatusAsync()
     {
-        await SaveStatusChangesAsync();
-        if (plant is { HasLeft: true } && Account.IsAvailable)
+        if (await SaveStatusChangesAsync() && plant is { HasLeft: true } && Account.IsAvailable)
             more = More.PassOn;
     }
 
-    private Task SaveStatusChangesAsync() => ChangeAsync(async () =>
+    private Task<bool> SaveStatusChangesAsync() => SaveSheetAsync(s => PlantService.SetStatusAsync(s, plant =>
     {
-        var before = plant!.Copy();
         plant.Status = status;
         plant.CauseOfDeath = causeOfDeath;
         plant.LeftBecause = leftBecause;
@@ -3851,17 +3996,10 @@ else
         plant.LeftFor = leftFor;
         plant.SoldPrice = soldPrice;
         plant.PotsTaken = potsTaken;
-        await PlantService.UpdateAsync(before, plant, Labels.For);
-        await PlantService.CarryStatusToPottedWithAsync(plant, before.Status, Labels.For);
-    });
+    }, Labels.For));
 
-    private Task BackInCollectionAsync() => ChangeAsync(async () =>
-    {
-        var before = plant!.Copy();
-        plant.Status = PlantStatus.Active;
-        await PlantService.UpdateAsync(before, plant, Labels.For);
-        await PlantService.CarryStatusToPottedWithAsync(plant, before.Status, Labels.For);
-    });
+    private Task BackInCollectionAsync() =>
+        ChangeAsync(() => PlantService.SetStatusAsync([plant!], PlantStatus.Active, Labels.For));
 
     private async Task DeleteAsync()
     {

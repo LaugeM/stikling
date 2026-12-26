@@ -88,6 +88,14 @@ internal static class RecordMerge
         Func<EditUnit, JsonNode?, JsonNode?, EditChoice?> answer)
     {
         var fields = FieldsOf(type);
+        if (RecordGroups.DayOfStatus(type, fields) is var (status, day)
+            && Same(draft[status], stored[status]) && !Same(draft[status], opened[status]))
+        {
+            draft = draft.DeepClone().AsObject();
+            draft[day] = stored[day]?.DeepClone();
+        }
+        if (RecordGroups.FlagAndLater(type, fields) is var (flag, later))
+            draft = WithDayOfSameFlag(draft, stored, flag, later);
         var record = onto.DeepClone().AsObject();
         var conflicts = new List<EditConflict>();
         var onlyNewer = new List<string>();
@@ -153,6 +161,21 @@ internal static class RecordMerge
         }
 
         return new MergeResult(record, conflicts, onlyNewer);
+    }
+
+    // The day a flag was raised is filled in by itself, so the same reason given in two places is the same flag, and
+    // it keeps the day it was stored with. When it starts to show counts from that day, so it follows
+    private static JsonObject WithDayOfSameFlag(JsonObject draft, JsonObject stored, string flag, string later)
+    {
+        const string reason = "reason", since = "since", flagSince = "flagSince";
+        if (draft[flag] is not JsonObject mine || stored[flag] is not JsonObject newer
+            || !Same(mine[reason], newer[reason]) || Same(mine[since], newer[since]))
+            return draft;
+        var result = draft.DeepClone().AsObject();
+        if (result[later] is JsonObject start && Same(start[flagSince], mine[since]))
+            start[flagSince] = newer[since]?.DeepClone();
+        result[flag]![since] = newer[since]?.DeepClone();
+        return result;
     }
 
     private static JsonNode? Part(JsonObject record, IReadOnlyList<string> names) =>

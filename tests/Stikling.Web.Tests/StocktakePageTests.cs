@@ -1,25 +1,24 @@
 using AngleSharp.Dom;
-
 using Bunit;
-
 using Microsoft.AspNetCore.Components.Web;
-
 using Microsoft.Extensions.DependencyInjection;
-
+using Stikling.Core.Care;
+using Stikling.Core.Crosses;
+using Stikling.Core.Feeds;
+using Stikling.Core.Fields;
+using Stikling.Core.Measurements;
 using Stikling.Core.Models;
-
+using Stikling.Core.Pests;
 using Stikling.Core.Plants;
-
+using Stikling.Core.Pots;
+using Stikling.Core.Products;
 using Stikling.Core.Propagations;
-
 using Stikling.Core.Rooms;
-
+using Stikling.Core.Sellers;
 using Stikling.Core.Settings;
-
+using Stikling.Core.SoilMixes;
 using Stikling.Core.Stocktake;
-
 using Stikling.Core.Timeline;
-
 using Stikling.Web.Services;
 
 using StocktakePage = Stikling.Web.Pages.Stocktake;
@@ -65,6 +64,12 @@ public class StocktakePageTests : BunitContext
         Services.AddSingleton(new Announcer());
         Services.AddSingleton(new CoverPhotos(photoStore));
         Services.AddSingleton<TimeProvider>(Clock);
+        Services.AddSingleton(new PageScripts(JSInterop.JSRuntime));
+        Services.AddSingleton(new RecordNames(plantStore, propagationStore, placeStore, EmptyRepository.Of<ISellerRepository>(),
+            EmptyRepository.Of<IPotRepository>(), EmptyRepository.Of<ISoilMixRepository>(), EmptyRepository.Of<ISoilBatchRepository>(),
+            EmptyRepository.Of<IFeedRepository>(), EmptyRepository.Of<ITreatmentRecipeRepository>(), EmptyRepository.Of<IProductRepository>(),
+            EmptyRepository.Of<IPollenRepository>(), EmptyRepository.Of<ICrossRepository>(), EmptyRepository.Of<IOwnCareKindRepository>(),
+            EmptyRepository.Of<IOwnFieldRepository>(), EmptyRepository.Of<IOwnMeasureKindRepository>()));
     }
 
     private IRenderedComponent<StocktakePage> Page() => Render<StocktakePage>();
@@ -309,6 +314,70 @@ public class StocktakePageTests : BunitContext
             var headings = page.FindAll("h2.section-label").Select(h => h.TextContent.Trim());
             Assert.Equal(["No photo (1 plant)"], headings);
         });
+    }
+
+    private async Task<(Plant, IRenderedComponent<StocktakePage>)> OpenMarkAsGoneAsync()
+    {
+        var fern = await AddPlantAsync(await AddRoomAsync("Kitchen"), "Fern");
+        await AddEntryAsync(fern, StocktakeAnswer.NotFound, Today);
+        var page = Page();
+        await page.Find(".stocktake-actions button").ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(() => page.Find("ul.result-list .mark-gone"));
+        await page.Find("ul.result-list .mark-gone").ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(() => page.Find("#gone-because-died"));
+        page.Find("#gone-because-died").Change("on");
+        page.Find("#gone-cause").Change("Typed");
+        return (fern, page);
+    }
+
+    // A sync puts another copy in the database, so the page still has the old one
+    private void ChangeElsewhere(Plant plant, Action<Plant> change)
+    {
+        var copy = plant.Copy();
+        change(copy);
+        copy.UpdatedAt = copy.UpdatedAt.AddMinutes(1);
+        plantStore.Plants[plant.Id] = copy;
+    }
+
+    [Fact]
+    public async Task Mark_as_gone_keeps_what_was_written_elsewhere()
+    {
+        var (fern, page) = await OpenMarkAsGoneAsync();
+        ChangeElsewhere(fern, p => p.Notes = "From the other device");
+
+        await page.Find(".form-actions .btn-danger").ClickAsync(new MouseEventArgs());
+
+        page.WaitForAssertion(() => Assert.Equal("Typed", plantStore.Plants[fern.Id].CauseOfDeath));
+        Assert.Equal("From the other device", plantStore.Plants[fern.Id].Notes);
+    }
+
+    [Fact]
+    public async Task Mark_as_gone_asks_when_the_plant_left_another_way_elsewhere()
+    {
+        var (fern, page) = await OpenMarkAsGoneAsync();
+        ChangeElsewhere(fern, p => (p.Status, p.StatusSince, p.LeftTo) = (PlantStatus.GivenAway, Today, "Anna"));
+
+        await page.Find(".form-actions .btn-danger").ClickAsync(new MouseEventArgs());
+
+        page.WaitForAssertion(() => page.Find(".newer-version"));
+        Assert.Equal(PlantStatus.GivenAway, plantStore.Plants[fern.Id].Status);
+    }
+
+    [Fact]
+    public async Task Mark_as_gone_leaves_a_plant_deleted_elsewhere_deleted_until_it_is_brought_back()
+    {
+        var (fern, page) = await OpenMarkAsGoneAsync();
+        ChangeElsewhere(fern, p => p.DeletedAt = Clock.GetUtcNow());
+
+        await page.Find(".form-actions .btn-danger").ClickAsync(new MouseEventArgs());
+
+        page.WaitForAssertion(() => page.Find(".newer-version"));
+        Assert.True(plantStore.Plants[fern.Id].IsDeleted);
+
+        page.Find(".newer-version .btn-outline-primary").Click();
+
+        page.WaitForAssertion(() => Assert.False(plantStore.Plants[fern.Id].IsDeleted));
+        Assert.Equal("Typed", plantStore.Plants[fern.Id].CauseOfDeath);
     }
 }
 

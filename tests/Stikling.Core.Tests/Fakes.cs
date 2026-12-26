@@ -86,7 +86,14 @@ internal abstract class FakeRepository<T> : IRepository<T> where T : Entity
                 item.CreatedAt = clock;
             item.UpdatedAt = clock = clock.AddSeconds(1);
         }
-        Records[item.Id] = item;
+        // The object a test put in stays the stored one, so the test can look at it after a change to the newest version of it
+        if (item.WritesOver is not null && Records.TryGetValue(item.Id, out var held))
+        {
+            foreach (var property in typeof(T).GetProperties().Where(p => p.CanWrite && p.Name != nameof(Entity.WritesOver)))
+                property.SetValue(held, property.GetValue(item));
+        }
+        else
+            Records[item.Id] = item;
         return Task.CompletedTask;
     }
 
@@ -315,8 +322,16 @@ internal sealed class FakeTimelineRepository : ITimelineRepository
         return Task.FromResult<IReadOnlyList<TimelineEntry>>(Entries.Where(e => !e.IsDeleted && e.OccurredAt >= since).ToList());
     }
 
+    /// <summary>Thrown when the next entry is added, which is then not stored.</summary>
+    public Exception? FailNextSave { get; set; }
+
     public Task AddAsync(TimelineEntry entry)
     {
+        if (FailNextSave is { } failure)
+        {
+            FailNextSave = null;
+            throw failure;
+        }
         // An entry added again with an id that is stored replaces it, like the device's store does
         Entries.RemoveAll(e => e.Id == entry.Id);
         Entries.Add(entry);
@@ -383,8 +398,15 @@ internal sealed class FakePhotoRepository : IPhotoRepository
         return Task.CompletedTask;
     }
 
+    /// <summary>Runs just before the next update, for a change another device makes right then.</summary>
+    public Action? BeforeNextUpdate { get; set; }
+
     public Task UpdateAsync(Photo photo)
     {
+        BeforeNextUpdate?.Invoke();
+        BeforeNextUpdate = null;
+        if (photo.WritesOver is { } version && Photos.GetValueOrDefault(photo.Id)?.UpdatedAt != version)
+            throw new RecordChangedException();
         if (Clock is not null)
             photo.TouchUpdatedAt(Clock.GetUtcNow());
         Photos[photo.Id] = photo;
