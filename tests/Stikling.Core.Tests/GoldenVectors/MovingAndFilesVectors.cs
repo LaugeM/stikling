@@ -59,7 +59,7 @@ public partial class GoldenVectors
                 Assert.True(RecordStamp.TryRead(Rows[r.Id], out var stamp));
                 Assert.Equal(r.UpdatedAt, stamp.UpdatedAt);
                 Assert.Equal(r.DeletedAt, stamp.DeletedAt);
-                if (RecordStamp.TryRead(old, out var previous) && previous.UpdatedAt <= Now.AddMinutes(5))
+                if (RecordStamp.TryRead(old, out var previous) && previous.UpdatedAt <= Now + SyncRules.MaxAhead)
                     Assert.True(SyncRules.Replaces(stamp, Rows[r.Id].GetRawText(), previous, old.GetRawText()));
                 writes.Add(new { kind, record = output });
             }

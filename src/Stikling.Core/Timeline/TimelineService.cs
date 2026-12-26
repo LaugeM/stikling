@@ -1,5 +1,6 @@
 using Stikling.Core.Measurements;
 using Stikling.Core.Models;
+using Stikling.Core.Tidy;
 using Strings = Stikling.Core.Resources;
 using static Stikling.Core.Text.Format;
 
@@ -86,6 +87,20 @@ public sealed class TimelineService(
         HistoryText.Set(entry, [HistoryText.Line("LookedOver")]);
         await timeline.AddAsync(entry);
         return entry;
+    }
+
+    /// <summary>
+    /// Call after a look over has started a wait on Today, with when that wait was saved. A fast clock can have put it
+    /// hours ahead, and the entry gets the same time then, so a later visit can tell that they belong together.
+    /// Nothing is written when the wait isn't ahead of the clock.
+    /// </summary>
+    public async Task StartedWaitAsync(TimelineEntry entry, DateTimeOffset waitSavedAt)
+    {
+        if (waitSavedAt <= time.GetUtcNow())
+            return;
+        // The save adds a tick
+        entry.UpdatedAt = waitSavedAt.AddTicks(-1);
+        await timeline.UpdateAsync(entry);
     }
 
     /// <summary>Takes an entry off the history again (soft delete), e.g. a look over tapped by mistake. Its measurements go with it.</summary>
@@ -252,6 +267,7 @@ public sealed class TimelineService(
     /// </summary>
     public async Task RemoveEmptiedEntriesAsync(Guid subjectId, Guid photoId, bool asNotes = false)
     {
+        var deleted = new List<Guid>();
         foreach (var entry in await timeline.GetForAsync(subjectId))
         {
             if (!entry.PhotoIds.Contains(photoId) || !string.IsNullOrWhiteSpace(entry.Text))
@@ -268,6 +284,7 @@ public sealed class TimelineService(
             if (held.Count == 0)
             {
                 await timeline.DeleteAsync(entry.Id);
+                deleted.Add(entry.Id);
                 continue;
             }
 
@@ -277,6 +294,47 @@ public sealed class TimelineService(
             else
                 MeasuredEntries.Apply(entry, held);
             await timeline.UpdateAsync(entry);
+        }
+        await SetSameDeletionAsync(deleted, [photoId]);
+    }
+
+    /// <summary>
+    /// Call after deleting entries together with their photos. A deletion is dated after the version it was made
+    /// from, so one of them can be hours ahead of the others when a fast clock wrote that version. They all get the
+    /// latest of their times then, since putting a photo back finds its entry by when they were deleted
+    /// (<see cref="RecentlyRemovedService"/>). Nothing is written when they were deleted within
+    /// <see cref="RemovedRules.SameStep"/> of each other, and a photo that was deleted earlier is left alone.
+    /// </summary>
+    public async Task SetSameDeletionAsync(IReadOnlyCollection<Guid> entryIds, IReadOnlyCollection<Guid> photoIds)
+    {
+        if (entryIds.Count == 0 || photoIds.Count == 0)
+            return;
+
+        var since = time.GetUtcNow() - RemovedRules.SameStep;
+        var together = new List<Entity>();
+        foreach (var id in entryIds)
+        {
+            if (await timeline.GetWithDeletedAsync(id) is { DeletedAt: { } at } entry && at >= since)
+                together.Add(entry);
+        }
+        foreach (var id in photoIds)
+        {
+            if (await photos.GetWithDeletedAsync(id) is { DeletedAt: { } at } photo && at >= since)
+                together.Add(photo);
+        }
+        if (together.Count == 0)
+            return;
+
+        var latest = together.Max(r => r.DeletedAt!.Value);
+        foreach (var record in together.Where(r => latest - r.DeletedAt!.Value > RemovedRules.SameStep))
+        {
+            record.DeletedAt = latest;
+            // The save adds a tick, so both dates end up the same as in any other deletion
+            record.UpdatedAt = latest.AddTicks(-1);
+            if (record is Photo photo)
+                await photos.UpdateAsync(photo);
+            else
+                await timeline.UpdateAsync((TimelineEntry)record);
         }
     }
 }

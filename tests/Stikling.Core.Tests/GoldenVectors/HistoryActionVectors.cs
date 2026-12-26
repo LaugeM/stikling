@@ -21,7 +21,7 @@ public partial class GoldenVectors
         private sealed class World(CollectionRole role)
         {
             public List<Write> Writes = [];
-            public void Capture<T>(string kind, JsonElement? old, T row, bool firstSave = false, bool deleting = false) where T : Entity
+            public JsonElement Capture<T>(string kind, JsonElement? old, T row, bool firstSave = false, bool deleting = false) where T : Entity
             {
                 if (old is null) row.Id = Fresh;
                 if (firstSave && row.CreatedAt == default) row.CreatedAt = RoundNow;
@@ -44,16 +44,22 @@ public partial class GoldenVectors
                 var access = new MemberAccess(RoundPerson, role, false, false);
                 if ((old is { } existing && !HelperSync.MaySend(kind, existing, access)) || !HelperSync.MaySend(kind, Json(after), access))
                     throw new InvalidOperationException("The role cannot send this record.");
-                Writes.Add(new(kind,after));
+                // Written twice in one action, only the last one is what another device reads
+                var write = new Write(kind,after);
+                var earlier = Writes.FindIndex(o => o.Kind == kind && Read<T>(Json(o.Record)).Id == row.Id);
+                if (earlier < 0) Writes.Add(write); else Writes[earlier] = write;
+                return Json(after);
             }
         }
         private sealed class History(World w, JsonElement[] rows) : ITimelineRepository
         {
-            private JsonElement? Old(Guid id) => rows.Where(r => r.GetProperty("id").GetGuid() == id).Cast<JsonElement?>().SingleOrDefault();
+            private int At(Guid id) => Array.FindIndex(rows, r => r.GetProperty("id").GetGuid() == id);
+            private void Save(TimelineEntry row, bool deleting = false) { var i = At(row.Id); rows[i] = w.Capture("timeline",rows[i],row,deleting:deleting); }
+            public Task<TimelineEntry?> GetWithDeletedAsync(Guid id) => Task.FromResult(At(id) is var i and >= 0 ? Read<TimelineEntry>(rows[i]) : null);
             public Task<IReadOnlyList<TimelineEntry>> GetForAsync(Guid id) => Task.FromResult(TimelineOrder.NewestFirst(rows.Select(Read<TimelineEntry>).Where(e => e.SubjectId == id)));
             public Task AddAsync(TimelineEntry row) { row.CreatedBy ??= RoundPerson; if(row.OccurredAt==default) row.OccurredAt=RoundNow; w.Capture("timeline", null,row,true); return Task.CompletedTask; }
-            public Task UpdateAsync(TimelineEntry row) { w.Capture("timeline",Old(row.Id),row); return Task.CompletedTask; }
-            public Task DeleteAsync(Guid id) { var old = Old(id)!.Value; w.Capture("timeline",old,Read<TimelineEntry>(old),deleting:true); return Task.CompletedTask; }
+            public Task UpdateAsync(TimelineEntry row) { Save(row); return Task.CompletedTask; }
+            public Task DeleteAsync(Guid id) { Save(Read<TimelineEntry>(rows[At(id)]),deleting:true); return Task.CompletedTask; }
             public Task<IReadOnlyDictionary<Guid, TimelineEntry>> GetLatestPerSubjectAsync() => throw new NotSupportedException();
             public Task<IReadOnlyList<TimelineEntry>> GetRecentAsync(int count, IReadOnlySet<Guid> subjects, DateTimeOffset since, IReadOnlySet<Guid>? referencePhotoIds = null) => throw new NotSupportedException();
             public Task<IReadOnlyList<TimelineEntry>> GetPlantChangesAsync() => throw new NotSupportedException();
@@ -64,6 +70,7 @@ public partial class GoldenVectors
         private sealed class Photos(World w, JsonElement[] rows) : IPhotoRepository
         {
             public Task<Photo?> GetAsync(Guid id) => Task.FromResult(rows.Select(Read<Photo>).SingleOrDefault(p => p.Id == id && !p.IsDeleted));
+            public Task<Photo?> GetWithDeletedAsync(Guid id) => Task.FromResult(rows.Select(Read<Photo>).SingleOrDefault(p => p.Id == id));
             public Task UpdateAsync(Photo p) { w.Capture("photos",rows.Single(r => r.GetProperty("id").GetGuid()==p.Id),p); return Task.CompletedTask; }
             public Task<IReadOnlyList<Photo>> GetForAsync(Guid id) => throw new NotSupportedException();
             public Task<IReadOnlyList<Photo>> GetOfKindAsync(SubjectType type) => throw new NotSupportedException();
@@ -102,7 +109,7 @@ public partial class GoldenVectors
                 var measurements=(values??[]).Select(x=>Json(x)).ToArray();
                 pts??=[-.2,.12345,1.08,.77775];
                 var w=new World(role);
-                var h=new History(w,entries);
+                var h=new History(w,[..entries]);
                 var p=new Photos(w,photos);
                 var measure=new FakeMeasurementRepository();
                 var history=new TimelineService(h,p,measure,new FixedTime(RoundNow,RoundOffset));
@@ -174,6 +181,13 @@ public partial class GoldenVectors
             await Example("Multiple empty entries are removed in web order.","clean",[Entry(),multi],ps:[]);
             var mixed=Entry(); mixed.Remove("photoIds"); mixed["PhotoIds"]=JsonSerializer.SerializeToNode(new[]{PhotoId.ToString().ToUpperInvariant()});
             await Example("An uppercase link inside PhotoIds still removes the entry.","clean",[mixed],ps:[]);
+            // Dated by a clock that was hours ahead, and deleted together when it is right again
+            JsonObject Ahead(JsonObject row, int minutes) { row["updatedAt"]=JsonSerializer.SerializeToNode(RoundNow.AddMinutes(minutes)); return row; }
+            JsonObject GonePhoto(int minutes) => Ahead(P("deletedAt",RoundNow.AddMinutes(minutes)),minutes);
+            await Example("An entry is deleted at the time of its photo when that is later.","clean",[Ahead(Entry(),160)],ps:[GonePhoto(180)]);
+            await Example("A photo gets the time of its entry when that is later.","clean",[Ahead(Entry(),180)],ps:[GonePhoto(160)]);
+            await Example("Two entries and their photo are deleted at the latest of their times.","clean",[Ahead(Entry(),200),(JsonObject)multi.DeepClone()],ps:[GonePhoto(160)]);
+            await Example("Less than a minute apart they keep their own times.","clean",[Ahead(Entry(),160)],ps:[GonePhoto(161)]);
             var height=Obj(new {id=Id(89),entryId=EntryId,kind="Height",value="2.50"});
             var leaves=Obj(new {id=Id(90),entryId=EntryId,kind="Leaves",value=1});
             await Example("Measurements keep a change entry and its English line.","clean",ps:[],values:[leaves,height]);

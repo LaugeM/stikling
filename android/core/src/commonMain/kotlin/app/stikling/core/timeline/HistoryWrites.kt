@@ -9,12 +9,14 @@ import app.stikling.core.model.DotNetText
 import app.stikling.core.plantform.formEpoch
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
+import app.stikling.core.tidy.deletedTogether
 import app.stikling.core.today.*
 import kotlinx.datetime.*
 import kotlinx.serialization.json.*
@@ -132,17 +134,23 @@ class HistoryWrites(private val c: WriteContext, private val role: CollectionRol
             .sortedWith(compareByDescending<RawRecord> { it.data.instant("occurredAt", c) }.thenByDescending { it.data.instant("createdAt", c) })
         val photoRows = photos.historyRows(c,"photos").associateBy { it.key.id }
         measurements.historyRows(c,"measurements")
-        return live.mapNotNull { row ->
+        val deleted = mutableSetOf<RecordKey>()
+        val writes = live.mapNotNull { row ->
             val ids = photoIds(row)
             if (target !in ids || !row.data.text("text").orEmpty().all(DotNetText::isWhiteSpace)) return@mapNotNull null
             if (ids.any { photoRows[it]?.live(c) == true }) return@mapNotNull null
             val held = measurements.filter { it.live(c) && it.data.idAt("entryId") == row.key.id }.mapNotNull { measure(it.data) }
             when {
-                held.isEmpty() -> change(row, buildJsonObject {}, delete = true)
+                held.isEmpty() -> change(row, buildJsonObject {}, delete = true).also { deleted += row.key }
                 asNotes -> change(row, buildJsonObject { put("photoIds", JsonArray(emptyList())); put("kind", "Note") })
                 else -> change(row, measuredLine(held, danish))
             }
         }
+        if (deleted.isEmpty()) return writes
+        // The photo was deleted just before its entries
+        val together = deletedTogether(writes.filter { it.key in deleted }, c, listOfNotNull(photoRows[target]))
+        val dated = together.associateBy { it.key }
+        return writes.map { dated[it.key] ?: it } + together.filter { it.key !in deleted }
     }
 
     internal data class Held(val kind: MeasureKind?, val ownName: String, val length: Boolean, val amount: MeasurementAmount)

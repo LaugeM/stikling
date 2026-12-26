@@ -40,6 +40,7 @@ public class GoingRoundTests : BunitContext
     private readonly InMemoryCareLogs careLogStore = new();
     private readonly InMemoryFeeds feedStore = new();
     private readonly InMemorySettings settingsStore = new();
+    private readonly PutOffsAhead putOffStore = new();
 
     public GoingRoundTests()
     {
@@ -50,7 +51,7 @@ public class GoingRoundTests : BunitContext
 
         var photos = EmptyRepository.Of<IPhotoRepository>();
         var settings = new SettingsService(settingsStore);
-        var putOffs = new PutOffService(EmptyRepository.Of<IPutOffRepository>());
+        var putOffs = new PutOffService(putOffStore);
         var care = new CareService(careLogStore, timelineStore, plantStore, feedStore,
             EmptyRepository.Of<IProductRepository>(), EmptyRepository.Of<IOwnCareKindRepository>(), Clock);
         var timeline = new TimelineService(timelineStore, photos, EmptyRepository.Of<IMeasurementRepository>(), Clock);
@@ -79,6 +80,48 @@ public class GoingRoundTests : BunitContext
         Services.AddSingleton(new SubjectPhotos(null!, timeline, plantStore, propagationStore, null!));
         Services.AddSingleton<TimeProvider>(Clock);
         Services.AddSingleton<ILogger<GoingRound>>(NullLogger<GoingRound>.Instance);
+    }
+
+    // Saves every wait hours ahead, as when a fast clock wrote the version before
+    private sealed class PutOffsAhead : IPutOffRepository
+    {
+        public Dictionary<Guid, PutOff> Saved { get; } = [];
+
+        public Task<IReadOnlyList<PutOff>> GetAllAsync() => Task.FromResult<IReadOnlyList<PutOff>>([.. Saved.Values]);
+
+        public Task<PutOff?> GetAsync(Guid id) => Task.FromResult(Saved.GetValueOrDefault(id));
+
+        public Task SaveAsync(PutOff putOff)
+        {
+            putOff.UpdatedAt = Clock.GetUtcNow().AddHours(3);
+            Saved[putOff.Id] = putOff;
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task Looked_over_is_saved_with_the_time_of_the_wait_it_starts()
+    {
+        await settingsStore.SaveAsync(new UserSettings { WateringReminder = true });
+        var room = new Place { Name = "Kitchen" };
+        await placeStore.SaveAsync(room);
+        var plant = new Plant { Nickname = "Fern", PlaceId = room.Id };
+        await plantStore.SaveAsync(plant);
+        await plantStore.SaveAsync(new Plant { Nickname = "Zebrina", PlaceId = room.Id });
+        // Watered every nine days and now overdue
+        foreach (var ago in new[] { 77, 68, 59, 50, 41 })
+            await careLogStore.SaveAsync(new CareLog { PlantId = plant.Id, OccurredOn = Today.AddDays(-ago), Kind = CareKind.Watered });
+
+        var cut = Render<GoingRound>(p => p.Add(x => x.PlaceId, room.Id));
+        cut.WaitForElement(".round-card");
+        cut.FindAll("button").Single(b => b.TextContent.Trim() == "Looked over").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var wait = Assert.Single(putOffStore.Saved.Values);
+            var entry = Assert.Single(timelineStore.Entries, e => e.Event == TimelineEvent.LookedOver);
+            Assert.InRange(wait.UpdatedAt - entry.UpdatedAt, TimeSpan.Zero, TimeSpan.FromTicks(1));
+        });
     }
 
     [Fact]
