@@ -163,6 +163,72 @@ class PlantActionsScreenTest {
     }
     private fun shown(text: String) = ui.onNodeWithText(text).assertExists()
 
+    private fun note(text: String, more: String = "") = put("timeline",
+        """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$text","occurredAt":"${day(-1)}T10:00:00Z","future":1$more}""")
+    private fun watering(notes: String, more: String = "") = put("careLogs",
+        """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"$notes"$more}""")
+    private fun correct(entry: String, typed: String) {
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("$entry. More about this entry"))
+        ui.onNodeWithContentDescription("$entry. More about this entry").performClick()
+        ui.onNodeWithText("Correct entry").performClick()
+        ui.waitForIdle()
+        ui.onNode(hasSetTextAction()).performScrollTo().performTextReplacement(typed)
+    }
+
+    @Test
+    fun aNoteThatWasChangedElsewhereIsAskedAboutBeforeItsCorrectionIsSaved() {
+        note("New leaf")
+        show()
+        correct("Note", "Two leaves")
+        note("Three leaves", ""","edits":[{"text":"New leaf"}]""")
+        save()
+        assertEquals("Three leaves", history().single().text("text"))
+        shown("There is a newer version")
+        shown("Three leaves")
+
+        tap("What you typed")
+        save()
+        val entry = history().single()
+        assertEquals(listOf("Two leaves", "1"), listOf("text", "future").map { entry.text(it) })
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun careThatWasChangedElsewhereIsAskedAboutBeforeItsCorrectionIsSaved() {
+        fun log() = runBlocking { memory.list(active.space, "careLogs") }.single().data
+        watering("Rain")
+        show()
+        correct("Watered", "Tap water")
+        watering("Filtered", ""","waterLitres":2""")
+        save()
+        assertEquals("Filtered", log().text("notes"))
+        shown("There is a newer version")
+
+        tap("The newer one")
+        save()
+        assertEquals(listOf("Filtered", "2"), listOf("notes", "waterLitres").map { log().text(it) })
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun aNoteDeletedWhileItIsCorrectedCanComeBack() {
+        note("New leaf")
+        show()
+        correct("Note", "Two leaves")
+        // Sync leaves only the dates of a deleted record
+        put("timeline", """{"id":"${id(50)}","updatedAt":"${day(0)}T01:00:00Z","deletedAt":"${day(0)}T01:00:00Z"}""")
+        ui.runOnUiThread { runBlocking { session.load() } }
+        ui.waitForIdle()
+        save()
+        shown("This was deleted somewhere else")
+        assertNull(history().single().text("text"))
+
+        tap("Undo the deletion and save")
+        val entry = history().single()
+        assertEquals(listOf("Two leaves", "1", null), listOf("text", "future", "deletedAt").map { entry.text(it) })
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
     @Test
     fun theStarIsFilledForAFavouriteAndEmptyAgain() {
         show()

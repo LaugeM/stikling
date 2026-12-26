@@ -632,16 +632,34 @@ class PropagationActionsTest {
     }
 
     @Test
-    fun anEntryDeletedElsewhereWhileItIsCorrectedIsNotBroughtBack() {
+    fun anEntryChangedElsewhereWhileItIsCorrectedIsAskedAbout() {
+        openCorrection()
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two roots")
+        waitToSave()
+        save(RawRecord.read(main, "timeline", entry().json.replace("Roots showing", "Three roots")))
+        pressSave()
+        waitFor("There is a newer version")
+        assertEquals("Three roots", text(list("timeline").single()["text"]))
+        press("What you typed")
+        pressSave()
+        ui.waitUntil(10_000) { text(list("timeline").single()["text"]) == "Two roots" }
+        ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun anEntryDeletedElsewhereWhileItIsCorrectedComesBackOnlyWhenAskedTo() {
         openCorrection()
         ui.onNode(hasSetTextAction()).performTextReplacement("Two roots")
         waitToSave()
         save(entry(""","deletedAt":"2026-03-07T00:00:00Z""""))
         pressSave()
-        waitFor("the entry is no longer here")
+        waitFor("This was deleted somewhere else")
         val stored = list("timeline").single()
         assertEquals("Roots showing", text(stored["text"]))
         assertEquals("2026-03-07T00:00:00Z", text(stored["deletedAt"]))
+        press("Undo the deletion and save")
+        ui.waitUntil(10_000) { text(list("timeline").single()["deletedAt"]) == null }
+        assertEquals("Two roots", text(list("timeline").single()["text"]))
     }
 
     @Test
