@@ -320,7 +320,10 @@ class OwnKindsScreenTest {
         }
         val model = ViewModelProvider(app.activity, OwnKindsViewModel.Factory)[kindsOfCareViewModelKey(space), OwnKindsViewModel::class.java]
         model.load(CollectionView(space), false)
-        app.waitUntil(10_000) { model.data(space)?.careKinds?.none { it.id == id(1) } == true }
+        app.waitUntil(10_000) {
+            app.waitForIdle()
+            model.data(space)?.careKinds?.none { it.id == id(1) } == true
+        }
 
         // The sheet still edits, with what was typed, and saving asks whether the kind comes back
         app.onNodeWithText("Edit kind of care").assertIsDisplayed()

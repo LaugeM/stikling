@@ -232,7 +232,7 @@ class PlantActionsScreenTest {
     @Test
     fun howAPlantLeftIsAskedAboutWhenItWasMarkedElsewhereMeanwhile() {
         show()
-        menu("Gave it away or sold it")
+        menu("It's not here any more", "Gave it away or sold it")
         ui.onAllNodes(hasSetTextAction())[0].performTextReplacement("A neighbour")
         put("plants", """{"id":"${id(1)}","nickname":"Fern","status":"Died","causeOfDeath":"Rot","notes":"Newer"}""")
         save("Mark as given away")
@@ -249,7 +249,7 @@ class PlantActionsScreenTest {
     @Test
     fun aPlantDeletedWhileItIsMarkedAsGoneCanComeBack() {
         show()
-        menu("Gave it away or sold it")
+        menu("It's not here any more", "Gave it away or sold it")
         ui.onAllNodes(hasSetTextAction())[0].performTextReplacement("A neighbour")
         // Sync leaves only the dates of a deleted record
         put("plants", """{"id":"${id(1)}","updatedAt":"${day(0)}T01:00:00Z","deletedAt":"${day(0)}T01:00:00Z"}""")
