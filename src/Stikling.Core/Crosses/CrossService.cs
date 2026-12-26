@@ -30,6 +30,9 @@ public sealed class CrossService(
 
     public Task<SeedLot?> GetLotAsync(Guid id) => lots.GetAsync(id);
 
+    /// <summary>One lot, also when it is deleted.</summary>
+    public Task<SeedLot?> GetLotWithDeletedAsync(Guid id) => lots.GetWithDeletedAsync(id);
+
     public Task SaveAsync(Cross cross) => crosses.SaveAsync(cross);
 
     /// <summary>Sets how a cross went on the newest version of it. False when that changed nothing.</summary>

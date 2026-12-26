@@ -86,11 +86,32 @@ else
 
     protected override async Task OnParametersSetAsync() => await LoadAsync();
 
+    private bool IsTyping => sheetOpen;
+
+    private bool goneBehind; // the room was removed while the sheet was open, so the page loads again when it closes
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (goneBehind && !IsTyping)
+        {
+            goneBehind = false;
+            await LoadAsync();
+            StateHasChanged();
+        }
+    }
+
     private async Task LoadAsync()
     {
         // A merged place gives the place it went into
-        place = (await RoomService.GetPageAsync(Id))?.Place;
-        readings = place is { } found ? await Readings.GetForPlaceAsync(found.Id) : [];
+        var found = (await RoomService.GetPageAsync(Id))?.Place;
+        // Removed elsewhere while a reading is typed. The page stays, and saving finds out
+        if (found is null && place is not null && IsTyping)
+        {
+            goneBehind = true;
+            return;
+        }
+        place = found;
+        readings = place is { } here ? await Readings.GetForPlaceAsync(here.Id) : [];
         loaded = true;
     }
 

@@ -4,6 +4,8 @@
    leaf that is being changed keeps the photos on its history line. *@
 @inject LeafService Leaves
 @inject PhotoService Photos
+@inject IPlantRepository Plants
+@inject IPropagationRepository Propagations
 @inject DeviceFiles Device
 @inject ILogger<LeafSheet> Logger
 @inject TimeProvider Time
@@ -231,6 +233,11 @@
     /// <summary>Closes the sheet of a leaf that was deleted elsewhere and stays that way.</summary>
     private Task LeaveDeletedAsync() => ReloadAfterSaveAsync(() => OnSaved.InvokeAsync());
 
+    // Nothing new goes on a plant or propagation that was deleted while the form was open
+    private async Task<bool> IsSubjectGoneAsync() => SubjectType == SubjectType.Propagation
+        ? await Propagations.GetAsync(SubjectId) is null
+        : await Plants.GetAsync(SubjectId) is null;
+
     private async Task SaveAsync()
     {
         if (rating is not { } picked)
@@ -253,6 +260,12 @@
                     busy = false;
                     return;
                 }
+            }
+            else if (await IsSubjectGoneAsync())
+            {
+                error = SubjectType == SubjectType.Propagation ? Strings.Propagations.DetNotFound : Strings.PlantDetail.NotFound;
+                busy = false;
+                return;
             }
             else
             {

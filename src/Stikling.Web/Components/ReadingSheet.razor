@@ -3,6 +3,7 @@
    At least one of the three has to be typed. *@
 @using System.Globalization
 @inject PlaceReadingService Readings
+@inject RoomService Rooms
 @inject ILogger<ReadingSheet> Logger
 @inject TimeProvider Time
 
@@ -208,6 +209,14 @@
         var saved = false;
         try
         {
+            // Nothing new goes in a room that was removed while the sheet was open
+            if (opened is null && (await Rooms.GetPlacesAsync()).Find(PlaceId) is null)
+            {
+                error = Strings.Shared.SpotHistoryGone;
+                busy = false;
+                return;
+            }
+
             var reading = opened?.Copy() ?? new PlaceReading { PlaceId = PlaceId };
             reading.Day = day;
             reading.Time = Clock;

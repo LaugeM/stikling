@@ -123,6 +123,7 @@ else
     private ShoppingRow? editing;
     private RecordEdit<SupplyEntry>? entryEdit;
     private RecordEdit<ShoppingItem>? itemEdit;
+    private PotRaise potRaise = new();
     private bool sheetOpen;
 
     protected override async Task OnInitializedAsync()
@@ -209,13 +210,14 @@ else
         editing = row;
         entryEdit = row.Entry is { } entry ? new(entry) : null;
         itemEdit = row.Item is { } item ? new(item) : null;
+        potRaise = new();
         sheetOpen = true;
     }
 
     private async Task SaveDetailsAsync(BoughtDetails details)
     {
         var outcome = entryEdit is not null && editing?.Entry is { } entry ? await StockService.UpdateBoughtAsync(entry, details, entryEdit)
-            : itemEdit is not null && editing?.Item is { } item ? await StockService.UpdateBoughtAsync(item, details, itemEdit)
+            : itemEdit is not null && editing?.Item is { } item ? await StockService.UpdateBoughtAsync(item, details, itemEdit, potRaise)
             : null;
         // The sheet shows what is wrong
         if (outcome?.Errors.FirstOrDefault() is { } error)

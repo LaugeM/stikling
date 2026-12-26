@@ -187,6 +187,12 @@
         errors = [];
         try
         {
+            if (await OrderService.GetAsync(View.Order.Id) is null)
+            {
+                errors = [Strings.Orders.DetailMissing];
+                return;
+            }
+
             foreach (var row in rows.Where(r => !r.Ticked && r.DidNotCome))
                 await OrderService.SetDidNotComeAsync(row.Item.Id, true);
 

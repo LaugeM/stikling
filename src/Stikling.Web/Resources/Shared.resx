@@ -2205,6 +2205,22 @@ Maybe</value>
     <value>Its updates were deleted with it and don't come back.</value>
     <comment>After NewerGoneText, for a problem on a plant.</comment>
   </data>
+  <data name="NewerGoneMarks" xml:space="preserve">
+    <value>Its purchases and counts were deleted with it and don't come back.</value>
+    <comment>After NewerGoneText, for a supply.</comment>
+  </data>
+  <data name="NewerGoneTreatments" xml:space="preserve">
+    <value>Its treatments and checks were deleted with it and don't come back.</value>
+    <comment>After NewerGoneText, for a pest case.</comment>
+  </data>
+  <data name="NewerGoneProblem" xml:space="preserve">
+    <value>The problem was deleted too. It comes back together with this, but its other updates don't.</value>
+    <comment>After NewerGoneText, for an update to a problem on a plant.</comment>
+  </data>
+  <data name="NewerGoneSpots" xml:space="preserve">
+    <value>Its spots were deleted with it and don't come back.</value>
+    <comment>After NewerGoneText, for a room.</comment>
+  </data>
   <data name="NewerBringBack" xml:space="preserve">
     <value>Undo the deletion and save</value>
     <comment>Button under NewerGoneText.</comment>

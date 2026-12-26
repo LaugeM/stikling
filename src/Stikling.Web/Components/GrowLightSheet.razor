@@ -154,6 +154,12 @@
             var light = opened?.Copy() ?? new GrowLight();
             light.Name = name;
             light.PlaceId = Guid.TryParse(placeText, out var place) ? place : null;
+            if (light.PlaceId is { } at && at != opened?.PlaceId && (await Rooms.GetPlacesAsync()).Find(at) is null)
+            {
+                error = Strings.Shared.SpotHistoryGone;
+                busy = false;
+                return;
+            }
             light.Watts = Number(wattsText) is { } watts ? (int)Math.Round(Math.Clamp(watts, -1m, 100000m), MidpointRounding.AwayFromZero) : null;
             light.HoursPerDay = Number(hoursText);
             light.Notes = note;

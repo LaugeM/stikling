@@ -143,6 +143,7 @@ else
 
     private SeedLot? lot;
     private RecordEdit<SeedLot>? edit; // null for a new one
+    private DateTimeOffset? deletedBefore; // of a lot from this cross that was deleted before the form was opened
     private TypedSeller? typedSeller;
     private IReadOnlyList<CrossView> crossOptions = [];
     private IReadOnlyList<string> sellerNames = [];
@@ -191,6 +192,7 @@ else
         confirmDelete = false;
         lot = null;
         edit = null;
+        deletedBefore = null;
 
         var book = await Crosses.GetBookAsync();
         crossOptions = [.. book.Crosses.OrderByDescending(c => c.PollinatedOn).Select(book.ViewOf)];
@@ -212,7 +214,10 @@ else
                 lot = Another ? Fresh(made) : made.Copy();
                 // Its id is the same on every device, so another one can make the lot while this form is open
                 if (!Another)
+                {
                     edit = new(lot, Tidy);
+                    deletedBefore = (await Crosses.GetLotWithDeletedAsync(lot.Id))?.UpdatedAt;
+                }
             }
             else
             {
@@ -295,8 +300,8 @@ else
         saving = true;
         try
         {
-            // The lot of a cross that nobody has made yet
-            var toMerge = IsNew && await Crosses.GetLotAsync(lot.Id) is null ? null : edit;
+            // The lot of a cross that nobody has made since the form was opened. One deleted before that is made again
+            var toMerge = IsNew && (await Crosses.GetLotWithDeletedAsync(lot.Id))?.UpdatedAt == deletedBefore ? null : edit;
             var outcome = await Crosses.SaveLotAsync(lot, toMerge, typedSeller, Sellers, Time.Today());
             errors = [.. outcome.Errors];
             focusErrors = errors.Count > 0;

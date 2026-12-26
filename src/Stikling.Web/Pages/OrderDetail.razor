@@ -138,12 +138,33 @@ else
         openedFor = Id;
     }
 
+    private bool IsTyping => unpackOpen;
+
+    private bool goneBehind; // the order was deleted while the sheet was open, so the page loads again when it closes
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (goneBehind && !IsTyping)
+        {
+            goneBehind = false;
+            await LoadAsync();
+            StateHasChanged();
+        }
+    }
+
     private async Task LoadAsync()
     {
         var gen = loadGeneration;
-        view = await OrderService.GetAsync(Id);
+        var found = await OrderService.GetAsync(Id);
         if (gen != loadGeneration)
             return;
+        // Deleted elsewhere while it is being unpacked. The page stays, and saving finds out
+        if (found is null && view?.Order.Id == Id && IsTyping)
+        {
+            goneBehind = true;
+            return;
+        }
+        view = found;
         plants = (await PlantRepository.GetAllAsync()).ToDictionary(p => p.Id);
         if (gen != loadGeneration)
             return;

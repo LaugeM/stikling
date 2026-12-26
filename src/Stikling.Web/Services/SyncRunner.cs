@@ -344,7 +344,8 @@ public sealed class SyncRunner(
         try
         {
             await collections.LoadAsync();
-            if (collections.LookingAt is not null)
+            // Whether it may is asked of the main database, which isn't the one open when a session has ended in a shared one
+            if (collections.LookingAt is not null || collections.IsSharedOpen && !await account.WasSignedInAsync())
                 return;
             if (await store.CanAdoptSignedOutAsync() && await adoption.WithoutAccountAsync(await store.GetStateAsync(), await account.WasSignedInAsync()))
                 NotifyChanged(); // so a page opened first shows them
@@ -565,6 +566,7 @@ public sealed class SyncRunner(
                 ownsMain = await collections.OwnsMainAsync();
                 mainIsOthers = await collections.IsMainSomeoneElsesAsync();
                 await api.DeleteMeAsync();
+                await NoteAccountDeletedAsync();
                 await account.DeleteUserAsync();
             }
             catch (Exception e) when (e is HttpRequestException or AccountUnavailableException or JSException or TaskCanceledException)
@@ -587,6 +589,19 @@ public sealed class SyncRunner(
         finally
         {
             await module.InvokeVoidAsync("endSessionEnd");
+        }
+    }
+
+    // Other tabs hear that the session is over when the sign-in is deleted, and then have to know that nobody comes back
+    private async Task NoteAccountDeletedAsync()
+    {
+        try
+        {
+            await collections.NoteAccountDeletedAsync();
+        }
+        catch (JSException e)
+        {
+            logger.LogWarning(e, "Noting for other tabs that the account is deleted failed");
         }
     }
 
@@ -684,12 +699,6 @@ public sealed class SyncRunner(
         // The lock can be given after signing out or a restore began
         if (!signedIn || paused)
             return;
-        if (!await account.WasSignedInAsync())
-        {
-            // The page on screen found out first that the session is over
-            await ForgetDeletedAccountAsync();
-            return;
-        }
 
         var token = stopping.Token;
         Running = true;
@@ -744,12 +753,16 @@ public sealed class SyncRunner(
             adoption.RunStarting();
             var approval = confirmed;
             confirmed = null;
-            var session = await account.LoadAsync();
+            // The page on screen can have found out first that the session is over
+            var session = await account.WasSignedInAsync() ? await account.LoadAsync() : new AccountState(false, null);
             if (!session.SignedIn)
             {
                 signedIn = false;
                 await ForgetAsync(clearInbox: false);
-                await ForgetDeletedAccountAsync();
+                // Somebody can sign in again meanwhile, and then this sync runs once more
+                if (!signedIn)
+                    await ForgetDeletedAccountAsync();
+                await LeaveSharedAsync();
                 return;
             }
             subject = session.Subject;
@@ -837,12 +850,15 @@ public sealed class SyncRunner(
             CollectionId = collection.Id;
 
             // The settings the person before left were taken out as this one took the database over, and what
-            // they looked like goes with them. Right away, since this is the only run that knows
-            if (settingsFrom is SettingsFrom.SomeoneElse or SettingsFrom.SomeoneElseUnsent)
+            // they looked like goes with them. The person's own database can also have opened beside plants somebody
+            // else kept, still looking like theirs. Right away, since this is the only run that knows, and it can fail
+            var looksLikeOthers = settingsFrom is SettingsFrom.SomeoneElse or SettingsFrom.SomeoneElseUnsent
+                || first && openId is not null && await collections.IsMainSomeoneElsesAsync();
+            if (looksLikeOthers)
                 await ApplySettingsAsync(orDefault: true);
             account.SyncVerified = true;
             var access = collection.AccessFor(me.PersonId);
-            var result = await new SyncService(store, api, time, refusals).SyncAsync(collection.Id, access, token);
+            var result = await new SyncService(store, api, time, refusals, () => ApplySettingsAsync(orDefault: true)).SyncAsync(collection.Id, access, token);
             Refused = result.Refused;
             Blocked = result.Blocked;
 
@@ -867,10 +883,8 @@ public sealed class SyncRunner(
             // The records are in, so the first sync's notice can go while the photos carry on
             StatusChanged?.Invoke();
 
-            // The person's own database can have opened beside plants somebody else kept, still looking like theirs.
-            // The same goes for one whose settings took the place of a deleted account's
             if (result.Received > 0 || first)
-                await ApplySettingsAsync(orDefault: result.ReplacedSettings || first && openId is not null && await collections.IsMainSomeoneElsesAsync());
+                await ApplySettingsAsync(orDefault: looksLikeOthers);
 
             if (result.Received > 0 || adopted)
                 NotifyChanged();
@@ -1032,6 +1046,7 @@ public sealed class SyncRunner(
         signedIn = state.SignedIn;
         if (signedIn)
         {
+            collections.StayInShared();
             await SyncNowAsync();
             return;
         }
@@ -1040,24 +1055,77 @@ public sealed class SyncRunner(
         {
             // Signed out in another tab. The data stays, like choosing to keep it
             await HaltAsync();
-            await notifications.TurnOffAsync(fromServer: false);
-            await calendar.ForgetDeviceAsync();
-            await ForgetAsync();
-            await ForgetDeletedAccountAsync();
-
-            // Signed out, the main database is the one that opens
-            if (collections.IsSharedOpen)
+            if (!signedIn)
             {
-                var mainIsOthers = await collections.IsMainSomeoneElsesAsync();
-                await collections.UseMainAsync();
-                await ApplySettingsAsync(orDefault: mainIsOthers);
-                await collections.OpenMainAsync();
+                await notifications.TurnOffAsync(fromServer: false);
+                await calendar.ForgetDeviceAsync();
             }
+            if (!signedIn)
+                await ForgetAsync();
+            if (!signedIn)
+                await ForgetDeletedAccountAsync();
+            await LeaveSharedAsync();
+
+            // Somebody signed in again while this went on, and the sync that started then can have been cut short
+            if (signedIn)
+                await SyncNowAsync();
         }
         catch (Exception e) when (e is JSException or HttpRequestException or TaskCanceledException)
         {
             // Nothing waits for this, so it mustn't stop the app
             logger.LogWarning(e, "Forgetting the device after a sign-out in another tab failed");
+        }
+    }
+
+    /// <summary>
+    /// The sign-in is over by itself or in another tab, and then the main database is the one that opens. The page on the
+    /// screen can hold something typed or be saving, so that waits for the next page or the next start. The look changes
+    /// now, since the app can be closed before that.
+    /// </summary>
+    private async Task LeaveSharedAsync()
+    {
+        if (signedIn || !collections.IsSharedOpen)
+            return;
+
+        // A copy that is only open to look at can stay open without a sign-in
+        var mainIsOthers = false;
+        if (collections.LookingAt is null)
+            collections.OpenMainAtNextPage(() => ApplyMainLookAsync(mainIsOthers));
+        StatusChanged?.Invoke();
+        mainIsOthers = await collections.IsMainSomeoneElsesAsync();
+        if (signedIn)
+            return;
+        await ApplyMainLookAsync(mainIsOthers);
+        // Signed in again meanwhile, so the collection stays open with its own look
+        if (signedIn)
+            await ApplySettingsAsync(orDefault: false);
+    }
+
+    /// <summary>
+    /// Shows the look the main database has, while another one is open. Units and dates stay as they are, since a
+    /// number typed on the page would come to mean something else. With no settings there, it goes back to how the app
+    /// looks from new when the plants are somebody else's.
+    /// </summary>
+    private async Task ApplyMainLookAsync(bool mainIsOthers)
+    {
+        try
+        {
+            UserSettings? saved = null;
+            try
+            {
+                saved = await db.GetMainSettingsAsync();
+            }
+            catch (JSException e)
+            {
+                logger.LogWarning(e, "Reading the settings of the main database failed");
+            }
+            await theme.ApplyAsync(saved, mainIsOthers);
+            await look.ApplyAsync(saved, mainIsOthers);
+            await language.ApplyAsync(saved, mainIsOthers);
+        }
+        catch (JSException e)
+        {
+            logger.LogWarning(e, "Going back to the look of the main database failed");
         }
     }
 

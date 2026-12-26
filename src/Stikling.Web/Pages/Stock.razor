@@ -31,7 +31,7 @@
 
 @if (edit is { IsAsking: true })
 {
-    <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="LeaveDeletedAsync" />
+    <NewerVersion Edit="edit" Busy="busy" GoneNote="@Strings.Shared.NewerGoneMarks" OnBringBack="SaveAsync" OnLeave="LeaveDeletedAsync" />
 }
 
 @if (draft is not null)
@@ -368,12 +368,25 @@ else
         {
             draft.ProductId = null;
             draft.Name = null;
+            AnotherSupply();
         }
+    }
+
+    // A product's supply has an id of its own, so with another kind or product the new one is no longer the one
+    // another device may have made
+    private void AnotherSupply()
+    {
+        if (editing)
+            return;
+        edit = null;
+        draft!.Id = Guid.NewGuid();
     }
 
     private void PickProduct(Product product)
     {
-        draft!.ProductId = product.Id;
+        if (draft!.ProductId != product.Id)
+            AnotherSupply();
+        draft.ProductId = product.Id;
         draft.Name = product.Name;
     }
 

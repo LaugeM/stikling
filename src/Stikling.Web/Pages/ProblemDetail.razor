@@ -414,11 +414,32 @@ else
         loaded = true;
     }
 
+    private bool IsTyping => sheet is Shown.Update or Shown.Edit;
+
+    private bool goneBehind; // the problem was deleted while its sheet was open, so the page loads again when it closes
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (goneBehind && !IsTyping)
+        {
+            goneBehind = false;
+            await ReloadAsync();
+            StateHasChanged();
+        }
+    }
+
     private async Task ReloadAsync()
     {
-        problem = (await ProblemService.AllAsync()).FirstOrDefault(p => p.Id == Id);
+        var found = (await ProblemService.AllAsync()).FirstOrDefault(p => p.Id == Id);
         var plants = await PlantRepository.GetAllAsync();
-        plant = problem is null ? null : plants.FirstOrDefault(p => p.Id == problem.SubjectId);
+        var on = found is null ? null : plants.FirstOrDefault(p => p.Id == found.SubjectId);
+        // Deleted elsewhere while something is typed in the sheet. The page stays, and saving finds out
+        if ((found is null || on is null) && problem?.Id == Id && plant is not null && IsTyping)
+        {
+            goneBehind = true;
+            return;
+        }
+        (problem, plant) = (found, on);
         if (problem is null || plant is null)
             return;
 

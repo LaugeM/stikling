@@ -232,6 +232,10 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         }
     }
 
+    /// <summary>The settings in the main database, whichever one is open. Null when it has none.</summary>
+    internal async Task<UserSettings?> GetMainSettingsAsync() =>
+        (await (await Module).InvokeAsync<Stored<UserSettings?>>("mainSettings")).Value;
+
     private void RequireWritable()
     {
         if (displaySource is not null)

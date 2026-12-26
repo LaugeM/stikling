@@ -15,6 +15,12 @@ public sealed record BoughtDetails(DateOnly Day, decimal? Amount, decimal? Price
         Seller is null ? sellerId : (await Seller.StoreAsync(sellerId, null)).SellerId;
 }
 
+/// <summary>Whether a pot still has to be raised by the pots that were bought. See <see cref="StockService"/>.</summary>
+public sealed class PotRaise
+{
+    internal bool IsOwed { get; set; }
+}
+
 /// <summary>
 /// The stock of loose supplies and the shopping list. Stock is never a number that gets changed: every
 /// change is an entry of its own, so two devices can't overwrite each other, and the level is worked
@@ -271,7 +277,8 @@ public sealed class StockService(
     /// again can't count the same pots twice. Asks first when the line was changed or deleted elsewhere.
     /// </summary>
     /// <param name="edit">The line as it was when the details were opened.</param>
-    public async Task<EditOutcome> UpdateBoughtAsync(ShoppingItem item, BoughtDetails details, RecordEdit<ShoppingItem> edit)
+    /// <param name="raise">Kept while the details are open, so a raise that fails is done when they are saved again.</param>
+    public async Task<EditOutcome> UpdateBoughtAsync(ShoppingItem item, BoughtDetails details, RecordEdit<ShoppingItem> edit, PotRaise? raise = null)
     {
         var draft = item.Copy();
         draft.Amount = details.Amount;
@@ -286,7 +293,9 @@ public sealed class StockService(
             await items.SaveAsync(record);
         }, i => i.Validate());
 
-        if (outcome.Saved && details.RaisePot && firstAmount && edit.Written is { Amount: { } amount and > 0, PotId: { } potId }
+        raise ??= new();
+        raise.IsOwed |= outcome.Saved && firstAmount;
+        if (outcome.Saved && details.RaisePot && raise.IsOwed && edit.Written is { Amount: { } amount and > 0, PotId: { } potId }
             && await pots.GetAsync(potId) is { } pot)
         {
             await pots.ChangeAsync(pot, p =>
@@ -294,6 +303,7 @@ public sealed class StockService(
                 p.Owned += (int)Math.Floor(amount);
                 return true;
             });
+            raise.IsOwed = false;
         }
         return outcome;
     }

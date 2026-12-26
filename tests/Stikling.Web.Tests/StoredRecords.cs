@@ -23,6 +23,11 @@ internal sealed class StoredRecords : IJSRuntime, IJSObjectReference
     /// <summary>Runs before every write until it is taken off, like a sync that never lets the form in.</summary>
     public Action? BeforeEveryWrite { get; set; }
 
+    private readonly HashSet<string> failing = [];
+
+    /// <summary>The next write of this kind fails, like when the device runs out of room.</summary>
+    public void FailNextWriteOf<T>(RecordKind<T> kind) where T : Entity => failing.Add(kind.Name);
+
     private Dictionary<string, JsonObject> In(string store) =>
         stores.TryGetValue(store, out var records) ? records : stores[store] = [];
 
@@ -90,6 +95,8 @@ internal sealed class StoredRecords : IJSRuntime, IJSObjectReference
             first();
         }
         BeforeEveryWrite?.Invoke();
+        if (failing.Remove((string)args[0]!))
+            throw new InvalidOperationException("It couldn't be written");
         var value = JsonSerializer.SerializeToNode(args[1], Web)!.AsObject();
         var records = In((string)args[0]!);
         var id = value["id"]!.ToString();

@@ -455,17 +455,20 @@ test("putMany writes every record and puts each one on the change list", async (
     assert.equal((await db.getAll("plants")).length, 2);
 });
 
-test("putMany frees the bytes of a file it writes deleted, and only of that one", async () => {
-    install();
+test("putMany frees the bytes of a file that a restore deletes, and keeps those of the others", async () => {
+    const fake = install();
     const db = await importFresh(DB, "putmanyfiles");
-    await db.putMany("files", [{ id: "a" }, { id: "b" }]);
-    await db.putMany("fileBlobs", [{ id: "a" }, { id: "b" }]);
-    await db.putMany("fileUploads", [{ id: "a" }, { id: "b" }]);
+    for (const id of ["gone", "kept"]) {
+        await db.put("files", { id });
+        await db.putFileBytes(id, new Blob([id]));
+    }
 
-    await db.putMany("files", [{ id: "a", deletedAt: "2026-10-01T10:00:00Z" }, { id: "b", name: "Label" }]);
+    await db.putMany("files", [{ id: "gone", deletedAt: "2026-02-01T00:00:00Z" }, { id: "kept", deletedAt: null }]);
 
-    assert.deepEqual((await db.getAll("fileBlobs")).map(b => b.id), ["b"]);
-    assert.deepEqual((await db.getAll("fileUploads")).map(b => b.id), ["b"]);
+    assert.equal(await db.hasFileBlob("gone"), false);
+    assert.equal(await db.hasFileBlob("kept"), true);
+    assert.deepEqual([...fake.storeData("stikling", "fileUploads").keys()], ["kept"]);
+    assert.equal(await db.isPending("files", "gone"), true);
 });
 
 test("getPending skips what the cursor already passed and reads each record with its entry", async () => {
@@ -1306,4 +1309,36 @@ test("keeping an already claimed main database apart does not release its owner"
     assert.equal(await db.releaseUnclaimedMain(), false);
     assert.equal(await db.mainReleased(), false);
     assert.equal(await db.mainCollectionId(), COLLECTION);
+});
+
+test("the settings of the main database are read without leaving the shared one that is open", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "main-settings");
+    assert.equal(await db.mainSettings(), null);
+    await db.put("settings", { id: "s1", theme: "Dark" });
+    await db.openCollection(COLLECTION);
+    await db.put("settings", { id: "s1", theme: "Light" });
+
+    // The app is about to open the main database, and a page saves something meanwhile
+    fake.localStorage.removeItem("stikling-open-collection");
+    const [settings] = await Promise.all([db.mainSettings(), db.put("plants", { id: "late" })]);
+    assert.equal(settings.theme, "Dark");
+    assert.equal((await db.getPending(["plants"], 10)).length, 1);
+
+    await db.openCollection(null);
+    assert.equal(await db.get("plants", "late"), null);
+    assert.equal((await db.getPending(["plants"], 10)).length, 0);
+});
+
+test("a file is listed to be sent only when its bytes are here", async () => {
+    install();
+    const db = await importFresh(DB, "queue-file");
+    await db.putFileBytes("f1", new Blob(["%PDF-1.7"]));
+    await db.removeFileUploads(await db.getFileUploads(null, 10));
+    assert.deepEqual(await db.getFileUploads(null, 10), []);
+
+    await db.queueFileUpload("f1");
+    await db.queueFileUpload("f2");
+    const listed = await db.getFileUploads(null, 10);
+    assert.deepEqual(listed.map(u => u.id ?? u), ["f1"]);
 });

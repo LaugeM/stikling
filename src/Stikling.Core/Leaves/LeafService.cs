@@ -91,6 +91,9 @@ public sealed class LeafService(ILeafRepository leaves, ITimelineRepository time
             if (added is not null)
                 record.TimelineEntryId = added.Id;
 
+            // The leaf before a new line, so saving again after one of them failed doesn't add a second line
+            if (added is not null)
+                await leaves.SaveAsync(record);
             if ((line ?? added) is { } entry)
             {
                 (entry.Kind, entry.Event) = (TimelineKind.Change, TimelineEvent.NewLeaf);
@@ -98,7 +101,8 @@ public sealed class LeafService(ILeafRepository leaves, ITimelineRepository time
                 entry.OccurredAt = time.MomentOn(record.On);
                 await (added is null ? timeline.UpdateAsync(entry) : timeline.AddAsync(entry));
             }
-            await leaves.SaveAsync(record);
+            if (added is null)
+                await leaves.SaveAsync(record);
         }, l => l.Validate(Today));
     }
 

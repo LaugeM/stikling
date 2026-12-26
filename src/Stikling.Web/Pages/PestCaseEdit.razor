@@ -37,7 +37,7 @@ else
 
         @if (edit is { IsAsking: true })
         {
-            <NewerVersion Edit="edit" Busy="saving" OnBringBack="SaveAsync" OnLeave="LeaveDeleted" />
+            <NewerVersion Edit="edit" Busy="saving" GoneNote="@(caseTreatments.Count > 0 ? Strings.Shared.NewerGoneTreatments : null)" OnBringBack="SaveAsync" OnLeave="LeaveDeleted" />
         }
 
         <fieldset>
@@ -277,7 +277,8 @@ else
 
     // Kept when saving stopped partway, so the next try carries on from there
     private bool caseSaved;
-    private FoundLines? lines;
+    private readonly Queue<FoundLines> pendingLines = []; // the lines on the plants that are not written yet
+    private Guid? startedPlan; // the plan the new case was last given
     private (Guid PlantId, IReadOnlyList<Guid> Ids)? recorded;
 
     private void SetPhotosBusy(bool value) => photosBusy = value;
@@ -419,6 +420,15 @@ else
 
     private async Task StoreRoomAsync(PestCase record) => record.PlaceId = await typedRoom!.StoreAsync(record.PlaceId);
 
+    // What the next save counts from, if a step after this one fails
+    private void CaseSaved(FoundLines lines)
+    {
+        pendingLines.Enqueue(lines);
+        foundBefore = [.. lines.Case.FoundOnPlantIds];
+        loadedStatus = lines.Case.Status;
+        caseSaved = true;
+    }
+
     private async Task SaveAsync()
     {
         if (item is null || typedRoom is null)
@@ -433,32 +443,43 @@ else
             if (errors.Count > 0)
                 return;
 
-            // Trying again after a later step failed only finishes that, since the case is saved
-            if (!caseSaved && edit is not null && loadedStatus is { } from)
+            if (IsNew && pickedPlan != startedPlan && plans.FirstOrDefault(p => p.Id == pickedPlan) is { } plan)
+            {
+                item.StartPlan(plan, item.StartedOn);
+                startedPlan = pickedPlan;
+            }
+            else if (IsNew && pickedPlan is null && startedPlan is not null)
+            {
+                (item.PlanId, item.PlanName, item.PlanSteps, item.PlanRepeatAfterDays, item.PlanStartedOn) = (null, null, [], null, null);
+                startedPlan = null;
+            }
+
+            // A photo of a plant means the pest was seen there
+            if (IsNew && picker is { HasPhotos: true, PlantId: { } photoPlant } && !item.FoundOnPlantIds.Contains(photoPlant))
+                item.FoundOnPlantIds.Add(photoPlant);
+
+            // Trying again after a later step failed saves what was typed since, and otherwise only finishes that step
+            if (edit is null)
+            {
+                await StoreRoomAsync(item);
+                CaseSaved(await PestFound.SaveNewAsync(item, plants));
+                edit = new(item);
+            }
+            else if (!caseSaved || edit.HasTyped(item) || edit.IsAsking || edit.IsBroughtBack)
             {
                 caseTreatments = PestService.TreatmentsFor(await TreatmentRepository.GetAllAsync(), item.Id);
-                (var outcome, lines) = await PestFound.SaveAsync(item, edit, from, foundBefore, plants, caseTreatments, StoreRoomAsync);
+                var (outcome, lines) = await PestFound.SaveAsync(item, edit, loadedStatus ?? item.Status, foundBefore, plants, caseTreatments, StoreRoomAsync);
                 errors = [.. outcome.Errors];
                 if (!outcome.Saved)
                     return;
-                caseSaved = true;
+                CaseSaved(lines!);
             }
-            else if (!caseSaved)
+
+            while (pendingLines.TryPeek(out var next))
             {
-                if (IsNew && plans.FirstOrDefault(p => p.Id == pickedPlan) is { } plan)
-                    item.StartPlan(plan, item.StartedOn);
-
-                // A photo of a plant means the pest was seen there
-                if (IsNew && picker is { HasPhotos: true, PlantId: { } photoPlant } && !item.FoundOnPlantIds.Contains(photoPlant))
-                    item.FoundOnPlantIds.Add(photoPlant);
-
-                await StoreRoomAsync(item);
-                await PestFound.SaveAsync(item, foundBefore, plants, Labels.English);
-                caseSaved = true;
+                await PestFound.WriteLinesAsync(next, Labels.English);
+                pendingLines.Dequeue();
             }
-
-            if (lines is not null)
-                await PestFound.WriteLinesAsync(lines, Labels.English);
 
             if (IsNew && picker is { HasPhotos: true, PlantId: { } plantId })
                 recorded = (plantId, await picker.RecordAsync());
