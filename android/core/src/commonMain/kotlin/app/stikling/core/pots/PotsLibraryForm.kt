@@ -178,7 +178,7 @@ object PotsLibraryForm {
         }
         val old = LibraryPot.from((opened ?: now).data)
         // A form that still makes the pot can still give it any kind
-        require(pot.kind in kinds(old.kind.takeIf { opened === original }))
+        require(pot.kind in kinds(old.kind.takeIf { opened === original && (original != null || start == null) }))
         // The pot has to hold by the same rules as the form when it is put together with what another device changed
         val merged = start?.let { shape.merge(it, typed, stored, answers) { fields -> errors(LibraryPot.from(fields)) } } ?: typed
         // Everything newer was kept on a retry, so there is nothing left to save

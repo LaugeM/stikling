@@ -121,13 +121,16 @@ class PotsLibraryTest {
         }
     }
 
-    @Test fun anOpenFormCannotBringBackADeletedPot() {
+    @Test fun anOpenFormAsksBeforeItBringsBackADeletedPot() {
         val old = savedOriginal()
         val removed = row("pots",1,""""deletedAt":"2025-01-03T00:00:00Z"""")
         val draft = LibraryPot.from(old.data).copy(notes="Edited")
-        assertFailsWith<PotGoneException> {
-            PotsLibraryForm.save(id(1),draft,old,removed,emptySet(),ctx,editor)
-        }
+        fun save(answers: EditAnswers = EditAnswers()) =
+            PotsLibraryForm.save(id(1),draft,old,removed,emptySet(),ctx,editor,answers = answers)
+        assertEquals(EditQuestion.Deleted,assertFailsWith<AskFirst> { save() }.question)
+        val back = (save(EditAnswers(bringBack = true)) as RecordWrite.New).record.data
+        assertEquals(JsonNull,back["deletedAt"])
+        assertEquals(JsonPrimitive("Edited"),back["notes"])
     }
 
     private fun savedOriginal() = row("pots",1,
