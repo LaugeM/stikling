@@ -322,8 +322,16 @@ internal sealed class FakeTimelineRepository : ITimelineRepository
         return Task.FromResult<IReadOnlyList<TimelineEntry>>(Entries.Where(e => !e.IsDeleted && e.OccurredAt >= since).ToList());
     }
 
+    /// <summary>Thrown when the next entry is added, which is then not stored.</summary>
+    public Exception? FailNextSave { get; set; }
+
     public Task AddAsync(TimelineEntry entry)
     {
+        if (FailNextSave is { } failure)
+        {
+            FailNextSave = null;
+            throw failure;
+        }
         // An entry added again with an id that is stored replaces it, like the device's store does
         Entries.RemoveAll(e => e.Id == entry.Id);
         Entries.Add(entry);

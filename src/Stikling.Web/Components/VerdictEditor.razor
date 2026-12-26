@@ -40,7 +40,7 @@
 </div>
 
 <div class="form-actions">
-    <button type="button" class="btn btn-primary" disabled="@(Busy || verdict is null)" @onclick="SaveAsync">@Strings.Common.Save</button>
+    <button type="button" class="btn btn-primary" disabled="@(Busy || !CanSave)" @onclick="SaveAsync">@Strings.Common.Save</button>
     @if (Verdict is not null)
     {
         <button type="button" class="btn btn-link" disabled="@Busy" @onclick="ClearAsync">@Strings.Shared.VerdictClear</button>
@@ -78,6 +78,10 @@
     private KeepVerdict? verdict;
     private string? reason;
     private int? rating;
+    // Cleared here, and the save stopped to ask. Saving with nothing picked is right then
+    private bool cleared;
+
+    private bool CanSave => verdict is not null || cleared;
 
     protected override void OnInitialized()
     {
@@ -93,7 +97,13 @@
         _ => Strings.Shared.VerdictUndecided
     };
 
-    private Task SaveAsync() => OnSave.InvokeAsync((verdict, reason, rating));
+    /// <summary>Saves what the editor holds now. The page calls it when the person answers its question.</summary>
+    public Task SaveAsync() => CanSave ? OnSave.InvokeAsync((verdict, reason, rating)) : Task.CompletedTask;
 
-    private Task ClearAsync() => OnSave.InvokeAsync((null, null, null));
+    private Task ClearAsync()
+    {
+        (verdict, reason, rating) = (null, null, null);
+        cleared = true;
+        return SaveAsync();
+    }
 }

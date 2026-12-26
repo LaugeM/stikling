@@ -2229,4 +2229,20 @@ Maybe</value>
     <value>Leave it deleted</value>
     <comment>Button under NewerGoneText. Closes the form without saving.</comment>
   </data>
+  <data name="DayChangedElsewhere" xml:space="preserve">
+    <value>This day was changed to {0} somewhere else while you had it open. Nothing was saved. Do it again if you still want your change.</value>
+    <comment>Shown under a picked day. {0} is the day it was changed to on another device.</comment>
+  </data>
+  <data name="DayRemovedElsewhere" xml:space="preserve">
+    <value>This day was removed somewhere else while you had it open. Nothing was saved. Do it again if you still want your change.</value>
+    <comment>Shown under a picked day, when another device removed the day.</comment>
+  </data>
+  <data name="SavedButNotAll" xml:space="preserve">
+    <value>It was saved, but something that goes with it wasn't, like the line on the history: {0}</value>
+    <comment>{0} is the reason.</comment>
+  </data>
+  <data name="PhotoViewerDescribeGone" xml:space="preserve">
+    <value>This photo was deleted somewhere else, so the description can't be saved.</value>
+    <comment>Shown when saving the description of a photo that another device deleted.</comment>
+  </data>
 </root>

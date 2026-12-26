@@ -93,10 +93,14 @@ public partial class GoldenVectors
                             }
                             catch (ArgumentException) { }
                         }
-                        parentAfter = Json(item);
+                        // The problem is written with the id of its line before the line is, and the world picks ids as lines are written
+                        JsonElement WithLineId(JsonElement record) => item.ClosedTimelineEntryId is { } made
+                            ? JsonDocument.Parse(record.GetRawText().Replace(made.ToString(), newIds[0].ToString(), StringComparison.Ordinal)).RootElement
+                            : record;
+                        parentAfter = WithLineId(Json(item));
                         rows.AddRange(world.Timeline.Written.Select(record => new { kind = "timeline", record }));
                         rows.AddRange(updates.Written.Select(record => new { kind = "problemUpdates", record }));
-                        rows.AddRange(problems.Written.Select(record => new { kind = "problems", record }));
+                        rows.AddRange(problems.Written.Select(WithLineId).Select(record => new { kind = "problems", record }));
                     }
                 }
                 Assert.Equal(source.GetProperty("futureInfo").GetRawText(), parentAfter.GetProperty("futureInfo").GetRawText());

@@ -593,6 +593,11 @@ else
             goneOpen = false;
             await ReloadAfterSaveAsync(LoadAsync);
         }
+        catch (Stikling.Core.PartlySavedException ex)
+        {
+            // Saving again finishes what is left, like the plants potted with it
+            goneErrors = [F(Strings.Shared.SavedButNotAll, ex.Message)];
+        }
         catch (RecordChangedException ex)
         {
             goneErrors = [ex.Message];

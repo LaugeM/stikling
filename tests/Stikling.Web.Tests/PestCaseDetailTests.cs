@@ -276,4 +276,26 @@ public class PestCaseDetailTests : RoomMapTestSupport
     private sealed class InMemoryTreatmentPlans : InMemoryRecords<TreatmentPlan>, ITreatmentPlanRepository;
 
     private sealed class InMemoryTreatmentRecipes : InMemoryRecords<TreatmentRecipe>, ITreatmentRecipeRepository;
+
+    [Fact]
+    public async Task Marking_a_plant_on_a_case_deleted_elsewhere_does_not_say_it_was_marked()
+    {
+        var room = await AddRoomAsync("Living room");
+        var seen = await AddPlantAsync(room, "Fig");
+        var unseen = await AddPlantAsync(room, "Monstera");
+        var pestCase = await AddPestCaseAsync(Pest.SpiderMites, Today.AddDays(-3), PestScope.PickedPlants,
+            plants: [seen.Id, unseen.Id], foundOn: [seen.Id]);
+        var page = CasePage(pestCase.Id);
+        var button = page.WaitForElements("button[aria-pressed=false]").First(b => b.TextContent.Trim() == "Seen here");
+        // The page has the stored record itself, so the deleted one is a copy
+        var deleted = pestCase.Copy();
+        deleted.DeletedAt = Clock.GetUtcNow();
+        PestCaseStore.Records[pestCase.Id] = deleted;
+
+        button.Click();
+
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll("button[aria-pressed]")));
+        Assert.DoesNotContain("as seen", page.Markup);
+        Assert.DoesNotContain(unseen.Id, deleted.FoundOnPlantIds);
+    }
 }

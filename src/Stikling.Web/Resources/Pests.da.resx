@@ -1233,4 +1233,7 @@
   <data name="WaitDays_Other" xml:space="preserve">
     <value>Etiketten siger at du skal vente {0} dage med at spise</value>
   </data>
+  <data name="ProblemClosedElsewhere" xml:space="preserve">
+    <value>Problemet var allerede afsluttet et andet sted med udfaldet "{0}". Det er det, der gælder.</value>
+  </data>
 </root>

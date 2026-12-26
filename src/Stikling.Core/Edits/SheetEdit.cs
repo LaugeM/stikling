@@ -31,7 +31,10 @@ public sealed class SheetEdit<T> where T : Entity
 
     /// <summary>Saves what was typed, or stops to ask when the same was changed somewhere else, or the record was deleted.</summary>
     /// <param name="typed">Puts what the sheet has into a record.</param>
-    /// <param name="write">Writes the record. The first argument is the version it replaces.</param>
+    /// <param name="write">
+    /// Writes the record. The first argument is the version it replaces, which on a try after a
+    /// <see cref="PartlySavedException"/> is the one that was saved, so nothing is put on the history twice.
+    /// </param>
     /// <param name="validate">
     /// What is wrong with a record. What was wrong already when the sheet opened can't be corrected in it, so that
     /// doesn't stop it.
@@ -44,7 +47,7 @@ public sealed class SheetEdit<T> where T : Entity
         var already = validate?.Invoke(Opened) ?? [];
         try
         {
-            var outcome = await Edit.SaveAsync(draft, read, (stored, record) => write(stored ?? Opened, record),
+            var outcome = await Edit.SaveAsync(draft, read, (stored, record) => write(stored ?? Edit.Written ?? Opened, record),
                 validate is null ? null : record => [.. validate(record).Except(already)]);
             if (outcome.Saved)
                 RecordMerge.CopyTo(shown, Edit.Written!);

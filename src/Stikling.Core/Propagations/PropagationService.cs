@@ -163,10 +163,11 @@ public sealed class PropagationService(
     }
 
     /// <summary>Marks a propagation dormant from the given day, or woken up again with null.</summary>
-    public Task SetDormantAsync(Propagation propagation, DateOnly? since, Func<Enum, string> label) =>
+    /// <param name="picked">The day the sheet opened with, so one set somewhere else meanwhile isn't replaced.</param>
+    public Task SetDormantAsync(Propagation propagation, DateOnly? since, Func<Enum, string> label, PickedDay? picked = null) =>
         ChangeAsync(propagation, newest =>
         {
-            if (newest.DormantSince == since)
+            if (newest.DormantSince == since || picked?.MayReplace(newest.DormantSince, since) == false)
                 return false;
             newest.DormantSince = since;
             return true;
@@ -208,18 +209,23 @@ public sealed class PropagationService(
     }
 
     /// <summary>Records that the first root or leaf showed on a day, today when none is given.</summary>
-    public async Task RecordMilestoneAsync(Propagation propagation, Milestone milestone, Func<Enum, string> label, DateOnly? on = null)
+    /// <param name="picked">The day the field opened with, so one set somewhere else meanwhile isn't replaced.</param>
+    /// <returns>False when <paramref name="picked"/> stopped it.</returns>
+    public async Task<bool> RecordMilestoneAsync(
+        Propagation propagation, Milestone milestone, Func<Enum, string> label, DateOnly? on = null, PickedDay? picked = null)
     {
         var day = on ?? Today;
         if (day < propagation.StartedOn)
             throw new InvalidOperationException(Strings.Propagations.ErrSignBeforeStart);
         if (day > Today)
             throw new InvalidOperationException(Strings.Propagations.ErrSignFuture);
-        await CheckedAsync(ChangeAsync(propagation, newest =>
+        return await CheckedAsync(ChangeAsync(propagation, newest =>
         {
+            if (picked?.MayReplace(milestone == Milestone.FirstRoot ? newest.FirstRootOn : newest.FirstLeafOn, day) == false)
+                return false;
             newest.RecordMilestone(milestone, day);
             return true;
-        }, label));
+        }, label), picked);
     }
 
     /// <summary>
@@ -304,26 +310,33 @@ public sealed class PropagationService(
     }
 
     /// <summary>Sets the day a first sign was seen, or clears it with null. Nothing goes on the history.</summary>
-    public Task SetSignAsync(Propagation propagation, Action<Propagation> set) =>
+    /// <param name="day">Reads the day that <paramref name="set"/> changes.</param>
+    /// <param name="picked">The day the field opened with, so one set somewhere else meanwhile isn't replaced.</param>
+    /// <returns>False when <paramref name="picked"/> stopped it.</returns>
+    public Task<bool> SetSignAsync(Propagation propagation, Func<Propagation, DateOnly?> day, Action<Propagation> set, PickedDay picked) =>
         CheckedAsync(propagations.ChangeAsync(propagation, newest =>
         {
+            var stored = day(newest);
             set(newest);
-            return true;
-        }));
+            return picked.MayReplace(stored, day(newest));
+        }), picked);
 
-    // For a change that always has something to do, so nothing written means the propagation is gone
-    private static async Task CheckedAsync(Task<bool> change)
+    // For a change that always has something to do, so nothing written means the propagation is gone, unless the day stopped it
+    private static async Task<bool> CheckedAsync(Task<bool> change, PickedDay? picked = null)
     {
-        if (!await change)
+        var saved = await change;
+        if (!saved && picked is not { WasChangedElsewhere: true })
             throw new InvalidOperationException(Strings.Propagations.PropagationGone);
+        return saved;
     }
 
     /// <param name="seenToday">Set when the stage was picked on the propagation's page: reaching
     /// Rooting there also records the first root (or seedling) as today. See <see cref="Propagation.NoteFirstSign"/>.</param>
-    public async Task SetStageAsync(Propagation propagation, PropagationStage stage, Func<Enum, string> label, bool seenToday = false)
+    /// <returns>Whether it is at the stage now. False when it was finished or deleted somewhere else.</returns>
+    public async Task<bool> SetStageAsync(Propagation propagation, PropagationStage stage, Func<Enum, string> label, bool seenToday = false)
     {
         if (propagation.Stage == stage)
-            return;
+            return true;
         var wasActive = propagation.IsActive;
         await ChangeAsync(propagation, newest =>
         {
@@ -337,6 +350,7 @@ public sealed class PropagationService(
                 newest.NoteFirstSign(Today);
             return true;
         }, label);
+        return !propagation.IsDeleted && propagation.Stage == stage;
     }
 
     /// <summary>

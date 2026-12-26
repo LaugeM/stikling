@@ -349,6 +349,7 @@ public static partial class RecordFieldText
         (_, nameof(Plant.TransitionTo)) => Strings.PlantDetail.TransitionInto,
         (_, nameof(Plant.TransitionCheckWeeks)) => Strings.PlantDetail.TransitionWeeksLabel,
         (_, nameof(Plant.Spare)) => Strings.PlantDetail.SwapOffered,
+        (_, nameof(Photo.Description)) => Strings.Shared.PhotoViewerDescriptionLabel,
         (_, nameof(Plant.Attention)) => Strings.Propagations.AttentionLabel,
         (_, nameof(Plant.AttentionLater)) => Strings.Propagations.AttentionWhen,
         (_, nameof(Plant.DormantSince)) => Strings.PlantDetail.DormantSinceLabel,

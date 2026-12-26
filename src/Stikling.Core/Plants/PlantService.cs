@@ -246,7 +246,7 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         Func<Enum, string> label,
         PotsTaken potsTaken = PotsTaken.None)
     {
-        var toChange = selected.Where(p => p.Status != status).ToList();
+        var toChange = selected.Where(p => p.Status != status || notCarried.ContainsKey(p.Id)).ToList();
         if (toChange.Count == 0)
             return;
 
@@ -261,7 +261,7 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
             if (!done.Add(plant.Id))
                 continue;
             var was = plant.Status;
-            var changed = await ChangeAsync(plant, newest =>
+            await BothAsync(() => ChangeAsync(plant, newest =>
             {
                 was = newest.Status;
                 if (was == status)
@@ -269,9 +269,11 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
                 newest.Status = status;
                 newest.PotsTaken = potsTaken;
                 return true;
-            }, label);
-            if (changed)
-                await CarryStatusToPottedWithAsync(plant, was, label, done, pottedWith[plant.Id]);
+            }, label), async () =>
+            {
+                if (!plant.IsDeleted && plant.Status == status)
+                    await CarryStatusToPottedWithAsync(plant, was, label, done, pottedWith[plant.Id]);
+            });
         }
     }
 
@@ -282,16 +284,35 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     /// <returns>Not saved and no errors means that <paramref name="sheet"/> asks something first.</returns>
     public Task<EditOutcome> SetStatusAsync(SheetEdit<Plant> sheet, Action<Plant> typed, Func<Enum, string> label) =>
         sheet.SaveAsync(typed, plants.GetWithDeletedAsync, async (before, after) =>
+            await BothAsync(() => UpdateAsync(before, after, label), () => CarryStatusToPottedWithAsync(after, before.Status, label)),
+            p => p.Validate(time.Today()));
+
+    // The status each plant had before a change that not all the plants potted with it have followed yet, since a save
+    // failed. Trying again then finishes the rest, though the plant itself has its new status already
+    private readonly Dictionary<Guid, PlantStatus> notCarried = [];
+
+    // A line that couldn't be written on the history doesn't keep the plants potted with it from following
+    private static async Task BothAsync(Func<Task> save, Func<Task> carry)
+    {
+        PartlySavedException? later = null;
+        try
         {
-            await UpdateAsync(before, after, label);
-            await PartlySavedException.AfterSaveAsync(() => CarryStatusToPottedWithAsync(after, before.Status, label));
-        }, p => p.Validate(time.Today()));
+            await save();
+        }
+        catch (PartlySavedException ex)
+        {
+            later = ex;
+        }
+        await PartlySavedException.AfterSaveAsync(carry);
+        if (later is not null)
+            throw later;
+    }
 
     /// <summary>
     /// The plants potted with this one get its status, so they leave and come back with it. They don't
     /// take pots with them. Used after the status of a plant was changed from <paramref name="statusBefore"/>.
     /// Only plants that had that status follow, so one that died on its own stays died when this one
-    /// comes back.
+    /// comes back. After a failure, trying again finishes the ones that are left.
     /// </summary>
     public async Task CarryStatusToPottedWithAsync(Plant plant, PlantStatus statusBefore, Func<Enum, string> label, ISet<Guid>? done = null) =>
         await CarryStatusToPottedWithAsync(plant, statusBefore, label, done, await plants.GetAllAsync());
@@ -299,27 +320,42 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     private async Task CarryStatusToPottedWithAsync(
         Plant plant, PlantStatus statusBefore, Func<Enum, string> label, ISet<Guid>? done, IEnumerable<Plant> candidates)
     {
+        if (statusBefore == plant.Status && !notCarried.TryGetValue(plant.Id, out statusBefore))
+            return;
+        notCarried[plant.Id] = statusBefore;
+        PartlySavedException? later = null;
         foreach (var other in candidates)
         {
             if (other.PottedWithPlantId != plant.Id || other.Id == plant.Id || other.Status != statusBefore || other.Status == plant.Status)
                 continue;
             if (done is not null && !done.Add(other.Id))
                 continue;
-            await ChangeAsync(other, newest =>
+            try
             {
-                if (newest.PottedWithPlantId != plant.Id || newest.Status != statusBefore)
-                    return false;
-                newest.Status = plant.Status;
-                newest.PotsTaken = PotsTaken.None;
-                newest.LeftTo = plant.LeftTo;
-                newest.LeftFor = plant.LeftFor;
-                newest.CauseOfDeath = plant.CauseOfDeath;
-                newest.LeftBecause = plant.LeftBecause;
-                newest.GetAgain = plant.GetAgain;
-                newest.GetAgainWhy = plant.GetAgainWhy;
-                return true;
-            }, label);
+                await ChangeAsync(other, newest =>
+                {
+                    if (newest.PottedWithPlantId != plant.Id || newest.Status != statusBefore)
+                        return false;
+                    newest.Status = plant.Status;
+                    newest.PotsTaken = PotsTaken.None;
+                    newest.LeftTo = plant.LeftTo;
+                    newest.LeftFor = plant.LeftFor;
+                    newest.CauseOfDeath = plant.CauseOfDeath;
+                    newest.LeftBecause = plant.LeftBecause;
+                    newest.GetAgain = plant.GetAgain;
+                    newest.GetAgainWhy = plant.GetAgainWhy;
+                    return true;
+                }, label);
+            }
+            catch (PartlySavedException ex)
+            {
+                // It has the status, and the others still get it
+                later = ex;
+            }
         }
+        notCarried.Remove(plant.Id);
+        if (later is not null)
+            throw later;
     }
 
     /// <summary>
@@ -393,9 +429,12 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     /// Starts tracking a move to LECA or PON. The steps start empty, so a second move starts clean.
     /// A check of the default length is stored as null.
     /// </summary>
-    public Task StartTransitionAsync(Plant plant, DateOnly since, GrowingMedium to, int? checkWeeks, Func<Enum, string> label)
+    /// <param name="wasTracked">Whether a move was tracked when the sheet opened. The plant can have been read again since.</param>
+    /// <returns>False when a move was started somewhere else meanwhile, or the plant is gone.</returns>
+    public Task<bool> StartTransitionAsync(
+        Plant plant, DateOnly since, GrowingMedium to, int? checkWeeks, Func<Enum, string> label, bool? wasTracked = null)
     {
-        var wasInTransition = plant.InTransition;
+        var wasInTransition = wasTracked ?? plant.InTransition;
         return ChangeAsync(plant, newest =>
         {
             // Started somewhere else already, and its steps can have days
@@ -412,7 +451,8 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     }
 
     /// <summary>Sets the day of one step of the move, or clears it with null.</summary>
-    public Task SetTransitionStepAsync(Plant plant, TransitionStep step, DateOnly? on, Func<Enum, string> label)
+    /// <param name="picked">The day the sheet opened with, so one set somewhere else meanwhile isn't replaced.</param>
+    public Task SetTransitionStepAsync(Plant plant, TransitionStep step, DateOnly? on, Func<Enum, string> label, PickedDay? picked = null)
     {
         var wasTracked = plant.TransitionSince is not null;
         return ChangeAsync(plant, newest =>
@@ -421,6 +461,14 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
             if (wasTracked && newest.TransitionSince is null)
                 return false;
             var before = (newest.RootsWashedOn, newest.FirstWaterRootOn, newest.FirstNewLeafOn);
+            var stored = step switch
+            {
+                TransitionStep.RootsWashed => newest.RootsWashedOn,
+                TransitionStep.FirstWaterRoot => newest.FirstWaterRootOn,
+                _ => newest.FirstNewLeafOn
+            };
+            if (picked?.MayReplace(stored, on) == false)
+                return false;
             switch (step)
             {
                 case TransitionStep.RootsWashed: newest.RootsWashedOn = on; break;
@@ -447,10 +495,11 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         }, label);
 
     /// <summary>Marks a plant dormant from the given day, or woken up again with null.</summary>
-    public Task SetDormantAsync(Plant plant, DateOnly? since, Func<Enum, string> label) =>
+    /// <param name="picked">The day the sheet opened with, so one set somewhere else meanwhile isn't replaced.</param>
+    public Task SetDormantAsync(Plant plant, DateOnly? since, Func<Enum, string> label, PickedDay? picked = null) =>
         ChangeAsync(plant, newest =>
         {
-            if (newest.DormantSince == since)
+            if (newest.DormantSince == since || picked?.MayReplace(newest.DormantSince, since) == false)
                 return false;
             newest.DormantSince = since;
             return true;

@@ -178,6 +178,12 @@ public static class RecordGroups
             ? (fields.First(f => f.Value.Name == names.Status).Key, fields.First(f => f.Value.Name == names.Day).Key)
             : null;
 
+    /// <summary>A flag and when it starts to show, by the names they are stored under, for a kind of record that has them.</summary>
+    internal static (string Flag, string Later)? FlagAndLater(Type type, IReadOnlyDictionary<string, PropertyInfo> fields) =>
+        type == typeof(Plant) || type == typeof(Propagation)
+            ? (fields.First(f => f.Value.Name == nameof(Plant.Attention)).Key, fields.First(f => f.Value.Name == nameof(Plant.AttentionLater)).Key)
+            : null;
+
     /// <summary>Every field of a kind of record in the units it is compared in, by the names they are stored under.</summary>
     internal static IEnumerable<IReadOnlyList<string>> UnitsOf(Type type, IReadOnlyDictionary<string, PropertyInfo> fields)
     {

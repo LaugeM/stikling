@@ -1682,4 +1682,16 @@ Måske</value>
   <data name="NewerLeaveDeleted" xml:space="preserve">
     <value>Lad det være slettet</value>
   </data>
+  <data name="DayChangedElsewhere" xml:space="preserve">
+    <value>Dagen blev ændret til {0} et andet sted, mens du havde den åben. Der blev ikke gemt noget. Gør det igen, hvis du stadig vil have din ændring.</value>
+  </data>
+  <data name="DayRemovedElsewhere" xml:space="preserve">
+    <value>Dagen blev fjernet et andet sted, mens du havde den åben. Der blev ikke gemt noget. Gør det igen, hvis du stadig vil have din ændring.</value>
+  </data>
+  <data name="SavedButNotAll" xml:space="preserve">
+    <value>Det blev gemt, men noget, der hører til, blev ikke, for eksempel linjen i historikken: {0}</value>
+  </data>
+  <data name="PhotoViewerDescribeGone" xml:space="preserve">
+    <value>Billedet er slettet et andet sted, så beskrivelsen kan ikke gemmes.</value>
+  </data>
 </root>

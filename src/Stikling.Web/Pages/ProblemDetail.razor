@@ -504,12 +504,26 @@ else
     {
         busy = true;
         closeError = null;
+        status = null;
         var saved = false;
         try
         {
-            await ProblemService.CloseAsync(problem!, outcome, closeOn);
+            var closed = false;
+            try
+            {
+                closed = await ProblemService.CloseAsync(problem!, outcome, closeOn);
+            }
+            catch (Stikling.Core.PartlySavedException ex)
+            {
+                // It is closed. Only the line on the plant's history is missing
+                closed = true;
+                status = F(Strings.Shared.SavedButNotAll, ex.Message);
+            }
             saved = true;
-            if (outcome == ProblemOutcome.Died)
+            // Closed on another device meanwhile, so the ending picked here wasn't stored. A deleted one is gone when the page loads
+            if (!closed && problem is { IsDeleted: false, Outcome: { } kept })
+                status = F(Strings.Pests.ProblemClosedElsewhere, ProblemText.Outcome(kept));
+            if (closed && outcome == ProblemOutcome.Died)
             {
                 cause = ProblemText.CauseOfDeath(problem!);
                 plantEdit = plant is null ? null : new(plant);
@@ -568,7 +582,14 @@ else
         busy = true;
         try
         {
+            status = null;
             await ProblemService.ReopenAsync(problem!);
+            await ReloadAfterSaveAsync(ReloadAsync);
+        }
+        catch (Stikling.Core.PartlySavedException ex)
+        {
+            // It is open again. Only the line on the plant's history is missing
+            status = F(Strings.Shared.SavedButNotAll, ex.Message);
             await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally

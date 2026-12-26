@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using AngleSharp.Dom;
 using Bunit;
@@ -273,6 +274,118 @@ public class KeepNewerPlantSheetTests : PlantPageTestSupport
         page.WaitForAssertion(() => Assert.Empty(page.FindAll(".dock-more")));
         Assert.True(Stored(plant.Id).IsDeleted);
     }
+
+    private void BringBack() => page.WaitForElement(".newer-version .btn-outline-primary").Click();
+
+    private void Press(string text) => page.FindAll(".sheet button").First(b => b.TextContent.Trim() == text).Click();
+
+    private void OpenRow(string group, string row)
+    {
+        page.Find(".dock-more").Click();
+        Row(group);
+        Row(row);
+    }
+
+    [Fact]
+    public async Task What_is_typed_after_the_question_is_what_comes_back_with_the_plant()
+    {
+        var plant = await OpenVerdictAsync();
+        DeleteElsewhere(plant.Id);
+        Save.Click();
+        page.WaitForElement(".newer-version");
+
+        page.Find(".sheet textarea").Input("Typed and more");
+        BringBack();
+
+        page.WaitForAssertion(() => Assert.False(Stored(plant.Id).IsDeleted));
+        Assert.Equal("Typed and more", Stored(plant.Id).VerdictReason);
+    }
+
+    [Fact]
+    public async Task A_flag_typed_after_the_question_is_what_comes_back_with_the_plant()
+    {
+        var plant = await OpenAsync();
+        OpenRow("Health", "Flag it");
+        page.Find(".sheet input.form-control").Input("Typed");
+        DeleteElsewhere(plant.Id);
+        page.FindAll(".sheet .btn-primary")[^1].Click();
+        page.WaitForElement(".newer-version");
+
+        page.Find(".sheet input.form-control").Input("Typed and more");
+        BringBack();
+
+        page.WaitForAssertion(() => Assert.False(Stored(plant.Id).IsDeleted));
+        Assert.Equal("Typed and more", Stored(plant.Id).Attention!.Reason);
+    }
+
+    [Fact]
+    public async Task Clearing_the_choice_clears_it_when_that_is_the_answer_to_the_question()
+    {
+        var plant = await OpenAsync();
+        ChangeElsewhere(plant.Id, p => (p.Verdict, p.VerdictReason) = (KeepVerdict.Keep, "A"));
+        Sync();
+        OpenRow("Health", "Keep or pass");
+        ChangeElsewhere(plant.Id, p => (p.Verdict, p.VerdictReason) = (KeepVerdict.Pass, "From the other device"));
+
+        Press("Clear the choice");
+        page.WaitForElement(".newer-version input[value=mine]").Change("mine");
+        Save.Click();
+
+        page.WaitForAssertion(() => Assert.Null(Stored(plant.Id).Verdict));
+        Assert.Null(Stored(plant.Id).VerdictReason);
+    }
+
+    [Fact]
+    public async Task Taking_the_newer_keep_does_not_ask_to_mark_the_plant_as_gone()
+    {
+        var plant = await OpenAsync();
+        OpenRow("Health", "Keep or pass");
+        page.FindAll(".sheet .chip").First(c => c.TextContent.Contains("Pass", StringComparison.Ordinal)).Click();
+        ChangeElsewhere(plant.Id, p => (p.Verdict, p.VerdictReason) = (KeepVerdict.Keep, "From the other device"));
+        Save.Click();
+        page.WaitForElement(".newer-version input[value=newer]").Change("newer");
+
+        Save.Click();
+
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".newer-version")));
+        Assert.Equal(KeepVerdict.Keep, Stored(plant.Id).Verdict);
+        Assert.Empty(page.FindAll(".sheet .form-actions"));
+    }
+
+    [Theory]
+    [InlineData("Health", "Quarantine", "Put in quarantine")]
+    [InlineData("Flower, new leaf, rest", "Dormant", "Mark as dormant")]
+    public async Task A_day_set_elsewhere_is_kept_until_the_sheet_is_saved_again(string group, string row, string save)
+    {
+        var plant = await OpenAsync();
+        OpenRow(group, row);
+        // The page's own day comes from the clock of the machine
+        const string mine = "2026-06-13";
+        page.Find("dialog input[type=date]").Change(mine);
+        var theirs = Today.AddDays(-4);
+        ChangeElsewhere(plant.Id, p => _ = row == "Dormant" ? p.DormantSince = theirs : p.QuarantinedSince = theirs);
+        DateOnly? Day() => row == "Dormant" ? Stored(plant.Id).DormantSince : Stored(plant.Id).QuarantinedSince;
+
+        Press(save);
+        page.WaitForAssertion(() => Assert.Contains("somewhere else", page.Find("dialog .alert-danger").TextContent));
+        Assert.Equal(theirs, Day());
+
+        Press(save);
+        page.WaitForAssertion(() => Assert.Equal(DateOnly.Parse(mine, CultureInfo.InvariantCulture), Day()));
+    }
+
+    [Fact]
+    public async Task Starting_a_move_that_was_started_elsewhere_says_so()
+    {
+        var plant = await OpenAsync();
+        OpenRow("Pot", "Moving to semi-hydro");
+        ChangeElsewhere(plant.Id, p => p.TransitionSince = Today.AddDays(-4));
+
+        Press("Start tracking");
+
+        page.WaitForAssertion(() => Assert.Contains("already started somewhere else", page.Markup));
+        Assert.Equal(Today.AddDays(-4), Stored(plant.Id).TransitionSince);
+    }
 }
 
 /// <summary>The same sheets on the page of a propagation.</summary>
@@ -398,5 +511,71 @@ public class KeepNewerPropagationSheetTests : PropagationPageTestSupport
 
         page.WaitForAssertion(() => Assert.Contains("From the other device", page.Find(".newer-version").TextContent));
         Assert.Equal("From the other device", Records[id].Attention!.Reason);
+    }
+
+    [Fact]
+    public async Task What_is_typed_after_the_question_is_what_comes_back_with_the_propagation()
+    {
+        var id = await OpenVerdictAsync();
+        ChangeElsewhere(id, p => p.DeletedAt = Clock.GetUtcNow());
+        Save();
+        page.WaitForElement(".newer-version");
+
+        page.Find(".sheet textarea").Input("Typed and more");
+        page.Find(".newer-version .btn-outline-primary").Click();
+
+        page.WaitForAssertion(() => Assert.False(Records[id].IsDeleted));
+        Assert.Equal("Typed and more", Records[id].VerdictReason);
+    }
+
+    // The page's own day comes from the clock of the machine
+    private const string Mine = "2026-06-13";
+
+    private async Task<Guid> OpenStageAsync()
+    {
+        var cutting = await AddCuttingAsync("Coleus");
+        page = PropagationPage(cutting.Id);
+        page.WaitForElement(".dock-stage").Click();
+        return cutting.Id;
+    }
+
+    [Fact]
+    public async Task A_stage_picked_on_a_propagation_finished_elsewhere_says_so()
+    {
+        var id = await OpenStageAsync();
+        ChangeElsewhere(id, p => p.Stage = PropagationStage.Failed);
+
+        page.Find("#stage-Rooting").Change("on");
+
+        page.WaitForAssertion(() => Assert.Contains("finished somewhere else", page.Markup));
+        Assert.Equal(PropagationStage.Failed, Records[id].Stage);
+    }
+
+    [Fact]
+    public async Task A_first_root_seen_elsewhere_is_kept_until_the_day_is_saved_again()
+    {
+        var id = await OpenStageAsync();
+        page.FindAll(".sheet button").First(b => b.TextContent.Trim() == "Add the date").Click();
+        page.Find(".leaf-day input[type=date]").Change(Mine);
+        ChangeElsewhere(id, p => p.FirstRootOn = Today.AddDays(-4));
+
+        page.Find(".leaf-day .btn-primary").Click();
+        page.WaitForAssertion(() => Assert.Contains("somewhere else", page.Find(".leaf-day [role=alert]").TextContent));
+        Assert.Equal(Today.AddDays(-4), Records[id].FirstRootOn);
+
+        page.Find(".leaf-day .btn-primary").Click();
+        page.WaitForAssertion(() => Assert.Equal(DateOnly.Parse(Mine, CultureInfo.InvariantCulture), Records[id].FirstRootOn));
+    }
+
+    [Fact]
+    public async Task A_dormancy_started_elsewhere_keeps_its_day()
+    {
+        var id = await OpenAsync("Dormant");
+        ChangeElsewhere(id, p => p.DormantSince = Today.AddDays(-4));
+
+        Save();
+
+        page.WaitForAssertion(() => Assert.Contains("somewhere else", page.Find("dialog .alert-danger").TextContent));
+        Assert.Equal(Today.AddDays(-4), Records[id].DormantSince);
     }
 }

@@ -55,6 +55,14 @@
     font-size: 0.9rem;
 }
 
+/* The question is a light card on the dark viewer, and scrolls by itself so the photo and the field stay in view */
+.viewer-describe ::deep .newer-version {
+    margin: 0;
+    max-height: 45dvh;
+    overflow-y: auto;
+    color: var(--pa-text);
+}
+
 .viewer-describe-buttons {
     display: flex;
     justify-content: center;

@@ -144,17 +144,17 @@ public sealed class PhotoService(IJSRuntime js, IPhotoRepository photos, TimePro
             FrameChanged?.Invoke(photo);
     }
 
-    /// <summary>Saves the line on what the photo shows. Nothing is written when it's the same as before.</summary>
-    public async Task SetDescriptionAsync(Photo photo, string? description)
+    /// <summary>
+    /// Saves the line on what the photo shows, or stops to ask when another one was written somewhere else. Nothing
+    /// is written when it's the same as before.
+    /// </summary>
+    /// <returns>Not saved and no errors means that <paramref name="sheet"/> asks something first, or that the photo is gone.</returns>
+    public async Task<EditOutcome> SetDescriptionAsync(SheetEdit<Photo> sheet, string? description)
     {
         var tidy = PhotoText.TidyDescription(description);
-        if (tidy == photo.Description)
-            return;
-        await photos.ChangeAsync(photo, p =>
-        {
-            p.Description = tidy;
-            return true;
-        });
+        if (tidy == sheet.Shown.Description && !sheet.Edit.IsAsking)
+            return new EditOutcome(true, []);
+        return await sheet.SaveAsync(p => p.Description = tidy, photos.GetWithDeletedAsync, (_, p) => photos.UpdateAsync(p));
     }
 
     /// <summary>

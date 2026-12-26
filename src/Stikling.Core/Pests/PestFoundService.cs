@@ -20,16 +20,13 @@ public sealed class PestFoundService(IPestCaseRepository cases, ITimelineReposit
     /// the case goes back to treating (pass the case's <paramref name="treatments"/> so a plan is handled right).
     /// The <paramref name="english"/> label turns the pest into its English name for the text saved with the line.
     /// </summary>
-    public async Task MarkAsync(
-        PestCase item, Plant plant, DateOnly on, IEnumerable<PestTreatment>? treatments = null, Func<Enum, string>? english = null)
-    {
-        var written = false;
-        await RecordChanges.ChangeAsync(item, cases.GetWithDeletedAsync, async (_, record) =>
+    public Task MarkAsync(
+        PestCase item, Plant plant, DateOnly on, IEnumerable<PestTreatment>? treatments = null, Func<Enum, string>? english = null) =>
+        RecordChanges.ChangeAsync(item, cases.GetWithDeletedAsync, async (_, record) =>
         {
-            if (!written)
-                await AddLine(record, plant.Id, on, english);
-            written = true;
+            // The case first, so a save that fails leaves no line, and trying again writes only one
             await cases.SaveAsync(record);
+            await PartlySavedException.AfterSaveAsync(() => AddLine(record, plant.Id, on, english));
         }, c =>
         {
             if (c.FoundOnPlantIds.Contains(plant.Id))
@@ -40,7 +37,6 @@ public sealed class PestFoundService(IPestCaseRepository cases, ITimelineReposit
             Resume(c, treatments);
             return true;
         });
-    }
 
     /// <summary>Takes the mark off a plant and the line it wrote on the plant's history.</summary>
     public async Task UnmarkAsync(PestCase item, Guid plantId)

@@ -1063,8 +1063,17 @@ else
             else
             {
                 await PestFound.MarkAsync(view.Case, plant, Today, treatments, Labels.English);
-                message = F(Strings.Pests.CaseMarkedSeen, plant.DisplayName);
+                // Nothing is marked on a case that was deleted meanwhile, and the page says that it is gone
+                message = PestService.IsFoundOn(view.Case, plant.Id) && !view.Case.IsDeleted
+                    ? F(Strings.Pests.CaseMarkedSeen, plant.DisplayName)
+                    : null;
             }
+            await ReloadAfterSaveAsync(ReloadAsync);
+        }
+        catch (Stikling.Core.PartlySavedException ex)
+        {
+            // It is marked on the case. Only the line on the plant's history is missing
+            message = F(Strings.Shared.SavedButNotAll, ex.Message);
             await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
@@ -1124,6 +1133,12 @@ else
             extra = [];
             logging = true;
             message = null;
+            await ReloadAfterSaveAsync(ReloadAsync);
+        }
+        catch (Stikling.Core.PartlySavedException ex)
+        {
+            // The plant is marked on the case, so trying again goes on with the next one
+            message = F(Strings.Shared.SavedButNotAll, ex.Message);
             await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
