@@ -4,6 +4,8 @@ import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwayStretch
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
@@ -168,9 +170,9 @@ class AwaySessionTest {
         assertEquals(writes, store.saves.get())
         assertEquals("2025-06-25", stretches().single().text("until"))
 
-        // Only the day of leaving is typed anew
-        save(12, 20, tried(10, 20))
-        assertEquals("2025-06-12", stretches().single().text("from"))
+        // The day of leaving is typed anew, which doesn't fit with days that were moved elsewhere
+        assertTrue(runCatching { save(12, 20, tried(10, 20)) }.exceptionOrNull() is AskFirst)
+        assertEquals("2025-06-10", stretches().single().text("from"))
         assertEquals("2025-06-25", stretches().single().text("until"))
     }
 
@@ -269,14 +271,22 @@ class AwaySessionTest {
                 stretch(1, """"from":"2025-06-10","until":"2025-06-25","kind":"Away""""),
             ))
         }
-        // The person changed only the day of leaving
+        // Opened and saved with nothing changed
         runBlocking {
-            session().save(id(1), LocalDate(2025, 6, 12), LocalDate(2025, 6, 20), AwayKind.Away, opened)
+            session().save(id(1), LocalDate(2025, 6, 10), LocalDate(2025, 6, 20), AwayKind.Away, opened)
         }
+        assertEquals("2025-06-25", stretches().single().text("until"))
 
-        val saved = stretches().single()
-        assertEquals("2025-06-12", saved.text("from"))
-        assertEquals("2025-06-25", saved.text("until"))
+        // The days mean something together, so changing the day of leaving asks about both
+        val writes = store.saves.get()
+        val asked = runCatching {
+            runBlocking {
+                session().save(id(1), LocalDate(2025, 6, 12), LocalDate(2025, 6, 20), AwayKind.Away, opened)
+            }
+        }.exceptionOrNull() as AskFirst
+        assertEquals(listOf("kind+from+until"), (asked.question as EditQuestion.Newer).conflicts.map { it.unit.name })
+        assertEquals("2025-06-10", stretches().single().text("from"))
+        assertEquals(writes, store.saves.get())
     }
 
     @Test
@@ -647,7 +657,7 @@ class AwaySessionTest {
     }
 
     @Test
-    fun daysMovedByAnotherDeviceAreSaidAsDaysApart() {
+    fun daysMovedByAnotherDeviceSoTheyDontFitAreAskedAbout() {
         runBlocking {
             memory.saveLocal(listOf(
                 stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Away""""),
@@ -667,10 +677,9 @@ class AwaySessionTest {
             }
         }
 
-        assertTrue(refused.isFailure)
-        val error = refused.exceptionOrNull()
-        assertTrue(error is AwayDaysApartException)
-        assertEquals(AwayKind.Away, (error as AwayDaysApartException).kind)
+        val question = (refused.exceptionOrNull() as AskFirst).question as EditQuestion.Newer
+        assertEquals(listOf("kind+from+until"), question.conflicts.map { it.unit.name })
+        assertEquals(1, question.reasons.size)
         assertEquals(0, store.saves.get())
     }
 }

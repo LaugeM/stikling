@@ -3,6 +3,8 @@ package app.stikling.ownkinds
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.care.CareKind
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
@@ -306,6 +308,25 @@ class OwnKindsSessionTest {
         val saved = rows("ownCareKinds").single()
         assertEquals("Sprayed", saved.text("name"))
         assertEquals("The other device's change is kept", "Fertilised", saved.text("countsAs"))
+    }
+
+    @Test
+    fun aNameThatWasChangedElsewhereTooIsAskedAbout() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                careKind(1, """"name":"Showered","countsAs":null,"onHistory":false"""),
+                measureKind(2, """"name":"Stems","isLength":false"""),
+            ))
+        }
+        fun asked(save: suspend () -> Unit) =
+            ((runCatching { runBlocking { save() } }.exceptionOrNull() as AskFirst).question as EditQuestion.Newer).conflicts.map { it.unit.name }
+
+        assertEquals(listOf("name"), asked {
+            session().saveCare(id(1), "Sprayed", "Misted", null, null, false, false, alsoChange = false)
+        })
+        assertEquals(listOf("name"), asked { session().renameMeasure(id(2), "Shoots", "Nodes") })
+        assertEquals("Showered", rows("ownCareKinds").single().text("name"))
+        assertEquals(0, store.saves.get())
     }
 
     @Test

@@ -2,6 +2,8 @@ package app.stikling.supplies
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.stock.ShelfLevel
 import app.stikling.core.stock.ShoppingLine
 import app.stikling.core.stock.StockKind
@@ -137,7 +139,7 @@ class StockSessionTest {
         val row = row()
         leca(""","deletedAt":"2026-12-21T10:00:00Z"""")
 
-        assertTrue(refused { save(SupplySheet.edit(row).let { it.copy(fields = it.fields.copy(name = "Pebbles")) }) } is StockGoneException)
+        assertEquals(EditQuestion.Deleted, asked { save(SupplySheet.edit(row).let { it.copy(fields = it.fields.copy(name = "Pebbles")) }) })
         assertTrue(refused { setLevel(id(1), ShelfLevel.Out) } is StockGoneException)
         assertTrue(refused { save(BoughtSheet.new(row)) } is StockGoneException)
         assertTrue(refused { save(CountSheet.of(row).copy(amount = "3")) } is StockGoneException)
@@ -145,6 +147,43 @@ class StockSessionTest {
         run { delete(id(1)) }
         assertEquals(0, store.saves.get())
         assertEquals("LECA", rows("supplies").single().text("name"))
+    }
+
+    private fun asked(change: suspend StockSession.() -> Unit) = (refused(change = change) as AskFirst).question
+    private fun conflicts(change: suspend StockSession.() -> Unit) = (asked(change) as EditQuestion.Newer).conflicts.map { it.unit.name }
+
+    @Test
+    fun aNoteThatWasChangedElsewhereTooIsAskedAbout() {
+        leca(""","notes":"Bottom shelf"""")
+        val sheet = SupplySheet.edit(row())
+        leca(""","notes":"From another device"""")
+
+        assertEquals(listOf("notes"), conflicts { save(sheet.copy(fields = sheet.fields.copy(notes = "Top shelf"))) })
+        assertEquals("From another device", rows("supplies").single().text("notes"))
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun theNameAndTheKindOfASupplyAreAskedAboutAsOne() {
+        leca()
+        val sheet = SupplySheet.edit(row())
+        put("supplies", 1, """"name":"LECA","kind":"Other","unit":"Litres"""")
+
+        assertEquals(listOf("kind+productId+name"), conflicts { save(sheet.copy(fields = sheet.fields.copy(name = "Pebbles"))) })
+        assertEquals("LECA", rows("supplies").single().text("name"))
+    }
+
+    @Test
+    fun aPriceThatWasChangedElsewhereTooIsAskedAbout() {
+        run { add(id(20), "Labels") }
+        run { tick(list().toBuy.single()) }
+        val sheet = details(list().boughtToday.single())
+        run { save(sheet.copy(fields = sheet.fields.copy(price = "30"))) }
+        val writes = store.saves.get()
+
+        assertEquals(listOf("price"), conflicts { save(sheet.copy(fields = sheet.fields.copy(price = "35"))) })
+        assertEquals("30", rows("shoppingItems").single().text("price"))
+        assertEquals(writes, store.saves.get())
     }
 
     @Test
