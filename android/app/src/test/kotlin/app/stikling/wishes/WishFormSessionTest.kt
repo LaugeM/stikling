@@ -495,7 +495,7 @@ class WishFormSessionTest {
         stored(1, """"genus":"Monstera","notes":"Old","foundAt":"The fair","mostToPay":100""")
         val form = session(subject = WishFormSubject(formId(1), isNew = false))
         form.load(formFallbacks)
-        stored(1, """"genus":"Monstera","notes":"New elsewhere","foundAt":"A shop","priority":"MustHave","mostToPay":150""", "2026-02-01T00:00:00Z")
+        stored(1, """"genus":"Monstera","notes":"New elsewhere","foundAt":"The fair","priority":"MustHave","mostToPay":150""", "2026-02-01T00:00:00Z")
 
         form.save(form.state.start!!.copy(foundAt = "A friend"), emptyList())
 
