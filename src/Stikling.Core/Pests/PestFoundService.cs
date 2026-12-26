@@ -63,6 +63,9 @@ public sealed class PestFoundService(IPestCaseRepository cases, ITimelineReposit
         PestCase item, IReadOnlyCollection<Guid> foundBefore, IReadOnlyList<Plant> plants, Func<Enum, string>? english = null) =>
         await WriteLinesAsync(await SaveCaseAsync(item, foundBefore, plants), english);
 
+    /// <summary>Saves a new case. The lines the plants get come back, for <see cref="WriteLinesAsync"/> to write.</summary>
+    public Task<FoundLines> SaveNewAsync(PestCase item, IReadOnlyList<Plant> plants) => SaveCaseAsync(item, [], plants);
+
     /// <summary>
     /// Saves the form of a case that is stored, unless it has to ask first because the case was changed or deleted
     /// elsewhere. A new status counts from the one the case has now. The lines the plants get come back, for

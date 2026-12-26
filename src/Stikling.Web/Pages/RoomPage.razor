@@ -224,9 +224,9 @@ else
                     }
                 </section>
 
-                <ReadingsBlock PlaceId="placeId" PlaceName="@name" />
+                <ReadingsBlock @ref="readingsBlock" PlaceId="placeId" PlaceName="@name" OnClosed="LoadIfGoneAsync" />
 
-                <RoomLightBlock Place="here.Place" Room="here.Room" PlaceName="@name" OnChanged="LoadAsync" />
+                <RoomLightBlock @ref="lightBlock" Place="here.Place" Room="here.Room" PlaceName="@name" OnChanged="LoadAsync" OnClosed="LoadIfGoneAsync" />
 
                 <div class="room-switches">
                     <div class="form-check form-switch room-light">
@@ -260,9 +260,9 @@ else
                 }
                 @if (nameEdit is { IsAsking: true })
                 {
-                    <NewerVersion Edit="nameEdit" Busy="busy" OnBringBack="() => RenameAsync(typedName)" OnLeave="LeaveDeletedAsync" />
+                    <NewerVersion Edit="nameEdit" Busy="busy" GoneNote="@SpotsNote" OnBringBack="() => RenameAsync(renameRow?.Typed)" OnLeave="LeaveDeletedAsync" />
                 }
-                <RoomRenameRow Name="@(renaming?.Name ?? name)" Busy="busy" OnSave="RenameAsync" OnCancel="() => menu = Menu.Rows" />
+                <RoomRenameRow @ref="renameRow" Name="@(renaming?.Name ?? name)" Busy="busy" OnSave="RenameAsync" OnCancel="() => menu = Menu.Rows" />
                 @if (sheetMessage is not null)
                 {
                     <p class="settings-message" role="alert">@sheetMessage</p>
@@ -501,7 +501,7 @@ else
     private bool focusNote;
     private ElementReference noteInput;
     private string draft = "";
-    private string? typedName;
+    private RoomRenameRow? renameRow;
 
     // The place as it was when its note was opened to be changed, and when its name was
     private Place? opened;
@@ -542,15 +542,29 @@ else
         await LoadAsync();
     }
 
+    private ReadingsBlock? readingsBlock;
+    private RoomLightBlock? lightBlock;
+
+    private bool IsTyping =>
+        editingNote || menu == Menu.Rename || readingsBlock is { IsSheetOpen: true } || lightBlock is { IsSheetOpen: true };
+
+    // Removing a room removes its spots
+    private string? SpotsNote => view?.Spots.Count > 0 ? Strings.Shared.NewerGoneSpots : null;
+
+    private bool goneBehind; // the room was removed while something was typed, so the page loads again when that is over
+
     private async Task LoadAsync()
     {
         var gen = loadGeneration;
         var page = await RoomService.GetPageAsync(Id);
         if (gen != loadGeneration)
             return;
-        // Removed elsewhere while its note or name is being typed. The page stays, and saving finds out
-        if (page is null && loaded && view is not null && (editingNote || menu == Menu.Rename))
+        // Removed elsewhere while something about it is being typed. The page stays, and saving finds out
+        if (page is null && loaded && view is not null && IsTyping)
+        {
+            goneBehind = true;
             return;
+        }
         view = page;
 
         if (view is { } here)
@@ -744,6 +758,16 @@ else
             focusNote = false;
             await noteInput.FocusAsync();
         }
+        await LoadIfGoneAsync();
+    }
+
+    private async Task LoadIfGoneAsync()
+    {
+        if (!goneBehind || IsTyping)
+            return;
+        goneBehind = false;
+        await LoadAsync();
+        StateHasChanged();
     }
 
     private void StopEditingNote()
@@ -863,7 +887,6 @@ else
         var saved = false;
         try
         {
-            typedName = name;
             var place = renaming!.Copy();
             place.Name = name ?? "";
             if (nameEdit!.HasTyped(place) && await RoomService.MergesWithAsync(here.Place.Id, name) is { } twin)

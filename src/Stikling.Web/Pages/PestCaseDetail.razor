@@ -18,7 +18,7 @@
 @inject IPhotoRepository PhotoRepository
 
 <PageTitle>@(view is null ? Strings.Pests.CasePageTitle : Labels.For(view.Case.Pest)) · Stikling</PageTitle>
-<ReloadOnSync Reload="ReloadAsync" />
+<ReloadOnSync Reload="SyncedAsync" />
 <ShowFound ElementId="@(Entry is { } entryId ? $"entry-{entryId}" : null)" Ready="@(view is not null)" />
 
 <a class="back-link" href="pests">@Strings.Pests.CaseBackToPests</a>
@@ -419,13 +419,13 @@ else
         </section>
     }
 
-    @if (logging && view.Case.IsOpen)
+    @if (logging && (loggingFor ?? (view, treatments)) is var (opened, before) && opened.Case.IsOpen)
     {
         <section class="detail-card">
-            <h2>@(view.IsCheck ? Strings.Pests.CaseLogCheck : Strings.Pests.CaseLogTreatment)</h2>
-            <TreatmentSheet @key="@((view.Case.Status, view.Step?.Id))" Case="view.Case" Existing="treatments" Check="view.IsCheck"
+            <h2>@(opened.IsCheck ? Strings.Pests.CaseLogCheck : Strings.Pests.CaseLogTreatment)</h2>
+            <TreatmentSheet @key="@((opened.Case.Status, opened.Step?.Id))" Case="opened.Case" Existing="before" Check="opened.IsCheck"
                             Plants="FoundFirst.ToList()" FoundOnIds="view.Case.FoundOnPlantIds"
-                            Step="@(view.Case.PlanRunning ? view.Step : null)"
+                            Step="@(opened.Case.PlanRunning ? opened.Step : null)"
                             OnLogged="LoggedAsync" OnCancel="() => logging = false" />
         </section>
     }
@@ -644,6 +644,7 @@ else
     public bool? Log { get; set; }
 
     private PestCaseView? view;
+    private (PestCaseView View, IReadOnlyList<PestTreatment> Before)? loggingFor; // what the form of a treatment was opened for, once sync has loaded something newer
     private Places places = Places.None;
     private IReadOnlyList<PestTreatment> treatments = [];
     private IReadOnlyList<TrapCatch> catches = [];
@@ -725,12 +726,45 @@ else
 
     private IReadOnlySet<Guid> mentionTargets = new HashSet<Guid>();
 
-    private async Task ReloadAsync()
+    private bool IsTyping => logging || counting || creatingPlan;
+
+    private bool goneBehind; // the case was deleted while something was typed, so the page loads again when that is over
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (goneBehind && !IsTyping)
+        {
+            goneBehind = false;
+            await ReloadAsync();
+            StateHasChanged();
+        }
+    }
+
+    // What another device wrote doesn't start the form of a treatment over, or make it one for another step
+    private Task SyncedAsync()
+    {
+        loggingFor = logging && view is { } open ? loggingFor ?? (open, treatments) : null;
+        return LoadAsync();
+    }
+
+    private Task ReloadAsync()
+    {
+        loggingFor = null;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
     {
         var gen = loadGeneration;
         var fetched = await Repository.GetAsync(Id);
         if (gen != loadGeneration)
             return;
+        // Deleted elsewhere while something is being filled in. The page stays, and saving finds out
+        if (fetched is null && view?.Case.Id == Id && IsTyping)
+        {
+            goneBehind = true;
+            return;
+        }
         if (fetched is not { } item)
         {
             view = null;
@@ -1202,6 +1236,11 @@ else
         busy = true;
         try
         {
+            if (await Repository.GetAsync(view.Case.Id) is null)
+            {
+                planErrors = [Strings.Pests.CaseGone];
+                return;
+            }
             var name = planDraft.Name;
             await PlanRepository.SaveAsync(planDraft);
             view.Case.StartPlan(planDraft, planStart);

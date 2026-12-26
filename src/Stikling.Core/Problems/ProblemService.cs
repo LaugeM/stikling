@@ -84,6 +84,30 @@ public sealed class ProblemService(
         return draft;
     }
 
+    /// <summary>
+    /// Adds an update from a form, unless it has to ask first because the problem was deleted elsewhere. A problem that
+    /// was only closed gets the update all the same.
+    /// </summary>
+    /// <param name="problemEdit">The problem as the form opened it. It comes back with the update when the person says so.</param>
+    public async Task<EditOutcome> AddUpdateAsync(
+        Problem problem, ProblemUpdate draft, IReadOnlyList<Guid> photoIds, RecordEdit<Problem> problemEdit)
+    {
+        Prepare(problem, draft, photoIds.Count);
+        if (await AskAboutGoneAsync(problem, problemEdit) is { } asked)
+            return asked;
+        await AddUpdateAsync(problem, draft, photoIds);
+        return EditOutcome.Done;
+    }
+
+    // Brings a deleted problem back when the person has said so. What to stop with otherwise, or null to go on
+    private async Task<EditOutcome?> AskAboutGoneAsync(Problem problem, RecordEdit<Problem> problemEdit)
+    {
+        if (await problems.GetWithDeletedAsync(problem.Id) is { IsDeleted: false })
+            return null;
+        var outcome = await EditAsync(problem.Copy(), problemEdit);
+        return outcome.Saved ? null : outcome;
+    }
+
     /// <summary>Saves a problem whose signs, note, start or look again day were changed, and rewrites its opening line.</summary>
     /// <param name="edit">The problem as the form opened it, to ask first when it was changed or deleted elsewhere.</param>
     public async Task<EditOutcome> EditAsync(Problem problem, RecordEdit<Problem> edit)
@@ -121,10 +145,18 @@ public sealed class ProblemService(
 
     /// <summary>Saves a corrected update and rewrites its line. The photos on the line are kept.</summary>
     /// <param name="edit">The update as the form opened it, to ask first when it was changed or deleted elsewhere.</param>
-    public async Task<EditOutcome> EditUpdateAsync(Problem problem, ProblemUpdate update, RecordEdit<ProblemUpdate> edit)
+    /// <param name="problemEdit">The problem as the form opened it. An update isn't saved under one that is deleted, so both come back together.</param>
+    public async Task<EditOutcome> EditUpdateAsync(
+        Problem problem, ProblemUpdate update, RecordEdit<ProblemUpdate> edit, RecordEdit<Problem> problemEdit)
     {
         var photoCount = (await LineAsync(problem, update.TimelineEntryId))?.PhotoIds.Count ?? 0;
         Prepare(problem, update, photoCount);
+
+        // One answer for both, since deleting a problem deletes its updates
+        if (problemEdit.IsBroughtBack && await updates.GetWithDeletedAsync(update.Id) is null or { IsDeleted: true })
+            edit.BringBack();
+        if (await AskAboutGoneAsync(problem, problemEdit) is { } asked)
+            return asked;
 
         return await edit.SaveAsync(update, updates.GetWithDeletedAsync, async (_, record) =>
         {

@@ -154,7 +154,8 @@ public sealed class OrderService(
         {
             if (edits.Opened(item) is { Edit: var edit })
             {
-                if (await items.GetWithDeletedAsync(item.Id) is null or { IsDeleted: true } && !edit.HasTyped(item) && !edits.Order.IsBroughtBack)
+                if (await items.GetWithDeletedAsync(item.Id) is null or { IsDeleted: true } && !edit.HasTyped(item)
+                    && !edits.Order.IsBroughtBack && !edit.IsBroughtBack)
                     continue;
                 var outcome = edits.Ask(await edit.CheckAsync(item, id => ReadItemAsync(id, edits), i => i.Validate()), edit, item);
                 if (!outcome.Saved)

@@ -18,7 +18,7 @@
     }
     @if (Question is { } question)
     {
-        <NewerVersion Edit="question" Busy="busy" GoneNote="@(Existing is null ? Strings.Shared.NewerGoneUpdates : null)" OnBringBack="SaveAsync" OnLeave="LeaveDeletedAsync" />
+        <NewerVersion Edit="question" Busy="busy" GoneNote="@GoneNote" OnBringBack="SaveAsync" OnLeave="LeaveDeletedAsync" />
     }
 
     @if (checking)
@@ -261,6 +261,10 @@
     private RecordEdit? Question =>
         problemEdit is { IsAsking: true } ? problemEdit : updateEdit is { IsAsking: true } ? updateEdit : null;
 
+    private string? GoneNote =>
+        problemEdit is not { IsGone: true } ? null
+        : Mode == ProblemSheetMode.Open ? Strings.Shared.NewerGoneUpdates : Strings.Shared.NewerGoneProblem;
+
     private DateOnly Today => Time.Today();
 
     // Changing what was seen, or correcting an update: the photos stay where they are
@@ -305,6 +309,8 @@
 
         if (Problem is null)
             throw new InvalidOperationException("Update mode needs the problem.");
+        openedProblem = Problem.Copy();
+        problemEdit = new(openedProblem);
 
         if (Existing is { } existing)
         {
@@ -393,6 +399,14 @@
         var outcome = new EditOutcome(true, []);
         try
         {
+            // Nothing new goes on a plant that was deleted while the form was open
+            if (!Editing && await PlantRepository.GetAsync(Plant.Id) is null)
+            {
+                error = Strings.PlantDetail.NotFound;
+                busy = false;
+                return;
+            }
+
             var ids = photos.Select(p => p.Id).ToList();
             if (Mode == ProblemSheetMode.Open)
             {
@@ -414,10 +428,9 @@
                 draft.Did = Names(openedUpdate?.Did, did);
                 draft.Note = note;
                 draft.LookAgainOn = LookAgainDay;
-                if (updateEdit is null)
-                    await Problems.AddUpdateAsync(Problem!, draft, ids);
-                else
-                    outcome = await Problems.EditUpdateAsync(Problem!, draft, updateEdit);
+                outcome = updateEdit is null
+                    ? await Problems.AddUpdateAsync(openedProblem!, draft, ids, problemEdit!)
+                    : await Problems.EditUpdateAsync(openedProblem!, draft, updateEdit, problemEdit!);
             }
 
             error = outcome.Errors.FirstOrDefault();

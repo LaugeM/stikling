@@ -247,7 +247,7 @@ public class ProblemTests
         update.Trend = null;
         update.Did = ["Repotted"];
         update.OccurredOn = Today.AddDays(-1);
-        await s.Service.EditUpdateAsync(problem, update, new(update));
+        await s.Service.EditUpdateAsync(problem, update, new(update), new(problem));
 
         var line = s.Lines.Single(l => l.Id == update.TimelineEntryId);
         Assert.Equal("Repotted", line.Text);
@@ -256,11 +256,11 @@ public class ProblemTests
 
         // Emptied out, but the photo on its line still counts
         update.Did = [];
-        await s.Service.EditUpdateAsync(problem, update, new(update));
+        await s.Service.EditUpdateAsync(problem, update, new(update), new(problem));
         Assert.Equal("Update on the problem", s.Lines.Single(l => l.Id == update.TimelineEntryId).Text);
 
         update.OccurredOn = problem.StartedOn.AddDays(-1);
-        await Assert.ThrowsAsync<ArgumentException>(() => s.Service.EditUpdateAsync(problem, update, new(update)));
+        await Assert.ThrowsAsync<ArgumentException>(() => s.Service.EditUpdateAsync(problem, update, new(update), new(problem)));
     }
 
     [Fact]
