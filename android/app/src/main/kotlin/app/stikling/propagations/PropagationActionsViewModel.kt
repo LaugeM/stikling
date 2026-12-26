@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.core.edits.AskFirst
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.NameQualifier
@@ -25,6 +26,8 @@ import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.timeline.BringBackChoice
+import app.stikling.core.today.NoteShown
+import app.stikling.edits.FormQuestion
 import app.stikling.rooms.PlaceEntry
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -79,6 +82,21 @@ internal class CorrectInput {
     var measure by mutableStateOf(MeasureDraft())
     var bringBack by mutableStateOf<BringBackChoice?>(null)
 
+    /** What the sheet showed of those fields before they were changed. */
+    var shown by mutableStateOf(NoteShown())
+
+    /** The sheet shows [entry] with these changes in it now. */
+    fun change(entry: BatchEntry, text: String? = this.text, day: LocalDate? = this.day, bringBack: BringBackChoice? = this.bringBack) {
+        this.text = text
+        this.day = day
+        this.bringBack = bringBack
+        // A note without text doesn't come back, so changing the text can take that day away
+        shown = NoteShown(
+            text?.let { shown.text ?: entry.text.orEmpty() }, day?.let { shown.day ?: entry.day },
+            if (text == null && bringBack == null) null else shown.bringBack ?: BringBackChoice.of(entry.comesBackOn),
+        )
+    }
+
     /** Opening the measurement boxes changes nothing. */
     val isChanged get() = text != null || day != null || measure.isChanged || bringBack != null
 }
@@ -91,6 +109,7 @@ private data class SavedInput(
     /** The entry being corrected, or null for a new note. */
     val entryId: String? = null,
     val bringBack: BringBackChoice? = null,
+    val shown: NoteShown = NoteShown(),
 )
 
 internal class StageInput {
@@ -203,6 +222,12 @@ internal class SheetState(val kind: SheetKind, val batchId: String, val owner: A
     /** The entry being corrected or deleted, as it was last read. Null once it is gone. */
     var entry by mutableStateOf<BatchEntry?>(null)
 
+    /** The entry being corrected with what it is made from. It stays when the entry is deleted elsewhere. */
+    var openedEntry: OpenedBatchEntry? = null
+
+    /** What a correction asks before it is saved over something newer. */
+    val question = FormQuestion()
+
     /** What deleting [entry] takes off the propagation, once that is worked out. */
     var cleared by mutableStateOf<List<PropagationMilestone>?>(null)
 
@@ -253,7 +278,7 @@ internal class PropagationActionsViewModel(
             SheetKind.Note -> SavedInput(it.batchId, space, person, it.note.text, it.note.earlier, it.note.day, it.note.measure, it.note.id,
                 bringBack = it.note.bringBack)
             SheetKind.Correct -> SavedInput(it.batchId, space, person, it.correct.text, day = it.correct.day,
-                measure = it.correct.measure, entryId = it.entryId, bringBack = it.correct.bringBack)
+                measure = it.correct.measure, entryId = it.entryId, bringBack = it.correct.bringBack, shown = it.correct.shown)
             else -> null
         }
     }
@@ -277,6 +302,7 @@ internal class PropagationActionsViewModel(
                         it.day = saved.day
                         it.measure = saved.measure
                         it.bringBack = saved.bringBack
+                        it.shown = saved.shown
                     }
                     return@collect
                 }
@@ -377,12 +403,16 @@ internal class PropagationActionsViewModel(
     }
 
     private suspend fun loadEntry(open: SheetState, session: PropagationSession, entryId: String) {
-        val entry = withContext(Dispatchers.Default) { session.entry(open.batchId, entryId) }
+        val opened = if (open.kind != SheetKind.Correct) null else
+            withContext(Dispatchers.Default) { session.openedEntry(open.batchId, entryId) }
+        val entry = if (open.kind == SheetKind.Correct) opened?.entry else
+            withContext(Dispatchers.Default) { session.entry(open.batchId, entryId) }
         // A save under way says itself how it went
         if (busy || sheet !== open) return
         val allowed = entry != null && if (open.kind == SheetKind.Correct) entry.canCorrect else entry.canChange
         if (entry == null && open.kind == SheetKind.Correct) {
-            entryGone(open)
+            // Saving asks whether it is to come back with what was typed
+            if (open.openedEntry == null || !open.correct.isChanged) entryGone(open)
         } else if (!allowed) {
             // Deleted already, or no longer theirs to change
             sheet = null
@@ -390,6 +420,7 @@ internal class PropagationActionsViewModel(
             // One that was brought back
             if (open.error == ActionError.EntryGone) open.error = null
             open.entry = entry
+            open.openedEntry = opened
             if (open.kind == SheetKind.Delete) {
                 open.cleared = withContext(Dispatchers.Default) { session.undoneByDelete(open.batchId, entryId) }
             }
@@ -403,6 +434,9 @@ internal class PropagationActionsViewModel(
         open.correct.day = null
         open.correct.measure = MeasureDraft()
         open.correct.bringBack = null
+        open.correct.shown = NoteShown()
+        open.openedEntry = null
+        open.question.clear()
         open.error = ActionError.EntryGone
     }
 
@@ -482,8 +516,11 @@ internal class PropagationActionsViewModel(
         val day = open.correct.day
         val measure = if (open.owner.canEdit) open.correct.measure else MeasureDraft()
         val bringBack = open.correct.bringBack
+        val shown = open.correct.shown
+        val opened = open.openedEntry
+        val answers = open.question.answers
         act({
-            correctEntry(it, entryId, measure, { now -> bringBack ?: BringBackChoice.of(now.comesBackOn) }) { now ->
+            correctEntry(it, entryId, measure, { now -> bringBack ?: BringBackChoice.of(now.comesBackOn) }, shown, opened, answers) { now ->
                 (text ?: now.text) to (day ?: checkNotNull(now.day))
             }
         }) { _, _ -> sheet = null }
@@ -596,8 +633,11 @@ internal class PropagationActionsViewModel(
                 open.error = ActionError.Gone
             } catch (_: EntryGoneException) {
                 entryGone(open)
+            } catch (asked: AskFirst) {
+                open.question.ask(asked.question)
             } catch (error: Exception) {
                 log(error)
+                open.question.hide()
                 open.error = ActionError.Save
             } finally {
                 busy = false

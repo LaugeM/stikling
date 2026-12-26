@@ -35,6 +35,7 @@ import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
 import app.stikling.core.timeline.BringBackChoice
+import app.stikling.edits.NewerVersion
 import app.stikling.measures.MeasureFields
 import app.stikling.measures.measureLine
 import app.stikling.measures.rememberMeasureBoxes
@@ -43,6 +44,7 @@ import app.stikling.plants.ControlShape
 import app.stikling.plants.CorrectNoteSheet
 import app.stikling.plants.DeleteDialog
 import app.stikling.plants.DiaryText
+import app.stikling.plants.NoteWords
 import app.stikling.plants.SaveProblem
 import app.stikling.settings.LocalUnits
 import java.time.ZoneOffset
@@ -211,16 +213,18 @@ private fun CorrectEntry(model: PropagationActionsViewModel, open: SheetState, e
     CorrectNoteSheet(entry.isMeasured, entry.hasPhotos, line, shownText, shownDay, model.today(), words,
         model.busy || open.data == null,
         open.error.asSaveProblem(),
-        { typed, day ->
-            input.text = typed.takeIf { it != entry.text.orEmpty() }
-            input.day = day.takeIf { it != entry.day }
-        },
+        { typed, day -> input.change(entry, text = typed.takeIf { it != entry.text.orEmpty() }, day = day.takeIf { it != entry.day }) },
         input.isChanged, model::close, measures, open.owner.space,
         bringBack = (input.bringBack ?: BringBackChoice.of(entry.comesBackOn)).takeIf {
             staysNote(entry.kind, shownText, input.text != null || input.day != null, open.owner.canEdit)
         },
         stored = entry.comesBackOn,
-        changeBringBack = { now -> input.bringBack = now.takeIf { it != BringBackChoice.of(entry.comesBackOn) } },
+        changeBringBack = { now -> input.change(entry, bringBack = now.takeIf { it != BringBackChoice.of(entry.comesBackOn) }) },
+        newer = {
+            NewerVersion(open.question, NoteWords(LocalResources.current, words, model.today(), input.measure,
+                open.data?.ownMeasureKinds.orEmpty(), entry.measures), !model.busy, model::correctEntry, model::close,
+                goneNote = stringResource(R.string.newer_gone_photos).takeIf { entry.hasPhotos })
+        },
         submit = model::correctEntry)
 }
 

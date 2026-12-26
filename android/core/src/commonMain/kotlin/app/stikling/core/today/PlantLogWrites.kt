@@ -228,6 +228,9 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         require(HelperSync.maySend("timeline", entry.json, context.createdBy.orEmpty(), role))
     }
 
+    /** Whether [entry] has photos that are still there, out of the photos in [stored]. */
+    internal fun hasPhotos(entry: RawRecord, stored: List<RawRecord>) = photosOf(entry.dataAsRead(), stored).isNotEmpty()
+
     private fun photosOf(entry: JsonObject, stored: List<RawRecord>): List<RawRecord> {
         val ids = (entry["photoIds"] as? JsonArray).orEmpty().mapNotNull { guid(it.string) }
         val live = stored.filter { it.key.kind == "photos" && it.key.space == context.space && !it.set("deletedAt") &&

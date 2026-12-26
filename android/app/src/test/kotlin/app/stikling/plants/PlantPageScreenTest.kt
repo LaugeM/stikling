@@ -18,6 +18,7 @@ import app.stikling.StiklingTheme
 import app.stikling.core.care.CareKind
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.plantform.PlantAction
+import app.stikling.core.plantform.PlantDeparture
 import app.stikling.core.plants.DiaryCare
 import app.stikling.core.plants.DiaryEntry
 import app.stikling.core.plants.DiaryNote
@@ -26,8 +27,10 @@ import app.stikling.core.plants.PlantReader
 import app.stikling.core.plants.page
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.NoteShown
 import app.stikling.core.today.PlantCareEntry
 import app.stikling.core.timeline.BringBackChoice
+import app.stikling.edits.FormQuestion
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.LocalFormPlace
 import app.stikling.plantform.LocalUnsavedForms
@@ -75,11 +78,13 @@ class PlantPageScreenTest {
         }
         override fun logCare(entry: PlantCareEntry) { asked += "care ${entry.kind} ${entry.moisture} ${entry.occurredOn}" }
         override fun logReservoir(level: Int, day: LocalDate, notes: String?) { asked += "level $level" }
-        override fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) {
+        override val question = FormQuestion()
+        override fun correcting(entryId: String?) = Unit
+        override fun correctCare(logId: String, was: (DiaryCare) -> PlantCareEntry, correct: (DiaryCare) -> PlantCareEntry) {
             asked += "correct $logId ${correct(stored(logId).second as DiaryCare).notes}"
         }
         override fun correctNote(
-            entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?,
+            entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown,
             correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
         ) {
             val (day, entry) = stored(entryId)
@@ -89,6 +94,8 @@ class PlantPageScreenTest {
         private fun stored(id: String) = state.page!!.diary.firstNotNullOf { day -> day.entries.find { it.id == id }?.let { day.day to it } }
         override fun delete(entry: DiaryEntry) { asked += "delete ${entry.id}" }
         override fun setStatus(changes: JsonObject) { asked += "status $changes" }
+        override fun leaving(open: Boolean) = Unit
+        override fun leave(form: PlantDeparture) { asked += "status ${form.changes}" }
         override fun act(action: PlantAction) { asked += "act $action" }
         override fun offers() { asked += "offers" }
     }

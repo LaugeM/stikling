@@ -130,7 +130,8 @@ internal fun CorrectNoteSheet(
     measures: MeasureBoxes? = null, space: RecordSpace? = null,
     /** Null for an entry that isn't a note when it is saved. [stored] is the day it already comes back. */
     bringBack: BringBackChoice? = null, stored: LocalDate? = null, changeBringBack: (BringBackChoice) -> Unit = {},
-    submit: () -> Unit,
+    /** The question about a newer version, which goes right above the button. */
+    newer: @Composable () -> Unit = {}, submit: () -> Unit,
 ) {
     // An entry of measurements keeps at least one
     val ready = when {
@@ -147,6 +148,7 @@ internal fun CorrectNoteSheet(
         measures?.let { MeasureFields(it, space, !busy) }
         DayField(R.string.plant_page_happened_on, day, today, words) { change(text, it) }
         bringBack?.let { BringItBack(it, day, stored, today, words, !busy, changeBringBack) }
+        newer()
     }
 }
 
@@ -186,7 +188,7 @@ internal fun CareSheet(
 @Composable
 internal fun CorrectCareSheet(
     entry: DiaryCare, form: CareForm, page: PlantPage, today: LocalDate, words: DiaryText, busy: Boolean, problem: SaveProblem?,
-    change: (CareForm) -> Unit, close: () -> Unit, submit: () -> Unit,
+    change: (CareForm) -> Unit, close: () -> Unit, newer: @Composable () -> Unit = {}, submit: () -> Unit,
 ) {
     Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save), form.ready, busy, problem, close, submit,
         form != CareForm.of(entry, form.danish)) {
@@ -197,6 +199,7 @@ internal fun CorrectCareSheet(
         }
         DayField(R.string.plant_page_when, form.day ?: today, today, words) { change(form.copy(day = it)) }
         CareFields(form, page, today, words, change)
+        newer()
     }
 }
 

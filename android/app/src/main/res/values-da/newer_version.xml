@@ -16,6 +16,9 @@
     <string name="newer_gone_treatments">Behandlingerne blev slettet samtidig og kommer ikke med tilbage.</string>
     <string name="newer_gone_marks">Køb og optællinger blev slettet samtidig og kommer ikke med tilbage.</string>
     <string name="newer_gone_spots">Pladserne i rummet blev slettet samtidig og kommer ikke med tilbage.</string>
+    <string name="newer_note_needs_text">En note skal have noget tekst.</string>
+    <string name="newer_measuring_needs_value">Når du måler, skal du skrive mindst én værdi.</string>
+    <string name="newer_coming_back_needs_text">En note skal have noget tekst for at blive vist igen.</string>
     <string name="newer_loses_seen">Fjerner markeringen af at skadedyret er set på %1$s, og linjen om det i historikken.</string>
     <string name="newer_bring_back">Fortryd sletningen og gem</string>
     <string name="newer_leave_deleted">Lad det være slettet</string>

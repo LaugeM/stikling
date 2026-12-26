@@ -18,6 +18,9 @@
     <string name="newer_gone_treatments">Its treatments were deleted with it and don\'t come back.</string>
     <string name="newer_gone_marks">Its purchases and counts were deleted with it and don\'t come back.</string>
     <string name="newer_gone_spots">Its spots were deleted with it and don\'t come back.</string>
+    <string name="newer_note_needs_text">A note needs some text.</string>
+    <string name="newer_measuring_needs_value">Measuring needs at least one value.</string>
+    <string name="newer_coming_back_needs_text">A note needs some text to come back.</string>
     <string name="newer_loses_seen">Removes the mark that the pest was seen on %1$s, and the line about it in the history.</string>
     <string name="newer_bring_back">Undo the deletion and save</string>
     <string name="newer_leave_deleted">Leave it deleted</string>

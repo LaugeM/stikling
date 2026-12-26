@@ -22,6 +22,7 @@ import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.care.CareKind
 import app.stikling.core.plantform.MoveStep
 import app.stikling.core.plantform.PlantAction
+import app.stikling.core.plantform.PlantDeparture
 import app.stikling.core.plantform.PlantStanding
 import app.stikling.core.plants.DiaryCare
 import app.stikling.core.plants.DiaryEntry
@@ -30,8 +31,10 @@ import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.NoteShown
 import app.stikling.core.today.PlantCareEntry
 import app.stikling.core.timeline.BringBackChoice
+import app.stikling.edits.FormQuestion
 import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
@@ -90,13 +93,18 @@ class PlantActionsScreenTest {
             run { addNote(text, day, measures, id, bringBack) }
         override fun logCare(entry: PlantCareEntry) = run { logCare(entry) }
         override fun logReservoir(level: Int, day: LocalDate, notes: String?) = run { logReservoir(level, day, notes) }
-        override fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) = run { correctCare(logId, correct) }
+        override val question = FormQuestion()
+        override fun correcting(entryId: String?) = run { correcting(entryId) }
+        override fun correctCare(logId: String, was: (DiaryCare) -> PlantCareEntry, correct: (DiaryCare) -> PlantCareEntry) =
+            run { correctCare(logId, was, correct) }
         override fun correctNote(
-            entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?,
+            entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown,
             correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
-        ) = run { correctNote(entryId, measures, bringBack, correct) }
+        ) = run { correctNote(entryId, measures, bringBack, was, correct) }
         override fun delete(entry: DiaryEntry) = run { delete(entry) }
         override fun setStatus(changes: JsonObject) = run { setStatus(changes) }
+        override fun leaving(open: Boolean) = run { leaving(open) }
+        override fun leave(form: PlantDeparture) = run { leave(form) }
         override fun act(action: PlantAction) = run { act(action) }
         override fun offers() = run { readOffers() }
     }
@@ -128,7 +136,7 @@ class PlantActionsScreenTest {
 
     private fun start() {
         session = PlantPageSession(store, object : Clock { override fun now() = TodayRecords.now }, TimeZone.UTC, "en", id(1), active,
-            isCurrent = { true }, saved = {}, changed = { state = if (slow) state.copy(busy = true) else session.state }, newId = { id(9000 + ++made) })
+            isCurrent = { true }, saved = {}, changed = { state = if (slow) state.copy(busy = true) else session.state }, newId = { id(9000 + ++made) }, question = actions.question)
         runBlocking { session.load() }
         state = session.state
     }
