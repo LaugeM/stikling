@@ -7,10 +7,13 @@ import app.stikling.core.model.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.RecordStamp
+import app.stikling.core.sync.string
+import app.stikling.core.sync.timestamp
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -93,8 +96,11 @@ object RoundWrites {
             products = emptyList(), feedId = null, feedName = null))
     }
 
-    /** TimelineService.LookedOverAsync for a plant or a propagation. */
-    fun lookedOver(subject: Subject, context: WriteContext): RecordWrite {
+    /**
+     * TimelineService.LookedOverAsync for a plant or a propagation. [wait] is the put-off saved with it. When that one is
+     * dated ahead of the clock, the entry gets the same updatedAt, so a later visit can tell that they belong together.
+     */
+    fun lookedOver(subject: Subject, context: WriteContext, wait: RecordWrite? = null): RecordWrite {
         val type = when (subject) {
             is Plant -> "Plant"
             is Propagation -> "Propagation"
@@ -125,7 +131,7 @@ object RoundWrites {
             "edits" to JsonArray(emptyList()),
             "id" to JsonPrimitive(context.newId()),
             "createdAt" to JsonPrimitive(stamp),
-            "updatedAt" to JsonPrimitive(stamp),
+            "updatedAt" to (wait?.aheadOf(context) ?: JsonPrimitive(stamp)),
             "deletedAt" to JsonNull,
         )
         return RecordWrite.New(RawRecord.read(context.space, RecordKinds.timeline.name, JsonObject(fields).toString()))
@@ -165,6 +171,11 @@ object RoundWrites {
         return RecordWrite.New(RawRecord.read(context.space, RecordKinds.putOffs.name, JsonObject(fields).toString()))
     }
 
+    /** The updatedAt an edit gives, when it is ahead of the clock because the version before it is. */
+    private fun RecordWrite.aheadOf(context: WriteContext): JsonElement? =
+        ((this as? RecordWrite.Edit)?.edits?.lastOrNull { it.path == field("updatedAt") } as? JsonEdit.Set)?.value
+            ?.takeIf { value -> timestamp(value.string, context.zone)?.let { it > context.now } == true }
+
     private fun field(name: String) = listOf<JsonStep>(JsonStep.Field(name))
 
     // WateringAnswers.ReadingAsync: only a live reading of the same plant is changed
@@ -177,7 +188,7 @@ object RoundWrites {
             text("plantId")?.lowercase() == plantId.lowercase()
     }
 
-    // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead
+    // Entity.TouchUpdatedAt: one tick past the stored text when the clock is behind it, the clock when it is more than a day ahead
     private fun nextUpdatedAt(stored: RawRecord, now: Instant, zone: TimeZone): String =
         RecordStamp.text(nextUpdatedPast(stored.data, now, zone))
 

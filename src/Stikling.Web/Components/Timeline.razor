@@ -618,6 +618,7 @@ else
             cleared = await PropagationService.DeleteEntryAsync(entry);
         else
             await Entries.DeleteAsync(entry.Id);
+        await TimelineService.SetSameDeletionAsync([entry.Id], entry.PhotoIds);
         // Only an editor can change measurements. The ones on a deleted entry don't show anywhere
         if (Access.CanEdit)
             await TimelineService.RemoveMeasurementsAsync(entry.Id);
