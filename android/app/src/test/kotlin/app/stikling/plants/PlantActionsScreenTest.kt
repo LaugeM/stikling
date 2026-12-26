@@ -173,8 +173,8 @@ class PlantActionsScreenTest {
 
     private fun written(text: String, more: String = "") = put("timeline",
         """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$text","occurredAt":"${day(-1)}T10:00:00Z","future":1$more}""")
-    private fun watering(notes: String, more: String = "") = put("careLogs",
-        """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"$notes"$more}""")
+    private fun watering(notes: String) = put("careLogs",
+        """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"$notes"}""")
     private fun correct(entry: String, typed: String) {
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("$entry. More about this entry"))
         ui.onNodeWithContentDescription("$entry. More about this entry").performClick()
@@ -192,7 +192,7 @@ class PlantActionsScreenTest {
         save()
         assertEquals("Three leaves", history().single().text("text"))
         shown("There is a newer version")
-        shown("Three leaves")
+        tappable("Three leaves").assertExists()
 
         tap("What you typed")
         save()
@@ -213,12 +213,12 @@ class PlantActionsScreenTest {
             "value":10,"measuredAt":"${day(-1)}T10:00:00Z"}""")
         save()
         assertEquals(null, history().single().text("comesBackOn"))
-        shown("A note needs some text to come back.")
+        shown("• A note needs some text to come back.")
 
         tap("As it was when you opened it")
         save()
         assertEquals(listOf("Note", "New leaf", "2027-12-16"), listOf("kind", "text", "comesBackOn").map { history().single().text(it) })
-        ui.onNodeWithText("Correct entry").assertDoesNotExist()
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
     }
 
     @Test
@@ -227,14 +227,14 @@ class PlantActionsScreenTest {
         watering("Rain")
         show()
         correct("Watered", "Tap water")
-        watering("Filtered", ""","waterLitres":2""")
+        put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-3)}","notes":"Filtered"}""")
         save()
         assertEquals("Filtered", log().text("notes"))
         shown("There is a newer version")
 
         tap("The newer one")
         save()
-        assertEquals(listOf("Filtered", "2"), listOf("notes", "waterLitres").map { log().text(it) })
+        assertEquals(listOf("Filtered", "${day(-3)}"), listOf("notes", "occurredOn").map { log().text(it) })
         ui.onNode(hasSetTextAction()).assertDoesNotExist()
     }
 
@@ -1122,6 +1122,8 @@ class PlantActionsScreenTest {
         correct("Harvested")
         ui.onNode(hasSetTextAction() and hasText("Amount (g)")).performTextReplacement("5")
         care("Harvested", """"harvestAmount":3,"harvestUnit":"Pieces"""")
+        save()
+        tap("What you typed")
         save()
         assertEquals(listOf("5", "Grams"), listOf("harvestAmount", "harvestUnit").map { stored("careLogs").text(it) })
     }
