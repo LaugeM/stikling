@@ -31,15 +31,12 @@ public abstract class Entity
     [JsonIgnore]
     public DateTimeOffset? WritesOver { get; set; }
 
-    /// <summary>The most an <see cref="UpdatedAt"/> ahead of the clock is taken to be small skew.</summary>
-    private static readonly TimeSpan MaxSkew = TimeSpan.FromMinutes(5);
-
     /// <summary>
-    /// Sets <see cref="UpdatedAt"/> to now, but never earlier than one tick past what it already is,
-    /// so a small clock skew can't make a new edit lose to its own previous timestamp. One further
-    /// ahead than that was written by a wrong clock, and now replaces it, or the server would keep
-    /// turning the record down after the clock is put right.
+    /// Sets <see cref="UpdatedAt"/> to now, but never earlier than one tick past what it already is, so an edit
+    /// doesn't lose to the version it was made from when the clock here is behind the one that wrote that. One
+    /// further ahead than the server takes (<see cref="Sync.SyncRules.MaxAhead"/>) was written by a wrong clock, and
+    /// now replaces it, or the server would keep turning the record down after the clock is put right.
     /// </summary>
     public void TouchUpdatedAt(DateTimeOffset now) =>
-        UpdatedAt = now > UpdatedAt || UpdatedAt - now > MaxSkew ? now : UpdatedAt.AddTicks(1);
+        UpdatedAt = now > UpdatedAt || UpdatedAt - now > Sync.SyncRules.MaxAhead ? now : UpdatedAt.AddTicks(1);
 }

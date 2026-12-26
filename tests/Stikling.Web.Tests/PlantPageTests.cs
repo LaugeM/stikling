@@ -102,6 +102,30 @@ public class PlantPageTests : PlantPageTestSupport
     }
 
     [Fact]
+    public async Task An_entry_and_its_photo_are_deleted_at_the_same_time_after_a_fast_clock()
+    {
+        var plant = await AddPlantAsync("Monstera");
+        var photo = new Photo
+        {
+            SubjectType = SubjectType.Plant, SubjectId = plant.Id, TakenAt = Clock.GetUtcNow().AddDays(-1),
+            UpdatedAt = Clock.GetUtcNow().AddHours(3)
+        };
+        await PhotoStore.AddAsync(photo);
+        var entry = await AddNoteAsync(plant, "A new leaf");
+        entry.PhotoIds = [photo.Id];
+        entry.UpdatedAt = Clock.GetUtcNow().AddMinutes(160);
+        var page = PlantPage(plant.Id);
+
+        await page.Find($"#entry-{entry.Id} .entry-action").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await page.FindAll(".sheet-action").Single(b => b.TextContent.Trim() == "Delete").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await page.Find(".entry-confirm .btn-danger").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        Assert.Equal(Clock.GetUtcNow().AddHours(3).AddTicks(1), photo.DeletedAt);
+        Assert.Equal(photo.DeletedAt, entry.DeletedAt);
+        Assert.Equal(entry.DeletedAt, entry.UpdatedAt);
+    }
+
+    [Fact]
     public async Task A_gone_plants_menu_lets_an_editor_delete_it_after_asking()
     {
         var plant = await AddGonePlantAsync("Monstera");

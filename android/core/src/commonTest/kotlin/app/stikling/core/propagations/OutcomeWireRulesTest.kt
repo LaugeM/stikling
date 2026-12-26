@@ -86,6 +86,23 @@ class OutcomeWireRulesTest {
         assertEquals(listOf("photos 031","photos 032","timeline 129","measurements 041"),editor.deleteEntry(null,noteWithPhotos("Note","Hi"),stored).keys())
     }
 
+    @Test fun anEntryAndItsPhotosAreDeletedAtTheLatestOfTheirTimes() {
+        // Dated by a clock that was hours ahead, which is right again now
+        fun RawRecord.dated(at:String) = RawRecord.read(space,key.kind,JsonObject(data + ("updatedAt" to JsonPrimitive(at))).toString())
+        val editor = PropagationOutcomes(ctx,CollectionRole.Editor)
+        for ((photoAt,entryAt) in listOf("2026-12-18T10:15:00.0000000+00:00" to "2026-12-18T09:55:00.0000000+00:00",
+            "2026-12-18T09:55:00.0000000+00:00" to "2026-12-18T10:15:00.0000000+00:00")) {
+            val entry = noteWithPhotos("Note","Hi").dated(entryAt)
+            val rows = listOf(stored[0].dated(photoAt)) + stored.drop(1)
+            val removed = editor.deleteEntry(null,entry,rows)
+            assertEquals(listOf("photos 031","photos 032","timeline 129","measurements 041"),removed.keys())
+            val before = (rows + entry).associateBy { it.key }
+            val after = removed.writes.map { before.getValue((it as RecordWrite.Edit).key).edit(it.edits).data }
+            for (gone in after.take(3)) assertEquals(listOf(JsonPrimitive("2026-12-18T10:15:00.0000001+00:00")),listOf("updatedAt","deletedAt").map(gone::get).distinct())
+            assertEquals(JsonPrimitive("2026-12-18T07:15:42.1234567+00:00"),after.last()["deletedAt"])
+        }
+    }
+
     @Test fun aBatchThatCouldNotBeSavedStillLosesItsCoverWithTheEntry() {
         val faulty = batch(""""failedCount":9,"coverPhotoId":"${n(31)}"""")
         val removed = PropagationOutcomes(ctx,CollectionRole.Editor).deleteEntry(faulty,noteWithPhotos("Note","Hi"),stored)

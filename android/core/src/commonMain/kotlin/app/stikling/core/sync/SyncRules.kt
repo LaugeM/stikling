@@ -10,7 +10,6 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Instant
 
@@ -33,10 +32,10 @@ object SyncRules {
     /** The longest name a deleted record keeps. A longer one is dropped, not cut. */
     const val MAX_KEPT_NAME_LENGTH = 60
 
-    /** A local edit advances one tick through small clock skew. A badly wrong clock can be corrected. */
+    /** A local edit advances one tick when the clock here is behind. A stamp the server would turn down is corrected. */
     fun nextUpdatedAt(previous: Instant, now: Instant): Instant {
         val clock = Instant.fromEpochSeconds(now.epochSeconds, now.nanosecondsOfSecond / 100 * 100)
-        if (clock > previous || previous - clock > 5.minutes) return clock
+        if (clock > previous || previous - clock > maxAhead) return clock
         return previous + 100.nanoseconds
     }
 

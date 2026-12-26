@@ -15,6 +15,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import app.stikling.core.sync.wireJson
+import app.stikling.core.tidy.deletedTogether
 import app.stikling.core.today.*
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -106,12 +107,14 @@ internal fun removeBatchEntry(row:RawRecord?,entry:RawRecord,stored:List<RawReco
     val photos = photosOf(e,stored,role,c)
     val losesCover = b != null && role == CollectionRole.Editor && photos.any { it.key.id == b.data.idAt("coverPhotoId") }
     return RemovedBatchEntry(cleared.toList(),buildList {
-        for (photo in photos) add(remove(photo,c))
+        val going = photos.map { remove(it,c) } + listOfNotNull(entry.takeIf { it.live(c) }?.let { remove(it,c) })
+        val deleted = if (photos.isEmpty()) going else deletedTogether(going,c)
+        addAll(deleted.take(photos.size))
         if (losesCover) b.set("coverPhotoId",JsonNull)
         // Losing only its cover doesn't have the batch checked, so one with an older fault can still lose the entry
         if (cleared.isNotEmpty()) add(b!!.edited())
         else if (losesCover) add(edit(b.raw,JsonObject(b.fields),c))
-        if (entry.live(c)) add(remove(entry,c))
+        addAll(deleted.drop(photos.size))
         if (role == CollectionRole.Editor)
             addAll(MeasurementWrites(c,role).removeForEntry(entry.key.id,stored.filter { it.key.kind == "measurements" }))
     })

@@ -15,7 +15,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * The record a form is saved onto. It is what is stored now, or a deleted one the person wants back, which is stored whole
@@ -75,5 +74,6 @@ internal fun JsonObject.changedSinceMade(): Boolean {
     fun at(name: String) = timestamp(webField(name).string, TimeZone.UTC)
     val made = at("createdAt") ?: return true
     val changed = at("updatedAt") ?: return true
-    return changed - made > 1.seconds
+    // The first save dates both alike. A device whose clock is behind dates its change only a tick later
+    return changed != made
 }

@@ -430,7 +430,12 @@ public sealed class InMemoryPestTreatments : InMemoryRecords<PestTreatment>, IPe
 /// <summary>The history of a test, kept the way the app keeps it.</summary>
 public sealed class InMemoryTimeline : ITimelineRepository
 {
+    /// <summary>When set, a save and a deletion are dated by this clock, as the browser's store does.</summary>
+    public TimeProvider? Clock { get; init; }
+
     public List<TimelineEntry> Entries { get; } = [];
+
+    public Task<TimelineEntry?> GetWithDeletedAsync(Guid id) => Task.FromResult(Entries.FirstOrDefault(e => e.Id == id));
 
     /// <summary>How many times the store was read.</summary>
     public int Reads { get; private set; }
@@ -499,6 +504,8 @@ public sealed class InMemoryTimeline : ITimelineRepository
 
     public Task UpdateAsync(TimelineEntry entry)
     {
+        if (Clock is not null)
+            entry.TouchUpdatedAt(Clock.GetUtcNow());
         Entries.RemoveAll(e => e.Id == entry.Id);
         Entries.Add(entry);
         return Task.CompletedTask;
@@ -507,7 +514,11 @@ public sealed class InMemoryTimeline : ITimelineRepository
     public Task DeleteAsync(Guid id)
     {
         if (Entries.FirstOrDefault(e => e.Id == id) is { } entry)
-            entry.DeletedAt = DateTimeOffset.UtcNow;
+        {
+            if (Clock is not null)
+                entry.TouchUpdatedAt(Clock.GetUtcNow());
+            entry.DeletedAt = Clock is null ? DateTimeOffset.UtcNow : entry.UpdatedAt;
+        }
         return Task.CompletedTask;
     }
 }

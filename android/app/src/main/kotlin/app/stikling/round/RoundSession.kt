@@ -257,26 +257,27 @@ internal class RoundSession(
             act {
                 // The entry is read before it is gone, to find the wait it started
                 val entry = loader.timeline(space, zone).find { it.id == looked }
+                val started = if (looked in lookedOverWaits) null else entry?.let { waitStartedBy(card, it) }
                 remove(RecordKey(space, RecordKinds.timeline.name, looked))
                 // Taking it back also takes back the wait it started, so the plant is due on Today again
-                (lookedOverWaits.remove(looked) ?: entry?.let { waitStartedBy(card, it) })?.let { putOff(it, today()) }
+                (lookedOverWaits.remove(looked) ?: started)?.let { putOff(it, today()) }
             }
             return
         }
         act(step = 1) {
-            val entry = RoundWrites.lookedOver(card.subject, context()) as RecordWrite.New
-            val writes = mutableListOf<RecordWrite>(entry)
+            var waiting: RecordWrite? = null
             val plant = card.subject as? Plant
             val guess = card.guess
             var wait: String? = null
             if (plant != null && card.dueNow && guess != null && day.wateredId == null) {
                 WateringAnswers.notYet(plant, guess, day.reading?.value, today())?.let { (key, until) ->
                     loader.checkWait(space, plant, zone)
-                    writes += RoundWrites.putOff(key, until, existingPutOff(key), context())
+                    waiting = RoundWrites.putOff(key, until, existingPutOff(key), context())
                     wait = key
                 }
             }
-            write(writes)
+            val entry = RoundWrites.lookedOver(card.subject, context(), waiting) as RecordWrite.New
+            write(listOfNotNull(entry, waiting))
             wait?.let { lookedOverWaits[entry.record.key.id] = it }
         }
     }
@@ -445,7 +446,8 @@ internal class RoundSession(
 
     /**
      * The wait a Looked over from an earlier visit or another device started, when nothing in this visit remembers it.
-     * The entry and the wait are saved together, so a wait saved at another moment is left alone.
+     * The entry and the wait are saved together, so a wait saved at another moment is left alone. One that was dated ahead
+     * of the clock says nothing about the moment, and has the same updatedAt as the entry instead.
      */
     private suspend fun waitStartedBy(card: RoundCard, entry: TimelineEntry): String? {
         val plant = card.subject as? Plant ?: return null
@@ -454,7 +456,8 @@ internal class RoundSession(
         val saved = existingPutOff(key) ?: return null
         val stamp = RecordStamp.read(saved.json, zone) ?: return null
         val until = (saved.data.webField("until") as? JsonPrimitive)?.content ?: return null
-        val together = (stamp.updatedAt - entry.createdAt).absoluteValue <= 5.seconds
+        val looked = store.find(RecordKey(space, RecordKinds.timeline.name, entry.id))?.let { RecordStamp.read(it.json, zone) }
+        val together = (stamp.updatedAt - entry.createdAt).absoluteValue <= 5.seconds || stamp.updatedAt == looked?.updatedAt
         return key.takeIf { !MeasurementForm.isDeleted(saved) && together && until > today().toString() }
     }
 

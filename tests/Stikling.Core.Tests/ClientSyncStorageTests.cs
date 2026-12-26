@@ -103,6 +103,23 @@ public class ClientSyncStorageTests
         Assert.Equal(Monday.AddHours(1), plant.UpdatedAt);
     }
 
+    [Theory]
+    [InlineData(6)]
+    [InlineData(24 * 60)]
+    public void An_edit_wins_over_the_version_it_was_made_from_when_the_clock_is_behind(int minutes)
+    {
+        // Another device wrote it with the right time, and the server took it
+        var before = Plant("Monstera", Monday);
+        var after = before.Copy();
+        after.Nickname = "Fig";
+
+        after.TouchUpdatedAt(Monday.AddMinutes(-minutes));
+
+        Assert.True(SyncRules.Replaces(
+            new RecordStamp(after.Id, after.UpdatedAt, null), JsonSerializer.Serialize(after, JsonSerializerOptions.Web),
+            new RecordStamp(before.Id, before.UpdatedAt, null), JsonSerializer.Serialize(before, JsonSerializerOptions.Web)));
+    }
+
     [Fact]
     public void A_timestamp_far_in_the_future_is_replaced_by_now()
     {
