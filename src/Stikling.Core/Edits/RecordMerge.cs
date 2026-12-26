@@ -38,14 +38,16 @@ internal static class RecordMerge
 
     /// <summary>
     /// Whether a deleted record is the copy sync leaves of a deletion, which has only its id and dates. Its empty
-    /// fields say nothing about what the record held.
+    /// fields say nothing about what the record held. A pull writes who added it on every record of the kinds a
+    /// helper may add, deletions too, so that field says nothing either.
     /// </summary>
     public static bool IsStripped<T>(T record) where T : Entity
     {
         if (!record.IsDeleted)
             return false;
         var (json, empty) = (ToJson(record), ToJson(FromJson<T>([])));
-        return FieldsOf(typeof(T)).Keys.All(field => Same(json[field], empty[field]));
+        return FieldsOf(typeof(T)).All(field =>
+            field.Value.Name == nameof(IHasCreatedBy.CreatedBy) || Same(json[field.Key], empty[field.Key]));
     }
 
     /// <summary>Gives a record the values it has in <paramref name="json"/> in every field a form can change.</summary>

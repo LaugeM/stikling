@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.JSInterop;
 using Stikling.Core.Models;
+using Stikling.Core.People;
 using Stikling.Core.Sync;
 
 namespace Stikling.Web.Tests;
@@ -60,6 +61,8 @@ internal sealed class StoredRecords : IJSRuntime, IJSObjectReference
         var record = Record(kind, id);
         foreach (var field in record.Select(f => f.Key).Except(SyncRules.KeptWhenDeleted).ToList())
             record.Remove(field);
+        if (HelperSync.Kinds.Contains(kind.Name))
+            record["createdBy"] = Guid.NewGuid().ToString();
     }
 
     /// <summary>A record that is no longer in the database at all, like after signing in to another collection.</summary>

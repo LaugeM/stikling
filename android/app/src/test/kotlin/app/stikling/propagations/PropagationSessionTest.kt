@@ -2,6 +2,9 @@ package app.stikling.propagations
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.PropagationCareKind
@@ -20,6 +23,8 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.timeline.BringBack
 import app.stikling.core.timeline.BringBackChoice
+import app.stikling.core.today.NoteShown
+import app.stikling.edits.deletedElsewhere
 import app.stikling.storage.contract.MemoryRecordStore
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -586,6 +591,36 @@ class PropagationSessionTest {
         assertEquals(before, storedEntry(70).json)
         assertEquals(0, saves)
     }
+
+    private fun bringsBack(measured: Boolean) = runBlocking {
+        batch()
+        entry(70, ""","createdBy":"$person","unknown":{"number":1.00}""")
+        if (measured) put("measurements", """{"id":"${id(71)}","entryId":"${id(70)}","subjectType":"Propagation","subjectId":"${id(1)}",
+            "kind":"Height","value":12,"measuredAt":"2026-12-05T12:00:00Z","updatedAt":"2026-12-05T12:00:00Z"}""")
+        val opened = session().openedEntry(id(1), id(70))!!
+        store.deletedElsewhere(if (measured) mapOf("timeline" to id(70), "measurements" to id(71)) else mapOf("timeline" to id(70)),
+            by = id(902), at = Instant.parse("2026-12-22T12:01:00Z"))
+        suspend fun save(answers: EditAnswers) =
+            session().correctEntry(id(1), id(70), was = NoteShown("Words"), opened = opened, answers = answers) { "Two roots" to it.day!! }
+
+        val asked = runCatching { save(EditAnswers()) }.exceptionOrNull()
+        assertEquals(EditQuestion.Deleted, (asked as AskFirst).question)
+        save(EditAnswers(bringBack = true))
+
+        // It is still by the one it was by when the sheet opened
+        assertEquals(listOf("Two roots", id(1), "Propagation", "Note", person, null),
+            listOf("text", "subjectId", "subjectType", "kind", "createdBy", "deletedAt").map { text(storedEntry(70).data[it]) })
+        assertTrue(text(storedEntry(70).data["occurredAt"])!!.startsWith("2026-12-05"))
+        assertTrue(storedEntry(70).json.contains(""""unknown":{"number":1.00}"""))
+        assertEquals(if (measured) listOf("12" to null) else emptyList<Any>(),
+            list("measurements").map { text(it["value"]) to text(it["deletedAt"]) })
+    }
+
+    @Test
+    fun aNoteThatASyncDeletedComesBackWithWhatWasTyped() = bringsBack(measured = false)
+
+    @Test
+    fun aNoteThatASyncDeletedComesBackWithItsMeasurement() = bringsBack(measured = true)
 
     @Test
     fun deletingTheEntryThatSawTheFirstRootTakesItsDateOffAndSaysSoFirst() = runBlocking {

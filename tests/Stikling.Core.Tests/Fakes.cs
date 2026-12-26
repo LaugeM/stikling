@@ -343,6 +343,9 @@ internal sealed class FakeTimelineRepository : ITimelineRepository
         if (Clock is not null)
             entry.TouchUpdatedAt(Clock.GetUtcNow());
         Updated.Add(entry.Id);
+        var index = Entries.FindIndex(e => e.Id == entry.Id);
+        if (index >= 0)
+            Entries[index] = entry;
         return Task.CompletedTask;
     }
 

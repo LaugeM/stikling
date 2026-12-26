@@ -56,9 +56,12 @@ class EditBase private constructor(val row: RawRecord, val comesBack: Boolean) {
             return EditBase(live, comesBack = true)
         }
 
-        private val kept = listOf("id", "createdAt", "updatedAt", "deletedAt", "name")
+        private val kept = listOf("id", "createdAt", "updatedAt", "deletedAt", "name", "createdBy")
 
-        /** The copy sync leaves of a deletion. An own kind keeps its name in it. */
+        /**
+         * The copy sync leaves of a deletion. An own kind keeps its name in it, and a pull writes who added it on every
+         * record of the kinds a helper may add.
+         */
         private fun RawRecord.isStripped() = data.keys.all { key -> kept.any { key.equals(it, ignoreCase = true) } }
     }
 }
