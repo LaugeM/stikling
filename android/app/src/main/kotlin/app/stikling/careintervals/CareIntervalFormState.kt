@@ -77,10 +77,11 @@ internal data class CareIntervalDraft(
 
     /**
      * After the save said that a room has to be picked. A room that is gone leaves the form. The interval can also have
-     * been moved to it somewhere else, and then the form showed something else and shows the rooms now.
+     * been moved to it somewhere else, and then the form showed something else and shows the rooms now. The plants or the
+     * tag picked before that stay, for someone who goes back to them.
      */
     fun withoutRoom() = setScope(CareScope.Room, false)
-        .copy(roomText = null, typingRoom = false, typingSpot = false, roomDraft = "", roomPickedAgain = true)
+        .copy(roomText = null, typingRoom = false, typingSpot = false, roomDraft = "", roomPickedAgain = true, tag = tag, plantIds = plantIds)
 
     /** True when leaving would drop something. What is only open or in another order doesn't count. */
     fun differsFrom(other: CareIntervalDraft) = compared() != other.compared()

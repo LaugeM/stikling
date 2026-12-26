@@ -9,8 +9,10 @@ import app.stikling.core.plantform.PlantFormDraft
 import app.stikling.core.plantform.PlantFormRecords
 import app.stikling.core.plantform.PlantFormSave
 import app.stikling.core.propagations.PotChoice
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.WriteContext
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -29,11 +31,16 @@ internal class PlantFormSession(
     newId: () -> String = { Uuid.random().toString() },
     searchIndex: suspend (PlantDictionary) -> NameSearchIndex = { NameSearchIndex(it, emptyList(), language) },
 ) : FormSession<PlantFormDraft>(store, clock, zone, language, subject, active, isCurrent, saved, dictionary, write, changed, failed, newId, searchIndex) {
+    private val space = active.space
+
     override fun isStored(records: PlantFormRecords) = records.isStored(subject.id)
 
     override fun opened(records: PlantFormRecords, stored: Boolean, now: Instant, kept: JsonObject?): Opened<PlantFormDraft> =
-        Opened(if (stored) records.edit(subject.id) else records.new(subject.id, subject.parentId, now))
+        Opened(
+            if (!stored) records.new(subject.id, subject.parentId, now)
+            else records.edit(subject.id) ?: kept?.let { records.replacing(RawRecord.read(space, RecordKinds.plants.name, it.toString())).edit(subject.id) },
+        )
 
     override fun plan(draft: PlantFormDraft, records: PlantFormRecords, photos: List<StoredPhoto>, context: WriteContext, answers: EditAnswers) =
-        PlantFormSave.plan(draft, records, photos, CollectionRole.Editor, context, language == "da", potName)
+        PlantFormSave.plan(draft, records, photos, CollectionRole.Editor, context, language == "da", answers, potName)
 }

@@ -1,5 +1,9 @@
 package app.stikling.sellers
 
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.storage.webField
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
@@ -76,7 +80,7 @@ class SellersSessionTest {
 
     private fun opened(sellerId: String): OpenedSeller {
         val detail = load(sellerId).detail!!
-        return OpenedSeller(detail.entry.seller.name, detail.entry.kind, detail.entry.notes)
+        return OpenedSeller(detail.entry.seller.name, detail.entry.kind, detail.entry.notes, detail.row)
     }
 
     @Test
@@ -177,20 +181,21 @@ class SellersSessionTest {
     }
 
     @Test
-    fun aSellerDeletedElsewhereIsNotBroughtBack() {
+    fun aSellerDeletedElsewhereIsAskedAbout() {
         seller(1, "Plant shop")
         val opened = opened(id(1))
         // Another device deleted the seller
         put("sellers", 1, """"name":"Plant shop","kind":"Shop","deletedAt":"2026-12-21T11:00:00.0000000+00:00","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-21T11:00:00.0000000+00:00"""")
 
-        val refused = runCatching {
-            runBlocking { session().save(id(1), "Garden centre", SellerKind.Shop, null, opened) }
-        }
-
-        assertTrue(refused.isFailure)
-        assertTrue(refused.exceptionOrNull() is SellerGoneException)
+        assertEquals(EditQuestion.Deleted, (saving("Garden centre", null, opened) as AskFirst).question)
         assertEquals(0, store.saves.get())
         assertEquals(0, sent)
+
+        val back = saving("Garden centre", null, opened, EditAnswers(bringBack = true))
+
+        assertEquals(null, back)
+        assertEquals("Garden centre", live("sellers").single().text("name"))
+        assertEquals(1, store.saves.get())
     }
 
     @Test
@@ -334,5 +339,95 @@ class SellersSessionTest {
 
         val pages = load()
         assertEquals(listOf(id(1), id(2), id(3)), pages.list.map { it.seller.id })
+    }
+
+    private fun changedElsewhere(n: Int, fields: String) = put("sellers", n,
+        """$fields,"createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-21T11:00:00.0000000+00:00"""")
+
+    private fun saving(name: String, notes: String?, opened: OpenedSeller, answers: EditAnswers = EditAnswers()) = runCatching {
+        runBlocking { session().save(id(1), name, SellerKind.Shop, notes, opened, answers) }
+    }.exceptionOrNull()
+
+    @Test
+    fun aFieldChangedHereAndElsewhereIsAskedAbout() {
+        seller(1, "Plant shop")
+        val opened = opened(id(1))
+        changedElsewhere(1, """"name":"Theirs","kind":"Shop","notes":"New"""")
+
+        val asked = saving("Mine", null, opened)
+
+        assertEquals(listOf("name"), ((asked as AskFirst).question as EditQuestion.Newer).conflicts.map { it.unit.name })
+        assertEquals("Theirs", live("sellers").single().text("name"))
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun whatWasTypedGoesToTheSellerItWasMergedInto() {
+        seller(1, "Plant shop")
+        seller(2, "Garden centre")
+        val opened = opened(id(1))
+        changedElsewhere(1, """"name":"Plant shop","kind":"Shop","mergedIntoId":"${id(2)}","deletedAt":"2026-12-21T11:00:00.0000000+00:00"""")
+
+        assertEquals(null, saving("Plant shop", "By the station", opened))
+
+        val target = live("sellers").single()
+        assertEquals("Garden centre" to "By the station", target.text("name") to target.text("notes"))
+    }
+
+    @Test
+    fun theAnswerDecidesWhichNameIsSaved() {
+        for ((choice, wanted) in listOf(EditChoice.Mine to "Mine", EditChoice.Newer to "Theirs")) {
+            seller(1, "Plant shop")
+            val opened = opened(id(1))
+            changedElsewhere(1, """"name":"Theirs","kind":"Shop","notes":"New"""")
+            val conflict = ((saving("Mine", null, opened) as AskFirst).question as EditQuestion.Newer).conflicts.single()
+
+            assertEquals(null, saving("Mine", null, opened, EditAnswers().pick(conflict, choice)))
+
+            val saved = live("sellers").single()
+            assertEquals(wanted to "New", saved.text("name") to saved.text("notes"))
+        }
+    }
+
+    @Test
+    fun aDeletionThatOnlyLeftTheIdComesBackWhole() {
+        put("sellers", 1, """"name":"Plant shop","kind":"Person","notes":"By the station","future":"stays","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null""")
+        val opened = opened(id(1))
+        changedElsewhere(1, """"deletedAt":"2026-12-21T11:00:00.0000000+00:00"""")
+
+        // Nothing is typed, so only the answer brings it back
+        runBlocking { session().save(id(1), "Plant shop", SellerKind.Person, "By the station", opened, EditAnswers(bringBack = true)) }
+
+        val saved = live("sellers").single()
+        assertEquals(listOf("Plant shop", "Person", "By the station", "stays"), listOf("name", "kind", "notes", "future").map { saved.text(it) })
+        assertTrue(saved.text("updatedAt")!! > "2026-12-21T11:00:00")
+    }
+
+    @Test
+    fun aNameTypedForAMergedSellerIsAskedAboutOnTheOther() {
+        seller(1, "Plant shop")
+        seller(2, "Garden centre")
+        val opened = opened(id(1))
+        changedElsewhere(1, """"name":"Plant shop","kind":"Shop","mergedIntoId":"${id(2)}","deletedAt":"2026-12-21T11:00:00.0000000+00:00"""")
+
+        val conflict = ((saving("Mine", null, opened) as AskFirst).question as EditQuestion.Newer).conflicts.single()
+
+        assertEquals("Garden centre", conflict.newer["name"]?.jsonPrimitive?.content)
+        assertEquals("Garden centre", live("sellers").single().text("name"))
+    }
+
+    @Test
+    fun aSellerMergedIntoADeletedOneCanComeBack() {
+        seller(1, "Plant shop")
+        seller(2, "Garden centre")
+        val opened = opened(id(1))
+        changedElsewhere(1, """"name":"Plant shop","kind":"Shop","mergedIntoId":"${id(2)}","deletedAt":"2026-12-21T11:00:00.0000000+00:00"""")
+        changedElsewhere(2, """"name":"Garden centre","kind":"Shop","deletedAt":"2026-12-21T11:00:00.0000000+00:00"""")
+
+        assertEquals(EditQuestion.Deleted, (saving("Plant shop", "New", opened) as AskFirst).question)
+        assertEquals(null, saving("Plant shop", "New", opened, EditAnswers(bringBack = true)))
+
+        val saved = live("sellers").single()
+        assertEquals(listOf(id(1), "New", null), listOf("id", "notes", "mergedIntoId").map { saved.text(it) })
     }
 }

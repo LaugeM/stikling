@@ -62,7 +62,7 @@ private fun Form(ui: FormUi, form: FormView<PlantFormDraft>, save: (() -> Unit)?
         open.value += Fold.entries.filter { fold ->
             fold.fields.any { it in wrong } || fold == Fold.Fields && ui.choices.fields.any { it.id in wrong }
         }
-    }, first = {
+    }, edits = PlantFormWords(ui.text, ui), first = {
         NameGroup(ui, numberOnTop, openSure)
         PlaceGroup(ui)
         OriginGroup(ui)

@@ -1,10 +1,14 @@
 package app.stikling.core.wishes
 
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditShape
+import app.stikling.core.edits.changedSinceMade
 import app.stikling.core.measurements.bool
 import app.stikling.core.measurements.idAt
 import app.stikling.core.measurements.text
 import app.stikling.core.model.*
 import app.stikling.core.plantform.formText
+import app.stikling.core.plantform.madeFrom
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.*
 import app.stikling.core.storage.RecordOwner
@@ -132,12 +136,42 @@ private fun sellerId(name: String): String {
 
 /** Writes stay with their existing owners. Only commit staged photo records after saving the wish succeeds. */
 object WishScreenActions {
-    /** Only what differs between how the form [opened] and the [typed] one, worked into the wish as it is [stored] now. */
-    fun merged(stored: RawRecord, opened: WishForm, typed: WishForm): WishForm {
+    /** The name is chosen as one, as on the web. The rest stands on its own. */
+    private val shape = EditShape(groups = listOf(listOf("genus","species","cultivar","nameQualifier","nameNote")))
+
+    /** Whether a new wish that turned out to be stored was changed after that, and so can hold more than the form saved. */
+    fun changedSinceMade(wish: JsonObject) = wish.changedSinceMade()
+
+    /** The form as [wish] has it. */
+    fun opened(wish: JsonObject): WishForm = form(wish,false)
+
+    /**
+     * What was changed between how the form [opened] and the [typed] one, worked into the wish as it is [stored] now. Throws
+     * AskFirst when the person has to choose between the two, and EditsDontFit with the errors when they can't be put together.
+     * [opened] is null when nothing says what the form started from, and then everything that differs is asked about.
+     */
+    fun merged(stored: RawRecord, opened: WishForm?, typed: WishForm, answers: EditAnswers = EditAnswers()): WishForm {
         val now = form(stored.data,false)
-        fun <T> pick(field: (WishForm) -> T) = field(if (field(typed) != field(opened)) typed else now)
-        return WishForm(pick { it.genus },pick { it.species },pick { it.cultivar },pick { it.nameQualifier },pick { it.priority },
-            pick { it.nameNote },pick { it.name },pick { it.foundAt },pick { it.notes },pick { it.mostToPay })
+        val newer = parts(now); val mine = parts(typed)
+        fun form(values: JsonObject): WishForm {
+            if (values === mine) return typed
+            // What is as it is stored keeps the exact way it is written there
+            fun <T> pick(name: String, field: (WishForm) -> T) = field(if (values[name] == newer[name]) now else typed)
+            return WishForm(pick("genus") { it.genus },pick("species") { it.species },pick("cultivar") { it.cultivar },
+                pick("nameQualifier") { it.nameQualifier },pick("priority") { it.priority },pick("nameNote") { it.nameNote },
+                pick("name") { it.name },pick("foundAt") { it.foundAt },pick("notes") { it.notes },pick("mostToPay") { it.mostToPay })
+        }
+        val start = opened?.let(::parts) ?: shape.madeFrom(newer,mine,null)
+        return form(shape.merge(start,mine,newer,answers) { WishScreenRules.errors(form(it)) })
+    }
+
+    /** A wish without a priority is one the person wants, and a price is compared as the number it is. */
+    private fun parts(form: WishForm) = buildJsonObject {
+        put("genus",form.genus); put("species",form.species); put("cultivar",form.cultivar)
+        put("nameQualifier",form.nameQualifier); put("nameNote",form.nameNote)
+        put("priority",form.priority ?: WishPriority.Want.name)
+        put("name",form.name); put("foundAt",form.foundAt); put("notes",form.notes)
+        put("mostToPay",storedDecimal(form.mostToPay)?.let(wireJson::parseToJsonElement) ?: JsonNull)
     }
 
     fun save(existing: RawRecord?, form: WishForm, ctx: WriteContext, role: CollectionRole): RecordWrite {

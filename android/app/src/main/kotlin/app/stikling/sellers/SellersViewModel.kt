@@ -13,10 +13,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.StiklingApplication
+import app.stikling.core.edits.AskFirst
 import app.stikling.core.sellers.SellerKind
 import app.stikling.core.sellers.SellerPages
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.edits.FormQuestion
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +30,7 @@ import kotlinx.datetime.TimeZone
 /** What a save, merge or delete did, for the screen that is shown to act on once and clear. */
 internal enum class SellerAction { Saved, Merged, Deleted }
 
+/** [targetId] is the seller to open, when that is another one: the one it was merged into, by the person or by another device. */
 internal data class SellerDone(val sellerId: String, val action: SellerAction, val targetId: String? = null)
 
 /** A change that was not saved. [sellerId] says which seller, and [action] which button was tapped. */
@@ -63,6 +66,9 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
     /** The result of the last save, merge or delete, cleared by the form or screen that acts on it. */
     var done by mutableStateOf<SellerDone?>(null)
         private set
+
+    /** What is asked before the edit form can be saved, and what was answered. */
+    val question = FormQuestion()
 
     private var session: SellersSession? = null
     private var owner: ActiveRecords? = null
@@ -120,7 +126,14 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
         done = null
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.Default) { session.save(sellerId, name, kind, notes, opened) }
+                val answers = question.answers
+                val savedTo = withContext(Dispatchers.Default) { session.save(sellerId, name, kind, notes, opened, answers) }
+                question.clear()
+                if (savedTo != sellerId) {
+                    // The screen opens that one, which reads it
+                    done = SellerDone(sellerId, SellerAction.Saved, savedTo)
+                    return@launch
+                }
                 // Still busy until what is stored is on the screen, for the form to start again from
                 if (!readAgain()) {
                     // What was read is from before the save, so the message for a failed reading takes its place
@@ -130,6 +143,8 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
                 done = SellerDone(sellerId, SellerAction.Saved)
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (asked: AskFirst) {
+                question.ask(asked.question)
             } catch (error: Exception) {
                 val gone = error is SellerGoneException
                 if (gone) again() else log(error)

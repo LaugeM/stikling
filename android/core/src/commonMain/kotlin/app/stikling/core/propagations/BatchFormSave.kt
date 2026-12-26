@@ -69,7 +69,7 @@ object BatchFormSave {
         val newer = requireNotNull(now.replacing(base.row).batch(BatchFormRequest(draft.id), ctx.now, "en"))
         val merged = try {
             draft.withKnownPlace { form -> PlantFormSave.place(form, now.places, role, ctx)?.takeIf { it.writes.isEmpty() }?.id }
-                .onto(BatchFormDraft.of(newer), answers) { BatchFormChecks.problems(it, today, false, true, newer.made) }
+                .onto(BatchFormDraft.of(newer), answers, { id -> now.places.find(id)?.id }) { BatchFormChecks.problems(it, today, false, true, newer.made) }
         } catch (e: EditsDontFit) {
             return PlantFormOutcome.Refused(e.reasons.filterIsInstance<PlantFormError>())
         }

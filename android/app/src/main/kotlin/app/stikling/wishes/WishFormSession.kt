@@ -1,6 +1,11 @@
 package app.stikling.wishes
 
 import app.stikling.ActiveRecords
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditBase
+import app.stikling.core.edits.EditQuestion
+import app.stikling.core.edits.EditsDontFit
 import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.names.NameInUse
 import app.stikling.core.names.NameSearchIndex
@@ -16,6 +21,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import app.stikling.core.wishes.WishEditData
 import app.stikling.core.wishes.WishError
 import app.stikling.core.wishes.WishFallbacks
 import app.stikling.core.wishes.WishForm
@@ -33,6 +39,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
@@ -47,6 +55,10 @@ internal data class WishFormState(
     val phase: WishFormPhase = WishFormPhase.Loading,
     /** The form as it opens. What is typed since is kept by the screen. */
     val start: WishForm? = null,
+    /** The whole wish as it was read for [start]. Null for a new one. */
+    val row: JsonObject? = null,
+    /** True for a form that came back after its wish was deleted. It can still bring the wish back. */
+    val gone: Boolean = false,
     val isNew: Boolean = true,
     val got: Boolean = false,
     /** The ids of the stored photos the wish has. */
@@ -62,6 +74,8 @@ internal data class WishFormState(
     /** The form the errors are about, so one goes away when its box is changed. */
     val refused: WishFormDraft? = null,
     val trouble: WishFormTrouble? = null,
+    /** What has to be answered before the form can be saved, because the wish was changed or deleted meanwhile. */
+    val question: EditQuestion? = null,
     /** Counts the tries that ended in errors, so the same ones are read out again. */
     val tries: Int = 0,
     val saved: Boolean = false,
@@ -114,13 +128,14 @@ internal class WishFormSession(
 
     /**
      * Reads the wish once. When the form is ready, a sync changes nothing that is on screen. A sync can also stop this
-     * before the names are there, and then only they are read the next time.
+     * before the names are there, and then only they are read the next time. [kept] is the wish as a form that came back
+     * opened it, which is what it goes by when the wish is deleted since.
      */
-    suspend fun load(fallbacks: WishFallbacks) = reading.withLock {
+    suspend fun load(fallbacks: WishFallbacks, kept: JsonObject? = null) = reading.withLock {
         if (state.names != null) return@withLock
         try {
             withContext(Dispatchers.Default) {
-                if (state.phase != WishFormPhase.Ready && !readWish(fallbacks)) return@withContext
+                if (state.phase != WishFormPhase.Ready && !readWish(fallbacks, kept)) return@withContext
                 // The names are only a help, so the form is there before them, and also without them
                 val words = dictionary()
                 val suggester = NameSuggester(words, namesInUse, searchIndex(words))
@@ -136,21 +151,23 @@ internal class WishFormSession(
     }
 
     /** False when the wish isn't there. */
-    private suspend fun readWish(fallbacks: WishFallbacks): Boolean {
+    private suspend fun readWish(fallbacks: WishFallbacks, kept: JsonObject?): Boolean {
         val record = store.find(RecordKey(space, RecordKinds.wishes.name, subject.id))
         val stored = record != null && !record.isDeleted()
-        val data = if (!stored && (record != null || !subject.isNew)) null
+        val back = kept.takeIf { !stored }
+        val data = if (!stored && back == null && (record != null || !subject.isNew)) null
             else WishScreenLoader(store, space, zone).load(language, fallbacks)
         // The form is also read for someone who lost the right to change it while it was open, so what is typed can
         // still be seen. The save asks for the role.
-        val edit = data?.edit(CollectionRole.Editor, if (stored) subject.id else null)
+        val edit = if (back != null) WishEditData(WishScreenActions.opened(back), isNew = false, got = back.has("gotOn"), emptyList(), emptyList())
+            else data?.edit(CollectionRole.Editor, if (stored) subject.id else null)
         if (data == null || edit == null) {
             update { it.copy(phase = WishFormPhase.Gone, trouble = WishFormTrouble.Gone) }
             return false
         }
         namesInUse = (data.plants + data.batches).map { NameInUse(it.form.genus, it.form.species, it.form.cultivar) }
         update {
-            it.copy(phase = WishFormPhase.Ready, start = edit.form, isNew = edit.isNew, got = edit.got,
+            it.copy(phase = WishFormPhase.Ready, start = edit.form, row = back ?: record?.data, gone = back != null, isNew = edit.isNew, got = edit.got,
                 photoIds = edit.photos, plants = data.plants, trouble = null)
         }
         return true
@@ -158,19 +175,21 @@ internal class WishFormSession(
 
     /**
      * Saves [draft] as the records are now, under the lock the pulls take. Of a stored wish only what was changed since
-     * the form opened is written. The wish, the new photos' records and the removed photos' deletes are written in one
+     * the form opened is written, and it stops to ask when the wish was changed in the same place or deleted meanwhile and
+     * [answers] don't settle it. The wish, the new photos' records and the removed photos' deletes are written in one
      * saveLocal. While that runs, and once it went through, another tap does nothing. A failed save keeps everything
      * typed.
      */
-    suspend fun save(draft: WishFormDraft) {
+    suspend fun save(draft: WishFormDraft, answers: EditAnswers = EditAnswers()) {
         require(draft.id == subject.id && (subject.isNew || !draft.isNew))
         synchronized(this) {
             if (state.busy || state.saved) return
-            state = state.copy(busy = true, errors = emptyList(), trouble = null)
+            state = state.copy(busy = true, errors = emptyList(), trouble = null, question = null)
         }
         changed()
         var trouble: WishFormTrouble? = null
         var errors: List<WishError> = emptyList()
+        var question: EditQuestion? = null
         try {
             if (!active.canEdit) trouble = WishFormTrouble.NotAllowed
             else {
@@ -179,28 +198,29 @@ internal class WishFormSession(
                     write { store, waiting ->
                         // Always look the id up, also for a new wish: it can have been stored since the form opened
                         val existing = store.find(RecordKey(space, RecordKinds.wishes.name, subject.id))
-                        if (existing?.isDeleted() ?: !draft.isNew) {
+                        if (draft.row == null && existing?.isDeleted() ?: !draft.isNew) {
                             trouble = WishFormTrouble.Gone
                             return@write emptyList()
                         }
                         check(isCurrent()) { "The collection was closed." }
-                        val opened = draft.opened
-                        // One an earlier try stored is this form's own, and gets everything in it
-                        val form = if (existing == null || draft.isNew || opened == null) draft.toForm()
-                            else WishScreenActions.merged(existing, opened.toForm(), draft.toForm())
+                        val context = context()
+                        val base = draft.row?.let {
+                            EditBase.of(existing, RawRecord.read(space, RecordKinds.wishes.name, it.toString()), answers, context)
+                        }
+                        val current = base?.row ?: existing
+                        // One an earlier try stored is this form's own, and gets everything in it unless it was changed since
+                        val form = if (current == null || draft.isNew && !WishScreenActions.changedSinceMade(current.data)) draft.toForm()
+                            else WishScreenActions.merged(current, draft.startedAs() ?: draft.opened?.toForm().takeIf { !draft.isNew }, draft.typedAs(), answers)
                         errors = errors(draft, form)
                         if (errors.isNotEmpty()) return@write emptyList()
                         // A new wish gets subject.id, so another try can't make it twice
-                        val context = if (existing == null)
-                            WriteContext(space, clock.now(), zone, active.personId) { subject.id }
-                        else context()
+                        val wishWrite = WishScreenActions.save(current, form, if (current == null) context.copy(newId = { subject.id }) else context, role)
                         val writes = mutableListOf<RecordWrite>()
-                        val wishWrite = WishScreenActions.save(existing, form, context, role)
                         writes.add(wishWrite)
                         // The wish as it will be stored, for the photo records to point at
                         val wishRecord = when (wishWrite) {
                             is RecordWrite.New -> wishWrite.record
-                            is RecordWrite.Edit -> (existing ?: throw WishGoneException()).edit(wishWrite.edits)
+                            is RecordWrite.Edit -> (current ?: throw WishGoneException()).edit(wishWrite.edits)
                         }
                         if (waiting.isNotEmpty()) {
                             writes.addAll(PhotoWrites(context, role).add(wishRecord, waiting))
@@ -215,11 +235,11 @@ internal class WishFormSession(
                         }
                         check(isCurrent()) { "The collection was closed." }
                         val changed = linkedMapOf<RecordKey, RawRecord>()
-                        for (write in writes) when (write) {
+                        for (write in base?.writes(writes, context) ?: writes) when (write) {
                             is RecordWrite.New -> changed[write.record.key] = write.record
                             is RecordWrite.Edit -> {
-                                val base = changed[write.key] ?: store.find(write.key) ?: throw WishGoneException()
-                                changed[write.key] = base.editToSave(write.edits)
+                                val now = changed[write.key] ?: store.find(write.key) ?: throw WishGoneException()
+                                changed[write.key] = now.editToSave(write.edits)
                             }
                         }
                         changed.values.toList()
@@ -230,13 +250,17 @@ internal class WishFormSession(
         } catch (e: CancellationException) {
             update { it.copy(busy = false) }
             throw e
+        } catch (e: AskFirst) {
+            question = e.question
+        } catch (e: EditsDontFit) {
+            errors = e.reasons.filterIsInstance<WishError>()
         } catch (e: Exception) {
             failed(e)
             trouble = WishFormTrouble.NotSaved
         }
-        val went = trouble == null && errors.isEmpty()
+        val went = trouble == null && question == null && errors.isEmpty()
         update {
-            it.copy(busy = false, errors = errors, refused = draft.takeIf { errors.isNotEmpty() }, trouble = trouble,
+            it.copy(busy = false, errors = errors, refused = draft.takeIf { errors.isNotEmpty() }, trouble = trouble, question = question,
                 tries = it.tries + if (went) 0 else 1, saved = went)
         }
     }
@@ -306,6 +330,8 @@ internal class WishFormSession(
 }
 
 private fun RawRecord.isDeleted(): Boolean = MeasurementForm.isDeleted(this)
+
+private fun JsonObject.has(key: String) = webField(key).let { it != null && it != JsonNull }
 
 private fun RawRecord.text(key: String): String? =
     (data.webField(key) as? JsonPrimitive)?.contentOrNull

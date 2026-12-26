@@ -1,5 +1,9 @@
 package app.stikling.core.plantform
 
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.propagations.PotChoice
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
@@ -151,7 +155,13 @@ object PlantActionPlan {
                      potName: (PotChoice) -> String): PlantActionOutcome {
         require(!draft.isNew && draft.id == plantId) { "record" }
         if (!draft.changed) return PlantActionOutcome.Save(emptyList())
-        return when (val outcome = PlantFormSave.plan(draft, now, emptyList(), role, ctx, danish, potName)) {
+        fun plan(answers: EditAnswers) = PlantFormSave.plan(draft, now, emptyList(), role, ctx, danish, answers, potName)
+        val outcome = try { plan(EditAnswers()) } catch (e: AskFirst) {
+            // The one thing the sheet is for was picked just now, so it goes before what another device made of it
+            val newer = e.question as? EditQuestion.Newer ?: throw e
+            plan(newer.conflicts.fold(EditAnswers()) { answers, conflict -> answers.pick(conflict, EditChoice.Mine) })
+        }
+        return when (outcome) {
             is PlantFormOutcome.Save -> PlantActionOutcome.Save(outcome.records.map { RecordWrite.New(it) })
             is PlantFormOutcome.Refused -> {
                 require(outcome.errors.any { it.problem == PlantFormProblem.PlaceGone }) { "invalid" }

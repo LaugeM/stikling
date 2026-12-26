@@ -1,10 +1,14 @@
 package app.stikling.core.plantform
 
 import app.stikling.core.care.WateringForm
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditShape
+import app.stikling.core.edits.changedSinceMade
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.NameQualifier
 import app.stikling.core.model.Plant
 import app.stikling.core.propagations.PotUpSheetRules
+import app.stikling.core.sync.string
 import app.stikling.core.today.GoodMonthKind
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
@@ -58,6 +62,13 @@ data class PlantFormDraft(
     /** The day it was got when that follows the photos. */
     val dayFromPhotos: String? = null,
     val keepsDay: Boolean = false,
+    /** The whole record as the form opened it, which is what comes back if it was deleted since. Null for a new one. */
+    override val openedRow: JsonObject? = null,
+    /**
+     * What the form started from, for one that was new when an earlier save of it went through and that was changed since.
+     * Nothing says what that save held, so it can differ from both what is typed and what is stored.
+     */
+    val madeFrom: JsonObject? = null,
 ) : FormDraft<PlantFormDraft> {
     private val row get() = PlantRow(values)
     private val before get() = PlantRow(opened)
@@ -145,10 +156,44 @@ data class PlantFormDraft(
             isNew = false, opened = stored.opened, values = JsonObject(stored.values + next),
             openedSeller = stored.openedSeller, seller = if (seller == base.seller) stored.seller else seller,
             newRoom = newRoom.takeIf { moved }, newSpot = newSpot.takeIf { moved },
-            typed = typed.filter { (key, text) -> base.typed[key] != text }, ownFields = emptyMap(), dayFromPhotos = null,
+            typed = typed.filter { (key, text) -> base.typed[key] != text }, ownFields = emptyMap(), dayFromPhotos = null, openedRow = stored.openedRow,
         ).let { if (moved) it.pick("placeId", placeId) else it }
-        return (ownFields.keys + base.ownFields.keys).filter { ownField(it) != base.ownField(it) }
+        val whole = (ownFields.keys + base.ownFields.keys).filter { ownField(it) != base.ownField(it) }
             .fold(edit) { form, field -> form.ownField(field, ownField(field)) }
+        return if (stored.openedRow?.changedSinceMade() != true) whole
+            else whole.copy(madeFrom = shape.madeFrom(whole.openedParts(), whole.typedParts(), sent?.typedParts()))
+    }
+
+    /**
+     * What was changed here, put onto the plant as it is stored now, which [stored] is the form for. Throws AskFirst when
+     * the person has to choose between the two. [fields] are the own fields that were changed here with the value to store,
+     * and [room] is the one a room goes by now.
+     */
+    internal fun onto(
+        stored: PlantFormDraft, answers: EditAnswers, fields: Map<String, String?>, room: (String) -> String?,
+        errors: (JsonObject) -> List<PlantFormError>,
+    ): PlantFormDraft {
+        val newer = stored.openedParts().withRoomAsNow(room)
+        val merged = shape.mergeWords((madeFrom ?: openedParts()).withRoomAsNow(room), typedParts(fields).withRoomAsNow(room), newer, answers, errors)
+        val next = stored.values + merged.filterKeys { it in stored.values }
+        return stored.copy(
+            // A room that wasn't changed is left as it is stored
+            values = JsonObject(if (merged["placeId"] == newer["placeId"]) next + ("placeId" to (stored.values["placeId"] ?: JsonNull)) else next),
+            // The same for a name, so it isn't taken for a new one
+            seller = merged["seller"].string.let { if (it == formText(stored.openedSeller)) stored.openedSeller else it },
+            newRoom = merged["newRoom"].string, newSpot = merged["newSpot"].string,
+        )
+    }
+
+    private fun openedParts() = parts(opened, openedSeller, emptyMap())
+    private fun typedParts(fields: Map<String, String?> = ownFields.mapValues { formText(it.value) }) = parts(values, seller, fields, newRoom, newSpot)
+
+    /** A seller is compared by name, since the id only follows once it is saved. The day of the weights is worked out then too. */
+    private fun parts(values: JsonObject, seller: String?, fields: Map<String, String?>, newRoom: String? = null, newSpot: String? = null): JsonObject {
+        val own = (values["ownFields"] as? JsonObject).orEmpty() - fields.filterValues { it == null }.keys +
+            fields.filterValues { it != null }.mapValues { JsonPrimitive(it.value) }
+        return JsonObject(values - setOf("sellerId", "source", "weighedOn") + ("ownFields" to JsonObject(own)) +
+            mapOf("seller" to seller, "newRoom" to newRoom, "newSpot" to newSpot).mapValues { JsonPrimitive(formText(it.value)) })
     }
 
     /** Adds a word to a list of them, or takes it off, whatever letters it was written in. */
@@ -234,6 +279,28 @@ data class PlantFormDraft(
     fun keepToday(today: LocalDate, key: String = "acquiredOn") = copy(keepsDay = true, dayFromPhotos = null).pick(key, today.toString())
 
     companion object {
+        /** The names are the web's, as far as this form has the fields. A place is chosen with what was typed for a new one. */
+        private val shape = EditShape(
+            groups = listOf(
+                listOf("genus", "species", "cultivar", "nameQualifier", "nameNote"),
+                listOf("parentPlantId", "parentIsGuess"),
+                listOf("pottedWithPlantId", "pottedWithSince"),
+                listOf("livesElsewhere", "livesWith"),
+                listOf("verdict", "verdictReason", "verdictRating"),
+                listOf("status", "statusSince", "causeOfDeath", "leftBecause", "getAgain", "getAgainWhy", "leftTo", "leftFor", "soldPrice", "potsTaken"),
+                listOf("outerPotId", "waterInOuterPot", "outerPotWatering", "reservoirFillCm"),
+                listOf("medium", "soilMixId", "soilBatchId"),
+                listOf("growingSeason", "restHow"),
+                listOf("wateringFeedId", "wateringFeedEvery"),
+                listOf("dryWeightGrams", "wateredWeightGrams"),
+                listOf("quarantinedSince", "quarantineDays"),
+                listOf("transitionSince", "transitionTo", "transitionCheckWeeks", "rootsWashedOn", "firstWaterRootOn", "firstNewLeafOn"),
+                listOf("attention", "attentionLater"),
+                listOf("placeId", "newRoom", "newSpot"),
+            ),
+            sets = PlantFormSave.lists, keyed = setOf("ownFields", "goodMonths"),
+        )
+
         /** True for two spellings of the same tag, mark or trait. */
         fun sameWord(a: String, b: String) = PlantRecordRules.labelKey(a) == PlantRecordRules.labelKey(b)
 
@@ -268,10 +335,10 @@ data class PlantFormDraft(
             return draft.copy(opened = draft.values)
         }
 
-        /** The stored plant. What this version doesn't know stays in the record and isn't kept here. */
-        internal fun of(id: String, data: JsonObject, seller: String?): PlantFormDraft {
+        /** The stored plant. [data] is it as it is read, and [row] as it is stored, with what this version doesn't know. */
+        internal fun of(id: String, data: JsonObject, seller: String?, row: JsonObject = data): PlantFormDraft {
             val fields = JsonObject(PlantRow.defaults.filterKeys { it in PlantRecordRules.changeable } + data.filterKeys { it in PlantRecordRules.changeable })
-            return PlantFormDraft(id, false, fields, fields, seller, seller)
+            return PlantFormDraft(id, false, fields, fields, seller, seller, openedRow = row)
         }
 
         internal fun months(data: JsonObject, kind: String) = ((data["goodMonths"] as? JsonObject)?.get(kind) as? JsonArray).orEmpty()

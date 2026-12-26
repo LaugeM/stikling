@@ -1,5 +1,6 @@
 package app.stikling.edits
 
+import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -31,12 +32,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -97,6 +103,7 @@ internal fun NewerVersion(
     val focusMissing = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val density = LocalDensity.current
+    val window = LocalView.current
     LaunchedEffect(state.times) {
         // A scroll is cancelled when the person scrolls meanwhile, and that must not stop the focus from moving
         suspend fun show() = launch {
@@ -109,12 +116,25 @@ internal fun NewerVersion(
 
         // Without the focus a screen reader stays on the Save button. It looks for a new place itself while the keyboard
         // closes and the form moves, and it isn't told about focus on something it hasn't seen yet. So the focus comes last.
+        val before = window.focusedNode()
         keyboard?.hide()
+        // Someone who taps a box meanwhile is writing in it, also when it is the box that had the focus already. That is
+        // seen on the keyboard coming up again.
+        var reopened = false
+        val watch = launch {
+            var lowest = Int.MAX_VALUE
+            snapshotFlow { underKeyboard.getBottom(density) }.collect {
+                if (it > lowest) reopened = true else lowest = it
+            }
+        }
+        fun moved() = reopened || window.focusedNode().let { it != null && it != before }
         show()
         withTimeoutOrNull(1_000) { snapshotFlow { underKeyboard.getBottom(density) }.first { it == 0 } }
-        show()
+        if (!moved()) show()
         delay(300)
-        try { (if (state.skipped.isEmpty()) focusTitle else focusMissing).requestFocus() } catch (_: IllegalStateException) { }
+        if (!moved())
+            try { (if (state.skipped.isEmpty()) focusTitle else focusMissing).requestFocus() } catch (_: IllegalStateException) { }
+        watch.cancel()
         state.tookFocus()
     }
     Column(
@@ -154,7 +174,7 @@ internal fun NewerVersion(
                         if (conflict === firstMissing) Modifier.focusRequester(focusMissing).focusable() else Modifier)
                 }
             }
-            // Only places and sellers can be merged into another one, and their forms don't ask here
+            // Only a merged place gives this. The form for a seller is saved onto the seller it was merged into
             is EditQuestion.Merged -> TextButton(onLeave, Modifier.heightIn(min = 48.dp), enabled) { Text(stringResource(R.string.newer_leave_deleted)) }
             EditQuestion.Deleted -> FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -167,6 +187,13 @@ internal fun NewerVersion(
             }
         }
     }
+}
+
+/** What has the focus in this window, which only the semantics tell from outside of it. */
+private fun View.focusedNode(): Int? {
+    fun SemanticsNode.focused(): SemanticsNode? =
+        if (config.getOrNull(SemanticsProperties.Focused) == true) this else children.firstNotNullOfOrNull { it.focused() }
+    return (this as? RootForTest)?.semanticsOwner?.unmergedRootSemanticsNode?.focused()?.id
 }
 
 @Composable

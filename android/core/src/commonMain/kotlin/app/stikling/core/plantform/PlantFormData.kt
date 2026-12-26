@@ -203,7 +203,7 @@ class PlantFormRecords internal constructor(
         require(PlantRecordRules.readable(data)) { "record" }
         val row = PlantRow(data)
         val seller = try { sellerNames.nameFor(row.id("sellerId"), row.text("source")) } catch (_: IllegalArgumentException) { null }
-        return PlantFormDraft.of(id, data, seller ?: row.text("source"))
+        return PlantFormDraft.of(id, data, seller ?: row.text("source"), requireNotNull(storedPlant(id)).data)
     }
 
     /** What the form for a propagation offers. Null when it is one that is gone. */

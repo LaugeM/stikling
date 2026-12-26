@@ -2,6 +2,9 @@ package app.stikling.plantform
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.plantform.PlantFormDraft
 import app.stikling.core.plantform.PlantFormProblem
 import app.stikling.core.plantform.PlantFormUnits
@@ -300,7 +303,7 @@ class PlantFormSessionTest {
     }
 
     @Test
-    fun aDeletedPlantCantBeSaved() = runBlocking {
+    fun aDeletedPlantIsNotSavedWithoutAsking() = runBlocking {
         store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
         val form = form()
         val draft = form.state.start!!.write("nickname", "Fred")
@@ -308,7 +311,7 @@ class PlantFormSessionTest {
 
         form.save(draft)
 
-        assertEquals(PlantFormTrouble.Gone, form.state.trouble)
+        assertEquals(EditQuestion.Deleted, form.state.question)
         assertEquals("Fern", plant().text("nickname"))
         assertEquals(PlantFormPhase.Gone, form().state.phase)
     }
@@ -327,5 +330,139 @@ class PlantFormSessionTest {
         assertEquals(id(5), young.text("placeId"))
         assertEquals("Propagated", young.text("origin"))
         assertNull(young.text("nickname"))
+    }
+
+    /** The plant as the form opened it, and as somewhere else made it after that. */
+    private suspend fun openedAndChanged(fields: String, newer: String): PlantFormSession {
+        store.put("plants", """{"id":"${id(1)}",$fields}""")
+        return form().also { store.put("plants", """{"id":"${id(1)}",$newer}""") }
+    }
+
+    private fun PlantFormSession.asked() = (state.question as EditQuestion.Newer).conflicts.map { it.unit.name }
+
+    @Test
+    fun aFieldChangedHereAndElsewhereIsAskedAbout() = runBlocking {
+        val form = openedAndChanged(""""nickname":"Fern","notes":"Old"""", """"nickname":"Theirs","notes":"New"""")
+        val typed = form.state.start!!.write("nickname", "Mine")
+
+        form.save(typed)
+
+        assertFalse(form.state.saved)
+        assertEquals(listOf("nickname"), form.asked())
+        assertEquals("Theirs", plant().text("nickname"))
+        assertEquals(0, told)
+
+        val conflict = (form.state.question as EditQuestion.Newer).conflicts.single()
+        form.save(typed, EditAnswers().pick(conflict, EditChoice.Mine))
+
+        assertTrue(form.state.saved)
+        assertEquals("Mine" to "New", plant().text("nickname") to plant().text("notes"))
+    }
+
+    @Test
+    fun theNewerOneCanBeKept() = runBlocking {
+        val form = openedAndChanged(""""nickname":"Fern"""", """"nickname":"Theirs"""")
+        val typed = form.state.start!!.write("nickname", "Mine").write("notes", "Typed")
+
+        form.save(typed)
+        val conflict = (form.state.question as EditQuestion.Newer).conflicts.single()
+        form.save(typed, EditAnswers().pick(conflict, EditChoice.Newer))
+
+        assertTrue(form.state.saved)
+        assertEquals("Theirs" to "Typed", plant().text("nickname") to plant().text("notes"))
+    }
+
+    @Test
+    fun theNameIsChosenAsOne() = runBlocking {
+        val form = openedAndChanged(""""genus":"Hoya","species":"carnosa"""", """"genus":"Hoya","species":"kerrii"""")
+
+        form.save(form.state.start!!.write("genus", "Monstera"))
+
+        assertEquals(listOf("genus+species+cultivar+nameQualifier+nameNote"), form.asked())
+        assertEquals("Hoya" to "kerrii", plant().text("genus") to plant().text("species"))
+    }
+
+    @Test
+    fun aRoomPickedHereAndElsewhereIsAskedAbout() = runBlocking {
+        for (n in 5..7) store.put("places", """{"id":"${id(n)}","name":"Room $n"}""")
+        val form = openedAndChanged(""""nickname":"Fern","placeId":"${id(5)}"""", """"nickname":"Fern","placeId":"${id(6)}"""")
+
+        form.save(form.state.start!!.pickPlace(id(7)))
+
+        assertEquals(listOf("placeId+newRoom+newSpot"), form.asked())
+        assertEquals(id(6), plant().text("placeId"))
+    }
+
+    @Test
+    fun aRoomThatWasMergedElsewhereIsNotAChange() = runBlocking {
+        for (n in 5..7) store.put("places", """{"id":"${id(n)}","name":"Room $n"}""")
+        val form = openedAndChanged(""""nickname":"Fern","placeId":"${id(5)}"""", """"nickname":"Fern","placeId":"${id(6)}"""")
+        store.put("places", """{"id":"${id(5)}","name":"Room 5","mergedIntoId":"${id(6)}","deletedAt":"2026-12-17T07:00:00Z"}""")
+
+        form.save(form.state.start!!.pickPlace(id(7)))
+
+        assertTrue(form.state.saved)
+        assertEquals(id(7), plant().text("placeId"))
+    }
+
+    @Test
+    fun eachOwnFieldIsAskedAboutByItself() = runBlocking {
+        for (n in 70..71) store.put("ownFields", """{"id":"${id(n)}","name":"Field $n","kind":"Text"}""")
+        val form = openedAndChanged(""""nickname":"Fern","ownFields":{"${id(70)}":"A","${id(71)}":"B"}""",
+            """"nickname":"Fern","ownFields":{"${id(70)}":"Theirs","${id(71)}":"Also theirs"}""")
+
+        form.save(form.state.start!!.ownField(id(70), "Mine"))
+
+        assertEquals(listOf("ownFields/${id(70)}"), form.asked())
+        assertEquals("Theirs", plant().getValue("ownFields").jsonObject.text(id(70)))
+    }
+
+    @Test
+    fun aNewerPotThatDoesNotFitWithTheOnePickedHereIsAskedAbout() = runBlocking {
+        for (n in 40..41) store.put("pots", """{"id":"${id(n)}","name":"Pot $n","group":"Inner"}""")
+        val form = openedAndChanged(""""nickname":"Fern"""", """"nickname":"Fern","outerPotId":"${id(40)}"""")
+
+        form.save(form.state.start!!.pick("innerPotId", id(40)))
+
+        assertFalse(form.state.saved)
+        assertEquals(listOf("outerPotId+waterInOuterPot+outerPotWatering+reservoirFillCm"), form.asked())
+        assertFalse((form.state.question as EditQuestion.Newer).conflicts.single().wasTyped)
+        assertNull(plant().text("innerPotId"))
+    }
+
+    @Test
+    fun aPlantDeletedWhileItsFormWasOpenComesBackOnlyWhenAsked() = runBlocking {
+        val form = openedAndChanged(""""nickname":"Fern","genus":"Nephrolepis","future":{"kept":true}""",
+            """"updatedAt":"2026-12-17T07:00:00Z","deletedAt":"2026-12-17T07:00:00Z"""")
+        val typed = form.state.start!!.write("nickname", "Fred")
+
+        form.save(typed)
+
+        assertFalse(form.state.saved)
+        assertEquals(EditQuestion.Deleted, form.state.question)
+        assertNotNull(plant().text("deletedAt"))
+
+        form.save(typed, EditAnswers(bringBack = true))
+
+        assertTrue(form.state.saved)
+        assertNull(plant().text("deletedAt"))
+        assertEquals("Fred" to "Nephrolepis", plant().text("nickname") to plant().text("genus"))
+        assertNotNull(plant()["future"])
+    }
+
+    @Test
+    fun aNewPlantThatWasSavedAndChangedElsewhereIsNotWrittenOver() = runBlocking {
+        val sent = form(new).state.start!!.write("nickname", "Fern")
+        form(new).save(sent)
+        val changed = plant(2) + mapOf("nickname" to JsonPrimitive("Theirs"), "updatedAt" to JsonPrimitive("2026-12-18T10:00:00Z"))
+        store.put("plants", JsonObject(changed).toString())
+
+        // The form never heard that the first save went through
+        val again = form(new)
+        again.save(sent)
+
+        assertFalse(again.state.saved)
+        assertEquals(listOf("nickname"), again.asked())
+        assertEquals("Theirs", plant(2).text("nickname"))
     }
 }

@@ -7,6 +7,7 @@ import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
 import app.stikling.core.wishes.WishFallbacks
+import app.stikling.edits.FormQuestion
 import app.stikling.photos.PhotoTarget
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonObject
 
 /** Keeps the form for one wish while the phone is turned. The work is in [WishFormSession]. */
 internal class WishFormViewModel(
@@ -38,15 +40,18 @@ internal class WishFormViewModel(
      */
     val photos = PhotoTarget(active.space, SubjectType.Wish, formId, draft = true)
 
+    /** What is asked before the form can be saved, and what was answered. */
+    val question = FormQuestion()
+
     private var session: WishFormSession? = null
     private var loading: Job? = null
 
-    /** Reads what the form offers, for a new revision of the collection or after an error. */
-    fun refresh() {
+    /** Reads what the form offers, for a new revision of the collection or after an error. See [WishFormSession.load] for [kept]. */
+    fun refresh(kept: JsonObject?) {
         loading?.cancel()
         loading = viewModelScope.launch {
             try {
-                session().load(fallbacks)
+                session().load(fallbacks, kept)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -59,7 +64,15 @@ internal class WishFormViewModel(
     // A save starts on the main thread and takes the session before it first waits, so a second tap finds it busy
     fun save(draft: WishFormDraft) {
         val session = session ?: return
-        viewModelScope.launch { session.save(draft) }
+        viewModelScope.launch {
+            session.save(draft, question.answers)
+            val state = session.state
+            when {
+                state.question != null -> question.ask(state.question)
+                state.saved -> question.clear()
+                state.errors.isNotEmpty() -> question.hide()
+            }
+        }
     }
 
     fun delete() {

@@ -7,9 +7,12 @@
     <string name="newer_as_opened">Som det var da du åbnede</string>
     <string name="newer_theirs">Den nyere</string>
     <string name="newer_empty">Tomt</string>
+    <string name="newer_yes">Ja</string>
+    <string name="newer_no">Nej</string>
     <string name="newer_not_here">Noget der ikke er her længere</string>
     <string name="newer_gone_title">Det her er slettet et andet sted</string>
     <string name="newer_gone_text">Det blev slettet mens du havde det åbent her, så der er ikke gemt noget. Det du har skrevet, er her stadig.</string>
+    <string name="newer_gone_photos">Billederne blev slettet samtidig og kommer ikke med tilbage.</string>
     <string name="newer_gone_treatments">Behandlingerne blev slettet samtidig og kommer ikke med tilbage.</string>
     <string name="newer_loses_seen">Fjerner markeringen af at skadedyret er set på %1$s, og linjen om det i historikken.</string>
     <string name="newer_bring_back">Fortryd sletningen og gem</string>

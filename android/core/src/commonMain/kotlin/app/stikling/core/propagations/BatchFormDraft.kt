@@ -3,7 +3,6 @@ package app.stikling.core.propagations
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditShape
 import app.stikling.core.edits.changedSinceMade
-import app.stikling.core.edits.same
 import app.stikling.core.plantform.FormDraft
 import app.stikling.core.plantform.PlantFormDraft
 import app.stikling.core.plantform.PlantFormError
@@ -11,6 +10,10 @@ import app.stikling.core.plantform.PlantFormSave
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.plantform.PlantRecordRules
 import app.stikling.core.plantform.formText
+import app.stikling.core.plantform.madeFrom
+import app.stikling.core.plantform.mergeWords
+import app.stikling.core.plantform.withKnownPlace
+import app.stikling.core.plantform.withRoomAsNow
 import app.stikling.core.sync.string
 import app.stikling.core.today.Places
 import kotlinx.datetime.LocalDate
@@ -146,40 +149,22 @@ data class BatchFormDraft(
             otherParent = otherParent.takeIf { it != sent?.otherParent },
         )
         val edit = if (dried) next.dry(dryFirst, dryAmount, dryInDays) else next
-        return if (stored.row?.changedSinceMade() == true) edit.copy(madeFrom = edit.madeFrom(sent)) else edit
-    }
-
-    /** The parts a merge starts from. What is as it is stored starts there, and the rest as it was [sent], if that is known. */
-    private fun madeFrom(sent: BatchFormDraft?): JsonObject {
-        val stored = openedParts()
-        val typed = typedParts()
-        val first = sent?.typedParts()
-        val differs = typed.keys.filter { !same(typed[it], stored[it]) }.toSet()
-        val touched = differs + shape.groups.filter { group -> group.any { it in differs } }.flatten()
-        return JsonObject(typed.mapValues { (key, _) ->
-            // A list is put together with the stored one already
-            if (key !in touched || key in PlantFormSave.lists) stored[key] ?: JsonNull
-            else if (first == null) unknown else first[key] ?: JsonNull
-        })
+        return if (stored.row?.changedSinceMade() == true) edit.copy(madeFrom = shape.madeFrom(edit.openedParts(), edit.typedParts(), sent?.typedParts())) else edit
     }
 
     /** A room or a spot that was typed and is there by now is the same as picking it. */
-    internal fun withKnownPlace(place: (PlantFormDraft) -> String?): BatchFormDraft {
-        fun known(form: PlantFormDraft) = if (formText(form.newRoom) == null && formText(form.newSpot) == null) null else place(form)
-        val start = madeFrom?.takeIf { it["newRoom"] != unknown }?.let { from ->
-            known(form.copy(values = JsonObject(form.values + ("placeId" to (from["placeId"] ?: JsonNull))),
-                newRoom = from["newRoom"].string, newSpot = from["newSpot"].string))
-                ?.let { JsonObject(from + mapOf("placeId" to JsonPrimitive(it), "newRoom" to JsonNull, "newSpot" to JsonNull)) }
-        }
-        return copy(form = known(form)?.let(form::pickPlace) ?: form, madeFrom = start ?: madeFrom)
-    }
+    internal fun withKnownPlace(place: (PlantFormDraft) -> String?) =
+        copy(form = form.withKnownPlace(place), madeFrom = madeFrom?.withKnownPlace(form, place))
 
     /**
      * What was changed here, put onto the propagation as it is stored now, which [stored] is the form for. Throws AskFirst
-     * when the person has to choose between the two.
+     * when the person has to choose between the two. [room] is the one a room goes by now.
      */
-    internal fun onto(stored: BatchFormDraft, answers: EditAnswers, errors: (JsonObject) -> List<PlantFormError>): BatchFormDraft {
-        val merged = shape.merge(madeFrom ?: openedParts(), typedParts(), stored.openedParts(), answers, errors = errors)
+    internal fun onto(stored: BatchFormDraft, answers: EditAnswers, room: (String) -> String?, errors: (JsonObject) -> List<PlantFormError>): BatchFormDraft {
+        val newer = stored.openedParts().withRoomAsNow(room)
+        val together = shape.mergeWords((madeFrom ?: openedParts()).withRoomAsNow(room), typedParts().withRoomAsNow(room), newer, answers, errors)
+        // A room that wasn't changed is left as it is stored
+        val merged = if (together["placeId"] == newer["placeId"]) JsonObject(together + ("placeId" to (stored.form.values["placeId"] ?: JsonNull))) else together
         // A name that is still the stored one keeps its exact text, so it isn't taken for a new one
         fun name(key: String, now: String?) = merged[key].string.let { if (it == formText(now)) now else it }
         return stored.copy(
@@ -202,9 +187,6 @@ data class BatchFormDraft(
     fun keepToday(today: LocalDate) = edit { it.keepToday(today, "startedOn") }
 
     companion object {
-        /** Stands for a value nobody knows, which is like nothing that can be typed. */
-        private val unknown = JsonPrimitive("\u0000")
-
         /** The names are the web's, as far as this form has the fields. A place is chosen with what was typed for a new one. */
         private val shape = EditShape(
             groups = listOf(

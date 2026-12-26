@@ -62,6 +62,7 @@ import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.ShownWhole
 import app.stikling.StiklingApplication
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.names.NameSuggester
 import app.stikling.core.names.PlantNames
 import app.stikling.core.plants.PlantPicture
@@ -71,6 +72,8 @@ import app.stikling.core.wishes.WishFallbacks
 import app.stikling.core.wishes.WishNames
 import app.stikling.core.wishes.WishPriority
 import app.stikling.core.wishes.WishScreenRules
+import app.stikling.edits.FormQuestion
+import app.stikling.edits.NewerVersion
 import app.stikling.lowScreen
 import app.stikling.photos.AddPhotoButton
 import app.stikling.photos.WaitingPhoto
@@ -126,16 +129,16 @@ internal fun WishFormRoute(
         key = "wish-form|$formId|${active.space.id}|${active.hashCode()}|$language",
         factory = viewModelFactory { initializer { WishFormViewModel(app, subject, formId, active, language, fallbacks) } },
     )
-    LifecycleStartEffect(model, revision) {
-        model.refresh()
-        onStopOrDispose {}
-    }
     val state by model.state.collectAsStateWithLifecycle()
     var draft by rememberSaveable(stateSaver = draftSaver) { mutableStateOf<WishFormDraft?>(null) }
+    LifecycleStartEffect(model, revision) {
+        model.refresh(draft?.row)
+        onStopOrDispose {}
+    }
     // The form as Save was last tapped, to know what was changed after that if the app ends before it hears how it went
     var sent by rememberSaveable(stateSaver = draftSaver) { mutableStateOf<WishFormDraft?>(null) }
     LaunchedEffect(state.start) {
-        val start = state.start?.let { WishFormDraft.fromForm(subject.id, state.isNew, it, danish) } ?: return@LaunchedEffect
+        val start = state.start?.let { WishFormDraft.fromForm(subject.id, state.isNew, it, danish, state.row, state.photoIds.isNotEmpty()) } ?: return@LaunchedEffect
         val typed = draft
         draft = if (typed == null) start else if (typed.isNew && !start.isNew) typed.continued(start, sent) else typed
     }
@@ -170,6 +173,7 @@ internal fun WishFormRoute(
 
     WishFormScreen(
         state = state,
+        question = model.question,
         draft = draft,
         canEdit = active.canEdit,
         backLabel = backLabel,
@@ -185,7 +189,7 @@ internal fun WishFormRoute(
         space = active.space,
         // What is typed while a save runs would be lost when the form closes, so nothing changes until it is known how it went
         update = { change -> if (model.state.value.let { !it.busy && !it.saved }) draft = draft?.let(change) },
-        retry = model::refresh,
+        retry = { model.refresh(draft?.row) },
         save = {
             draft?.let {
                 sent = it
@@ -214,6 +218,7 @@ internal fun WishFormRoute(
 @Composable
 internal fun WishFormScreen(
     state: WishFormState,
+    question: FormQuestion,
     draft: WishFormDraft?,
     canEdit: Boolean,
     backLabel: Int,
@@ -269,6 +274,7 @@ internal fun WishFormScreen(
             // Also when it can't be saved any more, so what was typed can still be read and copied
             draft != null && (state.phase == WishFormPhase.Ready || state.phase == WishFormPhase.Gone) -> WishFormBody(
                 state = state,
+                question = question,
                 draft = draft,
                 canEdit = canEdit,
                 photos = photos,
@@ -280,8 +286,10 @@ internal fun WishFormScreen(
                 app = app,
                 space = space,
                 update = update,
-                save = if (low) null else save,
+                save = save,
+                saveBelow = !low,
                 delete = delete,
+                leave = leave,
                 removePhoto = removePhoto,
                 addPhoto = addPhoto,
                 modifier = Modifier.weight(1f),
@@ -312,6 +320,7 @@ internal fun WishFormScreen(
 @Composable
 private fun WishFormBody(
     state: WishFormState,
+    question: FormQuestion,
     draft: WishFormDraft,
     canEdit: Boolean,
     photos: List<WaitingPhoto>,
@@ -323,8 +332,11 @@ private fun WishFormBody(
     app: StiklingApplication,
     space: RecordSpace,
     update: ((WishFormDraft) -> WishFormDraft) -> Unit,
-    save: (() -> Unit)?,
+    save: () -> Unit,
+    /** False when Save is at the top, which it is on a low screen. */
+    saveBelow: Boolean,
     delete: () -> Unit,
+    leave: () -> Unit,
     removePhoto: (String) -> Unit,
     addPhoto: @Composable () -> Unit,
     modifier: Modifier,
@@ -375,13 +387,7 @@ private fun WishFormBody(
                 if (!canEdit) Notice(stringResource(R.string.wishes_form_not_allowed), Modifier)
                 if (state.errors.isNotEmpty()) {
                     val lines = state.errors.map { error ->
-                        stringResource(when (error) {
-                            WishError.NeedsName -> R.string.wishes_wish_needs_name
-                            WishError.QualifierNeedsSpecies -> R.string.wishes_err_qualifier_needs_species
-                            WishError.QualifierNeedsGenus -> R.string.wishes_err_qualifier_needs_genus
-                            WishError.NegativePrice -> R.string.wishes_wish_price_negative
-                            WishError.PriceNotNumber -> R.string.plant_form_err_not_number
-                        })
+                        stringResource(error.message)
                     }
                     Notice(stringResource(R.string.plant_form_errors), Modifier.focusRequester(errorsFocus).focusable(), lines)
                 }
@@ -478,11 +484,7 @@ private fun WishFormBody(
                         } ?: WishPriority.Want
                         for (priority in WishScreenRules.priorities) {
                             PickChip(
-                                text = stringResource(when (priority) {
-                                    WishPriority.MustHave -> R.string.wishes_wish_priority_must_have
-                                    WishPriority.Want -> R.string.wishes_wish_priority_want
-                                    WishPriority.Maybe -> R.string.wishes_wish_priority_maybe
-                                }),
+                                text = stringResource(priority.label),
                                 picked = shown == priority,
                                 onClick = { update { it.copy(priority = priority.name) } },
                             )
@@ -541,7 +543,7 @@ private fun WishFormBody(
                 }
 
                 // Delete at the bottom when the wish is stored
-                if (!draft.isNew && canEdit && state.phase == WishFormPhase.Ready) {
+                if (!draft.isNew && canEdit && state.phase == WishFormPhase.Ready && !state.gone && question.question != EditQuestion.Deleted) {
                     HorizontalDivider()
                     if (confirmDelete) {
                         ShownWhole(Arrangement.spacedBy(8.dp)) {
@@ -564,9 +566,11 @@ private fun WishFormBody(
                         LinkButton(stringResource(R.string.wishes_wish_edit_delete), { setConfirmDelete(true) })
                     }
                 }
+                NewerVersion(question, wishWords(language), enabled = !state.busy && !state.saved, onBringBack = save, onLeave = leave,
+                    goneNote = if (draft.hadPhotos) stringResource(R.string.newer_gone_photos) else null)
             }
         }
-        if (save != null || state.trouble != null || photosBusy) {
+        if (saveBelow || state.trouble != null || photosBusy) {
             HorizontalDivider()
             Column(
                 Modifier.widthIn(max = 660.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -590,7 +594,7 @@ private fun WishFormBody(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (save != null) {
+                if (saveBelow) {
                     SaveButton(state.busy, state.saved, R.string.plant_form_save,
                         canEdit && !photosBusy, save,
                         Modifier.fillMaxWidth().heightIn(min = 52.dp))

@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
@@ -67,6 +69,7 @@ import app.stikling.core.sellers.SellerPages
 import app.stikling.core.sellers.SellerThing
 import app.stikling.core.today.OrderView
 import app.stikling.core.storage.RecordSpace
+import app.stikling.edits.NewerVersion
 import app.stikling.plantform.ChipLabel
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.GuardForm
@@ -117,6 +120,8 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
     // The open seller, or null for the list. The pages opened from a seller, the last one shown.
     var openSellerId by rememberSaveable { mutableStateOf<String?>(null) }
     var openPages by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    // The seller whose form has something typed in it that isn't saved, also while a page covers it
+    var typedIn by rememberSaveable { mutableStateOf<String?>(null) }
     val holder = rememberSaveableStateHolder()
     val load = { model.load(collection, language, openSellerId) }
     LaunchedEffect(collection, active, openSellerId, language) {
@@ -131,6 +136,8 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
     fun drop(sellerId: String) {
         holder.removeState("seller|$sellerId")
         guard?.forget(sellerForm(collection.space, sellerId))
+        if (typedIn == sellerId) typedIn = null
+        if (model.question.form == sellerId) model.question.clear()
     }
 
     val pages = model.data(collection.space, openSellerId)
@@ -140,9 +147,12 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
     val formHidden = openPages.isNotEmpty() || pages == null
     LaunchedEffect(done, openSellerId, formHidden) {
         if (done == null) return@LaunchedEffect
-        if (done.action == SellerAction.Saved) {
+        if (done.action == SellerAction.Saved && done.targetId == null) {
             // The form can't take it while it isn't drawn, and what was typed in it is stored
-            if (formHidden || done.sellerId != openSellerId) guard?.forget(sellerForm(collection.space, done.sellerId))
+            if (formHidden || done.sellerId != openSellerId) {
+                guard?.forget(sellerForm(collection.space, done.sellerId))
+                if (typedIn == done.sellerId) typedIn = null
+            }
             return@LaunchedEffect
         }
         model.clearDone()
@@ -152,25 +162,27 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
             load()
             return@LaunchedEffect
         }
-        // The target after a merge, and the list after a delete
+        // The target after a merge or a save that went to it, and the list after a delete
         openSellerId = done.targetId
     }
 
     // A seller that was merged opens the one it was merged into. Done here, where the open
-    // seller is known, so a late reading of the old id cannot close the target.
+    // seller is known, so a late reading of the old id cannot close the target. What is typed stays
+    // where it is, and Save puts it onto the target and opens that.
     val redirect = pages?.redirect
     LaunchedEffect(redirect, openSellerId) {
         val old = openSellerId
-        if (redirect != null && redirect != old) {
+        if (redirect != null && redirect != old && (old == null || typedIn != old)) {
             if (old != null) drop(old)
             openSellerId = redirect
         }
     }
 
-    // A seller deleted on another device has no form to ask about, also while a page covers it
+    // A seller deleted on another device has no form to ask about, also while a page covers it,
+    // unless something is typed in it, which Save then asks about
     val gone = pages != null && pages.redirect == null && pages.detail == null
     LaunchedEffect(gone, openSellerId) {
-        if (gone) openSellerId?.let { guard?.forget(sellerForm(collection.space, it)) }
+        if (gone) openSellerId?.takeIf { it != typedIn }?.let { guard?.forget(sellerForm(collection.space, it)) }
     }
 
     var askingUndrawn by rememberSaveable(openSellerId) { mutableStateOf(false) }
@@ -211,7 +223,8 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
                 }
             }
             else -> holder.KeepPage("seller|$openId") {
-                SellerDetail(pages, text, model, collection, openId, back,
+                SellerDetail(pages, text, model, collection, openId, active?.canEdit == true,
+                    typed = { if (it) typedIn = openId else if (typedIn == openId) typedIn = null }, back,
                     openPlant = { openPages = listOf("plant:$it") },
                     openPropagation = { openPages = listOf("propagation:$it") },
                     openOrder = { openPages = listOf("order:$it") },
@@ -289,6 +302,9 @@ private fun SellerDetail(
     model: SellersViewModel,
     collection: CollectionView,
     sellerId: String,
+    canEdit: Boolean,
+    /** Hears whether something is typed that isn't saved. */
+    typed: (Boolean) -> Unit,
     back: () -> Unit,
     openPlant: (String) -> Unit,
     openPropagation: (String) -> Unit,
@@ -313,11 +329,15 @@ private fun SellerDetail(
     // The draft opens from what is stored, and a new reading replaces it when nothing is typed.
     // After a save it starts again from what is stored, as on the web. The fields are locked until
     // that has been read, so nothing typed can be lost by it.
-    val saved = model.done?.takeIf { it.sellerId == sellerId && it.action == SellerAction.Saved }
+    val saved = model.done?.takeIf { it.sellerId == sellerId && it.action == SellerAction.Saved && it.targetId == null }
     LaunchedEffect(detail, saved) {
-        if (detail == null) return@LaunchedEffect
+        if (detail == null) {
+            // It was deleted or merged elsewhere. What is typed stays, for Save to ask about.
+            if (draft?.changed == false) draft = null
+            return@LaunchedEffect
+        }
         val e = detail.entry
-        val stored = OpenedSeller(e.seller.name, e.kind, e.notes)
+        val stored = OpenedSeller(e.seller.name, e.kind, e.notes, detail.row)
         val fresh = SellerDraft(sellerId, stored, e.seller.name, e.kind, e.notes.orEmpty())
         val current = draft
         when {
@@ -331,13 +351,22 @@ private fun SellerDetail(
                 // What would be saved is what is stored already, so leaving has nothing to ask about
                 if (current.opened != stored) draft = current.copy(opened = stored)
             }
-            !current.changed -> draft = fresh
+            !current.changed -> {
+                model.question.clear()
+                draft = fresh
+            }
+            // Kept from before the app remembered the whole seller
+            current.opened.row == null -> draft = current.copy(opened = current.opened.copy(row = detail.row))
             // Something is typed that differs from what is stored: the draft stays
         }
     }
 
     val current = draft
     val changed = current?.changed == true
+    val editable = detail?.editable ?: canEdit
+    LaunchedEffect(sellerId) { model.question.opened(sellerId) }
+    // The draft is read into the form after it is drawn, so before that nothing is known
+    LaunchedEffect(changed, current == null) { if (current != null || detail == null) typed(changed) }
     val leaveForm = {
         guard?.forget(formId)
         draft = null
@@ -350,7 +379,7 @@ private fun SellerDetail(
         else if (changed) asking = true
         else leaveForm()
     }
-    if (current != null && detail?.editable == true) {
+    if (current != null && editable) {
         GuardForm(formId, collection.space.id, makes = null, unsaved = changed || model.busy,
             photos = false, leave = leaveForm, saving = model.busy)
         // Back from the form asks before what was changed is dropped, and does nothing while a save runs
@@ -387,6 +416,17 @@ private fun SellerDetail(
     val focus = LocalFocusManager.current
     val nameView = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
+    val save: () -> Unit = {
+        val name = current?.savedName
+        if (current != null && name == null) {
+            nameError = true
+            nameFocus.requestFocus()
+            scope.launch { nameView.bringIntoView() }
+        } else if (current != null) {
+            nameError = false
+            model.save(collection, sellerId, name, current.kind, current.notes.trim().ifEmpty { null }, current.opened)
+        }
+    }
 
     LazyColumn(
         Modifier.widthIn(max = 600.dp).fillMaxSize().imePadding(),
@@ -395,10 +435,14 @@ private fun SellerDetail(
     ) {
         item {
             BackButton(stringResource(R.string.promises_sellers_supplies_seller_back),
-                if (current != null && detail?.editable == true) closeForm else back)
+                if (current != null && editable) closeForm else back)
         }
         if (detail == null || entry == null) {
-            item {
+            // With something typed the form is still here, under the name the seller had
+            if (current != null && editable) item {
+                Text(current.opened.name.orEmpty(), Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.headlineLarge)
+            } else item {
                 Text(stringResource(R.string.promises_sellers_supplies_seller_missing),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -459,83 +503,82 @@ private fun SellerDetail(
             if (detail.editable) {
                 item { SecondaryButton(stringResource(R.string.orders_list_new), true, newOrder) }
             }
+        }
 
-            // The form and the tidy up are only for the one who may edit
-            if (detail.editable && current != null) {
-                item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
-                item { SectionLabel(stringResource(R.string.promises_sellers_supplies_seller_about)) }
-                // One item, so the name box is there to go to when Save is tapped far below it
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Column(Modifier.bringIntoViewRequester(nameView)) {
-                            OutlinedTextField(
-                                value = current.name,
-                                onValueChange = {
-                                    if (!model.busy) {
-                                        draft = current.copy(name = it)
-                                        nameError = false
-                                    }
-                                },
-                                Modifier.fillMaxWidth().focusRequester(nameFocus),
-                                label = { Text(stringResource(R.string.promises_sellers_supplies_name)) },
-                                singleLine = true,
-                                enabled = !model.busy,
-                                isError = nameError,
-                            )
-                            if (nameError) {
-                                Message(stringResource(R.string.promises_sellers_supplies_seller_needs_name),
-                                    error = true)
-                            }
-                            Hint(stringResource(R.string.promises_sellers_supplies_seller_rename_hint))
-                        }
-                        Column {
-                            ChipLabel(stringResource(R.string.promises_sellers_supplies_what_it_is))
-                            val group = stringResource(R.string.promises_sellers_supplies_what_it_is)
-                            FlowRow(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = group },
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                for (kind in SellerKind.entries) {
-                                    PickChip(text.kind(kind), current.kind == kind,
-                                        { if (!model.busy) draft = current.copy(kind = kind) }, enabled = !model.busy)
-                                }
-                            }
-                        }
+        // The form and the tidy up are only for the one who may edit
+        if (editable && current != null) {
+            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+            item { SectionLabel(stringResource(R.string.promises_sellers_supplies_seller_about)) }
+            // One item, so the name box is there to go to when Save is tapped far below it
+            item(key = "form") {
+                // Kept while something is asked, so scrolling back to the question isn't taken for a new one
+                val pins = LocalPinnableContainer.current
+                val asks = model.question.question != null
+                DisposableEffect(pins, asks) {
+                    val pinned = if (asks) pins?.pin() else null
+                    onDispose { pinned?.release() }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.bringIntoViewRequester(nameView)) {
                         OutlinedTextField(
-                            value = current.notes,
-                            onValueChange = { if (!model.busy) draft = current.copy(notes = it) },
-                            Modifier.fillMaxWidth(),
-                            label = { Text(stringResource(R.string.promises_sellers_supplies_notes)) },
-                            minLines = 2,
+                            value = current.name,
+                            onValueChange = {
+                                if (!model.busy) {
+                                    draft = current.copy(name = it)
+                                    nameError = false
+                                }
+                            },
+                            Modifier.fillMaxWidth().focusRequester(nameFocus),
+                            label = { Text(stringResource(R.string.promises_sellers_supplies_name)) },
+                            singleLine = true,
                             enabled = !model.busy,
+                            isError = nameError,
                         )
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Button(
-                                onClick = {
-                                    val name = current.savedName
-                                    if (name == null) {
-                                        nameError = true
-                                        nameFocus.requestFocus()
-                                        scope.launch { nameView.bringIntoView() }
-                                    } else {
-                                        nameError = false
-                                        model.save(collection, sellerId, name, current.kind,
-                                            current.notes.trim().ifEmpty { null }, current.toOpened())
-                                    }
-                                },
-                                Modifier.heightIn(min = 48.dp),
-                                enabled = !model.busy,
-                            ) {
-                                Text(stringResource(R.string.promises_sellers_supplies_save_changes))
-                            }
-                            if (problem != null && problem.action == SellerAction.Saved) {
-                                Message(stringResource(if (problem.gone) R.string.promises_sellers_supplies_seller_gone
-                                    else R.string.act_save_failed), error = true,
-                                    modifier = Modifier.bringIntoViewRequester(errorRequester))
+                        if (nameError) {
+                            Message(stringResource(R.string.promises_sellers_supplies_seller_needs_name),
+                                error = true)
+                        }
+                        Hint(stringResource(R.string.promises_sellers_supplies_seller_rename_hint))
+                    }
+                    Column {
+                        ChipLabel(stringResource(R.string.promises_sellers_supplies_what_it_is))
+                        val group = stringResource(R.string.promises_sellers_supplies_what_it_is)
+                        FlowRow(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = group },
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (kind in SellerKind.entries) {
+                                PickChip(text.kind(kind), current.kind == kind,
+                                    { if (!model.busy) draft = current.copy(kind = kind) }, enabled = !model.busy)
                             }
                         }
                     }
+                    OutlinedTextField(
+                        value = current.notes,
+                        onValueChange = { if (!model.busy) draft = current.copy(notes = it) },
+                        Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.promises_sellers_supplies_notes)) },
+                        minLines = 2,
+                        enabled = !model.busy,
+                    )
+                    NewerVersion(model.question, sellerWords(text), enabled = !model.busy, onBringBack = save, onLeave = leaveForm)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Button(
+                            onClick = save,
+                            Modifier.heightIn(min = 48.dp),
+                            enabled = !model.busy,
+                        ) {
+                            Text(stringResource(R.string.promises_sellers_supplies_save_changes))
+                        }
+                        if (problem != null && problem.action == SellerAction.Saved) {
+                            Message(stringResource(if (problem.gone) R.string.promises_sellers_supplies_seller_gone
+                                else R.string.act_save_failed), error = true,
+                                modifier = Modifier.bringIntoViewRequester(errorRequester))
+                        }
+                    }
                 }
+            }
 
+            if (detail != null && entry != null) {
                 item { SectionLabel(stringResource(R.string.promises_sellers_supplies_seller_tidy)) }
                 when (mode) {
                     SellerMode.Merging -> item {

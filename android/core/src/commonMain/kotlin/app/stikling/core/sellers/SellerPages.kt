@@ -27,7 +27,9 @@ data class SellerThing(val id: String, val name: String, val status: String?, va
 }
 data class SellerDetailData(val entry: SellerEntry, val plants: List<SellerThing>, val batches: List<SellerThing>,
     val pestCases: Int, val plantsWithPests: Int, val problems: Map<String, Int>, val orders: List<OrderView>,
-    val mergeChoices: List<SellerEntry>, val editable: Boolean) {
+    val mergeChoices: List<SellerEntry>, val editable: Boolean,
+    /** The whole seller as it is stored, for a form to bring back if it is deleted meanwhile. */
+    val row: JsonObject) {
     val stillHere get() = plants.count { it.inCollection }
     val died get() = plants.count { it.status == "Died" }
     val givenAway get() = plants.count { it.status == "GivenAway" }
@@ -142,7 +144,8 @@ object SellerPageLoader {
         val counts = (mine+cuttings).flatMap { it.problems }.groupingBy { it }.eachCount()
         val entry = entries.firstOrNull { it.seller.id==found } ?: all.getValue(found).copy(plantCount=mine.size,batchCount=cuttings.size)
         return SellerPages(list,null,SellerDetailData(entry,mine,cuttings,caught.size,withPests.size,
-            problems.filter { it in counts }.associateWith(counts::getValue),views,entries.filterNot { it.seller.id==found }.sortedWith(byName), role==CollectionRole.Editor))
+            problems.filter { it in counts }.associateWith(counts::getValue),views,entries.filterNot { it.seller.id==found }.sortedWith(byName), role==CollectionRole.Editor,
+            rows["sellers"].orEmpty().last { it.idAt("id")==found }))
     }
 }
 

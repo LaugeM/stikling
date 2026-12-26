@@ -4,6 +4,7 @@ import app.stikling.core.wishes.WishForm
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -41,6 +42,20 @@ class WishFormDraftTest {
         assertEquals(WishForm(genus = "Hoya", name = "The big one", foundAt = "Added elsewhere"), next.toForm())
         assertEquals(stored.toForm(), next.opened!!.toForm())
         assertFalse(sent.continued(stored, sent).changed)
+    }
+
+    @Test
+    fun whatWasSavedAndThenChangedElsewhereIsKnownWhenTheFormGoesOn() {
+        val row = Json.parseToJsonElement(
+            """{"id":"id","genus":"Hoya","species":"kerrii","notes":"Theirs","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-02-01T00:00:00Z"}""").jsonObject
+        val stored = WishFormDraft.fromForm("id", false, WishForm(genus = "Hoya", species = "kerrii", notes = "Theirs"), danish = false, row = row)
+        val sent = draft(WishForm(), isNew = true).copy(genus = "Hoya", species = "carnosa", notes = "Mine")
+
+        val next = sent.copy(genus = "Monstera").continued(stored, sent)
+
+        // The name is never half of each, and the notes weren't touched after the save
+        assertEquals(WishForm(genus = "Monstera", species = "carnosa", notes = "Theirs"), next.toForm())
+        assertEquals(WishForm(genus = "Hoya", species = "carnosa", notes = "Theirs"), next.startedAs())
     }
 
     @Test
