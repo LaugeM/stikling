@@ -162,7 +162,7 @@ public static class PlantYear
                 .Select(s => new CollageItem(s.Type, s.Id, s.Photos[0]))
                 .ToList(),
             inYear.Count,
-            Lost(year, allPlants, plantChanges, localDay, diedLabels));
+            Lost(year, allPlants, plantChanges, today, localDay, diedLabels));
     }
 
     /// <summary>
@@ -299,6 +299,7 @@ public static class PlantYear
         int year,
         List<Plant> plants,
         IEnumerable<TimelineEntry> plantChanges,
+        DateOnly today,
         Func<DateTimeOffset, DateOnly> localDay,
         string[] diedLabels)
     {
@@ -315,8 +316,7 @@ public static class PlantYear
             .Where(p => p.Status == PlantStatus.Died)
             .Select(p => new LostPlant(
                 p,
-                p.StatusSince
-                    ?? (newestDeath.TryGetValue(p.Id, out var at) ? localDay(at) : localDay(p.UpdatedAt)),
+                p.DepartureDay(today, localDay, newestDeath),
                 p.CauseOfDeath))
             .Where(l => l.Died.Year == year)
             .OrderBy(l => l.Died)

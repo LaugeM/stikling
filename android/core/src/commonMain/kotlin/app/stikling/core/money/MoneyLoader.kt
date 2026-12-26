@@ -131,7 +131,8 @@ class MoneyLoader(private val store: RecordStore, private val space: RecordSpace
                     lines += MoneyLine(date,name(row,false),it,MoneyPart.Plants,MoneyLink.Plant,id)
                 }
                 if (d.strictEnum("status",PlantStatus.Active) == PlantStatus.Sold) d.price("soldPrice")?.let {
-                    val date = d.text("statusSince")?.let(LocalDate::parse) ?: (soldAt[id] ?: row.time("updatedAt",zone)).day(zone)
+                    val date = d.text("statusSince")?.let(LocalDate::parse) ?: soldAt[id]?.day(zone)
+                        ?: minOf(row.time("updatedAt", zone).day(zone), today)
                     lines += MoneyLine(date,name(row,false),it,MoneyPart.BroughtIn,MoneyLink.Plant,id)
                 }
             }
