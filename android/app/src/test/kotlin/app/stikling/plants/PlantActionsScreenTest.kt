@@ -230,6 +230,40 @@ class PlantActionsScreenTest {
     }
 
     @Test
+    fun howAPlantLeftIsAskedAboutWhenItWasMarkedElsewhereMeanwhile() {
+        show()
+        menu("Gave it away or sold it")
+        ui.onAllNodes(hasSetTextAction())[0].performTextReplacement("A neighbour")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","status":"Died","causeOfDeath":"Rot","notes":"Newer"}""")
+        save("Mark as given away")
+        assertEquals(listOf("Died", null), listOf("status", "leftTo").map { plant().text(it) })
+        shown("There is a newer version")
+        shown("It died · What happened: Rot")
+
+        tap("What you typed")
+        save("Mark as given away")
+        assertEquals(listOf("GivenAway", "A neighbour", null, "Newer"), listOf("status", "leftTo", "causeOfDeath", "notes").map { plant().text(it) })
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPlantDeletedWhileItIsMarkedAsGoneCanComeBack() {
+        show()
+        menu("Gave it away or sold it")
+        ui.onAllNodes(hasSetTextAction())[0].performTextReplacement("A neighbour")
+        // Sync leaves only the dates of a deleted record
+        put("plants", """{"id":"${id(1)}","updatedAt":"${day(0)}T01:00:00Z","deletedAt":"${day(0)}T01:00:00Z"}""")
+        ui.runOnUiThread { runBlocking { session.load() } }
+        ui.waitForIdle()
+        save("Mark as given away")
+        shown("This was deleted somewhere else")
+        assertNull(plant().text("status"))
+
+        tap("Undo the deletion and save")
+        assertEquals(listOf("Fern", "GivenAway", "A neighbour", null), listOf("nickname", "status", "leftTo", "deletedAt").map { plant().text(it) })
+    }
+
+    @Test
     fun theStarIsFilledForAFavouriteAndEmptyAgain() {
         show()
         ui.onNodeWithContentDescription("Favourite").assertIsOff().performClick()

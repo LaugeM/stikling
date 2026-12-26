@@ -31,6 +31,8 @@ import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.account.Login
 import app.stikling.core.care.AwayKind
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
@@ -53,6 +55,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -664,7 +667,7 @@ class AwayScreenTest {
     }
 
     @Test
-    fun retryingAfterAStopKeepsWhatAnotherDeviceChangedOnTheTrip() {
+    fun retryingAfterAStopAsksAboutWhatAnotherDeviceChangedOnTheTrip() {
         val snapshot = snapshotWhileSaving()
         val moved = JsonObject(stretches().single() + ("until" to JsonPrimitive("2025-06-30")))
         val other = RawRecord.read(space, "awayStretches", moved.toString())
@@ -674,11 +677,21 @@ class AwayScreenTest {
         waitForData(restored)
         restored.update { it.withFrom(LocalDate(2025, 6, 16)).copy(until = it.until) }
         restored.save(view)
-        app.waitUntil(10_000) { pump(); restored.draft == null }
+        app.waitUntil(10_000) { pump(); !restored.busy }
+        assertEquals("2025-06-15", stretches().single().text("from"))
+        answer(restored, EditChoice.Newer)
 
+        restored.save(view)
+        app.waitUntil(10_000) { pump(); restored.draft == null }
         val trip = stretches().single()
-        assertEquals("2025-06-16", trip.text("from"))
+        assertEquals("2025-06-15", trip.text("from"))
         assertEquals("2025-06-30", trip.text("until"))
+    }
+
+    /** The form asks about the days, which are chosen together. */
+    private fun answer(model: AwayViewModel, choice: EditChoice) {
+        val asked = model.question.question as EditQuestion.Newer
+        model.question.pick(asked.conflicts.single(), choice)
     }
 
     /** What Android kept of the form while a new trip from 15 to 22 June was being stored, which then ended. */
@@ -713,17 +726,18 @@ class AwayScreenTest {
     }
 
     @Test
-    fun savingAgainAfterARefusalDoesNotDropWhatWasTyped() {
+    fun savingAgainWithoutAnAnswerDoesNotDropWhatWasTyped() {
         val model = stoppedWhileSaving(from = "2025-06-24", until = "2025-06-30")
         model.update { it.copy(until = LocalDate(2025, 6, 23), untilTouched = true) }
         repeat(2) {
             model.save(view)
             app.waitUntil(10_000) { pump(); !model.busy }
-            assertEquals(AwayProblemKind.BackAfterLeave, model.problem?.kind)
+            assertTrue(model.question.question is EditQuestion.Newer)
             assertEquals(LocalDate(2025, 6, 23), model.draft?.until)
         }
         assertEquals("2025-06-30", stretches().single().text("until"))
 
+        answer(model, EditChoice.Mine)
         model.update { it.withFrom(LocalDate(2025, 6, 20)) }
         model.save(view)
         app.waitUntil(10_000) { pump(); model.draft == null }
@@ -737,6 +751,9 @@ class AwayScreenTest {
         var fails = true
         val model = stoppedWhileSaving(from = "2025-06-15", until = "2025-06-25") { fails }
         model.update { it.copy(until = LocalDate(2025, 6, 28), untilTouched = true) }
+        model.save(view)
+        app.waitUntil(10_000) { pump(); !model.busy }
+        answer(model, EditChoice.Mine)
         model.save(view)
         app.waitUntil(10_000) { pump(); !model.busy }
         assertEquals(AwayProblemKind.SaveFailed, model.problem?.kind)
