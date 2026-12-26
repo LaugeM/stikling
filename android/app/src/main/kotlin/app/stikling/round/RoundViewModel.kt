@@ -2,6 +2,7 @@ package app.stikling.round
 
 import android.app.Application
 import android.content.Context
+import android.os.Bundle
 import android.util.Log
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
@@ -30,6 +31,7 @@ internal class RoundViewModel(
     request: RoundRequest,
     clock: Clock = Clock.System,
     active: ActiveRecords? = null,
+    earlier: Bundle? = null,
 ) : AndroidViewModel(application), RoundActions {
     private val mutableState = MutableStateFlow<RoundUi>(RoundUi.Loading)
     val state: StateFlow<RoundUi> = mutableState.asStateFlow()
@@ -39,11 +41,14 @@ internal class RoundViewModel(
     @Volatile
     private var session: RoundSession? = null
 
+    val snapshot get() = session?.snapshot
+    val finishedBeforeRestore = earlier?.getBoolean("done") == true
+
     init {
         val app = getApplication<StiklingApplication>()
         val language = app.resources.getString(R.string.today_language)
         builder = RoundUiBuilder(app.resources, language, request)
-        viewModelScope.launch {
+        if (!finishedBeforeRestore) viewModelScope.launch {
             try {
                 val owner = active ?: app.sync.active()
                 check(owner.canRound)
@@ -58,7 +63,12 @@ internal class RoundViewModel(
                     saveHandDay = { day -> preferences.edit { putString(HAND_DAY, day) } },
                 )
                 session = round
-                round.load()
+                round.load(
+                    keep = earlier?.getString("card"),
+                    visit = earlier?.let {
+                        RoundProgress(it.getString("day"), it.getBoolean("skipped"), it.getStringArrayList("order"))
+                    },
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -104,8 +114,8 @@ internal class RoundViewModel(
         private const val HAND_DAY = "round-leave-out-hand"
         private const val TAG = "RoundViewModel"
 
-        fun factory(request: RoundRequest, active: ActiveRecords): ViewModelProvider.Factory = viewModelFactory {
-            initializer { RoundViewModel(checkNotNull(this[APPLICATION_KEY]), request, active = active) }
+        fun factory(request: RoundRequest, active: ActiveRecords, saved: Bundle?): ViewModelProvider.Factory = viewModelFactory {
+            initializer { RoundViewModel(checkNotNull(this[APPLICATION_KEY]), request, active = active, earlier = saved) }
         }
     }
 }
