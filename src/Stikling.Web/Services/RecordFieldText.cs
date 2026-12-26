@@ -69,6 +69,9 @@ public static partial class RecordFieldText
             var value = record.GetType().GetProperty(field)?.GetValue(record);
             if (conflict.Key is { } key)
                 value = Entry(value, key, own);
+            // The room picker has a choice for this, so the question uses its words
+            if (value is null && field == nameof(Plant.PlaceId) && record is (Plant or Propagation))
+                return new FieldLine(shown.Count > 1 ? Label(record, field)?.TrimEnd('?') : null, Strings.Shared.RoomPickerNoRoom);
             // A question on the form is a name with a colon after it here
             return new FieldLine(shown.Count > 1 ? Label(record, field)?.TrimEnd('?') : null, Value(field, value, nameOf));
         })];
