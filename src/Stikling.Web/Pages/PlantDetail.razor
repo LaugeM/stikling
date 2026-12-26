@@ -2890,7 +2890,8 @@ else
 
     // The sheets that hold something typed and ask, or say so, when what it is about was deleted
     private bool IsTyping =>
-        careOpen && careEditing is not null || more is More.Leaf or More.ThisLeaf or More.Problem or More.ProblemUpdate;
+        careOpen && careEditing is not null
+        || more is More.Leaf or More.ThisLeaf or More.Problem or More.ProblemUpdate or More.Flag or More.Verdict or More.Status;
 
     private bool goneBehind; // the plant was deleted while a sheet was open, so the page loads again when it closes
 
@@ -3747,8 +3748,12 @@ else
             sheetErrors = outcome.Errors;
             if (!outcome.Saved)
                 return false;
+            // A sync loaded the page again while the sheet was open, so what was saved isn't on the plant it shows
+            var isShown = ReferenceEquals(sheet.Shown, plant);
             CloseSheet();
             historyVersion++;
+            if (!isShown)
+                await ReloadAfterSaveAsync(LoadAsync);
             return true;
         }
         catch (RecordChangedException ex)

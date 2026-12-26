@@ -2,9 +2,11 @@ using System.Text.Json;
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Propagations;
+using Stikling.Web.Services;
 
 namespace Stikling.Web.Tests;
 
@@ -185,6 +187,53 @@ public class KeepNewerPlantSheetTests : PlantPageTestSupport
         Assert.Contains("Cousin", question);
     }
 
+    // The page loads again when a sync has brought something
+    private void Sync() => page.InvokeAsync(Services.GetRequiredService<SyncRunner>().NotifyChanged);
+
+    [Fact]
+    public async Task What_is_typed_is_still_there_when_the_plant_is_deleted_elsewhere_and_the_page_loads_again()
+    {
+        var plant = await OpenVerdictAsync();
+        DeleteElsewhere(plant.Id);
+        Sync();
+
+        Save.Click();
+        page.WaitForAssertion(() => page.Find(".newer-version"));
+        page.Find(".newer-version .btn-outline-primary").Click();
+
+        page.WaitForAssertion(() => Assert.False(Stored(plant.Id).IsDeleted));
+        Assert.Equal("Typed", Stored(plant.Id).VerdictReason);
+        page.WaitForAssertion(() => page.Find(".dock-more"));
+    }
+
+    [Fact]
+    public async Task How_it_left_is_still_there_when_the_plant_is_deleted_elsewhere_and_the_page_loads_again()
+    {
+        var plant = await OpenGivenAwayAsync();
+        DeleteElsewhere(plant.Id);
+        Sync();
+
+        Save.Click();
+        page.WaitForAssertion(() => page.Find(".newer-version"));
+        page.Find(".newer-version .btn-link").Click();
+
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".dock-more")));
+        Assert.True(Stored(plant.Id).IsDeleted);
+    }
+
+    [Fact]
+    public async Task The_page_shows_what_was_saved_when_it_loaded_again_with_the_sheet_open()
+    {
+        var plant = await OpenVerdictAsync();
+        ChangeElsewhere(plant.Id, p => p.Notes = "From the other device");
+        Sync();
+
+        Save.Click();
+
+        page.WaitForAssertion(() => Assert.Contains("Typed", page.Markup));
+        Assert.Equal("From the other device", Stored(plant.Id).Notes);
+    }
+
     [Theory]
     [InlineData(PlantStatus.Sold, "Sold for", "Swapped for")]
     [InlineData(PlantStatus.GivenAway, "Swapped for", "Sold for")]
@@ -260,6 +309,36 @@ public class KeepNewerPropagationSheetTests : PropagationPageTestSupport
     }
 
     private void Save() => page.FindAll(".sheet .btn-primary")[^1].Click();
+
+    private void Sync() => page.InvokeAsync(Services.GetRequiredService<SyncRunner>().NotifyChanged);
+
+    [Fact]
+    public async Task What_is_typed_is_still_there_when_the_propagation_is_deleted_elsewhere_and_the_page_loads_again()
+    {
+        var id = await OpenVerdictAsync();
+        ChangeElsewhere(id, p => p.DeletedAt = Clock.GetUtcNow());
+        Sync();
+
+        Save();
+        page.WaitForAssertion(() => page.Find(".newer-version"));
+        page.Find(".newer-version .btn-outline-primary").Click();
+
+        page.WaitForAssertion(() => Assert.False(Records[id].IsDeleted));
+        Assert.Equal("Typed", Records[id].VerdictReason);
+    }
+
+    [Fact]
+    public async Task The_page_shows_what_was_saved_when_it_loaded_again_with_the_sheet_open()
+    {
+        var id = await OpenVerdictAsync();
+        ChangeElsewhere(id, p => p.Notes = "From the other device");
+        Sync();
+
+        Save();
+
+        page.WaitForAssertion(() => Assert.Contains("Typed", page.Markup));
+        Assert.Equal("From the other device", Records[id].Notes);
+    }
 
     [Fact]
     public async Task A_verdict_keeps_what_was_written_elsewhere()

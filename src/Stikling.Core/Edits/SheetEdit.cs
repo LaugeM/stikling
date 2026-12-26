@@ -23,8 +23,8 @@ public sealed class SheetEdit<T> where T : Entity
     /// <summary>The id of the record.</summary>
     public Guid Id => Opened.Id;
 
-    /// <summary>The record the page shows.</summary>
-    internal T Shown => shown;
+    /// <summary>The record the page showed when the sheet opened. It gets what was stored.</summary>
+    public T Shown => shown;
 
     /// <summary>The record as it was when the sheet opened.</summary>
     internal T Opened { get; }

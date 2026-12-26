@@ -1607,7 +1607,7 @@ else
             await ReloadAfterSaveAsync(LoadAsync);
     }
 
-    private bool IsTyping => more is More.Leaf or More.ThisLeaf;
+    private bool IsTyping => more is More.Leaf or More.ThisLeaf or More.Flag or More.Verdict;
 
     private bool goneBehind; // the propagation was deleted while a sheet was open, so the page loads again when it closes
 
@@ -1625,7 +1625,7 @@ else
         var stored = await Repository.GetAsync(Id);
         if (gen != loadGeneration)
             return;
-        // Deleted elsewhere while something is typed about a leaf. The page stays, and saving finds out
+        // Deleted elsewhere while something is typed in a sheet. The page stays, and saving finds out
         if (stored is null && propagation?.Id == Id && IsTyping)
         {
             goneBehind = true;
@@ -1992,8 +1992,12 @@ else
             sheetErrors = outcome.Errors;
             if (!outcome.Saved)
                 return false;
+            // A sync loaded the page again while the sheet was open, so what was saved isn't on the propagation it shows
+            var isShown = ReferenceEquals(sheet.Shown, propagation);
             CloseSheet();
             historyVersion++;
+            if (!isShown)
+                await ReloadAfterSaveAsync(LoadAsync);
             return true;
         }
         catch (RecordChangedException ex)

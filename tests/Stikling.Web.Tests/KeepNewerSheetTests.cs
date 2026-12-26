@@ -231,6 +231,44 @@ public class KeepNewerNameNoteTests : KeepNewerFormTests<NameNote>
     protected override void Type(IRenderedComponent<IComponent> page, string text) => page.Find("textarea").Input(text);
 
     protected override void Save(IRenderedComponent<IComponent> page) => page.Find(".your-actions .btn-primary").Click();
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_first_note_asks_only_when_one_was_removed_after_the_writing_began(bool meanwhile)
+    {
+        var key = NameNoteService.KeyOf(NameLevel.Genus, "Hoya", null, null)!;
+        var id = NameNote.IdFor(NameLevel.Genus, key);
+        if (!meanwhile)
+            await WriteAndRemoveAsync();
+        var page = Render<YourNamePart>(p => p
+            .Add(c => c.Yours, new Yours([], [], [], [], new GetAgainCounts(0, 0, 0), [], [], null))
+            .Add(c => c.Name, "Hoya").Add(c => c.Genus, "Hoya").AddCascadingValue(Editor));
+        page.Find("button.btn-outline-primary").Click();
+        page.WaitForElement("textarea").Input("Typed");
+        if (meanwhile)
+            await WriteAndRemoveAsync();
+
+        Save(page);
+
+        if (meanwhile)
+        {
+            page.WaitForElement(".newer-version");
+            Assert.NotNull(Stored.Record(Kind, id)["deletedAt"]);
+            Assert.Equal("Typed", page.Find("textarea").GetAttribute("value"));
+        }
+        else
+        {
+            page.WaitForAssertion(() => Assert.Null(Stored.Record(Kind, id)["deletedAt"]));
+            Assert.Equal("Typed", Stored.Text(Kind, id, "text"));
+        }
+
+        async Task WriteAndRemoveAsync()
+        {
+            await SeedAsync(Get<INameNoteRepository>(), new NameNote { Id = id, Level = NameLevel.Genus, Key = key, Text = "Before" });
+            Stored.DeleteElsewhere(Kind, id);
+        }
+    }
 }
 
 /// <summary>The checklist saves what is typed as the field is left, so typing and saving are one step.</summary>
@@ -443,6 +481,21 @@ public class KeepNewerProblemDiedTests : KeepNewerTestSupport
         page.WaitForAssertion(() => Assert.Equal("Typed", Stored.Text(Kind, id, "causeOfDeath")));
         Assert.Equal("Died", Stored.Text(Kind, id, "status"));
         Assert.Equal("From the other device", Stored.Text(Kind, id, "notes"));
+    }
+
+    [Fact]
+    public async Task What_it_died_of_is_still_there_when_the_plant_is_deleted_elsewhere_and_the_page_loads_again()
+    {
+        var (id, page) = await OpenAsync();
+        Stored.DeleteElsewhere(Kind, id);
+        await page.InvokeAsync(Get<SyncRunner>().NotifyChanged);
+
+        page.Find(".sheet .btn-danger").Click();
+        page.WaitForAssertion(() => page.Find(".newer-version"));
+        page.Find(".newer-version .btn-outline-primary").Click();
+
+        page.WaitForAssertion(() => Assert.Null(Stored.Record(Kind, id)["deletedAt"]));
+        Assert.Equal("Typed", Stored.Text(Kind, id, "causeOfDeath"));
     }
 
     [Fact]

@@ -104,7 +104,11 @@ public sealed class NameNoteService(INameNoteRepository notes, PlantNameService 
             return new(shown);
         var (g, s) = (await names.GetDictionaryAsync()).Current(genus, species);
         var key = KeyOf(level, g, s, cultivar) ?? throw new InvalidOperationException(Strings.NameNotes.NoteNeedsName);
-        return new(new NameNote { Id = NameNote.IdFor(level, key), Level = level, Key = key });
+        var note = new NameNote { Id = NameNote.IdFor(level, key), Level = level, Key = key };
+        // One removed before this is written over, and one removed after it is asked about
+        if (await notes.GetWithDeletedAsync(note.Id) is { IsDeleted: true } removed)
+            note.UpdatedAt = removed.UpdatedAt;
+        return new(note);
     }
 
     /// <summary>
@@ -117,10 +121,11 @@ public sealed class NameNoteService(INameNoteRepository notes, PlantNameService 
         var stored = await notes.GetWithDeletedAsync(sheet.Id);
         if (stored is not { IsDeleted: false })
         {
-            // Nothing to take away, and a name that had no note gets its first one, also over one removed long ago
+            // Nothing to take away, and a name that had no note gets its first one, also over one removed before the
+            // writing began
             if (trimmed.Length == 0)
                 return EditOutcome.Done;
-            if (sheet.Opened.Text.Length == 0)
+            if (sheet.Opened.Text.Length == 0 && (stored is null || stored.UpdatedAt == sheet.Opened.UpdatedAt))
             {
                 var note = stored ?? sheet.Opened;
                 (note.Level, note.Key, note.Text, note.DeletedAt) = (sheet.Opened.Level, sheet.Opened.Key, trimmed, null);

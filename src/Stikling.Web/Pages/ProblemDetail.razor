@@ -414,7 +414,7 @@ else
         loaded = true;
     }
 
-    private bool IsTyping => sheet is Shown.Update or Shown.Edit;
+    private bool IsTyping => sheet is Shown.Update or Shown.Edit or Shown.Died;
 
     private bool goneBehind; // the problem was deleted while its sheet was open, so the page loads again when it closes
 
