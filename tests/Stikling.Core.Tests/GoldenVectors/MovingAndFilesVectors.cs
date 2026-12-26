@@ -104,7 +104,8 @@ public partial class GoldenVectors
                     switch (action)
                     {
                         case "add": await fs.AddAsync(type, subject, Id(n), name!, "application/pdf", size); break;
-                        case "rename": renamed = await fs.RenameAsync(Id(n), name); break;
+                        case "rename": renamed = await files.GetAsync(Id(n)) is { } file
+                            && (await fs.RenameAsync(new Stikling.Core.Edits.SheetEdit<AttachedFile>(file), name ?? "")).Saved; break;
                         case "delete": await fs.DeleteAsync(Id(n)); break;
                         case "useAgain": await moving.UseAgainAsync(Id(n)); break;
                         default: throw new NotSupportedException();

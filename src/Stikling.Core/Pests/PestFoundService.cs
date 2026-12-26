@@ -20,38 +20,42 @@ public sealed class PestFoundService(IPestCaseRepository cases, ITimelineReposit
     /// the case goes back to treating (pass the case's <paramref name="treatments"/> so a plan is handled right).
     /// The <paramref name="english"/> label turns the pest into its English name for the text saved with the line.
     /// </summary>
-    public async Task MarkAsync(
-        PestCase item, Plant plant, DateOnly on, IEnumerable<PestTreatment>? treatments = null, Func<Enum, string>? english = null)
-    {
-        if (item.FoundOnPlantIds.Contains(plant.Id))
-            return;
-
-        item.FoundOnPlantIds.Add(plant.Id);
-        if (item.Scope == PestScope.PickedPlants && !item.PlantIds.Contains(plant.Id))
-            item.PlantIds.Add(plant.Id);
-
-        await AddLine(item, plant.Id, on, english);
-        Resume(item, treatments);
-        await cases.SaveAsync(item);
-    }
+    public Task MarkAsync(
+        PestCase item, Plant plant, DateOnly on, IEnumerable<PestTreatment>? treatments = null, Func<Enum, string>? english = null) =>
+        RecordChanges.ChangeAsync(item, cases.GetWithDeletedAsync, async (_, record) =>
+        {
+            // The case first, so a save that fails leaves no line, and trying again writes only one
+            await cases.SaveAsync(record);
+            await PartlySavedException.AfterSaveAsync(() => AddLine(record, plant.Id, on, english));
+        }, c =>
+        {
+            if (c.FoundOnPlantIds.Contains(plant.Id))
+                return false;
+            c.FoundOnPlantIds.Add(plant.Id);
+            if (c.Scope == PestScope.PickedPlants && !c.PlantIds.Contains(plant.Id))
+                c.PlantIds.Add(plant.Id);
+            Resume(c, treatments);
+            return true;
+        });
 
     /// <summary>Takes the mark off a plant and the line it wrote on the plant's history.</summary>
     public async Task UnmarkAsync(PestCase item, Guid plantId)
     {
-        item.FoundOnPlantIds.Remove(plantId);
-        await TakeOffLine(item, plantId);
-        await cases.SaveAsync(item);
+        // The line is looked for even when the mark is off already, since it can have been left behind
+        if (await cases.ChangeAsync(item, c =>
+        {
+            c.FoundOnPlantIds.Remove(plantId);
+            return true;
+        }))
+            await TakeOffLine(item, plantId);
     }
 
     /// <summary>
     /// Puts a case being watched back to treating, as when pests are found again. Does nothing for
     /// a case in any other state. Saves the case.
     /// </summary>
-    public async Task ResumeAsync(PestCase item, IEnumerable<PestTreatment>? treatments = null)
-    {
-        if (Resume(item, treatments))
-            await cases.SaveAsync(item);
-    }
+    public Task ResumeAsync(PestCase item, IEnumerable<PestTreatment>? treatments = null) =>
+        cases.ChangeAsync(item, c => Resume(c, treatments));
 
     /// <summary>
     /// Saves a case from the form and marks or unmarks the difference between the plants it had
@@ -119,16 +123,8 @@ public sealed class PestFoundService(IPestCaseRepository cases, ITimelineReposit
             new(wanted.Where(id => !foundBefore.Contains(id))), new(foundBefore.Where(id => !wanted.Contains(id)).Distinct()));
     }
 
-    private bool Resume(PestCase item, IEnumerable<PestTreatment>? treatments)
-    {
-        if (item.Status != PestCaseStatus.Monitoring)
-            return false;
-
-        var from = item.Status;
-        item.Status = PestCaseStatus.Active;
-        PestService.StatusChanged(item, from, time.Today(), treatments);
-        return true;
-    }
+    private bool Resume(PestCase item, IEnumerable<PestTreatment>? treatments) =>
+        PestService.TreatAgain(item, time.Today(), treatments);
 
     private async Task AddLine(PestCase item, Guid plantId, DateOnly day, Func<Enum, string>? english)
     {

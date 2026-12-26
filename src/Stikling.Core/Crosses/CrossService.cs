@@ -35,6 +35,15 @@ public sealed class CrossService(
 
     public Task SaveAsync(Cross cross) => crosses.SaveAsync(cross);
 
+    /// <summary>Sets how a cross went on the newest version of it. False when that changed nothing.</summary>
+    public Task<bool> SetOutcomeAsync(Cross cross, CrossOutcome outcome) => crosses.ChangeAsync(cross, c =>
+    {
+        if (c.Outcome == outcome)
+            return false;
+        c.Outcome = outcome;
+        return true;
+    });
+
     /// <summary>Saves what the form has, unless it has to ask first because the cross was changed or deleted elsewhere.</summary>
     public Task<EditOutcome> SaveAsync(Cross cross, RecordEdit<Cross>? edit, DateOnly today) =>
         crosses.SaveAsync(cross, edit, c => c.Validate(today));
@@ -42,6 +51,15 @@ public sealed class CrossService(
     public Task DeleteAsync(Guid id) => crosses.DeleteAsync(id);
 
     public Task SaveLotAsync(SeedLot lot) => lots.SaveAsync(lot);
+
+    /// <summary>Marks a lot as used up on a day, or takes that off with null, on the newest version of it. False when it was so already.</summary>
+    public Task<bool> SetUsedUpAsync(SeedLot lot, DateOnly? on) => lots.ChangeAsync(lot, l =>
+    {
+        if (l.UsedUpOn is null == on is null)
+            return false;
+        l.UsedUpOn = on;
+        return true;
+    });
 
     /// <summary>
     /// Saves what the form has, unless it has to ask first because the lot was changed or deleted elsewhere.

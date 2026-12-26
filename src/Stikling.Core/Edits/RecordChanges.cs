@@ -16,6 +16,15 @@ public static class RecordChanges
     public static Task<bool> ChangeAsync<T>(this IRepository<T> repository, T shown, Func<T, bool> change) where T : Entity =>
         ChangeAsync(shown, repository.GetWithDeletedAsync, (_, record) => repository.SaveAsync(record), change);
 
+    /// <summary>Gives <paramref name="shown"/> what is stored now. False when the record is gone.</summary>
+    public static async Task<bool> RefreshAsync<T>(this IRepository<T> repository, T shown) where T : Entity
+    {
+        if (await repository.GetWithDeletedAsync(shown.Id) is not { IsDeleted: false } stored)
+            return false;
+        RecordMerge.CopyTo(shown, stored);
+        return true;
+    }
+
     /// <summary>
     /// Makes a change to the newest version of a record, and gives <paramref name="shown"/> what was stored, so the
     /// page shows it. False with nothing written when the record is gone, or when the change is no longer right.
@@ -28,8 +37,13 @@ public static class RecordChanges
     {
         for (var attempt = 1; ; attempt++)
         {
-            if (await read(shown.Id) is not { IsDeleted: false } stored)
+            var stored = await read(shown.Id);
+            if (stored is not { IsDeleted: false })
+            {
+                // The page can then see that what it shows is gone
+                shown.DeletedAt ??= stored?.DeletedAt ?? shown.UpdatedAt;
                 return false;
+            }
             // The copy keeps a repository in memory from handing out a half made change
             var before = RecordMerge.ToJson(stored);
             var record = RecordMerge.FromJson<T>(before);
@@ -43,6 +57,11 @@ public static class RecordChanges
             try
             {
                 await write(RecordMerge.FromJson<T>(before), record);
+            }
+            catch (PartlySavedException)
+            {
+                RecordMerge.CopyTo(shown, record);
+                throw;
             }
             catch (RecordChangedException) when (attempt < MaxTries)
             {

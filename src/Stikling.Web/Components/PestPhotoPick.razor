@@ -208,8 +208,14 @@
 
         if (await PlantRepository.GetAsync(plantId) is { } plant && plant.CoverPhotoId is null)
         {
-            plant.CoverPhotoId = PhotoEntries.Cover(recorded).Id;
-            await PlantRepository.SaveAsync(plant);
+            var cover = PhotoEntries.Cover(recorded).Id;
+            await PlantRepository.ChangeAsync(plant, p =>
+            {
+                if (p.CoverPhotoId is not null)
+                    return false;
+                p.CoverPhotoId = cover;
+                return true;
+            });
         }
 
         var ids = recorded.Select(p => p.Id).ToList();

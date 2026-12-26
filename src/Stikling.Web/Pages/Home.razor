@@ -2188,27 +2188,22 @@ else
 
     private async Task ResolveAsync(PestCaseView view)
     {
-        view.Case.Status = PestCaseStatus.Resolved;
-        view.Case.ResolvedOn = Today;
-        await PestCases.SaveAsync(view.Case);
+        await PestCases.ChangeAsync(view.Case, c => PestService.Resolve(c, Today));
         await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // The plan is over: watch the case from here. Setting the status through StatusChanged keeps the clean count right
     private async Task StartWatchingAsync(PestCaseView view)
     {
-        var from = view.Case.Status;
-        view.Case.Status = PestCaseStatus.Monitoring;
-        PestService.StatusChanged(view.Case, from, Today, data.PestTreatments);
-        await PestCases.SaveAsync(view.Case);
+        await PestCases.ChangeAsync(view.Case, c => PestService.StartWatching(c, Today, data.PestTreatments));
         await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // The case stays Active and goes on at the plain interval from the last real treatment
     private async Task KeepTreatingAsync(PestCaseView view)
     {
-        view.Case.PlanStoppedOn = Today;
-        await PestCases.SaveAsync(view.Case);
+        var (planId, startedOn) = (view.Case.PlanId, view.Case.PlanStartedOn);
+        await PestCases.ChangeAsync(view.Case, c => PestService.StopPlan(c, planId, startedOn, Today));
         await ReloadAfterSaveAsync(LoadAsync);
     }
 

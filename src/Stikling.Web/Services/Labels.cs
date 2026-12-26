@@ -1,4 +1,5 @@
 using System.Globalization;
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Text;
 using Stikling.Core.Plants;
@@ -683,4 +684,9 @@ public static class Labels
     /// <summary>Said under the ingredients when the percentages do not reach 100. Never blocks a save.</summary>
     public static string PercentTotal(decimal total) =>
         F(Strings.Labels.PercentTotal, SoilMix.Number(total));
+
+    /// <summary>Says that a picked day wasn't saved, since another day was set or removed somewhere else.</summary>
+    public static string ChangedElsewhere(PickedDay day) => day.Stored is { } stored
+        ? F(Strings.Shared.DayChangedElsewhere, Date(stored))
+        : Strings.Shared.DayRemovedElsewhere;
 }

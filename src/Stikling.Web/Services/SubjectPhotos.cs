@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
@@ -51,12 +52,22 @@ public sealed class SubjectPhotos(
         switch (subject)
         {
             case Plant { CoverPhotoId: null } plant:
-                plant.CoverPhotoId = photoId;
-                await plants.SaveAsync(plant);
+                await plants.ChangeAsync(plant, p =>
+                {
+                    if (p.CoverPhotoId is not null)
+                        return false;
+                    p.CoverPhotoId = photoId;
+                    return true;
+                });
                 break;
             case Propagation { CoverPhotoId: null } propagation:
-                propagation.CoverPhotoId = photoId;
-                await propagations.SaveAsync(propagation);
+                await propagations.ChangeAsync(propagation, p =>
+                {
+                    if (p.CoverPhotoId is not null)
+                        return false;
+                    p.CoverPhotoId = photoId;
+                    return true;
+                });
                 break;
         }
     }

@@ -1,6 +1,7 @@
-using Strings = Stikling.Core.Resources;
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
+using Strings = Stikling.Core.Resources;
 using static Stikling.Core.Text.Format;
 
 namespace Stikling.Core.Fields;
@@ -55,6 +56,20 @@ public sealed class OwnFieldService(IOwnFieldRepository fields, IPlantRepository
         return field;
     }
 
+    /// <summary>Renames a field from its form, unless it has to ask first because it got another name or was removed elsewhere.</summary>
+    public async Task<EditOutcome> RenameAsync(SheetEdit<OwnField> sheet, string name)
+    {
+        var trimmed = (name ?? "").Trim();
+        await CheckFreeAsync(sheet.Id, trimmed);
+        return await sheet.SaveAsync(f => f.Name = trimmed, fields.GetWithDeletedAsync, (_, field) => fields.SaveAsync(field), f => f.Validate());
+    }
+
+    private async Task CheckFreeAsync(Guid id, string name)
+    {
+        if ((await fields.GetAllAsync()).Any(f => f.Id != id && SameName(f.Name, name)))
+            throw new InvalidOperationException(F(Strings.Shared.FieldDuplicate, name));
+    }
+
     /// <summary>Renames a field. It keeps its id, so the values on the plants stay with it.</summary>
     public async Task RenameAsync(Guid id, string name)
     {
@@ -66,8 +81,7 @@ public sealed class OwnFieldService(IOwnFieldRepository fields, IPlantRepository
         renamed.Name = trimmed;
         if (renamed.Validate().FirstOrDefault() is { } error)
             throw new InvalidOperationException(error);
-        if ((await fields.GetAllAsync()).Any(f => f.Id != id && SameName(f.Name, trimmed)))
-            throw new InvalidOperationException(F(Strings.Shared.FieldDuplicate, trimmed));
+        await CheckFreeAsync(id, trimmed);
 
         await fields.SaveAsync(renamed);
     }

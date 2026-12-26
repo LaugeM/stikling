@@ -1211,4 +1211,8 @@
   <data name="NewPlantFromItHint" xml:space="preserve">
     <value>A cutting that already has roots, or a division</value>
   </data>
+  <data name="TransitionStartedElsewhere" xml:space="preserve">
+    <value>The move was already started somewhere else, so that one is kept.</value>
+    <comment>Shown when starting to track a move to LECA or PON that another device started meanwhile.</comment>
+  </data>
 </root>

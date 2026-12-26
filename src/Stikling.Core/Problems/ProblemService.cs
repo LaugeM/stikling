@@ -191,39 +191,48 @@ public sealed class ProblemService(
         await TakeOffLine(update.TimelineEntryId, subject);
     }
 
-    /// <summary>Closes a problem on a day and writes how it ended on the history.</summary>
-    public async Task CloseAsync(Problem problem, ProblemOutcome outcome, DateOnly day)
-    {
-        var closed = problem.Copy();
-        closed.ClosedOn = day;
-        closed.Outcome = outcome;
-        Check(closed);
-
-        var entry = NewEntry(problem, ProblemText.ClosedLines(outcome), day, []);
-        await timeline.AddAsync(entry);
-
-        problem.ClosedOn = day;
-        problem.Outcome = outcome;
-        problem.ClosedTimelineEntryId = entry.Id;
-        await problems.SaveAsync(problem);
-    }
+    /// <summary>Closes a problem on a day and writes how it ended on the history. One that is closed already stays as it is.</summary>
+    /// <returns>False when it was closed or deleted already, so <paramref name="outcome"/> wasn't stored.</returns>
+    public Task<bool> CloseAsync(Problem problem, ProblemOutcome outcome, DateOnly day) =>
+        RecordChanges.ChangeAsync(problem, problems.GetWithDeletedAsync, async (_, record) =>
+        {
+            // The problem first, so a save that fails leaves no line, and trying again writes only one
+            var entry = NewEntry(record, ProblemText.ClosedLines(outcome), day, []);
+            record.ClosedTimelineEntryId = entry.Id;
+            await problems.SaveAsync(record);
+            await PartlySavedException.AfterSaveAsync(() => timeline.AddAsync(entry));
+        }, p =>
+        {
+            // Closed on another device already, and that is how it ended
+            if (p.ClosedOn is not null)
+                return false;
+            p.ClosedOn = day;
+            p.Outcome = outcome;
+            Check(p);
+            return true;
+        });
 
     /// <summary>
     /// Opens a closed problem again. The line about it ending stays on the history, since it
     /// happened, and a new line says it came back.
     /// </summary>
-    public async Task ReopenAsync(Problem problem)
-    {
-        await timeline.AddAsync(NewEntry(problem, ProblemText.ReopenedLines, Today, []));
-
-        problem.ClosedOn = null;
-        problem.Outcome = null;
-        problem.ClosedTimelineEntryId = null;
-        problem.ReopenedOn = Today;
-        problem.ReopenedAt = time.GetUtcNow();
-        problem.LookAgainOn = null;
-        await problems.SaveAsync(problem);
-    }
+    public Task ReopenAsync(Problem problem) =>
+        RecordChanges.ChangeAsync(problem, problems.GetWithDeletedAsync, async (_, record) =>
+        {
+            await problems.SaveAsync(record);
+            await PartlySavedException.AfterSaveAsync(() => timeline.AddAsync(NewEntry(record, ProblemText.ReopenedLines, Today, [])));
+        }, p =>
+        {
+            if (p.ClosedOn is null)
+                return false;
+            p.ClosedOn = null;
+            p.Outcome = null;
+            p.ClosedTimelineEntryId = null;
+            p.ReopenedOn = Today;
+            p.ReopenedAt = time.GetUtcNow();
+            p.LookAgainOn = null;
+            return true;
+        });
 
     /// <summary>
     /// Deletes a problem, its updates and the history lines they wrote. A line with photos stays

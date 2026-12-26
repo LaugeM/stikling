@@ -51,15 +51,23 @@
             @if (HasActions && AnyActionFor(photo))
             {
                 <div class="viewer-actions @(CanMarkUp ? "markable" : null)">
-                    @if (describing)
+                    @if (describing is { } sheet)
                     {
                         <div class="viewer-describe">
+                            @if (sheet.Edit is { IsAsking: true, IsGone: false })
+                            {
+                                <NewerVersion Edit="sheet.Edit" Busy="describeBusy" OnBringBack="SaveDescriptionAsync" OnLeave="CancelDescribe" />
+                            }
+                            @if (describeError is not null)
+                            {
+                                <div class="alert alert-danger mb-0" role="alert">@describeError</div>
+                            }
                             <label for="viewer-describe-input">@Strings.Shared.PhotoViewerDescriptionLabel</label>
                             <input id="viewer-describe-input" class="form-control form-control-sm" autocomplete="off" maxlength="@Photo.DescriptionMaxLength"
                                    placeholder="@Strings.Shared.PhotoViewerDescriptionPlaceholder" @bind="draft" @bind:event="oninput"
                                    @onkeydown="OnDescribeKeyDown" @onkeydown:stopPropagation="true" @ref="describeInput" />
                             <div class="viewer-describe-buttons">
-                                <button type="button" class="btn btn-light btn-sm" @onclick="() => SaveDescriptionAsync(photo)">@Strings.Common.Save</button>
+                                <button type="button" class="btn btn-light btn-sm" disabled="@describeBusy" @onclick="SaveDescriptionAsync">@Strings.Common.Save</button>
                                 <button type="button" class="btn btn-outline-light btn-sm" @onclick="CancelDescribe">@Strings.Common.Cancel</button>
                             </div>
                         </div>
@@ -87,7 +95,7 @@
                         {
                             <button type="button" class="btn btn-outline-light btn-sm" @onclick="() => framing = true">@Strings.Shared.PhotoViewerFrame</button>
                         }
-                        @if (OnDescribe.HasDelegate && Access.CanChangeEntry(photo))
+                        @if (OnDescribe is not null && Access.CanChangeEntry(photo))
                         {
                             <button type="button" class="btn btn-outline-light btn-sm" @onclick="() => StartDescribe(photo)">@(photo.Description is { Length: > 0 } ? Strings.Shared.PhotoViewerEditDescription : Strings.Shared.PhotoViewerDescribe)</button>
                         }
@@ -159,7 +167,7 @@
 
     /// <summary>Saves the line the person wrote on what a photo shows (null when cleared). Describe only shows when this is set.</summary>
     [Parameter]
-    public EventCallback<(Photo Photo, string? Description)> OnDescribe { get; set; }
+    public Func<SheetEdit<Photo>, string?, Task<EditOutcome>>? OnDescribe { get; set; }
 
     /// <summary>Opens the photo next to another one. Compare only shows when this is set, for a photo that isn't a reference photo and when there are two or more others to compare.</summary>
     [Parameter]
@@ -180,8 +188,10 @@
     private PhotoMarker? marker;
     private bool confirmDelete;
     private bool framing;
-    private bool describing;
-    private Guid describingFor;
+    // The photo as it was when its description was opened, while that is being written
+    private SheetEdit<Photo>? describing;
+    private string? describeError;
+    private bool describeBusy;
     private string? draft;
     private ElementReference describeInput;
     private bool focusInputPending;
@@ -191,13 +201,13 @@
     private Dictionary<Guid, IReadOnlyList<PhotoMarkup>>? markups;
 
     /// <summary>Without any, the viewer is for looking only, like a pot's photos opened from a plant.</summary>
-    private bool HasActions => OnSetCover.HasDelegate || OnSetReference.HasDelegate || OnFrame.HasDelegate || OnDescribe.HasDelegate || OnDelete.HasDelegate || OnCompare.HasDelegate || CanMarkUp;
+    private bool HasActions => OnSetCover.HasDelegate || OnSetReference.HasDelegate || OnFrame.HasDelegate || OnDescribe is not null || OnDelete.HasDelegate || OnCompare.HasDelegate || CanMarkUp;
 
     // What is left of the actions once the person's role has taken its share, so a viewer isn't shown an empty bar
     private bool AnyActionFor(Photo photo) =>
         (OnSetCover.HasDelegate && !photo.IsReference && Access.CanEdit)
         || (OnFrame.HasDelegate && Access.CanChangeEntry(photo))
-        || (OnDescribe.HasDelegate && Access.CanChangeEntry(photo))
+        || (OnDescribe is not null && Access.CanChangeEntry(photo))
         || CanCompare(photo)
         || (CanMarkUp && Access.CanEdit)
         || (OnSetReference.HasDelegate && photo.ReceivedHistoryId is null && !Kept(photo) && Access.CanChangeEntry(photo))
@@ -206,7 +216,14 @@
     private bool CanCompare(Photo photo) =>
         OnCompare.HasDelegate && !photo.IsReference && PhotoList.Count(p => !p.IsReference) >= 2;
 
-    private Photo? Current => Index is { } i && i >= 0 && i < PhotoList.Count ? PhotoList[i] : null;
+    // A sync can move or take away the photo being described. It stays until the description is saved or cancelled, so what
+    // was typed doesn't go with it or end up on another photo
+    private Photo? Current => (Index, describing) switch
+    {
+        (null, _) => null,
+        (_, { } sheet) => PhotoList.FirstOrDefault(p => p.Id == sheet.Id) ?? sheet.Shown,
+        ({ } i, _) => i >= 0 && i < PhotoList.Count ? PhotoList[i] : null
+    };
 
     protected override void OnInitialized() =>
         overlay = new OverlayDialog(JS,
@@ -222,15 +239,11 @@
             markups = null;
             marksHidden = false;
             marking = false;
-            describing = false;
+            describing = null;
             return;
         }
 
-        // Moving to another photo closes the description
-        if (describing && describingFor != Current.Id)
-            describing = false;
-
-        focusPending = true;
+        focusPending = describing is null;
         if (markups is null || !markups.ContainsKey(Current.Id) && PhotoList.Any(p => !markupsFor.Contains(p.Id)))
             await LoadMarksAsync();
     }
@@ -272,7 +285,7 @@
             focusPending = false;
             await dialog.FocusAsync();
         }
-        if (focusInputPending && describing)
+        if (focusInputPending && describing is not null)
         {
             focusInputPending = false;
             await describeInput.FocusAsync();
@@ -289,40 +302,62 @@
     private void StartDescribe(Photo photo)
     {
         draft = photo.Description;
-        describingFor = photo.Id;
-        describing = true;
+        describing = new(photo);
+        describeError = null;
         focusInputPending = true;
     }
 
-    private void CancelDescribe()
+    private async Task CancelDescribe()
     {
-        describing = false;
+        var photoId = describing?.Id;
+        describing = null;
         focusPending = true;
+        // It can have another place in the list by now
+        var at = PhotoList.ToList().FindIndex(p => p.Id == photoId);
+        if (at >= 0 && at != Index)
+            await IndexChanged.InvokeAsync(at);
     }
 
-    private async Task SaveDescriptionAsync(Photo photo)
+    private async Task SaveDescriptionAsync()
     {
-        var tidy = PhotoText.TidyDescription(draft);
-        await OnDescribe.InvokeAsync((photo, tidy));
-        photo.Description = tidy;
-        describing = false;
-        focusPending = true;
+        if (describing is not { } sheet || OnDescribe is null || describeBusy)
+            return;
+        describeBusy = true;
+        try
+        {
+            var outcome = await OnDescribe(sheet, draft);
+            // The picture went with the photo, so there is nothing to bring back
+            describeError = sheet.Edit.IsGone ? Strings.Shared.PhotoViewerDescribeGone : outcome.Errors.FirstOrDefault();
+            if (!outcome.Saved)
+                return;
+        }
+        catch (RecordChangedException ex)
+        {
+            describeError = ex.Message;
+            return;
+        }
+        finally
+        {
+            describeBusy = false;
+        }
+        // The page can have read the photo again since the description was opened
+        if (Current is { } photo)
+            photo.Description = sheet.Shown.Description;
+        await CancelDescribe();
     }
 
     private async Task OnDescribeKeyDown(KeyboardEventArgs e)
     {
-        if (Current is not { } photo)
-            return;
         if (e.Key == "Enter")
-            await SaveDescriptionAsync(photo);
+            await SaveDescriptionAsync();
         else if (e.Key == "Escape")
-            CancelDescribe();
+            await CancelDescribe();
     }
 
     private async Task Move(int step)
     {
         confirmDelete = false;
-        describing = false;
+        describing = null;
         var next = ((Index ?? 0) + step + PhotoList.Count) % PhotoList.Count;
         await IndexChanged.InvokeAsync(next);
     }
@@ -330,7 +365,7 @@
     private async Task CloseAsync()
     {
         confirmDelete = false;
-        describing = false;
+        describing = null;
         framing = false;
         marking = false;
         marksHidden = false;
@@ -351,8 +386,8 @@
             // Marking has its own keys, and Escape there leaves marking, not the viewer
             case var _ when marking: break;
             case "Escape": await StepBackAsync(); break;
-            case "ArrowLeft" when PhotoList.Count > 1 && !framing: await Move(-1); break;
-            case "ArrowRight" when PhotoList.Count > 1 && !framing: await Move(1); break;
+            case "ArrowLeft" when PhotoList.Count > 1 && !framing && describing is null: await Move(-1); break;
+            case "ArrowRight" when PhotoList.Count > 1 && !framing && describing is null: await Move(1); break;
         }
     }
 
@@ -374,8 +409,8 @@
             framing = false;
             focusPending = true;
         }
-        else if (describing)
-            CancelDescribe();
+        else if (describing is not null)
+            await CancelDescribe();
         else if (confirmDelete)
             confirmDelete = false;
         else

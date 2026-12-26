@@ -354,4 +354,7 @@
   <data name="ErrStocktakeInFuture" xml:space="preserve">
     <value>Dagen for optællingen kan ikke ligge i fremtiden.</value>
   </data>
+  <data name="PlantGone" xml:space="preserve">
+    <value>Den plante findes ikke længere.</value>
+  </data>
 </root>

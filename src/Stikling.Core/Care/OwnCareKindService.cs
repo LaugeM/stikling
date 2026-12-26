@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Strings = Stikling.Core.Resources;
 using static Stikling.Core.Text.Format;
@@ -46,6 +47,24 @@ public sealed class OwnCareKindService(IOwnCareKindRepository kinds, ICareLogRep
         return kind;
     }
 
+    /// <summary>
+    /// Saves what the form has for a kind, unless it has to ask first because the kind was changed or removed elsewhere.
+    /// Entries logged before show the new name, and <see cref="SetCountsAsAsync"/> can change what they count as.
+    /// </summary>
+    public async Task<EditOutcome> SaveAsync(SheetEdit<OwnCareKind> sheet, string name, CareKind? countsAs, bool onHistory)
+    {
+        var trimmed = (name ?? "").Trim();
+        await CheckFreeAsync(sheet.Id, trimmed);
+        return await sheet.SaveAsync(k => (k.Name, k.CountsAs, k.OnHistory) = (trimmed, countsAs, onHistory),
+            kinds.GetWithDeletedAsync, (_, kind) => kinds.SaveAsync(kind), k => k.Validate());
+    }
+
+    private async Task CheckFreeAsync(Guid id, string name)
+    {
+        if ((await kinds.GetAllAsync()).Any(k => k.Id != id && SameName(k.Name, name)))
+            throw new InvalidOperationException(F(Strings.Care.KindNameTaken, name));
+    }
+
     /// <summary>Renames a kind. It keeps its id, and entries logged before show the new name.</summary>
     public async Task RenameAsync(Guid id, string name)
     {
@@ -55,8 +74,7 @@ public sealed class OwnCareKindService(IOwnCareKindRepository kinds, ICareLogRep
             throw new InvalidOperationException(Strings.Care.KindNeedsName);
         if (kind.Name == trimmed)
             return;
-        if ((await kinds.GetAllAsync()).Any(k => k.Id != id && SameName(k.Name, trimmed)))
-            throw new InvalidOperationException(F(Strings.Care.KindNameTaken, trimmed));
+        await CheckFreeAsync(id, trimmed);
 
         kind.Name = trimmed;
         await kinds.SaveAsync(kind);
