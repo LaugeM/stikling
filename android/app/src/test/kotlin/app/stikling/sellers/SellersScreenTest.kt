@@ -937,6 +937,26 @@ class SellersScreenTest {
     }
 
     @Test
+    fun whatIsTypedInTheFrameWhereTheMergeIsReadStays() {
+        show(seller(1, "Plant shop"), seller(2, "Garden centre"))
+        openSeller("Plant shop")
+        val notes = field("Notes")
+        mergeElsewhere()
+        val model = model()
+        val view = application.collectionView.value
+
+        // No frame is drawn between the typing and the reading, so the page hears of both at once
+        app.mainClock.autoAdvance = false
+        notes.performTextReplacement("By the station")
+        app.runOnUiThread { model.load(view, "en", id(1)) }
+        await { model.data(space, id(1))?.redirect != null }
+        app.mainClock.autoAdvance = true
+        app.waitForIdle()
+
+        field("Notes").assertTextContains("By the station")
+    }
+
+    @Test
     fun aSellerDeletedElsewhereIsAskedAboutAndComesBack() {
         show(seller(1, "Plant shop"))
         openSeller("Plant shop")
