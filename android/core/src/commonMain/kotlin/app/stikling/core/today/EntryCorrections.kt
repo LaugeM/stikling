@@ -20,21 +20,28 @@ import app.stikling.core.timeline.BringBackChoice
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 
 /**
  * What a correction's sheet showed of the fields that were changed in it, from before they were changed. The rest is null,
- * and follows what is stored. A measurement box keeps its own in [MeasureDraft.before].
+ * and follows what is stored. A measurement box that is typed in keeps its own in [MeasureDraft.before].
  *
- * @param textWithBringBack The text the sheet showed when the day to come back was picked, for a text that wasn't changed.
+ * An entry needs a text or a measurement, so what the sheet showed of those is here also when something else was changed.
+ *
+ * @param untouchedText The text the sheet showed when something else was changed, for a text that wasn't.
+ * @param mentions The mentions of the text that is here.
+ * @param measures The values the sheet showed as they were stored, by the key of their box.
  */
 @Serializable
 data class NoteShown(
-    val text: String? = null, val day: LocalDate? = null, val bringBack: BringBackChoice? = null, val textWithBringBack: String? = null,
+    val text: String? = null, val day: LocalDate? = null, val bringBack: BringBackChoice? = null, val untouchedText: String? = null,
+    val mentions: List<JsonObject>? = null, val measures: Map<String, String>? = null,
 )
 
 /** An entry as the sheet that corrects it last read it, with its measurements, which are deleted with it. */
@@ -55,7 +62,8 @@ enum class NoteReason { NeedsText, NeedsMeasurement, NeedsTextToComeBack }
  * changed elsewhere while its sheet was open.
  */
 class NoteCorrections(private val context: WriteContext, private val role: CollectionRole, private val danish: Boolean) {
-    private val shape = EditShape(keyed = setOf(MEASUREMENTS))
+    // A name in a text is only a link with its mention, so they go together
+    private val shape = EditShape(groups = listOf(listOf(TEXT, MENTIONS)), keyed = setOf(MEASUREMENTS))
 
     /**
      * [text], [day] and [bringBack] are what the sheet says over the entry as it is stored now, and [was] is what it showed
@@ -107,8 +115,11 @@ class NoteCorrections(private val context: WriteContext, private val role: Colle
         fun shown(key: String, value: JsonPrimitive) =
             key to JsonPrimitive(MeasurementForm.shown(lengths[key] == true, value, draft.inches, draft.danish))
         val newerValues = held.associate { shown(it.key, it.value) }
-        val myValues = read.values.associate { shown(it.kind?.name ?: it.ownKindId.orEmpty(), it.value) }
-        val openedValues = newerValues.toMutableMap()
+        val typedValues = read.values.associateBy { it.kind?.name ?: it.ownKindId.orEmpty() }.filterKeys { it in draft.typed }
+        // One of a kind that is gone can't be written again, so it isn't offered
+        val shownValues = was.measures?.filterKeys { it in lengths }
+        val openedValues = (shownValues?.entries?.associate { shown(it.key, JsonPrimitive(it.value)) } ?: newerValues).toMutableMap()
+        val myValues = openedValues - draft.typed.keys + typedValues.entries.associate { shown(it.key, it.value.value) }
         for (key in draft.typed.keys) draft.before[key]?.let {
             if (it.isBlank()) openedValues -= key else openedValues[key] = JsonPrimitive(it)
         }
@@ -117,23 +128,31 @@ class NoteCorrections(private val context: WriteContext, private val role: Colle
         val newerText = if (isMeasured) null else cleanCareText(data["text"].string)
         val newerDay = requireNotNull(timestamp(data["occurredAt"].string, context.zone)).toLocalDateTime(context.zone).date
         val newerBack = data["comesBackOn"].string
-        // A day was picked for a text that was taken out elsewhere since. The day needs it, so it can't just follow what is stored
-        val lostText = if (was.text != null || was.bringBack == null || newerText != null) null else cleanCareText(was.textWithBringBack)
-        val myText = lostText ?: if (isMeasured && was.text == null) null else cleanCareText(text)
+        val isTextTyped = was.text != null || was.untouchedText == null
+        val myText = when {
+            !isTextTyped -> cleanCareText(was.untouchedText)
+            isMeasured && was.text == null -> null
+            else -> cleanCareText(text)
+        }
+        val openedText = if (was.text == null && was.untouchedText == null) newerText else cleanCareText(was.text ?: was.untouchedText)
+        val stored = (data["mentions"] as? JsonArray).orEmpty().map { it.jsonObject }
+        // As they are stored now where they are the same, so a text without a conflict is saved as it always is
+        val shownMentions = was.mentions?.map { one -> stored.find { same(it, one) } ?: one } ?: stored
         // The person took the text out, so the day goes with it
-        val clears = isEditor && !isMeasured && myText == null && newerText != null
+        val clears = isEditor && !isMeasured && isTextTyped && myText == null && newerText != null
         val myBack = if (clears) null else if (bringBack == null) newerBack else bringBack.resolve(day, today)?.toString()
 
-        fun form(words: String?, on: LocalDate, comes: String?, values: Map<String, JsonElement>) = buildJsonObject {
+        fun form(words: String?, mentions: List<JsonObject>, on: LocalDate, comes: String?, values: Map<String, JsonElement>) = buildJsonObject {
             put(TEXT, JsonPrimitive(words))
+            put(MENTIONS, JsonArray(Mentions.keep(words, mentions)))
             put(DAY, JsonPrimitive(on.toString()))
             put(COMES_BACK, JsonPrimitive(comes))
             put(MEASUREMENTS, JsonObject(values))
         }
-        val newer = form(newerText, newerDay, newerBack, newerValues)
-        val mine = form(myText, day, myBack, myValues)
+        val newer = form(newerText, stored, newerDay, newerBack, newerValues)
+        val mine = form(myText, shownMentions, day, myBack, myValues)
         val openedDay = was.day ?: newerDay
-        val opened = form(if (was.text == null) lostText ?: newerText else cleanCareText(was.text), openedDay,
+        val opened = form(openedText, shownMentions, openedDay,
             if (was.bringBack == null) newerBack else was.bringBack.resolve(openedDay, today)?.toString(), openedValues)
 
         fun wrong(wanted: JsonObject): List<NoteReason> {
@@ -162,14 +181,17 @@ class NoteCorrections(private val context: WriteContext, private val role: Colle
         val from = if (turned.isEmpty()) row else row.edit(turned)
 
         val values = wanted[MEASUREMENTS] as JsonObject
-        val boxes = draft.copy(typed = draft.typed.filterKeys { same(values[it], myValues[it]) })
-        val choice = when {
-            bringBack == null -> null
-            wanted[COMES_BACK].string == myBack -> bringBack
-            else -> BringBackChoice.of(wanted[COMES_BACK].string?.let(LocalDate::parse))
-        }
+        val kept = draft.copy(typed = draft.typed.filterKeys { same(values[it], myValues[it]) })
+        // Taken away elsewhere, and kept as the sheet showed them
+        val again = shownValues.orEmpty().filterKeys { it !in draft.typed && values[it] != null && !same(values[it], newerValues[it]) }
+        // As stored and not as shown, since a length in inches is rounded
+        val boxes = if (again.isEmpty()) kept else
+            MeasureDraft(typed = kept.typed.mapValues { typedValues[it.key]?.value?.content.orEmpty() } + again, kinds = draft.kinds)
+        // The day that was shown, also when the entry gets another day than the one it was counted from
+        val choice = bringBack?.let { BringBackChoice.of(wanted[COMES_BACK].string?.let(LocalDate::parse)) }
         val corrected = log.correctEntry(subjectId, from, words, LocalDate.parse(checkNotNull(wanted[DAY].string)), records,
-            entries.keeps(row.key.id, boxes, measurements, kinds), subject, choice)
+            entries.keeps(row.key.id, boxes, measurements, kinds), subject, choice,
+            (wanted[MENTIONS] as JsonArray).map { it.jsonObject })
             .map { if (it is RecordWrite.Edit && it.key == row.key) RecordWrite.Edit(it.key, turned + it.edits) else it }
         return corrected + entries.correct(row, corrected, boxes, measurements, kinds)
     }
@@ -177,6 +199,7 @@ class NoteCorrections(private val context: WriteContext, private val role: Colle
     companion object {
         // The names the question about a newer version has them under
         const val TEXT = "text"
+        const val MENTIONS = "mentions"
         const val DAY = "day"
         const val COMES_BACK = "comesBackOn"
         const val MEASUREMENTS = "measurements"

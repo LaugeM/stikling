@@ -210,7 +210,8 @@ private fun Ready(
     }
     LaunchedEffect(state.problem, state.refusal) { if (state.problem != null) sent = null }
     // Nothing is on its way while it asks which version to keep
-    LaunchedEffect(actions.question.times) { if (actions.question.question != null) sent = null }
+    // Answered and sent again it still has its question until it is saved, also when the phone is turned meanwhile
+    LaunchedEffect(actions.question.times, state.busy) { if (actions.question.question != null && !state.busy) sent = null }
     val corrected = sheet?.takeIf { it.startsWith("correct:") }?.substringAfter(':')
     LaunchedEffect(corrected) { actions.correcting(corrected) }
     LaunchedEffect(sheet == "gone") { actions.leaving(sheet == "gone") }
@@ -354,8 +355,10 @@ private fun Ready(
             val note = changes.over(stored, NoteDraft.serializer())
             fun keep(now: NoteDraft) = drafts.correct(id, stored, now, NoteDraft.serializer())
             fun save() = send {
+                // The day the sheet shows, also when the entry has got another day elsewhere
+                val back = note.bringBack.takeIf { "bringBack" in changes }?.resolve(note.date ?: today, today)
                 actions.correctNote(entry.id, if (canMeasure) note.measure else MeasureDraft(),
-                    { now -> changes.over(NoteDraft.of(now, null), NoteDraft.serializer()).bringBack }, drafts.shownNote(id)) { now, day ->
+                    { now -> BringBackChoice.of(if ("bringBack" in changes) back else now.comesBackOn) }, drafts.shownNote(id)) { now, day ->
                     changes.over(NoteDraft.of(now, day), NoteDraft.serializer()).let { it.text to (it.date ?: today) }
                 }
             }
@@ -374,7 +377,7 @@ private fun Ready(
                 { keep(note.copy(bringBack = it)) }, newer = {
                     NewerVersion(actions.question, NoteWords(LocalResources.current, text, today, note.measure, page.ownMeasureKinds, entry.measures),
                         !busy, ::save, close, goneNote = stringResource(R.string.newer_gone_photos).takeIf { entry.photos.isNotEmpty() })
-                }, submit = ::save)
+                }, asks = actions.question.question != null, submit = ::save)
         }
         which.startsWith("correct:") && entry is DiaryCare && entry.canChange -> {
             // The numbers are read in the language the sheet opened with, also when the language changes
@@ -431,13 +434,18 @@ private data class NoteDraft(
     /** The id the entry of a new note gets. Empty in a correction. */
     val id: String = "",
     val bringBack: BringBackChoice = BringBackChoice(),
+    /** The mentions and measurements of the entry that is corrected, as they are stored. They are never changed here. */
+    val mentions: List<JsonObject> = emptyList(),
+    val measures: Map<String, String> = emptyMap(),
 ) {
     /** Null is today, also when midnight passes while the note is written. */
     val date get() = day?.let(LocalDate::parse)
 
     companion object {
-        fun of(entry: DiaryNote, day: LocalDate?) =
-            NoteDraft(entry.text.orEmpty(), day?.toString(), bringBack = BringBackChoice.of(entry.comesBackOn))
+        // The line of an entry of measurements is written by the app
+        fun of(entry: DiaryNote, day: LocalDate?) = NoteDraft(entry.text.takeUnless { entry.isMeasured }.orEmpty(), day?.toString(),
+            bringBack = BringBackChoice.of(entry.comesBackOn), mentions = entry.mentions,
+            measures = entry.measures.associate { it.key to it.value.content })
     }
 }
 
@@ -569,10 +577,17 @@ private class Drafts(
         val after = fields(now, kind)
         val changed = after.keys.filter { after[it] != before[it] }.flatMap { inOneUnit[it] ?: listOf(it) }
         // A text that is changed only now was the one that is stored until now
-        val was = if ("text" in changes(id)) shown(id) else JsonObject(shown(id).filterKeys { it != "text" || "text" !in changed })
+        val isKnown = ("text" in changes(id)) == ("text" in changed)
+        val was = JsonObject(shown(id).filterKeys { isKnown || it != "text" && it != "mentions" })
         corrections += id to JsonObject(changed.associateWith(after::getValue))
         // A note without text doesn't come back, so changing the text can take that day away, and the day needs the text
-        val at = if ("bringBack" in before && ("text" in changed || "bringBack" in changed)) (changed + "text" + "bringBack").distinct() else changed
+        val at = buildSet {
+            addAll(changed)
+            if (changed.isEmpty() || "bringBack" !in before) return@buildSet
+            // An entry needs a text or a measurement, so another change can need what the sheet shows of them
+            addAll(listOf("text", "mentions", "measures"))
+            if ("text" in changed) add("bringBack")
+        }
         shown += id to JsonObject(at.associateWith { was[it] ?: before.getValue(it) })
     }
 
@@ -582,7 +597,7 @@ private class Drafts(
         val note = was.over(NoteDraft(), NoteDraft.serializer())
         val isTyped = "text" in changes(id)
         NoteShown(note.text.takeIf { isTyped && "text" in was }, note.date.takeIf { "day" in was }, note.bringBack.takeIf { "bringBack" in was },
-            note.text.takeIf { !isTyped && "text" in was })
+            note.text.takeIf { !isTyped && "text" in was }, note.mentions.takeIf { "mentions" in was }, note.measures.takeIf { "measures" in was })
     }
 
     fun clear(sheet: String) {

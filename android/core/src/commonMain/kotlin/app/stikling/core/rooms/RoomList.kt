@@ -124,12 +124,17 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
     /**
      * What a room or spot's own page shows: the place, what stands in it (and, for a room, in its
      * spots) and its spots. Null when the place isn't there. The id of a merged place gives the
-     * place it went into.
+     * place it went into. [opened] is the place as a form about it read it, for one that is deleted
+     * while the form is open.
      */
-    suspend fun page(id: String, language: String): RoomPageView? {
+    suspend fun page(id: String, language: String, opened: RawRecord? = null): RoomPageView? {
         val reader = RecordReader(zone)
-        val stored = store.list(space, RecordKinds.places.name)
-        val places = Places(reader.decodeAll(stored, keepMerges = true))
+        var stored = store.list(space, RecordKinds.places.name)
+        var places = Places(reader.decodeAll(stored, keepMerges = true))
+        if (opened != null && places.find(id) == null) {
+            stored = stored.filter { it.key != opened.key } + opened
+            places = Places(reader.decodeAll(stored, keepMerges = true))
+        }
         val place = places.find(id) ?: return null
         fun detailsOf(placeId: String) =
             stored.firstOrNull { it.key.id == placeId }?.let { PlaceDetails.of(it.data) } ?: PlaceDetails()

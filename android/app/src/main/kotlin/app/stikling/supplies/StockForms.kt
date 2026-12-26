@@ -73,7 +73,7 @@ internal data class SupplySheet(
     companion object {
         fun new() = SupplySheet(newKey(), null, SupplyFields(SupplyScreenRules.newForm))
         fun edit(row: ShelfRow) = SupplySheet(newKey(), row.raw.key.id, SupplyFields(row.form), row = row.raw.data,
-            hadMarks = row.lastBought != null || row.countedOn != null || row.level != ShelfLevel.Have)
+            hadMarks = row.hasMarks)
     }
 }
 
@@ -99,6 +99,8 @@ internal data class BoughtSheet(
     val danish: Boolean = false,
     /** The purchase as it was when the sheet opened, which is what comes back when it was deleted meanwhile. */
     val row: JsonObject? = null,
+    /** The supply it is a purchase of, which comes back with it when that was deleted too. */
+    val supplyRow: JsonObject? = null,
 ) : StockSheet {
     override val changed get() = fields != opened
 
@@ -124,7 +126,7 @@ internal data class BoughtSheet(
             entryId = line.entry?.key?.id, itemId = line.item?.key?.id,
             opened = BoughtFields(start.day, boxed(start.amount, danish), boxed(start.price, danish), seller.orEmpty()),
             sellerId = start.sellerId, offersPots = start.showRaisePot, danish = danish,
-            row = (line.entry ?: line.item)?.data)
+            row = (line.entry ?: line.item)?.data, supplyRow = line.entry?.let { line.supply?.raw?.data })
     }
 }
 

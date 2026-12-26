@@ -192,6 +192,7 @@ internal fun Problem(model: PropagationActionsViewModel, open: SheetState) {
     open.error?.let {
         Warning(stringResource(when (it) {
             ActionError.Save -> R.string.act_save_failed
+            ActionError.Refused -> R.string.plant_page_problem_refused
             ActionError.NeedName -> R.string.act_potup_needs_name
             ActionError.Gone -> R.string.prop_det_not_found
             ActionError.EntryGone -> R.string.plant_page_problem_gone
@@ -208,7 +209,7 @@ private fun CorrectEntry(model: PropagationActionsViewModel, open: SheetState, e
     val shownDay = input.day ?: entry.day ?: return
     // Measurements are records of their own, which only an editor can send
     val measures = if (!open.owner.canEdit) null else rememberMeasureBoxes(
-        open.data?.ownMeasureKinds.orEmpty(), entry.measures, input.measure) { input.measure = it }
+        open.data?.ownMeasureKinds.orEmpty(), entry.measures, input.measure) { input.change(entry, measure = it) }
     val line = if (entry.isMeasured) measureLine(entry.measures) ?: text.body(entry) else null
     CorrectNoteSheet(entry.isMeasured, entry.hasPhotos, line, shownText, shownDay, model.today(), words,
         model.busy || open.data == null,
@@ -225,6 +226,7 @@ private fun CorrectEntry(model: PropagationActionsViewModel, open: SheetState, e
                 open.data?.ownMeasureKinds.orEmpty(), entry.measures), !model.busy, model::correctEntry, model::close,
                 goneNote = stringResource(R.string.newer_gone_photos).takeIf { entry.hasPhotos })
         },
+        asks = open.question.question != null,
         submit = model::correctEntry)
 }
 
@@ -257,6 +259,7 @@ private fun ActionError?.asSaveProblem() = when (this) {
     null -> null
     ActionError.Gone -> SaveProblem.BatchGone
     ActionError.EntryGone -> SaveProblem.Gone
+    ActionError.Refused -> SaveProblem.Refused
     ActionError.Save, ActionError.NeedName -> SaveProblem.Failed
 }
 

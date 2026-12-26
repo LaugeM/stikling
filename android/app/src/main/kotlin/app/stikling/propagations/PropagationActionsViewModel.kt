@@ -17,6 +17,7 @@ import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditsDontFit
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.NameQualifier
@@ -47,7 +48,7 @@ internal enum class SheetKind { Stage, Note, Care, Correct, Delete }
 
 internal enum class PotMode { Each, OnePot, Into }
 
-internal enum class ActionError { Save, NeedName, Gone, EntryGone }
+internal enum class ActionError { Save, Refused, NeedName, Gone, EntryGone }
 
 internal enum class MomentKind { Root, Leaf, Seedling }
 
@@ -86,15 +87,26 @@ internal class CorrectInput {
     var shown by mutableStateOf(NoteShown())
 
     /** The sheet shows [entry] with these changes in it now. */
-    fun change(entry: BatchEntry, text: String? = this.text, day: LocalDate? = this.day, bringBack: BringBackChoice? = this.bringBack) {
+    fun change(
+        entry: BatchEntry, text: String? = this.text, day: LocalDate? = this.day, bringBack: BringBackChoice? = this.bringBack,
+        measure: MeasureDraft = this.measure,
+    ) {
         this.text = text
         this.day = day
         this.bringBack = bringBack
+        this.measure = measure
+        // The line of an entry of measurements is written by the app
+        val stored = entry.text.takeUnless { entry.isMeasured }.orEmpty()
+        // A text that is changed only now was the one that is stored until now
+        val isKnown = (text == null) == (shown.text == null)
         // A note without text doesn't come back, so changing the text can take that day away
         shown = NoteShown(
-            text?.let { shown.text ?: entry.text.orEmpty() }, day?.let { shown.day ?: entry.day },
+            text?.let { shown.text ?: stored }, day?.let { shown.day ?: entry.day },
             if (text == null && bringBack == null) null else shown.bringBack ?: BringBackChoice.of(entry.comesBackOn),
-            if (text != null || bringBack == null) null else shown.textWithBringBack ?: entry.text.orEmpty(),
+            // An entry needs a text or a measurement, so another change can need what the sheet shows of them
+            if (text != null || !isChanged) null else shown.untouchedText ?: stored,
+            if (!isChanged) null else shown.mentions.takeIf { isKnown } ?: entry.mentions,
+            if (!isChanged) null else shown.measures ?: entry.measures.associate { it.key to it.value.content },
         )
     }
 
@@ -516,7 +528,10 @@ internal class PropagationActionsViewModel(
         val text = open.correct.text
         val day = open.correct.day
         val measure = if (open.owner.canEdit) open.correct.measure else MeasureDraft()
-        val bringBack = open.correct.bringBack
+        // The day the sheet shows, also when the entry has got another day elsewhere
+        val bringBack = open.correct.bringBack?.let { choice ->
+            BringBackChoice.of((day ?: open.entry?.day)?.let { choice.resolve(it, today()) })
+        }
         val shown = open.correct.shown
         val opened = open.openedEntry
         val answers = open.question.answers
@@ -636,6 +651,9 @@ internal class PropagationActionsViewModel(
                 entryGone(open)
             } catch (asked: AskFirst) {
                 open.question.ask(asked.question)
+            } catch (_: EditsDontFit) {
+                open.question.hide()
+                open.error = ActionError.Refused
             } catch (error: Exception) {
                 log(error)
                 open.question.hide()

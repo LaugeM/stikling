@@ -13,7 +13,9 @@ import kotlin.time.Instant
 enum class ShelfLevel { Have, Low, Out }
 
 data class ShelfRow(val raw: RawRecord, val name: String, val form: SupplyForm, val level: ShelfLevel,
-    val amount: String?, val countedOn: LocalDate?, val lastBought: RawRecord?, val useBy: LocalDate?)
+    val amount: String?, val countedOn: LocalDate?, val lastBought: RawRecord?, val useBy: LocalDate?,
+    /** It has been bought or counted, whatever has been said of it since. */
+    val hasMarks: Boolean = false)
 data class ShoppingLine(val name: String, val supply: ShelfRow?, val item: RawRecord?, val entry: RawRecord?) {
     /** The record the line stands for: a purchase, a loose line, or a supply that is low or out. */
     val id get() = requireNotNull(entry ?: item ?: supply?.raw).key.id
@@ -119,7 +121,8 @@ object ShelfReader {
                 left
             }
             ShelfRow(supply, name, form, level, amount, countedOn,
-                known.lastOrNull { it.mark() == StockMark.Bought }, useBy(form.openedOn, form.keepsMonths))
+                known.lastOrNull { it.mark() == StockMark.Bought }, useBy(form.openedOn, form.keepsMonths),
+                hasMarks = known.any { it.mark() == StockMark.Bought || it.mark() == StockMark.Counted })
         }.sortedWith(compareBy({ it.name.shelfOrder(language) }, { it.raw.key.id }))
         val byId = statuses.associateBy { it.raw.key.id }
         val loose = live(items)

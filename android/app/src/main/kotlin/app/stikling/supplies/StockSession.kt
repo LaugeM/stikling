@@ -83,7 +83,8 @@ internal class StockSession(
         val rules = actions(sheet.key)
         val sellers = SellerWrites(store.list(space, RecordKinds.sellers.name), context(), role)
         fun seller(current: String?) =
-            if (sheet.fields.seller == sheet.opened.seller) null else sellers.choose(sheet.fields.seller, SellerKind.Shop, current)
+            if (sheet.fields.seller == sheet.opened.seller) null
+            else sellers.choose(sheet.fields.seller, SellerKind.Shop, current, form = sheet.key)
         if (sheet.supplyId != null) {
             if (store.find(key(RecordKinds.supplyEntries, sheet.key)) != null) return@write emptyList()
             val row = row(sheet.supplyId)
@@ -92,7 +93,13 @@ internal class StockSession(
         }
         val isEntry = sheet.entryId != null
         val kind = if (isEntry) RecordKinds.supplyEntries else RecordKinds.shoppingItems
-        onto(kind, checkNotNull(sheet.entryId ?: sheet.itemId), sheet.row, answers) { row ->
+        // A purchase is only shown with its supply, so a deleted supply comes back with it
+        val supply = sheet.supplyRow?.let { opened ->
+            val context = context()
+            val was = RawRecord.read(space, RecordKinds.supplies.name, opened.toString())
+            EditBase.of(store.find(was.key), was, answers, context).writes(emptyList(), context)
+        }
+        supply.orEmpty() + onto(kind, checkNotNull(sheet.entryId ?: sheet.itemId), sheet.row, answers) { row ->
             val line = ShoppingLine(sheet.name, null, row.takeIf { !isEntry }, row.takeIf { isEntry })
             val opened = sheet.start(today())
             val now = boughtStart(line)

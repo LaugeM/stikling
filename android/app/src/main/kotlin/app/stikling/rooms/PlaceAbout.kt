@@ -53,6 +53,8 @@ internal class NoteState(
     val onSave: () -> Unit,
     /** What is asked before the note can be saved. */
     val question: FormQuestion,
+    /** The place had spots when the note was opened. */
+    val hadSpots: Boolean = false,
 )
 
 /** What the question about a newer version calls the one thing a form here has in it. */
@@ -66,7 +68,8 @@ internal class PlaceWords(private val heading: String) : EditWords {
 
 /** What doesn't come back with a deleted room. */
 @Composable
-internal fun goneSpots(view: RoomPageView) = if (view.spots.isEmpty()) null else stringResource(R.string.newer_gone_spots)
+internal fun goneSpots(view: RoomPageView, had: Boolean) =
+    if (view.spots.isEmpty() && !had) null else stringResource(R.string.newer_gone_spots)
 
 /** What can be done with the setup of a place. Null on the whole when the person may only look. */
 internal class AboutActions(
@@ -187,7 +190,7 @@ private fun NoteSection(view: RoomPageView, note: NoteState, editable: Boolean, 
             )
             val heading = stringResource(R.string.rooms_note)
             NewerVersion(note.question, remember(heading) { PlaceWords(heading) }, enabled = !busy, onBringBack = note.onSave,
-                onLeave = { note.onDraft(null) }, modifier = Modifier.padding(top = 12.dp), goneNote = goneSpots(view))
+                onLeave = { note.onDraft(null) }, modifier = Modifier.padding(top = 12.dp), goneNote = goneSpots(view, note.hadSpots))
             FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MainButton(stringResource(R.string.rooms_save), note.onSave, enabled = !busy)
                 LinkButton(stringResource(R.string.rooms_cancel), { note.onDraft(null) }, enabled = !busy)

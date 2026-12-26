@@ -174,6 +174,8 @@ internal fun RoomsScreen(
     // The place as it was when its note or its name was opened to be changed
     var noteRow by rememberSaveable(open) { mutableStateOf<String?>(null) }
     var nameRow by rememberSaveable(open) { mutableStateOf<String?>(null) }
+    // Its spots are deleted with a room, so the page can't tell afterwards
+    var hadSpots by rememberSaveable(open) { mutableStateOf(false) }
     fun opened(row: String?) = row?.let { RawRecord.read(space, RecordKinds.places.name, it) }
     var pageMessage by rememberSaveable(open) { mutableStateOf<String?>(null) }
     var aboutOpen by rememberSaveable(open) { mutableStateOf(false) }
@@ -202,18 +204,22 @@ internal fun RoomsScreen(
     var pageState by remember(space) { mutableStateOf<PageState>(PageState.Loading) }
     LaunchedEffect(collection, open, retry, language) {
         if (open == null) return@LaunchedEffect
+        // A place that was removed somewhere else stays on the screen while something typed about it is open here. After a
+        // turn of the phone, or when Android ended the app, the page is made from the place as it was when that was opened.
+        val shown = (pageState as? PageState.Ready)?.takeIf { it.id == open && it.view != null }
+        val typedOn = opened(if (note != null) noteRow else if (renamed != null) nameRow else null)
         val read = try {
             withContext(Dispatchers.Default) {
-                PageState.Ready(open, RoomReader(openStore(), space, TimeZone.currentSystemDefault()).page(open, language))
+                val reader = RoomReader(openStore(), space, TimeZone.currentSystemDefault())
+                PageState.Ready(open, reader.page(open, language, typedOn.takeIf { shown == null }))
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             PageState.Failed
         }
-        // A place that was removed somewhere else stays on the screen while something typed about it is open here
-        val typing = (note != null || renamed != null) && (pageState as? PageState.Ready)?.let { it.id == open && it.view != null } == true
-        if (!typing || (read as? PageState.Ready)?.view != null) pageState = read
+        val typing = note != null || renamed != null
+        if (!typing || shown == null || (read as? PageState.Ready)?.view != null) pageState = read
     }
     val view = (pageState as? PageState.Ready)?.takeIf { it.id == open }?.view
 
@@ -424,6 +430,7 @@ internal fun RoomsScreen(
                             onDraft = {
                                 if (note == null && it != null) {
                                     noteRow = view?.record?.json
+                                    hadSpots = view?.spots?.isNotEmpty() == true
                                     writer.noteQuestion.clear()
                                 }
                                 if (it == null) leaveNote() else note = it
@@ -441,6 +448,7 @@ internal fun RoomsScreen(
                                 }
                             },
                             question = writer.noteQuestion,
+                            hadSpots = hadSpots,
                         ),
                         actions = if (access == null || view == null) null else AboutActions(
                             onWindows = { windows ->
@@ -493,6 +501,7 @@ internal fun RoomsScreen(
             ActionRow(stringResource(R.string.rooms_rename), stringResource(R.string.rooms_rename_hint), {
                 renamed = null
                 nameRow = here.record?.json
+                hadSpots = here.spots.isNotEmpty()
                 writer.nameQuestion.clear()
                 show(Sheet.Rename)
             })
@@ -543,7 +552,7 @@ internal fun RoomsScreen(
             ) {
                 val heading = stringResource(R.string.plant_form_name)
                 NewerVersion(writer.nameQuestion, remember(heading) { PlaceWords(heading) }, enabled = !busy, onBringBack = save,
-                    onLeave = { leaveName(null) }, modifier = Modifier.padding(top = 12.dp), goneNote = goneSpots(here))
+                    onLeave = { leaveName(null) }, modifier = Modifier.padding(top = 12.dp), goneNote = goneSpots(here, hadSpots))
             }
         }
         Sheet.Merge -> PlaceSheet(here.name, onDismiss = { leaveName(null) }, changed = newName != here.place.name, saving = busy) {

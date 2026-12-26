@@ -16,6 +16,8 @@ import app.stikling.core.timeline.BringBack
 import app.stikling.core.timeline.BringBackChoice
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -46,9 +48,9 @@ class EntryCorrectionsTest {
     private fun correct(
         stored: RawRecord?, text: String?, was: NoteShown = NoteShown(), records: List<RawRecord> = emptyList(),
         bringBack: BringBackChoice? = null, measures: MeasureDraft = MeasureDraft(), opened: OpenedEntry? = null,
-        answers: EditAnswers = EditAnswers(),
+        answers: EditAnswers = EditAnswers(), on: LocalDate = day,
     ) = NoteCorrections(context, CollectionRole.Editor, danish = false)
-        .correct(SubjectType.Plant, plant, stored, opened, text, day, bringBack, measures, was, records, emptyList(), answers)
+        .correct(SubjectType.Plant, plant, stored, opened, text, on, bringBack, measures, was, records, emptyList(), answers)
 
     private fun asked(what: () -> Unit) = assertFailsWith<AskFirst> { what() }.question
     private fun applied(rows: List<RawRecord>, writes: List<RecordWrite>?): List<RawRecord> {
@@ -97,17 +99,81 @@ class EntryCorrectionsTest {
     fun aDayToComeBackIsNotLostWithTheTextThatWasTakenOutElsewhere() {
         val rows = listOf(emptied, height("10"))
         fun save(answers: EditAnswers = EditAnswers()) = correct(emptied, null,
-            NoteShown(bringBack = BringBackChoice(), textWithBringBack = "New leaf"), rows.drop(1),
+            NoteShown(bringBack = BringBackChoice(), untouchedText = "New leaf"), rows.drop(1),
             bringBack = BringBackChoice(BringBack.OnADay, LocalDate(2027, 3, 1)), answers = answers)
         val question = asked { save() } as EditQuestion.Newer
         assertEquals(listOf<Any>(NoteReason.NeedsTextToComeBack), question.reasons)
         val text = question.conflicts.single()
-        assertEquals("text", text.unit.name)
+        assertEquals("text+mentions", text.unit.name)
 
         val after = applied(rows, save(EditAnswers().pick(text, EditChoice.Mine)))
         assertEquals(listOf("Note", "New leaf", "2027-03-01"), listOf("kind", "text", "comesBackOn").map { after.field(it) })
         // Without the text there is still nothing to come back with
         assertEquals(question.reasons, (asked { save(EditAnswers().pick(text, EditChoice.Newer)) } as EditQuestion.Newer).reasons)
+    }
+
+    @Test
+    fun aTextIsKeptWithItsMentions() {
+        val mention = """{"id":"abcdef00-1234-4567-89ab-000000000002","name":"Fern","type":"Plant","future":3}"""
+        val opened = note("New leaf on @Fern", ""","mentions":[$mention]""")
+        val was = NoteShown("New leaf on @Fern", mentions = (opened.data["mentions"] as JsonArray).map { it as JsonObject })
+        val typed = "Two leaves on @Fern"
+        // Without a conflict the mention stays as it is stored
+        assertEquals(opened.data["mentions"], applied(listOf(opened), correct(opened, typed, was)).single().data["mentions"])
+
+        for (rows in listOf(listOf(note("New leaf")), listOf(emptied, height("10")))) {
+            val question = asked { correct(rows[0], typed, was, rows.drop(1)) } as EditQuestion.Newer
+            fun after(choice: EditChoice) = applied(rows, correct(rows[0], typed, was, rows.drop(1),
+                answers = EditAnswers().pick(question.conflicts.single(), choice)))
+            val mine = after(EditChoice.Mine)
+            assertEquals(typed, mine.field("text"))
+            assertEquals(opened.data["mentions"], mine.first { it.key.kind == "timeline" }.data["mentions"])
+            assertNull(after(EditChoice.Newer).first { it.key.kind == "timeline" }.data["mentions"])
+        }
+    }
+
+    @Test
+    fun theDayToComeBackIsTheOneThatWasShownWhenTheNewerDayIsPicked() {
+        val now = RawRecord.read(space, "timeline", note("New leaf").json.replace("2026-12-10T10", "2026-12-12T10"))
+        fun save(answers: EditAnswers = EditAnswers()) = correct(now, "New leaf", NoteShown(day = day, bringBack = BringBackChoice()),
+            bringBack = BringBackChoice(BringBack.SameDayNextYear), answers = answers, on = LocalDate(2026, 12, 11))
+        val question = asked { save() } as EditQuestion.Newer
+        val after = applied(listOf(now), save(EditAnswers().pick(question.conflicts.single(), EditChoice.Newer)))
+        assertEquals("2027-12-11", after.field("comesBackOn"))
+        assertTrue(after.field("occurredAt")!!.startsWith("2026-12-12"))
+    }
+
+    @Test
+    fun aMeasurementRemovedElsewhereIsOfferedWhenTheTextWasClearedHere() {
+        val rows = listOf(note("New leaf"))
+        fun save(answers: EditAnswers = EditAnswers(), measures: MeasureDraft = MeasureDraft(), records: List<RawRecord> = emptyList()) =
+            correct(rows[0], null, NoteShown("New leaf", measures = mapOf("Height" to "30", "Leaves" to "7")), records, measures = measures,
+                answers = answers)
+        val question = asked { save() } as EditQuestion.Newer
+        assertEquals(listOf<Any>(NoteReason.NeedsText), question.reasons)
+        val height = question.conflicts.first { it.unit.name == "measurements/Height" }
+        assertEquals(false, height.wasTyped)
+        val after = applied(rows, save(EditAnswers().pick(height, EditChoice.Mine)))
+        assertEquals(listOf("Height 30"), after.heights())
+        assertEquals(listOf("Change", "Measured"), listOf("kind", "event").map { after.field(it) })
+
+        // Typed in inches beside it, and what is put back is still the length that was stored
+        val leaves = RawRecord.read(space, "measurements", height("7").json.replace("Height", "Leaves"))
+        val typed = MeasureDraft(typed = mapOf("Leaves" to ""), before = mapOf("Leaves" to "7"), inches = true)
+        val inInches = asked { save(measures = typed, records = listOf(leaves)) } as EditQuestion.Newer
+        val both = applied(rows + leaves, save(EditAnswers().pick(inInches.conflicts.single(), EditChoice.Mine), typed, listOf(leaves)))
+        assertEquals(listOf("Height 30"), both.filter { it.data["deletedAt"].string == null }.heights())
+    }
+
+    @Test
+    fun aTextTakenOutElsewhereIsOfferedWhenTheMeasurementWasClearedHere() {
+        val rows = listOf(emptied, height("10"))
+        fun save(answers: EditAnswers = EditAnswers()) = correct(emptied, null, NoteShown(untouchedText = "New leaf"), rows.drop(1),
+            measures = MeasureDraft(typed = mapOf("Height" to ""), before = mapOf("Height" to "10")), answers = answers)
+        val question = asked { save() } as EditQuestion.Newer
+        val after = applied(rows, save(EditAnswers().pick(question.conflicts.single(), EditChoice.Mine)))
+        assertEquals(listOf("Note", "New leaf"), listOf("kind", "text").map { after.field(it) })
+        assertEquals(emptyList(), after.heights())
     }
 
     @Test

@@ -84,6 +84,8 @@ class PlantActionsScreenTest {
 
     /** Every tap goes through the session and is saved in the store at once. */
     private val actions = object : PlantPageActions {
+        /** What a tap starts isn't done until it is let go. */
+        var held: MutableList<() -> Unit>? = null
         private fun run(what: suspend PlantPageSession.() -> Unit) = runBlocking { session.what() }
         override fun retry() = run { load() }
         override fun messageSeen() = session.messageSeen()
@@ -100,7 +102,13 @@ class PlantActionsScreenTest {
         override fun correctNote(
             entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown,
             correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
-        ) = run { correctNote(entryId, measures, bringBack, was, correct) }
+        ) {
+            val save = { run { correctNote(entryId, measures, bringBack, was, correct) } }
+            val waiting = held ?: return save()
+            slow = true
+            state = state.copy(busy = true)
+            waiting += save
+        }
         override fun delete(entry: DiaryEntry) = run { delete(entry) }
         override fun setStatus(changes: JsonObject) = run { setStatus(changes) }
         override fun leaving(open: Boolean) = run { leaving(open) }
@@ -199,6 +207,55 @@ class PlantActionsScreenTest {
         val entry = history().single()
         assertEquals(listOf("Two leaves", "1"), listOf("text", "future").map { entry.text(it) })
         ui.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun theSheetClosesWhenThePhoneIsTurnedWhileAnAnsweredCorrectionIsSaved() {
+        written("New leaf")
+        show()
+        correct("Note", "Two leaves")
+        written("Three leaves")
+        save()
+        tap("What you typed")
+        val held = mutableListOf<() -> Unit>()
+        actions.held = held
+        save()
+        assertTrue(state.busy)
+        turn()
+        ui.runOnUiThread {
+            slow = false
+            held.single()()
+        }
+        ui.waitForIdle()
+        assertEquals("Two leaves", history().single().text("text"))
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun aTextThatIsKeptKeepsItsMention() {
+        val mention = """{"type":"Plant","id":"${id(2)}","name":"Moss"}"""
+        written("New leaf by @Moss", ""","mentions":[$mention]""")
+        show()
+        correct("Note", "Two leaves by @Moss")
+        written("New leaf")
+        save()
+        tap("What you typed")
+        save()
+        assertEquals(Json.parseToJsonElement("[$mention]"), history().single()["mentions"])
+    }
+
+    @Test
+    fun aNoteComesBackOnTheDayThatWasShown() {
+        written("New leaf")
+        show()
+        correct("Note")
+        tap("Bring it back")
+        put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"New leaf",
+            "occurredAt":"${day(-3)}T10:00:00Z"}""")
+        save()
+        val entry = history().single()
+        assertEquals("2027-12-16", entry.text("comesBackOn"))
+        assertTrue(entry.text("occurredAt")!!.startsWith("${day(-3)}"))
     }
 
     @Test

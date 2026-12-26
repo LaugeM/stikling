@@ -131,10 +131,13 @@ internal fun CorrectNoteSheet(
     /** Null for an entry that isn't a note when it is saved. [stored] is the day it already comes back. */
     bringBack: BringBackChoice? = null, stored: LocalDate? = null, changeBringBack: (BringBackChoice) -> Unit = {},
     /** The question about a newer version, which goes right above the button. */
-    newer: @Composable () -> Unit = {}, submit: () -> Unit,
+    newer: @Composable () -> Unit = {},
+    /** That question is there, and its answer can put back what the entry needs. */
+    asks: Boolean = false, submit: () -> Unit,
 ) {
     // An entry of measurements keeps at least one
     val ready = when {
+        asks && text.isBlank() -> true
         isMeasured -> measures?.any ?: true
         text.isNotBlank() || hasPhotos -> bringBack?.isValid(day, today, stored) != false
         else -> measures?.any == true

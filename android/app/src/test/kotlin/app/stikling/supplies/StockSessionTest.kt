@@ -25,6 +25,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -230,6 +231,61 @@ class StockSessionTest {
         assertEquals(listOf("Garden centre"), rows("sellers").map { it.text("name") })
         run { save(other, EditAnswers().pick(conflict, EditChoice.Mine)) }
         assertEquals(2, rows("sellers").size)
+    }
+
+    /** Bought from "Market" once, and that seller is deleted now. A new one of the name can't get the id made from it. */
+    private fun marketIsDeleted() {
+        run { add(id(21), "Trays") }
+        run { tick(list().toBuy.single()) }
+        val sheet = details(list().boughtToday.single())
+        run { save(sheet.copy(fields = sheet.fields.copy(seller = "Market"))) }
+        val gone = JsonObject(rows("sellers").single() + ("deletedAt" to JsonPrimitive("2026-12-21T13:00:00Z")))
+        runBlocking { memory.saveLocal(listOf(RawRecord.read(space, "sellers", gone.toString()))) }
+    }
+
+    @Test
+    fun theNewerSellerIsKeptAlsoWhenADeletedOneHadTheNameThatWasTyped() {
+        marketIsDeleted()
+        run { add(id(20), "Labels") }
+        run { tick(list().toBuy.single()) }
+        fun labels() = rows("shoppingItems").single { it.text("text") == "Labels" }
+        val sheet = details(list().boughtToday.first { it.name == "Labels" })
+        run { save(sheet.copy(fields = sheet.fields.copy(seller = "Garden centre"))) }
+        val centre = live("sellers").single().text("id")
+
+        val other = sheet.copy(fields = sheet.fields.copy(seller = "Market"))
+        val conflict = (asked { save(other) } as EditQuestion.Newer).conflicts.single()
+        run { save(other, EditAnswers().pick(conflict, EditChoice.Newer)) }
+        assertEquals(centre, labels().text("sellerId"))
+        assertEquals(1, live("sellers").size)
+
+        run { save(other, EditAnswers().pick(conflict, EditChoice.Mine)) }
+        assertEquals(labels().text("sellerId"), live("sellers").single { it.text("name") == "Market" }.text("id"))
+    }
+
+    @Test
+    fun aPurchaseThatComesBackBringsItsDeletedSupply() {
+        leca(""","future":"stays"""")
+        run { setLevel(id(1), ShelfLevel.Out) }
+        run { tick(list().toBuy.single()) }
+        val sheet = details(list().boughtToday.single()).let { it.copy(fields = it.fields.copy(price = "30")) }
+        run { delete(id(1)) }
+
+        assertEquals(EditQuestion.Deleted, asked { save(sheet) })
+        assertTrue(live("supplies").isEmpty())
+        run { save(sheet, EditAnswers(bringBack = true)) }
+        assertEquals("30", live("supplyEntries").single().text("price"))
+        assertEquals("stays", live("supplies").single().text("future"))
+        assertEquals(listOf("LECA"), list().boughtToday.map { it.name })
+    }
+
+    @Test
+    fun onlyPurchasesAndCountsAreSaidToBeLostWithASupply() {
+        leca()
+        run { setLevel(id(1), ShelfLevel.Low) }
+        assertFalse(SupplySheet.edit(row()).hadMarks)
+        run { save(CountSheet.of(row()).copy(amount = "3")) }
+        assertTrue(SupplySheet.edit(row()).hadMarks)
     }
 
     @Test

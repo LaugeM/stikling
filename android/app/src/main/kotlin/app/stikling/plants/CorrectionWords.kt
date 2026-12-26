@@ -29,7 +29,7 @@ internal class NoteWords(
     private val fields = MeasurementForm.fields(own, stored, draft).associateBy { it.key }
 
     override fun heading(unit: EditUnit): String = unit.key?.let { key -> fields[key]?.let { measureName(it, resources) } }
-        ?: resources.getString(when (unit.name) {
+        ?: resources.getString(when (unit.fields.first()) {
             NoteCorrections.TEXT -> R.string.plant_page_corrected_note
             NoteCorrections.DAY -> R.string.plant_page_happened_on
             NoteCorrections.COMES_BACK -> R.string.coming_back_label
@@ -38,8 +38,8 @@ internal class NoteWords(
         })
 
     override fun value(unit: EditUnit, values: JsonObject): String? {
-        val value = values.shown(unit.fields.single()) ?: return null
-        return when (unit.fields.single()) {
+        val value = values.shown(unit.fields.first()) ?: return null
+        return when (unit.fields.first()) {
             NoteCorrections.DAY, NoteCorrections.COMES_BACK -> text.date(LocalDate.parse(value), today)
             NoteCorrections.MEASUREMENTS -> if (fields[unit.key]?.length != true) value
                 else "$value ${if (draft.inches) resources.getString(R.string.plant_form_unit_inch) else "cm"}"
