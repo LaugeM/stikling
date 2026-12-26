@@ -927,6 +927,39 @@ class SellersScreenTest {
         app.waitForIdle()
 
         field("Notes").assertTextContains("By the station")
+
+        // It is saved onto the seller it was merged into, and that one opens
+        tap("Save changes")
+        await { rows("sellers").single().text("notes") == "By the station" }
+        waitFor("Garden centre")
+        field("Name").assertTextContains("Garden centre")
+        field("Notes").assertTextContains("By the station")
+    }
+
+    @Test
+    fun aSellerDeletedElsewhereIsAskedAboutAndComesBack() {
+        show(seller(1, "Plant shop"))
+        openSeller("Plant shop")
+        field("Notes").performTextReplacement("By the station")
+        save(RawRecord.read(space, "sellers",
+            """{"id":"${id(1)}","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-02T00:00:00.0000000+00:00","deletedAt":"2026-12-02T00:00:00.0000000+00:00"}"""))
+        val model = model()
+        val view = application.collectionView.value
+        app.runOnUiThread { model.load(view, "en", id(1)) }
+        await { model.data(space, id(1))?.detail == null }
+        app.waitForIdle()
+
+        tap("Save changes")
+        await { model.question.question != null && !model.busy }
+        app.waitForIdle()
+        app.onNodeWithText("Undo the deletion and save").performScrollTo().performClick()
+
+        await { rows("sellers").singleOrNull()?.text("notes") == "By the station" }
+        await { !model.busy }
+        app.waitForIdle()
+        assertEquals("Plant shop", rows("sellers").single().text("name"))
+        assertEquals(null, model.question.question)
+        waitFor("HOW THEY HAVE DONE")
     }
 }
 

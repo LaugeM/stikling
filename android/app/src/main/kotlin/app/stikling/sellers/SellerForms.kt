@@ -19,8 +19,6 @@ internal data class SellerDraft(
 
     /** The name to save, or null when it is empty, which the session refuses. */
     val savedName: String? get() = name.trim().ifEmpty { null }
-
-    fun toOpened() = OpenedSeller(opened.name, opened.kind, opened.notes)
 }
 
 /** What the tidy up section is showing: nothing, the merge choices, or the delete question. */

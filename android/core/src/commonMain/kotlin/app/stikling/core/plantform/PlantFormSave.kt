@@ -43,10 +43,10 @@ object PlantFormSave {
 
     fun plan(
         draft: PlantFormDraft, now: PlantFormRecords, photos: List<StoredPhoto>, role: CollectionRole, ctx: WriteContext, danish: Boolean,
-        /** A pot's name as the history has it, in centimetres. */
-        potName: (PotChoice) -> String,
         /** What the person has answered about a plant that was changed or deleted while the form was open. */
         answers: EditAnswers = EditAnswers(),
+        /** A pot's name as the history has it, in centimetres. */
+        potName: (PotChoice) -> String,
     ): PlantFormOutcome {
         require(role == CollectionRole.Editor) { "role" }
         val stored = now.storedPlant(draft.id)

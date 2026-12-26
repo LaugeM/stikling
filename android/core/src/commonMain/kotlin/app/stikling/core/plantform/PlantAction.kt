@@ -151,7 +151,7 @@ object PlantActionPlan {
                      potName: (PotChoice) -> String): PlantActionOutcome {
         require(!draft.isNew && draft.id == plantId) { "record" }
         if (!draft.changed) return PlantActionOutcome.Save(emptyList())
-        return when (val outcome = PlantFormSave.plan(draft, now, emptyList(), role, ctx, danish, potName)) {
+        return when (val outcome = PlantFormSave.plan(draft, now, emptyList(), role, ctx, danish, potName = potName)) {
             is PlantFormOutcome.Save -> PlantActionOutcome.Save(outcome.records.map { RecordWrite.New(it) })
             is PlantFormOutcome.Refused -> {
                 require(outcome.errors.any { it.problem == PlantFormProblem.PlaceGone }) { "invalid" }

@@ -42,5 +42,5 @@ internal class PlantFormSession(
         )
 
     override fun plan(draft: PlantFormDraft, records: PlantFormRecords, photos: List<StoredPhoto>, context: WriteContext, answers: EditAnswers) =
-        PlantFormSave.plan(draft, records, photos, CollectionRole.Editor, context, language == "da", potName, answers)
+        PlantFormSave.plan(draft, records, photos, CollectionRole.Editor, context, language == "da", answers, potName)
 }

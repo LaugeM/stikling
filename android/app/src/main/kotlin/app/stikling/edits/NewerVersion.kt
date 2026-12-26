@@ -174,7 +174,7 @@ internal fun NewerVersion(
                         if (conflict === firstMissing) Modifier.focusRequester(focusMissing).focusable() else Modifier)
                 }
             }
-            // Only places and sellers can be merged into another one, and their forms don't ask here
+            // Only a merged place gives this. The form for a seller is saved onto the seller it was merged into
             is EditQuestion.Merged -> TextButton(onLeave, Modifier.heightIn(min = 48.dp), enabled) { Text(stringResource(R.string.newer_leave_deleted)) }
             EditQuestion.Deleted -> FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
