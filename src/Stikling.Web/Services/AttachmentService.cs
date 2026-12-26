@@ -89,6 +89,10 @@ public sealed class AttachmentService(IJSRuntime js, FileService files) : JsModu
     public async Task PutBytesAsync(Guid id, byte[] bytes) =>
         await (await Module).InvokeVoidAsync("putBytes", id, bytes);
 
+    /// <summary>Lists the bytes here to be sent to the server. A sync takes off those it already has.</summary>
+    public async Task QueueUploadAsync(Guid id) =>
+        await (await Module).InvokeVoidAsync("queueUpload", id);
+
     /// <summary>Frees the bytes only, for a file whose record is already marked deleted.</summary>
     public async Task RemoveBytesAsync(Guid id) =>
         await (await Module).InvokeVoidAsync("remove", id);

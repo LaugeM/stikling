@@ -1179,13 +1179,66 @@ class MainCollection(unittest.TestCase):
         self.page.goto(WEB + "/account")
         self.sync()
         self.choose_a_look()
-        with self.page.expect_navigation(url=WEB + "/"):
-            self.page.evaluate("""() => {
-                localStorage.removeItem('stikling-test-signed-in-at');
-                window.dispatchEvent(new StorageEvent('storage', { key: 'stikling-test-signed-in-at', newValue: null }));
-            }""")
+        self.page.evaluate("""() => {
+            localStorage.removeItem('stikling-test-signed-in-at');
+            window.dispatchEvent(new StorageEvent('storage', { key: 'stikling-test-signed-in-at', newValue: null }));
+        }""")
+        expect(self.page.get_by_text("Not signed in", exact=True)).to_be_visible(timeout=15000)
+        # The look goes back right away. The page stays with the database it was opened with, and the next one opens the main database
+        self.page.wait_for_function("theme => localStorage.getItem('stikling-theme') === theme", arg=plain[1])
+        self.assertNotEqual(self.open_database(), "stikling")
+        self.page.evaluate("Blazor.navigateTo('/plants')")
+        self.page.wait_for_function("() => localStorage.getItem('stikling-open-collection') === null")
+        self.page.wait_for_load_state()
         self.assertEqual(self.open_database(), "stikling")
         self.assertEqual(self.look(), plain)
+
+    def test_a_form_that_is_open_when_the_session_ends_is_saved_before_the_main_database_opens(self):
+        self.sign_in()
+        self.add_plant()
+        self.sync()
+        self.sign_out()
+        self.person, self.collections = OTHER, [collection(Y)]
+        self.sign_in()
+        self.button("Keep these plants apart and open “Garden”").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.goto(WEB + "/account")
+        self.sync()
+        plant = self.add_plant()
+        self.sync()
+        self.pushed.clear()
+        self.page.goto(WEB + "/plants/" + plant + "/edit")
+        self.page.locator("#nickname").fill("Moss")
+
+        other = self.context.new_page()
+        other.goto(WEB + "/js/db.js")
+        other.evaluate("""() => {
+            localStorage.removeItem('stikling-test-person');
+            localStorage.removeItem('stikling-test-signed-in-at');
+        }""")
+        other.close()
+        self.page.wait_for_function("() => !localStorage.getItem('stikling-signed-in')")
+        expect(self.page.locator("#nickname")).to_have_value("Moss")
+        self.assertEqual(self.open_database(), "stikling-" + Y)
+
+        self.button("Save").click()
+        note = self.page.get_by_role("status").filter(has_text="You've been signed out")
+        expect(note).to_be_visible(timeout=15000)
+        self.assertEqual(self.open_database(), "stikling")
+        note.get_by_role("link", name="Account", exact=True).click()
+        self.page.wait_for_url(WEB + "/account")
+        expect(note).to_have_count(0)
+        expect(self.page.locator(".copy-line")).to_contain_text("Garden")
+        self.page.evaluate("Blazor.navigateTo('/plants')")
+        note.get_by_role("link", name="Sign in", exact=True).click()
+        self.page.wait_for_url(WEB + "/sign-in**")
+
+        self.sign_in()
+        expect(note).to_have_count(0)
+        self.open_garden()
+        self.assertEqual(self.pushed, [(Y, plant)])
+        self.assertEqual(self.page.evaluate(
+            "async id => (await (await import('/js/db.js')).get('plants', id)).nickname", plant), "Moss")
 
     def leave_only_settings(self):
         self.sign_in()
