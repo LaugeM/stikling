@@ -143,7 +143,8 @@ class NoteCorrections(private val context: WriteContext, private val role: Colle
             val comes = wanted[COMES_BACK].string
             val staysNote = hasPhotos && (!isEditor || data["kind"].string.equals("Note", ignoreCase = true) && newerText == null &&
                 wanted[DAY].string == newerDay.toString())
-            val asTyped = myText == null && comes == myBack
+            // A text that wasn't changed here follows what is stored, so then it wasn't this person who took it out
+            val asTyped = was.text != null && myText == null && comes == myBack
             return if (staysNote || asTyped || comes == null || comes == opened[COMES_BACK].string) emptyList()
                 else listOf(NoteReason.NeedsTextToComeBack)
         }
