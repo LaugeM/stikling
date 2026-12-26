@@ -430,7 +430,7 @@ export async function put(storeName, value, insertOnly = false, writesOver = nul
 }
 
 // Puts many values in one store in a single transaction. Record stores put each one on the
-// change list too, like put does
+// change list too, and one for a file written deleted frees its bytes, like put does
 export async function putMany(storeName, values) {
 
     if (!values || values.length === 0) return;
@@ -444,11 +444,13 @@ export async function putMany(storeName, values) {
         return;
     }
 
-    await transact([storeName, "changes"], "readwrite", tx => {
+    const files = storeName === "files";
+    await transact(files ? [storeName, "changes", "fileBlobs", "fileUploads"] : [storeName, "changes"], "readwrite", tx => {
         const store = tx.objectStore(storeName);
         for (const value of values) {
             store.put(value);
             noteChange(tx, storeName, value.id);
+            if (files && deletedDay(value)) forgetFile(tx, value.id);
         }
     });
 }
@@ -583,6 +585,16 @@ export async function putFetchedFile(id, blob) {
         const request = tx.objectStore("files").get(id);
         request.onsuccess = () => {
             if (request.result && !request.result.deletedAt) tx.objectStore("fileBlobs").put(blob, id);
+        };
+    });
+}
+
+// Puts a file on the list to send when its bytes are here
+export async function queueFileUpload(id) {
+    await transact(["fileBlobs", "fileUploads"], "readwrite", tx => {
+        const bytes = tx.objectStore("fileBlobs").count(id);
+        bytes.onsuccess = () => {
+            if (bytes.result > 0) addUpload(tx, "fileUploads", id);
         };
     });
 }
@@ -1191,6 +1203,13 @@ async function changeMain(names, change, mode = "readwrite") {
         // A database that isn't the one in use is closed again, also when the change failed
         if (!inUse) db.close();
     }
+}
+
+// The settings in the main database, for what is shown once it opens in place of a shared collection
+export async function mainSettings() {
+    let settings;
+    await changeMain(["settings"], store => { settings = store.getAll(); }, "readonly");
+    return settings.result[0] ?? null;
 }
 
 // Opening an absent database would create it. Abort that upgrade so an invitation

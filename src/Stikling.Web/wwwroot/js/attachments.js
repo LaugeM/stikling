@@ -2,7 +2,7 @@
 // image. Like photos, the bytes stay in the browser. They are prepared, stored in fileBlobs, opened,
 // saved, backed up and sent to and fetched from the sync API here, and only the details reach .NET.
 
-import { getFileBlob, hasFileBlob, putFileBytes, putFetchedFile, removeFileBytes, onForgetData } from "./db.js";
+import { getFileBlob, hasFileBlob, putFileBytes, putFetchedFile, queueFileUpload, removeFileBytes, onForgetData } from "./db.js";
 import { resize } from "./photos.js";
 import { download as saveToDevice } from "./files.js";
 
@@ -182,6 +182,10 @@ export async function getBytes(id) {
 export async function putBytes(id, bytes) {
     await putFileBytes(id, new Blob([bytes], { type: typeOf(bytes) }));
     forgetUrl(id);
+}
+
+export async function queueUpload(id) {
+    await queueFileUpload(id);
 }
 
 // Frees the bytes of a file whose record is deleted. A record written deleted frees them in db.js too,

@@ -96,8 +96,7 @@ public interface ISyncServer
 /// True when it stopped with more left to fetch, because the server's answers got nowhere. The next sync
 /// carries on from there, and until then the device and the server aren't the same.
 /// </param>
-/// <param name="ReplacedSettings">The person's settings took the place of those a deleted account left on this device.</param>
-public sealed record SyncResult(int Received, int Sent, int Refused, int Blocked = 0, bool More = false, bool ReplacedSettings = false);
+public sealed record SyncResult(int Received, int Sent, int Refused, int Blocked = 0, bool More = false);
 
 /// <summary>
 /// Keeps the records on this device and on the server the same. Each record is compared on its
@@ -106,12 +105,15 @@ public sealed record SyncResult(int Received, int Sent, int Refused, int Blocked
 /// numbers rather than by dates, so a device clock that is off can't make a change get skipped.
 /// </summary>
 /// <param name="refusals">Hears which records were refused, so the photos and files synced after them can wait for those.</param>
-public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvider? time = null, RefusedUploads? refusals = null)
+/// <param name="settingsReplaced">
+/// Run as soon as the person's settings have taken the place of those a deleted account left on this device. The
+/// device only knows it then, so it can't wait for the rest of the sync, which may fail.
+/// </param>
+public sealed class SyncService(
+    ISyncStore store, ISyncServer server, TimeProvider? time = null, RefusedUploads? refusals = null, Func<Task>? settingsReplaced = null)
 {
     /// <summary>How many times the first settings are merged again when they keep changing on this device meanwhile.</summary>
     private const int MaxRounds = 100;
-
-    private bool replacedSettings;
 
     private static readonly string KnownKinds = string.Join(",", SyncKinds.All);
 
@@ -128,7 +130,6 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
     /// <param name="cancellationToken">Stops the sync, e.g. when the app closes or signs out.</param>
     public async Task<SyncResult> SyncAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken = default)
     {
-        replacedSettings = false;
         var state = await store.GetStateAsync();
         if (state is null || state.CollectionId != collectionId)
             state = await StartOverAsync(collectionId);
@@ -171,7 +172,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             received += await TakeSettingsAsync(pulled);
 
         var (sent, newer, refused, blocked) = await SendAsync(collectionId, me, firstSettings: settings is null, cancellationToken);
-        return new SyncResult(received + newer, sent, refused, blocked, moreToFetch, replacedSettings);
+        return new SyncResult(received + newer, sent, refused, blocked, moreToFetch);
     }
 
     /// <summary>
@@ -185,9 +186,12 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
 
     private async Task<bool> ReplaceInheritedAsync(JsonElement theirs)
     {
-        var replaced = await store.ReplaceInheritedSettingsAsync(JsonText.Repaired(theirs));
-        replacedSettings |= replaced;
-        return replaced;
+        if (!await store.ReplaceInheritedSettingsAsync(JsonText.Repaired(theirs)))
+            return false;
+
+        if (settingsReplaced is not null)
+            await settingsReplaced();
+        return true;
     }
 
     /// <summary>Everything here goes on the change list, and the collection is fetched from the start.</summary>
@@ -378,17 +382,21 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             defaults[field.Name] = field.Value;
         foreach (var field in theirs.EnumerateObject())
             Set(field.Name, JsonNode.Parse(field.Value.GetRawText()));
+        // The same goes for a field spelled twice here, so its earlier value isn't taken for a change
+        var mine = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
         foreach (var field in local.EnumerateObject())
+            mine[field.Name] = field.Value;
+        foreach (var (name, value) in mine)
         {
-            if (field.Name.ToLowerInvariant() is "createdat" or "updatedat" or "deletedat")
+            if (name.ToLowerInvariant() is "createdat" or "updatedat" or "deletedat")
                 continue;
 
             // A field this version doesn't know has no default to compare with, so the server's is kept
-            var changed = defaults.TryGetValue(field.Name, out var old)
-                ? !JsonElement.DeepEquals(old, field.Value)
-                : !merged.ContainsKey(field.Name);
+            var changed = defaults.TryGetValue(name, out var old)
+                ? !JsonElement.DeepEquals(old, value)
+                : !merged.ContainsKey(name);
             if (changed)
-                Set(field.Name, JsonNode.Parse(field.Value.GetRawText()));
+                Set(name, JsonNode.Parse(value.GetRawText()));
         }
 
         // A clock that is behind must not make the merged settings lose
