@@ -101,6 +101,23 @@ class OrdersScreenTest {
         "orderItems" to """{"id":"${id(2)}","orderId":"${id(1)}","name":"Fern","createdAt":"2026-12-01T00:00:00Z"}""",
         "orderItems" to """{"id":"${id(3)}","orderId":"${id(1)}","genus":"Hoya","price":20,"createdAt":"2026-12-02T00:00:00Z"}""", space = space)
 
+    /**
+     * For a screen too short to draw the row. The page before this one has a list as well, so [intro] says that the list is
+     * the one with the orders. They are read after it is drawn, and until then there is no row to scroll to.
+     */
+    private fun scrollToOrder(seller: String, intro: String) {
+        val list = hasScrollToNodeAction()
+        await(list and hasAnyDescendant(hasText(intro)))
+        ui.waitUntil(15_000) {
+            try {
+                ui.onNode(list).performScrollToNode(hasText(seller))
+                true
+            } catch (_: AssertionError) {
+                false
+            }
+        }
+    }
+
     private fun openOrders() {
         ui.onNodeWithText("More").performClick()
         tap("Orders")
@@ -543,8 +560,7 @@ class OrdersScreenTest {
         parcel()
         ui.onNodeWithText("Mere").performClick()
         tap("Bestillinger")
-        await(hasScrollToNodeAction())
-        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Leaf shop"))
+        scrollToOrder("Leaf shop", intro = "Planter du har købt, indtil kassen kommer.")
         tap("Leaf shop")
         tap("Rediger")
         type("Fragt", "9")
