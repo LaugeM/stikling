@@ -50,8 +50,8 @@ class PlantRow internal constructor(
     val cover: PlantPicture?,
     /** Whose it is, when it lives elsewhere and the person has said so. */
     val livesWith: String?,
-    /** What a plant like it looks like, newest first. They are never photos of this one. Only read for its own page. */
-    val references: List<PlantPicture> = emptyList(),
+    /** What a plant like it looks like, newest first. They are never photos of this one. */
+    val references: List<PlantPicture>,
 ) {
     // Don't infer that a plant with an unfamiliar status has left the collection.
     val active = status != null && plant.inCollection
@@ -128,13 +128,16 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
         val places = places()
         val problems = live(RecordKinds.problems) { _, data -> data.openProblemPlant() }.toSet()
         val photos = live(RecordKinds.photos) { id, data ->
-            if (data.flag("isReference")) return@live null
             val owner = data.plantId() ?: return@live null
-            owner to PlantPicture(id, timestamp(data.text("takenAt"), zone), data.text("description"))
+            (owner to data.flag("isReference")) to PlantPicture(id, timestamp(data.text("takenAt"), zone), data.text("description"))
         }.groupBy({ it.first }, { it.second })
         val rows = store.select(space, RecordKinds.plants.name) { record ->
             val id = record.key.id
-            if (keep(record.data)) row(id, record.data, places, id in problems, photos[id].orEmpty()) else null
+            if (keep(record.data)) {
+                row(id, record.data, places, id in problems, photos[id to false].orEmpty(), photos[id to true].orEmpty())
+            } else {
+                null
+            }
         }
         return rows.sortedWith(compareBy({ !it.favourite }, { it.plant.sortName(language) }))
     }
@@ -158,7 +161,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
 
     private fun row(
         id: String, data: JsonObject, places: Places, problem: Boolean, photos: List<PlantPicture>,
-        references: List<PlantPicture> = emptyList(),
+        references: List<PlantPicture>,
     ): PlantRow {
         val status = data.enumOrDefault("status", PlantStatus.Active)
         val plant = Plant(
