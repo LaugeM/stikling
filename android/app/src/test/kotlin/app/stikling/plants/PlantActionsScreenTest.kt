@@ -163,7 +163,7 @@ class PlantActionsScreenTest {
     }
     private fun shown(text: String) = ui.onNodeWithText(text).assertExists()
 
-    private fun note(text: String, more: String = "") = put("timeline",
+    private fun written(text: String, more: String = "") = put("timeline",
         """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$text","occurredAt":"${day(-1)}T10:00:00Z","future":1$more}""")
     private fun watering(notes: String, more: String = "") = put("careLogs",
         """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"$notes"$more}""")
@@ -177,10 +177,10 @@ class PlantActionsScreenTest {
 
     @Test
     fun aNoteThatWasChangedElsewhereIsAskedAboutBeforeItsCorrectionIsSaved() {
-        note("New leaf")
+        written("New leaf")
         show()
         correct("Note", "Two leaves")
-        note("Three leaves", ""","edits":[{"text":"New leaf"}]""")
+        written("Three leaves", ""","edits":[{"text":"New leaf"}]""")
         save()
         assertEquals("Three leaves", history().single().text("text"))
         shown("There is a newer version")
@@ -212,7 +212,7 @@ class PlantActionsScreenTest {
 
     @Test
     fun aNoteDeletedWhileItIsCorrectedCanComeBack() {
-        note("New leaf")
+        written("New leaf")
         show()
         correct("Note", "Two leaves")
         // Sync leaves only the dates of a deleted record
