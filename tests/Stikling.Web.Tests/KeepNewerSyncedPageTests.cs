@@ -232,6 +232,30 @@ public class KeepNewerSyncedPageTests : KeepNewerTestSupport
         Assert.Null(Stored.Record(RecordKinds.Problems, problem.Id)["deletedAt"]);
     }
 
+    [Fact]
+    public async Task A_problem_brought_back_gets_its_line_when_the_first_try_failed_halfway()
+    {
+        var problem = await ProblemAsync(await PlantAsync());
+        var update = await UpdateAsync(problem);
+        var page = Page<ProblemPage>(problem.Id);
+        page.WaitForElement("button.log-action").Click();
+        Type(page, "dialog textarea", "Typed");
+        Stored.DeleteElsewhere(RecordKinds.Problems, problem.Id);
+        Stored.DeleteElsewhere(RecordKinds.ProblemUpdates, update.Id);
+        foreach (var line in Stored.All(RecordKinds.Timeline))
+            Stored.DeleteElsewhere(RecordKinds.Timeline, Guid.Parse(line["id"]!.ToString()));
+        Button(page, "Save").Click();
+        page.WaitForElement(".newer-version");
+        Stored.FailNextWriteOf(RecordKinds.Timeline);
+
+        BringBack(page);
+        page.WaitForElement("dialog [role=alert]");
+        Button(page, "Save").Click();
+
+        page.WaitForAssertion(() => Assert.Null(Stored.Record(RecordKinds.ProblemUpdates, update.Id)["deletedAt"]));
+        page.WaitForAssertion(() => Assert.Equal(2, Stored.All(RecordKinds.Timeline).Count(l => l["deletedAt"] is null)));
+    }
+
     private async Task<Place> RoomAsync()
     {
         var room = new Place { Name = "Kitchen" };

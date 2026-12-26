@@ -102,7 +102,8 @@ public sealed class ProblemService(
     // Brings a deleted problem back when the person has said so. What to stop with otherwise, or null to go on
     private async Task<EditOutcome?> AskAboutGoneAsync(Problem problem, RecordEdit<Problem> problemEdit)
     {
-        if (await problems.GetWithDeletedAsync(problem.Id) is { IsDeleted: false })
+        // Still brought back means an earlier try failed before its lines were written, so they are written now
+        if (await problems.GetWithDeletedAsync(problem.Id) is { IsDeleted: false } && !problemEdit.IsBroughtBack)
             return null;
         var outcome = await EditAsync(problem.Copy(), problemEdit);
         return outcome.Saved ? null : outcome;
