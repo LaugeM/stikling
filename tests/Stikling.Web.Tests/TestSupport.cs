@@ -22,6 +22,16 @@ internal static class EnglishText
     }
 }
 
+/// <summary>
+/// Gives what a test waits for longer than the one second bUnit does. The tests run side by side, and a busy build
+/// machine can take longer than that before it looks the first time. A test that passes doesn't get slower.
+/// </summary>
+internal static class LongerWaits
+{
+    [ModuleInitializer]
+    internal static void Use() => BunitContext.DefaultWaitTimeout = TimeSpan.FromSeconds(15);
+}
+
 /// <summary>An implementation of any interface that answers every call with nothing: an empty list, null or a default.</summary>
 public class EmptyRepository : DispatchProxy
 {
