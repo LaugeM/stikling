@@ -1,9 +1,13 @@
 package app.stikling.away
 
 import app.stikling.ActiveRecords
+import app.stikling.core.care.AwayEdits
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwayStretch
 import app.stikling.core.care.AwayWrites
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditBase
 import app.stikling.core.model.RecordReader
 import app.stikling.core.settings.SettingsReader
 import app.stikling.core.settings.saveSetting
@@ -25,16 +29,18 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 
 /** What the list page shows: the stretches that are not deleted, and how many to look at first after a break. */
-internal data class AwayData(val stretches: List<AwayStretch>, val backLength: Int)
+internal data class AwayData(
+    val stretches: List<AwayStretch>,
+    val backLength: Int,
+    /** The records behind the stretches by id, for a form to bring one back that is deleted while it is open. */
+    val rows: Map<String, RawRecord> = emptyMap(),
+)
 
 /** A stretch the screen was going to change is not stored any more, or was deleted somewhere else. */
 internal class AwayGoneException : Exception()
 
 /** A stored stretch can't be read, so saving it would overwrite what is there with what the form holds. */
 internal class AwayUnreadableException : Exception()
-
-/** The days no longer fit together, because another device moved one of them while the form was open. */
-internal class AwayDaysApartException(val kind: AwayKind) : Exception()
 
 /** The person's settings haven't been read from the server yet, so a choice can't be saved. */
 internal class AwaySettingsNotReadyException : Exception()
@@ -92,11 +98,12 @@ internal class AwaySession(
 
     /** The stretches that are not deleted, the last start first and then the last end, and the back list's length. */
     suspend fun load(): AwayData {
-        val stretches = store.list(space, RecordKinds.awayStretches.name)
+        val rows = store.list(space, RecordKinds.awayStretches.name)
+        val stretches = rows
             // Named by the key it is stored under, which is what opening, saving and deleting find it by
             .mapNotNull { raw -> runCatching { reader.decode<AwayStretch>(raw.data)?.copy(id = raw.key.id) }.getOrNull() }
             .sortedWith(compareByDescending<AwayStretch> { it.from }.thenByDescending { it.until })
-        return AwayData(stretches, backLength(store.latestSettings(active.person, zone)))
+        return AwayData(stretches, backLength(store.latestSettings(active.person, zone)), rows.associateBy { it.key.id })
     }
 
     /**
@@ -105,43 +112,35 @@ internal class AwaySession(
      * which tells what the form wrote itself from what another device has changed since. A try that is
      * known to have stored nothing is not among them, or what it held would count as saved already.
      *
-     * An edit starts from what is stored now and sets only the fields that differ from [opened], the
-     * stretch as the form opened, so a change another device made in the meantime is kept. A stretch
-     * deleted elsewhere is not brought back, and one that can't be read is not overwritten with what
-     * the form holds.
+     * An edit is put together with what is stored now. [opened] is the stretch as the form opened, so a change
+     * another device made in the meantime is kept, and one that doesn't go with the form's is asked about with
+     * [AskFirst]. A stretch deleted elsewhere is asked about too when [row], the record the form read, is there to
+     * bring back. A new one is not brought back, and one that can't be read is not overwritten with what the form holds.
      */
     suspend fun save(
         id: String?, from: LocalDate, until: LocalDate, kind: AwayKind, opened: AwayStretch? = null,
-        draftId: String? = null, tried: List<AwayStretch> = emptyList(),
+        draftId: String? = null, tried: List<AwayStretch> = emptyList(), row: RawRecord? = null,
+        answers: EditAnswers = EditAnswers(),
     ) {
         write {
             val key = id ?: draftId ?: newId()
-            val stored = store.find(RecordKey(space, RecordKinds.awayStretches.name, key))
-            if (stored == null) {
-                if (id != null) throw AwayGoneException()
-                return@write listOf(AwayWrites.create(from, until, kind, context { key }, role))
-            }
-            if (AwayWrites.isDeleted(stored)) throw AwayGoneException()
+            val found = store.find(RecordKey(space, RecordKinds.awayStretches.name, key))
+            if (found == null && id == null) return@write listOf(AwayWrites.create(from, until, kind, context { key }, role))
+            val base = row?.takeIf { id != null }?.let { EditBase.of(found, it, answers, context()) }
+            val stored = base?.row ?: found
+            if (stored == null || AwayWrites.isDeleted(stored)) throw AwayGoneException()
             val now = try {
                 reader.decode<AwayStretch>(stored.data)
             } catch (_: IllegalArgumentException) {
                 null
             }
             if (now == null) throw AwayUnreadableException()
-            fun <V> effective(typed: V, field: (AwayStretch) -> V): V {
-                val current = field(now)
-                // What an earlier try of a new stretch wrote is the form's own, so the form may change it again
-                if (id == null && tried.any { field(it) == current }) return typed
-                val before = if (id == null) tried.lastOrNull() else opened
-                return if (before != null && typed == field(before)) current else typed
-            }
-            val effectiveFrom = effective(from) { it.from }
-            val effectiveUntil = effective(until) { it.until }
-            val effectiveKind = effective(kind) { it.kind }
-            if (id == null && now.from == effectiveFrom && now.until == effectiveUntil && now.kind == effectiveKind)
-                return@write emptyList()
-            if (effectiveUntil <= effectiveFrom) throw AwayDaysApartException(effectiveKind)
-            listOf(AwayWrites.edit(stored, effectiveFrom, effectiveUntil, effectiveKind, context(), role))
+            val typed = AwayStretch(key, from, until, kind)
+            val merged = if (id == null) AwayEdits.mergedNew(now, typed, tried, answers)
+            else AwayEdits.merged(now, typed, opened ?: now, answers)
+            if (id == null && merged == now) return@write emptyList()
+            val writes = listOf(AwayWrites.edit(stored, merged.from, merged.until, merged.kind, context(), role))
+            base?.writes(writes, context()) ?: writes
         }
     }
 

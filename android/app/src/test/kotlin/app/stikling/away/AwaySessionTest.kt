@@ -5,6 +5,7 @@ import app.stikling.account.Login
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwayStretch
 import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditQuestion
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
@@ -309,6 +310,29 @@ class AwaySessionTest {
         assertEquals(0, store.saves.get())
         assertEquals(0, sent)
         assertNotEquals(null, stretches().single().text("deletedAt"))
+    }
+
+    @Test
+    fun oneDeletedWhileItsFormWasOpenCanComeBack() {
+        val row = stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Away","future":"stays"""")
+        runBlocking { memory.saveLocal(listOf(row)) }
+        val data = runBlocking { session().load() }
+        assertEquals(row.json, data.rows.getValue(id(1)).json)
+        // Sync leaves only the dates of a deleted record
+        runBlocking { memory.saveLocal(listOf(stretch(1, """"updatedAt":"2025-06-01T00:00:00Z","deletedAt":"2025-06-01T00:00:00Z""""))) }
+        suspend fun save(answers: EditAnswers) = session().save(id(1), LocalDate(2025, 6, 11), LocalDate(2025, 6, 20),
+            AwayKind.Away, data.stretches.single(), row = data.rows.getValue(id(1)), answers = answers)
+
+        val asked = runCatching { runBlocking { save(EditAnswers()) } }.exceptionOrNull() as AskFirst
+        assertEquals(EditQuestion.Deleted, asked.question)
+        assertEquals(0, store.saves.get())
+        runBlocking { save(EditAnswers(bringBack = true)) }
+
+        val saved = stretches().single()
+        assertEquals("2025-06-11", saved.text("from"))
+        assertEquals("2025-06-20", saved.text("until"))
+        assertEquals("stays", saved.text("future"))
+        assertEquals(JsonNull, saved["deletedAt"])
     }
 
     @Test

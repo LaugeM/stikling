@@ -20,8 +20,12 @@ import app.stikling.SettingsUnavailableException
 import app.stikling.StiklingApplication
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwayStretch
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.RecordKinds
+import app.stikling.edits.FormQuestion
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -65,6 +69,8 @@ internal data class AwayDraft(
     val untilTouched: Boolean = false,
     /** What the saves of a new stretch held that can be stored without the app having heard of it. */
     val tried: List<OpenedAway> = emptyList(),
+    /** The record the form was read from, so a stretch deleted while the form is open can come back. Null while it is new. */
+    val row: String? = null,
 ) {
     /** The day back: picked for Away, and for quiet time worked out from the length unless a date is picked. */
     val end: LocalDate get() = if (kind == AwayKind.Away) until else quietEnd(from, length, until)
@@ -136,6 +142,9 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
     /** The form, while one is open. Null shows the list. */
     var draft by mutableStateOf<AwayDraft?>(null)
         private set
+
+    /** What the form asks before it can be saved. */
+    val question = FormQuestion()
     /** The latest opening of the page that has been dealt with. */
     var handledNavId = -1
         private set
@@ -239,6 +248,7 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
             newId = Uuid.random().toString(),
         )
         problem = null
+        question.clear()
     }
 
     /** Opens the form for a stretch already stored, with the length that fits its days. */
@@ -249,13 +259,16 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
             from = stretch.from, until = stretch.until,
             opened = OpenedAway(stretch.kind, stretch.from, stretch.until, length),
             id = stretch.id, kind = stretch.kind, length = length, untilTouched = true,
+            row = read?.data?.rows?.get(stretch.id)?.json,
         )
         problem = null
+        question.clear()
     }
 
     fun closeForm() {
         draft = null
         problem = null
+        question.clear()
     }
 
     /** The screen's edits to the form. Nothing changes while a save runs, so what is typed isn't lost. */
@@ -277,6 +290,7 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
         }
         val end = form.end
         if (end <= form.from) {
+            question.hide()
             problem = AwayProblem(
                 if (form.kind == AwayKind.Away) AwayProblemKind.BackAfterLeave else AwayProblemKind.EndAfterStart,
             )
@@ -287,17 +301,24 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
         // Kept before the write, so a form Android brings back knows of it. A save that failed stored
         // nothing, as it is one transaction, so it is taken out again and the next one counts as typed.
         draft = form.withTry()
+        val answers = question.answers
+        val row = form.row?.let { RawRecord.read(view.space, RecordKinds.awayStretches.name, it) }
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) {
                     session.save(
                         form.id, form.from, end, form.kind, form.openedStretch(), form.newId, form.triedStretches(),
+                        row, answers,
                     )
                 }
-                draft = null
+                closeForm()
                 load(view)
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (asked: AskFirst) {
+                forgetTry(form)
+                question.ask(asked.question)
+                load(view)
             } catch (_: AwayGoneException) {
                 forgetTry(form)
                 // Said on the form, which stays open, so what was typed isn't lost
@@ -305,17 +326,13 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
             } catch (_: AwayUnreadableException) {
                 forgetTry(form)
                 problem = AwayProblem(AwayProblemKind.Unreadable)
-            } catch (days: AwayDaysApartException) {
-                forgetTry(form)
-                // Another device moved a day while the form was open, and the days no longer fit
-                problem = AwayProblem(
-                    if (days.kind == AwayKind.Away) AwayProblemKind.BackAfterLeave else AwayProblemKind.EndAfterStart,
-                )
             } catch (error: Exception) {
                 forgetTry(form)
                 log(error)
                 problem = AwayProblem(AwayProblemKind.SaveFailed)
             } finally {
+                // Something else is wrong with the form now
+                if (problem != null) question.hide()
                 busy = false
             }
         }
@@ -340,7 +357,7 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) { session.remove(id) }
-                draft = null
+                closeForm()
                 load(view)
             } catch (cancelled: CancellationException) {
                 throw cancelled
