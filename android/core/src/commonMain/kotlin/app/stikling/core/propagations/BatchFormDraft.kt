@@ -11,6 +11,7 @@ import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.plantform.PlantRecordRules
 import app.stikling.core.plantform.formText
 import app.stikling.core.plantform.madeFrom
+import app.stikling.core.plantform.mergeWords
 import app.stikling.core.plantform.withKnownPlace
 import app.stikling.core.plantform.withRoomAsNow
 import app.stikling.core.sync.string
@@ -161,7 +162,7 @@ data class BatchFormDraft(
      */
     internal fun onto(stored: BatchFormDraft, answers: EditAnswers, room: (String) -> String?, errors: (JsonObject) -> List<PlantFormError>): BatchFormDraft {
         val newer = stored.openedParts().withRoomAsNow(room)
-        val together = shape.merge((madeFrom ?: openedParts()).withRoomAsNow(room), typedParts().withRoomAsNow(room), newer, answers, errors = errors)
+        val together = shape.mergeWords((madeFrom ?: openedParts()).withRoomAsNow(room), typedParts().withRoomAsNow(room), newer, answers, errors)
         // A room that wasn't changed is left as it is stored
         val merged = if (together["placeId"] == newer["placeId"]) JsonObject(together + ("placeId" to (stored.form.values["placeId"] ?: JsonNull))) else together
         // A name that is still the stored one keeps its exact text, so it isn't taken for a new one

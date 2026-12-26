@@ -1,8 +1,10 @@
 package app.stikling.core.plantform
 
+import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditShape
 import app.stikling.core.edits.same
 import app.stikling.core.sync.string
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -54,4 +56,17 @@ internal fun PlantFormDraft.withKnownPlace(place: (PlantFormDraft) -> String?): 
 internal fun JsonObject.withRoomAsNow(room: (String) -> String?): JsonObject {
     val id = this["placeId"].string ?: return this
     return JsonObject(this + ("placeId" to JsonPrimitive(room(id) ?: id)))
+}
+
+/**
+ * [EditShape.merge], where two spellings of a word in a list are the same word. So a tag that was taken off here is also
+ * taken off when it is spelled in another way by now.
+ */
+internal fun EditShape.mergeWords(
+    opened: JsonObject, mine: JsonObject, newer: JsonObject, answers: EditAnswers, errors: (JsonObject) -> List<PlantFormError>,
+): JsonObject {
+    val merged = merge(opened, mine, newer, answers, errors = errors)
+    fun words(of: JsonObject, key: String) = (of[key] as? JsonArray).orEmpty()
+    val both = sets.filter { !same(mine[it], opened[it]) && !same(newer[it], opened[it]) }
+    return JsonObject(merged + both.associateWith { PlantFormSave.merged(it, words(opened, it), words(mine, it), words(newer, it)) })
 }

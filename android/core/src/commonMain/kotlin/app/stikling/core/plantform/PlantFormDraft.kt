@@ -174,7 +174,7 @@ data class PlantFormDraft(
         errors: (JsonObject) -> List<PlantFormError>,
     ): PlantFormDraft {
         val newer = stored.openedParts().withRoomAsNow(room)
-        val merged = shape.merge((madeFrom ?: openedParts()).withRoomAsNow(room), typedParts(fields).withRoomAsNow(room), newer, answers, errors = errors)
+        val merged = shape.mergeWords((madeFrom ?: openedParts()).withRoomAsNow(room), typedParts(fields).withRoomAsNow(room), newer, answers, errors)
         val next = stored.values + merged.filterKeys { it in stored.values }
         return stored.copy(
             // A room that wasn't changed is left as it is stored

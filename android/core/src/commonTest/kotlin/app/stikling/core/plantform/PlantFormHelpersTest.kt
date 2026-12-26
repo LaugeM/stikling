@@ -13,6 +13,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.*
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditQuestion
 import kotlin.test.*
 import kotlin.time.Instant
 
@@ -214,8 +216,8 @@ class PlantFormHelpersTest {
     fun aPlantOrPlaceThatWentAwayIsNotBroughtBack() {
         val here = all(plant(""""nickname":"Fern""""))
         val draft = here.edit(plantId)!!.write("notes", "x")
-        assertEquals(PlantFormOutcome.Gone, plan(draft, all()))
-        assertEquals(PlantFormOutcome.Gone, plan(draft, all(plant(""""nickname":"Fern","deletedAt":"2026-10-01T00:00:00+00:00""""))))
+        for (gone in listOf(all(), all(plant(""""nickname":"Fern","deletedAt":"2026-10-01T00:00:00+00:00""""))))
+            assertEquals(EditQuestion.Deleted, assertFailsWith<AskFirst> { plan(draft, gone) }.question)
         assertNull(all(plant(""""nickname":"Fern","deletedAt":"2026-10-01T00:00:00+00:00"""")).edit(plantId))
         val moved = draft.pickPlace("abcdef00-1234-4567-89ab-000000000077")
         assertEquals(listOf(PlantFormError(PlantFormProblem.PlaceGone, "placeId")), assertIs<PlantFormOutcome.Refused>(plan(moved, here)).errors)

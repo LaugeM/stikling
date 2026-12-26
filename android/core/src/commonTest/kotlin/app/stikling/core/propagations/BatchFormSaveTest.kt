@@ -56,6 +56,14 @@ class BatchFormSaveTest {
     private val cutting = """"nickname":"Cuttings","type":"Cutting","medium":"Water","startedOn":"2026-01-02","initialCount":3,"stage":"Started""""
 
     @Test
+    fun aTagTakenOffHereStaysOffWhenItIsSpelledDifferentlyByNow() {
+        val opened = edit(records(row("propagations", 1, "$cutting,\"tags\":[\" Dark  leaves \",\"Silver\"]")))
+        val now = records(row("propagations", 1, "$cutting,\"tags\":[\"Dark leaves\",\"Silver\"]"))
+        val typed = opened.copy(form = opened.form.list("tags", listOf("Silver")))
+        assertEquals("""["Silver"]""", saved(typed, now).batch["tags"].toString())
+    }
+
+    @Test
     fun aPlantDeletedWhileTheBatchWasOpenDoesNotSetAMinimumCount() {
         val batch = row("propagations", 1, "$cutting,\"pottedUpCount\":1")
         val child = row("plants", 2, """"genus":"Podus","fromPropagationId":"${id(1)}"""")
