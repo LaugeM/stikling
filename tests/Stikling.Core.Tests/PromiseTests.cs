@@ -65,7 +65,7 @@ public class PromiseTests
     };
 
     private MoneyYear Year(int year, IEnumerable<Promise>? fromPromises = null, string? nameOf = null) =>
-        Money.ByYear(plants.Plants.Values, [], [], [], [], timeline.Entries, propagations.Propagations.Values, Day,
+        Money.ByYear(plants.Plants.Values, [], [], [], [], timeline.Entries, propagations.Propagations.Values, Today, Day,
             promises: fromPromises, promiseName: _ => nameOf).Single(y => y.Year == year);
 
     // What a promise needs

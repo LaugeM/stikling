@@ -77,8 +77,10 @@ internal fun year(year:Int,today:LocalDate,lang:String,diedLabels:Set<String>,pl
         .filter { it.subjectType==0 && it.kind==TimelineKind.Change.ordinal && it.known !in listOf(TimelineEvent.Measured,TimelineEvent.LookedOver)
             && it.text?.lineSequence()?.any { line -> diedLabels.any { label -> line.startsWith("Status: $label") } }==true }
         .groupBy { it.subject }.mapValues { (_,g)->g.maxOf { it.at }.day(zone) }
-    val lost = dead.map { (id,p)->Loss(names.getValue(id),p.date("statusSince") ?: deaths[id] ?: p.at("updatedAt",zone).day(zone),p.text("causeOfDeath")) }
-        .filter { it.day.year==year }.sortedWith(compareBy<Loss> { it.day }.thenBy { it.subject.name.sortName(lang) }.thenBy { it.subject.id })
+    val lost = dead.map { (id, p) ->
+        val day = p.date("statusSince") ?: deaths[id] ?: minOf(p.at("updatedAt", zone).day(zone), today)
+        Loss(names.getValue(id), day, p.text("causeOfDeath"))
+    }.filter { it.day.year==year }.sortedWith(compareBy<Loss> { it.day }.thenBy { it.subject.name.sortName(lang) }.thenBy { it.subject.id })
     val years = (dates.values + batches.map { it.start.year } + counted.map { it.at.day(zone).year } + today.year + year).distinct().sortedDescending()
     val row = started.row()
     return YearPage(year,years,year==today.year,added.size,origins,started.size,row.succeeded,row.decided,rooted.size,

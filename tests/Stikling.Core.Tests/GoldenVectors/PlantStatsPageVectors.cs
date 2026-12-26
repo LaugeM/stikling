@@ -35,6 +35,8 @@ public partial class GoldenVectors
                 var plants = Enumerable.Range(1,n).Select(i=>Json(new { id=Id(100+i),nickname=$"Plant {i}",
                     acquiredOn="2024",origin=i%2==0?"Gift":"Purchased",status=i==4?"Died":"Active",
                     statusSince=i==4?"2024-04-04":null,livesElsewhere=i==7 })).ToList();
+                if (n == 1)
+                    plants.Add(Json(new { id=Id(200), nickname="Fern", acquiredOn="2023", status="Died", updatedAt="2025-01-01T00:01:00Z" }));
                 var photos = Enumerable.Range(1,n).SelectMany(i=>Enumerable.Range(0,i%5+1).Select(j=>Json(new {
                     id=Id(500+10*i+j),subjectId=Id(100+i),subjectType="Plant",
                     takenAt=new DateTimeOffset(2024,1,1,0,0,0,TimeSpan.Zero).AddDays(40*j+i),isReference=i==5

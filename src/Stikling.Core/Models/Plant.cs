@@ -198,6 +198,19 @@ public sealed class Plant : Entity
     /// </summary>
     public DateOnly? StatusSince { get; set; }
 
+    internal DateOnly DepartureDay(DateOnly today, Func<DateTimeOffset, DateOnly> localDay,
+        IReadOnlyDictionary<Guid, DateTimeOffset> changes)
+    {
+        if (StatusSince is { } day)
+            return day;
+        if (changes.TryGetValue(Id, out var at))
+            return localDay(at);
+
+        // Older plants may only have a sync timestamp. A fast clock can put it ahead of today.
+        var updated = localDay(UpdatedAt);
+        return updated > today ? today : updated;
+    }
+
     /// <summary>An optional note on what went wrong, kept while the status is Died and cleared if it comes back.</summary>
     public string? CauseOfDeath { get; set; }
 
