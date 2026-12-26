@@ -98,6 +98,8 @@ data class RoomPageView(
     val details: PlaceDetails = PlaceDetails(),
     /** The same for the room of a spot, which the spot shows what it has none of from. */
     val roomDetails: PlaceDetails? = null,
+    /** The place as it is stored, which a form keeps while it is open. */
+    val record: RawRecord? = null,
 )
 
 /** Reads the rooms and spots of one collection, and what stands in them. Nothing is written. */
@@ -171,7 +173,7 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
 
         return RoomPageView(
             place, places.nameOf(place.id) ?: place.name, room, room?.outdoors == true, spots, plants, propagations,
-            detailsOf(place.id), room?.let { detailsOf(it.id) },
+            detailsOf(place.id), room?.let { detailsOf(it.id) }, stored.firstOrNull { it.key.id == place.id },
         )
     }
 

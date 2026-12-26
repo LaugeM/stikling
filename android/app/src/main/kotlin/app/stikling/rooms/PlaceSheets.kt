@@ -64,6 +64,7 @@ internal fun ColumnScope.NameForm(
     busy: Boolean,
     onSave: () -> Unit,
     onCancel: () -> Unit,
+    question: @Composable () -> Unit = {},
 ) {
     val focus = remember { FocusRequester() }
     // The box is ready to type in once it has been drawn
@@ -84,6 +85,7 @@ internal fun ColumnScope.NameForm(
         keyboardActions = KeyboardActions(onDone = { if (!busy && draft.isNotBlank()) onSave() }),
     )
     message?.let { Message(it, error = true) }
+    question()
     FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MainButton(stringResource(R.string.rooms_save), onSave, enabled = !busy && draft.isNotBlank())
         LinkButton(stringResource(R.string.rooms_cancel), onCancel, enabled = !busy)

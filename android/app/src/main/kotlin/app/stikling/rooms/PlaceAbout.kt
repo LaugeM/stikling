@@ -30,12 +30,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import app.stikling.R
+import app.stikling.core.edits.EditUnit
 import app.stikling.core.rooms.LightChecks
 import app.stikling.core.rooms.PlaceDetails
 import app.stikling.core.rooms.RoomPageView
 import app.stikling.core.rooms.WindowDirection
+import app.stikling.edits.EditWords
+import app.stikling.edits.FormQuestion
+import app.stikling.edits.NewerVersion
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /** The note of a room or spot while it is shown and edited. */
 internal class NoteState(
@@ -43,7 +51,22 @@ internal class NoteState(
     val draft: String?,
     val onDraft: (String?) -> Unit,
     val onSave: () -> Unit,
+    /** What is asked before the note can be saved. */
+    val question: FormQuestion,
 )
+
+/** What the question about a newer version calls the one thing a form here has in it. */
+internal class PlaceWords(private val heading: String) : EditWords {
+    override fun heading(unit: EditUnit) = heading
+    override fun value(unit: EditUnit, values: JsonObject) = (values[unit.fields.first()] as? JsonPrimitive)?.contentOrNull
+
+    // Every version can be saved, so there is never one to give
+    override fun reason(reason: Any) = reason.toString()
+}
+
+/** What doesn't come back with a deleted room. */
+@Composable
+internal fun goneSpots(view: RoomPageView) = if (view.spots.isEmpty()) null else stringResource(R.string.newer_gone_spots)
 
 /** What can be done with the setup of a place. Null on the whole when the person may only look. */
 internal class AboutActions(
@@ -162,6 +185,9 @@ private fun NoteSection(view: RoomPageView, note: NoteState, editable: Boolean, 
                 minLines = 4,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
+            val heading = stringResource(R.string.rooms_note)
+            NewerVersion(note.question, remember(heading) { PlaceWords(heading) }, enabled = !busy, onBringBack = note.onSave,
+                onLeave = { note.onDraft(null) }, modifier = Modifier.padding(top = 12.dp), goneNote = goneSpots(view))
             FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MainButton(stringResource(R.string.rooms_save), note.onSave, enabled = !busy)
                 LinkButton(stringResource(R.string.rooms_cancel), { note.onDraft(null) }, enabled = !busy)

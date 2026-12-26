@@ -7,6 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.stikling.ActiveRecords
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.rooms.PlaceRefused
 import app.stikling.core.rooms.PlaceTwin
 import app.stikling.core.rooms.PlaceWrites
@@ -15,6 +18,7 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.WriteContext
+import app.stikling.edits.FormQuestion
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -44,6 +48,9 @@ internal sealed interface PlaceOutcome {
     data class Twin(val twin: PlaceTwin) : PlaceOutcome
 
     data class Refused(val why: PlaceRefused) : PlaceOutcome
+
+    /** The place was changed or deleted somewhere else meanwhile. Nothing was written until that is answered. */
+    data class Asks(val question: EditQuestion) : PlaceOutcome
 
     data object Failed : PlaceOutcome
 }
@@ -76,21 +83,32 @@ internal class PlaceSession(
         return outcome
     }
 
-    /** [mergeWith] is the place the person has agreed to put this one into. Any other one is asked about first. */
-    suspend fun rename(id: String, name: String, mergeWith: String?): PlaceOutcome {
+    /**
+     * Renames the place the form read as [opened]. [mergeWith] is the place the person has agreed to put this one into. Any
+     * other one is asked about first.
+     */
+    suspend fun rename(opened: RawRecord, name: String, mergeWith: String?, answers: EditAnswers): PlaceOutcome {
         var outcome: PlaceOutcome = PlaceOutcome.Saved
         save {
-            val twin = it.mergesWith(id, name)
+            val writes = it.onto(opened, answers)
+            val id = opened.key.id
+            val kept = writes.nameOver(opened, name, answers)
+            if (writes === it && it.isNamed(id, kept)) return@save emptyList()
+            val twin = writes.mergesWith(id, kept)
             if (twin != null && twin.id != mergeWith) {
                 outcome = PlaceOutcome.Twin(twin)
                 emptyList()
             } else {
                 if (twin != null) outcome = PlaceOutcome.Added(twin.id)
-                it.rename(id, name)
+                writes.rename(id, kept)
             }
         }
         return outcome
     }
+
+    /** Saves the note of the place the form read as [opened]. */
+    suspend fun setNotes(opened: RawRecord, text: String, answers: EditAnswers): PlaceOutcome =
+        change { onto(opened, answers).setNotes(opened, text, answers) }
 
     suspend fun change(edit: PlaceWrites.() -> List<RawRecord>): PlaceOutcome {
         save { it.edit() }
@@ -131,6 +149,10 @@ internal class PlaceWriter : ViewModel() {
     var done by mutableStateOf<PlaceDone?>(null)
         private set
 
+    /** What is asked before the open note and the open name can be saved, and what was answered. */
+    val noteQuestion = FormQuestion()
+    val nameQuestion = FormQuestion()
+
     /** False when a change already runs, and this one was not started. */
     fun run(request: String, change: suspend () -> PlaceOutcome): Boolean {
         if (busy) return false
@@ -142,6 +164,8 @@ internal class PlaceWriter : ViewModel() {
                     withContext(Dispatchers.Default) { change() }
                 } catch (e: CancellationException) {
                     throw e
+                } catch (e: AskFirst) {
+                    PlaceOutcome.Asks(e.question)
                 } catch (e: PlaceRefused) {
                     PlaceOutcome.Refused(e)
                 } catch (e: Exception) {

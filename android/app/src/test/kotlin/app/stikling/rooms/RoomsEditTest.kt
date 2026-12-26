@@ -525,6 +525,24 @@ class RoomsEditTest {
     }
 
     @Test
+    fun aRoomDeletedWhileItsNoteIsOpenCanComeBack() {
+        show(room(1, "Office", ""","notes":"Draught""""))
+        openPage("Office")
+        openAbout()
+        app.onNodeWithText("Edit").performScrollTo().performClick()
+        field("Note about Office").performTextReplacement("Draught by the door")
+        runBlocking { memory.saveLocal(listOf(room(1, "Office", ""","notes":"Draught","deletedAt":"2026-12-20T10:00:00Z""""))) }
+        app.onNodeWithText("Save").performScrollTo().performClick()
+
+        waitFor("This was deleted somewhere else")
+        assertNotEquals(null, places().single().text("deletedAt"))
+        app.onNodeWithText("Undo the deletion and save").performScrollTo().performClick()
+        app.waitUntil(5_000) { named("Office").text("notes") == "Draught by the door" }
+        assertNull(named("Office").text("deletedAt"))
+        assertEquals("stays", named("Office").text("future"))
+    }
+
+    @Test
     fun aNameThatWasChangedElsewhereTooIsAskedAbout() {
         show(room(1, "Office"))
         openPage("Office")

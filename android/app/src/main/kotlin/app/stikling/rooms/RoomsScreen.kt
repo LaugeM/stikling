@@ -56,12 +56,16 @@ import app.stikling.CollectionView
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.core.rooms.PlaceDetails
 import app.stikling.core.rooms.PlaceRefusal
 import app.stikling.core.rooms.PlaceRefused
 import app.stikling.core.rooms.Room
 import app.stikling.core.rooms.RoomPageView
 import app.stikling.core.rooms.RoomReader
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.RecordKinds
+import app.stikling.edits.NewerVersion
 import app.stikling.rememberKeptListState
 import app.stikling.today.SubjectNames
 import kotlin.uuid.Uuid
@@ -167,6 +171,10 @@ internal fun RoomsScreen(
     var twinId by rememberSaveable(open) { mutableStateOf<String?>(null) }
     var twinName by rememberSaveable(open) { mutableStateOf("") }
     var note by rememberSaveable(open) { mutableStateOf<String?>(null) }
+    // The place as it was when its note or its name was opened to be changed
+    var noteRow by rememberSaveable(open) { mutableStateOf<String?>(null) }
+    var nameRow by rememberSaveable(open) { mutableStateOf<String?>(null) }
+    fun opened(row: String?) = row?.let { RawRecord.read(space, RecordKinds.places.name, it) }
     var pageMessage by rememberSaveable(open) { mutableStateOf<String?>(null) }
     var aboutOpen by rememberSaveable(open) { mutableStateOf(false) }
     var light by rememberSaveable(open) { mutableStateOf(LightDraft()) }
@@ -194,7 +202,7 @@ internal fun RoomsScreen(
     var pageState by remember(space) { mutableStateOf<PageState>(PageState.Loading) }
     LaunchedEffect(collection, open, retry, language) {
         if (open == null) return@LaunchedEffect
-        pageState = try {
+        val read = try {
             withContext(Dispatchers.Default) {
                 PageState.Ready(open, RoomReader(openStore(), space, TimeZone.currentSystemDefault()).page(open, language))
             }
@@ -203,6 +211,9 @@ internal fun RoomsScreen(
         } catch (e: Exception) {
             PageState.Failed
         }
+        // A place that was removed somewhere else stays on the screen while something typed about it is open here
+        val typing = (note != null || renamed != null) && (pageState as? PageState.Ready)?.let { it.id == open && it.view != null } == true
+        if (!typing || (read as? PageState.Ready)?.view != null) pageState = read
     }
     val view = (pageState as? PageState.Ready)?.takeIf { it.id == open }?.view
 
@@ -243,8 +254,16 @@ internal fun RoomsScreen(
             PlaceOutcome.Saved -> {
                 retry++
                 when (kind) {
-                    Saving.AddSpot, Saving.Rename, Saving.Light -> sheet = null
-                    Saving.Note -> note = null
+                    Saving.AddSpot, Saving.Light -> sheet = null
+                    Saving.Rename -> {
+                        sheet = null
+                        renamed = null
+                        writer.nameQuestion.clear()
+                    }
+                    Saving.Note -> {
+                        note = null
+                        writer.noteQuestion.clear()
+                    }
                     Saving.Remove -> {
                         sheet = null
                         // Back to the room of a removed spot, else to the list
@@ -273,6 +292,10 @@ internal fun RoomsScreen(
             is PlaceOutcome.Added -> {
                 retry++
                 sheet = null
+                if (kind == Saving.Rename) {
+                    renamed = null
+                    writer.nameQuestion.clear()
+                }
                 // A merge takes the page's place, a new room is opened on top of where the person was
                 val under = if (kind == Saving.Rename) stack.dropLast(1) else stack
                 forget(under.size + 1, outcome.id)
@@ -284,18 +307,35 @@ internal fun RoomsScreen(
                 twinName = outcome.twin.name
                 sheet = Sheet.Merge
             }
+            is PlaceOutcome.Asks -> {
+                retry++
+                if (kind == Saving.Rename) {
+                    sheet = Sheet.Rename
+                    writer.nameQuestion.ask(outcome.question)
+                } else {
+                    writer.noteQuestion.ask(outcome.question)
+                }
+            }
             is PlaceOutcome.Refused -> {
                 retry++
+                (if (kind == Saving.Rename) writer.nameQuestion else writer.noteQuestion).hide()
                 say(refusalText(resources, outcome.why))
             }
             PlaceOutcome.Failed -> say(resources.getString(R.string.rooms_try_later))
         }
     }
 
+    fun leaveNote() {
+        note = null
+        writer.noteQuestion.clear()
+        // The page can have been kept as it was while the note was open
+        retry++
+    }
+
     BackHandler {
         when {
             ordering -> ordering = false
-            note != null -> note = null
+            note != null -> leaveNote()
             stack.isNotEmpty() -> popPage()
             else -> onBack()
         }
@@ -305,6 +345,12 @@ internal fun RoomsScreen(
     fun show(next: Sheet?) {
         sheet = next
         sheetMessage = null
+    }
+    fun leaveName(next: Sheet?) {
+        renamed = null
+        writer.nameQuestion.clear()
+        retry++
+        show(next)
     }
 
     val rows = if (ordering && view != null) orderRows(view, order, names) else emptyList()
@@ -376,14 +422,25 @@ internal fun RoomsScreen(
                         note = NoteState(
                             note,
                             onDraft = {
-                                note = it
+                                if (note == null && it != null) {
+                                    noteRow = view?.record?.json
+                                    writer.noteQuestion.clear()
+                                }
+                                if (it == null) leaveNote() else note = it
                                 pageMessage = null
                             },
                             onSave = {
                                 val text = note
-                                val id = view?.place?.id
-                                if (text != null && id != null) submit(Saving.Note) { change { setNotes(id, text) } }
+                                val place = opened(noteRow)
+                                val answers = writer.noteQuestion.answers
+                                if (text != null && place != null) {
+                                    // Nothing was typed, so there is nothing to save or to ask about
+                                    val untouched = text.trim() == PlaceDetails.of(place.data).notes.orEmpty().trim()
+                                    if (untouched && writer.noteQuestion.question == null) leaveNote()
+                                    else submit(Saving.Note) { setNotes(place, text, answers) }
+                                }
                             },
+                            question = writer.noteQuestion,
                         ),
                         actions = if (access == null || view == null) null else AboutActions(
                             onWindows = { windows ->
@@ -435,6 +492,8 @@ internal fun RoomsScreen(
         Sheet.Menu -> PlaceSheet(here.name, onDismiss = { show(null) }) {
             ActionRow(stringResource(R.string.rooms_rename), stringResource(R.string.rooms_rename_hint), {
                 renamed = null
+                nameRow = here.record?.json
+                writer.nameQuestion.clear()
                 show(Sheet.Rename)
             })
             if (!spot) {
@@ -462,7 +521,15 @@ internal fun RoomsScreen(
                 )
             }
         }
-        Sheet.Rename -> PlaceSheet(here.name, onDismiss = { show(null) }, changed = newName != here.place.name, saving = busy) {
+        Sheet.Rename -> PlaceSheet(here.name, onDismiss = { leaveName(null) }, changed = newName != here.place.name, saving = busy) {
+            val save = {
+                val name = renamed
+                val place = opened(nameRow)
+                val answers = writer.nameQuestion.answers
+                // The page can be behind, so a name that wasn't changed here isn't saved over the one that is stored
+                if (name == null || place == null) leaveName(null)
+                else submit(Saving.Rename) { rename(place, name, mergeWith = null, answers) }
+            }
             NameForm(
                 stringResource(R.string.rooms_new_name, here.place.name), newName,
                 onDraft = {
@@ -471,15 +538,15 @@ internal fun RoomsScreen(
                 },
                 message = sheetMessage,
                 busy = busy,
-                onSave = {
-                    val name = renamed
-                    // The page can be behind, so a name that wasn't changed here isn't saved over the one that is stored
-                    if (name == null) show(null) else submit(Saving.Rename) { rename(id, name, mergeWith = null) }
-                },
-                onCancel = { show(Sheet.Menu) },
-            )
+                onSave = save,
+                onCancel = { leaveName(Sheet.Menu) },
+            ) {
+                val heading = stringResource(R.string.plant_form_name)
+                NewerVersion(writer.nameQuestion, remember(heading) { PlaceWords(heading) }, enabled = !busy, onBringBack = save,
+                    onLeave = { leaveName(null) }, modifier = Modifier.padding(top = 12.dp), goneNote = goneSpots(here))
+            }
         }
-        Sheet.Merge -> PlaceSheet(here.name, onDismiss = { show(null) }, changed = newName != here.place.name, saving = busy) {
+        Sheet.Merge -> PlaceSheet(here.name, onDismiss = { leaveName(null) }, changed = newName != here.place.name, saving = busy) {
             Question(
                 stringResource(R.string.rooms_merge_ask, twinName, here.name), null,
                 stringResource(R.string.rooms_merge),
@@ -488,9 +555,10 @@ internal fun RoomsScreen(
                 onAnswer = {
                     val name = newName
                     val twin = twinId
-                    submit(Saving.Rename) { rename(id, name, mergeWith = twin) }
+                    val answers = writer.nameQuestion.answers
+                    opened(nameRow)?.let { place -> submit(Saving.Rename) { rename(place, name, mergeWith = twin, answers) } }
                 },
-                onCancel = { show(Sheet.Menu) },
+                onCancel = { leaveName(Sheet.Menu) },
             )
         }
         Sheet.AddSpot -> PlaceSheet(here.name, onDismiss = { show(null) }, changed = draft.isNotBlank(), saving = busy) {
