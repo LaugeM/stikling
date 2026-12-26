@@ -95,11 +95,19 @@ class EntryCorrectionsTest {
 
     @Test
     fun aDayToComeBackIsNotLostWithTheTextThatWasTakenOutElsewhere() {
-        val question = asked {
-            correct(emptied, null, NoteShown(bringBack = BringBackChoice()), listOf(height("10")),
-                bringBack = BringBackChoice(BringBack.OnADay, LocalDate(2027, 3, 1)))
-        }
-        assertEquals(listOf<Any>(NoteReason.NeedsTextToComeBack), (question as EditQuestion.Newer).reasons)
+        val rows = listOf(emptied, height("10"))
+        fun save(answers: EditAnswers = EditAnswers()) = correct(emptied, null,
+            NoteShown(bringBack = BringBackChoice(), textWithBringBack = "New leaf"), rows.drop(1),
+            bringBack = BringBackChoice(BringBack.OnADay, LocalDate(2027, 3, 1)), answers = answers)
+        val question = asked { save() } as EditQuestion.Newer
+        assertEquals(listOf<Any>(NoteReason.NeedsTextToComeBack), question.reasons)
+        val text = question.conflicts.single()
+        assertEquals("text", text.unit.name)
+
+        val after = applied(rows, save(EditAnswers().pick(text, EditChoice.Mine)))
+        assertEquals(listOf("Note", "New leaf", "2027-03-01"), listOf("kind", "text", "comesBackOn").map { after.field(it) })
+        // Without the text there is still nothing to come back with
+        assertEquals(question.reasons, (asked { save(EditAnswers().pick(text, EditChoice.Newer)) } as EditQuestion.Newer).reasons)
     }
 
     @Test

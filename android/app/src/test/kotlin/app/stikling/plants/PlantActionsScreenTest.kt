@@ -202,6 +202,26 @@ class PlantActionsScreenTest {
     }
 
     @Test
+    fun aDayToComeBackIsAskedAboutWhenTheTextWasTakenOutElsewhere() {
+        written("New leaf")
+        show()
+        correct("Note")
+        tap("Bring it back")
+        put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Change","event":"Measured",
+            "text":"Measured: 10 cm tall","lines":[{"key":"Measured","args":[]}],"occurredAt":"${day(-1)}T10:00:00Z"}""")
+        put("measurements", """{"id":"${id(60)}","entryId":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Height",
+            "value":10,"measuredAt":"${day(-1)}T10:00:00Z"}""")
+        save()
+        assertEquals(null, history().single().text("comesBackOn"))
+        shown("A note needs some text to come back.")
+
+        tap("As it was when you opened it")
+        save()
+        assertEquals(listOf("Note", "New leaf", "2027-12-16"), listOf("kind", "text", "comesBackOn").map { history().single().text(it) })
+        ui.onNodeWithText("Correct entry").assertDoesNotExist()
+    }
+
+    @Test
     fun careThatWasChangedElsewhereIsAskedAboutBeforeItsCorrectionIsSaved() {
         fun log() = runBlocking { memory.list(active.space, "careLogs") }.single().data
         watering("Rain")

@@ -29,9 +29,13 @@ import kotlinx.serialization.json.buildJsonObject
 /**
  * What a correction's sheet showed of the fields that were changed in it, from before they were changed. The rest is null,
  * and follows what is stored. A measurement box keeps its own in [MeasureDraft.before].
+ *
+ * @param textWithBringBack The text the sheet showed when the day to come back was picked, for a text that wasn't changed.
  */
 @Serializable
-data class NoteShown(val text: String? = null, val day: LocalDate? = null, val bringBack: BringBackChoice? = null)
+data class NoteShown(
+    val text: String? = null, val day: LocalDate? = null, val bringBack: BringBackChoice? = null, val textWithBringBack: String? = null,
+)
 
 /** An entry as the sheet that corrects it last read it, with its measurements, which are deleted with it. */
 data class OpenedEntry(val row: RawRecord, val measurements: List<RawRecord> = emptyList()) {
@@ -113,7 +117,9 @@ class NoteCorrections(private val context: WriteContext, private val role: Colle
         val newerText = if (isMeasured) null else cleanCareText(data["text"].string)
         val newerDay = requireNotNull(timestamp(data["occurredAt"].string, context.zone)).toLocalDateTime(context.zone).date
         val newerBack = data["comesBackOn"].string
-        val myText = if (isMeasured && was.text == null) null else cleanCareText(text)
+        // A day was picked for a text that was taken out elsewhere since. The day needs it, so it can't just follow what is stored
+        val lostText = if (was.text != null || was.bringBack == null || newerText != null) null else cleanCareText(was.textWithBringBack)
+        val myText = lostText ?: if (isMeasured && was.text == null) null else cleanCareText(text)
         // The person took the text out, so the day goes with it
         val clears = isEditor && !isMeasured && myText == null && newerText != null
         val myBack = if (clears) null else if (bringBack == null) newerBack else bringBack.resolve(day, today)?.toString()
@@ -127,7 +133,7 @@ class NoteCorrections(private val context: WriteContext, private val role: Colle
         val newer = form(newerText, newerDay, newerBack, newerValues)
         val mine = form(myText, day, myBack, myValues)
         val openedDay = was.day ?: newerDay
-        val opened = form(if (was.text == null) newerText else cleanCareText(was.text), openedDay,
+        val opened = form(if (was.text == null) lostText ?: newerText else cleanCareText(was.text), openedDay,
             if (was.bringBack == null) newerBack else was.bringBack.resolve(openedDay, today)?.toString(), openedValues)
 
         fun wrong(wanted: JsonObject): List<NoteReason> {
@@ -143,8 +149,7 @@ class NoteCorrections(private val context: WriteContext, private val role: Colle
             val comes = wanted[COMES_BACK].string
             val staysNote = hasPhotos && (!isEditor || data["kind"].string.equals("Note", ignoreCase = true) && newerText == null &&
                 wanted[DAY].string == newerDay.toString())
-            // A text that wasn't changed here follows what is stored, so then it wasn't this person who took it out
-            val asTyped = was.text != null && myText == null && comes == myBack
+            val asTyped = myText == null && comes == myBack
             return if (staysNote || asTyped || comes == null || comes == opened[COMES_BACK].string) emptyList()
                 else listOf(NoteReason.NeedsTextToComeBack)
         }

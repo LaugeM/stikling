@@ -568,10 +568,11 @@ private class Drafts(
         val before = fields(stored, kind)
         val after = fields(now, kind)
         val changed = after.keys.filter { after[it] != before[it] }.flatMap { inOneUnit[it] ?: listOf(it) }
+        // A text that is changed only now was the one that is stored until now
+        val was = if ("text" in changes(id)) shown(id) else JsonObject(shown(id).filterKeys { it != "text" || "text" !in changed })
         corrections += id to JsonObject(changed.associateWith(after::getValue))
-        // A note without text doesn't come back, so changing the text can take that day away
-        val at = if ("text" in changed && "bringBack" in before) changed + "bringBack" else changed
-        val was = shown(id)
+        // A note without text doesn't come back, so changing the text can take that day away, and the day needs the text
+        val at = if ("bringBack" in before && ("text" in changed || "bringBack" in changed)) (changed + "text" + "bringBack").distinct() else changed
         shown += id to JsonObject(at.associateWith { was[it] ?: before.getValue(it) })
     }
 
@@ -579,7 +580,9 @@ private class Drafts(
 
     fun shownNote(id: String) = shown(id).let { was ->
         val note = was.over(NoteDraft(), NoteDraft.serializer())
-        NoteShown(note.text.takeIf { "text" in was }, note.date.takeIf { "day" in was }, note.bringBack.takeIf { "bringBack" in was })
+        val isTyped = "text" in changes(id)
+        NoteShown(note.text.takeIf { isTyped && "text" in was }, note.date.takeIf { "day" in was }, note.bringBack.takeIf { "bringBack" in was },
+            note.text.takeIf { !isTyped && "text" in was })
     }
 
     fun clear(sheet: String) {

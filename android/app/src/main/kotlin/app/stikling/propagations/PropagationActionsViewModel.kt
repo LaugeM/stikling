@@ -94,6 +94,7 @@ internal class CorrectInput {
         shown = NoteShown(
             text?.let { shown.text ?: entry.text.orEmpty() }, day?.let { shown.day ?: entry.day },
             if (text == null && bringBack == null) null else shown.bringBack ?: BringBackChoice.of(entry.comesBackOn),
+            if (text != null || bringBack == null) null else shown.textWithBringBack ?: entry.text.orEmpty(),
         )
     }
 
