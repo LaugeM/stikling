@@ -14,7 +14,7 @@ import kotlinx.serialization.json.*
 
 internal class PropagationText(private val resources: Resources, inches: Boolean = false) {
     // The history also has lines that plants and propagations share
-    private val diary = DiaryText(resources, resources.getString(R.string.today_language), inches)
+    val diary = DiaryText(resources, resources.getString(R.string.today_language), inches)
     private val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
         .withLocale(resources.configuration.locales[0])
     fun date(day: LocalDate): String = day.toJavaLocalDate().format(format)

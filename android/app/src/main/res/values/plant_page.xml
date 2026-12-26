@@ -5,6 +5,8 @@
     <string name="plant_page_diary_empty_read">Nothing in the diary yet.</string>
     <string name="plant_page_no_photo">No photo yet</string>
     <string name="plant_page_photo_open">Open photo</string>
+    <string name="plant_page_reference">Reference · not this plant</string>
+    <string name="plant_page_reference_open">Open reference photo</string>
     <string name="plant_page_photo_count">%1$s of %2$s</string>
     <string name="plant_page_photo_close">Close photo</string>
     <string name="plant_page_photo_next">Next photo</string>

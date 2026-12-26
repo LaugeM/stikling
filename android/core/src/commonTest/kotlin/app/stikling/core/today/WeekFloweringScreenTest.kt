@@ -64,6 +64,25 @@ open class WeekFloweringScreenTest {
         }
     }
 
+    /** The web keeps a mark without a day and leaves it out of every flowering. */
+    @Test
+    fun aMarkWithoutADayIsNoFlowering() = runTest {
+        for (day in listOf("", ""","on":null""")) {
+            for (stage in FloweringStage.entries) {
+                fun rows(more: String = "") = Json.parseToJsonElement("""{"plants":[{"id":"${plant.id}","nickname":"Fern"}],
+                    "floweringMarks":[{"id":"abcdef00-1234-4567-89ab-000000000003","plantId":"${plant.id}","stage":"$stage"$day}$more]}""").jsonObject
+                suspend fun load(rows: JsonObject) =
+                    TodayStore(rows).let { FloweringCalendarLoader(it, TimeZone.UTC).load(it.space, today, "en") }
+
+                assertTrue(load(rows()).showsEmpty, "$stage$day")
+
+                val known = """,{"id":"abcdef00-1234-4567-89ab-000000000004","plantId":"${plant.id}","stage":"InFlower","on":"2026-04-10"}"""
+                val both = load(rows(known))
+                assertEquals(listOf("2026-04-10"), both.inFlower.map { it.since.text }, "$stage$day")
+                assertEquals(listOf(2026), both.months.flatMap { it.plants }.flatMap { it.years }.distinct(), "$stage$day")
+            }
+        }
+    }
 
     @Test
     fun theWeeklyRowsAndTheirChosenCoversMatchTheWeb() = runTest {

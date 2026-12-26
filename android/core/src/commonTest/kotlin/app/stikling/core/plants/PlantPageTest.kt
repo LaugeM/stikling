@@ -207,6 +207,8 @@ open class PlantPageTest {
         entry(14, "2026-12-08T10:00:00Z", """"kind":"Change","event":"Pest","pestCaseId":"${id(80)}","text":"Thrips found"""")
 
         val page = page()!!
+        assertEquals(listOf(id(30)), page.row.pictures.map { it.id })
+        assertEquals(listOf(id(31)), page.row.references.map { it.id })
         assertEquals(listOf("2026-12-12", "2026-12-10", "2026-12-08"), page.diary.map { it.day.toString() })
         val (first, second, third) = page.diary
         assertEquals(listOf(id(10), id(2)), first.entries.map { it.id })
