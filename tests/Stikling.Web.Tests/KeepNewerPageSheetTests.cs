@@ -185,6 +185,22 @@ public class KeepNewerPlantSheetTests : PlantPageTestSupport
         Assert.Contains("Cousin", question);
     }
 
+    [Theory]
+    [InlineData(PlantStatus.Sold, "Sold for", "Swapped for")]
+    [InlineData(PlantStatus.GivenAway, "Swapped for", "Sold for")]
+    public async Task What_it_left_for_has_the_name_it_has_on_the_form(PlantStatus elsewhere, string name, string otherName)
+    {
+        var plant = await OpenGivenAwayAsync();
+        ChangeElsewhere(plant.Id, p => (p.Status, p.StatusSince, p.LeftTo, p.LeftFor) = (elsewhere, Today, "Cousin", "A pot"));
+
+        Save.Click();
+
+        page.WaitForAssertion(() => page.Find(".newer-version"));
+        var newer = page.Find(".newer-version input[value=newer]").ParentElement!.TextContent;
+        Assert.Contains(name, newer);
+        Assert.DoesNotContain(otherName, newer);
+    }
+
     [Fact]
     public async Task The_star_keeps_what_was_written_elsewhere()
     {

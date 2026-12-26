@@ -48,6 +48,9 @@
   <data name="RenameEmpty" xml:space="preserve">
     <value>Giv filen et navn.</value>
   </data>
+  <data name="RenameGone" xml:space="preserve">
+    <value>Filen er slettet et andet sted, så den kan ikke få et nyt navn.</value>
+  </data>
   <data name="DeleteAsk" xml:space="preserve">
     <value>Slet filen? Den forsvinder fra alle enheder hvor du er logget ind.</value>
   </data>

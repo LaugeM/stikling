@@ -49,6 +49,30 @@ public class KeepNewerOwnCareKindTests : KeepNewerFormTests<OwnCareKind>
     protected override void Type(IRenderedComponent<IComponent> page, string text) => page.Find("#kind-edit-name").Input(text);
 
     protected override void Save(IRenderedComponent<IComponent> page) => Button(page, "Save").Click();
+
+    [Fact]
+    public async Task Saving_again_changes_the_entries_when_that_failed_the_first_time()
+    {
+        var kind = await SeedAsync(Get<IOwnCareKindRepository>(), new OwnCareKind { Name = "Before" });
+        var plant = await SeedAsync(Get<IPlantRepository>(), new Plant { Nickname = "Fig" });
+        var entry = await SeedAsync(Get<ICareLogRepository>(),
+            new CareLog { PlantId = plant.Id, OccurredOn = Today, OwnKindId = kind.Id, OwnKindName = "Before", Kind = kind.LogKind });
+        var page = Open<KindsOfCarePage>();
+        page.WaitForAssertion(() => page.Find(".kind-row"));
+        page.Find(".kind-row").Click();
+        page.WaitForAssertion(() => page.Find("#kind-edit-name"));
+        page.FindAll(".sheet .chip")[1].Click();
+        page.WaitForAssertion(() => page.Find("#kind-edit-entries"));
+        page.Find("#kind-edit-entries").Change(true);
+        Stored.FailNextWriteOf(RecordKinds.CareLogs);
+
+        Save(page);
+        page.WaitForAssertion(() => page.Find("[role=alert]"));
+        Assert.NotEqual("Watered", Stored.Text(RecordKinds.CareLogs, entry.Id, "kind"));
+        Save(page);
+
+        page.WaitForAssertion(() => Assert.Equal("Watered", Stored.Text(RecordKinds.CareLogs, entry.Id, "kind")));
+    }
 }
 
 public class KeepNewerMeasureKindTests : KeepNewerFormTests<OwnMeasureKind>
@@ -142,6 +166,38 @@ public class KeepNewerFileNameTests : KeepNewerFormTests<AttachedFile>
     protected override void Type(IRenderedComponent<IComponent> page, string text) => page.Find("input[id^=file-name]").Input(text);
 
     protected override void Save(IRenderedComponent<IComponent> page) => Button(page, "Save").Click();
+
+    // The contents of a deleted file are gone, so it isn't offered back
+    [Fact]
+    public override async Task A_record_deleted_elsewhere_stays_deleted_until_it_is_brought_back()
+    {
+        var (id, page) = await OpenFormAsync();
+        Type(page, Typed);
+        Stored.DeleteElsewhere(Kind, id);
+
+        Save(page);
+
+        page.WaitForAssertion(() => Assert.Contains("This file was deleted somewhere else", page.Find("[role=alert]").TextContent));
+        Assert.Empty(page.FindAll(".newer-version"));
+
+        Save(page);
+        Assert.NotNull(Stored.Record(Kind, id)["deletedAt"]);
+    }
+
+    [Fact]
+    public override async Task A_record_deleted_elsewhere_can_be_left_deleted()
+    {
+        var (id, page) = await OpenFormAsync();
+        Type(page, Typed);
+        Stored.DeleteElsewhere(Kind, id);
+        Save(page);
+        page.WaitForAssertion(() => page.Find("[role=alert]"));
+
+        Button(page, "Cancel").Click();
+
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".file-more")));
+        Assert.NotNull(Stored.Record(Kind, id)["deletedAt"]);
+    }
 }
 
 public class KeepNewerNameNoteTests : KeepNewerFormTests<NameNote>
@@ -222,6 +278,55 @@ public class KeepNewerTreatmentChecklistTests : KeepNewerFormTests<PestTreatment
         page.WaitForAssertion(() => Assert.Equal(2, Stored.Record(Kind, id)["treatedPlantIds"]!.AsArray().Count));
         Assert.Contains(other, Stored.Text(Kind, id, "treatedPlantIds"));
         Assert.Equal("From the other device", Stored.Text(Kind, id, "notes"));
+    }
+
+    [Fact]
+    public async Task Nothing_is_written_on_a_case_that_was_deleted_with_its_treatments()
+    {
+        var (id, page) = await OpenFormAsync();
+        var caseId = Guid.Parse(Stored.Text(Kind, id, "caseId")!);
+        Stored.DeleteElsewhere(RecordKinds.PestCases, caseId);
+        Stored.DeleteElsewhere(Kind, id);
+        const string gone = "That case doesn't exist or was deleted.";
+
+        page.Find("#round-notes").Change("Typed");
+        page.WaitForAssertion(() => Assert.Contains(gone, page.Find("[role=alert]").TextContent));
+        page.Find(".tick-row").Click();
+        page.WaitForAssertion(() => Assert.Contains(gone, page.Find("[role=alert]").TextContent));
+
+        Assert.Empty(page.FindAll(".newer-version"));
+        Assert.NotNull(Stored.Record(Kind, id)["deletedAt"]);
+        Assert.Equal("Before", Stored.Text(Kind, id, "notes"));
+    }
+
+    [Fact]
+    public async Task A_new_round_is_not_started_on_a_case_that_was_deleted()
+    {
+        var plant = await SeedAsync(Get<IPlantRepository>(), new Plant { Nickname = "Fig" });
+        var pestCase = await SeedAsync(Get<IPestCaseRepository>(),
+            new PestCase { StartedOn = Today.AddDays(-5), Scope = PestScope.PickedPlants, PlantIds = [plant.Id] });
+        var page = Render<TreatmentChecklistPage>(p => p.Add(x => x.CaseId, pestCase.Id).AddCascadingValue(Editor));
+        page.WaitForAssertion(() => page.Find(".tick-row"));
+        Stored.DeleteElsewhere(RecordKinds.PestCases, pestCase.Id);
+
+        page.Find(".tick-row").Click();
+
+        page.WaitForAssertion(() => page.Find("[role=alert]"));
+        Assert.Empty(await Get<IPestTreatmentRepository>().GetAllAsync());
+    }
+
+    [Fact]
+    public async Task What_was_typed_first_is_saved_with_the_next_when_the_first_save_failed()
+    {
+        var (id, page) = await OpenFormAsync();
+        Stored.FailNextWriteOf(Kind);
+        page.Find("#round-notes").Change("Typed");
+        page.WaitForAssertion(() => page.Find("[role=alert]"));
+
+        page.Find("#round-what").Change("Typed too");
+
+        page.WaitForAssertion(() => Assert.Equal("Typed too", Stored.Text(Kind, id, "what")));
+        Assert.Equal("Typed", Stored.Text(Kind, id, "notes"));
     }
 
     [Fact]

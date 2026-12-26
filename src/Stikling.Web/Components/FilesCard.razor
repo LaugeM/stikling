@@ -84,7 +84,7 @@ else
                 </ul>
                 break;
             case Panel.Rename:
-                @if (edit is { Edit.IsAsking: true })
+                @if (edit is { Edit: { IsAsking: true, IsGone: false } })
                 {
                     <NewerVersion Edit="edit.Edit" Busy="busy" OnBringBack="RenameAsync" OnLeave="LeaveDeletedAsync" />
                 }
@@ -103,7 +103,7 @@ else
                 </div>
                 <div class="form-actions">
                     <button type="button" class="btn btn-primary" disabled="@busy" @onclick="RenameAsync">@Strings.Common.Save</button>
-                    <button type="button" class="btn btn-link" @onclick="() => panel = Panel.Menu">@Strings.Common.Cancel</button>
+                    <button type="button" class="btn btn-link" @onclick="CancelRenameAsync">@Strings.Common.Cancel</button>
                 </div>
                 break;
             case Panel.Delete:
@@ -252,6 +252,14 @@ else
         panel = Panel.Rename;
     }
 
+    private async Task CancelRenameAsync()
+    {
+        if (edit is { Edit.IsGone: true })
+            await LeaveDeletedAsync();
+        else
+            panel = Panel.Menu;
+    }
+
     private async Task OnRenameKeyAsync(KeyboardEventArgs e)
     {
         if (e.Key == "Enter" && !busy)
@@ -274,7 +282,8 @@ else
         try
         {
             var outcome = await Files.RenameAsync(edit, trimmed);
-            saveError = outcome.Errors.FirstOrDefault();
+            // Its contents went with it, so there is nothing to bring back
+            saveError = edit.Edit.IsGone ? Strings.Files.RenameGone : outcome.Errors.FirstOrDefault();
             if (!outcome.Saved)
                 return;
         }

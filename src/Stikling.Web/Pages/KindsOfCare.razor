@@ -109,6 +109,8 @@ else
     private SheetEdit<OwnCareKind>? edit;
     private string name = "";
     private CareKind? countsAs;
+    // What it counted as when the sheet opened. Saving again after the entries failed still has to change them
+    private CareKind? countedAs;
     private bool onHistory;
     private int entryCount;
     private bool alsoChange;
@@ -149,7 +151,7 @@ else
         editing = kind;
         edit = new(kind);
         name = kind.Name;
-        countsAs = kind.CountsAs;
+        countsAs = countedAs = kind.CountsAs;
         onHistory = kind.OnHistory;
         Open(await KindService.EntryCountAsync(kind.Id));
     }
@@ -194,13 +196,12 @@ else
             }
             else
             {
-                var before = editing.CountsAs;
                 var outcome = await KindService.SaveAsync(edit, name, countsAs, onHistory);
                 error = outcome.Errors.FirstOrDefault();
                 if (!outcome.Saved)
                     return;
                 // What it counts as after an answer to a question can be the newer one
-                if (alsoChange && editing.CountsAs != before)
+                if (alsoChange && editing.CountsAs != countedAs)
                 {
                     var changed = await KindService.SetCountsAsAsync(editing.Id, editing.CountsAs, alsoChangeEntries: true);
                     if (changed < entryCount)

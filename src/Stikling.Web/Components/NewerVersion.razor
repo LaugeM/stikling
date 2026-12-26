@@ -36,7 +36,7 @@
             var group = $"newer-{i}";
             var ownEntry = own.GetValueOrDefault(conflict);
             <fieldset @key="conflict" id="@group" tabindex="-1" aria-describedby="@(IsMissing(conflict) ? $"{group}-missing" : null)">
-                <legend>@RecordFieldText.Heading(conflict, newer.GetType(), ownEntry)</legend>
+                <legend>@RecordFieldText.Heading(conflict, newer, ownEntry)</legend>
                 @if (IsMissing(conflict))
                 {
                     <p id="@group-missing" class="newer-missing">@Strings.Shared.NewerMissing</p>

@@ -60,6 +60,10 @@
     <value>Give the file a name.</value>
     <comment>Shown when the name of a file is left empty.</comment>
   </data>
+  <data name="RenameGone" xml:space="preserve">
+    <value>This file was deleted somewhere else, so it can't be renamed.</value>
+    <comment>Shown when saving a new name for a file that was deleted on another device meanwhile.</comment>
+  </data>
   <data name="DeleteAsk" xml:space="preserve">
     <value>Delete this file? It goes from every device where you're signed in.</value>
     <comment>Asked before a file is deleted.</comment>

@@ -318,6 +318,8 @@ else
                 return;
 
             error = null;
+            if (await IsCaseGoneAsync(gen, current))
+                return;
             var before = current.TreatedPlantIds is null ? null : current.TreatedPlantIds.ToList();
             change(current);
             Compute();
@@ -397,8 +399,8 @@ else
                 details = new(current);
                 return;
             }
-            // More than one field can be typed in before a question about the first is answered
-            var earlier = details.Edit.IsAsking ? typed : null;
+            // More than one field can be typed in before the first is saved, when that has a question or failed
+            var earlier = typed;
             typed = t =>
             {
                 earlier?.Invoke(t);
@@ -418,9 +420,21 @@ else
         }
     }
 
+    // Nothing goes on a case that was deleted meanwhile, since it would be on no page
+    private async Task<bool> IsCaseGoneAsync(int gen, PestTreatment current)
+    {
+        if (await Cases.GetAsync(CaseId) is not null)
+            return false;
+        if (gen == loadGeneration && ReferenceEquals(treatment, current))
+            error = Strings.Pests.CaseGone;
+        return true;
+    }
+
     // Saves what was typed onto the newest version. It asks when the same was changed or the treatment deleted elsewhere
     private async Task SaveTypedAsync(PestTreatment current, int gen)
     {
+        if (await IsCaseGoneAsync(gen, current))
+            return;
         var outcome = await details!.SaveAsync(typed!, Treatments.GetWithDeletedAsync, (_, t) => Treatments.SaveAsync(t));
         if (!outcome.Saved || gen != loadGeneration || !ReferenceEquals(treatment, current))
             return;
@@ -440,6 +454,7 @@ else
         await saving.WaitAsync();
         try
         {
+            error = null;
             if (gen == loadGeneration && ReferenceEquals(treatment, current))
                 await SaveTypedAsync(current, gen);
         }

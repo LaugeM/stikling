@@ -35,9 +35,9 @@ public static partial class RecordFieldText
         [nameof(Product.DefaultDose), nameof(Product.Unit), nameof(Product.Per), nameof(Product.PerUnit)];
 
     /// <summary>What to call the question: the field's name, or the first one's when several are asked about together.</summary>
-    public static string Heading(EditConflict conflict, Type type, OwnEntry? own = null) =>
-        IsBotanicalName(conflict) ? type == typeof(Pollen) ? Strings.Crosses.PollenWhat : Strings.PlantEdit.LegendName
-        : conflict.Key is null ? Label(type, Shown(conflict, type)[0]) ?? Strings.Shared.NewerOtherField
+    public static string Heading(EditConflict conflict, Entity record, OwnEntry? own = null) =>
+        IsBotanicalName(conflict) ? record is Pollen ? Strings.Crosses.PollenWhat : Strings.PlantEdit.LegendName
+        : conflict.Key is null ? Label(record, Shown(conflict, record.GetType())[0]) ?? Strings.Shared.NewerOtherField
         : conflict.Fields[0] == nameof(Plant.GoodMonths) ? GoodMonthName(conflict.Key)
         : Enum.TryParse<MeasureKind>(conflict.Key, out var kind) ? MeasureText.KindName(kind)
         : own?.Name ?? Strings.Shared.NewerOtherField;
@@ -70,7 +70,7 @@ public static partial class RecordFieldText
             if (conflict.Key is { } key)
                 value = Entry(value, key, own);
             // A question on the form is a name with a colon after it here
-            return new FieldLine(shown.Count > 1 ? Label(record.GetType(), field)?.TrimEnd('?') : null, Value(field, value, nameOf));
+            return new FieldLine(shown.Count > 1 ? Label(record, field)?.TrimEnd('?') : null, Value(field, value, nameOf));
         })];
         // A name typed beside the record it belongs to is one thing on the form
         return [.. lines.GroupBy(l => l.Label).SelectMany(same =>
@@ -115,6 +115,12 @@ public static partial class RecordFieldText
             }
         }
     }
+
+    // The form for a plant that left asks differently when it was sold
+    private static string? Label(Entity record, string field) =>
+        record is Plant { Status: PlantStatus.Sold } && field == nameof(Plant.LeftFor)
+            ? Strings.PlantDetail.SoldFor
+            : Label(record.GetType(), field);
 
     /// <summary>The name a field has on its form, or null for one that is on no form.</summary>
     public static string? Label(Type type, string field) => (type.Name, field) switch
