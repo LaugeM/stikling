@@ -258,7 +258,7 @@ class PotsFormInteractionTest {
     }
 
     @Test
-    fun aContainerChangedElsewhereSinceItWasStoredIsCalledAContainer() {
+    fun aContainerChangedElsewhereSinceItWasStoredKeepsTheNewerCount() {
         val store = testStore()
         show()
         waitFor("No nursery pots yet.")
@@ -281,7 +281,9 @@ class PotsFormInteractionTest {
 
         app.onNodeWithText("Add container").performScrollTo().performClick()
 
-        waitFor("This container was already saved and has since been changed on another device.")
+        // Nothing was typed since, so the newer count stays
+        app.waitUntil(5_000) { app.onAllNodesWithText("Save and add another size").fetchSemanticsNodes().isEmpty() }
+        assertEquals("6", pots().single().text("owned"))
     }
 
     @Test
@@ -296,7 +298,7 @@ class PotsFormInteractionTest {
     }
 
     @Test
-    fun aNewPotChangedElsewhereSinceItWasStoredSaysSoAndKeepsWhatWasTyped() {
+    fun aNewPotChangedElsewhereSinceItWasStoredAsksAboutWhatWasTypedSince() {
         saveNewPotThatFailsAfterStoring()
         runBlocking {
             val records = application.records.open()
@@ -306,15 +308,16 @@ class PotsFormInteractionTest {
             ))))
         }
 
+        type("How many", "3")
         app.onNodeWithText("Add pot").performScrollTo().performClick()
 
-        waitFor("This pot was already saved and has since been changed on another device.")
+        waitFor("There is a newer version")
         box("Name (optional)").assertTextContains("Green pot")
-        box("How many").assertTextContains("2")
         assertEquals("6", pots().single().text("owned"))
+        app.onNode(isSelectable() and hasText("3")).performScrollTo().performClick()
         app.onNodeWithText("Add pot").performScrollTo().performClick()
         waitForGone("Add a pot")
-        assertEquals("2", pots().single().text("owned"))
+        assertEquals("3", pots().single().text("owned"))
     }
 
     @Test
@@ -330,12 +333,13 @@ class PotsFormInteractionTest {
         }
         app.onNodeWithText("Save").performScrollTo().performClick()
 
-        waitFor("This pot was changed on another device, so it can't be saved like this. The bottom can't be wider than the top.")
+        waitFor("There is a newer version")
+        waitFor("The bottom can't be wider than the top.")
         box("Across the bottom, outside (cm)").assertTextContains("12")
     }
 
     @Test
-    fun aValueFromAnotherDeviceThatIsWrongHereStandsInItsBox() {
+    fun aValueFromAnotherDeviceIsAskedAboutAndTheRestIsKept() {
         show(clear13())
         openRow()
         app.onNodeWithText("Edit").performClick()
@@ -348,17 +352,17 @@ class PotsFormInteractionTest {
         }
         app.onNodeWithText("Save").performScrollTo().performClick()
 
-        waitFor("This pot was changed on another device")
-        val bottom = "Across the bottom, outside (cm)"
-        box(bottom).assertTextContains("20")
-        box(bottom).assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "The bottom can't be wider than the top."))
+        waitFor("There is a newer version")
         assertEquals("21", pots().single().text("topCm"))
-
-        type(bottom, "10")
+        app.onNode(isSelectable() and hasText("12 cm")).performScrollTo().performClick()
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        // The newer bottom is wider than the top that was kept, and the form's empty one puts it right
+        waitFor("The bottom can't be wider than the top.")
+        app.onNode(isSelectable() and hasText("Empty")).performScrollTo().performClick()
         app.onNodeWithText("Save").performScrollTo().performClick()
         waitForGone("Edit pot")
         val stored = pots().single()
-        assertEquals(listOf("12", "10", "Green"), listOf("topCm", "bottomCm", "colour").map { stored.text(it) })
+        assertEquals(listOf("12", null, "Green"), listOf("topCm", "bottomCm", "colour").map { stored.text(it) })
     }
 
     @Test

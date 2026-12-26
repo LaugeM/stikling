@@ -35,6 +35,7 @@ import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
 import app.stikling.core.timeline.BringBackChoice
+import app.stikling.edits.NewerVersion
 import app.stikling.measures.MeasureFields
 import app.stikling.measures.measureLine
 import app.stikling.measures.rememberMeasureBoxes
@@ -43,6 +44,7 @@ import app.stikling.plants.ControlShape
 import app.stikling.plants.CorrectNoteSheet
 import app.stikling.plants.DeleteDialog
 import app.stikling.plants.DiaryText
+import app.stikling.plants.NoteWords
 import app.stikling.plants.SaveProblem
 import app.stikling.settings.LocalUnits
 import java.time.ZoneOffset
@@ -190,6 +192,7 @@ internal fun Problem(model: PropagationActionsViewModel, open: SheetState) {
     open.error?.let {
         Warning(stringResource(when (it) {
             ActionError.Save -> R.string.act_save_failed
+            ActionError.Refused -> R.string.plant_page_problem_refused
             ActionError.NeedName -> R.string.act_potup_needs_name
             ActionError.Gone -> R.string.prop_det_not_found
             ActionError.EntryGone -> R.string.plant_page_problem_gone
@@ -206,21 +209,24 @@ private fun CorrectEntry(model: PropagationActionsViewModel, open: SheetState, e
     val shownDay = input.day ?: entry.day ?: return
     // Measurements are records of their own, which only an editor can send
     val measures = if (!open.owner.canEdit) null else rememberMeasureBoxes(
-        open.data?.ownMeasureKinds.orEmpty(), entry.measures, input.measure) { input.measure = it }
+        open.data?.ownMeasureKinds.orEmpty(), entry.measures, input.measure) { input.change(entry, measure = it) }
     val line = if (entry.isMeasured) measureLine(entry.measures) ?: text.body(entry) else null
     CorrectNoteSheet(entry.isMeasured, entry.hasPhotos, line, shownText, shownDay, model.today(), words,
         model.busy || open.data == null,
         open.error.asSaveProblem(),
-        { typed, day ->
-            input.text = typed.takeIf { it != entry.text.orEmpty() }
-            input.day = day.takeIf { it != entry.day }
-        },
+        { typed, day -> input.change(entry, text = typed.takeIf { it != entry.text.orEmpty() }, day = day.takeIf { it != entry.day }) },
         input.isChanged, model::close, measures, open.owner.space,
         bringBack = (input.bringBack ?: BringBackChoice.of(entry.comesBackOn)).takeIf {
             staysNote(entry.kind, shownText, input.text != null || input.day != null, open.owner.canEdit)
         },
         stored = entry.comesBackOn,
-        changeBringBack = { now -> input.bringBack = now.takeIf { it != BringBackChoice.of(entry.comesBackOn) } },
+        changeBringBack = { now -> input.change(entry, bringBack = now.takeIf { it != BringBackChoice.of(entry.comesBackOn) }) },
+        newer = {
+            NewerVersion(open.question, NoteWords(LocalResources.current, words, model.today(), input.measure,
+                open.data?.ownMeasureKinds.orEmpty(), entry.measures), !model.busy, model::correctEntry, model::close,
+                goneNote = stringResource(R.string.newer_gone_photos).takeIf { entry.hasPhotos })
+        },
+        asks = open.question.question != null,
         submit = model::correctEntry)
 }
 
@@ -253,6 +259,7 @@ private fun ActionError?.asSaveProblem() = when (this) {
     null -> null
     ActionError.Gone -> SaveProblem.BatchGone
     ActionError.EntryGone -> SaveProblem.Gone
+    ActionError.Refused -> SaveProblem.Refused
     ActionError.Save, ActionError.NeedName -> SaveProblem.Failed
 }
 

@@ -320,11 +320,16 @@ class OwnKindsScreenTest {
         }
         val model = ViewModelProvider(app.activity, OwnKindsViewModel.Factory)[kindsOfCareViewModelKey(space), OwnKindsViewModel::class.java]
         model.load(CollectionView(space), false)
-        waitFor("That kind of care is gone.")
+        app.waitUntil(10_000) {
+            app.waitForIdle()
+            model.data(space)?.careKinds?.none { it.id == id(1) } == true
+        }
 
-        // The sheet still edits, with what was typed, and saves towards the gone kind
+        // The sheet still edits, with what was typed, and saving asks whether the kind comes back
         app.onNodeWithText("Edit kind of care").assertIsDisplayed()
-        app.onNodeWithText("Save").assertIsDisplayed()
+        app.onNode(hasSetTextAction()).assertTextContains("Misted again")
+        app.onNodeWithText("Save").performClick()
+        waitFor("This was deleted somewhere else")
         app.onNode(hasSetTextAction()).assertTextContains("Misted again")
     }
 

@@ -364,6 +364,11 @@ private fun SellerDetail(
     val current = draft
     val changed = current?.changed == true
     val editable = detail?.editable ?: canEdit
+    // Told right away and not a frame later, since a merge can be read in the same frame and would take the form with it
+    val change = { next: SellerDraft ->
+        draft = next
+        typed(next.changed)
+    }
     LaunchedEffect(sellerId) { model.question.opened(sellerId) }
     // The draft is read into the form after it is drawn, so before that nothing is known
     LaunchedEffect(changed, current == null) { if (current != null || detail == null) typed(changed) }
@@ -524,7 +529,7 @@ private fun SellerDetail(
                             value = current.name,
                             onValueChange = {
                                 if (!model.busy) {
-                                    draft = current.copy(name = it)
+                                    change(current.copy(name = it))
                                     nameError = false
                                 }
                             },
@@ -548,13 +553,13 @@ private fun SellerDetail(
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (kind in SellerKind.entries) {
                                 PickChip(text.kind(kind), current.kind == kind,
-                                    { if (!model.busy) draft = current.copy(kind = kind) }, enabled = !model.busy)
+                                    { if (!model.busy) change(current.copy(kind = kind)) }, enabled = !model.busy)
                             }
                         }
                     }
                     OutlinedTextField(
                         value = current.notes,
-                        onValueChange = { if (!model.busy) draft = current.copy(notes = it) },
+                        onValueChange = { if (!model.busy) change(current.copy(notes = it)) },
                         Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.promises_sellers_supplies_notes)) },
                         minLines = 2,

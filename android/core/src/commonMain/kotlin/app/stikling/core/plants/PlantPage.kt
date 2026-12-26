@@ -103,6 +103,8 @@ data class DiaryNote(
     val measures: List<EntryMeasure> = emptyList(),
     /** Whether it has come back and been ticked Done. */
     val cameBack: Boolean = false,
+    /** The mentions as they are stored, for a correction to keep with the text. */
+    val mentions: List<JsonObject> = emptyList(),
 ) : DiaryEntry {
     val isMeasured get() = measuredEntry(kind, event)
     val canCorrect get() = canChange && correctableEntry(kind, event)
@@ -319,6 +321,8 @@ private fun readCare(
     )
 }
 
+internal fun storedMentions(data: JsonObject) = (data["mentions"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+
 /** A [DiaryNote] or a [DiaryLine], or null when nothing is left to show. */
 private fun readEntry(
     id: String, data: JsonObject, at: Instant, pictures: Map<String, PlantPicture>, canChange: Boolean, zone: TimeZone,
@@ -347,6 +351,7 @@ private fun readEntry(
         measures = measures,
         cameBack = kind == TimelineKind.Note &&
             data.day("comesBackOn") != null && data.day("cameBackDoneOn") != null,
+        mentions = storedMentions(data),
     )
 }
 

@@ -1,10 +1,14 @@
 package app.stikling.core.pots
 
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditBase
+import app.stikling.core.edits.EditShape
 import app.stikling.core.measurements.*
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.plantform.formEpoch
 import app.stikling.core.plantform.formStamp
+import app.stikling.core.plantform.madeFrom
 import app.stikling.core.stock.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -99,14 +103,11 @@ data class LibraryPot(
 /** A pot the screen was going to change is not stored any more. */
 class PotGoneException : Exception()
 
-/**
- * The form conflicts with a change from another device. [latest] is the record to show before saving again.
- * [keys] lists the validation messages for a bad merge; a retried creation has no opening copy to merge.
- */
-class PotMergeException(val keys: List<String>, val latest: RawRecord) : IllegalArgumentException("The saved pot conflicts with this form.")
-
 /** Form actions for the library; photos added in a form are already saved before its pot. */
 object PotsLibraryForm {
+    /** What only means something together, as in the web's `RecordGroups`. */
+    private val shape = EditShape(groups = listOf(listOf("group", "forPropagation")))
+
     fun kinds(editingKind: LibraryKind?) = LibraryKind.entries.filter {
         editingKind == null || (it == LibraryKind.Propagation) == (editingKind == LibraryKind.Propagation)
     }
@@ -139,10 +140,11 @@ object PotsLibraryForm {
 
     /**
      * Save only changed form fields. The latest stored cover wins unless the form removed it. [attempted] is what
-     * earlier tries of a new pot's form set out to store. One can be stored and still be reported as failed.
+     * earlier tries of a new pot's form set out to store. One can be stored and still be reported as failed. It stops
+     * to ask with AskFirst when the pot was changed in the same place or deleted meanwhile and [answers] don't settle it.
      */
     fun save(potId: String, pot: LibraryPot, original: RawRecord?, latest: RawRecord?, removedPhotos: Set<String>,
-             context: WriteContext, role: CollectionRole, attempted: Collection<RawRecord> = emptyList()): RecordWrite {
+             context: WriteContext, role: CollectionRole, attempted: Collection<RawRecord> = emptyList(), answers: EditAnswers = EditAnswers()): RecordWrite {
         val kind = RecordKinds.pots.name
         authorize(context, role, kind)
         val id = requireNotNull(guid(potId))
@@ -151,46 +153,56 @@ object PotsLibraryForm {
         if (original == null && latest == null) {
             return makeRecord(kind, { pot.fields(null).forEach { (k,v) -> put(k,v) } }, id, context)
         }
-        if (latest == null || !latest.live(context)) throw PotGoneException()
-        val cover = latest.data.idAt("coverPhotoId")?.takeUnless { chosen -> removedPhotos.any { guid(it) == chosen } }
+        // One that was never seen in the library is only said to be gone, as nothing was opened that could come back
+        if (original == null && (latest == null || !latest.live(context))) throw PotGoneException()
+        val base = EditBase.of(latest, checkNotNull(original ?: latest), answers, context)
+        val now = base.row
+        val cover = now.data.idAt("coverPhotoId")?.takeUnless { chosen -> removedPhotos.any { guid(it) == chosen } }
+        val stored = LibraryPot.from(now.data).fields(null)
+        val typed = pot.fields(null)
         var opened = original
+        var start = original?.let { LibraryPot.from(it.data).fields(null) }
         if (original == null) {
             // A retry has no opening copy to merge with a second device's edit.
-            val changedSinceCreation = latest.data.instant("updatedAt", context) != latest.data.instant("createdAt", context)
-            val sameForm = LibraryPot.from(latest.data).fields(null) == pot.fields(null)
+            val changedSinceCreation = now.data.instant("updatedAt", context) != now.data.instant("createdAt", context)
+            val sameForm = stored == typed
             // A successful retry must leave the first save's timestamp alone: a newer offline count still wins.
-            if (sameForm && cover == latest.data.idAt("coverPhotoId"))
-                return RecordWrite.Edit(latest.key, emptyList())
+            if (sameForm && cover == now.data.idAt("coverPhotoId"))
+                return RecordWrite.Edit(now.key, emptyList())
             // What an earlier try stored is the form's own, so the form goes on from it
-            if (attempted.any { it.data == latest.data }) opened = latest
-            else if (!sameForm && changedSinceCreation)
-                throw PotMergeException(emptyList(), latest)
+            if (attempted.any { it.data == now.data }) {
+                opened = now
+                start = stored
+            } else if (!sameForm && changedSinceCreation)
+                start = shape.madeFrom(stored, typed, attempted.lastOrNull()?.let { LibraryPot.from(it.data).fields(null) })
         }
-        val old = LibraryPot.from((opened ?: latest).data)
+        val old = LibraryPot.from((opened ?: now).data)
         // A form that still makes the pot can still give it any kind
-        require(pot.kind in kinds(old.kind.takeIf { opened === original }))
-        val before = opened?.let { old.fields(it.data.idAt("coverPhotoId")) }
+        require(pot.kind in kinds(old.kind.takeIf { opened === original && (original != null || start == null) }))
+        // The pot has to hold by the same rules as the form when it is put together with what another device changed
+        val merged = start?.let { shape.merge(it, typed, stored, answers) { fields -> errors(LibraryPot.from(fields)) } } ?: typed
+        // Everything newer was kept on a retry, so there is nothing left to save
+        if (original == null && merged == stored && cover == now.data.idAt("coverPhotoId"))
+            return RecordWrite.Edit(now.key, emptyList())
         // Keep unknown members and the spelling of untouched numbers, even when they were quoted.
         val formFields = buildJsonObject {
-            pot.fields(cover).forEach { (k,v) -> if (k == "coverPhotoId" || before?.get(k) != v) put(k,v) }
+            merged.forEach { (k,v) ->
+                if (k == "coverPhotoId") put(k, cover?.let(::JsonPrimitive) ?: JsonNull)
+                else if (start == null || stored[k] != v) put(k,v)
+            }
         }
         val creation = when {
             opened != null && opened.data.instant("createdAt",context) != formEpoch ->
                 opened.data.webField("createdAt")!!
             opened == null ->
-                latest.data.webField("createdAt") ?: JsonPrimitive(formStamp(context.now))
+                now.data.webField("createdAt") ?: JsonPrimitive(formStamp(context.now))
             else -> JsonPrimitive(formStamp(context.now))
         }
         val changed = buildJsonObject {
             formFields.forEach { (k,v) -> put(k,v) }
             put("createdAt",creation)
         }
-        val save = edit(latest, changed, context, firstSave = false)
-        // The merge with a change from another device must still hold by the same rules as the form.
-        val merged = LibraryPot.from(latest.edit(save.edits).data)
-        val problems = errors(merged)
-        if (problems.isNotEmpty()) throw PotMergeException(problems, latest)
-        return save
+        return base.writes(listOf(edit(now, changed, context, firstSave = false)), context).single()
     }
 
     fun addToShopping(pot: RawRecord, shopping: List<RawRecord>, family: (RawRecord) -> String, c: WriteContext, role: CollectionRole) =

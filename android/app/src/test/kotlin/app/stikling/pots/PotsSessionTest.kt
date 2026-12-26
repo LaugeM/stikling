@@ -2,10 +2,11 @@ package app.stikling.pots
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.pots.LibraryKind
 import app.stikling.core.pots.LibraryMaterial
 import app.stikling.core.pots.LibraryPot
-import app.stikling.core.pots.PotGoneException
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
@@ -203,9 +204,28 @@ class PotsSessionTest {
         }
         val edited = LibraryPot.from(original.data).copy(owned = 5)
         val before = pots()
-        assertThrows(PotGoneException::class.java) {
+        val asked = assertThrows(AskFirst::class.java) {
             runBlocking { session().save(id(1), edited, original, emptySet()) }
         }
+        assertEquals(EditQuestion.Deleted, asked.question)
+        assertEquals(before, pots())
+        assertEquals(0, sent)
+    }
+
+    @Test
+    fun aFieldChangedHereAndElsewhereIsAskedAbout() {
+        runBlocking { memory.saveLocal(listOf(pot(1, """"name":"Box","topCm":"13","owned":3"""))) }
+        val original = runBlocking { memory.list(space, "pots") }.single()
+        runBlocking {
+            memory.saveLocal(listOf(pot(1, """"name":"Box","topCm":"13","owned":4,"updatedAt":"2026-01-01T00:00:00Z"""")))
+        }
+        val before = pots()
+
+        val asked = assertThrows(AskFirst::class.java) {
+            runBlocking { session().save(id(1), LibraryPot.from(original.data).copy(owned = 5), original, emptySet()) }
+        }
+
+        assertEquals(listOf("owned"), (asked.question as EditQuestion.Newer).conflicts.map { it.unit.name })
         assertEquals(before, pots())
         assertEquals(0, sent)
     }

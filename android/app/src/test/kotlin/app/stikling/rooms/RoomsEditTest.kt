@@ -505,6 +505,59 @@ class RoomsEditTest {
     }
 
     @Test
+    fun aNoteThatWasChangedElsewhereTooIsAskedAbout() {
+        show(room(1, "Office", ""","notes":"Draught""""))
+        openPage("Office")
+        openAbout()
+        app.onNodeWithText("Edit").performScrollTo().performClick()
+        field("Note about Office").performTextReplacement("Draught by the door")
+        // The page hasn't read it yet
+        runBlocking { memory.saveLocal(listOf(room(1, "Office", ""","notes":"Warm""""))) }
+        app.onNodeWithText("Save").performScrollTo().performClick()
+
+        waitFor("There is a newer version")
+        assertEquals("Warm", named("Office").text("notes"))
+        app.onNodeWithText("Warm").performScrollTo().assertExists()
+        app.onNode(hasText("Draught by the door") and !hasSetTextAction()).performScrollTo().performClick()
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.waitUntil(5_000) { named("Office").text("notes") == "Draught by the door" }
+        assertEquals("stays", named("Office").text("future"))
+    }
+
+    @Test
+    fun aRoomDeletedWhileItsNoteIsOpenCanComeBack() {
+        show(room(1, "Office", ""","notes":"Draught""""))
+        openPage("Office")
+        openAbout()
+        app.onNodeWithText("Edit").performScrollTo().performClick()
+        field("Note about Office").performTextReplacement("Draught by the door")
+        runBlocking { memory.saveLocal(listOf(room(1, "Office", ""","notes":"Draught","deletedAt":"2026-12-20T10:00:00Z""""))) }
+        app.onNodeWithText("Save").performScrollTo().performClick()
+
+        waitFor("This was deleted somewhere else")
+        assertNotEquals(null, places().single().text("deletedAt"))
+        app.onNodeWithText("Undo the deletion and save").performScrollTo().performClick()
+        app.waitUntil(5_000) { named("Office").text("notes") == "Draught by the door" }
+        assertNull(named("Office").text("deletedAt"))
+        assertEquals("stays", named("Office").text("future"))
+    }
+
+    @Test
+    fun aNameThatWasChangedElsewhereTooIsAskedAbout() {
+        show(room(1, "Office"))
+        openPage("Office")
+        openMenu("Office")
+        app.onNodeWithText("Rename").performClick()
+        field("New name for Office").performTextReplacement("Hall")
+        runBlocking { memory.saveLocal(listOf(room(1, "Study"))) }
+        app.onNodeWithText("Save").performClick()
+
+        waitFor("There is a newer version")
+        assertEquals("Study", places().single().text("name"))
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
     fun aDoubleTapSavesOnce() {
         store.gate = CompletableDeferred()
         show()

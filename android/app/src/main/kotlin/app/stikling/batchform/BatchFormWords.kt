@@ -113,7 +113,7 @@ internal class BatchFormWords(
 
     private fun place(values: JsonObject): String? {
         plain(values, "newRoom")?.let { return it }
-        val id = plain(values, "placeId") ?: return null
+        val id = plain(values, "placeId") ?: return text.text(R.string.act_potup_no_room)
         return joined(ui.records.places.nameOf(id) ?: text.text(R.string.newer_not_here), plain(values, "newSpot"))
     }
 }

@@ -34,7 +34,8 @@ data class SupplyForm(val name: String?, val kind: StockKind?, val unit: StockUn
     val notes: String? = null, val openedOn: LocalDate? = null, val keepsMonths: Int? = null)
 
 /** Decimal inputs stay as JSON numbers so prices are never rounded through a Double on the way to storage. */
-data class PurchaseDetails(val day: LocalDate, val amount: JsonPrimitive?, val price: JsonPrimitive?,
+/** [day] is null for a line on the shopping list that isn't bought any more. */
+data class PurchaseDetails(val day: LocalDate?, val amount: JsonPrimitive?, val price: JsonPrimitive?,
     val sellerId: String?, val raisePot: Boolean = false)
 data class SupplyTakeoff(val supplyId: String, val amount: JsonPrimitive?)
 
@@ -251,13 +252,14 @@ class StockWrites(private val context: WriteContext, private val role: Collectio
 
     private fun purchaseFields(row: RawRecord, dateField: String, details: PurchaseDetails): Map<String,JsonElement> {
         positiveOrZero(details.amount); positiveOrZero(details.price)
+        require(details.day != null || dateField != "at") { "A purchase has a day." }
         val existing = row.data.time(dateField)
         val current = existing ?: if (dateField == "at") MIN_INSTANT else context.now
-        val at = if (current.toLocalDateTime(context.zone).date == details.day) {
+        val at = if (details.day == null) null else if (current.toLocalDateTime(context.zone).date == details.day) {
             row.data.text(dateField) ?: if (dateField == "at") PlantLogMoment(MIN_INSTANT).wire() else localNow().wire()
         } else PhotoDates.momentOn(details.day,context.now,context.zone).wire()
         return mapOf("amount" to (details.amount ?: JsonNull), "price" to (details.price ?: JsonNull),
-            "sellerId" to details.sellerId?.let(::id).j(), dateField to JsonPrimitive(at))
+            "sellerId" to details.sellerId?.let(::id).j(), dateField to at.j())
     }
     fun updateEntryBought(entry: RawRecord?, details: PurchaseDetails): List<RecordWrite> =
         if (entry == null || !live(entry, ENTRIES)) emptyList()

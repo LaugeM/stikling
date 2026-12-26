@@ -50,6 +50,7 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.care.CareKind
 import app.stikling.core.storage.RecordSpace
+import app.stikling.edits.NewerVersion
 import app.stikling.plantform.GuardForm
 import app.stikling.rememberKeptListState
 import app.stikling.rooms.Hint
@@ -126,6 +127,9 @@ internal fun KindsOfCareScreen(
     var askingCancel by rememberSaveable { mutableStateOf(false) }
     var entryCount by rememberSaveable { mutableStateOf(0) }
 
+    // The kind as it was when the sheet opened
+    var openedRow by rememberSaveable { mutableStateOf<String?>(null) }
+
     // Whether the sheet edits follows editingId alone, so a kind removed elsewhere stays an edit
     val editing = editingId?.let { id -> careKinds.find { it.id == id } }
     val gone = editingId != null && data != null && editing == null
@@ -138,6 +142,7 @@ internal fun KindsOfCareScreen(
 
     fun openNew() {
         editingId = null
+        openedRow = null
         name = ""
         originalName = ""
         countsAsCode = null
@@ -154,6 +159,7 @@ internal fun KindsOfCareScreen(
 
     fun openEdit(kind: OwnCareKindRow) {
         editingId = kind.id
+        openedRow = kind.record?.json
         name = kind.name
         originalName = kind.name
         countsAsCode = kind.countsAsCode
@@ -169,6 +175,7 @@ internal fun KindsOfCareScreen(
     }
 
     fun closeSheet() {
+        model.question.clear()
         sheetOpen = false
         confirmingRemove = false
         askingCancel = false
@@ -312,7 +319,7 @@ internal fun KindsOfCareScreen(
                     enabled = !model.busy,
                 )
 
-                if (gone && result !is OwnKindsResult.Gone) {
+                if (gone && openedRow == null && result !is OwnKindsResult.Gone) {
                     Message(stringResource(R.string.own_kinds_care_gone), error = true)
                 }
                 if (newerVersion && result !is OwnKindsResult.NewerVersion) {
@@ -395,30 +402,33 @@ internal fun KindsOfCareScreen(
 
                 CareResultMessage(result)
 
+                val save = {
+                    val id = editingId
+                    if (id == null) {
+                        val countsAs = when (countsAsCode) {
+                            CareKind.Watered.ordinal -> CareKind.Watered
+                            CareKind.Fertilised.ordinal -> CareKind.Fertilised
+                            else -> null
+                        }
+                        model.addCare(collection, name, countsAs, onHistory, danish)
+                    } else {
+                        model.saveCare(
+                            collection, id, name, originalName,
+                            countsAsCode, originalCountsAsCode,
+                            onHistory, originalOnHistory,
+                            alsoChange, danish, openedRow,
+                        )
+                    }
+                }
+                NewerVersion(model.question, remember(resources) { KindWords(resources) }, enabled = !model.busy,
+                    onBringBack = save, onLeave = ::closeSheet, modifier = Modifier.padding(top = 12.dp))
+
                 FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!newerVersion) {
                         MainButton(
                             stringResource(
                                 if (editingId == null) R.string.own_kinds_add else R.string.own_kinds_save
-                            ),
-                            {
-                                val id = editingId
-                                if (id == null) {
-                                    val countsAs = when (countsAsCode) {
-                                        CareKind.Watered.ordinal -> CareKind.Watered
-                                        CareKind.Fertilised.ordinal -> CareKind.Fertilised
-                                        else -> null
-                                    }
-                                    model.addCare(collection, name, countsAs, onHistory, danish)
-                                } else {
-                                    model.saveCare(
-                                        collection, id, name, originalName,
-                                        countsAsCode, originalCountsAsCode,
-                                        onHistory, originalOnHistory,
-                                        alsoChange, danish,
-                                    )
-                                }
-                            },
+                            ), save,
                             enabled = !model.busy && name.isNotBlank(),
                         )
                     }

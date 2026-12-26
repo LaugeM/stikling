@@ -132,6 +132,8 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         /** A propagation's entry is corrected the same way, and [plantId] is then the propagation. */
         subjectType: SubjectType = SubjectType.Plant,
         bringBack: BringBackChoice? = null,
+        /** The mentions [text] was written with, when they aren't those that are stored. */
+        mentions: List<JsonObject>? = null,
     ): List<RecordWrite> {
         val data = entry.dataAsRead()
         checkEntry(plantId, entry, subjectType)
@@ -152,7 +154,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         val sameDay = happened.toLocalDateTime(context.zone).date == day
         val at = JsonPrimitive(momentOn(day, today).wire())
         val before = (data["mentions"] as? JsonArray).orEmpty().map { it.jsonObject }
-        val kept = if (measured) emptyList() else Mentions.keep(clean, before)
+        val kept = if (measured) emptyList() else Mentions.keep(clean, mentions ?: before)
         val corrected = clean != old || !sameDay || kept != before
         // As TimelineService.SetComesBackAsync: only a note keeps a day, and only a new day must lie ahead
         val back = data["comesBackOn"].string
@@ -227,6 +229,9 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
             (data["subjectType"].string ?: "Plant").equals(subjectType.name, ignoreCase = true))
         require(HelperSync.maySend("timeline", entry.json, context.createdBy.orEmpty(), role))
     }
+
+    /** Whether [entry] has photos that are still there, out of the photos in [stored]. */
+    internal fun hasPhotos(entry: RawRecord, stored: List<RawRecord>) = photosOf(entry.dataAsRead(), stored).isNotEmpty()
 
     private fun photosOf(entry: JsonObject, stored: List<RawRecord>): List<RawRecord> {
         val ids = (entry["photoIds"] as? JsonArray).orEmpty().mapNotNull { guid(it.string) }

@@ -2,6 +2,10 @@ package app.stikling.supplies
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.stock.ShelfLevel
 import app.stikling.core.stock.ShoppingLine
 import app.stikling.core.stock.StockKind
@@ -21,6 +25,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -137,7 +142,7 @@ class StockSessionTest {
         val row = row()
         leca(""","deletedAt":"2026-12-21T10:00:00Z"""")
 
-        assertTrue(refused { save(SupplySheet.edit(row).let { it.copy(fields = it.fields.copy(name = "Pebbles")) }) } is StockGoneException)
+        assertEquals(EditQuestion.Deleted, asked { save(SupplySheet.edit(row).let { it.copy(fields = it.fields.copy(name = "Pebbles")) }) })
         assertTrue(refused { setLevel(id(1), ShelfLevel.Out) } is StockGoneException)
         assertTrue(refused { save(BoughtSheet.new(row)) } is StockGoneException)
         assertTrue(refused { save(CountSheet.of(row).copy(amount = "3")) } is StockGoneException)
@@ -145,6 +150,142 @@ class StockSessionTest {
         run { delete(id(1)) }
         assertEquals(0, store.saves.get())
         assertEquals("LECA", rows("supplies").single().text("name"))
+    }
+
+    private fun asked(change: suspend StockSession.() -> Unit) = (refused(change = change) as AskFirst).question
+    private fun conflicts(change: suspend StockSession.() -> Unit) = (asked(change) as EditQuestion.Newer).conflicts.map { it.unit.name }
+
+    @Test
+    fun aNoteThatWasChangedElsewhereTooIsAskedAbout() {
+        leca(""","notes":"Bottom shelf"""")
+        val sheet = SupplySheet.edit(row())
+        leca(""","notes":"From another device"""")
+
+        assertEquals(listOf("notes"), conflicts { save(sheet.copy(fields = sheet.fields.copy(notes = "Top shelf"))) })
+        assertEquals("From another device", rows("supplies").single().text("notes"))
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun theNameAndTheKindOfASupplyAreAskedAboutAsOne() {
+        leca()
+        val sheet = SupplySheet.edit(row())
+        put("supplies", 1, """"name":"LECA","kind":"Other","unit":"Litres"""")
+
+        assertEquals(listOf("kind+productId+name"), conflicts { save(sheet.copy(fields = sheet.fields.copy(name = "Pebbles"))) })
+        assertEquals("LECA", rows("supplies").single().text("name"))
+    }
+
+    @Test
+    fun aPriceThatWasChangedElsewhereTooIsAskedAbout() {
+        run { add(id(20), "Labels") }
+        run { tick(list().toBuy.single()) }
+        val sheet = details(list().boughtToday.single())
+        run { save(sheet.copy(fields = sheet.fields.copy(price = "30"))) }
+        val writes = store.saves.get()
+
+        assertEquals(listOf("price"), conflicts { save(sheet.copy(fields = sheet.fields.copy(price = "35"))) })
+        assertEquals("30", rows("shoppingItems").single().text("price"))
+        assertEquals(writes, store.saves.get())
+    }
+
+    @Test
+    fun aDeletedSupplyComesBackWithWhatWasTyped() {
+        leca(""","notes":"Bottom shelf","future":"stays"""")
+        val sheet = SupplySheet.edit(row()).let { it.copy(fields = it.fields.copy(name = "Pebbles")) }
+        put("supplies", 1, """"updatedAt":"2026-12-21T11:00:00Z","deletedAt":"2026-12-21T11:00:00Z"""")
+
+        assertEquals(EditQuestion.Deleted, asked { save(sheet) })
+        run { save(sheet, EditAnswers(bringBack = true)) }
+        val saved = live("supplies").single()
+        assertEquals("Pebbles", saved.text("name"))
+        assertEquals("Bottom shelf", saved.text("notes"))
+        assertEquals("stays", saved.text("future"))
+    }
+
+    @Test
+    fun aPurchaseTakenBackElsewhereIsNotTickedOffAgain() {
+        run { add(id(20), "Labels") }
+        run { tick(list().toBuy.single()) }
+        val line = list().boughtToday.single()
+        val sheet = details(line)
+        run { undo(line) }
+        run { save(sheet.copy(fields = sheet.fields.copy(price = "30"))) }
+
+        assertEquals(null, rows("shoppingItems").single().text("boughtAt"))
+        assertEquals("30", rows("shoppingItems").single().text("price"))
+        assertEquals(listOf("Labels"), list().toBuy.map { it.name })
+    }
+
+    @Test
+    fun aSellerThatIsNotKeptIsNotMade() {
+        run { add(id(20), "Labels") }
+        run { tick(list().toBuy.single()) }
+        val sheet = details(list().boughtToday.single())
+        run { save(sheet.copy(fields = sheet.fields.copy(seller = "Garden centre"))) }
+
+        val other = sheet.copy(fields = sheet.fields.copy(seller = "Market"))
+        val conflict = (asked { save(other) } as EditQuestion.Newer).conflicts.single()
+        assertEquals("sellerId", conflict.unit.name)
+        run { save(other, EditAnswers().pick(conflict, EditChoice.Newer)) }
+        assertEquals(listOf("Garden centre"), rows("sellers").map { it.text("name") })
+        run { save(other, EditAnswers().pick(conflict, EditChoice.Mine)) }
+        assertEquals(2, rows("sellers").size)
+    }
+
+    /** Bought from "Market" once, and that seller is deleted now. A new one of the name can't get the id made from it. */
+    private fun marketIsDeleted() {
+        run { add(id(21), "Trays") }
+        run { tick(list().toBuy.single()) }
+        val sheet = details(list().boughtToday.single())
+        run { save(sheet.copy(fields = sheet.fields.copy(seller = "Market"))) }
+        val gone = JsonObject(rows("sellers").single() + ("deletedAt" to JsonPrimitive("2026-12-21T13:00:00Z")))
+        runBlocking { memory.saveLocal(listOf(RawRecord.read(space, "sellers", gone.toString()))) }
+    }
+
+    @Test
+    fun theNewerSellerIsKeptAlsoWhenADeletedOneHadTheNameThatWasTyped() {
+        marketIsDeleted()
+        run { add(id(20), "Labels") }
+        run { tick(list().toBuy.single()) }
+        fun labels() = rows("shoppingItems").single { it.text("text") == "Labels" }
+        val sheet = details(list().boughtToday.first { it.name == "Labels" })
+        run { save(sheet.copy(fields = sheet.fields.copy(seller = "Garden centre"))) }
+        val centre = live("sellers").single().text("id")
+
+        val other = sheet.copy(fields = sheet.fields.copy(seller = "Market"))
+        val conflict = (asked { save(other) } as EditQuestion.Newer).conflicts.single()
+        run { save(other, EditAnswers().pick(conflict, EditChoice.Newer)) }
+        assertEquals(centre, labels().text("sellerId"))
+        assertEquals(1, live("sellers").size)
+
+        run { save(other, EditAnswers().pick(conflict, EditChoice.Mine)) }
+        assertEquals(labels().text("sellerId"), live("sellers").single { it.text("name") == "Market" }.text("id"))
+    }
+
+    @Test
+    fun aPurchaseThatComesBackBringsItsDeletedSupply() {
+        leca(""","future":"stays"""")
+        run { setLevel(id(1), ShelfLevel.Out) }
+        run { tick(list().toBuy.single()) }
+        val sheet = details(list().boughtToday.single()).let { it.copy(fields = it.fields.copy(price = "30")) }
+        run { delete(id(1)) }
+
+        assertEquals(EditQuestion.Deleted, asked { save(sheet) })
+        assertTrue(live("supplies").isEmpty())
+        run { save(sheet, EditAnswers(bringBack = true)) }
+        assertEquals("30", live("supplyEntries").single().text("price"))
+        assertEquals("stays", live("supplies").single().text("future"))
+        assertEquals(listOf("LECA"), list().boughtToday.map { it.name })
+    }
+
+    @Test
+    fun onlyPurchasesAndCountsAreSaidToBeLostWithASupply() {
+        leca()
+        run { setLevel(id(1), ShelfLevel.Low) }
+        assertFalse(SupplySheet.edit(row()).hadMarks)
+        run { save(CountSheet.of(row()).copy(amount = "3")) }
+        assertTrue(SupplySheet.edit(row()).hadMarks)
     }
 
     @Test

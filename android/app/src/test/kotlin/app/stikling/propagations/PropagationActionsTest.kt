@@ -632,16 +632,74 @@ class PropagationActionsTest {
     }
 
     @Test
-    fun anEntryDeletedElsewhereWhileItIsCorrectedIsNotBroughtBack() {
+    fun anEntryChangedElsewhereWhileItIsCorrectedIsAskedAbout() {
+        openCorrection()
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two roots")
+        waitToSave()
+        save(RawRecord.read(main, "timeline", entry().json.replace("Roots showing", "Three roots")))
+        pressSave()
+        waitFor("There is a newer version")
+        assertEquals("Three roots", text(list("timeline").single()["text"]))
+        press("What you typed")
+        pressSave()
+        ui.waitUntil(10_000) { text(list("timeline").single()["text"]) == "Two roots" }
+        ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun aMeasurementRemovedElsewhereIsOfferedWhenTheTextWasCleared() {
+        fun height(more: String = "") = RawRecord.read(main, "measurements",
+            """{"id":"abcdef00-1234-4567-89ab-000000000071","entryId":"$entryId","subjectType":"Propagation","subjectId":"$id","kind":"Height",
+                "value":10,"measuredAt":"2026-03-05T12:00:00Z","updatedAt":"2026-03-05T12:00:00Z"$more}""")
+        save(height())
+        openCorrection()
+        ui.onNode(hasSetTextAction() and hasText("Roots showing")).performTextReplacement("")
+        waitToSave()
+        save(height(""","deletedAt":"2026-03-07T00:00:00Z""""))
+        pressSave()
+        waitFor("There is a newer version")
+        press("As it was when you opened it")
+        waitToSave()
+        pressSave()
+        ui.waitUntil(10_000) { list("measurements").any { text(it["deletedAt"]) == null } }
+        assertEquals("10", text(list("measurements").single { text(it["deletedAt"]) == null }["value"]))
+        assertEquals("Measured", text(list("timeline").single()["event"]))
+    }
+
+    @Test
+    fun aTextThatIsKeptKeepsItsMention() {
+        val mention = """{"type":"Plant","id":"$entryId","name":"Moss"}"""
+        fun written(text: String, more: String = "") =
+            save(RawRecord.read(main, "timeline", entry(more).json.replace("Roots showing", text)))
+        written("Roots by @Moss", ""","mentions":[$mention]""")
+        openProfile()
+        entryMenu("Correct entry")
+        ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two roots by @Moss")
+        waitToSave()
+        written("Roots")
+        pressSave()
+        waitFor("There is a newer version")
+        press("What you typed")
+        pressSave()
+        ui.waitUntil(10_000) { text(list("timeline").single()["text"]) == "Two roots by @Moss" }
+        assertEquals(Json.parseToJsonElement("[$mention]"), list("timeline").single()["mentions"])
+    }
+
+    @Test
+    fun anEntryDeletedElsewhereWhileItIsCorrectedComesBackOnlyWhenAskedTo() {
         openCorrection()
         ui.onNode(hasSetTextAction()).performTextReplacement("Two roots")
         waitToSave()
         save(entry(""","deletedAt":"2026-03-07T00:00:00Z""""))
         pressSave()
-        waitFor("the entry is no longer here")
+        waitFor("This was deleted somewhere else")
         val stored = list("timeline").single()
         assertEquals("Roots showing", text(stored["text"]))
         assertEquals("2026-03-07T00:00:00Z", text(stored["deletedAt"]))
+        press("Undo the deletion and save")
+        ui.waitUntil(10_000) { text(list("timeline").single()["deletedAt"]) == null }
+        assertEquals("Two roots", text(list("timeline").single()["text"]))
     }
 
     @Test

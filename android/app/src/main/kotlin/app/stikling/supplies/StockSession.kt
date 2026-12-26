@@ -1,6 +1,8 @@
 package app.stikling.supplies
 
 import app.stikling.ActiveRecords
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditBase
 import app.stikling.core.propagations.usesInches
 import app.stikling.core.sellers.SellerKind
 import app.stikling.core.sellers.SellerWrites
@@ -19,6 +21,7 @@ import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /** What was going to be changed is not stored any more. */
@@ -52,45 +55,71 @@ internal class StockSession(
 
     fun boughtStart(line: ShoppingLine) = SupplyScreenRules.boughtStart(line, context())
 
-    suspend fun save(sheet: SupplySheet) = write {
-        val shelf = shelf().supplies
-        val opened = sheet.opened.form
+    /** Stops to ask with AskFirst when somebody else changed the same thing or deleted the supply, until [answers] settle it. */
+    suspend fun save(sheet: SupplySheet, answers: EditAnswers = EditAnswers()) = write {
         val typed = sheet.fields.form
-        if (!sheet.isNew) {
-            val now = shelf.firstOrNull { it.raw.key.id == sheet.id } ?: throw StockGoneException()
-            val form = typed.onto(opened, now.form)
-            return@write actions().save(form, now.raw, product(form), editing = true, ShelfLevel.Have)
+        if (sheet.id != null) return@write onto(RecordKinds.supplies, sheet.id, sheet.row, answers) { row ->
+            val now = row.supplyForm(product(row.supplyForm(null))?.takeIf { it.liveOnShelf() })
+            val form = typed.onto(sheet.opened.form, now, answers, today())
+            actions().save(form, row, product(form), editing = true, ShelfLevel.Have)
         }
-        val product = product(typed)
         val id = typed.productId?.let(StockWrites::productSupplyId) ?: sheet.key
-        val now = shelf.firstOrNull { it.raw.key.id == id }
-        // A product has one supply on every device, so another one can have made it since the sheet was opened
-        val form = if (now == null || typed.productId == null) typed else {
+        val stored = store.find(key(RecordKinds.supplies, id))
+        val now = shelf().supplies.firstOrNull { it.raw.key.id == id }
+        val form = if (now == null) {
+            // An earlier try was saved without the sheet hearing about it, and the supply was deleted since
+            if (stored != null && typed.productId == null) throw StockGoneException()
+            typed
+        } else if (typed.productId == null) typed.again(now.raw, now.form, answers, today()) else {
+            // A product has one supply on every device, so another one can have made it since the sheet was opened
             val untouched = SupplyForm(typed.name, StockKind.Water, SupplyScreenRules.defaultUnit(StockKind.Water), typed.productId)
-            typed.onto(untouched, now.form)
+            typed.onto(untouched, now.form, answers, today())
         }
-        actions(sheet.key).save(form, store.find(key(RecordKinds.supplies, id)), product, editing = now?.level == sheet.level, sheet.level)
+        actions(sheet.key).save(form, stored, product(form), editing = now?.level == sheet.level, sheet.level)
     }
 
-    suspend fun save(sheet: BoughtSheet) = write {
+    /** Asks like the one for a supply. A new purchase is a record of its own, so there is nothing to ask about it. */
+    suspend fun save(sheet: BoughtSheet, answers: EditAnswers = EditAnswers()) = write {
         val rules = actions(sheet.key)
         val sellers = SellerWrites(store.list(space, RecordKinds.sellers.name), context(), role)
-        val opened = sheet.start(today())
         fun seller(current: String?) =
-            if (sheet.fields.seller == sheet.opened.seller) null else sellers.choose(sheet.fields.seller, SellerKind.Shop, current)
+            if (sheet.fields.seller == sheet.opened.seller) null
+            else sellers.choose(sheet.fields.seller, SellerKind.Shop, current, form = sheet.key)
         if (sheet.supplyId != null) {
             if (store.find(key(RecordKinds.supplyEntries, sheet.key)) != null) return@write emptyList()
             val row = row(sheet.supplyId)
             val choice = seller(null)
             return@write choice?.writes.orEmpty() + rules.bought(row, sheet.details(today(), choice?.sellerId))
         }
-        val line = if (sheet.entryId != null) ShoppingLine(sheet.name, null, null, live(RecordKinds.supplyEntries, sheet.entryId))
-            else ShoppingLine(sheet.name, null, live(RecordKinds.shoppingItems, checkNotNull(sheet.itemId)), null)
-        val now = boughtStart(line)
-        val choice = seller(now.sellerId)
-        val details = sheet.details(today(), if (choice == null) opened.sellerId else choice.sellerId).onto(opened, now)
-        val pot = line.potId?.let { store.find(key(RecordKinds.pots, it)) }
-        choice?.writes.orEmpty() + rules.details(line, details, pot)
+        val isEntry = sheet.entryId != null
+        val kind = if (isEntry) RecordKinds.supplyEntries else RecordKinds.shoppingItems
+        // A purchase is only shown with its supply, so a deleted supply comes back with it
+        val supply = sheet.supplyRow?.let { opened ->
+            val context = context()
+            val was = RawRecord.read(space, RecordKinds.supplies.name, opened.toString())
+            EditBase.of(store.find(was.key), was, answers, context).writes(emptyList(), context)
+        }
+        supply.orEmpty() + onto(kind, checkNotNull(sheet.entryId ?: sheet.itemId), sheet.row, answers) { row ->
+            val line = ShoppingLine(sheet.name, null, row.takeIf { !isEntry }, row.takeIf { isEntry })
+            val opened = sheet.start(today())
+            val now = boughtStart(line)
+            val choice = seller(now.sellerId)
+            val details = sheet.details(today(), if (choice == null) opened.sellerId else choice.sellerId).onto(opened, now, answers)
+            val pot = line.potId?.let { store.find(key(RecordKinds.pots, it)) }
+            // A new seller is only made when the purchase is from it
+            choice?.takeIf { it.sellerId == details.sellerId }?.writes.orEmpty() + rules.details(line, details, pot)
+        }
+    }
+
+    /** What [build] writes onto the record as it is stored now, or onto the [opened] one when it was deleted and may come back. */
+    private suspend fun onto(
+        kind: RecordKind, id: String, opened: JsonObject?, answers: EditAnswers, build: suspend (RawRecord) -> List<RecordWrite>,
+    ): List<RecordWrite> {
+        // A sheet that was open before an update of the app doesn't have what it opened with
+        if (opened == null) return build(live(kind, id))
+        val context = context()
+        val base = EditBase.of(store.find(key(kind, id)), RawRecord.read(space, kind.name, opened.toString()), answers, context)
+        return base.writes(build(base.row), context)
     }
 
     suspend fun save(sheet: CountSheet) = write {

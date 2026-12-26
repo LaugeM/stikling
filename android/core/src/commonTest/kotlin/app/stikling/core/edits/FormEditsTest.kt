@@ -183,6 +183,16 @@ class FormEditsTest {
     }
 
     @Test
+    fun aDeletionThatSaysWhoAddedItIsStillOnlyADeletion() {
+        val opened = row(""""text":"New leaf","createdBy":"$id","updatedAt":"2026-12-02T00:00:00Z"""", "timeline")
+        for (by in listOf("\"00000000-0000-4000-8000-000000000002\"", "null")) {
+            val gone = row(""""updatedAt":"2026-12-05T00:00:00Z","deletedAt":"2026-12-05T00:00:00Z","createdBy":$by""", "timeline")
+            val base = EditBase.of(gone, opened, back, context).row.data
+            assertEquals(listOf("New leaf", id), listOf("text", "createdBy").map { (base[it] as JsonPrimitive).content })
+        }
+    }
+
+    @Test
     fun aRecordDeletedHereComesBackAsItWasWhenItWasDeleted() {
         val gone = row(""""name":"Newer fern","updatedAt":"2026-12-05T00:00:00Z","deletedAt":"2026-12-05T00:00:00Z","extra":1""")
         val base = EditBase.of(gone, full, back, context)

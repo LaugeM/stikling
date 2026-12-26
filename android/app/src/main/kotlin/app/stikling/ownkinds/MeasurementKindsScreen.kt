@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,6 +45,7 @@ import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.storage.RecordSpace
+import app.stikling.edits.NewerVersion
 import app.stikling.plantform.GuardForm
 import app.stikling.rememberKeptListState
 import app.stikling.rooms.Hint
@@ -98,6 +100,9 @@ internal fun MeasurementKindsScreen(
     var confirmingRemove by rememberSaveable { mutableStateOf(false) }
     var askingCancel by rememberSaveable { mutableStateOf(false) }
 
+    // The kind as it was when the sheet opened
+    var openedRow by rememberSaveable { mutableStateOf<String?>(null) }
+
     // Whether the sheet edits follows editingId alone, so a kind removed elsewhere stays an edit
     val editing = editingId?.let { id -> measureKinds.find { it.id == id } }
     val gone = editingId != null && data != null && editing == null
@@ -105,6 +110,7 @@ internal fun MeasurementKindsScreen(
 
     fun openNew() {
         editingId = null
+        openedRow = null
         name = ""
         originalName = ""
         isLength = true
@@ -117,6 +123,7 @@ internal fun MeasurementKindsScreen(
 
     fun openEdit(kind: OwnMeasureKindRow) {
         editingId = kind.id
+        openedRow = kind.record?.json
         name = kind.name
         originalName = kind.name
         isLength = kind.isLength
@@ -128,6 +135,7 @@ internal fun MeasurementKindsScreen(
     }
 
     fun closeSheet() {
+        model.question.clear()
         sheetOpen = false
         confirmingRemove = false
         askingCancel = false
@@ -236,7 +244,7 @@ internal fun MeasurementKindsScreen(
             } else {
                 KindNameField(name, !model.busy) { name = it }
 
-                if (gone && result !is OwnKindsResult.Gone) {
+                if (gone && openedRow == null && result !is OwnKindsResult.Gone) {
                     Message(stringResource(R.string.own_kinds_measure_gone), error = true)
                 }
 
@@ -252,19 +260,22 @@ internal fun MeasurementKindsScreen(
 
                 MeasureResultMessage(result)
 
+                val save = {
+                    val id = editingId
+                    if (id == null) {
+                        model.addMeasure(collection, name, isLength, danish)
+                    } else {
+                        model.renameMeasure(collection, id, name, originalName, danish, openedRow)
+                    }
+                }
+                NewerVersion(model.question, remember(resources) { KindWords(resources) }, enabled = !model.busy,
+                    onBringBack = save, onLeave = ::closeSheet, modifier = Modifier.padding(top = 12.dp))
+
                 FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MainButton(
                         stringResource(
                             if (editingId == null) R.string.own_kinds_add else R.string.own_kinds_save
-                        ),
-                        {
-                            val id = editingId
-                            if (id == null) {
-                                model.addMeasure(collection, name, isLength, danish)
-                            } else {
-                                model.renameMeasure(collection, id, name, originalName, danish)
-                            }
-                        },
+                        ), save,
                         enabled = !model.busy && name.isNotBlank(),
                     )
                     if (editingId != null) {

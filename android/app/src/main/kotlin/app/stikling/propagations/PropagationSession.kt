@@ -1,6 +1,7 @@
 package app.stikling.propagations
 
 import app.stikling.ActiveRecords
+import app.stikling.core.edits.EditAnswers
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.SubjectType
 import app.stikling.core.measurements.MeasureDraft
@@ -13,6 +14,9 @@ import app.stikling.core.propagations.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.today.NoteCorrections
+import app.stikling.core.today.NoteShown
+import app.stikling.core.today.OpenedEntry
 import app.stikling.core.today.PlantLogWrites
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
@@ -170,25 +174,33 @@ internal class PropagationSession(
     suspend fun entry(batchId: String, entryId: String): BatchEntry? =
         PropagationLoader(store, space, zone).entry(batchId, entryId, language == "da", active.personId, role)
 
-    /** [correct] makes the correction from the entry as it is stored now. */
+    /** The same with what it is made from, for a sheet that has to be able to bring it back. */
+    suspend fun openedEntry(batchId: String, entryId: String): OpenedBatchEntry? {
+        val entry = entry(batchId, entryId) ?: return null
+        val row = timeline(entryId)?.takeUnless(MeasurementForm::isDeleted) ?: return null
+        return OpenedBatchEntry(entry, OpenedEntry.of(row, list(RecordKinds.measurements.name)))
+    }
+
+    /**
+     * [correct] makes the correction from the entry as it is stored now, and [was] is what the sheet showed before it was
+     * changed. [opened] is the entry as it was last read, for one that was deleted meanwhile and is to come back.
+     */
     suspend fun correctEntry(
         batchId: String, entryId: String, measures: MeasureDraft = MeasureDraft(),
-        bringBack: (BatchEntry) -> BringBackChoice? = { null }, correct: (BatchEntry) -> Pair<String?, LocalDate>,
+        bringBack: (BatchEntry) -> BringBackChoice? = { null }, was: NoteShown = NoteShown(), opened: OpenedBatchEntry? = null,
+        answers: EditAnswers = EditAnswers(), correct: (BatchEntry) -> Pair<String?, LocalDate>,
     ) {
         write {
             if (MeasurementForm.isDeleted(batch(batchId))) throw BatchGoneException()
-            val now = entry(batchId, entryId) ?: throw EntryGoneException()
-            val entry = timeline(entryId) ?: throw EntryGoneException()
+            val row = timeline(entryId)
+            val isGone = row == null || MeasurementForm.isDeleted(row)
+            val now = (if (isGone) opened?.entry else entry(batchId, entryId)) ?: throw EntryGoneException()
             require(now.canCorrect)
             val (text, day) = correct(now)
-            val context = context()
-            val entries = MeasurementEntries(context, role, language == "da")
-            val measurements = list(RecordKinds.measurements.name)
-            val kinds = list(RecordKinds.ownMeasureKinds.name)
-            val corrected = PlantLogWrites(context, role).correctEntry(batchId, entry, text, day,
-                list(RecordKinds.photos.name) + measurements, entries.keeps(entryId, measures, measurements, kinds),
-                SubjectType.Propagation, bringBack(now))
-            corrected + entries.correct(entry, corrected, measures, measurements, kinds) to Unit
+            val writes = NoteCorrections(context(), role, language == "da").correct(SubjectType.Propagation, batchId, row, opened?.stored,
+                text, day, bringBack(now), measures, was, list(RecordKinds.photos.name) + list(RecordKinds.measurements.name),
+                list(RecordKinds.ownMeasureKinds.name), answers)
+            (writes ?: throw EntryGoneException()) to Unit
         }
     }
 
@@ -249,6 +261,9 @@ internal class PropagationSession(
     private suspend fun <T> write(build: suspend () -> Pair<List<RecordWrite>, T>) =
         store.saveWrites(isCurrent, saved, ::BatchGoneException, build)
 }
+
+/** An entry of a propagation's history as a sheet read it, and the records it is made from. */
+internal data class OpenedBatchEntry(val entry: BatchEntry, val stored: OpenedEntry)
 
 private fun kotlinx.serialization.json.JsonObject.hasNo(key: String) =
     webField(key)

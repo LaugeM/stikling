@@ -98,6 +98,8 @@ data class RoomPageView(
     val details: PlaceDetails = PlaceDetails(),
     /** The same for the room of a spot, which the spot shows what it has none of from. */
     val roomDetails: PlaceDetails? = null,
+    /** The place as it is stored, which a form keeps while it is open. */
+    val record: RawRecord? = null,
 )
 
 /** Reads the rooms and spots of one collection, and what stands in them. Nothing is written. */
@@ -122,12 +124,17 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
     /**
      * What a room or spot's own page shows: the place, what stands in it (and, for a room, in its
      * spots) and its spots. Null when the place isn't there. The id of a merged place gives the
-     * place it went into.
+     * place it went into. [opened] is the place as a form about it read it, for one that is deleted
+     * while the form is open.
      */
-    suspend fun page(id: String, language: String): RoomPageView? {
+    suspend fun page(id: String, language: String, opened: RawRecord? = null): RoomPageView? {
         val reader = RecordReader(zone)
-        val stored = store.list(space, RecordKinds.places.name)
-        val places = Places(reader.decodeAll(stored, keepMerges = true))
+        var stored = store.list(space, RecordKinds.places.name)
+        var places = Places(reader.decodeAll(stored, keepMerges = true))
+        if (opened != null && places.find(id) == null) {
+            stored = stored.filter { it.key != opened.key } + opened
+            places = Places(reader.decodeAll(stored, keepMerges = true))
+        }
         val place = places.find(id) ?: return null
         fun detailsOf(placeId: String) =
             stored.firstOrNull { it.key.id == placeId }?.let { PlaceDetails.of(it.data) } ?: PlaceDetails()
@@ -171,7 +178,7 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
 
         return RoomPageView(
             place, places.nameOf(place.id) ?: place.name, room, room?.outdoors == true, spots, plants, propagations,
-            detailsOf(place.id), room?.let { detailsOf(it.id) },
+            detailsOf(place.id), room?.let { detailsOf(it.id) }, stored.firstOrNull { it.key.id == place.id },
         )
     }
 

@@ -1,5 +1,8 @@
 package app.stikling.core.rooms
 
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditBase
+import app.stikling.core.edits.EditShape
 import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.storage.webField
 import app.stikling.core.model.Place
@@ -44,7 +47,13 @@ data class PlaceAdded(val id: String, val existed: Boolean, val name: String, va
  * Nothing here ever writes a plant or a propagation. A merge is followed from the place that was merged, and only
  * a room or spot with nothing in it can be removed.
  */
-class PlaceWrites(private val records: List<RawRecord>, private val role: CollectionRole, private val ctx: WriteContext) {
+class PlaceWrites(
+    stored: List<RawRecord>, private val role: CollectionRole, private val ctx: WriteContext,
+    /** A deleted place that comes back, as a form read it. It is saved whole with whatever else is changed. */
+    back: RawRecord? = null,
+) {
+    private val records = if (back == null) stored else stored.filter { it.key != back.key } + back
+
     // The records as they are after the edits so far, and the ids of the ones edited, in the order first written
     private val working = records.associateByTo(mutableMapOf()) { it.key.id }
     private val written = linkedSetOf<String>()
@@ -58,6 +67,45 @@ class PlaceWrites(private val records: List<RawRecord>, private val role: Collec
         }
     }
     private val places = Places(models)
+
+    init {
+        if (back != null) save(back.key.id)
+    }
+
+    /**
+     * The changes for a form that has the place [opened] open. When the place was deleted meanwhile this throws AskFirst,
+     * until the person has said in [answers] that it may come back.
+     */
+    fun onto(opened: RawRecord, answers: EditAnswers): PlaceWrites {
+        allowed()
+        if (places.find(opened.key.id) != null) return this
+        val stored = working[opened.key.id]
+        // One that was put together with a place that is gone too has nowhere to go on, so it is like any deleted one
+        val own = stored?.takeIf { it.data.webField("mergedIntoId").string != null }
+            ?.let { it.edit(it.data.setEdits("mergedIntoId", JsonNull)) } ?: stored
+        return PlaceWrites(records, role, ctx, EditBase.of(own, opened, answers, ctx).row)
+    }
+
+    /** The name to save for a form that read [opened] and has [name] in it. Throws AskFirst when the place got another one meanwhile. */
+    fun nameOver(opened: RawRecord, name: String, answers: EditAnswers): String {
+        val stored = find(opened.key.id).name
+        return merged("name", read(opened).name, formPlace(name).orEmpty(), stored, answers) ?: stored
+    }
+
+    fun isNamed(id: String, name: String) = find(id).name == name
+
+    /** [setNotes] for a form that read [opened]. Throws AskFirst when the note was changed meanwhile too. */
+    fun setNotes(opened: RawRecord, text: String?, answers: EditAnswers): List<RawRecord> {
+        val id = opened.key.id
+        return setNotes(id, merged("notes", PlaceDetails.of(opened.data).notes, placeNote(text), details(find(id).id).notes, answers))
+    }
+
+    private fun merged(field: String, opened: String?, typed: String?, stored: String?, answers: EditAnswers): String? {
+        fun part(value: String?) = JsonObject(mapOf(field to JsonPrimitive(value)))
+        return EditShape().merge(part(opened), part(typed), part(stored), answers)[field].string
+    }
+
+    private fun read(raw: RawRecord): Place = checkNotNull(RecordReader(ctx.zone).decode<Place>(raw.data, keepMerges = true))
 
     /** `RoomService.AddPlaceAsync`: a room, or a spot in the room with [roomId]. */
     fun add(name: String?, roomId: String?): PlaceAdded {
