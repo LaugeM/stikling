@@ -89,6 +89,24 @@ public class RecordFieldTextTests
             Assert.Contains(name, RecordFieldText.Lines(conflict, version, _ => null).Select(l => l.Label));
     }
 
+    [Fact]
+    public async Task A_plant_in_no_room_says_so()
+    {
+        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+        var opened = new Plant { Nickname = "Plant", PlaceId = first };
+        var edit = new RecordEdit<Plant>(opened);
+        var (mine, newer) = (opened.Copy(), opened.Copy());
+        mine.PlaceId = null;
+        newer.PlaceId = second;
+        newer.UpdatedAt = opened.UpdatedAt.AddMinutes(1);
+
+        await edit.SaveAsync(mine, _ => Task.FromResult<Plant?>(newer), (_, _) => Task.CompletedTask);
+
+        var conflict = Assert.Single(edit.Conflicts);
+        Assert.Equal("No room", Assert.Single(RecordFieldText.Lines(conflict, mine, _ => "Kitchen")).Text);
+        Assert.Equal("Kitchen", Assert.Single(RecordFieldText.Lines(conflict, newer, _ => "Kitchen")).Text);
+    }
+
     private static Plant Left(Plant plant, PlantStatus status, string to, string what)
     {
         var left = plant.Copy();
