@@ -267,10 +267,14 @@ public sealed class PropagationService(
     /// <summary>Which milestones the lines of an entry noted, by the day number in the line.</summary>
     public static IReadOnlyList<Milestone> Undone(TimelineEntry entry, Propagation propagation)
     {
+        // Only a change written by the propagation owns these dates. A correction can bring back
+        // a note, photo or measurement, so even stray lines on those must leave the dates alone.
+        if (entry.IsDeleted || entry.Kind != TimelineKind.Change || entry.Event == TimelineEvent.Measured)
+            return [];
+
         // The two lines hold only a number, so any label does for reading an older entry's text
-        // A note is the person's own words, so only a change entry is read from its text
         IEnumerable<HistoryLine?> lines = entry.Lines
-            ?? (entry.Kind == TimelineKind.Change ? HistoryText.Parse(entry.Text ?? "", e => e.ToString()) : []);
+            ?? HistoryText.Parse(entry.Text ?? "", e => e.ToString());
         var result = new List<Milestone>();
         foreach (var line in lines)
         {
