@@ -126,6 +126,27 @@ public class PlantPageTests : PlantPageTestSupport
     }
 
     [Fact]
+    public async Task A_photo_deleted_earlier_does_not_give_its_time_to_the_entry_deleted_now()
+    {
+        var plant = await AddPlantAsync("Monstera");
+        var ahead = Clock.GetUtcNow().AddHours(3);
+        var photo = new Photo { SubjectType = SubjectType.Plant, SubjectId = plant.Id, TakenAt = Clock.GetUtcNow().AddDays(-1) };
+        await PhotoStore.AddAsync(photo);
+        photo.UpdatedAt = ahead;
+        photo.DeletedAt = ahead;
+        var entry = await AddNoteAsync(plant, "A new leaf");
+        entry.PhotoIds = [photo.Id];
+        var page = PlantPage(plant.Id);
+
+        await page.Find($"#entry-{entry.Id} .entry-action").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await page.FindAll(".sheet-action").Single(b => b.TextContent.Trim() == "Delete").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await page.Find(".entry-confirm .btn-danger").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        Assert.NotNull(entry.DeletedAt);
+        Assert.True(entry.DeletedAt < ahead);
+    }
+
+    [Fact]
     public async Task A_gone_plants_menu_lets_an_editor_delete_it_after_asking()
     {
         var plant = await AddGonePlantAsync("Monstera");
