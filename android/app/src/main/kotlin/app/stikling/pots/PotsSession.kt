@@ -2,6 +2,7 @@ package app.stikling.pots
 
 import app.stikling.core.storage.webField
 import app.stikling.ActiveRecords
+import app.stikling.core.edits.EditAnswers
 import app.stikling.core.pots.LibraryPot
 import app.stikling.core.pots.PotGoneException
 import app.stikling.core.pots.PotsLibrary
@@ -57,11 +58,12 @@ internal class PotsSession(
      * built on rather than replaced. [removedPhotos] are the photos the form removed; the latest
      * stored cover wins unless it is one of them.
      */
-    suspend fun save(potId: String, pot: LibraryPot, original: RawRecord?, removedPhotos: Set<String>) {
+    suspend fun save(potId: String, pot: LibraryPot, original: RawRecord?, removedPhotos: Set<String>,
+                     answers: EditAnswers = EditAnswers()) {
         write {
             val latest = store.find(RecordKey(space, RecordKinds.pots.name, potId))
             val save = PotsLibraryForm.save(potId, pot, original, latest, removedPhotos, context(), role,
-                attempted[potId].orEmpty())
+                attempted[potId].orEmpty(), answers)
             if (original == null) {
                 val record = when (save) {
                     is RecordWrite.New -> save.record

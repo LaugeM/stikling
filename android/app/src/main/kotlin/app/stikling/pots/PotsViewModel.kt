@@ -14,14 +14,16 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.StiklingApplication
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditsDontFit
 import app.stikling.core.pots.LibraryPot
 import app.stikling.core.pots.PotGoneException
-import app.stikling.core.pots.PotMergeException
 import app.stikling.core.pots.PotsLibrary
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.isDeletedToAll
+import app.stikling.edits.FormQuestion
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -65,14 +67,12 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
     var potRead by mutableStateOf<PotRead?>(null)
         private set
 
-    /** The newest record of a pot whose form didn't hold together with it. The screen acts once. */
-    var changedElsewhere by mutableStateOf<Pair<String, RawRecord>?>(null)
-        private set
+    /** What is asked before the open form can be saved, and what was answered. */
+    val question = FormQuestion()
 
     fun clearSavedForm() { savedForm = null }
     fun clearRemovedId() { removedId = null }
     fun clearPotRead() { potRead = null }
-    fun clearChangedElsewhere() { changedElsewhere = null }
 
     private var session: PotsSession? = null
     private var owner: ActiveRecords? = null
@@ -203,16 +203,20 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         clearError(view.space)
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.Default) { session.save(potId, pot, original, removedPhotos) }
+                val answers = question.answers
+                withContext(Dispatchers.Default) { session.save(potId, pot, original, removedPhotos, answers) }
+                question.clear()
                 savedForm = potId to anotherSize
                 load(view, language, generatedName)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: PotGoneException) {
                 reportGone(view.space)
-            } catch (error: PotMergeException) {
-                mergeProblems = mergeProblems + (view.space to error.keys)
-                changedElsewhere = potId to error.latest
+            } catch (asked: AskFirst) {
+                question.ask(asked.question)
+            } catch (wrong: EditsDontFit) {
+                question.hide()
+                mergeProblems = mergeProblems + (view.space to wrong.reasons.map { it.toString() })
             } catch (error: Exception) {
                 log(error)
                 fail(view.space)

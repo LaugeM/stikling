@@ -3,6 +3,7 @@ package app.stikling.pots
 import android.os.Looper
 import app.stikling.CollectionView
 import app.stikling.StiklingApplication
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.pots.LibraryKind
 import app.stikling.core.pots.LibraryPot
 import app.stikling.core.storage.MainSpaces
@@ -131,7 +132,7 @@ class PotsViewModelTest {
         model.save(view, "en", id(1), edited, original, emptySet(), { "Box" }, anotherSize = false)
 
         waitFor { !model.busy }
-        assertTrue(model.goneError(space))
+        assertEquals(EditQuestion.Deleted, model.question.question)
         assertEquals(null, model.savedForm)
     }
 
