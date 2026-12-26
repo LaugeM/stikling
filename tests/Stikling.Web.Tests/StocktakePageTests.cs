@@ -315,7 +315,12 @@ public class StocktakePageTests : BunitContext
 /// <summary>The photos of a test, kept in memory like the other stores.</summary>
 public sealed class InMemoryPhotos : IPhotoRepository
 {
+    /// <summary>When set, a save and a deletion are dated by this clock, as the browser's store does.</summary>
+    public TimeProvider? Clock { get; init; }
+
     public Dictionary<Guid, Photo> Photos { get; } = [];
+
+    public Task<Photo?> GetWithDeletedAsync(Guid id) => Task.FromResult(Photos.GetValueOrDefault(id));
 
     private IReadOnlyList<Photo> Live => [.. Photos.Values.Where(p => !p.IsDeleted)];
 
@@ -347,6 +352,8 @@ public sealed class InMemoryPhotos : IPhotoRepository
 
     public Task UpdateAsync(Photo photo)
     {
+        if (Clock is not null)
+            photo.TouchUpdatedAt(Clock.GetUtcNow());
         Photos[photo.Id] = photo;
         return Task.CompletedTask;
     }
@@ -354,7 +361,11 @@ public sealed class InMemoryPhotos : IPhotoRepository
     public Task DeleteAsync(Guid id)
     {
         if (Photos.TryGetValue(id, out var photo))
-            photo.DeletedAt = DateTimeOffset.UtcNow;
+        {
+            if (Clock is not null)
+                photo.TouchUpdatedAt(Clock.GetUtcNow());
+            photo.DeletedAt = Clock is null ? DateTimeOffset.UtcNow : photo.UpdatedAt;
+        }
         return Task.CompletedTask;
     }
 }

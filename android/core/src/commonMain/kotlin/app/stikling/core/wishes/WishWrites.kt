@@ -175,7 +175,7 @@ object WishWrites {
         require(price == null || price >= 0) { "The most to pay cannot be negative." }
     }
 
-    // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead.
+    // Entity.TouchUpdatedAt: one tick past the stored text when the clock is behind it, the clock when it is more than a day ahead.
     private fun updatedAt(data: JsonObject, now: Instant, zone: TimeZone): String {
         data.text("updatedAt")?.let { requireNotNull(timestamp(it, zone)) { "The record's updatedAt cannot be read." } }
         return stamp(nextUpdatedPast(data, now, zone))

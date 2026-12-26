@@ -9,7 +9,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.serialization.json.*
 import kotlin.test.*
-import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 class RoundWritesTest {
@@ -116,15 +117,15 @@ class RoundWritesTest {
     }
 
     @Test
-    fun aStampAheadOfTheClockByLessThanFiveMinutesAdvancesOneTick() {
-        val record = stored("careLogs", "kind" to JsonPrimitive("Watered"), updatedAt = RecordStamp.text(now + 2.minutes))
+    fun aStampAheadOfTheClockByLessThanADayAdvancesOneTick() {
+        val record = stored("careLogs", "kind" to JsonPrimitive("Watered"), updatedAt = RecordStamp.text(now + 23.hours))
         val deleted = apply(RoundWrites.delete(record, context).single(), record).data
-        assertEquals(JsonPrimitive("2026-12-18T07:17:42.1234568+00:00"), deleted["updatedAt"])
+        assertEquals(JsonPrimitive("2026-12-19T06:15:42.1234568+00:00"), deleted["updatedAt"])
     }
 
     @Test
-    fun aStampAheadByMoreThanFiveMinutesTakesTheClock() {
-        val record = stored("careLogs", "kind" to JsonPrimitive("Watered"), updatedAt = RecordStamp.text(now + 10.minutes))
+    fun aStampAheadByMoreThanADayTakesTheClock() {
+        val record = stored("careLogs", "kind" to JsonPrimitive("Watered"), updatedAt = RecordStamp.text(now + 2.days))
         val deleted = apply(RoundWrites.delete(record, context).single(), record).data
         assertEquals(JsonPrimitive("2026-12-18T07:15:42.1234567+00:00"), deleted["updatedAt"])
     }
@@ -132,7 +133,7 @@ class RoundWritesTest {
     @Test
     fun anOffsetLessStampIsReadInTheContextZone() {
         // Copenhagen is an hour ahead of UTC in January, so the stored text reads as 09:00 there.
-        // The clock is two minutes before the UTC reading, inside the five-minute skew, so without
+        // The clock is two minutes before the UTC reading, so it is less than a day behind, and without
         // the zone the stamp would advance one tick past 10:00 instead of taking the clock.
         val copenhagen = WriteContext(space, Instant.parse("2026-01-15T09:58:00Z"), TimeZone.of("+01:00"), null) {
             "abcdef00-1234-4567-89ab-000000000101"

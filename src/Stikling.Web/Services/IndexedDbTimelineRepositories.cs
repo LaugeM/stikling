@@ -77,6 +77,8 @@ public sealed class IndexedDbPhotoRepository(IndexedDb db, TimeProvider time, Co
         return photo is { IsDeleted: false } ? photo : null;
     }
 
+    public async Task<Photo?> GetWithDeletedAsync(Guid id) => await db.GetAsync(RecordKinds.Photos, id);
+
     public async Task<IReadOnlyList<Photo>> GetOfKindAsync(SubjectType subjectType) =>
         (await db.GetAllAsync(RecordKinds.Photos))
             .Where(p => p.SubjectType == subjectType && !p.IsDeleted)

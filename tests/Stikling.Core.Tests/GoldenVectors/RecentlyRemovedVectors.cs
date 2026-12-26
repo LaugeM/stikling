@@ -492,7 +492,7 @@ public partial class GoldenVectors
                 {
                     plants = new object[]
                     {
-                        StoredPlant(Id(103), "Fern", RoundNow.AddDays(-1), RoundNow.AddMinutes(10)),
+                        StoredPlant(Id(103), "Fern", RoundNow.AddDays(-1), RoundNow.AddDays(2)),
                     },
                 });
 
