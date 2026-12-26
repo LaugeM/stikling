@@ -56,11 +56,11 @@ class BatchFormSaveTest {
     private val cutting = """"nickname":"Cuttings","type":"Cutting","medium":"Water","startedOn":"2026-01-02","initialCount":3,"stage":"Started""""
 
     @Test
-    fun aTagTakenOffHereStaysOffWhenItIsSpelledDifferentlyByNow() {
-        val opened = edit(records(row("propagations", 1, "$cutting,\"tags\":[\" Dark  leaves \",\"Silver\"]")))
-        val now = records(row("propagations", 1, "$cutting,\"tags\":[\"Dark leaves\",\"Silver\"]"))
-        val typed = opened.copy(form = opened.form.list("tags", listOf("Silver")))
-        assertEquals("""["Silver"]""", saved(typed, now).batch["tags"].toString())
+    fun aTraitTakenOffHereStaysOffWhenItIsSpelledDifferentlyByNow() {
+        val opened = records(row("propagations", 1, "$cutting,\"traits\":[\" Dark  leaves \",\"Silver\"]"))
+        val now = records(row("propagations", 1, "$cutting,\"traits\":[\"Dark leaves\",\"Silver\"],\"notes\":\"Theirs\""))
+        val draft = edit(opened).edit { it.toggle("traits", "dark leaves") }
+        assertEquals(listOf("Silver"), saved(draft, now).batch.batchList("traits"))
     }
 
     @Test
