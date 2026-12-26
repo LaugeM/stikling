@@ -1,7 +1,10 @@
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
+using Microsoft.JSInterop;
 
 using Stikling.Core.Backup;
+using Stikling.Core.Sync;
 using Stikling.Web.Services;
 
 namespace Stikling.Web.Tests;
@@ -207,5 +210,123 @@ public class BackupRestoreTests
         zip.Dispose();
         using var written = new ZipArchive(stream, ZipArchiveMode.Read);
         Assert.Single(written.Entries);
+    }
+
+    [Fact]
+    public async Task Photos_and_files_brought_back_are_sent_again_when_they_were_still_here()
+    {
+        var (gone, live) = (Guid.NewGuid(), Guid.NewGuid());
+        var device = new ImagesOnDevice(gone, live);
+        device.Records["files"] = $"[{Json(gone, deleted: true)},{Json(live)}]";
+        device.Records["photos"] = $"[{Json(gone, deleted: true)},{Json(live)}]";
+
+        await BackupOn(device).ImportAsync(BackupWithImages([gone, live], [gone, live]));
+
+        // The server dropped its copies with the deletion. A sync takes the ones it still has off the list
+        Assert.Equal([("photos", gone), ("photos", live), ("files", gone), ("files", live)], device.Queued);
+        Assert.Empty(device.Written);
+    }
+
+    [Fact]
+    public async Task A_restore_tried_again_after_the_storage_ran_out_sends_what_was_still_here()
+    {
+        var (kept, missing) = (Guid.NewGuid(), Guid.NewGuid());
+        var device = new ImagesOnDevice(kept) { Full = true };
+        device.Records["files"] = $"[{Json(kept, deleted: true)}]";
+        device.Records["photos"] = $"[{Json(kept, deleted: true)}]";
+        var backup = BackupOn(device);
+        // The missing photo comes first, so nothing after it is reached
+        var zip = () => BackupWithImages([missing, kept], [kept]);
+
+        await Assert.ThrowsAsync<JSException>(() => backup.ImportAsync(zip()));
+        Assert.Empty(device.Queued);
+        // The records were saved before that, so the second try finds them as they should be
+        Assert.DoesNotContain("2026-01-02", device.Records["files"]);
+
+        device.Full = false;
+        await backup.ImportAsync(zip());
+
+        Assert.Equal([missing], device.Written);
+        Assert.Contains(("photos", kept), device.Queued);
+        Assert.Contains(("files", kept), device.Queued);
+    }
+
+    private static BackupService BackupOn(ImagesOnDevice device)
+    {
+        var sync = new SyncRunner(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!,
+            null!, null!, null!, null!, null!, new Adoption([], (_, _) => { }), device, TimeProvider.System);
+        return new BackupService(new IndexedDb(device), new PhotoService(device, null!, TimeProvider.System), new AttachmentService(device, null!), sync, null!, null!, null!, TimeProvider.System);
+    }
+
+    private static string Json(Guid id, bool deleted = false) =>
+        $$"""{"id":"{{id}}","name":"receipt.pdf","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","deletedAt":{{(deleted ? "\"2026-01-02T00:00:00Z\"" : "null")}}}""";
+
+    private static MemoryStream BackupWithImages(Guid[] photos, Guid[] files) => Zip(zip =>
+    {
+        DataJson(zip, $$"""{"app":"Stikling","version":1,"photos":[{{string.Join(",", photos.Select(id => Json(id)))}}],"files":[{{string.Join(",", files.Select(id => Json(id)))}}]}""");
+        foreach (var id in photos)
+        {
+            using var entry = zip.CreateEntry($"photos/{id}.webp").Open();
+            entry.Write(WebP);
+        }
+    });
+
+    /// <summary>A device with these records, and the bytes of the photos and files with these ids.</summary>
+    private sealed class ImagesOnDevice(params Guid[] here) : IJSRuntime
+    {
+        private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+        private readonly HashSet<Guid> stored = [.. here];
+
+        public Dictionary<string, string> Records { get; } = [];
+        public List<(string Kind, Guid Id)> Queued { get; } = [];
+        public List<Guid> Written { get; } = [];
+        public bool Full { get; set; }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => identifier == "import"
+            ? ValueTask.FromResult((TValue)(object)new Module(this, (string)args![0]!))
+            : ValueTask.FromResult(default(TValue)!);
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
+            InvokeAsync<TValue>(identifier, args);
+
+        private sealed class Module(ImagesOnDevice device, string path) : IJSObjectReference
+        {
+            private readonly string kind = path.Contains("photos") ? "photos" : "files";
+
+            public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+            {
+                object? answer = null;
+                switch (identifier)
+                {
+                    case "getAll":
+                        return ValueTask.FromResult(JsonSerializer.Deserialize<TValue>(device.Records.GetValueOrDefault((string)args![0]!) ?? "[]", Web)!);
+                    case "putMany":
+                        device.Records[(string)args![0]!] = JsonSerializer.Serialize(args[1], Web);
+                        break;
+                    case "putBytes" when device.Full:
+                        throw new JSException("QuotaExceededError");
+                    case "putBytes":
+                        device.stored.Add((Guid)args![0]!);
+                        device.Written.Add((Guid)args[0]!);
+                        break;
+                    case "queueUpload":
+                        device.Queued.Add((kind, (Guid)args![0]!));
+                        break;
+                    case "getBytes" when device.stored.Contains((Guid)args![0]!):
+                        answer = kind == "photos" ? WebP : "%PDF-1.7"u8.ToArray();
+                        break;
+                    default:
+                        if (typeof(TValue) == typeof(bool))
+                            answer = args is [Guid id, ..] && device.stored.Contains(id);
+                        break;
+                }
+                return ValueTask.FromResult(answer is null ? default! : (TValue)answer);
+            }
+
+            public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
+                InvokeAsync<TValue>(identifier, args);
+
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
     }
 }

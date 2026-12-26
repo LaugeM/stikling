@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Stikling.Core.People;
@@ -18,7 +20,7 @@ namespace Stikling.Web.Services;
 /// Everything that depends on the person's role in the open collection asks
 /// <see cref="GetAccessAsync"/>.
 /// </summary>
-public sealed class CollectionsService(
+public sealed partial class CollectionsService(
     DeviceFiles files, AccountService account, IServiceProvider services, IndexedDbSyncStore store, NavigationManager nav, IJSRuntime js)
     : JsModule(js, IndexedDb.ModulePath)
 {
@@ -38,6 +40,9 @@ public sealed class CollectionsService(
 
     /// <summary>The shared collection that is open, or null when the main database is, or a copy is only open to look at. Kept up to date by <see cref="LoadAsync"/> and every sync.</summary>
     public RegisteredCollection? Open => LookingAt is null && openId is { } id ? registry?.Find(id) : null;
+
+    /// <summary>The key in <see cref="DeviceFiles"/> for the id of the shared collection that closed because the sign-in ended.</summary>
+    internal const string SignInEndedKey = "sign-in-ended";
 
     /// <summary>The key in <see cref="DeviceFiles"/> for the copy that is only open to look at. <c>db.js</c> reads it too, and then writes nothing.</summary>
     internal const string LookingKey = "looking-at";
@@ -68,6 +73,8 @@ public sealed class CollectionsService(
         // Signed out, or a collection that isn't in this person's list, opens the main database
         if (openId is not null && LookingAt is null && (!await account.WasSignedInAsync() || registry?.Find(openId.Value) is null))
         {
+            if (!await account.WasSignedInAsync())
+                await RememberSignInEndedAsync();
             openId = null;
             await files.SetAsync(OpenCollection.Key, null);
         }
@@ -216,8 +223,8 @@ public sealed class CollectionsService(
 
     /// <summary>
     /// What the person may do in the open collection. Everything while nobody is signed in and in their own
-    /// collection. A collection they were removed from reads as a viewer's, and so does one the registry
-    /// doesn't know, which is the safest.
+    /// collection. A shared one that is still open after the session ended keeps their role. A collection they were
+    /// removed from reads as a viewer's, and so does one the registry doesn't know, which is the safest.
     /// </summary>
     public async Task<MemberAccess> GetAccessAsync()
     {
@@ -225,7 +232,7 @@ public sealed class CollectionsService(
         if (LookingAt is not null)
             return new MemberAccess(registry?.PersonId ?? Guid.Empty, CollectionRole.Viewer, false, false);
 
-        if (registry is null || !await account.WasSignedInAsync())
+        if (registry is null || !IsInShared && !await account.WasSignedInAsync())
             return MemberAccess.Full(Guid.Empty);
 
         if (openId is { } id)
@@ -239,6 +246,9 @@ public sealed class CollectionsService(
             : MemberAccess.Full(registry.PersonId);
     }
 
+    // The app never starts here signed out, so without a session it is the collection of the person who had one
+    private bool IsInShared => openId is not null && LookingAt is null;
+
     internal async Task<bool> MustOpenSeparatelyAsync(Guid? collectionId) =>
         openId is null && collectionId is { } id && StoredMain != id
         && await store.HasSeparateDatabaseAsync(id) && !await store.MainReleasedAsync();
@@ -246,11 +256,14 @@ public sealed class CollectionsService(
     internal async Task<bool> MainHasDataAsync() =>
         (await GetCopiesAsync()).Any(c => c is { IsMain: true, HasData: true });
 
-    /// <summary>The signed-in person's id, or null when nobody is. It is what new care entries, photos and notes are marked with.</summary>
+    /// <summary>
+    /// The signed-in person's id, or null when nobody is and the shared collection they had open is closed. It is what
+    /// new care entries, photos and notes are marked with.
+    /// </summary>
     public async Task<Guid?> GetPersonIdAsync()
     {
         await LoadAsync();
-        return registry is not null && await account.WasSignedInAsync() ? registry.PersonId : null;
+        return registry is not null && (IsInShared || await account.WasSignedInAsync()) ? registry.PersonId : null;
     }
 
     /// <summary>
@@ -322,6 +335,113 @@ public sealed class CollectionsService(
     /// <summary>Opens the main database, whatever it holds.</summary>
     public Task OpenMainAsync() => ReloadToAsync(null, "/");
 
+    private Func<Task>? leaving;
+    private string? pageLeft;
+    private int moves;
+
+    /// <summary>Whether something the person asked for is still running, which can be a save with more than one step.</summary>
+    public Func<bool> IsBusy { get; set; } = () => RecordAction.AnyRunning;
+
+    /// <summary>How long the next page may wait for that. A move later than this could take what somebody has begun to type there.</summary>
+    private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// Opens the main database once the person goes to another page. What is typed on this one is only on the screen, and
+    /// what it saves belongs in the collection it was opened with, so the database is never switched under it.
+    /// </summary>
+    /// <param name="before">Run just before the app reloads.</param>
+    internal void OpenMainAtNextPage(Func<Task> before)
+    {
+        if (leaving is null)
+            nav.LocationChanged += OnLocationChanged;
+        leaving = before;
+        pageLeft = PathOf(nav.Uri);
+    }
+
+    /// <summary>Somebody is signed in again, so the collection stays open.</summary>
+    internal void StayInShared()
+    {
+        nav.LocationChanged -= OnLocationChanged;
+        leaving = null;
+        moves++;
+    }
+
+    /// <summary>
+    /// Whether the shared collection that was open closed because the sign-in ended, and nobody has signed in or closed
+    /// the line about it since. It is kept on the device, since the app reloads or starts again in between. The databases
+    /// are asked each time, since the collection can be removed at any moment, also in another tab.
+    /// </summary>
+    internal async Task<bool> HasSignInEndedAsync()
+    {
+        await LoadAsync();
+        if (OpenCollection.Parse(await files.GetAsync(SignInEndedKey)) is not { } closed || LookingAt?.Id == closed
+            || await account.WasSignedInAsync())
+            return false;
+
+        try
+        {
+            return (await GetCopiesAsync()).Any(c => c.Id == closed && c.HasData);
+        }
+        catch (JSException)
+        {
+            // Better to say nothing than something that may not be so
+            return false;
+        }
+    }
+
+    internal Task ForgetSignInEndedAsync() => files.SetAsync(SignInEndedKey, null);
+
+    // Without a list, the account is deleted or its data removed, maybe in another tab that still had one when this one started
+    private async Task RememberSignInEndedAsync()
+    {
+        if (registry is not null && await files.GetAsync(PersonKey) is not null)
+            await files.SetAsync(SignInEndedKey, openId?.ToString("D"));
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        // Something opened beside a list, or a filter, is the same page
+        if (PathOf(e.Location) != pageLeft)
+            _ = OpenMainFromAsync(e.Location);
+    }
+
+    private async Task OpenMainFromAsync(string address)
+    {
+        pageLeft = PathOf(address);
+        var move = ++moves;
+        // What this page was opened with is only in memory
+        if (pageLeft == "auth/android-callback")
+            return;
+
+        // A save often goes to another page before it is over
+        await Task.Yield();
+        for (var waited = TimeSpan.Zero; IsBusy(); waited += TimeSpan.FromMilliseconds(50))
+        {
+            if (waited >= LongestWait)
+                return;
+            await Task.Delay(50);
+        }
+        if (move != moves || leaving is not { } before)
+            return;
+
+        await before();
+        if (move != moves)
+            return;
+        await RememberSignInEndedAsync();
+        if (move == moves)
+            await ReloadToAsync(null, IsInAnyCollection(address) ? address : "/");
+    }
+
+    private string PathOf(string address) => nav.ToBaseRelativePath(address).Split('?', '#')[0].ToLowerInvariant();
+
+    // The page of one plant, room and so on isn't in the main database. The code in a link is looked up when it opens,
+    // and the sign-in can carry one to go back to
+    private bool IsInAnyCollection(string address) =>
+        PathOf(address).Split('/')[0] is "sign-in" or "join" or "received" or "compare" or "l" || !RecordId().IsMatch(address);
+
+    [GeneratedRegex("[0-9a-f]{8}-?([0-9a-f]{4}-?){3}[0-9a-f]{12}", RegexOptions.IgnoreCase)]
+    private static partial Regex RecordId();
+
     /// <summary>Opens a copy from <see cref="GetOutOfReachAsync"/>: the main database as always, any other one to look at.</summary>
     public async Task OpenCopyAsync(DeviceCopy copy)
     {
@@ -333,6 +453,7 @@ public sealed class CollectionsService(
 
     private async Task ReloadToAsync(Guid? collectionId, string page)
     {
+        StayInShared();
         Switching?.Invoke();
         await files.SetAsync(LookingKey, null);
         await files.SetAsync(OpenCollection.Key, collectionId?.ToString("D"));
@@ -466,12 +587,12 @@ public sealed class CollectionsService(
         followed = null;
     }
 
-    /// <summary>The key in <see cref="DeviceFiles"/> for the id of the person whose account turned out to be deleted on another device.</summary>
+    /// <summary>The key in <see cref="DeviceFiles"/> for the id of the person whose account is deleted while a tab still has their list.</summary>
     private const string DeletedKey = "account-deleted";
 
     /// <summary>
-    /// Remembers that the account was deleted on another device. The list goes when the sign-in ends, however and whenever
-    /// that is, since the pages still need it until then.
+    /// Remembers that the account was deleted, on another device or just now in this tab, for the other tabs. The list goes
+    /// when the sign-in ends, however and whenever that is, since the pages still need it until then.
     /// </summary>
     internal async Task NoteAccountDeletedAsync()
     {
@@ -480,7 +601,7 @@ public sealed class CollectionsService(
             await files.SetAsync(DeletedKey, registry.PersonId.ToString("D"));
     }
 
-    /// <summary>Whether the account of the person whose list is in use was deleted on another device.</summary>
+    /// <summary>Whether the account of the person whose list is in use was deleted on another device or in another tab.</summary>
     internal async Task<bool> IsAccountDeletedAsync()
     {
         await LoadAsync();
@@ -505,5 +626,11 @@ public sealed class CollectionsService(
         registry = updated;
         await files.SetAsync(CollectionRegistry.KeyFor(updated.PersonId), updated.ToJson());
         await files.SetAsync(PersonKey, updated.PersonId.ToString("D"));
+    }
+
+    public override ValueTask DisposeAsync()
+    {
+        StayInShared();
+        return base.DisposeAsync();
     }
 }
