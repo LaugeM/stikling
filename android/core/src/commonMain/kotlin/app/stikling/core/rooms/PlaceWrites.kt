@@ -105,7 +105,7 @@ class PlaceWrites(
         return EditShape().merge(part(opened), part(typed), part(stored), answers)[field].string
     }
 
-    private fun read(raw: RawRecord) = RecordReader(ctx.zone).decode<Place>(raw.data, keepMerges = true)
+    private fun read(raw: RawRecord): Place = checkNotNull(RecordReader(ctx.zone).decode<Place>(raw.data, keepMerges = true))
 
     /** `RoomService.AddPlaceAsync`: a room, or a spot in the room with [roomId]. */
     fun add(name: String?, roomId: String?): PlaceAdded {
