@@ -78,7 +78,8 @@ internal fun removeBatchEntry(row:RawRecord?,entry:RawRecord,stored:List<RawReco
     // A note, photo or measurement can come back through a correction. Even stray lines on
     // those entries can't own the batch's dates.
     if (b != null && entry.live(c) && outcomeEnum<TimelineKind>(e.webField("kind")) == TimelineKind.Change.name &&
-        outcomeEnum<TimelineEvent>(e.webField("event"), tolerant = true) != TimelineEvent.Measured.name) {
+        outcomeEnum<TimelineEvent>(e.webField("event"), tolerant = true) != TimelineEvent.Measured.name &&
+        !TimelineEvent.Measured.name.equals(e.text("event"), ignoreCase = true)) {
         val rawLines = e.webField("lines")
         val observations = if (rawLines != null && rawLines != JsonNull) {
             require(rawLines is JsonArray)

@@ -623,6 +623,16 @@ class PropagationSessionTest {
     fun aNoteThatASyncDeletedComesBackWithItsMeasurement() = bringsBack(measured = true)
 
     @Test
+    fun aMeasurementRecognisedByTheEditorCannotClearTheFirstRoot() = runBlocking {
+        batch(""","firstRootOn":"2026-12-05"""")
+        entry(70, ""","event":"measured","lines":[{"key":"FirstRootOnDay","args":[{"number":3}]}]""", kind = "Change")
+        assertTrue(session().entry(id(1), id(70))!!.canCorrect)
+        assertTrue(session().undoneByDelete(id(1), id(70)).isEmpty())
+        session().deleteEntry(id(1), id(70))
+        assertEquals("2026-12-05", text(stored().data["firstRootOn"]))
+    }
+
+    @Test
     fun deletingAndBringingBackANoteLeavesTheBatchDatesAlone() = runBlocking {
         batch(""","firstRootOn":"2026-12-05"""")
         entry(70, ""","lines":[{"key":"FirstRootOnDay","args":[{"number":3}]}]""")
