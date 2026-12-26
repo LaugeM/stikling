@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -22,9 +23,14 @@ import app.stikling.plants.PagePhotos
 
 @Composable
 internal fun RoundRoute(
-    key: String, request: RoundRequest, active: ActiveRecords, onOnePlant: () -> Unit, onClose: () -> Unit,
+    visit: RoundVisit, request: RoundRequest, active: ActiveRecords, onOnePlant: () -> Unit, onClose: () -> Unit,
 ) {
-    val round: RoundViewModel = viewModel(key = key, factory = RoundViewModel.factory(request, active))
+    val round: RoundViewModel = viewModel(key = visit.key, factory = RoundViewModel.factory(request, active, visit.saved))
+    SideEffect { visit.model = round }
+    if (round.finishedBeforeRestore) {
+        LaunchedEffect(round) { onClose() }
+        return
+    }
     val state by round.state.collectAsStateWithLifecycle()
     val photo = cardPhotos(LocalActivity.current?.application as StiklingApplication, active)
     Surface(Modifier.fillMaxSize()) {

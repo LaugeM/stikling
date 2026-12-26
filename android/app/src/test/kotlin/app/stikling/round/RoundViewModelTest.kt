@@ -2,7 +2,10 @@ package app.stikling.round
 
 import java.util.TimeZone
 import android.os.Looper
+import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
+import app.stikling.account.Login
+import app.stikling.core.sync.CollectionRole
 import app.stikling.core.storage.MainSpaces
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.id
@@ -15,6 +18,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +45,69 @@ class RoundViewModelTest {
             Thread.sleep(10)
         }
         return state.value
+    }
+
+    @Test
+    fun restoringTheLastCardKeepsBackAndDoesNotRepeatLookedOver() {
+        val store = runBlocking {
+            app.records.open().apply {
+                wateringReminderOn()
+                put("plants", """{"id":"${id(1)}","nickname":"Fern"}""", """{"id":"${id(2)}","nickname":"Ivy"}""")
+                weeklyWatering(plant = 1)
+                weeklyWatering(plant = 2)
+            }
+        }
+        fun records() = runBlocking {
+            listOf("timeline", "putOffs", "careLogs").associateWith { kind ->
+                store.list(MainSpaces.collection, kind).map { it.json }
+            }
+        }
+
+        val visit = RoundVisit(MainSpaces.collection.id, RoundRequest.Due)
+        val first = RoundViewModel(app, RoundRequest.Due, clock)
+        visit.model = first
+        assertTrue(first.waitFor { it is RoundUi.Going } is RoundUi.Going)
+        first.lookedOver()
+        assertTrue(first.waitFor { it is RoundUi.Going && it.canGoBack && !it.busy } is RoundUi.Going)
+        val before = records()
+        assertEquals(1, before.getValue("timeline").size)
+        assertEquals(1, before.getValue("putOffs").size)
+
+        val restored = checkNotNull(RoundVisit.restore(visit.save()))
+        val request = checkNotNull(restored.request(ActiveRecords()))
+        val next = RoundViewModel(app, request, clock, earlier = restored.saved)
+        restored.model = next
+        val last = next.waitFor { it is RoundUi.Going } as RoundUi.Going
+        assertEquals("Ivy", last.card.name)
+        assertTrue(last.canGoBack)
+        next.back()
+        val previous = next.waitFor { it is RoundUi.Going && !it.canGoBack && !it.busy } as RoundUi.Going
+        assertEquals("Fern", previous.card.name)
+        assertTrue(previous.card.lookedOver)
+        assertEquals(before, records())
+
+        next.skip()
+        assertTrue(next.waitFor { it is RoundUi.Going && it.canGoBack && !it.busy } is RoundUi.Going)
+        next.skip()
+        assertTrue(next.waitFor { it is RoundUi.Done && !it.busy } is RoundUi.Done)
+        val finished = RoundViewModel(app, request, clock, earlier = restored.save())
+        assertTrue(finished.finishedBeforeRestore)
+        assertEquals(before, records())
+    }
+
+    @Test
+    fun onlyTheSameCollectionWithEditAccessCanRestoreAnOpenVisit() {
+        val owner = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Editor)
+        val visit = RoundVisit(owner.space.id, RoundRequest.Due)
+        val restored = checkNotNull(RoundVisit.restore(visit.save()))
+        assertNull(restored.request(null))
+        assertNull(restored.request(ActiveRecords()))
+        assertNull(restored.request(owner.copy(collectionId = id(100))))
+        assertNull(restored.request(owner.copy(personId = id(101))))
+        assertNull(restored.request(owner.copy(role = CollectionRole.Helper)))
+        assertEquals(RoundRequest.Due, restored.request(owner))
+        assertNull(RoundVisit.restore(null))
+        assertNull(RoundVisit(owner.space.id, RoundRequest.Due).saved)
     }
 
     @Test

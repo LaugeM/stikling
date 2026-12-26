@@ -106,6 +106,7 @@ import app.stikling.rooms.RoomsScreen
 import app.stikling.round.OnePlantRoute
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundRoute
+import app.stikling.round.RoundVisit
 import app.stikling.search.SearchScreen
 import app.stikling.settings.LocalUnits
 import app.stikling.settings.PersonalSetting
@@ -135,6 +136,8 @@ class MainActivity : ComponentActivity() {
     // The same for photos sent here from the share menu, which open Add photos.
     private val openPhotos = mutableIntStateOf(0)
 
+    private var round by mutableStateOf<RoundVisit?>(null)
+
     internal val photoLaunchers = PhotoLaunchers(this)
 
     /**
@@ -152,6 +155,7 @@ class MainActivity : ComponentActivity() {
         val app = application as StiklingApplication
         // The counts survive the process ending, so a tap after that is not lost against seenToday.
         if (savedInstanceState != null) {
+            round = RoundVisit.restore(savedInstanceState.getBundle(KEY_ROUND))
             openToday.intValue = savedInstanceState.getInt(KEY_OPEN_TODAY, 0)
             openPhotos.intValue = savedInstanceState.getInt(KEY_OPEN_PHOTOS, 0)
         }
@@ -217,12 +221,9 @@ class MainActivity : ComponentActivity() {
                 val plants = rememberSaveableStateHolder()
                 // Keeps the open tab while a page covers it, so Add photos goes back to More
                 val tabs = rememberSaveableStateHolder()
-                // The open round, saved as text so it survives the activity being recreated. The number makes
-                // each start a fresh view model, so a round opened again reads the records again.
-                var round by rememberSaveable { mutableStateOf<String?>(null) }
-                val open = round?.takeIf { active?.canRound == true && it.startsWith("$scope|") }
-                    ?.substringAfterLast('|')?.let(RoundRequest::restore)
-                LaunchedEffect(active) {
+                val visit = round
+                val open = visit?.request(active)
+                LaunchedEffect(active, visit, sync.failed) {
                     if (open == null && (active != null || sync.signedIn && sync.failed)) round = null
                 }
                 // Just one plant is a screen of its own, opened the same way
@@ -253,7 +254,7 @@ class MainActivity : ComponentActivity() {
                 if (addPhotos) {
                     AddPhotosRoute(app, sync, view, photoLaunchers) { addPhotos = false }
                 } else if (open != null) {
-                    RoundRoute(round!!, open, checkNotNull(active), onOnePlant = {
+                    RoundRoute(checkNotNull(visit), open, checkNotNull(active), onOnePlant = {
                         round = null
                         startOnePlant()
                     }) {
@@ -275,7 +276,7 @@ class MainActivity : ComponentActivity() {
                         plants = { addPlant, onAdded ->
                             plants.KeepPage(view.space.id) { PlantsScreen(app, view, addPlant, onAdded) }
                         },
-                        onStartRound = { round = "$scope|${System.nanoTime()}|${it.save()}" },
+                        onStartRound = { round = RoundVisit(checkNotNull(scope), it) },
                         onOnePlant = startOnePlant,
                         careActions = todayCareActions,
                         awayState = todayAwayState,
@@ -350,6 +351,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBundle(KEY_ROUND, round?.save())
         outState.putInt(KEY_OPEN_TODAY, openToday.intValue)
         outState.putInt(KEY_OPEN_PHOTOS, openPhotos.intValue)
     }
@@ -361,6 +363,7 @@ class MainActivity : ComponentActivity() {
         intent?.getBooleanExtra(ReminderNotification.EXTRA_OPEN_TODAY, false) == true
 
     private companion object {
+        const val KEY_ROUND = "round"
         const val KEY_OPEN_TODAY = "openToday"
         const val KEY_OPEN_PHOTOS = "openPhotos"
     }
