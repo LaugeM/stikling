@@ -146,7 +146,7 @@ public partial class GoldenVectors
                         case "leafAdd": await leafService.AddAsync(subjectType, target, Enum.Parse<Variegation>(rating), on, note, captureIds); break;
                         case "leafEdit":
                             var l = await lr.GetAsync(leafId) ?? throw new ArgumentException("Missing leaf.");
-                            l.On = on; l.Rating = Enum.Parse<Variegation>(rating); l.Note = note; await leafService.EditAsync(l); break;
+                            l.On = on; l.Rating = Enum.Parse<Variegation>(rating); l.Note = note; await leafService.EditAsync(l, new(l)); break;
                         case "leafRemove": if (await lr.GetAsync(leafId) is {} leaf) await leafService.RemoveAsync(leaf); break;
                         case "mark": await shelf.MarkAsync(photo, subjectType, target, double.Parse(x, CultureInfo.InvariantCulture), double.Parse(y, CultureInfo.InvariantCulture)); break;
                         case "unmark": await shelf.RemoveMarkAsync(Id(501)); break;

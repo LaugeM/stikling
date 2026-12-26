@@ -18,6 +18,12 @@
     max-width: 65ch;
 }
 
+/* Which of the form's records it is about */
+.newer-version .newer-about {
+    margin-bottom: 0.35rem;
+    font-weight: 600;
+}
+
 /* Inside a form a fieldset is a card of its own. Here it is a part of this one */
 .newer-version fieldset {
     margin: 0 0 1rem;

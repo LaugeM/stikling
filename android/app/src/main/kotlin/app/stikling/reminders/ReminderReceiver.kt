@@ -19,8 +19,8 @@ import kotlinx.datetime.TimeZone
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val result: PendingResult? = goAsync()
-        val app = context.applicationContext
-        reminderScope.launch {
+        val app = context.applicationContext as StiklingApplication
+        app.appScope.launch {
             try {
                 withTimeout(WORK_LIMIT) { handleReminderAlarm(app) }
             } catch (e: TimeoutCancellationException) {

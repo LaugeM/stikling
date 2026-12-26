@@ -3,6 +3,7 @@
    At least one of the three has to be typed. *@
 @using System.Globalization
 @inject PlaceReadingService Readings
+@inject RoomService Rooms
 @inject ILogger<ReadingSheet> Logger
 @inject TimeProvider Time
 
@@ -13,6 +14,11 @@
         @if (error is not null)
         {
             <div class="alert alert-danger py-2 px-3 mb-3" role="alert">@error</div>
+        }
+
+        @if (edit is { IsAsking: true })
+        {
+            <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="LeaveDeletedAsync" />
         }
 
         <div class="mb-3">
@@ -127,6 +133,10 @@
     private readonly string windowId = $"reading-window-{Guid.NewGuid():N}";
     private readonly string noteId = $"reading-note-{Guid.NewGuid():N}";
 
+    private PlaceReading? opened; // as the sheet opened it, null for a new one
+    private RecordEdit<PlaceReading>? edit;
+    private string? luxBefore;
+    private string? temperatureBefore;
     private DateOnly day;
     private string? timeText;
     private string? luxText;
@@ -162,7 +172,9 @@
             error = null;
             confirmRemove = false;
             busy = false;
-            if (Reading is { } reading)
+            opened = Reading?.Copy();
+            edit = opened is null ? null : new(opened, PlaceReadingService.Tidy);
+            if (opened is { } reading)
             {
                 day = reading.Day;
                 timeText = reading.Time?.ToString("HH:mm", CultureInfo.InvariantCulture);
@@ -178,6 +190,7 @@
                 timeText = Time.GetLocalNow().ToString("HH:mm", CultureInfo.InvariantCulture);
                 luxText = temperatureText = humidityText = window = note = null;
             }
+            (luxBefore, temperatureBefore) = (luxText, temperatureText);
             windows = await Readings.WindowsUsedAsync(PlaceId);
         }
         wasOpen = Open;
@@ -186,6 +199,9 @@
     private TimeOnly? Clock =>
         TimeOnly.TryParse(timeText, CultureInfo.InvariantCulture, out var time) ? time : null;
 
+    /// <summary>Closes the sheet of a reading that was deleted elsewhere and stays that way.</summary>
+    private Task LeaveDeletedAsync() => ReloadAfterSaveAsync(() => OnSaved.InvokeAsync());
+
     private async Task SaveAsync()
     {
         busy = true;
@@ -193,16 +209,28 @@
         var saved = false;
         try
         {
-            var reading = Reading?.Copy() ?? new PlaceReading { PlaceId = PlaceId };
+            // Nothing new goes in a room that was removed while the sheet was open
+            if (opened is null && (await Rooms.GetPlacesAsync()).Find(PlaceId) is null)
+            {
+                error = Strings.Shared.SpotHistoryGone;
+                busy = false;
+                return;
+            }
+
+            var reading = opened?.Copy() ?? new PlaceReading { PlaceId = PlaceId };
             reading.Day = day;
             reading.Time = Clock;
-            reading.Lux = Lux;
-            reading.TemperatureC = Temperature;
+            // A number nobody typed in stays as it is stored, since another unit can round it
+            if (luxText != luxBefore)
+                reading.Lux = Lux;
+            if (temperatureText != temperatureBefore)
+                reading.TemperatureC = Temperature;
             reading.HumidityPercent = Humidity;
             reading.Window = window;
             reading.Notes = note;
-            await Readings.SaveAsync(reading);
-            saved = true;
+            var outcome = await Readings.SaveAsync(reading, edit);
+            error = outcome.Errors.FirstOrDefault();
+            saved = outcome.Saved;
         }
         catch (InvalidOperationException ex)
         {

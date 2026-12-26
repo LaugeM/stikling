@@ -28,6 +28,8 @@ public sealed class Order : Entity
 
     public string? Notes { get; set; }
 
+    public Order Copy() => (Order)MemberwiseClone();
+
     public IReadOnlyList<string> Validate(DateOnly today)
     {
         var errors = new List<string>();

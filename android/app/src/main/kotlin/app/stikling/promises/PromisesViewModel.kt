@@ -21,7 +21,6 @@ import app.stikling.core.promises.PromiseRefused
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.edits.FormQuestion
-import app.stikling.reminders.reminderScope
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -117,7 +116,7 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
                         // The server can be slow to answer. The sheet doesn't wait, and leaving the page doesn't end it.
-                        later = { work -> reminderScope.launch(Dispatchers.Default) { work() } },
+                        later = { work -> app.appScope.launch(Dispatchers.Default) { work() } },
                         recheck = { app.sync.recheckSettings(active) },
                         skipped = { Log.w("Promises", "Promises on Today was not turned on: $it") },
                     )

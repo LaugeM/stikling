@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Sync;
 using Stikling.Core.Plants;
@@ -125,29 +126,37 @@ public sealed class SellerService(ISellerRepository sellers, IPlantRepository pl
         }
     }
 
-    /// <summary>Changes a seller. A new name goes into the Source text of everything from it.</summary>
-    public async Task UpdateAsync(Guid id, string? name, SellerKind kind, string? notes)
+    /// <summary>
+    /// Changes a seller, or stops to ask when it was changed or deleted elsewhere. When it was merged into another
+    /// one meanwhile, what was typed goes to that one. A new name goes into the Source text of everything from it.
+    /// </summary>
+    /// <param name="edit">The seller as the form opened it.</param>
+    public Task<EditOutcome> SaveAsync(Seller draft, RecordEdit<Seller> edit)
     {
-        var all = await sellers.GetSellersAsync();
-        if (all.Find(id) is not { } seller || seller.Id != id)
-            throw new ArgumentException(Strings.Supplies.SellerGone, nameof(id));
+        Tidy(draft);
+        return edit.SaveAsync(draft, ReadAsync, async (_, record) =>
+        {
+            // Worked out before the name changes, since a record that only has the old name as text counts by it
+            var all = await sellers.GetSellersAsync();
+            var renamed = all.Find(record.Id) is { } stored && stored.Name != record.Name;
+            var (fromPlants, fromPropagations) = renamed ? await FromAsync(all, record.Id) : ([], []);
+            await sellers.SaveAsync(record);
 
-        var cleaned = SellerName.Clean(name);
-        var changed = new Seller { Name = cleaned ?? "" };
-        if (changed.Validate().FirstOrDefault() is { } error)
-            throw new ArgumentException(error, nameof(name));
-
-        // Worked out before the name changes, since a record that only has the old name as text counts by it
-        var renamed = seller.Name != cleaned;
-        var (fromPlants, fromPropagations) = renamed ? await FromAsync(all, seller.Id) : ([], []);
-        seller.Name = cleaned!;
-        seller.Kind = kind;
-        seller.Notes = Clean(notes);
-        await sellers.SaveAsync(seller);
-
-        if (renamed)
-            await PointAtAsync(fromPlants, fromPropagations, seller.Id, seller.Name);
+            if (renamed)
+                await PointAtAsync(fromPlants, fromPropagations, record.Id, record.Name);
+        }, s => s.Validate());
     }
+
+    /// <summary>What saving does to a seller by itself.</summary>
+    public static void Tidy(Seller seller)
+    {
+        seller.Name = SellerName.Clean(seller.Name) ?? "";
+        seller.Notes = Clean(seller.Notes);
+    }
+
+    // A merged seller is followed to where it went
+    private async Task<Seller?> ReadAsync(Guid id) =>
+        (await sellers.GetSellersAsync()).Find(id) is { } live ? live : await sellers.GetWithDeletedAsync(id);
 
     /// <summary>
     /// Merges a seller into another: everything from it now comes from the other, with its name in
@@ -212,19 +221,23 @@ public sealed class SellerService(ISellerRepository sellers, IPlantRepository pl
     {
         foreach (var plant in fromPlants)
         {
-            if (plant.SellerId == toId && plant.Source == name)
-                continue;
-            plant.SellerId = toId;
-            plant.Source = name;
-            await TrySaveAsync(() => plants.SaveAsync(plant));
+            await TrySaveAsync(() => plants.ChangeAsync(plant, p =>
+            {
+                if (p.SellerId == toId && p.Source == name)
+                    return false;
+                (p.SellerId, p.Source) = (toId, name);
+                return true;
+            }));
         }
         foreach (var propagation in fromPropagations)
         {
-            if (propagation.SellerId == toId && propagation.Source == name)
-                continue;
-            propagation.SellerId = toId;
-            propagation.Source = name;
-            await TrySaveAsync(() => propagations.SaveAsync(propagation));
+            await TrySaveAsync(() => propagations.ChangeAsync(propagation, p =>
+            {
+                if (p.SellerId == toId && p.Source == name)
+                    return false;
+                (p.SellerId, p.Source) = (toId, name);
+                return true;
+            }));
         }
     }
 }

@@ -89,6 +89,20 @@ public sealed class TimelineService(
         return entry;
     }
 
+    /// <summary>
+    /// Call after a look over has started a wait on Today, with when that wait was saved. A fast clock can have put it
+    /// hours ahead, and the entry gets the same time then, so a later visit can tell that they belong together.
+    /// Nothing is written when the wait isn't ahead of the clock.
+    /// </summary>
+    public async Task StartedWaitAsync(TimelineEntry entry, DateTimeOffset waitSavedAt)
+    {
+        if (waitSavedAt <= time.GetUtcNow())
+            return;
+        // The save adds a tick
+        entry.UpdatedAt = waitSavedAt.AddTicks(-1);
+        await timeline.UpdateAsync(entry);
+    }
+
     /// <summary>Takes an entry off the history again (soft delete), e.g. a look over tapped by mistake. Its measurements go with it.</summary>
     public async Task RemoveAsync(Guid entryId)
     {

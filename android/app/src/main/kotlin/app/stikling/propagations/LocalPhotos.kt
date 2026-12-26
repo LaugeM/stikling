@@ -19,6 +19,7 @@ import app.stikling.core.media.MediaStore
 import app.stikling.core.propagations.BatchPhoto
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.PhotoSize
+import app.stikling.plants.PagePhotos
 import app.stikling.rememberPhotoCache
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -30,6 +31,9 @@ internal class LocalPhotos(
     /** Gets the full size of a photo whose full image is missing or damaged here. */
     private val fetchFull: suspend (String) -> Boolean = { false },
 ) {
+    /** For the photos that are shown as on a plant's page. */
+    val pages = PagePhotos(media, space, fetchFull)
+
     fun day(photo: BatchPhoto) = photo.takenAt?.toLocalDateTime(zone)?.date
 
     @Composable

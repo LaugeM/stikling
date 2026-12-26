@@ -228,9 +228,10 @@ public class SellerTests
 
         await Service.UpdateAsync(seller.Id, "  Plantorama   Odense ", SellerKind.OnlineShop, "  Good  ");
 
-        Assert.Equal("Plantorama Odense", seller.Name);
-        Assert.Equal(SellerKind.OnlineShop, seller.Kind);
-        Assert.Equal("Good", seller.Notes);
+        var saved = sellers.Sellers[seller.Id];
+        Assert.Equal("Plantorama Odense", saved.Name);
+        Assert.Equal(SellerKind.OnlineShop, saved.Kind);
+        Assert.Equal("Good", saved.Notes);
         Assert.Equal("Plantorama Odense", plant.Source);
         Assert.Equal("Plantorama Odense", propagation.Source);
         Assert.Equal("Anna", other.Source);

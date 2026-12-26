@@ -1589,6 +1589,10 @@ else
             await ReloadAfterSaveAsync(LoadAsync);
     }
 
+    private bool IsTyping => more is More.Leaf or More.ThisLeaf;
+
+    private bool goneBehind; // the propagation was deleted while a sheet was open, so the page loads again when it closes
+
     private async Task LoadAsync()
     {
         var gen = loadGeneration;
@@ -1600,7 +1604,16 @@ else
         await Covers.EnsureLoadedAsync();
         if (gen != loadGeneration)
             return;
-        propagation = await Repository.GetAsync(Id);
+        var stored = await Repository.GetAsync(Id);
+        if (gen != loadGeneration)
+            return;
+        // Deleted elsewhere while something is typed about a leaf. The page stays, and saving finds out
+        if (stored is null && propagation?.Id == Id && IsTyping)
+        {
+            goneBehind = true;
+            return;
+        }
+        propagation = stored;
         // An open sheet saves on the propagation as it is stored now, not the copy it was opened with
         if (propagation is not null)
         {
@@ -1684,13 +1697,10 @@ else
             .Where(e => e.PhotoIds.Count > 0)
             .ToDictionary(e => e.Id, e => e.PhotoIds[0]);
 
-        // The sheet for a leaf follows it, and goes if it is gone
+        // The sheet for a leaf follows it. It stays when the leaf is gone, since something can be typed in it, and
+        // saving finds out
         if (editingLeaf is not null)
-        {
-            editingLeaf = leaves.Select(l => l.Leaf).FirstOrDefault(l => l.Id == editingLeaf.Id);
-            if (editingLeaf is null && more == More.ThisLeaf)
-                more = More.None;
-        }
+            editingLeaf = leaves.Select(l => l.Leaf).FirstOrDefault(l => l.Id == editingLeaf.Id) ?? editingLeaf;
     }
 
     private void OpenLeaf(Leaf leaf)
@@ -1739,6 +1749,13 @@ else
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         OpenLinkedPhoto();
+
+        if (goneBehind && !IsTyping)
+        {
+            goneBehind = false;
+            await LoadAsync();
+            StateHasChanged();
+        }
 
         if (!scrollToPlants || propagation is null)
             return;

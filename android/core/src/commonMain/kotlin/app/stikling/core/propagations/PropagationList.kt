@@ -27,9 +27,11 @@ class Batch internal constructor(
     val propagation: Propagation,
     fields: JsonObject,
     val photos: List<BatchPhoto>,
+    /** What one like it looks like, newest first. They are never photos of this one. */
+    val references: List<BatchPhoto>,
     val parent: String?,
     val place: String?,
-    today: LocalDate,
+    val today: LocalDate,
     language: String,
 ) {
     val id = propagation.id
@@ -117,11 +119,12 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
         val photos = store.select(space, RecordKinds.photos.name) { raw ->
             val data = raw.data
             val subject = data.id("subjectId") ?: return@select null
-            if (subject !in ids || !data.ownEntry() || data.flag("isReference")) return@select null
-            subject to BatchPhoto(raw.key.id, timestamp(data.text("takenAt"), zone), data.text("description"))
+            if (subject !in ids || !data.ownEntry()) return@select null
+            (subject to data.flag("isReference")) to BatchPhoto(raw.key.id, timestamp(data.text("takenAt"), zone), data.text("description"))
         }.groupBy({ it.first }, { it.second })
         return PropagationList(batches.map { (p, fields) ->
-            Batch(p, fields, photos[p.id].orEmpty().sortedByDescending { it.takenAt },
+            Batch(p, fields, photos[p.id to false].orEmpty().sortedByDescending { it.takenAt },
+                photos[p.id to true].orEmpty().sortedByDescending { it.takenAt },
                 names[fields.id("parentPlantId")], places.nameOf(p.placeId), today, language)
         }, language)
     }

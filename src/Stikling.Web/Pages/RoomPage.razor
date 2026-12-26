@@ -191,6 +191,14 @@ else
                     <h2 class="section-label" id="room-note-heading">@Strings.Shared.RoomPageNote</h2>
                     @if (editingNote)
                     {
+                        @foreach (var error in errors)
+                        {
+                            <div class="alert alert-danger" role="alert">@error</div>
+                        }
+                        @if (edit is { IsAsking: true })
+                        {
+                            <NewerVersion Edit="edit" Busy="busy" GoneNote="@SpotsNote" OnBringBack="SaveNoteAsync" OnLeave="LeaveDeletedAsync" />
+                        }
                         <textarea class="form-control" rows="4" @ref="noteInput" aria-label="@F(Strings.Shared.RoomPageNoteFor, name)" disabled="@busy"
                                   @bind="draft" @bind:event="oninput"></textarea>
                         <div class="add-actions">
@@ -216,9 +224,9 @@ else
                     }
                 </section>
 
-                <ReadingsBlock PlaceId="placeId" PlaceName="@name" />
+                <ReadingsBlock @ref="readingsBlock" PlaceId="placeId" PlaceName="@name" OnClosed="LoadIfGoneAsync" />
 
-                <RoomLightBlock Place="here.Place" Room="here.Room" PlaceName="@name" OnChanged="LoadAsync" />
+                <RoomLightBlock @ref="lightBlock" Place="here.Place" Room="here.Room" PlaceName="@name" OnChanged="LoadAsync" OnClosed="LoadIfGoneAsync" />
 
                 <div class="room-switches">
                     <div class="form-check form-switch room-light">
@@ -246,7 +254,15 @@ else
         @switch (menu)
         {
             case Menu.Rename:
-                <RoomRenameRow Name="@name" Busy="busy" OnSave="RenameAsync" OnCancel="() => menu = Menu.Rows" />
+                @foreach (var error in nameErrors)
+                {
+                    <div class="alert alert-danger" role="alert">@error</div>
+                }
+                @if (nameEdit is { IsAsking: true })
+                {
+                    <NewerVersion Edit="nameEdit" Busy="busy" GoneNote="@SpotsNote" OnBringBack="() => RenameAsync(renameRow?.Typed)" OnLeave="LeaveDeletedAsync" />
+                }
+                <RoomRenameRow @ref="renameRow" Name="@(renaming?.Name ?? name)" Busy="busy" OnSave="RenameAsync" OnCancel="() => menu = Menu.Rows" />
                 @if (sheetMessage is not null)
                 {
                     <p class="settings-message" role="alert">@sheetMessage</p>
@@ -308,7 +324,7 @@ else
                 <ul class="sheet-actions">
                     <IfCan Edit>
                         <li>
-                            <button type="button" class="sheet-action" disabled="@busy" @onclick="() => OpenMenu(Menu.Rename)">
+                            <button type="button" class="sheet-action" disabled="@busy" @onclick="() => OpenRename(here.Place)">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
                                 <span class="sheet-action-text"><b>@Strings.Shared.RoomsRename</b><small>@Strings.Shared.RoomPageRenameHint</small></span>
                             </button>
@@ -485,6 +501,15 @@ else
     private bool focusNote;
     private ElementReference noteInput;
     private string draft = "";
+    private RoomRenameRow? renameRow;
+
+    // The place as it was when its note was opened to be changed, and when its name was
+    private Place? opened;
+    private RecordEdit<Place>? edit;
+    private IReadOnlyList<string> errors = [];
+    private Place? renaming;
+    private RecordEdit<Place>? nameEdit;
+    private IReadOnlyList<string> nameErrors = [];
     private Menu menu;
     private Place? merging;
     private string mergeName = "";
@@ -517,12 +542,30 @@ else
         await LoadAsync();
     }
 
+    private ReadingsBlock? readingsBlock;
+    private RoomLightBlock? lightBlock;
+
+    private bool IsTyping =>
+        editingNote || menu == Menu.Rename || readingsBlock is { IsSheetOpen: true } || lightBlock is { IsSheetOpen: true };
+
+    // Removing a room removes its spots
+    private string? SpotsNote => view?.Spots.Count > 0 ? Strings.Shared.NewerGoneSpots : null;
+
+    private bool goneBehind; // the room was removed while something was typed, so the page loads again when that is over
+
     private async Task LoadAsync()
     {
         var gen = loadGeneration;
-        view = await RoomService.GetPageAsync(Id);
+        var page = await RoomService.GetPageAsync(Id);
         if (gen != loadGeneration)
             return;
+        // Removed elsewhere while something about it is being typed. The page stays, and saving finds out
+        if (page is null && loaded && view is not null && IsTyping)
+        {
+            goneBehind = true;
+            return;
+        }
+        view = page;
 
         if (view is { } here)
         {
@@ -698,7 +741,10 @@ else
 
     private void StartEditingNote()
     {
-        draft = view?.Place.Notes ?? "";
+        if (view is not { } here)
+            return;
+        Open(here.Place);
+        draft = opened!.Notes ?? "";
         message = null;
         editingNote = true;
         focusNote = true;
@@ -712,12 +758,44 @@ else
             focusNote = false;
             await noteInput.FocusAsync();
         }
+        await LoadIfGoneAsync();
+    }
+
+    private async Task LoadIfGoneAsync()
+    {
+        if (!goneBehind || IsTyping)
+            return;
+        goneBehind = false;
+        await LoadAsync();
+        StateHasChanged();
     }
 
     private void StopEditingNote()
     {
         editingNote = false;
         message = null;
+    }
+
+    private void Open(Place place)
+    {
+        opened = place.Copy();
+        edit = new(opened, RoomService.Tidy);
+        errors = [];
+    }
+
+    private void OpenRename(Place place)
+    {
+        renaming = place.Copy();
+        nameEdit = new(renaming, RoomService.Tidy);
+        nameErrors = [];
+        OpenMenu(Menu.Rename);
+    }
+
+    private Task LeaveDeletedAsync()
+    {
+        editingNote = false;
+        menu = Menu.None;
+        return LoadAsync();
     }
 
     private async Task SaveNoteAsync()
@@ -729,15 +807,18 @@ else
         var saved = false;
         try
         {
-            await RoomService.SetNotesAsync(here.Place.Id, draft);
-            editingNote = false;
+            var place = opened!.Copy();
+            place.Notes = draft;
+            var outcome = await RoomService.SaveAsync(place, edit!);
+            errors = outcome.Errors;
             message = null;
-            saved = true;
+            saved = outcome.Saved;
+            editingNote = !saved;
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Saving the note of a room or spot failed");
-            message = F(Strings.Shared.RoomsSaveError, ex.Message);
+            errors = [F(Strings.Shared.RoomsSaveError, ex.Message)];
         }
 
         busy = false;
@@ -806,7 +887,9 @@ else
         var saved = false;
         try
         {
-            if (await RoomService.MergesWithAsync(here.Place.Id, name) is { } twin)
+            var place = renaming!.Copy();
+            place.Name = name ?? "";
+            if (nameEdit!.HasTyped(place) && await RoomService.MergesWithAsync(here.Place.Id, name) is { } twin)
             {
                 merging = twin;
                 mergeName = name ?? "";
@@ -814,9 +897,11 @@ else
                 return;
             }
 
-            await RoomService.RenameAsync(here.Place.Id, name);
-            menu = Menu.None;
-            saved = true;
+            var outcome = await RoomService.SaveAsync(place, nameEdit);
+            nameErrors = outcome.Errors;
+            saved = outcome.Saved;
+            if (saved)
+                menu = Menu.None;
         }
         catch (Exception ex)
         {

@@ -1661,6 +1661,21 @@ Måske</value>
   <data name="NewerGonePhotos" xml:space="preserve">
     <value>Billederne blev slettet samtidig og kommer ikke med tilbage.</value>
   </data>
+  <data name="NewerGoneUpdates" xml:space="preserve">
+    <value>Opdateringerne blev slettet samtidig og kommer ikke med tilbage.</value>
+  </data>
+  <data name="NewerGoneMarks" xml:space="preserve">
+    <value>Køb og optællinger blev slettet samtidig og kommer ikke med tilbage.</value>
+  </data>
+  <data name="NewerGoneTreatments" xml:space="preserve">
+    <value>Behandlinger og tjek blev slettet samtidig og kommer ikke med tilbage.</value>
+  </data>
+  <data name="NewerGoneProblem" xml:space="preserve">
+    <value>Problemet er også slettet. Det kommer tilbage sammen med opdateringen, men det gør de andre opdateringer ikke.</value>
+  </data>
+  <data name="NewerGoneSpots" xml:space="preserve">
+    <value>Pladserne i rummet blev slettet samtidig og kommer ikke med tilbage.</value>
+  </data>
   <data name="NewerBringBack" xml:space="preserve">
     <value>Fortryd sletningen og gem</value>
   </data>

@@ -72,8 +72,8 @@
     }
 </section>
 
-<GrowLightSheet @bind-Open="lampOpen" Light="editingLamp" StartPlaceId="Place.Id" OnSaved="LampSavedAsync" />
-<LightCheckSheet @bind-Open="checkOpen" PlaceId="Place.Id" PlaceName="@PlaceName" Place="Place" OnSaved="CheckSavedAsync" />
+<GrowLightSheet @bind-Open="lampOpen" @bind-Open:after="ClosedAsync" Light="editingLamp" StartPlaceId="Place.Id" OnSaved="LampSavedAsync" />
+<LightCheckSheet @bind-Open="checkOpen" @bind-Open:after="ClosedAsync" PlaceId="Place.Id" PlaceName="@PlaceName" Place="Place" OnSaved="CheckSavedAsync" />
 
 @code {
     /// <summary>The room or spot the page is about.</summary>
@@ -90,6 +90,15 @@
     /// <summary>Raised after something was saved, so the page can load again.</summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }
+
+    /// <summary>Raised when a sheet was closed without saving.</summary>
+    [Parameter]
+    public EventCallback OnClosed { get; set; }
+
+    /// <summary>A grow light or the light check is being filled in.</summary>
+    public bool IsSheetOpen => lampOpen || checkOpen;
+
+    private Task ClosedAsync() => IsSheetOpen ? Task.CompletedTask : OnClosed.InvokeAsync();
 
     private List<(GrowLight Lamp, bool FromRoom)> lamps = [];
     private GrowLight? editingLamp;

@@ -2,6 +2,7 @@
    than telling old from new, and the case works out what's new since last time. A new trap
    can be put up after counting, or on its own with the count left empty. *@
 @inject IPestTreatmentRepository Repository
+@inject IPestCaseRepository Cases
 @inject ILogger<TrapCountSheet> Logger
 @inject TimeProvider Time
 
@@ -78,6 +79,13 @@
         var saved = false;
         try
         {
+            // Nothing new goes on a case that was deleted while the form was open
+            if (await Cases.GetAsync(Case.Id) is null)
+            {
+                error = Strings.Pests.CaseGone;
+                return;
+            }
+
             var entry = PestService.StartTrapCount(Case, occurredOn);
             entry.OnTrap = onTrap;
             entry.NewTrap = newTrap;

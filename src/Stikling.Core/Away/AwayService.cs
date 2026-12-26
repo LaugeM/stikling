@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 
 namespace Stikling.Core.Away;
@@ -12,6 +13,10 @@ public sealed class AwayService(IAwayStretchRepository stretches)
     public Task<IReadOnlyList<AwayStretch>> GetAllAsync() => stretches.GetAllAsync();
 
     public Task SaveAsync(AwayStretch stretch) => stretches.SaveAsync(stretch);
+
+    /// <summary>Saves what the form has, unless it has to ask first because the stretch was changed or deleted elsewhere.</summary>
+    public Task<EditOutcome> SaveAsync(AwayStretch stretch, RecordEdit<AwayStretch>? edit) =>
+        stretches.SaveAsync(stretch, edit, s => s.Validate());
 
     public Task DeleteAsync(Guid id) => stretches.DeleteAsync(id);
 

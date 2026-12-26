@@ -5,6 +5,8 @@
     <string name="plant_page_diary_empty_read">Der står ikke noget i dagbogen endnu.</string>
     <string name="plant_page_no_photo">Intet billede endnu</string>
     <string name="plant_page_photo_open">Åbn billede</string>
+    <string name="plant_page_reference">Reference · ikke denne plante</string>
+    <string name="plant_page_reference_open">Åbn referencebillede</string>
     <string name="plant_page_photo_count">%1$s af %2$s</string>
     <string name="plant_page_photo_close">Luk billede</string>
     <string name="plant_page_photo_next">Næste billede</string>

@@ -678,7 +678,11 @@ else
             // A plant that is due and looked at but not watered isn't ready yet, so the reminder waits
             if (card.Subject is Plant plant && card.DueNow && card.Guess is { } guess && day.WateredId is null
                 && await Answers.NotYetAsync(plant, guess, day.Reading?.Value, logReading: false, Labels.For) is { } wait)
+            {
                 lookedOverWaits[entry.Id] = wait.Key;
+                if (await PutOffService.SavedAtAsync(wait.Key) is { } savedAt)
+                    await TimelineService.StartedWaitAsync(entry, savedAt);
+            }
         }, advance: true, announce: F(Strings.Care.RoundLookedOverAnnounce, card.Name));
     }
 

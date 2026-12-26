@@ -49,6 +49,8 @@ public sealed class Leaf : Entity
     /// <summary>The history line written with the leaf, so removing the leaf takes it off again.</summary>
     public Guid? TimelineEntryId { get; set; }
 
+    public Leaf Copy() => (Leaf)MemberwiseClone();
+
     public IReadOnlyList<string> Validate(DateOnly today)
     {
         var errors = new List<string>();

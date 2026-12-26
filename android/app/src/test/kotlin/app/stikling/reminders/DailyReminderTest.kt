@@ -32,6 +32,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.jsonPrimitive
@@ -95,7 +96,7 @@ class DailyReminderTest {
 
     /** Waits for what the receivers started, which ends when its work does. */
     private fun awaitReceivers() = runBlocking {
-        reminderScope.coroutineContext[Job]!!.children.toList().forEach { it.join() }
+        withTimeout(10_000) { reminderScope.coroutineContext[Job]!!.children.toList().forEach { it.join() } }
     }
 
     private fun settings() = runBlocking {

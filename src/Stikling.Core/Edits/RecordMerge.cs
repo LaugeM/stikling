@@ -56,6 +56,29 @@ internal static class RecordMerge
             property.SetValue(record, property.GetValue(was));
     }
 
+    /// <summary>Makes <paramref name="shown"/> the same as <paramref name="stored"/>, with nothing shared between them.</summary>
+    public static void CopyTo<T>(T shown, T stored) where T : Entity
+    {
+        if (ReferenceEquals(shown, stored))
+            return;
+        var json = ToJson(stored);
+        PutBack(shown, json);
+        (shown.CreatedAt, shown.UpdatedAt, shown.DeletedAt) = (stored.CreatedAt, stored.UpdatedAt, stored.DeletedAt);
+        shown.ExtensionData = FromJson<T>(json).ExtensionData;
+    }
+
+    /// <summary>
+    /// The opened version to compare with when the record was merged into another one. What the other one has nothing
+    /// in was never cleared by anybody, so what was typed there goes in without a question.
+    /// </summary>
+    public static JsonObject OpenedAs(Type type, JsonObject opened, JsonObject draft, JsonObject into)
+    {
+        var was = opened.DeepClone().AsObject();
+        foreach (var field in FieldsOf(type).Keys.Where(f => IsEmpty(into[f]) && !Same(draft[f], opened[f])))
+            was[field] = into[field]?.DeepClone();
+        return was;
+    }
+
     /// <param name="opened">The three versions to compare, each with what the form tidies by itself done to it.</param>
     /// <param name="onto">The stored version as it is, which the result starts from.</param>
     /// <param name="alsoAsk">The names of units to ask about though only the newer version changed them.</param>

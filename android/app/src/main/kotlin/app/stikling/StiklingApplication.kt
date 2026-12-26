@@ -13,16 +13,20 @@ import app.stikling.core.timeline.HistoryText
 import app.stikling.reminders.DailyReminderScheduler
 import app.stikling.reminders.ReminderNotification
 import app.stikling.reminders.ReminderPreferences
-import app.stikling.reminders.reminderScope
 import app.stikling.storage.AndroidRecordStorage
 import app.stikling.transfer.PhoneTransfer
 import app.stikling.widget.TodayWidgetReceiver
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /** Owns what lives as long as the process: the record store, opened when first asked for. */
 open class StiklingApplication : Application() {
+    /** Where work goes on when no screen waits for it, so a receiver can return before its work ends. */
+    internal val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     internal open val account by lazy { Accounts.session(this) }
     internal val records by lazy {
         val transfer = PhoneTransfer(filesDir, getDatabasePath(AndroidRecordStorage.DATABASE_NAME))
@@ -46,18 +50,18 @@ open class StiklingApplication : Application() {
     internal val collectionView = kotlinx.coroutines.flow.MutableStateFlow(CollectionView())
     internal val photos by lazy {
         app.stikling.photos.Photos(
-            reminderScope, app.stikling.photos.PhotoInbox(this), records::open, { media },
+            appScope, app.stikling.photos.PhotoInbox(this), records::open, { media },
             active = { sync.state.value.active }, saved = { sync.localWrite(it) }, signInRead = { sync.cachedActive() },
         )
     }
-    internal val names by lazy { BundledNames(reminderScope, assets::open) }
+    internal val names by lazy { BundledNames(appScope, assets::open) }
     internal val backupDays by lazy { BackupDays(this) }
     private val times by lazy { getSharedPreferences("sync", MODE_PRIVATE) }
     private val choices by lazy { getSharedPreferences("open-collection", MODE_PRIVATE) }
-    internal val removal by lazy { RemoveFromPhone(reminderScope, account, sync::onPhone, sync::removeFromPhone) }
+    internal val removal by lazy { RemoveFromPhone(appScope, account, sync::onPhone, sync::removeFromPhone) }
     internal val sync by lazy {
         AppSync(
-            reminderScope, account, records::open, { media }, { Accounts.api(account, it) }, collectionView,
+            appScope, account, records::open, { media }, { Accounts.api(account, it) }, collectionView,
             readLast = { times.getLong(it, 0).takeIf { time -> time > 0 } },
             saveLast = { person, time -> times.edit { putLong(person, time) } },
             readChoice = { choices.getString(it, null) },
@@ -93,9 +97,15 @@ open class StiklingApplication : Application() {
         ReminderNotification.createChannel(this)
         sync
         val started = System.currentTimeMillis()
-        reminderScope.launch(Dispatchers.IO) { clearOldBackupWork(cacheDir, started) }
+        appScope.launch(Dispatchers.IO) { clearOldBackupWork(cacheDir, started) }
         // Ahead of the first history that needs them, so no screen waits for it
-        reminderScope.launch(Dispatchers.Default) { HistoryText.prepare() }
+        appScope.launch(Dispatchers.Default) { HistoryText.prepare() }
+    }
+
+    /** A phone never calls this. A test's process has one app after another, and none may leave work for the next. */
+    override fun onTerminate() {
+        super.onTerminate()
+        appScope.cancel()
     }
 
     // Android 14 and later only send TRIM_MEMORY_UI_HIDDEN and TRIM_MEMORY_BACKGROUND. Records and bundled
