@@ -3,6 +3,9 @@ package app.stikling.plants
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.MainActivity
+import app.stikling.Restart
+import app.stikling.edits.deletedElsewhere
+import kotlin.time.Instant
 import app.stikling.StiklingApplication
 import app.stikling.core.storage.MainSpaces
 import app.stikling.today.TodayRecords.id
@@ -36,6 +39,37 @@ class PlantActionsTurnedTest {
         ui.onNode(node).performScrollTo().performClick()
     }
     private fun rows(kind: String) = runBlocking { app.records.open().list(MainSpaces.collection, kind) }
+
+    @Test
+    fun aDepartureReopensAfterAndroidStoppedTheAppAndSyncDeletedThePlant() {
+        val application = app
+        runBlocking {
+            application.records.open().saveLocal(listOf(record("plants",
+                """{"id":"${id(1)}","nickname":"Fern","createdAt":"2026-03-01T12:00:00Z","updatedAt":"2026-03-01T12:00:00Z"}""")))
+        }
+        val restart = Restart(ui)
+        restart.show(application, listOf("plant:${id(1)}"))
+        val menu = hasContentDescription("More about this plant")
+        await(menu)
+        ui.onNode(menu).performClick()
+        tap("It's not here any more")
+        tap("Gave it away or sold it")
+        await(hasSetTextAction())
+        ui.onAllNodes(hasSetTextAction())[0].performTextReplacement("A neighbour")
+        await(hasSetTextAction() and hasText("A neighbour"))
+        restart.stop()
+        runBlocking {
+            application.records.open().deletedElsewhere(mapOf("plants" to id(1)), by = id(98), at = Instant.parse("2026-03-07T12:00:00Z"))
+        }
+        restart.start()
+        await(hasSetTextAction() and hasText("A neighbour"))
+        ui.onNode(hasText("Mark as given away") and hasClickAction()).performClick()
+        await(hasText("This was deleted somewhere else"))
+        assertTrue(rows("plants").single().json.contains("deletedAt"))
+        tap("Undo the deletion and save")
+        ui.waitUntil(15_000) { rows("plants").single().json.contains("A neighbour") }
+        assertTrue(rows("plants").single().json.contains("Fern"))
+    }
 
     @Test
     fun aSheetKeepsWhatWasTypedWhenThePhoneIsTurnedAndADeletedPlantLeavesTheList() {

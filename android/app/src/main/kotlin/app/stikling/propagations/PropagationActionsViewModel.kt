@@ -5,7 +5,7 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import android.os.Bundle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.AndroidViewModel
@@ -26,9 +26,13 @@ import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.MainSpaces
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.today.NoteShown
 import app.stikling.edits.FormQuestion
+import app.stikling.edits.SheetCopy
+import app.stikling.edits.sheetOwner
 import app.stikling.rooms.PlaceEntry
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -36,6 +40,8 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -123,6 +129,7 @@ private data class SavedInput(
     val entryId: String? = null,
     val bringBack: BringBackChoice? = null,
     val shown: NoteShown = NoteShown(),
+    val copyToken: String? = null, val owner: String? = null,
 )
 
 internal class StageInput {
@@ -237,6 +244,8 @@ internal class SheetState(val kind: SheetKind, val batchId: String, val owner: A
 
     /** The entry being corrected with what it is made from. It stays when the entry is deleted elsewhere. */
     var openedEntry: OpenedBatchEntry? = null
+    var copy: SheetCopy? = null
+    val readingEntry = Mutex()
 
     /** What a correction asks before it is saved over something newer. */
     val question = FormQuestion()
@@ -270,8 +279,15 @@ internal class PropagationActionsViewModel(
 
     var clock: Clock = Clock.System
 
-    var sheet by mutableStateOf<SheetState?>(null)
-        private set
+    private var currentSheet by mutableStateOf<SheetState?>(null)
+    var sheet: SheetState?
+        get() = currentSheet
+        private set(value) {
+            currentSheet?.let { old ->
+                old.copy?.let { copy -> app.appScope.launch { old.readingEntry.withLock { copy.clear() } } }
+            }
+            currentSheet = value
+        }
     var busy by mutableStateOf(false)
         private set
     var notice by mutableStateOf<Notice?>(null)
@@ -282,7 +298,16 @@ internal class PropagationActionsViewModel(
         private set
 
     // Kept until the same person has the same collection open again
-    private var restoring by mutableStateOf(savedState.get<String>(NOTE)?.let { Json.decodeFromString<SavedInput>(it) })
+    private var restoring by mutableStateOf(runCatching {
+        val saved = savedState.get<Bundle>("openNote")
+        val raw = saved?.getString(NOTE) ?: savedState.get<String>(NOTE)
+        val text = if (raw != null && raw.startsWith("@")) {
+            val person = checkNotNull(saved?.getString("person"))
+            val folder = SheetCopy.folder(app.noBackupFilesDir, RecordSpace(RecordOwner.Person, person))
+            SheetCopy(folder, raw.drop(1).substringBefore(':')).readText("draft", raw)
+        } else raw
+        text?.let { Json.decodeFromString<SavedInput>(it) }
+    }.getOrNull())
 
     private fun unsaved(): SavedInput? = restoring ?: sheet?.takeIf { it.isChanged }?.let {
         val space = it.owner.space.id
@@ -291,7 +316,8 @@ internal class PropagationActionsViewModel(
             SheetKind.Note -> SavedInput(it.batchId, space, person, it.note.text, it.note.earlier, it.note.day, it.note.measure, it.note.id,
                 bringBack = it.note.bringBack)
             SheetKind.Correct -> SavedInput(it.batchId, space, person, it.correct.text, day = it.correct.day,
-                measure = it.correct.measure, entryId = it.entryId, bringBack = it.correct.bringBack, shown = it.correct.shown)
+                measure = it.correct.measure, entryId = it.entryId, bringBack = it.correct.bringBack, shown = it.correct.shown,
+                copyToken = it.copy?.token, owner = it.owner.sheetOwner)
             else -> null
         }
     }
@@ -301,22 +327,26 @@ internal class PropagationActionsViewModel(
     }
 
     init {
-        viewModelScope.launch {
-            snapshotFlow { unsaved() }.collect { input -> savedState[NOTE] = input?.let { Json.encodeToString(it) } }
+        savedState.remove<String>(NOTE)
+        savedState.setSavedStateProvider("openNote") {
+            Bundle().apply {
+                unsaved()?.let { input ->
+                    val text = Json.encodeToString(input)
+                    val owner = sheet?.owner?.person ?: RecordSpace(RecordOwner.Person,
+                        input.person ?: MainSpaces.person.id)
+                    val copy = input.copyToken?.let { SheetCopy(SheetCopy.folder(app.noBackupFilesDir, owner), it) }
+                    putString("person", owner.id)
+                    putString(NOTE, if (copy == null) text else copy.saveText("draft", text))
+                }
+            }
         }
         viewModelScope.launch {
             combine(app.sync.state, app.collectionView) { status, view -> status.active to view.space }.collect { (active, space) ->
                 val saved = restoring ?: return@collect
                 if (active == null || active.space != space || space.id != saved.space || active.personId != saved.person) return@collect
                 if (saved.entryId != null) {
-                    open(SheetKind.Correct, saved.batchId, space, saved.entryId)
-                    sheet?.correct?.let {
-                        it.text = saved.text
-                        it.day = saved.day
-                        it.measure = saved.measure
-                        it.bringBack = saved.bringBack
-                        it.shown = saved.shown
-                    }
+                    if (!active.canLog || saved.owner != null && saved.owner != active.sheetOwner) return@collect
+                    begin(SheetKind.Correct, saved.batchId, space, saved.entryId, null, saved)
                     return@collect
                 }
                 open(SheetKind.Note, saved.batchId, space)
@@ -349,14 +379,32 @@ internal class PropagationActionsViewModel(
 
     fun today(): LocalDate = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
 
-    fun open(kind: SheetKind, batchId: String, space: RecordSpace, entryId: String? = null, entry: BatchEntry? = null) {
+    fun open(kind: SheetKind, batchId: String, space: RecordSpace, entryId: String? = null, entry: BatchEntry? = null) =
+        begin(kind, batchId, space, entryId, entry, null)
+
+    private fun begin(
+        kind: SheetKind, batchId: String, space: RecordSpace, entryId: String?, entry: BatchEntry?, saved: SavedInput?,
+    ) {
         if (busy) return
         val owner = app.sync.state.value.active?.takeIf { it.space == space } ?: return
+        if (saved != null && (owner.personId != saved.person || saved.owner != null && owner.sheetOwner != saved.owner)) return
         restoring = null
         notice = null
         createdBatch = null
         val opened = SheetState(kind, batchId, owner, entryId)
         opened.entry = entry
+        if (kind == SheetKind.Correct) {
+            val folder = SheetCopy.folder(app.noBackupFilesDir, owner.person)
+            opened.copy = SheetCopy(folder, saved?.copyToken ?: Uuid.random().toString())
+            // The first read can already find a deletion. Install the draft before starting it.
+            if (saved != null) {
+                opened.correct.text = saved.text
+                opened.correct.day = saved.day
+                opened.correct.measure = saved.measure
+                opened.correct.bringBack = saved.bringBack
+                opened.correct.shown = saved.shown
+            }
+        }
         sheet = opened
         load(opened)
     }
@@ -379,7 +427,9 @@ internal class PropagationActionsViewModel(
                 (open.session ?: session(open.owner).also { open.session = it }).also {
                     val data = withContext(Dispatchers.Default) { it.load(open.batchId) }
                     // Before the choices are shown, so a sheet about an entry is never shown without it
-                    open.entryId?.let { entryId -> loadEntry(open, it, entryId) }
+                    open.entryId?.let { entryId ->
+                        open.readingEntry.withLock { if (sheet === open) loadEntry(open, it, entryId) }
+                    }
                     open.data = data
                 }
             } catch (cancelled: CancellationException) {
@@ -417,7 +467,9 @@ internal class PropagationActionsViewModel(
 
     private suspend fun loadEntry(open: SheetState, session: PropagationSession, entryId: String) {
         val opened = if (open.kind != SheetKind.Correct) null else
-            withContext(Dispatchers.Default) { session.openedEntry(open.batchId, entryId) }
+            withContext(Dispatchers.Default) {
+                session.openedEntry(open.batchId, entryId, open.copy, restoring = open.correct.isChanged && open.openedEntry == null)
+            }
         val entry = if (open.kind == SheetKind.Correct) opened?.entry else
             withContext(Dispatchers.Default) { session.entry(open.batchId, entryId) }
         // A save under way says itself how it went
@@ -440,14 +492,9 @@ internal class PropagationActionsViewModel(
         }
     }
 
-    /** What was typed can't be saved any more, so it isn't asked about when the sheet closes. */
+    /** The source might be missing. Keep the draft until the person discards it or sync supplies the entry. */
     private fun entryGone(open: SheetState) {
         open.entry = null
-        open.correct.text = null
-        open.correct.day = null
-        open.correct.measure = MeasureDraft()
-        open.correct.bringBack = null
-        open.correct.shown = NoteShown()
         open.openedEntry = null
         open.question.clear()
         open.error = ActionError.EntryGone

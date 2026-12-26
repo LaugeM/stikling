@@ -13,6 +13,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.setEdits
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
@@ -80,6 +81,8 @@ class NoteCorrections(private val context: WriteContext, private val role: Colle
         if (gone) {
             // Its photos are deleted with it and don't come back, so an entry of only those has nothing to come back with
             if (opened == null) return null
+            if (role == CollectionRole.Helper && stored != null)
+                require(HelperSync.maySend(stored.key.kind, stored.json, context.createdBy.orEmpty(), role))
             val typed = role == CollectionRole.Editor && measures.hasInput
             if (cleanCareText(text) == null && opened.measurements.isEmpty() && !typed) return null
         }

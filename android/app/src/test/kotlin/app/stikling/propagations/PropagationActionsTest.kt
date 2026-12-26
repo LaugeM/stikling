@@ -5,12 +5,16 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.TimelineKind
+import app.stikling.core.edits.EditQuestion
+import app.stikling.edits.deletedElsewhere
+import kotlin.time.Instant
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.propagations.BatchHistory
 import app.stikling.core.propagations.PotUpStart
@@ -613,6 +617,60 @@ class PropagationActionsTest {
         openProfile()
         entryMenu("Correct entry")
         ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun aNewModelRecoversTheCorrectionAfterSyncStrippedTheEntry() {
+        val history = "unknown field"
+        val original = "x".repeat(300_000)
+        val typed = original + "!"
+        openProfile()
+        val raw = entry(""","future":"$history"""")
+        save(RawRecord.read(main, "timeline", raw.json.replace("Roots showing", original)))
+        val handle = SavedStateHandle()
+        val application = app
+        fun waitForModel(ready: () -> Boolean) = ui.waitUntil(10_000) {
+            ui.onAllNodes(isRoot()).fetchSemanticsNodes()
+            ready()
+        }
+        val first = ui.runOnIdle { PropagationActionsViewModel(application, handle) }
+        ui.runOnIdle { first.open(SheetKind.Correct, id, main, entryId) }
+        waitForModel { first.sheet?.data != null }
+        ui.runOnIdle {
+            val sheet = first.sheet!!
+            sheet.correct.change(sheet.entry!!, text = typed)
+        }
+        val saved = ui.runOnIdle { handle.savedStateProvider().saveState() }
+        val parcel = android.os.Parcel.obtain()
+        try {
+            parcel.writeBundle(saved)
+            assertTrue(parcel.dataSize() < 4096)
+        } finally {
+            parcel.recycle()
+        }
+        val reloaded = SavedStateHandle.createHandle(saved, null)
+        assertTrue(reloaded.get<android.os.Bundle>("openNote")!!.getString("note")!!.startsWith("@"))
+        runBlocking {
+            app.records.open().deletedElsewhere(mapOf("timeline" to entryId), by = id, at = Instant.parse("2026-03-07T12:00:00Z"))
+        }
+        val second = ui.runOnIdle { PropagationActionsViewModel(application, reloaded) }
+        waitForModel { second.sheet?.data != null }
+        ui.runOnIdle {
+            assertEquals(typed, second.sheet!!.correct.text)
+            assertEquals(original, second.sheet!!.entry!!.text)
+            assertEquals(original, second.sheet!!.correct.shown.text)
+            second.correctEntry()
+        }
+        waitForModel { second.sheet?.question?.question == EditQuestion.Deleted && !second.busy }
+        assertNotNull(text(list("timeline").single()["deletedAt"]))
+        ui.runOnIdle {
+            second.sheet!!.question.bringBack()
+            second.correctEntry()
+        }
+        waitForModel { second.sheet == null }
+        val restored = list("timeline").single()
+        assertEquals(typed, text(restored["text"]))
+        assertEquals(history, text(restored["future"]))
     }
 
     @Test

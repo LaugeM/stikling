@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
 import app.stikling.FormSheet
+import androidx.compose.foundation.text.selection.SelectionContainer
 import app.stikling.LeaveDialog
 import app.stikling.OutlineButton
 import app.stikling.R
@@ -96,6 +97,9 @@ private fun Forms(model: PropagationActionsViewModel, open: SheetState, text: Pr
                 SheetKind.Correct -> {
                     Title(stringResource(R.string.plant_page_correct))
                     Problem(model, open)
+                    if (open.error == ActionError.EntryGone) open.correct.text?.let { words ->
+                        SelectionContainer { Text(words) }
+                    }
                 }
                 SheetKind.Delete -> {
                     Title(stringResource(R.string.plant_page_delete))

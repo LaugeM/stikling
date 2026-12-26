@@ -25,6 +25,7 @@ import app.stikling.core.timeline.BringBack
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.today.NoteShown
 import app.stikling.edits.deletedElsewhere
+import app.stikling.edits.SheetCopy
 import app.stikling.storage.contract.MemoryRecordStore
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -592,6 +593,28 @@ class PropagationSessionTest {
         assertEquals(0, saves)
     }
 
+    @Test
+    fun theRecoveredCorrectionWarnsAboutDeletedPhotosAndNeverReplacesALiveEntry() = runBlocking {
+        val folder = java.nio.file.Files.createTempDirectory("correction").toFile()
+        try {
+            val copy = SheetCopy(folder)
+            batch()
+            entry(70, ""","photoIds":["${id(80)}"]""")
+            session().openedEntry(id(1), id(70), copy)
+            store.deletedElsewhere(mapOf("timeline" to id(70)), by = person, at = Instant.parse("2026-12-22T12:01:00Z"))
+            val reopened = SheetCopy(folder, copy.token)
+            val restored = session().openedEntry(id(1), id(70), reopened, restoring = true)!!
+            assertTrue(restored.entry.hasPhotos)
+            entry(70, on = "2026-12-09")
+            val live = session().openedEntry(id(1), id(70), reopened, restoring = true)!!
+            assertEquals(LocalDate(2026, 12, 9), live.entry.day)
+            assertFalse(live.entry.hasPhotos)
+            assertNull(session().openedEntry(id(2), id(70), reopened, restoring = true))
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
     private fun bringsBack(measured: Boolean) = runBlocking {
         batch()
         entry(70, ""","createdBy":"$person","unknown":{"number":1.00}""")
@@ -607,8 +630,8 @@ class PropagationSessionTest {
         assertEquals(EditQuestion.Deleted, (asked as AskFirst).question)
         save(EditAnswers(bringBack = true))
 
-        // It is still by the one it was by when the sheet opened
-        assertEquals(listOf("Two roots", id(1), "Propagation", "Note", person, null),
+        // The creator from the server takes precedence over the local copy
+        assertEquals(listOf("Two roots", id(1), "Propagation", "Note", id(902), null),
             listOf("text", "subjectId", "subjectType", "kind", "createdBy", "deletedAt").map { text(storedEntry(70).data[it]) })
         assertTrue(text(storedEntry(70).data["occurredAt"])!!.startsWith("2026-12-05"))
         assertTrue(storedEntry(70).json.contains(""""unknown":{"number":1.00}"""))

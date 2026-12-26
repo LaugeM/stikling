@@ -246,6 +246,29 @@ private suspend fun PlantReader.careChoices(reader: RecordReader, language: Stri
     )
 }
 
+/** Read just the entry of a restored correction. Deleted photos can be named in the warning but never written back. */
+suspend fun PlantReader.correction(
+    plantId: String, opened: OpenedEntry, person: String?, role: CollectionRole, danish: Boolean,
+): DiaryEntry? {
+    val record = opened.row
+    val id = record.key.id
+    if (record.key.space != space || !HelperSync.maySend(record.key.kind, record.json, person.orEmpty(), role)) return null
+    if (record.key.kind == RecordKinds.careLogs.name) {
+        val data = careLogFields(record.data)
+        if (guid(data.text("plantId")) != plantId) return null
+        return readCare(id, data, true, zone, emptyMap())
+    }
+    if (record.key.kind != RecordKinds.timeline.name) return null
+    val data = timelineFields(record.data)
+    if (data.plantId() != plantId) return null
+    val at = timestamp(data.text("occurredAt"), zone) ?: return null
+    val pictures = (data["photoIds"] as? JsonArray).orEmpty().mapNotNull { guid(it.string) }
+        .associateWith { PlantPicture(it, null, null) }
+    val measures = MeasurementForm.byEntry(opened.measurements, zone, danish,
+        MeasurementForm.kindNames(store.list(space, RecordKinds.ownMeasureKinds.name)))
+    return (readEntry(id, data, at, pictures, true, zone, measures[id].orEmpty()) as? DiaryNote)?.takeIf { it.canCorrect }
+}
+
 private suspend fun PlantReader.diary(
     all: RecordStore, row: PlantRow, person: String?, role: CollectionRole, ownNames: Map<String, String>, danish: Boolean,
 ): Pair<List<DiaryDay>, Int> {
