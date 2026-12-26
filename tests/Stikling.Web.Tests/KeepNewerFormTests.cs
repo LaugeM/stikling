@@ -141,7 +141,7 @@ public abstract class KeepNewerFormTests<T> : KeepNewerTestSupport where T : Ent
     }
 
     [Fact]
-    public async Task A_record_deleted_elsewhere_stays_deleted_until_it_is_brought_back()
+    public virtual async Task A_record_deleted_elsewhere_stays_deleted_until_it_is_brought_back()
     {
         var (id, page) = await OpenFormAsync();
         Type(page, Typed);
@@ -159,7 +159,7 @@ public abstract class KeepNewerFormTests<T> : KeepNewerTestSupport where T : Ent
     }
 
     [Fact]
-    public async Task A_record_deleted_elsewhere_can_be_left_deleted()
+    public virtual async Task A_record_deleted_elsewhere_can_be_left_deleted()
     {
         var (id, page) = await OpenFormAsync();
         Type(page, Typed);

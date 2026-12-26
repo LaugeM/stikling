@@ -270,6 +270,14 @@ else
 <Sheet Title="@Strings.Stocktake.MarkAsGone" @bind-Open="goneOpen">
     @if (gonePlant is not null)
     {
+        @if (goneEdit is { Edit.IsAsking: true })
+        {
+            <NewerVersion Edit="goneEdit.Edit" Busy="goneBusy" OnBringBack="SaveGoneAsync" OnLeave="LeaveDeletedAsync" />
+        }
+        @foreach (var error in goneErrors)
+        {
+            <div class="alert alert-danger" role="alert">@error</div>
+        }
         <p class="gone-plant mb-3"><a href="plants/@gonePlant.Id?from=stocktake">@gonePlant.DisplayName</a></p>
 
         <div class="btn-group segmented mb-3 w-100" role="radiogroup" aria-label="@Strings.PlantDetail.WhatHappenedGroup">
@@ -380,6 +388,9 @@ else
     private AwakeKeeper? keeper;
 
     private Plant? gonePlant;
+    // The plant as it was when the sheet opened
+    private SheetEdit<Plant>? goneEdit;
+    private IReadOnlyList<string> goneErrors = [];
     private PlantStatus goneStatus = PlantStatus.Died;
     private LeftBecause? goneBecause;
     private string? goneCauseOfDeath;
@@ -542,6 +553,8 @@ else
     private void OpenGone(Plant plant, LeftBecause? because)
     {
         gonePlant = plant;
+        goneEdit = new(plant);
+        goneErrors = [];
         goneStatus = PlantStatus.Died;
         goneBecause = because;
         goneCauseOfDeath = null;
@@ -556,30 +569,49 @@ else
 
     private async Task SaveGoneAsync()
     {
-        if (gonePlant is null)
+        if (gonePlant is null || goneEdit is null)
             return;
         goneBusy = true;
         try
         {
-            var before = gonePlant.Copy();
-            gonePlant.Status = goneStatus;
-            gonePlant.CauseOfDeath = goneCauseOfDeath;
-            gonePlant.LeftBecause = goneBecause;
-            gonePlant.GetAgain = goneGetAgain;
-            gonePlant.GetAgainWhy = goneGetAgainWhy;
-            gonePlant.LeftTo = goneLeftTo;
-            gonePlant.LeftFor = goneLeftFor;
-            gonePlant.SoldPrice = goneSoldPrice;
-            gonePlant.PotsTaken = gonePotsTaken;
-            await PlantService.UpdateAsync(before, gonePlant, Labels.For);
-            await PlantService.CarryStatusToPottedWithAsync(gonePlant, before.Status, Labels.For);
+            var outcome = await PlantService.SetStatusAsync(goneEdit, p =>
+            {
+                p.Status = goneStatus;
+                p.CauseOfDeath = goneCauseOfDeath;
+                p.LeftBecause = goneBecause;
+                p.GetAgain = goneGetAgain;
+                p.GetAgainWhy = goneGetAgainWhy;
+                p.LeftTo = goneLeftTo;
+                p.LeftFor = goneLeftFor;
+                p.SoldPrice = goneSoldPrice;
+                p.PotsTaken = gonePotsTaken;
+            }, Labels.For);
+            goneErrors = outcome.Errors;
+            if (!outcome.Saved)
+                return;
             Announcer.Say(F(Strings.Stocktake.AnnouncedGone, gonePlant.DisplayName));
             goneOpen = false;
             await ReloadAfterSaveAsync(LoadAsync);
+        }
+        catch (Stikling.Core.PartlySavedException ex)
+        {
+            // Saving again finishes what is left, like the plants potted with it
+            goneErrors = [F(Strings.Shared.SavedButNotAll, ex.Message)];
+        }
+        catch (RecordChangedException ex)
+        {
+            goneErrors = [ex.Message];
         }
         finally
         {
             goneBusy = false;
         }
+    }
+
+    // Deleted elsewhere, and it stays that way
+    private async Task LeaveDeletedAsync()
+    {
+        goneOpen = false;
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 }

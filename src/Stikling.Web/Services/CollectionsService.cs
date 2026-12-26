@@ -415,9 +415,11 @@ public sealed partial class CollectionsService(
 
         // A save often goes to another page before it is over
         await Task.Yield();
-        for (var waited = TimeSpan.Zero; IsBusy(); waited += TimeSpan.FromMilliseconds(50))
+        // By the clock, since a delay can take much longer than it was asked to on a busy device
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (IsBusy())
         {
-            if (waited >= LongestWait)
+            if (waited.Elapsed >= LongestWait)
                 return;
             await Task.Delay(50);
         }

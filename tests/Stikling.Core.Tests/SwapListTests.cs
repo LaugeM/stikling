@@ -74,8 +74,10 @@ public class SwapListTests
     [Fact]
     public async Task Setting_the_spare_count_keeps_it_within_what_is_left()
     {
-        var service = ServiceFor(new FakePropagationRepository());
+        var propagations = new FakePropagationRepository();
+        var service = ServiceFor(propagations);
         var cuttings = Cutting(3);
+        propagations.Propagations[cuttings.Id] = cuttings;
 
         await service.SetSpareAsync(cuttings, 9);
         Assert.Equal(3, cuttings.SpareCount);
@@ -200,9 +202,12 @@ public class SwapListTests
     [Fact]
     public async Task Marking_plants_changes_only_the_ones_that_differ()
     {
-        var service = new PlantService(new FakePlantRepository(), new FakeTimelineRepository(), new FixedTime(Now));
+        var plants = new FakePlantRepository();
+        var service = new PlantService(plants, new FakeTimelineRepository(), new FixedTime(Now));
         var a = new Plant { Nickname = "A" };
+        plants.Plants[a.Id] = a;
         var b = new Plant { Nickname = "B", Spare = SpareMark.UpForSwap };
+        plants.Plants[b.Id] = b;
 
         Assert.Equal(1, await service.SetSpareAsync([a, b], SpareMark.UpForSwap));
         Assert.Equal(SpareMark.UpForSwap, a.Spare);

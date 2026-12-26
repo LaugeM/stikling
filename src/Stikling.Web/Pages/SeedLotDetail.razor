@@ -339,9 +339,7 @@ else
         var saved = false;
         try
         {
-            var lot = view.Lot.Copy();
-            lot.UsedUpOn = used ? Time.Today() : null;
-            await Crosses.SaveLotAsync(lot);
+            await Crosses.SetUsedUpAsync(view.Lot, used ? Time.Today() : null);
             saved = true;
         }
         catch (Exception ex)

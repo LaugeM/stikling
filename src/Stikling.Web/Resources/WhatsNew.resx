@@ -648,6 +648,10 @@
     <value>The Android app now adds the containers you wrote on older cuttings to your list of containers, as the web app does.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026KeepNewerPages" xml:space="preserve">
+    <value>What changes on another device is now also kept when you choose to keep or pass on a plant, mark that it needs attention, write how it left or tap a button on its page. A plant or propagation deleted on another device no longer comes back because of it.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
   <data name="Dec2026KeepNewerMore" xml:space="preserve">
     <value>What changes on another device while you're editing is now also kept for orders, pest cases, problems, stock, the shopping list, pots, rooms, grow lights, readings, sellers, care intervals, leaves, seeds, pollen, crosses, logged care, time away and the sheet for the plant sitter.</value>
     <comment>A line in What's new, December 2026.</comment>

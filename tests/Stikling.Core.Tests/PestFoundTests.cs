@@ -32,6 +32,14 @@ public class PestFoundTests
                 PlantIds = scope == PestScope.PickedPlants ? [Monstera.Id] : []
             };
 
+        /// <summary>A case that was saved before.</summary>
+        public PestCase StoredCase(PestScope scope = PestScope.PickedPlants, PestCaseStatus status = PestCaseStatus.Active)
+        {
+            var item = Case(scope, status);
+            Cases.Cases[item.Id] = item;
+            return item;
+        }
+
         public List<TimelineEntry> Lines(Plant plant) =>
             [.. Timeline.Entries.Where(e => e.SubjectId == plant.Id && !e.IsDeleted && e.Event == TimelineEvent.Pest)];
     }
@@ -81,7 +89,7 @@ public class PestFoundTests
     public async Task Marking_adds_the_plant_once_and_writes_one_line()
     {
         var s = new Setup();
-        var item = s.Case();
+        var item = s.StoredCase();
 
         await s.Service.MarkAsync(item, s.Monstera, Today.AddDays(-2));
         await s.Service.MarkAsync(item, s.Monstera, Today);
@@ -100,7 +108,7 @@ public class PestFoundTests
     public async Task Marking_on_picked_plants_adds_the_plant_to_the_case()
     {
         var s = new Setup();
-        var item = s.Case();
+        var item = s.StoredCase();
 
         await s.Service.MarkAsync(item, s.Ficus, Today);
 
@@ -111,7 +119,7 @@ public class PestFoundTests
     public async Task Marking_on_a_room_case_leaves_the_scope_alone()
     {
         var s = new Setup();
-        var item = s.Case(PestScope.Room);
+        var item = s.StoredCase(PestScope.Room);
 
         await s.Service.MarkAsync(item, s.Ficus, Today);
 
@@ -123,7 +131,7 @@ public class PestFoundTests
     public async Task Marking_on_a_case_being_watched_goes_back_to_treating()
     {
         var s = new Setup();
-        var item = s.Case(status: PestCaseStatus.Monitoring);
+        var item = s.StoredCase(status: PestCaseStatus.Monitoring);
 
         await s.Service.MarkAsync(item, s.Monstera, Today);
 
@@ -135,19 +143,19 @@ public class PestFoundTests
     public async Task Resume_leaves_a_case_being_treated_alone()
     {
         var s = new Setup();
-        var item = s.Case();
+        var item = s.StoredCase();
 
         await s.Service.ResumeAsync(item);
 
         Assert.Null(item.TreatingAgainOn);
-        Assert.Empty(s.Cases.Cases);
+        Assert.Equal(0, s.Cases.Saves);
     }
 
     [Fact]
     public async Task Unmarking_removes_the_plant_and_deletes_the_line()
     {
         var s = new Setup();
-        var item = s.Case();
+        var item = s.StoredCase();
         await s.Service.MarkAsync(item, s.Monstera, Today);
 
         await s.Service.UnmarkAsync(item, s.Monstera.Id);
@@ -161,7 +169,7 @@ public class PestFoundTests
     public async Task Unmarking_keeps_a_line_with_photos_as_a_photo_entry()
     {
         var s = new Setup();
-        var item = s.Case();
+        var item = s.StoredCase();
         await s.Service.MarkAsync(item, s.Monstera, Today);
         var line = s.Lines(s.Monstera).Single();
         var photoId = Guid.NewGuid();
@@ -181,7 +189,7 @@ public class PestFoundTests
     public async Task Unmarking_leaves_a_treatment_photo_line_alone()
     {
         var s = new Setup();
-        var item = s.Case();
+        var item = s.StoredCase();
         await s.Service.MarkAsync(item, s.Monstera, Today);
         var treatmentLine = new TimelineEntry
         {
@@ -221,7 +229,7 @@ public class PestFoundTests
     public async Task Saving_marks_and_unmarks_the_difference()
     {
         var s = new Setup();
-        var item = s.Case(PestScope.Everywhere);
+        var item = s.StoredCase(PestScope.Everywhere);
         await s.Service.MarkAsync(item, s.Monstera, Today.AddDays(-3));
 
         var edited = item.Copy();
@@ -237,7 +245,7 @@ public class PestFoundTests
     public async Task Saving_leaves_a_plant_that_was_already_marked_alone()
     {
         var s = new Setup();
-        var item = s.Case();
+        var item = s.StoredCase();
         await s.Service.MarkAsync(item, s.Monstera, Today.AddDays(-3));
 
         var edited = item.Copy();
@@ -250,7 +258,7 @@ public class PestFoundTests
     public async Task Taking_a_picked_plant_out_of_the_case_unmarks_it()
     {
         var s = new Setup();
-        var item = s.Case();
+        var item = s.StoredCase();
         await s.Service.MarkAsync(item, s.Ficus, Today);
         Assert.Equal(2, item.PlantIds.Count);
 

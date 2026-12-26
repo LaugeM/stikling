@@ -203,6 +203,7 @@ public class PlantServiceTests
     public async Task SetFavourite_saves_the_plant_without_a_timeline_entry()
     {
         var plant = new Plant { Nickname = "Basil" };
+        plants.Plants[plant.Id] = plant;
 
         await service.SetFavouriteAsync(plant, true);
 
@@ -655,8 +656,11 @@ public class PlantServiceTests
     public async Task Giving_plants_away_with_their_pots_takes_what_each_one_has()
     {
         var both = new Plant { Nickname = "Hoya", InnerPotId = Guid.NewGuid(), OuterPotId = Guid.NewGuid() };
+        plants.Plants[both.Id] = both;
         var inner = new Plant { Nickname = "Pilea", InnerPotId = Guid.NewGuid() };
+        plants.Plants[inner.Id] = inner;
         var bare = new Plant { Nickname = "Cutting" };
+        plants.Plants[bare.Id] = bare;
 
         await service.SetStatusAsync([both, inner, bare], PlantStatus.GivenAway, Label, PotsTaken.All);
 

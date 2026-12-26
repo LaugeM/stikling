@@ -60,6 +60,10 @@ else
     {
         <div class="alert alert-danger py-2 px-3 mb-2" role="alert">@error</div>
     }
+    @if (edit is { Edit.IsAsking: true })
+    {
+        <NewerVersion Edit="edit.Edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="LeaveRemovedAsync" />
+    }
 
     @if (confirmingRemove && editing is not null)
     {
@@ -101,8 +105,12 @@ else
 
     private bool sheetOpen;
     private OwnCareKind? editing;
+    // The kind as the sheet opened it. Null while adding one
+    private SheetEdit<OwnCareKind>? edit;
     private string name = "";
     private CareKind? countsAs;
+    // What it counted as when the sheet opened. Saving again after the entries failed still has to change them
+    private CareKind? countedAs;
     private bool onHistory;
     private int entryCount;
     private bool alsoChange;
@@ -131,7 +139,7 @@ else
 
     private void StartNew()
     {
-        editing = null;
+        (editing, edit) = (null, null);
         name = "";
         countsAs = null;
         onHistory = false;
@@ -141,8 +149,9 @@ else
     private async Task StartEdit(OwnCareKind kind)
     {
         editing = kind;
+        edit = new(kind);
         name = kind.Name;
-        countsAs = kind.CountsAs;
+        countsAs = countedAs = kind.CountsAs;
         onHistory = kind.OnHistory;
         Open(await KindService.EntryCountAsync(kind.Id));
     }
@@ -159,6 +168,13 @@ else
 
     private void SheetOpenChanged(bool open) => sheetOpen = open;
 
+    // Removed elsewhere, and it stays that way
+    private async Task LeaveRemovedAsync()
+    {
+        CloseSheet();
+        await ReloadAfterSaveAsync(LoadAsync);
+    }
+
     private void CloseSheet() => sheetOpen = false;
 
     private async Task SaveAsync()
@@ -168,7 +184,7 @@ else
         var saved = false;
         try
         {
-            if (editing is null)
+            if (editing is null || edit is null)
             {
                 var trimmed = name.Trim();
                 if (kinds.FirstOrDefault(k => string.Equals(k.Name.Trim(), trimmed, StringComparison.CurrentCultureIgnoreCase)) is { } existing)
@@ -180,12 +196,17 @@ else
             }
             else
             {
-                var countsChanged = countsAs != editing.CountsAs;
-                await KindService.RenameAsync(editing.Id, name);
-                await KindService.SetOnHistoryAsync(editing.Id, onHistory);
-                var changed = await KindService.SetCountsAsAsync(editing.Id, countsAs, countsChanged && alsoChange);
-                if (countsChanged && alsoChange && changed < entryCount)
-                    message = F(entryCount == 1 ? Strings.Care.KindsChanged_One : Strings.Care.KindsChanged_Other, changed, entryCount);
+                var outcome = await KindService.SaveAsync(edit, name, countsAs, onHistory);
+                error = outcome.Errors.FirstOrDefault();
+                if (!outcome.Saved)
+                    return;
+                // What it counts as after an answer to a question can be the newer one
+                if (alsoChange && editing.CountsAs != countedAs)
+                {
+                    var changed = await KindService.SetCountsAsAsync(editing.Id, editing.CountsAs, alsoChangeEntries: true);
+                    if (changed < entryCount)
+                        message = F(entryCount == 1 ? Strings.Care.KindsChanged_One : Strings.Care.KindsChanged_Other, changed, entryCount);
+                }
             }
 
             sheetOpen = false;

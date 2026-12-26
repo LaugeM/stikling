@@ -8,6 +8,11 @@
     scroll-margin-top: calc(var(--pa-header-height) + 1rem);
 }
 
+/* Follows something else, like a link or a line of text. A heading has its own space below it */
+:not(h1, h2, h3) + .newer-version {
+    margin-top: 1rem;
+}
+
 .newer-version h2 {
     margin: 0 0 0.35rem;
     font-size: 1.1rem;

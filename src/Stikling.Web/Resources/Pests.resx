@@ -1626,4 +1626,8 @@
     <value>The label says to wait {0} days before eating</value>
     <comment>Line on a treatment recipe. {0} is the number of days the label says to wait.</comment>
   </data>
+  <data name="ProblemClosedElsewhere" xml:space="preserve">
+    <value>This problem was already closed somewhere else, with the ending "{0}". That one is kept.</value>
+    <comment>Shown when closing a problem that another device closed meanwhile. {0} is how it ended, like Solved.</comment>
+  </data>
 </root>

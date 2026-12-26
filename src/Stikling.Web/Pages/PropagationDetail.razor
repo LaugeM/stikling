@@ -195,7 +195,7 @@ else
             }
             else if (propagation.IsActive)
             {
-                <AttentionPanel Current="propagation.Attention" Later="propagation.AttentionLater" NextRoundDay="nextRoundDay" Editing="false" EditingChanged="_ => more = More.Flag"
+                <AttentionPanel Current="propagation.Attention" Later="propagation.AttentionLater" NextRoundDay="nextRoundDay" Editing="false" EditingChanged="_ => OpenSheet(More.Flag)"
                                 Suggestions="AttentionPanel.PropagationReasons" OnSave="SetAttentionAsync" />
             }
 
@@ -1007,7 +1007,15 @@ else
     }
 
     @* Open on every propagation, finished or not: Edit, Share and Delete live here *@
-    <Sheet Title="@MoreTitle" Open="more != More.None" OpenChanged="open => { if (!open) { more = More.None; confirmDelete = false; } }">
+    <Sheet Title="@MoreTitle" Open="more != More.None" OpenChanged="open => { if (!open) { CloseSheet(); confirmDelete = false; } }">
+        @if (sheet is { Edit.IsAsking: true } && more is More.Flag or More.Verdict)
+        {
+            <NewerVersion Edit="sheet.Edit" Busy="busy" OnBringBack="SaveSheetAgainAsync" OnLeave="LeaveDeletedAsync" />
+        }
+        @foreach (var error in sheetErrors)
+        {
+            <div class="alert alert-danger" role="alert">@error</div>
+        }
         @switch (more)
         {
             case More.Menu:
@@ -1036,7 +1044,7 @@ else
                     @if (propagation.IsActive)
                     {
                         <li>
-                            <button type="button" class="sheet-action" @onclick="() => more = More.Flag">
+                            <button type="button" class="sheet-action" @onclick="() => OpenSheet(More.Flag)">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Flag</svg>
                                 <span class="sheet-action-text"><b>@(propagation.Attention is null ? Strings.Propagations.AttentionFlagIt : Strings.Propagations.DetChangeFlag)</b><small>@Strings.Propagations.DetFlagHint</small></span>
                             </button>
@@ -1045,7 +1053,7 @@ else
                     @if (propagation.Type is PropagationType.Seed or PropagationType.Cutting || propagation.Verdict is not null)
                     {
                         <li>
-                            <button type="button" class="sheet-action" @onclick="() => more = More.Verdict">
+                            <button type="button" class="sheet-action" @onclick="() => OpenSheet(More.Verdict)">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.CheckBox</svg>
                                 <span class="sheet-action-text"><b>@Strings.Shared.VerdictTitle</b><small>@(Verdicts.Summary(propagation.Verdict, propagation.VerdictReason, propagation.VerdictRating) ?? Strings.Shared.VerdictMenuHint)</small></span>
                             </button>
@@ -1099,8 +1107,8 @@ else
                 break;
 
             case More.Verdict:
-                <VerdictEditor @key="propagation.Id" Verdict="propagation.Verdict" Reason="@propagation.VerdictReason" Rating="propagation.VerdictRating"
-                               Busy="busy" OnSave="SaveVerdictAsync" OnBack="() => more = More.Menu" />
+                <VerdictEditor @key="propagation.Id" @ref="verdictEditor" Verdict="propagation.Verdict" Reason="@propagation.VerdictReason" Rating="propagation.VerdictRating"
+                               Busy="busy" OnSave="SaveVerdictAsync" OnBack="() => CloseSheet(More.Menu)" />
                 break;
 
             case More.Swap:
@@ -1117,7 +1125,7 @@ else
                 break;
 
             case More.Flag:
-                <AttentionPanel Current="propagation.Attention" Later="propagation.AttentionLater" NextRoundDay="nextRoundDay" Editing="true" EditingChanged="_ => more = More.None"
+                <AttentionPanel Current="propagation.Attention" Later="propagation.AttentionLater" NextRoundDay="nextRoundDay" Editing="true" @ref="flagPanel" EditingChanged="_ => CloseSheet()"
                                 Suggestions="AttentionPanel.PropagationReasons" OnSave="SetAttentionAsync" />
                 break;
 
@@ -1129,7 +1137,7 @@ else
                 </div>
                 <div class="form-actions">
                     <button type="button" class="btn btn-primary" disabled="@busy" @onclick="SetDormantAsync">@Strings.Propagations.DetMarkDormant</button>
-                    <button type="button" class="btn btn-link" @onclick="() => more = More.Menu">@Strings.Common.Back</button>
+                    <button type="button" class="btn btn-link" @onclick="() => CloseSheet(More.Menu)">@Strings.Common.Back</button>
                 </div>
                 break;
 
@@ -1558,15 +1566,25 @@ else
         var saved = false;
         try
         {
-            var before = propagation.Copy();
             var (genus, species) = (await Names.GetDictionaryAsync()).Current(pick.Suggestion.Genus, pick.Suggestion.Species);
             genus ??= pick.Suggestion.Genus;
             species ??= pick.Suggestion.Species;
-            propagation.Cultivar = IdentificationRules.CultivarAfterPick(before.Genus, before.Species, before.Cultivar, genus, species);
-            propagation.Genus = genus;
-            propagation.Species = species;
-            propagation.NameQualifier = IdentificationRules.QualifierAfterPick(before.NameQualifier);
-            await PropagationService.UpdateAsync(before, propagation, Labels.For(propagation));
+            await PropagationService.ChangeAsync(propagation, p =>
+            {
+                // Another device can have settled the name since the page was opened
+                if (!string.IsNullOrWhiteSpace(p.Genus) && !IdentificationRules.NameWanted(p.Genus, p.NameQualifier))
+                    return false;
+                p.Cultivar = IdentificationRules.CultivarAfterPick(p.Genus, p.Species, p.Cultivar, genus, species);
+                p.Genus = genus;
+                p.Species = species;
+                p.NameQualifier = IdentificationRules.QualifierAfterPick(p.NameQualifier);
+                return true;
+            }, Labels.For(propagation));
+            if (propagation.IsDeleted)
+            {
+                await LeaveIfGoneAsync();
+                return;
+            }
 
             message = null;
             if (pick.PhotoInput is { } input)
@@ -1589,7 +1607,7 @@ else
             await ReloadAfterSaveAsync(LoadAsync);
     }
 
-    private bool IsTyping => more is More.Leaf or More.ThisLeaf;
+    private bool IsTyping => more is More.Leaf or More.ThisLeaf or More.Flag or More.Verdict;
 
     private bool goneBehind; // the propagation was deleted while a sheet was open, so the page loads again when it closes
 
@@ -1607,7 +1625,7 @@ else
         var stored = await Repository.GetAsync(Id);
         if (gen != loadGeneration)
             return;
-        // Deleted elsewhere while something is typed about a leaf. The page stays, and saving finds out
+        // Deleted elsewhere while something is typed in a sheet. The page stays, and saving finds out
         if (stored is null && propagation?.Id == Id && IsTyping)
         {
             goneBehind = true;
@@ -1778,12 +1796,13 @@ else
         try
         {
             var hadFirstRoot = propagation.FirstRootOn is not null;
-            await PropagationService.SetStageAsync(propagation, stage, Labels.For(propagation), seenToday: true);
+            var there = await PropagationService.SetStageAsync(propagation, stage, Labels.For(propagation), seenToday: true);
             if (!hadFirstRoot && propagation.FirstRootOn is not null && propagation.DaysToFirstRoot is { } rootDay)
                 moment = new(F(propagation.Type == PropagationType.Seed ? Strings.Propagations.MomentFirstSeedling : Strings.Propagations.MomentFirstRoot, rootDay), propagation.DisplayName);
-            message = null;
+            message = there || propagation.IsDeleted ? null : Strings.Propagations.DetStageFinishedElsewhere;
             historyVersion++;
             stageView = StageView.None;
+            await LeaveIfGoneAsync();
         }
         finally
         {
@@ -1801,6 +1820,9 @@ else
     // The date being changed in place in the stage sheet, and the day the field holds while it is open
     private StageDate editingDate;
     private DateOnly editingDateValue;
+    // The day the field or the sheet opened with, so one set on another device meanwhile isn't replaced without a word
+    private PickedDay picked = new(null);
+    private string? dateNote;
 
     private bool DateFits => propagation is not null && editingDateValue >= propagation.StartedOn && editingDateValue <= Today;
 
@@ -1808,6 +1830,8 @@ else
     {
         editingDate = field;
         editingDateValue = current ?? Today;
+        picked = new(current);
+        dateNote = null;
     }
 
     /// <summary>The milestone row of the sheet: a day that opens the field when tapped, or the field itself.</summary>
@@ -1826,6 +1850,10 @@ else
                     <button type="button" class="btn btn-link" disabled="@busy" @onclick="() => ClearDateAsync(field)">@Strings.Common.Remove</button>
                 }
                 <button type="button" class="btn btn-link" disabled="@busy" @onclick="() => editingDate = StageDate.None">@Strings.Common.Cancel</button>
+                @if (dateNote is not null)
+                {
+                    <div class="text-danger small w-100" role="alert">@dateNote</div>
+                }
             </div>
         }
         else if (date is { } on)
@@ -1869,8 +1897,11 @@ else
             {
                 // Seeds have no milestone of their own in the service, so the day is set and kept as it is
                 var hadGerminated = propagation.FirstGerminatedOn is not null;
-                propagation.FirstGerminatedOn = day;
-                await Repository.SaveAsync(propagation);
+                if (!await PropagationService.SetSignAsync(propagation, p => p.FirstGerminatedOn, p => p.FirstGerminatedOn = day, picked))
+                {
+                    dateNote = Labels.ChangedElsewhere(picked);
+                    return;
+                }
                 if (!hadGerminated)
                     moment = new(F(Strings.Propagations.MomentFirstSeedling, Math.Max(0, day.DayNumber - propagation.StartedOn.DayNumber)), propagation.DisplayName);
             }
@@ -1878,7 +1909,11 @@ else
             {
                 var milestone = field == StageDate.FirstLeaf ? Milestone.FirstLeaf : Milestone.FirstRoot;
                 var had = field == StageDate.FirstLeaf ? propagation.FirstLeafOn is not null : propagation.FirstRootOn is not null;
-                await PropagationService.RecordMilestoneAsync(propagation, milestone, Labels.For(propagation), day);
+                if (!await PropagationService.RecordMilestoneAsync(propagation, milestone, Labels.For(propagation), day, picked))
+                {
+                    dateNote = Labels.ChangedElsewhere(picked);
+                    return;
+                }
                 if (!had)
                 {
                     moment = field == StageDate.FirstLeaf
@@ -1911,28 +1946,104 @@ else
         busy = true;
         try
         {
-            switch (field)
+            var cleared = field switch
             {
-                case StageDate.FirstGerminated:
-                    propagation.FirstGerminatedOn = null;
-                    break;
-                case StageDate.FirstRoot:
-                    propagation.FirstRootOn = null;
-                    break;
-                default:
-                    propagation.FirstLeafOn = null;
-                    break;
+                StageDate.FirstGerminated => await PropagationService.SetSignAsync(propagation, p => p.FirstGerminatedOn, p => p.FirstGerminatedOn = null, picked),
+                StageDate.FirstRoot => await PropagationService.SetSignAsync(propagation, p => p.FirstRootOn, p => p.FirstRootOn = null, picked),
+                _ => await PropagationService.SetSignAsync(propagation, p => p.FirstLeafOn, p => p.FirstLeafOn = null, picked)
+            };
+            if (!cleared)
+            {
+                dateNote = Labels.ChangedElsewhere(picked);
+                return;
             }
-            await Repository.SaveAsync(propagation);
             message = null;
             editingDate = StageDate.None;
             historyVersion++;
             await ReloadAfterSaveAsync(LoadAsync);
         }
+        catch (InvalidOperationException ex)
+        {
+            message = ex.Message;
+            editingDate = StageDate.None;
+        }
         finally
         {
             busy = false;
         }
+    }
+
+    // What is typed in a sheet about the propagation, as it was when the sheet opened
+    private SheetEdit<Propagation>? sheet;
+    private VerdictEditor? verdictEditor;
+    private AttentionPanel? flagPanel;
+    private IReadOnlyList<string> sheetErrors = [];
+
+    private void OpenSheet(More to)
+    {
+        sheet = new(propagation!);
+        sheetErrors = [];
+        more = to;
+    }
+
+    private void CloseSheet(More to = More.None)
+    {
+        sheet = null;
+        sheetErrors = [];
+        more = to;
+    }
+
+    // The record comes back with what the sheet holds now, which can be more than when saving stopped to ask
+    private Task SaveSheetAgainAsync() => more switch
+    {
+        More.Verdict when verdictEditor is not null => verdictEditor.SaveAsync(),
+        More.Flag when flagPanel is not null => flagPanel.SaveAsync(),
+        _ => Task.CompletedTask
+    };
+
+    // Saves what was typed in the sheet, which stays open while it asks about something changed elsewhere
+    private async Task<bool> SaveSheetAsync(Func<SheetEdit<Propagation>, Task<EditOutcome>> save)
+    {
+        if (sheet is null)
+            return false;
+        busy = true;
+        try
+        {
+            var outcome = await save(sheet);
+            sheetErrors = outcome.Errors;
+            if (!outcome.Saved)
+                return false;
+            // A sync loaded the page again while the sheet was open, so what was saved isn't on the propagation it shows
+            var isShown = ReferenceEquals(sheet.Shown, propagation);
+            CloseSheet();
+            historyVersion++;
+            if (!isShown)
+                await ReloadAfterSaveAsync(LoadAsync);
+            return true;
+        }
+        catch (Stikling.Core.PartlySavedException ex)
+        {
+            // Saved, but not its line on the history or something that goes with it. Saving again finishes what is left
+            sheetErrors = [F(Strings.Shared.SavedButNotAll, ex.Message)];
+            historyVersion++;
+            return false;
+        }
+        catch (RecordChangedException ex)
+        {
+            sheetErrors = [ex.Message];
+            return false;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    /// <summary>The propagation was deleted elsewhere and stays that way, so the page says that it is gone.</summary>
+    private async Task LeaveDeletedAsync()
+    {
+        CloseSheet();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private DateOnly? nextRoundDay;
@@ -1941,7 +2052,21 @@ else
     {
         if (propagation is null)
             return;
-        await PropagationService.SetAttentionAsync(propagation, change.Reason, change.From);
+        // Done and Remove have nothing typed
+        if (more != More.Flag)
+        {
+            await PropagationService.SetAttentionAsync(propagation, change.Reason, change.From);
+            await LeaveIfGoneAsync();
+            return;
+        }
+        await SaveSheetAsync(s => PropagationService.SetAttentionAsync(s, change.Reason, change.From));
+    }
+
+    // A button on something that was deleted elsewhere changes nothing, and the page then says that it is gone
+    private async Task LeaveIfGoneAsync()
+    {
+        if (propagation is { IsDeleted: true })
+            await LeaveDeletedAsync();
     }
 
     private int swapCount;
@@ -1961,6 +2086,7 @@ else
         {
             await PropagationService.SetSpareAsync(propagation, swapCount);
             more = More.None;
+            await LeaveIfGoneAsync();
         }
         finally
         {
@@ -1972,35 +2098,34 @@ else
     {
         if (propagation is null)
             return;
-        busy = true;
-        try
-        {
-            await PropagationService.SetVerdictAsync(propagation, choice.Verdict, choice.Reason, choice.Rating, Labels.For(propagation));
-            more = More.None;
-            historyVersion++;
-        }
-        finally
-        {
-            busy = false;
-        }
+        await SaveSheetAsync(s => PropagationService.SetVerdictAsync(s, choice.Verdict, choice.Reason, choice.Rating, Labels.For(propagation)));
     }
 
     private void OpenDormant()
     {
         since = Today;
+        picked = new(propagation!.DormantSince);
+        sheetErrors = [];
         more = More.Dormant;
     }
 
-    private async Task ChangeDormancyAsync(DateOnly? on)
+    private async Task ChangeDormancyAsync(DateOnly? on, PickedDay? day = null)
     {
         if (propagation is null)
             return;
         busy = true;
         try
         {
-            await PropagationService.SetDormantAsync(propagation, on, Labels.For(propagation));
+            await PropagationService.SetDormantAsync(propagation, on, Labels.For(propagation), day);
+            if (day is { WasChangedElsewhere: true })
+            {
+                sheetErrors = [Labels.ChangedElsewhere(day)];
+                return;
+            }
+            sheetErrors = [];
             more = More.None;
             historyVersion++;
+            await LeaveIfGoneAsync();
         }
         finally
         {
@@ -2010,7 +2135,7 @@ else
 
     private Task EndDormancyAsync() => ChangeDormancyAsync(null);
 
-    private Task SetDormantAsync() => ChangeDormancyAsync(since);
+    private Task SetDormantAsync() => ChangeDormancyAsync(since, picked);
 
     private void OpenPotUp()
     {
@@ -2235,8 +2360,12 @@ else
     {
         if (propagation is null || propagation.CoverPhotoId == photoId)
             return;
-        propagation.CoverPhotoId = photoId;
-        await Repository.SaveAsync(propagation);
+        await Repository.ChangeAsync(propagation, p =>
+        {
+            p.CoverPhotoId = photoId;
+            return true;
+        });
+        await LeaveIfGoneAsync();
     }
 
     private async Task DeleteAsync()
