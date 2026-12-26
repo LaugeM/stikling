@@ -263,7 +263,12 @@ internal sealed class FakePropagationCareLogRepository : IPropagationCareLogRepo
 
 internal sealed class FakeTimelineRepository : ITimelineRepository
 {
+    /// <summary>When set, a save and a deletion are dated by this clock, as the browser's store does.</summary>
+    public TimeProvider? Clock { get; init; }
+
     public List<TimelineEntry> Entries { get; } = [];
+
+    public Task<TimelineEntry?> GetWithDeletedAsync(Guid id) => Task.FromResult(Entries.FirstOrDefault(e => e.Id == id));
 
     /// <summary>How many times the store was scanned by any read method.</summary>
     public int Reads { get; private set; }
@@ -327,6 +332,8 @@ internal sealed class FakeTimelineRepository : ITimelineRepository
 
     public Task UpdateAsync(TimelineEntry entry)
     {
+        if (Clock is not null)
+            entry.TouchUpdatedAt(Clock.GetUtcNow());
         Updated.Add(entry.Id);
         return Task.CompletedTask;
     }
@@ -336,14 +343,22 @@ internal sealed class FakeTimelineRepository : ITimelineRepository
 
     public Task DeleteAsync(Guid id)
     {
-        Entries.First(e => e.Id == id).DeletedAt = DateTimeOffset.UtcNow;
+        var entry = Entries.First(e => e.Id == id);
+        if (Clock is not null)
+            entry.TouchUpdatedAt(Clock.GetUtcNow());
+        entry.DeletedAt = Clock is null ? DateTimeOffset.UtcNow : entry.UpdatedAt;
         return Task.CompletedTask;
     }
 }
 
 internal sealed class FakePhotoRepository : IPhotoRepository
 {
+    /// <summary>When set, a save and a deletion are dated by this clock, as the browser's store does.</summary>
+    public TimeProvider? Clock { get; init; }
+
     public Dictionary<Guid, Photo> Photos { get; } = [];
+
+    public Task<Photo?> GetWithDeletedAsync(Guid id) => Task.FromResult(Photos.GetValueOrDefault(id));
 
     public Task<IReadOnlyList<Photo>> GetForAsync(Guid subjectId) =>
         Task.FromResult<IReadOnlyList<Photo>>(
@@ -384,13 +399,18 @@ internal sealed class FakePhotoRepository : IPhotoRepository
         BeforeNextUpdate = null;
         if (photo.WritesOver is { } version && Photos.GetValueOrDefault(photo.Id)?.UpdatedAt != version)
             throw new RecordChangedException();
+        if (Clock is not null)
+            photo.TouchUpdatedAt(Clock.GetUtcNow());
         Photos[photo.Id] = photo;
         return Task.CompletedTask;
     }
 
     public Task DeleteAsync(Guid id)
     {
-        Photos[id].DeletedAt = DateTimeOffset.UtcNow;
+        var photo = Photos[id];
+        if (Clock is not null)
+            photo.TouchUpdatedAt(Clock.GetUtcNow());
+        photo.DeletedAt = Clock is null ? DateTimeOffset.UtcNow : photo.UpdatedAt;
         return Task.CompletedTask;
     }
 }

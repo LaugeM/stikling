@@ -252,7 +252,10 @@ public sealed class RecordEdit<T> : RecordEdit where T : Entity
             }
             catch (PartlySavedException)
             {
+                // What comes back with the record, like its line in the history, is still to be written
+                var broughtBack = BroughtBack;
                 Accept(draft, record);
+                BroughtBack = broughtBack;
                 throw;
             }
             catch (Exception ex)

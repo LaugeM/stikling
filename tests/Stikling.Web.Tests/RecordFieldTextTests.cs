@@ -69,4 +69,29 @@ public class RecordFieldTextTests
 
         Assert.Equal(string.Join(", ", OnNoForm[type].Order()), string.Join(", ", unnamed));
     }
+
+    [Theory]
+    [InlineData(PlantStatus.Sold, "Sold for")]
+    [InlineData(PlantStatus.GivenAway, "Swapped for")]
+    public async Task What_a_plant_left_for_goes_by_how_it_left(PlantStatus status, string name)
+    {
+        var opened = new Plant { Nickname = "Plant", Status = PlantStatus.Active };
+        var edit = new RecordEdit<Plant>(opened);
+        var mine = Left(opened, status, "Neighbour", "A cutting");
+        var newer = Left(opened, status, "Cousin", "A pot");
+        newer.UpdatedAt = opened.UpdatedAt.AddMinutes(1);
+
+        await edit.SaveAsync(mine, _ => Task.FromResult<Plant?>(newer), (_, _) => Task.CompletedTask);
+
+        var conflict = Assert.Single(edit.Conflicts, c => c.Fields.Contains(nameof(Plant.LeftFor)));
+        foreach (var version in new[] { mine, newer })
+            Assert.Contains(name, RecordFieldText.Lines(conflict, version, _ => null).Select(l => l.Label));
+    }
+
+    private static Plant Left(Plant plant, PlantStatus status, string to, string what)
+    {
+        var left = plant.Copy();
+        (left.Status, left.LeftTo, left.LeftFor) = (status, to, what);
+        return left;
+    }
 }

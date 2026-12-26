@@ -2890,7 +2890,7 @@ else
 
     // The sheets that hold something typed and ask, or say so, when what it is about was deleted
     private bool IsTyping =>
-        careOpen && careEditing is not null
+        careOpen
         || more is More.Leaf or More.ThisLeaf or More.Problem or More.ProblemUpdate or More.Flag or More.Verdict or More.Status;
 
     private bool goneBehind; // the plant was deleted while a sheet was open, so the page loads again when it closes

@@ -197,7 +197,7 @@ else
                         }
                         @if (edit is { IsAsking: true })
                         {
-                            <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveNoteAsync" OnLeave="LeaveDeletedAsync" />
+                            <NewerVersion Edit="edit" Busy="busy" GoneNote="@SpotsNote" OnBringBack="SaveNoteAsync" OnLeave="LeaveDeletedAsync" />
                         }
                         <textarea class="form-control" rows="4" @ref="noteInput" aria-label="@F(Strings.Shared.RoomPageNoteFor, name)" disabled="@busy"
                                   @bind="draft" @bind:event="oninput"></textarea>

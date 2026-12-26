@@ -453,6 +453,11 @@ else
                 (item.PlanId, item.PlanName, item.PlanSteps, item.PlanRepeatAfterDays, item.PlanStartedOn) = (null, null, [], null, null);
                 startedPlan = null;
             }
+            else if (IsNew && startedPlan is not null)
+            {
+                // The start day can be changed after a try that failed
+                item.PlanStartedOn = item.StartedOn;
+            }
 
             // A photo of a plant means the pest was seen there
             if (IsNew && picker is { HasPhotos: true, PlantId: { } photoPlant } && !item.FoundOnPlantIds.Contains(photoPlant))

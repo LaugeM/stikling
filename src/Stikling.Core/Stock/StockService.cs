@@ -37,6 +37,10 @@ public sealed class StockService(
     Feeds.IFeedMixingRepository? feedMixings = null,
     SoilMixes.ISoilBatchRepository? batches = null)
 {
+    /// <summary>Whether a supply has been bought or counted. Those entries are deleted with it.</summary>
+    public async Task<bool> HasMarksAsync(Guid supplyId) =>
+        (await entries.GetAllAsync()).Any(e => e.SupplyId == supplyId && e.Kind is SupplyEntryKind.Bought or SupplyEntryKind.Counted);
+
     public async Task<StockView> GetAsync()
     {
         var entriesTask = entries.GetAllAsync();

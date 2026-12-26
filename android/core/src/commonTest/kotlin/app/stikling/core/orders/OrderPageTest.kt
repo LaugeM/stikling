@@ -383,6 +383,16 @@ class OrderPageTest {
     }
 
     @Test
+    fun aChangeByADeviceWithASlowClockIsDatedATickAfterTheOrderWasMadeAndIsAskedAbout() {
+        val made = "createdAt" to JsonPrimitive("2026-12-02T00:00:00.0000000+00:00")
+        val tick = "updatedAt" to JsonPrimitive("2026-12-02T00:00:00.0000001+00:00")
+        val rows = OrderRows(listOf(order("notes" to JsonPrimitive("Newer"), made, tick)),
+            listOf(item(2, "Newer fern", "price" to JsonPrimitive(10), made, tick)))
+
+        assertEquals(setOf("notes", "names/${id(2)}"), (asked(open(newOrder), rows) as EditQuestion.Newer).conflicts.map { it.unit.name }.toSet())
+    }
+
+    @Test
     fun aNewOrderSavedAgainWithNothingChangedElsewhereIsNoQuestion() {
         val made = "updatedAt" to JsonPrimitive("2026-12-01T00:00:00Z")
         val rows = OrderRows(listOf(order(made)), listOf(item(2, "Fern", "createdAt" to JsonPrimitive("2026-12-01T00:00:00Z"), made)))

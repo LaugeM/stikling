@@ -28,7 +28,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 enum class RemovedKind { Plant, Propagation, Photo, Note }
@@ -235,7 +234,7 @@ object RecentlyRemoved {
                         if (subjectId(entry) != subjectId(photo)) continue
                         if (!blank(textOf(entry.data, "text"))) continue
                         if (photo.key.id !in photoIdsOf(entry)) continue
-                        if ((at - removedAt).absoluteValue > 1.minutes) continue
+                        if ((at - removedAt).absoluteValue > sameStep) continue
                         restore(entry)
                     }
                     true
@@ -367,8 +366,8 @@ object RecentlyRemoved {
         return value.content
     }
 
-    // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, so a put-back
-    // record is always newer than its removal, and the clock when the stored text is far ahead.
+    // Entity.TouchUpdatedAt: one tick past the stored text when the clock is behind it, so a put-back
+    // record is newer than its removal, and the clock when the stored text is more than a day ahead.
     private fun nextUpdatedAt(stored: RawRecord, now: Instant, zone: TimeZone): String {
         stored.data["updatedAt"]?.let { value ->
             requireNotNull(timestamp(value.string, zone)) { "An updatedAt must be a timestamp." }

@@ -57,6 +57,9 @@ public interface IPhotoRepository
 
     Task<Photo?> GetAsync(Guid id);
 
+    /// <summary>One photo, also when it is deleted.</summary>
+    Task<Photo?> GetWithDeletedAsync(Guid id) => GetAsync(id);
+
     /// <summary>Every photo of one kind of subject, excluding deleted ones, e.g. all pot photos for the pot library.</summary>
     Task<IReadOnlyList<Photo>> GetOfKindAsync(SubjectType subjectType);
 

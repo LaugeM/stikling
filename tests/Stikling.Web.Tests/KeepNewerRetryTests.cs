@@ -79,10 +79,16 @@ public class KeepNewerRetryTests : KeepNewerTestSupport
         Assert.Empty(page.FindAll(".newer-version"));
     }
 
-    [Fact]
-    public async Task A_supply_brought_back_says_its_purchases_stay_gone()
+    [Theory]
+    [InlineData(SupplyEntryKind.Bought, true)]
+    [InlineData(SupplyEntryKind.Counted, true)]
+    [InlineData(SupplyEntryKind.RunningLow, false)]
+    [InlineData(null, false)]
+    public async Task A_supply_brought_back_says_its_purchases_stay_gone_when_it_had_some(SupplyEntryKind? kind, bool says)
     {
         var supply = await SeedAsync(Get<ISupplyRepository>(), new Supply { Name = "Bark", Kind = SupplyKind.Mixing });
+        if (kind is not null)
+            await SeedAsync(Get<ISupplyEntryRepository>(), new SupplyEntry { SupplyId = supply.Id, Kind = kind, Amount = 5, At = Clock.GetLocalNow() });
         var page = Open<StockPage>();
         Containing(page, "button", "Edit").Click();
         page.WaitForElement("#supply-name").Input("Typed");
@@ -90,7 +96,8 @@ public class KeepNewerRetryTests : KeepNewerTestSupport
 
         page.Find(".form-actions .btn-primary").Click();
 
-        Assert.Contains("Its purchases and counts were deleted with it", page.WaitForElement(".newer-version").TextContent);
+        var asked = page.WaitForElement(".newer-version").TextContent;
+        Assert.Equal(says, asked.Contains("Its purchases and counts were deleted with it", StringComparison.Ordinal));
     }
 
     // Writes that fail halfway
@@ -180,6 +187,76 @@ public class KeepNewerRetryTests : KeepNewerTestSupport
     }
 
     [Fact]
+    public async Task A_leaf_changed_after_its_line_failed_doesnt_ask_about_what_was_typed()
+    {
+        var plant = await SeedAsync(Get<IPlantRepository>(), new Plant { Nickname = "Plant" });
+        var leaf = await Get<LeafService>().AddAsync(SubjectType.Plant, plant.Id, Variegation.Medium, Today.AddDays(-2), "Before", []);
+        var page = Render<LeafSheet>(p => p.Add(x => x.Leaf, leaf.Copy()).Add(x => x.SubjectType, SubjectType.Plant).Add(x => x.SubjectId, plant.Id));
+        page.WaitForElement("textarea").Input("First");
+        Stored.DeleteElsewhere(RecordKinds.Leaves, leaf.Id);
+        foreach (var line in Stored.All(RecordKinds.Timeline))
+            Stored.DeleteElsewhere(RecordKinds.Timeline, Guid.Parse(line["id"]!.ToString()));
+        Button(page, "Save").Click();
+        page.WaitForElement(".newer-version");
+        Stored.FailNextWriteOf(RecordKinds.Timeline);
+        BringBack(page);
+        page.WaitForElement("[role=alert]");
+
+        page.Find("textarea").Input("Second");
+        Button(page, "Save").Click();
+
+        page.WaitForAssertion(() => Assert.Equal("Second", Stored.Text(RecordKinds.Leaves, leaf.Id, "note")));
+        page.WaitForAssertion(() => Assert.Single(Stored.All(RecordKinds.Timeline), line => line["deletedAt"] is null));
+        Assert.Empty(page.FindAll(".newer-version"));
+    }
+
+    [Fact]
+    public async Task A_new_pest_case_starts_its_plan_on_the_day_that_was_picked_after_the_first_try_failed()
+    {
+        await SeedAsync(Get<ITreatmentPlanRepository>(), new TreatmentPlan { Name = "Plan", Steps = [new() { What = "Shower" }] });
+        var page = await OpenNewCaseAsync();
+        Containing(page, "button.chip", "Plan").Click();
+        Stored.FailNextWriteOf(RecordKinds.PestCases);
+        page.Find("form").Submit();
+        page.WaitForElement("[role=alert]");
+        Assert.Empty(Stored.All(RecordKinds.PestCases));
+
+        page.Find("#started").Change("2026-06-10");
+        page.Find("form").Submit();
+
+        page.WaitForAssertion(() => Assert.Single(Stored.All(RecordKinds.PestCases)));
+        var stored = Stored.All(RecordKinds.PestCases)[0];
+        Assert.Equal("2026-06-10", stored["startedOn"]!.ToString());
+        Assert.Equal("2026-06-10", stored["planStartedOn"]!.ToString());
+    }
+
+    [Fact]
+    public async Task What_is_typed_on_a_new_pest_case_after_its_line_failed_is_saved_on_the_same_case()
+    {
+        var page = await OpenNewCaseAsync();
+        page.Find(".seen-toggle").Click();
+        Stored.FailNextWriteOf(RecordKinds.Timeline);
+        page.Find("form").Submit();
+        page.WaitForElement("[role=alert]");
+        Assert.Single(Stored.All(RecordKinds.PestCases));
+
+        page.Find("form textarea").Change("Typed");
+        page.Find("form").Submit();
+
+        page.WaitForAssertion(() => Assert.Equal("Typed", Assert.Single(Stored.All(RecordKinds.PestCases))["notes"]?.ToString()));
+        page.WaitForAssertion(() => Assert.Single(Stored.All(RecordKinds.Timeline)));
+        Assert.Empty(page.FindAll(".newer-version"));
+    }
+
+    private async Task<IRenderedComponent<IComponent>> OpenNewCaseAsync()
+    {
+        await SeedAsync(Get<IPlantRepository>(), new Plant { Nickname = "Plant" });
+        var page = Render<PestCaseEditPage>();
+        page.WaitForElement(".plant-check").Change(true);
+        return page;
+    }
+
+    [Fact]
     public async Task A_pot_is_raised_when_the_details_are_saved_again_after_raising_it_failed()
     {
         var pot = await SeedAsync(Get<IPotRepository>(), new Pot { Name = "Pot", TopCm = 9, Owned = 1 });
@@ -234,6 +311,22 @@ public class KeepNewerRetryTests : KeepNewerTestSupport
             await SeedAsync(Get<ISeedLotRepository>(), lot.Copy());
             Stored.DeleteElsewhere(RecordKinds.SeedLots, lot.Id);
         }
+    }
+
+    [Fact]
+    public async Task A_room_brought_back_by_its_note_says_its_spots_stay_gone()
+    {
+        var room = new Place { Name = "Room" };
+        await Get<IPlaceRepository>().SaveAsync(room);
+        await Get<IPlaceRepository>().SaveAsync(new Place { Name = "Shelf", RoomId = room.Id });
+        var page = Render<RoomPage>(p => p.Add(x => x.Id, room.Id).AddCascadingValue(Editor));
+        page.WaitForElement("#room-about button.room-edit").Click();
+        page.WaitForElement("#room-about textarea").Input("Typed");
+        Stored.DeleteElsewhere(RecordKinds.Places, room.Id);
+
+        page.Find("#room-about .add-actions .btn-primary").Click();
+
+        Assert.Contains("Its spots were deleted with it", page.WaitForElement("#room-about .newer-version").TextContent);
     }
 
     [Fact]

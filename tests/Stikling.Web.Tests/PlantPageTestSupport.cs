@@ -49,7 +49,7 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
     private readonly InMemoryPlaces placeStore = new();
     private readonly InMemoryPlants plantStore = new();
     private readonly InMemoryPropagations propagationStore = new();
-    private readonly InMemoryTimeline timelineStore = new();
+    private readonly InMemoryTimeline timelineStore = new() { Clock = Clock };
     private readonly InMemoryCareLogs careLogStore = new();
     private readonly InMemoryPestCases pestCaseStore = new();
     private readonly InMemoryPestTreatments pestTreatmentStore = new();
@@ -58,7 +58,7 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
     private readonly InMemoryGerminationTests germinationTestStore = new();
     private readonly InMemoryPromises promiseStore = new();
     private readonly InMemoryNameChecks nameCheckStore = new();
-    private readonly InMemoryPhotos photoStore = new();
+    private readonly InMemoryPhotos photoStore = new() { Clock = Clock };
 
     /// <summary>The clock the page gets: one fixed day, so "today" and "3 days ago" don't move between runs.</summary>
     protected static readonly TimeProvider Clock = new FixedTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));

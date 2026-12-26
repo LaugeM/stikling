@@ -171,7 +171,7 @@ class MyCompareList(private val space: RecordSpace, private val rows: List<RawRe
         val view=buildJsonObject {
             for ((k,v) in current.data) put(known[k.lowercase()] ?: k,v)
             // Advance from the newest known version, even if a shadow spelling
-            // is newer than the one the web reads. Retain the shared clock-skew rule.
+            // is newer than the one the web reads. Retain the shared rule for a clock that is behind.
             if(stamp!=null) put("updatedAt",stamp)
         }
         val source=RawRecord.read(space,"plants",view.toString())

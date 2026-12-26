@@ -23,6 +23,7 @@ import app.stikling.today.TodayRecords.put
 import app.stikling.today.TodayRecords.wateringReminderOn
 import app.stikling.today.TodayRecords.weeklyWatering
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
@@ -881,6 +882,28 @@ class RoundSessionTest {
         assertFalse(putOffUntil(key) == JsonPrimitive(today.toString()))
 
         // Android made the screen again, so nothing from the first visit is left in memory
+        val later = loaded(RoundRequest.Room(id(living)))
+        later.back()
+        later.lookedOver()
+
+        assertEquals(JsonPrimitive(today.toString()), putOffUntil(key))
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun takingBackLookedOverInALaterVisitEndsAWaitThatWasDatedByAFastClock() = runBlocking {
+        rooms()
+        plant(1, "Alpha", living)
+        plant(4, "Delta", living)
+        val key = PutOffs.water(id(1), loaded(RoundRequest.Room(id(living))).snapshot.cards[0].guess!!.lastWatered)
+        // An earlier wait that is over, from a device whose clock was hours ahead
+        store.put(
+            "putOffs",
+            """{"id":"${PutOffs.id(key)}","key":"$key","until":"$today","updatedAt":"${clock.now() + 5.hours}"}""",
+        )
+        loaded(RoundRequest.Room(id(living))).lookedOver()
+        assertFalse(putOffUntil(key) == JsonPrimitive(today.toString()))
+
         val later = loaded(RoundRequest.Room(id(living)))
         later.back()
         later.lookedOver()
