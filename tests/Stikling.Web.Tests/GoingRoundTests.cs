@@ -108,8 +108,9 @@ public class GoingRoundTests : BunitContext
         var plant = new Plant { Nickname = "Fern", PlaceId = room.Id };
         await plantStore.SaveAsync(plant);
         await plantStore.SaveAsync(new Plant { Nickname = "Zebrina", PlaceId = room.Id });
-        await careLogStore.SaveAsync(new CareLog { PlantId = plant.Id, OccurredOn = Today.AddDays(-50), Kind = CareKind.Watered });
-        await careLogStore.SaveAsync(new CareLog { PlantId = plant.Id, OccurredOn = Today.AddDays(-41), Kind = CareKind.Watered });
+        // Watered every nine days and now overdue
+        foreach (var ago in new[] { 77, 68, 59, 50, 41 })
+            await careLogStore.SaveAsync(new CareLog { PlantId = plant.Id, OccurredOn = Today.AddDays(-ago), Kind = CareKind.Watered });
 
         var cut = Render<GoingRound>(p => p.Add(x => x.PlaceId, room.Id));
         cut.WaitForElement(".round-card");
