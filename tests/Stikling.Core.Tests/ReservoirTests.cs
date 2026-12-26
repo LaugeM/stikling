@@ -184,7 +184,9 @@ public class ReservoirTests
     {
         var entry = await care.LogReservoirAsync(plant.Id, 25, Label);
 
-        await care.UpdateAsync(new CareLog { Id = entry.Id, OccurredOn = Today, ReservoirLevel = 100 }, Today);
+        var draft = entry.Copy();
+        draft.ReservoirLevel = 100;
+        await care.UpdateAsync(draft, new(entry), Today);
 
         var saved = Assert.Single(logs.Logs);
         Assert.Equal(100, saved.ReservoirLevel);

@@ -42,7 +42,23 @@ public abstract class KeepNewerFormTests<T> : KeepNewerTestSupport where T : Ent
     /// <summary>What another device writes in it.</summary>
     protected virtual string OtherChanged => "From the other device";
 
-    /// <summary>Stores a record with "Before" in both fields and opens its form.</summary>
+    /// <summary>What <see cref="Mine"/> holds when the form is opened.</summary>
+    protected virtual string MineBefore => "Before";
+
+    /// <summary>What is typed in it.</summary>
+    protected virtual string Typed => "Typed";
+
+    /// <summary>What another device writes in it.</summary>
+    protected virtual string MineChanged => "From the other device";
+
+    // A number or a date is stored and shown in its own way
+    protected virtual JsonNode MineChangedStored => MineChanged;
+
+    protected virtual JsonNode OtherChangedStored => OtherChanged;
+
+    protected virtual string Shown(string value) => value;
+
+    /// <summary>Stores a record with the values from before in both fields and opens its form.</summary>
     protected abstract Task<(Guid Id, IRenderedComponent<IComponent> Page)> OpenFormAsync();
 
     protected abstract void Type(IRenderedComponent<IComponent> page, string text);
@@ -58,11 +74,11 @@ public abstract class KeepNewerFormTests<T> : KeepNewerTestSupport where T : Ent
     public async Task Saving_with_nothing_changed_elsewhere_writes_what_was_typed()
     {
         var (id, page) = await OpenFormAsync();
-        Type(page, "Typed");
+        Type(page, Typed);
 
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Equal("Typed", Stored.Text(Kind, id, Mine)));
+        page.WaitForAssertion(() => Assert.Equal(Typed, Stored.Text(Kind, id, Mine)));
         Assert.Equal(OtherBefore, Stored.Text(Kind, id, Other));
         Assert.Empty(page.FindAll(".newer-version"));
     }
@@ -71,13 +87,13 @@ public abstract class KeepNewerFormTests<T> : KeepNewerTestSupport where T : Ent
     public async Task Another_field_changed_elsewhere_is_kept_beside_what_was_typed()
     {
         var (id, page) = await OpenFormAsync();
-        Type(page, "Typed");
-        Stored.ChangeElsewhere(Kind, id, Other, OtherChanged);
+        Type(page, Typed);
+        Stored.ChangeElsewhere(Kind, id, Other, OtherChangedStored);
         Stored.ChangeElsewhere(Kind, id, "addedByANewerVersion", "kept");
 
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Equal("Typed", Stored.Text(Kind, id, Mine)));
+        page.WaitForAssertion(() => Assert.Equal(Typed, Stored.Text(Kind, id, Mine)));
         Assert.Equal(OtherChanged, Stored.Text(Kind, id, Other));
         Assert.Equal("kept", Stored.Text(Kind, id, "addedByANewerVersion"));
         Assert.Empty(page.FindAll(".newer-version"));
@@ -87,33 +103,33 @@ public abstract class KeepNewerFormTests<T> : KeepNewerTestSupport where T : Ent
     public async Task The_same_field_changed_elsewhere_is_asked_about_and_my_choice_is_saved()
     {
         var (id, page) = await OpenFormAsync();
-        Type(page, "Typed");
-        Stored.ChangeElsewhere(Kind, id, Mine, "From the other device");
+        Type(page, Typed);
+        Stored.ChangeElsewhere(Kind, id, Mine, MineChangedStored);
 
         Save(page);
 
         page.WaitForAssertion(() => Assert.NotNull(page.Find(".newer-version")));
-        Assert.Equal("From the other device", Stored.Text(Kind, id, Mine));
+        Assert.Equal(MineChanged, Stored.Text(Kind, id, Mine));
         var asked = page.Find(".newer-version").TextContent;
-        Assert.Contains("Typed", asked);
-        Assert.Contains("From the other device", asked);
+        Assert.Contains(Shown(Typed), asked);
+        Assert.Contains(Shown(MineChanged), asked);
 
         // Nothing is picked for the person, so saving again asks again
         Save(page);
-        Assert.Equal("From the other device", Stored.Text(Kind, id, Mine));
+        Assert.Equal(MineChanged, Stored.Text(Kind, id, Mine));
 
         page.Find(".newer-version input[value=mine]").Change("mine");
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Equal("Typed", Stored.Text(Kind, id, Mine)));
+        page.WaitForAssertion(() => Assert.Equal(Typed, Stored.Text(Kind, id, Mine)));
     }
 
     [Fact]
     public async Task The_newer_version_can_be_kept_instead()
     {
         var (id, page) = await OpenFormAsync();
-        Type(page, "Typed");
-        Stored.ChangeElsewhere(Kind, id, Mine, "From the other device");
+        Type(page, Typed);
+        Stored.ChangeElsewhere(Kind, id, Mine, MineChangedStored);
         Save(page);
         page.WaitForAssertion(() => Assert.NotNull(page.Find(".newer-version")));
 
@@ -121,14 +137,14 @@ public abstract class KeepNewerFormTests<T> : KeepNewerTestSupport where T : Ent
         Save(page);
 
         page.WaitForAssertion(() => Assert.Empty(page.FindAll(".newer-version")));
-        Assert.Equal("From the other device", Stored.Text(Kind, id, Mine));
+        Assert.Equal(MineChanged, Stored.Text(Kind, id, Mine));
     }
 
     [Fact]
     public async Task A_record_deleted_elsewhere_stays_deleted_until_it_is_brought_back()
     {
         var (id, page) = await OpenFormAsync();
-        Type(page, "Typed");
+        Type(page, Typed);
         Stored.DeleteElsewhere(Kind, id);
 
         Save(page);
@@ -139,14 +155,14 @@ public abstract class KeepNewerFormTests<T> : KeepNewerTestSupport where T : Ent
         page.Find(".newer-version .btn-outline-primary").Click();
 
         page.WaitForAssertion(() => Assert.Null(Stored.Record(Kind, id)["deletedAt"]));
-        Assert.Equal("Typed", Stored.Text(Kind, id, Mine));
+        Assert.Equal(Typed, Stored.Text(Kind, id, Mine));
     }
 
     [Fact]
     public async Task A_record_deleted_elsewhere_can_be_left_deleted()
     {
         var (id, page) = await OpenFormAsync();
-        Type(page, "Typed");
+        Type(page, Typed);
         Stored.DeleteElsewhere(Kind, id);
         Save(page);
         page.WaitForAssertion(() => Assert.NotNull(page.Find(".newer-version")));
@@ -161,12 +177,12 @@ public abstract class KeepNewerFormTests<T> : KeepNewerTestSupport where T : Ent
     public async Task A_change_that_lands_between_the_check_and_the_write_is_not_written_over()
     {
         var (id, page) = await OpenFormAsync();
-        Type(page, "Typed");
-        Stored.BeforeNextWrite = () => Stored.ChangeElsewhere(Kind, id, Other, OtherChanged);
+        Type(page, Typed);
+        Stored.BeforeNextWrite = () => Stored.ChangeElsewhere(Kind, id, Other, OtherChangedStored);
 
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Equal("Typed", Stored.Text(Kind, id, Mine)));
+        page.WaitForAssertion(() => Assert.Equal(Typed, Stored.Text(Kind, id, Mine)));
         Assert.Equal(OtherChanged, Stored.Text(Kind, id, Other));
     }
 
@@ -174,18 +190,18 @@ public abstract class KeepNewerFormTests<T> : KeepNewerTestSupport where T : Ent
     public async Task A_save_that_never_gets_in_says_so_and_keeps_what_was_typed()
     {
         var (id, page) = await OpenFormAsync();
-        Type(page, "Typed");
+        Type(page, Typed);
         Stored.BeforeEveryWrite = () => Stored.ChangeElsewhere(Kind, id, "addedByANewerVersion", "again");
 
         Save(page);
 
         page.WaitForAssertion(() => Assert.Contains("This was changed somewhere else while it was being saved", page.Find("[role=alert]").TextContent));
-        Assert.Equal("Before", Stored.Text(Kind, id, Mine));
+        Assert.Equal(MineBefore, Stored.Text(Kind, id, Mine));
 
         Stored.BeforeEveryWrite = null;
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Equal("Typed", Stored.Text(Kind, id, Mine)));
+        page.WaitForAssertion(() => Assert.Equal(Typed, Stored.Text(Kind, id, Mine)));
     }
 }
 

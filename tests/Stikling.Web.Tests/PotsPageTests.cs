@@ -72,27 +72,6 @@ public class PotsPageTests : RoomMapTestSupport
     }
 
     [Fact]
-    public async Task Saving_after_a_deletion_keeps_the_form_open_with_the_typed_name()
-    {
-        var pot = new Pot { Name = "Terracotta", TopCm = 12 };
-        await potStore.SaveAsync(pot);
-        var page = Render<PotsPage>();
-        page.WaitForElement("button.pot-row").Click();
-        page.FindAll("button.sheet-action").Single(b => b.TextContent.Trim() == "Edit").Click();
-        page.WaitForElement("#pot-name").Input("My new name");
-        await potStore.DeleteAsync(pot.Id);
-
-        page.FindAll("button").Single(b => b.TextContent.Trim() == "Save").Click();
-
-        page.WaitForAssertion(() =>
-        {
-            Assert.Contains("deleted on another device", page.Find("[role=alert]").TextContent);
-            Assert.Equal("My new name", page.Find("#pot-name").GetAttribute("value"));
-        });
-        Assert.Null(await potStore.GetAsync(pot.Id));
-    }
-
-    [Fact]
     public void The_picker_lists_the_smallest_pot_first_and_those_without_a_size_last()
     {
         Pot[] pots =

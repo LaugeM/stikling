@@ -46,6 +46,27 @@ public class RecordEditTests
         Assert.Equal("Before", draft.Notes);
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("", true)]
+    [InlineData("Its own", false)]
+    public async Task What_was_typed_goes_to_the_record_it_was_merged_into_and_asks_only_about_what_that_one_has(string? notes, bool saved)
+    {
+        var sellers = new Device<Seller>();
+        var other = new Seller { Name = "The other one", Notes = notes };
+        await sellers.SaveAsync(other);
+        var draft = new Seller { Name = "Before", Notes = "Before" };
+        await sellers.SaveAsync(draft);
+        var edit = new RecordEdit<Seller>(draft);
+        draft.Notes = "Typed";
+
+        var outcome = await edit.SaveAsync(draft, _ => sellers.GetAsync(other.Id), (_, record) => sellers.SaveAsync(record), _ => []);
+
+        Assert.Equal(saved, outcome.Saved);
+        Assert.Equal(!saved, edit.IsAsking);
+        Assert.Equal(("The other one", saved ? "Typed" : notes), (sellers[other].Name, sellers[other].Notes));
+    }
+
     [Fact]
     public async Task A_field_cleared_elsewhere_stays_cleared()
     {

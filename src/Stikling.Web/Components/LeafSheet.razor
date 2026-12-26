@@ -4,6 +4,8 @@
    leaf that is being changed keeps the photos on its history line. *@
 @inject LeafService Leaves
 @inject PhotoService Photos
+@inject IPlantRepository Plants
+@inject IPropagationRepository Propagations
 @inject DeviceFiles Device
 @inject ILogger<LeafSheet> Logger
 @inject TimeProvider Time
@@ -13,6 +15,11 @@
     @if (error is not null)
     {
         <div class="alert alert-danger py-2 px-3 mb-3" role="alert">@error</div>
+    }
+
+    @if (edit is { IsAsking: true })
+    {
+        <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="LeaveDeletedAsync" />
     }
 
     @if (Leaf is null)
@@ -144,6 +151,8 @@
     private ElementReference cameraInput;
     private ElementReference galleryInput;
 
+    private Leaf? opened; // as the sheet opened it, null for a new one
+    private RecordEdit<Leaf>? edit;
     private Variegation? rating;
     private DateOnly day;
     private string? note;
@@ -172,7 +181,9 @@
             // Nothing to clear up
         }
 
-        if (Leaf is { } leaf)
+        opened = Leaf?.Copy();
+        edit = opened is null ? null : new(opened);
+        if (opened is { } leaf)
         {
             rating = leaf.Rating;
             day = leaf.On;
@@ -219,6 +230,14 @@
     private Task RememberDraftAsync() =>
         Device.SetAsync(DraftKey, photos.Count == 0 ? null : string.Join(",", photos.Select(p => p.Id)));
 
+    /// <summary>Closes the sheet of a leaf that was deleted elsewhere and stays that way.</summary>
+    private Task LeaveDeletedAsync() => ReloadAfterSaveAsync(() => OnSaved.InvokeAsync());
+
+    // Nothing new goes on a plant or propagation that was deleted while the form was open
+    private async Task<bool> IsSubjectGoneAsync() => SubjectType == SubjectType.Propagation
+        ? await Propagations.GetAsync(SubjectId) is null
+        : await Plants.GetAsync(SubjectId) is null;
+
     private async Task SaveAsync()
     {
         if (rating is not { } picked)
@@ -227,15 +246,26 @@
         busy = true;
         error = null;
         var saved = false;
-        var before = Leaf is { } existing ? (existing.Rating, existing.On, existing.Note) : default;
         try
         {
-            if (Leaf is { } leaf)
+            if (opened?.Copy() is { } leaf && edit is not null)
             {
                 leaf.Rating = picked;
                 leaf.On = day;
                 leaf.Note = note;
-                await Leaves.EditAsync(leaf);
+                var outcome = await Leaves.EditAsync(leaf, edit);
+                error = outcome.Errors.FirstOrDefault();
+                if (!outcome.Saved)
+                {
+                    busy = false;
+                    return;
+                }
+            }
+            else if (await IsSubjectGoneAsync())
+            {
+                error = SubjectType == SubjectType.Propagation ? Strings.Propagations.DetNotFound : Strings.PlantDetail.NotFound;
+                busy = false;
+                return;
             }
             else
             {
@@ -248,29 +278,17 @@
         }
         catch (ArgumentException ex)
         {
-            Restore(before);
             // The rule's own message, without " (Parameter 'x')"
             error = ex.Message.Split(" (Parameter")[0];
         }
         catch (Exception ex)
         {
-            Restore(before);
             Logger.LogError(ex, "Saving a leaf failed");
             error = F(Strings.Pests.CouldntSave, ex.Message);
         }
         busy = false;
         if (saved)
             await ReloadAfterSaveAsync(() => OnSaved.InvokeAsync());
-    }
-
-    // The leaf the page holds is the one edited, so a failed save puts its values back
-    private void Restore((Variegation? Rating, DateOnly On, string? Note) before)
-    {
-        if (Leaf is not { } leaf)
-            return;
-        leaf.Rating = before.Rating;
-        leaf.On = before.On;
-        leaf.Note = before.Note;
     }
 
     private async Task RemoveAsync()

@@ -411,10 +411,10 @@ public class RoomServiceTests
         var living = places.Add("Living room");
 
         await Service.SetNotesAsync(living.Id, "  East window, a draught in winter.  ");
-        Assert.Equal("East window, a draught in winter.", living.Notes);
+        Assert.Equal("East window, a draught in winter.", places.Places[living.Id].Notes);
 
         await Service.SetNotesAsync(living.Id, "  \n ");
-        Assert.Null(living.Notes);
+        Assert.Null(places.Places[living.Id].Notes);
     }
 
     [Fact]

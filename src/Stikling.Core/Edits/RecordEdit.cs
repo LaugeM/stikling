@@ -98,6 +98,9 @@ public abstract class RecordEdit
         BroughtBack = true;
     }
 
+    /// <summary>The next save stores the record though it is deleted.</summary>
+    public bool IsBroughtBack => BroughtBack;
+
     protected bool BroughtBack { get; set; }
 }
 
@@ -146,6 +149,22 @@ public sealed class RecordEdit<T> : RecordEdit where T : Entity
     public Task<EditOutcome> SaveAsync(T draft, IRepository<T> repository, Func<T, IReadOnlyList<string>>? validate = null) =>
         SaveAsync(draft, repository.GetWithDeletedAsync, (_, record) => repository.SaveAsync(record), validate);
 
+    /// <summary>
+    /// Whether saving would go through, without writing anything. For a form with several records, so that nothing is
+    /// written until everything asked about any of them is answered.
+    /// </summary>
+    public Task<EditOutcome> CheckAsync(T draft, Func<Guid, Task<T?>> read, Func<T, IReadOnlyList<string>>? validate = null) =>
+        RunAsync(draft, read, null, validate);
+
+    /// <summary>Whether the draft has something in it that wasn't there when the form was opened.</summary>
+    public bool HasTyped(T draft) => !RecordMerge.Same(Tidied(opened), Tidied(RecordMerge.ToJson(draft)));
+
+    /// <summary>
+    /// The form shows something that is stored in another record, which has changed. So the record is compared even if
+    /// it is itself as it was.
+    /// </summary>
+    public bool ComparesAlways { get; set; }
+
     /// <summary>Saves a draft of a valid record, or stops to ask.</summary>
     /// <param name="read">Reads the stored record by its id, also when it is deleted.</param>
     /// <param name="write">
@@ -153,8 +172,12 @@ public sealed class RecordEdit<T> : RecordEdit where T : Entity
     /// changed, or null when nothing has changed since the form was opened. It can run more than once.
     /// </param>
     /// <param name="validate">What is wrong with a record. Every record is checked before it is written, also one put together with newer values.</param>
-    public async Task<EditOutcome> SaveAsync(
-        T draft, Func<Guid, Task<T?>> read, Func<T?, T, Task> write, Func<T, IReadOnlyList<string>>? validate = null)
+    public Task<EditOutcome> SaveAsync(
+        T draft, Func<Guid, Task<T?>> read, Func<T?, T, Task> write, Func<T, IReadOnlyList<string>>? validate = null) =>
+        RunAsync(draft, read, write, validate);
+
+    private async Task<EditOutcome> RunAsync(
+        T draft, Func<Guid, Task<T?>> read, Func<T?, T, Task>? write, Func<T, IReadOnlyList<string>>? validate)
     {
         RememberAnswers();
         // A write can change the draft and then be turned down, and none of that was typed
@@ -178,6 +201,8 @@ public sealed class RecordEdit<T> : RecordEdit where T : Entity
             {
                 var storedJson = RecordMerge.ToJson(stored);
                 var (was, mineNow, newerNow) = (Tidied(opened), Tidied(typed), Tidied(storedJson));
+                if (stored.Id != draft.Id)
+                    was = RecordMerge.OpenedAs(typeof(T), was, mineNow, newerNow);
                 MergeResult Merge(IReadOnlySet<string> alsoAsk, IReadOnlySet<string> keepMine) =>
                     RecordMerge.Merge(typeof(T), was, mineNow, newerNow, storedJson, alsoAsk,
                         (unit, mine, newer) => keepMine.Contains(unit.Name) ? EditChoice.Mine : Answer(unit, mine, newer));
@@ -214,6 +239,9 @@ public sealed class RecordEdit<T> : RecordEdit where T : Entity
                     return new EditOutcome(false, errors);
             }
 
+            if (write is null)
+                return EditOutcome.Done;
+
             record.DeletedAt = null;
             if (stored is not null)
                 record.UpdatedAt = stored.UpdatedAt;
@@ -224,7 +252,10 @@ public sealed class RecordEdit<T> : RecordEdit where T : Entity
             }
             catch (PartlySavedException)
             {
+                // What comes back with the record, like its line in the history, is still to be written
+                var broughtBack = BroughtBack;
                 Accept(draft, record);
+                BroughtBack = broughtBack;
                 throw;
             }
             catch (Exception ex)
@@ -245,8 +276,10 @@ public sealed class RecordEdit<T> : RecordEdit where T : Entity
         }
     }
 
-    // A repository in memory can hand back the draft itself, which then has nothing newer in it
-    private bool HasChanged(T stored, T draft) => stored.UpdatedAt != version && !ReferenceEquals(stored, draft);
+    // A repository in memory can hand back the draft itself, which then has nothing newer in it. Another id is the
+    // record this one was merged into
+    private bool HasChanged(T stored, T draft) =>
+        (stored.UpdatedAt != version || stored.Id != draft.Id || ComparesAlways) && !ReferenceEquals(stored, draft);
 
     private JsonObject Tidied(JsonObject record)
     {

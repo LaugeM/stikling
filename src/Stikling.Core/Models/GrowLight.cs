@@ -28,6 +28,8 @@ public sealed class GrowLight : Entity
 
     public const int MaxWatts = 5000;
 
+    public GrowLight Copy() => (GrowLight)MemberwiseClone();
+
     public IReadOnlyList<string> Validate()
     {
         var errors = new List<string>();

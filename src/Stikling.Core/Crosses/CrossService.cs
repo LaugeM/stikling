@@ -1,6 +1,8 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
+using Stikling.Core.Sellers;
 
 namespace Stikling.Core.Crosses;
 
@@ -28,11 +30,32 @@ public sealed class CrossService(
 
     public Task<SeedLot?> GetLotAsync(Guid id) => lots.GetAsync(id);
 
+    /// <summary>One lot, also when it is deleted.</summary>
+    public Task<SeedLot?> GetLotWithDeletedAsync(Guid id) => lots.GetWithDeletedAsync(id);
+
     public Task SaveAsync(Cross cross) => crosses.SaveAsync(cross);
+
+    /// <summary>Saves what the form has, unless it has to ask first because the cross was changed or deleted elsewhere.</summary>
+    public Task<EditOutcome> SaveAsync(Cross cross, RecordEdit<Cross>? edit, DateOnly today) =>
+        crosses.SaveAsync(cross, edit, c => c.Validate(today));
 
     public Task DeleteAsync(Guid id) => crosses.DeleteAsync(id);
 
     public Task SaveLotAsync(SeedLot lot) => lots.SaveAsync(lot);
+
+    /// <summary>
+    /// Saves what the form has, unless it has to ask first because the lot was changed or deleted elsewhere.
+    /// Bought seed with no cross is from a seller, who is added when nobody has the name. A lot from a cross only
+    /// takes a seller that is already known.
+    /// </summary>
+    public Task<EditOutcome> SaveLotAsync(SeedLot lot, RecordEdit<SeedLot>? edit, TypedSeller seller, SellerService sellers, DateOnly today) =>
+        lots.SaveAsync(lot, edit, l => l.Validate(today), async record =>
+        {
+            if (record is { CrossId: not null, SellerId: null })
+                record.SellerId = (await sellers.GetSellersAsync()).Named(record.Source)?.Id;
+            else
+                (record.SellerId, record.Source) = await seller.StoreAsync(record.SellerId, record.Source);
+        });
 
     public Task DeleteLotAsync(Guid id) => lots.DeleteAsync(id);
 

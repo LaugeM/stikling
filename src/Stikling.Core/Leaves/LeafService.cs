@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Timeline;
 using Strings = Stikling.Core.Resources;
@@ -69,20 +70,43 @@ public sealed class LeafService(ILeafRepository leaves, ITimelineRepository time
         return leaf;
     }
 
-    /// <summary>Saves a corrected leaf and rewrites its line. The photos on the line are kept.</summary>
-    public async Task EditAsync(Leaf leaf)
+    /// <summary>
+    /// Saves a corrected leaf and rewrites its line, unless it has to ask first because the leaf was changed or
+    /// deleted elsewhere. The photos on the line are kept. A leaf that is brought back gets its line again.
+    /// </summary>
+    /// <param name="edit">The leaf as the form opened it.</param>
+    public async Task<EditOutcome> EditAsync(Leaf leaf, RecordEdit<Leaf> edit)
     {
         leaf.Note = Clean(leaf.Note);
         Check(leaf);
 
-        if (leaf.TimelineEntryId is { } id
-            && (await timeline.GetForAsync(leaf.SubjectId)).FirstOrDefault(e => e.Id == id) is { } entry)
+        return await edit.SaveAsync(leaf, leaves.GetWithDeletedAsync, async (_, record) =>
         {
-            HistoryText.Set(entry, LeafText.Lines(leaf));
-            entry.OccurredAt = time.MomentOn(leaf.On);
-            await timeline.UpdateAsync(entry);
-        }
-        await leaves.SaveAsync(leaf);
+            var line = record.TimelineEntryId is { } id
+                ? (await timeline.GetForAsync(record.SubjectId)).FirstOrDefault(e => e.Id == id)
+                : null;
+            var added = line is null && edit.IsBroughtBack
+                ? new TimelineEntry { SubjectType = record.SubjectType, SubjectId = record.SubjectId }
+                : null;
+            if (added is not null)
+                record.TimelineEntryId = added.Id;
+
+            // The leaf before a new line, so saving again after one of them failed doesn't add a second line
+            if (added is not null)
+                await leaves.SaveAsync(record);
+            if ((line ?? added) is { } entry)
+            {
+                (entry.Kind, entry.Event) = (TimelineKind.Change, TimelineEvent.NewLeaf);
+                HistoryText.Set(entry, LeafText.Lines(record));
+                entry.OccurredAt = time.MomentOn(record.On);
+                if (added is null)
+                    await timeline.UpdateAsync(entry);
+                else
+                    await PartlySavedException.AfterSaveAsync(() => timeline.AddAsync(entry));
+            }
+            if (added is null)
+                await leaves.SaveAsync(record);
+        }, l => l.Validate(Today));
     }
 
     /// <summary>

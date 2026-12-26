@@ -55,7 +55,7 @@ public class LeafServiceTests
     {
         var s = new Setup();
         await Assert.ThrowsAsync<ArgumentException>(() => s.AddAsync(day: Today.AddDays(1)));
-        await Assert.ThrowsAsync<ArgumentException>(() => s.Service.EditAsync(new Leaf { SubjectId = s.PlantId, On = Today }));
+        await Assert.ThrowsAsync<ArgumentException>(() => s.Service.EditAsync(new Leaf { SubjectId = s.PlantId, On = Today }, new(new Leaf())));
         await Assert.ThrowsAsync<ArgumentException>(() => s.Service.AddAsync(SubjectType.Plant, Guid.Empty, Variegation.Low, Today, null, []));
         Assert.Empty(s.Timeline.Entries);
     }
@@ -70,7 +70,7 @@ public class LeafServiceTests
         leaf.Rating = Variegation.Reverted;
         leaf.On = Today.AddDays(-2);
         leaf.Note = "Green";
-        await s.Service.EditAsync(leaf);
+        await s.Service.EditAsync(leaf, new(leaf));
 
         var entry = Assert.Single(s.Timeline.Entries);
         Assert.Equal("New leaf: Reverted\nGreen", entry.Text);

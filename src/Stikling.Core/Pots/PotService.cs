@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Sync;
 using Stikling.Core.Plants;
@@ -136,30 +137,29 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
     /// <summary>A pot's photos, newest first.</summary>
     public Task<IReadOnlyList<Photo>> GetPhotosAsync(Guid potId) => photos.GetForAsync(potId);
 
-    /// <summary>Keep the current cover and refuse an edit if the pot is gone.</summary>
-    public async Task<bool> TrySaveAsync(Pot draft, bool editing, IReadOnlyCollection<Guid> removedPhotos)
-    {
-        if (editing)
+    /// <summary>
+    /// Saves the form of a pot, unless it has to ask first because the pot was changed or deleted elsewhere. The cover
+    /// isn't on the form, so the pot keeps the one it has now, unless the form removed that photo.
+    /// </summary>
+    /// <param name="edit">The pot as the form opened it. Null for a new one.</param>
+    public Task<EditOutcome> SaveAsync(Pot draft, RecordEdit<Pot>? edit, IReadOnlyCollection<Guid> removedPhotos) =>
+        pots.SaveAsync(draft, edit, p => p.Validate(), pot =>
         {
-            if (await pots.GetAsync(draft.Id) is not { } current)
-                return false;
-            draft.CoverPhotoId = current.CoverPhotoId;
-        }
-        if (draft.CoverPhotoId is { } cover && removedPhotos.Contains(cover))
-            draft.CoverPhotoId = null;
-
-        await pots.SaveAsync(draft);
-        return true;
-    }
+            if (pot.CoverPhotoId is { } cover && removedPhotos.Contains(cover))
+                pot.CoverPhotoId = null;
+            return Task.CompletedTask;
+        });
 
     /// <summary>Shows this photo for the pot from now on.</summary>
     public async Task<bool> TrySetCoverAsync(Guid potId, Photo photo)
     {
         if (await pots.GetAsync(potId) is not { } pot)
             return false;
-        pot.CoverPhotoId = photo.Id;
-        await pots.SaveAsync(pot);
-        return true;
+        return await pots.ChangeAsync(pot, p =>
+        {
+            p.CoverPhotoId = photo.Id;
+            return true;
+        });
     }
 
     /// <summary>

@@ -511,6 +511,14 @@
         var saved = false;
         try
         {
+            // Nothing new goes on a plant that was deleted while the sheet was open
+            if (PlantIds.Count == 1 && await PlantRepository.GetAsync(PlantIds[0]) is null)
+            {
+                error = Strings.PlantDetail.NotFound;
+                busy = false;
+                return;
+            }
+
             Func<Enum, string> label = e => e is CareKind k ? KindLabel(k) : Labels.For(e);
             if (IsReservoir && reservoirLevel is { } level)
                 await CareService.LogReservoirAsync(PlantIds[0], level, label, occurredOn, notes);

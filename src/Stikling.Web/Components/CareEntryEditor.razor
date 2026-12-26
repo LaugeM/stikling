@@ -13,6 +13,11 @@
         <div class="alert alert-danger py-2 px-3 mb-2" role="alert">@error</div>
     }
 
+    @if (edit is { IsAsking: true })
+    {
+        <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="() => ReloadAfterSaveAsync(() => OnDone.InvokeAsync())" />
+    }
+
     <div>
         <label class="form-label" for="care-edit-date">@Strings.Care.CareWhen</label>
         <input type="date" id="care-edit-date" class="form-control form-control-sm"
@@ -143,6 +148,8 @@
     [Parameter]
     public EventCallback OnBack { get; set; }
 
+    private CareLog? opened; // as the form opened it, whatever the page loads since
+    private RecordEdit<CareLog>? edit;
     private DateOnly occurredOn;
     private int? moisture;
     private decimal? harvestAmount;
@@ -173,6 +180,8 @@
 
     protected override void OnInitialized()
     {
+        opened = Entry.Copy();
+        edit = new(opened);
         occurredOn = Entry.OccurredOn;
         moisture = Entry.Moisture;
         harvestAmount = Entry.HarvestAmount;
@@ -201,25 +210,27 @@
 
     private async Task SaveAsync()
     {
+        if (opened is null || edit is null)
+            return;
+
         busy = true;
         error = null;
         var saved = false;
         try
         {
-            await CareService.UpdateAsync(new CareLog
-            {
-                Id = Entry.Id,
-                OccurredOn = occurredOn,
-                Moisture = moisture,
-                ReservoirLevel = reservoirLevel,
-                WaterLitres = water > 0 ? water : null,
-                Ec = ec,
-                Ph = ph,
-                HarvestAmount = harvestAmount,
-                HarvestUnit = harvestAmount is null ? null : harvestUnit,
-                Notes = notes
-            }, Today);
-            saved = true;
+            var draft = opened.Copy();
+            draft.OccurredOn = occurredOn;
+            draft.Moisture = moisture;
+            draft.ReservoirLevel = reservoirLevel;
+            draft.WaterLitres = water > 0 ? water : null;
+            draft.Ec = ec;
+            draft.Ph = ph;
+            draft.HarvestAmount = harvestAmount;
+            draft.HarvestUnit = harvestUnit;
+            draft.Notes = notes;
+            var outcome = await CareService.UpdateAsync(draft, edit, Today);
+            error = outcome.Errors.FirstOrDefault();
+            saved = outcome.Saved;
         }
         catch (Exception ex)
         {

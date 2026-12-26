@@ -81,6 +81,79 @@ public static class RecordGroups
         [typeof(TreatmentPlan)] =
         [
             [nameof(TreatmentPlan.Steps), nameof(TreatmentPlan.RepeatAfterDays)]
+        ],
+        [typeof(CareInterval)] =
+        [
+            // A feed only belongs to feeding
+            [nameof(CareInterval.Kind), nameof(CareInterval.OwnKindId), nameof(CareInterval.FeedId)],
+            [nameof(CareInterval.Every), nameof(CareInterval.Unit)],
+            [nameof(CareInterval.FromMonth), nameof(CareInterval.ToMonth)],
+            // The room, the tag or the plants belong to what it covers
+            [nameof(CareInterval.Scope), nameof(CareInterval.OnlySemiHydro), nameof(CareInterval.PlaceId), nameof(CareInterval.Tag), nameof(CareInterval.PlantIds)]
+        ],
+        [typeof(Cross)] =
+        [
+            [nameof(Cross.PodParentPlantId), nameof(Cross.PodParentName)],
+            // Stored pollen says which plant it came from
+            [nameof(Cross.PollenIsStored), nameof(Cross.PollenId), nameof(Cross.PollenParentPlantId), nameof(Cross.PollenParentName)],
+            [nameof(Cross.SeedAmount), nameof(Cross.SeedAmountUnit), nameof(Cross.SeedAmountIsAbout)]
+        ],
+        [typeof(SeedLot)] =
+        [
+            [nameof(SeedLot.Genus), nameof(SeedLot.Species), nameof(SeedLot.Cultivar)],
+            [nameof(SeedLot.Source), nameof(SeedLot.SellerId)],
+            [nameof(SeedLot.Amount), nameof(SeedLot.AmountUnit), nameof(SeedLot.AmountIsAbout)]
+        ],
+        [typeof(Pollen)] =
+        [
+            // The names are filled in from the plant
+            [nameof(Pollen.FromPlantId), nameof(Pollen.FromName), nameof(Pollen.Genus), nameof(Pollen.Species)]
+        ],
+        [typeof(AwayStretch)] =
+        [
+            [nameof(AwayStretch.Kind), nameof(AwayStretch.From), nameof(AwayStretch.Until)]
+        ],
+        [typeof(PestCase)] =
+        [
+            [nameof(PestCase.Status), nameof(PestCase.ResolvedOn)],
+            [nameof(PestCase.Scope), nameof(PestCase.PlaceId), nameof(PestCase.PlantIds)],
+            [nameof(PestCase.PlanId), nameof(PestCase.PlanName), nameof(PestCase.PlanSteps), nameof(PestCase.PlanRepeatAfterDays), nameof(PestCase.PlanStartedOn)]
+        ],
+        [typeof(Order)] =
+        [
+            [nameof(Order.SellerId), nameof(Order.SellerName)]
+        ],
+        [typeof(OrderItem)] =
+        [
+            [nameof(OrderItem.Name), nameof(OrderItem.Genus), nameof(OrderItem.Species), nameof(OrderItem.Cultivar)]
+        ],
+        // A supply for a product has the product's name
+        [typeof(Supply)] =
+        [
+            [nameof(Supply.Kind), nameof(Supply.ProductId), nameof(Supply.Name)]
+        ],
+        [typeof(Pot)] =
+        [
+            [nameof(Pot.Group), nameof(Pot.ForPropagation)]
+        ],
+        [typeof(PlaceReading)] =
+        [
+            [nameof(PlaceReading.Day), nameof(PlaceReading.Time)]
+        ],
+        [typeof(CareLog)] =
+        [
+            [nameof(CareLog.HarvestAmount), nameof(CareLog.HarvestUnit)]
+        ],
+        [typeof(Problem)] =
+        [
+            [
+                nameof(Problem.ClosedOn), nameof(Problem.Outcome), nameof(Problem.ClosedTimelineEntryId), nameof(Problem.ReopenedOn),
+                nameof(Problem.ReopenedAt)
+            ]
+        ],
+        [typeof(SitterSheet)] =
+        [
+            [nameof(SitterSheet.UseOwnWords), nameof(SitterSheet.DefaultMethod)]
         ]
     };
 

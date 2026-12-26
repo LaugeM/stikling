@@ -29,6 +29,11 @@
     </div>
 }
 
+@if (edit is { IsAsking: true })
+{
+    <NewerVersion Edit="edit" Busy="busy" GoneNote="@(hadMarks ? Strings.Shared.NewerGoneMarks : null)" OnBringBack="SaveAsync" OnLeave="LeaveDeletedAsync" />
+}
+
 @if (draft is not null)
 {
     <section class="settings-section supply-form">
@@ -214,7 +219,7 @@ else
                                 <button type="button" class="btn btn-link btn-sm link-action"
                                         @onclick="() => OpenCounted(status)">@Strings.Stock.ActionCounted</button>
                                 <button type="button" class="btn btn-link btn-sm link-action"
-                                        @onclick="() => StartEdit(status)">@Strings.Common.Edit</button>
+                                        @onclick="() => StartEditAsync(status)">@Strings.Common.Edit</button>
                                 <button type="button" class="btn btn-link btn-sm link-action"
                                         @onclick="() => confirming = status.Supply.Id">@Strings.Common.Delete</button>
                             </div>
@@ -257,7 +262,9 @@ else
     private List<string> errors = [];
 
     private Supply? draft;
+    private RecordEdit<Supply>? edit; // null for a new one
     private bool editing;
+    private bool hadMarks; // the supply being edited has been bought or counted
     private SupplyLevel level = SupplyLevel.Have;
     private Guid? confirming;
 
@@ -290,6 +297,9 @@ else
         mixes = await MixRepository.GetAllAsync();
         recipes = await RecipeRepository.GetAllAsync();
         loading = false;
+        // Kept when the supply is gone, since they were deleted with it
+        if (editing && draft is { Id: var open })
+            hadMarks |= await StockService.HasMarksAsync(open);
     }
 
     private static string? Picked(bool picked) => picked ? "picked" : null;
@@ -362,38 +372,65 @@ else
         {
             draft.ProductId = null;
             draft.Name = null;
+            AnotherSupply();
         }
+    }
+
+    // A product's supply has an id of its own, so with another kind or product the new one is no longer the one
+    // another device may have made
+    private void AnotherSupply()
+    {
+        if (editing)
+            return;
+        edit = null;
+        draft!.Id = Guid.NewGuid();
     }
 
     private void PickProduct(Product product)
     {
-        draft!.ProductId = product.Id;
+        if (draft!.ProductId != product.Id)
+            AnotherSupply();
+        draft.ProductId = product.Id;
         draft.Name = product.Name;
     }
 
     private void StartNew()
     {
+        edit = null;
         editing = false;
+        hadMarks = false;
         errors = [];
         confirming = null;
         level = SupplyLevel.Have;
         draft = new Supply { Kind = SupplyKind.Mixing, Unit = Supply.DefaultUnit(SupplyKind.Mixing) };
     }
 
-    private void StartEdit(SupplyStatus status)
+    private async Task StartEditAsync(SupplyStatus status)
     {
         editing = true;
         errors = [];
         confirming = null;
         draft = status.Supply.Copy();
         draft.Name = status.Name;
+        edit = new(draft);
+        hadMarks = false;
+        hadMarks = await StockService.HasMarksAsync(draft.Id);
     }
 
     private void Cancel()
     {
         draft = null;
+        edit = null;
         editing = false;
+        hadMarks = false;
         errors = [];
+    }
+
+    /// <summary>Closes the form of a supply that was deleted elsewhere and stays that way.</summary>
+    private async Task LeaveDeletedAsync()
+    {
+        Cancel();
+        await LoadAsync();
     }
 
     private async Task SaveAsync()
@@ -413,7 +450,13 @@ else
         var saved = false;
         try
         {
-            await StockService.SaveSupplyAsync(draft);
+            if (!editing)
+                edit ??= await StockService.MadeElsewhereAsync(draft);
+            var outcome = await StockService.SaveSupplyAsync(draft, edit);
+            errors = [.. outcome.Errors];
+            showErrors = errors.Count > 0;
+            if (!outcome.Saved)
+                return;
             if (!editing && level != SupplyLevel.Have)
                 await StockService.MarkAsync(draft.Id, level == SupplyLevel.Low ? SupplyEntryKind.RunningLow : SupplyEntryKind.Out,
                     null, null, null, Time.GetLocalNow());

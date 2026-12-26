@@ -2779,7 +2779,14 @@ else
         everyday = everydayTask.Result;
         careBook = careBookTask.Result;
         var all = allTask.Result;
-        plant = all.FirstOrDefault(p => p.Id == Id);
+        var found = all.FirstOrDefault(p => p.Id == Id);
+        // Deleted elsewhere while something is typed in a sheet. The page stays, and saving finds out
+        if (found is null && plant?.Id == Id && IsTyping)
+        {
+            goneBehind = true;
+            return;
+        }
+        plant = found;
         if (plant is not null)
         {
             allPlants = all;
@@ -2866,6 +2873,12 @@ else
         }
     }
 
+    // The sheets that hold something typed and ask, or say so, when what it is about was deleted
+    private bool IsTyping =>
+        careOpen || more is More.Leaf or More.ThisLeaf or More.Problem or More.ProblemUpdate;
+
+    private bool goneBehind; // the plant was deleted while a sheet was open, so the page loads again when it closes
+
     private IEnumerable<ProblemUpdate> UpdatesOf(Problem problem) => problemUpdates[problem.Id];
 
     private async Task ReloadProblemsAsync()
@@ -2882,13 +2895,10 @@ else
         openProblems = mine.Where(p => p.IsOpen).ToList();
         closedProblems = mine.Where(p => !p.IsOpen).OrderByDescending(p => p.ClosedOn).ThenByDescending(p => p.StartedOn).ToList();
 
-        // The sheet for an update follows the problem, and goes if it is closed or gone
+        // The sheet for an update follows the problem. It stays when the problem is closed or gone, since something
+        // can be typed in it, and saving finds out
         if (updating is not null)
-        {
-            updating = openProblems.FirstOrDefault(p => p.Id == updating.Id);
-            if (updating is null && more == More.ProblemUpdate)
-                more = More.None;
-        }
+            updating = mine.FirstOrDefault(p => p.Id == updating.Id) ?? updating;
     }
 
     private void OpenProblem() => more = More.Problem;
@@ -2938,13 +2948,10 @@ else
         }
         leafPhotos = photos;
 
-        // The sheet for a leaf follows it, and goes if it is gone
+        // The sheet for a leaf follows it. It stays when the leaf is gone, since something can be typed in it, and
+        // saving finds out
         if (editingLeaf is not null)
-        {
-            editingLeaf = leaves.Select(l => l.Leaf).FirstOrDefault(l => l.Id == editingLeaf.Id);
-            if (editingLeaf is null && more == More.ThisLeaf)
-                more = More.None;
-        }
+            editingLeaf = leaves.Select(l => l.Leaf).FirstOrDefault(l => l.Id == editingLeaf.Id) ?? editingLeaf;
     }
 
     private void OpenLeaf(Leaf leaf)
@@ -3352,6 +3359,13 @@ else
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         OpenLinkedPhoto();
+
+        if (goneBehind && !IsTyping)
+        {
+            goneBehind = false;
+            await LoadAsync();
+            StateHasChanged();
+        }
 
         if (!scrollToFamily || plant is null)
             return;
