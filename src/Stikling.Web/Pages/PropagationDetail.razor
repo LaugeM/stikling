@@ -254,11 +254,11 @@ else
                     @F(Strings.Propagations.DetFirstRootEstimate, roots.Earliest, roots.Latest)
                     @if (roots.SourcesDiffer)
                     {
-                        @Strings.Propagations.DetEstimatesDiffer
+                        @(" ")@Strings.Propagations.DetEstimatesDiffer
                     }
                     @foreach (var estimate in roots.Estimates)
                     {
-                        <a class="link-action" href="@estimate.Url" target="_blank" rel="noopener noreferrer">@estimate.Source<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>
+                        @(" ")<a class="link-action" href="@estimate.Url" target="_blank" rel="noopener noreferrer">@OutsideText.EnglishSite(estimate.Source) <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">@Icons.External</svg><span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>
                     }
                 </p>
             }
@@ -1394,7 +1394,9 @@ else
     // With no photo, the tile at the top shows the days, so the line under the name needn't
     private bool TileShowsDays => propagation is { IsActive: true } && ShownCover is null;
 
-    private RootingPace? Pace => (timing as RootingBand)?.Pace;
+    private RootingPace? Pace => timing is RootingBand band && propagation is not null
+        ? band.Pace with { DaysSoFar = propagation.DaysSinceStart(Today) }
+        : null;
 
     // The same count as the ticks on the stage badge
     private int StageStep => propagation?.Stage switch
@@ -1634,19 +1636,22 @@ else
 
     private bool goneBehind; // the propagation was deleted while a sheet was open, so the page loads again when it closes
 
+    private int reloadNumber;
+
     private async Task LoadAsync()
     {
         var gen = loadGeneration;
+        var reload = ++reloadNumber;
         identifyOffered = await Identification.IsOfferedAsync();
-        if (gen != loadGeneration)
+        if (gen != loadGeneration || reload != reloadNumber)
             return;
         everyday = await Names.GetEverydayNamesAsync();
         careBook = await CommonCare.GetBookAsync();
         await Covers.EnsureLoadedAsync();
-        if (gen != loadGeneration)
+        if (gen != loadGeneration || reload != reloadNumber)
             return;
         var stored = await Repository.GetAsync(Id);
-        if (gen != loadGeneration)
+        if (gen != loadGeneration || reload != reloadNumber)
             return;
         // Deleted elsewhere while something is typed in a sheet. The page stays, and saving finds out
         if (stored is null && propagation?.Id == Id && IsTyping)
@@ -1669,21 +1674,21 @@ else
                 split.Propagation = propagation;
         }
         var plants = await PlantRepository.GetAllAsync();
-        if (gen != loadGeneration)
+        if (gen != loadGeneration || reload != reloadNumber)
             return;
         allPlants = plants;
         var propagations = await Repository.GetAllAsync();
-        if (gen != loadGeneration)
+        if (gen != loadGeneration || reload != reloadNumber)
             return;
         var comparison = propagation is null ? null : await RootingTiming.ForAsync(propagation, propagations, Today, FirstRootSource);
-        if (gen != loadGeneration)
+        if (gen != loadGeneration || reload != reloadNumber)
             return;
         timing = comparison;
         splitFrom = propagation?.SplitFromId is { } fromId ? propagations.FirstOrDefault(p => p.Id == fromId && !p.IsDeleted) : null;
         parent = propagation?.ParentPlantId is { } parentId ? plants.FirstOrDefault(p => p.Id == parentId) : null;
         generation = propagation is null ? null : PlantLineage.GenerationOf(propagation, plants);
         var lineageBook = await CrossService.GetBookAsync();
-        if (gen != loadGeneration)
+        if (gen != loadGeneration || reload != reloadNumber)
             return;
         lineageOrigin = propagation is null ? null : LineageOrigins.For(propagation, plants, lineageBook.Crossings);
         offspring = plants.Where(p => p.FromPropagationId == Id)
@@ -1693,17 +1698,17 @@ else
         places = await RoomService.GetPlacesAsync();
         standingPlace = propagation is null ? null : places.Find(propagation.PlaceId)?.Id;
         standing = standingPlace is { } standsAt ? await ReadingService.ConditionsForAsync(standsAt) : null;
-        if (gen != loadGeneration)
+        if (gen != loadGeneration || reload != reloadNumber)
             return;
         sellers = await SellerService.GetSellersAsync();
-        if (gen != loadGeneration)
+        if (gen != loadGeneration || reload != reloadNumber)
             return;
         crossOrigin = null;
         seedLot = null;
         if (propagation?.SeedLotId is not null)
         {
             var crossBook = await CrossService.GetBookAsync();
-            if (gen != loadGeneration)
+            if (gen != loadGeneration || reload != reloadNumber)
                 return;
             crossOrigin = crossBook.OriginOf(propagation);
             seedLot = crossBook.FindLot(propagation.SeedLotId.Value) is { } found ? crossBook.LotView(found) : null;
@@ -1721,7 +1726,7 @@ else
         var settings = await SettingsService.GetAsync();
         nextRoundDay = RoundSchedule.Next(settings.RoundDays, Today);
         potUpWarnCm = PotSizeChange.WarnLimit(settings);
-        if (gen != loadGeneration)
+        if (gen != loadGeneration || reload != reloadNumber)
             return;
         await ReloadLeavesAsync();
     }
