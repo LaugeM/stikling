@@ -33,10 +33,19 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
     private AccountService? account;
     private CollectionsService? collections;
 
+    private readonly TaskCompletionSource reloaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     Task IAsyncLifetime.InitializeAsync()
     {
         Services.AddSingleton(_ => collections!);
         Services.AddSingleton(_ => runner!);
+        // Read the history when navigation completes. Polling it can race with the next push.
+        var navigation = Navigation;
+        navigation.LocationChanged += (_, _) =>
+        {
+            if (navigation.History.First().Options.ForceLoad)
+                reloaded.TrySetResult();
+        };
         return Task.CompletedTask;
     }
 
@@ -124,7 +133,7 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
         Assert.True(done());
     }
 
-    private Task UntilReloadedAsync() => UntilAsync(() => Navigation.History.First().Options.ForceLoad);
+    private Task UntilReloadedAsync() => reloaded.Task.WaitAsync(TimeSpan.FromSeconds(2));
 
     [Theory]
     [InlineData(Ending.FoundBySync)]
