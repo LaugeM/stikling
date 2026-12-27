@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
 using Stikling.Core.Models;
 using Stikling.Core.People;
 using Stikling.Core.Propagations;
@@ -10,6 +11,46 @@ namespace Stikling.Web.Tests;
 public class PropagationPageTests : PropagationPageTestSupport
 {
     private static MouseEventArgs Click => new();
+
+    private sealed class Estimates : IFirstRootSource
+    {
+        public Task<IReadOnlyList<FirstRootEstimate>> LoadAsync() =>
+            Task.FromResult<IReadOnlyList<FirstRootEstimate>>(
+            [
+                new("Monstera", "deliciosa", GrowingMedium.Water, 14, 21, "Grower", "https://example.org/roots")
+            ]);
+    }
+
+    [Fact]
+    public async Task The_first_root_estimate_links_to_its_source()
+    {
+        Services.AddSingleton<IFirstRootSource>(new Estimates());
+        var cutting = await AddCuttingAsync("Swiss cheese plant", change: p =>
+        {
+            p.Genus = "Monstera";
+            p.Species = "deliciosa";
+        });
+
+        var page = PropagationPage(cutting.Id);
+
+        Assert.Contains("First roots usually show after 14 to 21 days.", page.Markup);
+        Assert.Contains("Grower", page.Find("a[href='https://example.org/roots']").TextContent);
+        Assert.Empty(page.FindAll(".rooting-band"));
+    }
+
+    [Fact]
+    public async Task A_single_day_band_counts_every_batch_on_that_day()
+    {
+        foreach (var days in new[] { 1, 5, 5, 5, 9 })
+            await AddCuttingAsync("Earlier", PropagationStage.Rooted, change: p => p.RootedOn = p.StartedOn.AddDays(days));
+        var cutting = await AddCuttingAsync("Coleus");
+
+        var page = PropagationPage(cutting.Id);
+
+        Assert.Equal("Day 5", page.Find(".rooting-band").TextContent);
+        Assert.Contains("3 of your 5 earlier batches", page.Markup);
+        Assert.NotEmpty(page.FindAll(".pace-slow"));
+    }
 
     [Theory]
     [InlineData(PropagationStage.Started, PropagationType.Cutting, "Rooting?")]

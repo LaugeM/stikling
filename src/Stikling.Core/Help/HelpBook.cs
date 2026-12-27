@@ -622,6 +622,7 @@ public static class HelpBook
                 new HelpEntry("stages-mean", "StagesMean", "starting",
                     [
                         new HelpText("StagesMeanA1", Markup: true),
+                        new HelpText("StagesRootTiming"),
                         new HelpText("StagesMeanA2", Markup: true),
                         new HelpText("StagesMeanA3"),
                         new HelpText("StagesMeanA4", Markup: true)

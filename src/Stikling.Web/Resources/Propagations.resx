@@ -1122,6 +1122,26 @@
   <data name="DetOnTime" xml:space="preserve">
     <value>On time</value>
   </data>
+  <data name="DetRootDay" xml:space="preserve">
+    <value>Day {0}</value>
+    <comment>One day for the whole band of earlier batches. {0} counts from the start.</comment>
+  </data>
+  <data name="DetRootDays" xml:space="preserve">
+    <value>Days {0} to {1}</value>
+    <comment>First and last day of the central range, counted from the start.</comment>
+  </data>
+  <data name="DetRootBatches" xml:space="preserve">
+    <value>{0} of your {1} earlier batches reached “{2}” then.</value>
+    <comment>{0} is the number inside the range, {1} the total and {2} the stage, Rooted or Sprouted.</comment>
+  </data>
+  <data name="DetFirstRootEstimate" xml:space="preserve">
+    <value>First roots usually show after {0} to {1} days.</value>
+    <comment>Published estimate for a stem cutting in this medium. {0} and {1} are days from putting it in.</comment>
+  </data>
+  <data name="DetEstimatesDiffer" xml:space="preserve">
+    <value>Sources give different estimates.</value>
+    <comment>Shown before the links when estimates differ.</comment>
+  </data>
   <data name="DetPace" xml:space="preserve">
     <value>{0} earlier batches of {1} in {2} {3} in {4} on average.</value>
     <comment>Under the timing of a propagation. At least 3 batches. {0} is the number of batches, {1} the kind of propagation in lower case, {2} what it grows in, {3} what happened, like "rooted" in lower case, and {4} the days, like "12 days".</comment>
