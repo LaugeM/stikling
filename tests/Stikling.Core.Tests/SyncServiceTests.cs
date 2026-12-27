@@ -855,6 +855,32 @@ public class SyncServiceTests
     }
 
     [Fact]
+    public async Task A_stale_empty_pull_cannot_reopen_a_merge_completed_before_reading_the_queue()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        server.AfterGetSettings = async () =>
+        {
+            server.AfterGetSettings = null;
+            CreateSettingsBeforeTheFirstPut(new UserSettings { UpdatedAt = Monday, HighContrast = true });
+            var first = server.BeforePutSettings!;
+            server.BeforePutSettings = () =>
+            {
+                first();
+                server.AfterPutSettings = () => throw new HttpRequestException("Lost the reply");
+            };
+            await Assert.ThrowsAsync<HttpRequestException>(() => Sync(phone));
+            server.AfterPutSettings = null;
+            await server.PutSettingsAsync(Json(new UserSettings { UpdatedAt = server.Now.AddMinutes(1), Theme = ThemeMode.Light }));
+        };
+
+        await Sync(phone);
+        await Sync(phone);
+
+        Assert.Equal("Light", (await server.GetSettingsAsync())!.Value.GetProperty("theme").GetString());
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
     public async Task Losing_the_merged_reply_does_not_replay_choices_over_a_later_edit()
     {
         phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark, Language = "da" });

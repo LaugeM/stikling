@@ -235,8 +235,8 @@ public sealed class AccountService(IJSRuntime js, NavigationManager nav, DeviceF
         await (await Module).InvokeAsync<PasskeyResult>("deletePasskey", id);
 
     /// <summary>A short-lived token that proves to the API who is signed in, or null when nobody is.</summary>
-    public async Task<string?> GetTokenAsync() =>
-        await (await Module).InvokeAsync<string?>("getToken");
+    public async Task<string?> GetTokenAsync(string? expectedSubject = null) =>
+        await (await Module).InvokeAsync<string?>("getToken", expectedSubject);
 
     [JSInvokable]
     public async Task OnChanged(AccountState state)

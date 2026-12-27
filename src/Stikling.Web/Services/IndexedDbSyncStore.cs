@@ -155,10 +155,13 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
         await (await Module).InvokeVoidAsync("queueAll", SyncKinds.All);
 
     public async Task<IReadOnlyList<JsonElement>> GetAsync(string kind, IReadOnlyCollection<Guid> ids) =>
-        ids.Count == 0 ? [] : await (await Module).InvokeAsync<List<JsonElement>>("getMany", kind, ids);
+        ids.Count == 0 ? [] : await (await Module).InvokeAsync<List<JsonElement>>("getMany", kind, ids, preparedFor?.Person);
+
+    public async Task<string?> GetFirstSettingsMarkAsync() =>
+        await (await Module).InvokeAsync<string?>("getFirstSettingsMark", preparedFor?.Person);
 
     public async Task<string[]?> GetFirstSettingsMergeAsync() =>
-        await (await Module).InvokeAsync<string[]?>("getFirstSettingsMerge");
+        await (await Module).InvokeAsync<string[]?>("getFirstSettingsMerge", preparedFor?.Person);
 
     public async Task RememberFirstSettingsMergeAsync(string[] changed, string firstMark) =>
         await (await Module).InvokeVoidAsync("rememberFirstSettingsMerge", changed, preparedFor?.Person, firstMark);
@@ -174,7 +177,7 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
 
     public async Task<bool> ReplaceInheritedSettingsAsync(JsonElement settings)
     {
-        if (!await (await Module).InvokeAsync<bool>("replaceInheritedSettings", settings))
+        if (!await (await Module).InvokeAsync<bool>("replaceInheritedSettings", settings, preparedFor?.Person))
             return false;
 
         Stored?.Invoke(SyncKinds.Settings);
@@ -185,7 +188,7 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     {
         try
         {
-            await (await Module).InvokeVoidAsync("saveFromServer", kind, records);
+            await (await Module).InvokeVoidAsync("saveFromServer", kind, records, preparedFor?.Person);
         }
         finally
         {

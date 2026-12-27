@@ -275,7 +275,8 @@ export function deletePasskey(id) {
 }
 
 // A short-lived session token for the API, or null when signed out
-export async function getToken() {
+export async function getToken(expectedSubject) {
+    if (expectedSubject && window.Clerk.user?.id !== expectedSubject) return null;
     return (await window.Clerk.session?.getToken()) ?? null;
 }
 

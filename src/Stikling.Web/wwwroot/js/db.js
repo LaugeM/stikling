@@ -869,20 +869,52 @@ export function whoseSettings(subject) {
     });
 }
 
+// A tab can lose the database while waiting for the server. Check inside the same
+// transaction and stop the run, since false would let sync try an ordinary save instead.
+async function settingsTransaction(personId, stores, mode, work, ordinarySave = false) {
+    if (!personId && !ordinarySave) return transact(stores, mode, work);
+    let allowed = false;
+    const result = await transact([...new Set(["syncState", ...stores])], mode, tx => {
+        const owner = tx.objectStore("syncState").get("destination");
+        const pending = ordinarySave && tx.objectStore("changes").get(SETTINGS_CHANGE);
+        let read;
+        (pending || owner).onsuccess = () => {
+            if (personId && owner.result?.personId !== personId) return;
+            if (pending && pending.result?.firstSettingsMerge) return;
+            allowed = true;
+            read = work(tx);
+        };
+        return () => read?.();
+    });
+    if (!allowed) throw new Error("The settings changed during sync");
+    return result;
+}
+
+function settingsChange(personId) {
+    return settingsTransaction(personId, ["changes"], "readonly", tx => {
+        const request = tx.objectStore("changes").get(SETTINGS_CHANGE);
+        return () => request.result;
+    });
+}
+
+export async function getFirstSettingsMark(personId) {
+    const entry = await settingsChange(personId);
+    return entry?.firstMark ?? entry?.mark ?? null;
+}
+
 // A 412 tells us to merge the next settings we fetch, even if the connection drops before we get them.
-export async function getFirstSettingsMerge() {
-    return (await get("changes", SETTINGS_CHANGE))?.firstSettingsMerge ?? null;
+export async function getFirstSettingsMerge(personId) {
+    return (await settingsChange(personId))?.firstSettingsMerge ?? null;
 }
 
 export function rememberFirstSettingsMerge(changed, personId, firstMark) {
-    return transact(["syncState", "changes"], "readwrite", tx => {
-        const owner = tx.objectStore("syncState").get("destination");
+    return settingsTransaction(personId, ["syncState", "changes"], "readwrite", tx => {
         const inherited = tx.objectStore("syncState").get("inheritedSettings");
         const changes = tx.objectStore("changes");
         const request = changes.get(SETTINGS_CHANGE);
         request.onsuccess = () => {
             const entry = request.result;
-            if (owner.result?.personId !== personId || inherited.result || !entry
+            if (inherited.result || !entry
                 || (firstMark && firstMark !== (entry.firstMark ?? entry.mark))) return;
             changes.put({ ...entry, firstSettingsMerge: [...new Set([...(entry.firstSettingsMerge ?? []), ...changed])] });
         };
@@ -901,15 +933,14 @@ function forgetFirstSettingsMerge(changes) {
 
 // Finish the merge and queue its result together. A local edit, even one made at the same time, makes us try again.
 export function replacePendingSettings(expected, merged, personId) {
-    return transact(["syncState", "settings", "changes"], "readwrite", tx => {
-        const owner = tx.objectStore("syncState").get("destination");
+    return settingsTransaction(personId, ["syncState", "settings", "changes"], "readwrite", tx => {
         const changes = tx.objectStore("changes");
         const settings = tx.objectStore("settings");
         const pending = changes.get(SETTINGS_CHANGE);
         const current = settings.get(expected.id);
         let saved = false;
         current.onsuccess = () => {
-            if (owner.result?.personId !== personId || !pending.result?.firstSettingsMerge
+            if (!pending.result?.firstSettingsMerge
                 || pending.result.id !== expected.id || merged.id !== expected.id
                 || JSON.stringify(current.result) !== JSON.stringify(expected)) return;
             settings.put(merged);
@@ -922,8 +953,8 @@ export function replacePendingSettings(expected, merged, personId) {
 
 // The settings the server has for the person take the place of those a deleted account left, whichever is newest,
 // since a change made here meanwhile was made on top of the deleted person's. False when they are the person's own.
-export async function replaceInheritedSettings(settings) {
-    return transact(["syncState", "settings", "changes"], "readwrite", tx => {
+export async function replaceInheritedSettings(settings, personId) {
+    return settingsTransaction(personId, ["syncState", "settings", "changes"], "readwrite", tx => {
         const store = tx.objectStore("syncState");
         const inherited = store.get("inheritedSettings");
         let replaced = false;
@@ -1053,7 +1084,7 @@ export async function getPending(kinds, max, after, personId) {
     const stores = ["changes", ...wanted];
     if (wanted.has("settings")) stores.push("syncState");
     let inheritedSettings = false;
-    const batch = await transact(stores, "readonly", tx => {
+    const batch = await settingsTransaction(wanted.has("settings") ? personId : null, stores, "readonly", tx => {
         const found = [];
         const changes = tx.objectStore("changes");
         function readPage(key) {
@@ -1085,12 +1116,11 @@ export async function getPending(kinds, max, after, personId) {
     // we know which settings the person has, without locking all the record stores for writing.
     const settings = inheritedSettings && batch.find(p => p.kind === "settings" && p.data);
     if (settings) {
-        await transact("syncState", "readwrite", tx => {
+        await settingsTransaction(personId, ["syncState"], "readwrite", tx => {
             const store = tx.objectStore("syncState");
-            const owner = store.get("destination");
             const inherited = store.get("inheritedSettings");
             inherited.onsuccess = () => {
-                if (!inherited.result || (personId && owner.result?.personId !== personId)) return;
+                if (!inherited.result) return;
                 const sent = inherited.result.sent ?? [];
                 const copy = JSON.stringify(settings.data);
                 if (!sent.includes(copy)) store.put({ id: "inheritedSettings", sent: [...sent, copy] });
@@ -1112,9 +1142,8 @@ export async function isPending(kind, id) {
 // Takes sent records off the change list, unless they changed again since they were read
 export async function markSent(sent, personId) {
     const settings = sent.some(({ kind }) => kind === "settings");
-    await transact(settings ? ["changes", "syncState"] : "changes", "readwrite", tx => {
+    await settingsTransaction(settings ? personId : null, settings ? ["changes", "syncState"] : ["changes"], "readwrite", tx => {
         const changes = tx.objectStore("changes");
-        const owner = settings && tx.objectStore("syncState").get("destination");
         for (const { kind, id, mark } of sent) {
             const key = `${kind}/${id}`;
             const request = changes.get(key);
@@ -1122,7 +1151,7 @@ export async function markSent(sent, personId) {
                 if (kind === "settings") {
                     // A late reply cannot claim another person's settings. For this person the server
                     // now has them, even if an edit made meanwhile must stay on the change list.
-                    if (personId && owner.result?.personId !== personId) return;
+                    if (request.result?.firstSettingsMerge) return;
                     tx.objectStore("syncState").delete("inheritedSettings");
                 }
                 if (request.result?.mark === mark) changes.delete(key);
@@ -1150,8 +1179,8 @@ export async function queueAll(kinds) {
     });
 }
 
-export function getMany(kind, ids) {
-    return transact(kind, "readonly", tx => {
+export function getMany(kind, ids, personId) {
+    return settingsTransaction(kind === "settings" ? personId : null, [kind], "readonly", tx => {
         const found = [];
         for (const id of ids) {
             const request = tx.objectStore(kind).get(id);
@@ -1167,13 +1196,13 @@ export function getMany(kind, ids) {
 // compared with (or is still missing, when replaces is null). They don't go on the change list,
 // and a change here that lost to them comes off it. A photo or a file deleted on another device frees its
 // images or bytes here too, and a photo with no thumbnail here goes on the list to fetch.
-export async function saveFromServer(kind, copies) {
+export async function saveFromServer(kind, copies, personId) {
     const photos = kind === "photos";
     const files = kind === "files";
     const stores = photos ? [kind, "changes", "photoBlobs", "photoUploads", "photoDownloads"]
         : files ? [kind, "changes", "fileBlobs", "fileUploads"]
         : [kind, "changes"];
-    await transact(stores, "readwrite", tx => {
+    await settingsTransaction(kind === "settings" ? personId : null, stores, "readwrite", tx => {
         const store = tx.objectStore(kind);
         for (const { data, replaces, acknowledged, compared } of copies) {
             const request = store.get(data.id);
@@ -1189,7 +1218,7 @@ export async function saveFromServer(kind, copies) {
                 else if (files && deletedDay(data)) forgetFile(tx, data.id);
             };
         }
-    });
+    }, kind === "settings");
 }
 
 function queueDownloadIfMissing(tx, id) {

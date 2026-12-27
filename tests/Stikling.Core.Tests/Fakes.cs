@@ -849,6 +849,9 @@ internal sealed class FakeSyncStore : ISyncStore
     private string? firstSettingsMark;
     private string[]? firstSettingsMerge;
 
+    public Task<string?> GetFirstSettingsMarkAsync() =>
+        Task.FromResult(firstSettingsMark ?? Pending.GetValueOrDefault((SyncKinds.Settings, UserSettings.SettingsId)));
+
     public Task<string[]?> GetFirstSettingsMergeAsync() => Task.FromResult(firstSettingsMerge);
 
     public Task RememberFirstSettingsMergeAsync(string[] changed, string firstMark)
@@ -1013,11 +1016,15 @@ internal sealed class FakeSyncServer : ISyncServer
     }
 
     public Action? BeforeGetSettings { get; set; }
+    public Func<Task>? AfterGetSettings { get; set; }
 
-    public Task<JsonElement?> GetSettingsAsync()
+    public async Task<JsonElement?> GetSettingsAsync(string? subject = null)
     {
         BeforeGetSettings?.Invoke();
-        return Task.FromResult(settings);
+        var result = settings;
+        if (AfterGetSettings is { } after)
+            await after();
+        return result;
     }
 
     /// <summary>Whether each upload of the settings said it was the first.</summary>
@@ -1027,7 +1034,7 @@ internal sealed class FakeSyncServer : ISyncServer
     public Action? BeforePutSettings { get; set; }
     public Action? AfterPutSettings { get; set; }
 
-    public Task<JsonElement?> PutSettingsAsync(JsonElement sent, bool first = false)
+    public Task<JsonElement?> PutSettingsAsync(JsonElement sent, bool first = false, string? subject = null)
     {
         BeforePutSettings?.Invoke();
         FirstSettingsPuts.Add(first);
