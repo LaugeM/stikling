@@ -17,7 +17,7 @@ public class MoneyTests
         IEnumerable<ShoppingItem>? shopping = null,
         IEnumerable<TimelineEntry>? entries = null,
         IEnumerable<Propagation>? propagations = null) =>
-        Money.ByYear(plants ?? [], orders ?? [], items ?? [], supply ?? [], shopping ?? [], entries ?? [], propagations ?? [], Day);
+        Money.ByYear(plants ?? [], orders ?? [], items ?? [], supply ?? [], shopping ?? [], entries ?? [], propagations ?? [], new DateOnly(2026, 12, 31), Day);
 
     private static MoneyYear Year(IReadOnlyList<MoneyYear> years, int year) => years.Single(y => y.Year == year);
 
@@ -149,6 +149,21 @@ public class MoneyTests
         };
 
         Assert.Equal(80, Year(Of(plants: [sold], entries: [entry]), 2025).BroughtIn);
+    }
+
+    [Fact]
+    public void Only_the_sale_date_guessed_from_a_fast_clock_is_limited_to_today()
+    {
+        var sold = new Plant { Status = PlantStatus.Sold, SoldPrice = 80,
+            UpdatedAt = new DateTimeOffset(2027, 1, 2, 0, 0, 0, TimeSpan.Zero) };
+        DateOnly SaleDay() => Assert.Single(Assert.Single(Of(plants: [sold])).Lines).Date;
+
+        Assert.Equal(new DateOnly(2026, 12, 31), SaleDay());
+        sold.StatusSince = new DateOnly(2027, 1, 1);
+        Assert.Equal(new DateOnly(2027, 1, 1), SaleDay());
+        sold.StatusSince = null;
+        sold.UpdatedAt = sold.UpdatedAt.AddYears(-2);
+        Assert.Equal(new DateOnly(2025, 1, 2), SaleDay());
     }
 
     [Fact]

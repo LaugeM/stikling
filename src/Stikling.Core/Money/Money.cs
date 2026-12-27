@@ -57,6 +57,7 @@ public static class Money
     /// <summary>
     /// Years newest first, only the ones with a line.
     /// </summary>
+    /// <param name="today">The current day on the device.</param>
     /// <param name="dayOf">The day a moment falls on where the device is.</param>
     /// <param name="orderName">The name to show for an order, usually its seller. Null when it has none.</param>
     /// <param name="supplyName">The name of a supply, as the stock shows it.</param>
@@ -70,6 +71,7 @@ public static class Money
         IEnumerable<ShoppingItem> shoppingItems,
         IEnumerable<TimelineEntry> entries,
         IEnumerable<Propagation> propagations,
+        DateOnly today,
         Func<DateTimeOffset, DateOnly> dayOf,
         Func<Order, string?>? orderName = null,
         Func<Guid, string?>? supplyName = null,
@@ -120,8 +122,7 @@ public static class Money
             .ToDictionary(g => g.Key, g => g.Max(e => e.OccurredAt));
         foreach (var plant in livePlants.Where(p => p.Status == PlantStatus.Sold && p.SoldPrice > 0))
         {
-            var day = plant.StatusSince
-                ?? (soldOn.TryGetValue(plant.Id, out var at) ? dayOf(at) : dayOf(plant.UpdatedAt));
+            var day = plant.DepartureDay(today, dayOf, soldOn);
             lines.Add(new(day, plant.DisplayName, plant.SoldPrice!.Value, MoneyPart.BroughtIn, MoneyLink.Plant, plant.Id));
         }
 
