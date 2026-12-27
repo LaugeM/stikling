@@ -118,6 +118,7 @@ builder.Services.AddScoped<IReceivedHistoryRepository, IndexedDbReceivedHistoryR
 builder.Services.AddScoped<ITimelineRepository, IndexedDbTimelineRepository>();
 builder.Services.AddScoped<IPhotoRepository, IndexedDbPhotoRepository>();
 builder.Services.AddScoped<IPlantNameSource, BundledPlantNames>();
+builder.Services.AddScoped<IFirstRootSource, BundledFirstRoots>();
 builder.Services.AddScoped<IPlantCareSource, BundledPlantCare>();
 builder.Services.AddScoped<IPlantRegionSource, BundledPlantRegions>();
 builder.Services.AddScoped<IDeviceLanguages, BrowserLanguages>();

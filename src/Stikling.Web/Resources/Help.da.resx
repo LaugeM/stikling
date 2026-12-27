@@ -546,6 +546,9 @@
   <data name="StagesMeanA1" xml:space="preserve">
     <value>&lt;strong&gt;Startet&lt;/strong&gt; er den dag du satte den i vand eller et vækstmedie. &lt;strong&gt;Slår rødder&lt;/strong&gt; er når de første rødder viser sig. &lt;strong&gt;Har slået rødder&lt;/strong&gt; er når den har rødder nok til at blive pottet op, eller til at være en plante hvis den allerede står i jord. Trinknappen ved siden af &lt;em&gt;Billede&lt;/em&gt; og &lt;em&gt;Note&lt;/em&gt; på stiklingens side viser næste skridt, fx &lt;em&gt;Slår rødder?&lt;/em&gt;, og trykker du på den, åbner trinnene. Rykker du den til Slår rødder der, bliver dagen i dag også noteret som dagen for den første rod. Vil du ændre datoen for første rod, første blad eller første spiring, så tryk på den i det vindue. Sletter du linjen i historikken der noterede en dato, forsvinder datoen også. For frø hedder de samme trin Sået, Spirer og Spiret.</value>
   </data>
+  <data name="StagesRootTiming" xml:space="preserve">
+    <value>For nogle stængelstiklinger kan du se hvornår de første rødder typisk viser sig. Vi tæller fra den dag du satte stiklingen i vækstmediet. Du ser kun skønnet og linket til kilden hvis både art og vækstmedie passer. Når du har tre batches af samme type i samme vækstmedie der har slået rødder, ser du i stedet hvor lang tid de var om at nå trinnet "Har slået rødder". For hver fem batches ser vi bort fra den hurtigste og den langsomste når vi beregner tidsrummet. Alle batches der nåede trinnet på den første eller sidste dag i tidsrummet, tæller med.</value>
+  </data>
   <data name="StagesMeanA2" xml:space="preserve">
     <value>En stikling er afsluttet når det hele er pottet op, givet væk eller mislykket. Den er så &lt;strong&gt;Færdig&lt;/strong&gt; hvis noget af den blev pottet op eller givet væk, og &lt;strong&gt;Mislykkedes&lt;/strong&gt; hvis intet blev.</value>
   </data>

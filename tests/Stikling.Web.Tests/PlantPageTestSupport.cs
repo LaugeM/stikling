@@ -158,6 +158,7 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
         Services.AddSingleton(provider => new DictionaryService(names, plantStore, propagationStore,
             EmptyRepository.Of<IWishRepository>(),
             provider.GetRequiredService<NameNoteService>()));
+        Services.AddSingleton(EmptyRepository.Of<IFirstRootSource>());
         Services.AddSingleton(new PlantCareService(EmptyRepository.Of<IPlantCareSource>()));
         Services.AddSingleton(new PlantRegionService(EmptyRepository.Of<IPlantRegionSource>()));
         Services.AddSingleton(new GrowLightService(EmptyRepository.Of<IGrowLightRepository>()));
