@@ -139,7 +139,7 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
         await (await Module).InvokeAsync<bool>("releaseUnclaimedMain");
 
     public async Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max, string? after = null) =>
-        await (await Module).InvokeAsync<List<PendingRecord>>("getPending", kinds, max, after);
+        await (await Module).InvokeAsync<List<PendingRecord>>("getPending", kinds, max, after, preparedFor?.Person);
 
     /// <summary>How many changes here haven't reached the server yet.</summary>
     public async Task<int> CountPendingAsync() =>
@@ -148,7 +148,7 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task MarkSentAsync(IReadOnlyList<PendingRecord> sent)
     {
         if (sent.Count > 0)
-            await (await Module).InvokeVoidAsync("markSent", sent.Select(p => new { p.Kind, p.Id, p.Mark }));
+            await (await Module).InvokeVoidAsync("markSent", sent.Select(p => new { p.Kind, p.Id, p.Mark }), preparedFor?.Person);
     }
 
     public async Task QueueAllAsync() =>
@@ -156,6 +156,21 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
 
     public async Task<IReadOnlyList<JsonElement>> GetAsync(string kind, IReadOnlyCollection<Guid> ids) =>
         ids.Count == 0 ? [] : await (await Module).InvokeAsync<List<JsonElement>>("getMany", kind, ids);
+
+    public async Task<string[]?> GetFirstSettingsMergeAsync() =>
+        await (await Module).InvokeAsync<string[]?>("getFirstSettingsMerge");
+
+    public async Task RememberFirstSettingsMergeAsync(string[] changed, string firstMark) =>
+        await (await Module).InvokeVoidAsync("rememberFirstSettingsMerge", changed, preparedFor?.Person, firstMark);
+
+    public async Task<bool> ReplacePendingSettingsAsync(JsonElement expected, JsonElement merged)
+    {
+        if (!await (await Module).InvokeAsync<bool>("replacePendingSettings", expected, merged, preparedFor?.Person))
+            return false;
+
+        Stored?.Invoke(SyncKinds.Settings);
+        return true;
+    }
 
     public async Task<bool> ReplaceInheritedSettingsAsync(JsonElement settings)
     {

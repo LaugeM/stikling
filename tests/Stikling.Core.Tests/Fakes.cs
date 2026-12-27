@@ -759,11 +759,14 @@ internal sealed class FakeSyncStore : ISyncStore
 
     /// <summary>Runs just before records from the server are saved, to change something mid-sync.</summary>
     public Action? BeforeSavingFromServer { get; set; }
+    public Action? AfterSavingFromServer { get; set; }
 
     /// <summary>A change made on this device.</summary>
     public void Save(string kind, Entity entity)
     {
         Keep(kind, entity);
+        if (kind == SyncKinds.Settings && Pending.TryGetValue((kind, entity.Id), out var prior))
+            firstSettingsMark ??= prior;
         Pending[(kind, entity.Id)] = entity.UpdatedAt.ToString("O");
     }
 
@@ -782,22 +785,30 @@ internal sealed class FakeSyncStore : ISyncStore
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max, string? after = null) =>
-        Task.FromResult<IReadOnlyList<PendingRecord>>(Pending
+    public Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max, string? after = null)
+    {
+        var batch = Pending
             .Where(p => kinds.Contains(p.Key.Kind))
             // The change list is read in key order, skipping what the cursor already passed
             .Where(p => after is null || string.CompareOrdinal($"{p.Key.Kind}/{p.Key.Id}", after) > 0)
             .OrderBy(p => $"{p.Key.Kind}/{p.Key.Id}", StringComparer.Ordinal)
             .Take(max)
-            .Select(p => new PendingRecord(p.Key.Kind, p.Key.Id, Records.TryGetValue(p.Key, out var data) ? data : null, p.Value))
-            .ToList());
+            .Select(p => new PendingRecord(p.Key.Kind, p.Key.Id, Records.TryGetValue(p.Key, out var data) ? data : null,
+                p.Value, p.Key.Kind == SyncKinds.Settings ? firstSettingsMark : null))
+            .ToList();
+        if (InheritedSettings && batch.FirstOrDefault(p => p.Kind == SyncKinds.Settings)?.Data is { } settings)
+            inheritedUploads.Add(settings);
+        return Task.FromResult<IReadOnlyList<PendingRecord>>(batch);
+    }
 
     public Task MarkSentAsync(IReadOnlyList<PendingRecord> sent)
     {
         foreach (var record in sent)
         {
+            if (record.Kind == SyncKinds.Settings)
+                InheritedSettings = false;
             if (Pending.TryGetValue((record.Kind, record.Id), out var mark) && mark == record.Mark)
-                Pending.Remove((record.Kind, record.Id));
+                RemoveChange((record.Kind, record.Id));
         }
         return Task.CompletedTask;
     }
@@ -829,23 +840,65 @@ internal sealed class FakeSyncStore : ISyncStore
                 Records[key] = copy.Data;
 
             // The change here lost to a newer one, so there's nothing left to send
-            Pending.Remove(key);
+            RemoveChange(key);
         }
+        AfterSavingFromServer?.Invoke();
         return Task.CompletedTask;
+    }
+
+    private string? firstSettingsMark;
+    private string[]? firstSettingsMerge;
+
+    public Task<string[]?> GetFirstSettingsMergeAsync() => Task.FromResult(firstSettingsMerge);
+
+    public Task RememberFirstSettingsMergeAsync(string[] changed, string firstMark)
+    {
+        if (!InheritedSettings && Pending.TryGetValue((SyncKinds.Settings, UserSettings.SettingsId), out var mark)
+            && (firstSettingsMark ?? mark) == firstMark)
+            firstSettingsMerge = [.. (firstSettingsMerge ?? []).Union(changed)];
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> ReplacePendingSettingsAsync(JsonElement expected, JsonElement merged)
+    {
+        BeforeSavingFromServer?.Invoke();
+        var key = (SyncKinds.Settings, UserSettings.SettingsId);
+        if (firstSettingsMerge is null || !Records.TryGetValue(key, out var current) || !JsonElement.DeepEquals(current, expected))
+            return Task.FromResult(false);
+
+        Records[key] = merged;
+        Pending[key] = Guid.NewGuid().ToString();
+        firstSettingsMark = null;
+        firstSettingsMerge = null;
+        AfterSavingFromServer?.Invoke();
+        return Task.FromResult(true);
+    }
+
+    private void RemoveChange((string Kind, Guid Id) key)
+    {
+        Pending.Remove(key);
+        if (key == (SyncKinds.Settings, UserSettings.SettingsId))
+        {
+            firstSettingsMark = null;
+            firstSettingsMerge = null;
+        }
     }
 
     /// <summary>The settings here are left from an account that is deleted.</summary>
     public bool InheritedSettings { get; set; }
+    private readonly List<JsonElement> inheritedUploads = [];
 
     public Task<bool> ReplaceInheritedSettingsAsync(JsonElement settings)
     {
         if (!InheritedSettings)
             return Task.FromResult(false);
 
+        InheritedSettings = false;
+        if (inheritedUploads.Any(sent => JsonElement.DeepEquals(sent, settings)))
+            return Task.FromResult(false);
         var key = (SyncKinds.Settings, settings.GetProperty("id").GetGuid());
         Records[key] = settings;
-        Pending.Remove(key);
-        InheritedSettings = false;
+        RemoveChange(key);
         return Task.FromResult(true);
     }
 
@@ -959,13 +1012,20 @@ internal sealed class FakeSyncServer : ISyncServer
         return Task.FromResult(new PushResponse(newer, refused));
     }
 
-    public Task<JsonElement?> GetSettingsAsync() => Task.FromResult(settings);
+    public Action? BeforeGetSettings { get; set; }
+
+    public Task<JsonElement?> GetSettingsAsync()
+    {
+        BeforeGetSettings?.Invoke();
+        return Task.FromResult(settings);
+    }
 
     /// <summary>Whether each upload of the settings said it was the first.</summary>
     public List<bool> FirstSettingsPuts { get; } = [];
 
     /// <summary>Runs as settings arrive, for a change landing at that moment.</summary>
     public Action? BeforePutSettings { get; set; }
+    public Action? AfterPutSettings { get; set; }
 
     public Task<JsonElement?> PutSettingsAsync(JsonElement sent, bool first = false)
     {
@@ -981,6 +1041,7 @@ internal sealed class FakeSyncServer : ISyncServer
         if (settings is not { } current
             || (RecordStamp.TryRead(current, out var here) && SyncRules.Replaces(stamp, sent.GetRawText(), here, current.GetRawText())))
             settings = sent;
+        AfterPutSettings?.Invoke();
         return Task.FromResult(settings);
     }
 }
