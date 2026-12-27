@@ -85,6 +85,15 @@ public enum TimelineEvent
     MovedHouse
 }
 
+/// <summary>Android also recognises measurements by name regardless of case, so their dates can be corrected.</summary>
+public sealed class TimelineEventConverter : TolerantNullableEnumConverter<TimelineEvent>
+{
+    protected override TimelineEvent? ReadName(string? name) =>
+        string.Equals(name?.Trim(), nameof(TimelineEvent.Measured), StringComparison.OrdinalIgnoreCase)
+            ? TimelineEvent.Measured
+            : base.ReadName(name);
+}
+
 /// <summary>Why units of a propagation didn't make it. Picked when marking them failed, and never required.</summary>
 public enum FailReason
 {
@@ -135,7 +144,7 @@ public sealed class TimelineEntry : Entity, IHasCreatedBy
     /// What a change entry was about (a pot-up, a failure or a look over). Null on entries from before this was
     /// kept; <see cref="Timeline.TimelineEvents.Of"/> recognises those from their text.
     /// </summary>
-    [JsonConverter(typeof(TolerantNullableEnumConverter<TimelineEvent>))]
+    [JsonConverter(typeof(TimelineEventConverter))]
     public TimelineEvent? Event { get; set; }
 
     /// <summary>Why the units failed. Only on a <see cref="TimelineEvent.Failed"/> entry, and null when none was picked or on older entries.</summary>

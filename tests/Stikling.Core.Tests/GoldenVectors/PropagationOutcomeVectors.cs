@@ -122,6 +122,17 @@ public partial class GoldenVectors
             await Add("Leave a corrected root", "deleteEntry",vary:p=>p["firstRootOn"]="2026-12-09");
             await Add("Notes are not observations", "deleteEntry",vary:p=>p["firstRootOn"]="2026-12-08",varyEntry:e=>e["kind"]="Note");
             await Add("Another propagation does not change", "deleteEntry",vary:p=>p["firstRootOn"]="2026-12-08",varyEntry:e=>e["subjectId"]=Id(180).ToString());
+            foreach (var kind in new[] { "Note", "Photo", "Change" })
+            {
+                await Add($"Ignore milestone lines on a correctable {kind}", "deleteEntry",
+                    vary: p => p["firstRootOn"] = "2026-12-08", varyEntry: e =>
+                    {
+                        e["kind"] = kind;
+                        if (kind == "Change")
+                            e["event"] = "Measured";
+                        e["lines"] = JsonNode.Parse("""[{"key":"FirstRootOnDay","args":[{"number":2}]}]""");
+                    });
+            }
             await Add("Structured milestone dates", "deleteEntry",vary:p=>{p["firstRootOn"]="2026-12-08";p["firstLeafOn"]="2026-12-09";},
                 varyEntry:e=>e["lines"]=JsonNode.Parse("""[{"key":"FirstLeafOnDay","args":[{"number":3}]},{"key":"FirstRootOnDay","args":[{"number":2}]},{"key":"FirstRootOnDay","args":[{"number":2}]}]"""));
             await Add("Viewer cannot delete", "delete",role:CollectionRole.Viewer);

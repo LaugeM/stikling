@@ -130,6 +130,16 @@ internal sealed class FakePropagationRepository : FakeRepository<Propagation>, I
 {
     public Dictionary<Guid, Propagation> Propagations => Records;
 
+    public Action? BeforeNextSave { get; set; }
+
+    public override Task SaveAsync(Propagation item)
+    {
+        var before = BeforeNextSave;
+        BeforeNextSave = null;
+        before?.Invoke();
+        return base.SaveAsync(item);
+    }
+
     public Task<bool> IsDeletedAsync(Guid id) =>
         Task.FromResult(Propagations.TryGetValue(id, out var p) && p.IsDeleted);
 

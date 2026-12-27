@@ -27,16 +27,17 @@ public class TolerantEnumConverter<TEnum> : JsonConverter<TEnum> where TEnum : s
 }
 
 /// <summary>Writes an optional enum as text and reads a name this version doesn't know as null.</summary>
-public sealed class TolerantNullableEnumConverter<T> : JsonConverter<T?> where T : struct, Enum
+public class TolerantNullableEnumConverter<T> : JsonConverter<T?> where T : struct, Enum
 {
     public override bool HandleNull => true;
 
+    protected virtual T? ReadName(string? name) =>
+        Enum.TryParse<T>(name, out var value) && Enum.IsDefined(value) ? value : null;
+
     public override T? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        if (reader.TokenType == JsonTokenType.String
-            && Enum.TryParse<T>(reader.GetString(), out var value)
-            && Enum.IsDefined(value))
-            return value;
+        if (reader.TokenType == JsonTokenType.String)
+            return ReadName(reader.GetString());
         reader.TrySkip();
         return null;
     }
