@@ -1129,19 +1129,13 @@ async function unlistPhotos(storeName, ids) {
     });
 }
 
-// How long an upload may wait for its record. Images and files are listed before their record is
-// saved (the camera, several photos at once, Google Photos, the share inbox, attachments), so one
-// without a record is not an orphan yet
+// A slow import or an open form can still need the bytes after this wait.
+// Only the queue entry expires while its record is missing.
 const ORPHAN_AFTER = 15 * 60 * 1000;
 
 // Return the original page so sync can advance past an entire page of expired uploads.
-// Remove their bytes in the same transaction that checked for a record.
-function listUploads(recordStore, after, max) {
-    const photos = recordStore === "photos";
-    const uploadStore = photos ? "photoUploads" : "fileUploads";
-    const stores = photos ? [recordStore, uploadStore, "photoBlobs", "photoDownloads"]
-        : [recordStore, uploadStore, "fileBlobs"];
-    return transact(stores, "readwrite", tx => {
+function listUploads(uploadStore, recordStore, after, max) {
+    return transact([uploadStore, recordStore], "readwrite", tx => {
         const uploads = tx.objectStore(uploadStore);
         const range = after ? IDBKeyRange.lowerBound(after, true) : null;
         const request = uploads.getAll(range, max);
@@ -1150,12 +1144,9 @@ function listUploads(recordStore, after, max) {
                 const check = tx.objectStore(recordStore).count(id);
                 check.onsuccess = () => {
                     if (check.result > 0) return;
-                    // Give entries without a readable time the full wait before freeing any bytes.
+                    // Give entries without a readable time the full wait.
                     if (!Number.isFinite(queuedAt)) uploads.put({ id, queuedAt: Date.now() });
-                    else if (Date.now() - queuedAt > ORPHAN_AFTER) {
-                        if (photos) forgetPhoto(tx, id);
-                        else forgetFile(tx, id);
-                    }
+                    else if (Date.now() - queuedAt > ORPHAN_AFTER) uploads.delete(id);
                 };
             }
         };
@@ -1163,12 +1154,12 @@ function listUploads(recordStore, after, max) {
     });
 }
 
-export const getPhotoUploads = (after, max) => listUploads("photos", after, max);
+export const getPhotoUploads = (after, max) => listUploads("photoUploads", "photos", after, max);
 export const removePhotoUploads = ids => unlistPhotos("photoUploads", ids);
 export const getPhotoDownloads = (after, max) => listPhotos("photoDownloads", after, max);
 export const removePhotoDownloads = ids => unlistPhotos("photoDownloads", ids);
 
-export const getFileUploads = (after, max) => listUploads("files", after, max);
+export const getFileUploads = (after, max) => listUploads("fileUploads", "files", after, max);
 export const removeFileUploads = ids => unlistPhotos("fileUploads", ids);
 
 // How many photos taken or restored here haven't reached the server yet

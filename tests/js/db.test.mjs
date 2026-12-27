@@ -558,7 +558,7 @@ test("a newly queued upload without a record yet is kept", async () => {
     assert.equal(await db.hasFileBlob("file"), true);
 });
 
-test("listing uploads frees only expired orphans and returns the original page for sync", async () => {
+test("listing uploads drops expired entries without removing photos, thumbnails or files", async () => {
     install();
     const db = await importFresh(DB, "orphan");
     const old = Date.now() - 16 * 60 * 1000;
@@ -573,15 +573,52 @@ test("listing uploads frees only expired orphans and returns the original page f
 
     assert.deepEqual(await db.getPhotoUploads(null, 2), ["gone", "kept"]);
     assert.deepEqual(await db.getFileUploads(null, 2), ["gone", "kept"]);
-    for (const id of ["gone", "kept", "later"]) {
-        assert.equal(await db.hasBlob(id), id !== "gone");
-        assert.equal(await db.hasBlob(id + ":thumb"), id !== "gone");
-        assert.equal(await db.hasFileBlob(id), id !== "gone");
-    }
     assert.deepEqual(await db.getPhotoUploads(null, 2), ["kept", "later"]);
     assert.deepEqual(await db.getFileUploads(null, 2), ["kept", "later"]);
     assert.deepEqual(await db.getPhotoUploads(null, 2), ["kept"]);
     assert.deepEqual(await db.getFileUploads(null, 2), ["kept"]);
+    for (const id of ["gone", "kept", "later"]) {
+        assert.equal(await db.hasBlob(id), true);
+        assert.equal(await db.hasBlob(id + ":thumb"), true);
+        assert.equal(await db.hasFileBlob(id), true);
+    }
+});
+
+test("a draft queued by the first sync still has both images when the form is saved", async t => {
+    install();
+    const db = await importFresh(DB, "draft");
+    let now = Date.now();
+    t.mock.method(Date, "now", () => now);
+    await db.putPhotoImages("draft", new Blob(["full"]), new Blob(["thumb"]), false);
+    assert.equal(await db.countPhotoUploads(), 0);
+    await db.queueAll(["photos"]);
+
+    now += 16 * 60 * 1000;
+    assert.deepEqual(await db.getPhotoUploads(null, 10), ["draft"]);
+    assert.equal(await db.countPhotoUploads(), 0);
+
+    await db.putMany("photos", [{ id: "draft" }]);
+    await db.queuePhotoUpload("draft");
+    assert.deepEqual(await db.getPhotoUploads(null, 10), ["draft"]);
+    assert.equal(await (await db.getBlob("draft")).text(), "full");
+    assert.equal(await (await db.getBlob("draft:thumb")).text(), "thumb");
+});
+
+test("a slow import keeps the first photo while the rest of the batch is downloading", async t => {
+    install();
+    const db = await importFresh(DB, "slowimport");
+    let now = Date.now();
+    t.mock.method(Date, "now", () => now);
+    await db.putPhotoImages("first", new Blob(["full"]), new Blob(["thumb"]));
+
+    now += 16 * 60 * 1000;
+    assert.deepEqual(await db.getPhotoUploads(null, 10), ["first"]);
+    assert.equal(await db.countPhotoUploads(), 0);
+    await db.putPhotoImages("last", new Blob(["last"]), null);
+    await db.putMany("photos", [{ id: "first" }, { id: "last" }]);
+
+    assert.equal(await (await db.getBlob("first")).text(), "full");
+    assert.equal(await (await db.getBlob("first:thumb")).text(), "thumb");
 });
 
 test("counting selected photo uploads is read only and counts each id once", async () => {
