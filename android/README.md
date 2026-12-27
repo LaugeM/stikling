@@ -20,7 +20,7 @@ Use JDK 21 and the Android SDK with platform 37.2 and Build Tools 36.0.0. Androi
 
 For a command line build, set `JAVA_HOME` to the JDK and `ANDROID_HOME` to the SDK. You can also give Gradle the SDK path in an untracked `local.properties` here. On Windows, use forward slashes and escape the drive colon, for example `sdk.dir=C\:/Android/Sdk`.
 
-From this directory run the following command. In PowerShell, use `.\gradlew.bat` in place of `./gradlew`.
+From this directory run the following command. In PowerShell, use `.\gradlew.bat` in place of `./gradlew`, and quote a `-P` flag that contains a dot, like `"-Pstikling.js=true"`, since PowerShell splits an unquoted flag on the dot.
 
 ```sh
 ./gradlew :core:jvmTest :storage:test :storage-contract:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
@@ -32,6 +32,12 @@ The wrapper downloads Gradle on the first run. The APK is at `app/build/outputs/
 
 ```sh
 ./gradlew :core:allTests :storage-contract:allTests -Pstikling.js=true
+```
+
+In PowerShell, quote the flag:
+
+```powershell
+.\gradlew.bat :core:allTests :storage-contract:allTests "-Pstikling.js=true"
 ```
 
 The tests read the golden vectors in `../tests/golden-vectors`, or the folder in `STIKLING_GOLDEN_VECTORS`. The npm lock file for the test tools is `kotlin-js-store/package-lock.json`.
@@ -97,6 +103,12 @@ The test needs Docker and a running API, so it is off by default: `:live-sync` i
 ```sh
 docker compose up --build --detach
 ./gradlew :live-sync:test -Pstikling.live=http://localhost:5180
+```
+
+In PowerShell, quote the flag:
+
+```powershell
+.\gradlew.bat :live-sync:test "-Pstikling.live=http://localhost:5180"
 ```
 
 The first command returns before the API is ready. It is ready when `http://localhost:5180/health/live` answers.
