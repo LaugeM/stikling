@@ -228,6 +228,44 @@ public class BackupRestoreTests
     }
 
     [Fact]
+    public async Task A_later_backup_part_restores_its_thumbnail_even_if_the_original_is_already_here()
+    {
+        var (fern, palm) = (Guid.NewGuid(), Guid.NewGuid());
+        var (firstPhoto, secondPhoto) = (Guid.NewGuid(), Guid.NewGuid());
+        var data = new BackupData
+        {
+            Plants = [new() { Id = fern, Nickname = "Test fern" }, new() { Id = palm, Nickname = "Test palm" }],
+            Photos = [new() { Id = firstPhoto, SubjectId = fern }, new() { Id = secondPhoto, SubjectId = palm }]
+        };
+        // Solid green synthetic WebP images, 2 by 2 and 1 by 1 pixels respectively.
+        var original = Convert.FromBase64String("UklGRjgAAABXRUJQVlA4ICwAAADQAQCdASoCAAIAAgA0JaACdLoB+AADsAD+8Gyv/ylXgsbo8/+dg9l371EAAA==");
+        var thumbnail = Convert.FromBase64String("UklGRjgAAABXRUJQVlA4ICwAAADQAQCdASoBAAEAAgA0JaACdLoB+AADsAD+8Gyv/ylXgsbo8/+dg9l371EAAA==");
+        // A split small backup repeats all the metadata but keeps each thumbnail in its own part.
+        MemoryStream Part(Guid photo) => Zip(zip =>
+        {
+            DataJson(zip, JsonSerializer.Serialize(data, BackupZip.Json));
+            using var entry = zip.CreateEntry(BackupZip.PhotoPath(photo, thumbnail: true, extension: "webp")).Open();
+            entry.Write(thumbnail);
+        });
+
+        var device = new ImagesOnDevice();
+        device.Records["plants"] = JsonSerializer.Serialize(data.Plants, BackupZip.Json);
+        device.Records["photos"] = JsonSerializer.Serialize(data.Photos, BackupZip.Json);
+        device.Originals[secondPhoto] = original;
+        var backup = BackupOn(device);
+        using var first = Part(firstPhoto);
+        await backup.ImportAsync(first);
+        Assert.Equal(thumbnail, device.Thumbnails.GetValueOrDefault(firstPhoto));
+        Assert.Null(device.Thumbnails.GetValueOrDefault(secondPhoto));
+
+        using var second = Part(secondPhoto);
+        await backup.ImportAsync(second);
+
+        Assert.Equal(thumbnail, device.Thumbnails.GetValueOrDefault(secondPhoto));
+        Assert.Equal(original, device.Originals[secondPhoto]);
+    }
+
+    [Fact]
     public async Task A_restore_tried_again_after_the_storage_ran_out_sends_what_was_still_here()
     {
         var (kept, missing) = (Guid.NewGuid(), Guid.NewGuid());
@@ -275,7 +313,9 @@ public class BackupRestoreTests
     private sealed class ImagesOnDevice(params Guid[] here) : IJSRuntime
     {
         private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
-        private readonly HashSet<Guid> stored = [.. here];
+        private readonly HashSet<Guid> storedFiles = [.. here];
+        public Dictionary<Guid, byte[]> Originals { get; } = here.ToDictionary(id => id, _ => WebP);
+        public Dictionary<Guid, byte[]> Thumbnails { get; } = here.ToDictionary(id => id, _ => WebP);
 
         public Dictionary<string, string> Records { get; } = [];
         public List<(string Kind, Guid Id)> Queued { get; } = [];
@@ -305,19 +345,30 @@ public class BackupRestoreTests
                         break;
                     case "putBytes" when device.Full:
                         throw new JSException("QuotaExceededError");
+                    case "putBytes" when kind == "photos":
+                        var photoId = (Guid)args![0]!;
+                        if (args[1] is byte[] full) device.Originals[photoId] = full;
+                        if (args[2] is byte[] thumb) device.Thumbnails[photoId] = thumb;
+                        device.Written.Add(photoId);
+                        break;
                     case "putBytes":
-                        device.stored.Add((Guid)args![0]!);
+                        device.storedFiles.Add((Guid)args![0]!);
                         device.Written.Add((Guid)args[0]!);
                         break;
                     case "queueUpload":
                         device.Queued.Add((kind, (Guid)args![0]!));
                         break;
-                    case "getBytes" when device.stored.Contains((Guid)args![0]!):
-                        answer = kind == "photos" ? WebP : "%PDF-1.7"u8.ToArray();
+                    case "getBytes" when kind == "photos":
+                        var images = (bool)args![1]! ? device.Thumbnails : device.Originals;
+                        answer = images.GetValueOrDefault((Guid)args[0]!);
+                        break;
+                    case "getBytes" when device.storedFiles.Contains((Guid)args![0]!):
+                        answer = "%PDF-1.7"u8.ToArray();
                         break;
                     default:
                         if (typeof(TValue) == typeof(bool))
-                            answer = args is [Guid id, ..] && device.stored.Contains(id);
+                            answer = args is [Guid id, ..] && (kind == "photos"
+                                ? device.Originals.ContainsKey(id) : device.storedFiles.Contains(id));
                         break;
                 }
                 return ValueTask.FromResult(answer is null ? default! : (TValue)answer);

@@ -410,19 +410,12 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         var restoredPhotos = 0;
         foreach (var photo in BackupMerge.Newest(data.Photos).Where(p => !p.IsDeleted))
         {
-            if (await photos.HasBytesAsync(photo.Id))
-            {
-                // A photo deleted within the last 30 days kept its local bytes, while the server dropped its copy. It can
-                // have been brought back by a restore that stopped before it got here, so every one is listed, and the
-                // next sync takes off those the server has
-                await photos.QueueUploadAsync(photo.Id);
-                continue;
-            }
-
-            // A backup made without the full size photos, or with one damaged, still has the small version
-            var (full, thumbnail) = await ReadImagesAsync(zip, photo.Id);
+            // Each part repeats the photo records. Either size can arrive in a later part.
+            var hasFull = await photos.HasBytesAsync(photo.Id);
+            var (full, thumbnail) = await ReadImagesAsync(zip, photo.Id, includeFull: !hasFull);
             if (full is null && (thumbnail is null || await photos.GetBytesAsync(photo.Id, thumbnail: true) is not null))
             {
+                // A restored record may still have local bytes that the server dropped on deletion.
                 await photos.QueueUploadAsync(photo.Id);
                 continue;
             }
@@ -510,9 +503,9 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     /// The photo's images in the backup, each null when it isn't there or its bytes can't be read as an image,
     /// so a damaged entry isn't kept.
     /// </summary>
-    public static async Task<(byte[]? Full, byte[]? Thumbnail)> ReadImagesAsync(ZipArchive zip, Guid id)
+    public static async Task<(byte[]? Full, byte[]? Thumbnail)> ReadImagesAsync(ZipArchive zip, Guid id, bool includeFull = true)
     {
-        var full = await ReadPhotoAsync(zip, id, thumbnail: false);
+        var full = includeFull ? await ReadPhotoAsync(zip, id, thumbnail: false) : null;
         var thumbnail = await ReadPhotoAsync(zip, id, thumbnail: true);
         return (full is not null && PhotoRules.FormatOf(full) is not null ? full : null,
             thumbnail is not null && PhotoRules.FormatOf(thumbnail) is not null ? thumbnail : null);
