@@ -1,6 +1,4 @@
 using Stikling.Api.Auth;
-using System.Security.Cryptography;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -22,9 +20,9 @@ public static class PublicPageEndpoints
     {
         var pages = app.MapGroup("/collections/{collectionId:guid}/public-page").WithJsonBodyLimit(JsonBodyLimits.Small);
 
-        pages.MapGet("", async (Guid collectionId, StiklingDbContext db, IOptions<ShareOptions> options) =>
+        pages.MapGet("", async (Guid collectionId, StiklingDbContext db, IOptions<ShareOptions> options, CancellationToken cancellation) =>
         {
-            var page = await db.PublicPages.AsNoTracking().SingleOrDefaultAsync(p => p.CollectionId == collectionId && p.TurnedOffAt == null);
+            var page = await db.PublicPages.AsNoTracking().SingleOrDefaultAsync(p => p.CollectionId == collectionId && p.TurnedOffAt == null, cancellation);
             return page is null ? Results.NotFound() : Results.Ok(Info(page, options.Value));
         })
         .RequireAuthorization(CollectionPolicies.View);
@@ -63,7 +61,7 @@ public static class PublicPageEndpoints
 
                 var page = new PublicPage
                 {
-                    Token = NewToken(),
+                    Token = LinkTokens.New(),
                     CollectionId = collectionId,
                     CreatedBy = person.Id,
                     CreatedAt = now,
@@ -240,12 +238,12 @@ public static class PublicPageEndpoints
     {
         var filtered = pages.MapGroup("/filtered");
 
-        filtered.MapGet("", async (Guid collectionId, StiklingDbContext db, IOptions<ShareOptions> options) =>
+        filtered.MapGet("", async (Guid collectionId, StiklingDbContext db, IOptions<ShareOptions> options, CancellationToken cancellation) =>
         {
             var list = await db.FilteredPublicPages.AsNoTracking()
                 .Where(p => p.CollectionId == collectionId && p.TurnedOffAt == null)
                 .OrderBy(p => p.CreatedAt)
-                .ToListAsync();
+                .ToListAsync(cancellation);
             return Results.Ok(list.Select(p => Info(p, options.Value)).ToList());
         })
         .RequireAuthorization(CollectionPolicies.View);
@@ -281,7 +279,7 @@ public static class PublicPageEndpoints
 
                 var page = new FilteredPublicPage
                 {
-                    Token = NewToken(),
+                    Token = LinkTokens.New(),
                     CollectionId = collectionId,
                     CreatedBy = person.Id,
                     CreatedAt = now,
@@ -411,7 +409,4 @@ public static class PublicPageEndpoints
         new(page.Id, options.UrlOf(page.Token), null, null, page.Title, page.Line,
             page.Layout, page.Order, page.ShowPropagations, false, false, page.ShowStories, page.Searchable,
             page.Language, page.CreatedAt, false, null, page.Filter);
-
-    /// <summary>16 random bytes as base64url without padding, 22 characters that can't be guessed.</summary>
-    private static string NewToken() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(16));
 }

@@ -1,6 +1,4 @@
 using Stikling.Api.Auth;
-using System.Security.Cryptography;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Stikling.Api.Data;
@@ -88,7 +86,7 @@ public static class InviteEndpoints
                         statusCode: StatusCodes.Status429TooManyRequests);
                 }
 
-                var token = NewToken();
+                var token = LinkTokens.New();
                 var id = Guid.NewGuid();
                 var invite = new Invite
                 {
@@ -307,7 +305,4 @@ public static class InviteEndpoints
     /// <summary>Whether it could be a token at all, so an address that can't be one never reaches the database.</summary>
     private static bool LooksLikeToken(string token) =>
         token.Length == 22 && token.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
-
-    /// <summary>16 random bytes as base64url without padding, 22 characters that can't be guessed.</summary>
-    private static string NewToken() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(16));
 }

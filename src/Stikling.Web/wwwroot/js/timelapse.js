@@ -12,7 +12,7 @@
 //   like Firefox on Android. It is much slower, so it makes fewer frames a second.
 // Neither library is loaded until a video is made.
 
-import { getBlob, hasBlob } from "./db.js";
+import { getBlob, getPhotoBlobKeys } from "./db.js";
 import { download } from "./files.js";
 import { SIZES, PILL_INSET, loadFonts, paintPhotoCard, drawCover, paintDatePill } from "./sharecard.js";
 
@@ -39,10 +39,12 @@ let made = null; // the finished video, as a Blob
 export async function check(ids) {
     const small = [];
     const missing = [];
+    if (!ids.length) return { small, missing };
+    const keys = await getPhotoBlobKeys();
     for (const id of ids) {
-        if (await hasBlob(id))
+        if (keys.has(id))
             continue;
-        if (await hasBlob(`${id}:thumb`))
+        if (keys.has(`${id}:thumb`))
             small.push(id);
         else
             missing.push(id);

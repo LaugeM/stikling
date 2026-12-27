@@ -80,8 +80,7 @@ public sealed class PhotoStorage(BlobServiceClient blobs, ILogger<PhotoStorage> 
         {
             try
             {
-                await ReadyAsync(cancel);
-                await BlobDeletes.DeleteAsync(container, name, cancel);
+                await BlobDeletes.DeleteAsync(container, name, cancel, ReadyAsync);
             }
             catch (RequestFailedException e)
             {
@@ -90,6 +89,11 @@ public sealed class PhotoStorage(BlobServiceClient blobs, ILogger<PhotoStorage> 
             catch (TimeoutException)
             {
                 logger.LogWarning("A photo image could not be deleted from Blob Storage in time. It is left behind.");
+            }
+            // What the Azure client throws when every one of its own retries failed, as with no connection
+            catch (AggregateException)
+            {
+                logger.LogWarning("A photo image could not be deleted since Blob Storage could not be reached. It is left behind.");
             }
         });
     }

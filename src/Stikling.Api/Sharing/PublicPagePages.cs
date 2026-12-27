@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using System.Text.Json;
 using System.Xml.Linq;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Http.Metadata;
@@ -49,8 +48,6 @@ public sealed record PublicPageContext(
 /// </summary>
 public static class PublicPagePages
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     /// <summary>Most urls a sitemap can hold.</summary>
     private const int MaxSitemapUrls = 50_000;
 
@@ -182,12 +179,12 @@ public static class PublicPagePages
             if (name is null || PublicPageRules.CheckName(name) is not null)
                 return (null, SharePageEndpoints.Gone(StatusCodes.Status404NotFound));
 
-            var whole = await db.PublicPages.AsNoTracking().SingleOrDefaultAsync(p => p.Name == name && p.TurnedOffAt == null);
+            var whole = await db.PublicPages.AsNoTracking().SingleOrDefaultAsync(p => p.Name == name && p.TurnedOffAt == null, http.RequestAborted);
             if (whole is null)
             {
                 // A name given up stays given up, so its address says "turned off" and never "not here"
                 var hash = PublicPageRules.NameHash(name);
-                var retired = await db.PublicPageNames.AnyAsync(n => n.NameHash == hash);
+                var retired = await db.PublicPageNames.AnyAsync(n => n.NameHash == hash, http.RequestAborted);
                 return (null, SharePageEndpoints.Gone(retired ? StatusCodes.Status410Gone : StatusCodes.Status404NotFound));
             }
             page = ResolvedPage.From(whole);
@@ -198,7 +195,7 @@ public static class PublicPagePages
             if (address.Length > 40)
                 return (null, SharePageEndpoints.Gone(StatusCodes.Status404NotFound));
 
-            var whole = await db.PublicPages.AsNoTracking().SingleOrDefaultAsync(p => p.Token == address);
+            var whole = await db.PublicPages.AsNoTracking().SingleOrDefaultAsync(p => p.Token == address, http.RequestAborted);
             if (whole is not null)
             {
                 if (whole.TurnedOffAt is not null)
@@ -207,7 +204,7 @@ public static class PublicPagePages
             }
             else
             {
-                var filtered = await db.FilteredPublicPages.AsNoTracking().SingleOrDefaultAsync(p => p.Token == address);
+                var filtered = await db.FilteredPublicPages.AsNoTracking().SingleOrDefaultAsync(p => p.Token == address, http.RequestAborted);
                 if (filtered is null)
                     return (null, SharePageEndpoints.Gone(StatusCodes.Status404NotFound));
                 if (filtered.TurnedOffAt is not null)
@@ -273,37 +270,47 @@ public static class PublicPagePages
 
     // Records
 
-    private sealed record Records(List<Plant> Plants, List<Propagation> Propagations, List<Wish> Wishes);
+    // What the pages of one collection are made from
+    private sealed record Records(List<Plant> Plants, List<Propagation> Propagations, List<Wish> Wishes, List<Promise> Promises);
 
-    private static async Task<List<T>> AllAsync<T>(StiklingDbContext db, Guid collectionId, string kind) where T : Entity
+    private static async Task<List<T>> AllAsync<T>(StiklingDbContext db, Guid collectionId, string kind, CancellationToken cancellationToken) where T : Entity
     {
         var rows = await db.Records.AsNoTracking()
             .Where(r => r.CollectionId == collectionId && r.Kind == kind && r.DeletedAt == null)
             .Select(r => r.Data)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
         return rows.Select(SentRecord.Read<T>).OfType<T>().Where(r => !r.IsDeleted).ToList();
     }
 
-    private static async Task<PublicSubjects> SubjectsAsync(StiklingDbContext db, Live live)
+    // A kind that none of these pages shows isn't read. A page takes nothing from a kind it doesn't show
+    private static async Task<Records> RecordsAsync(
+        StiklingDbContext db, Guid collectionId, IReadOnlyList<PublicPageSettings> pages, CancellationToken cancellationToken)
     {
-        var settings = live.Settings.Effective;
-        var plants = await AllAsync<Plant>(db, live.Page.CollectionId, "plants");
-        var propagations = settings.ShowPropagations || settings.ShowSwap
-            ? await AllAsync<Propagation>(db, live.Page.CollectionId, "propagations")
+        var shown = pages.Select(p => p.Effective).ToList();
+        var plants = await AllAsync<Plant>(db, collectionId, "plants", cancellationToken);
+        var propagations = shown.Any(s => s.ShowPropagations || s.ShowSwap)
+            ? await AllAsync<Propagation>(db, collectionId, "propagations", cancellationToken)
             : [];
-        var wishes = settings.ShowWishlist ? await AllAsync<Wish>(db, live.Page.CollectionId, "wishes") : [];
+        var wishes = shown.Any(s => s.ShowWishlist) ? await AllAsync<Wish>(db, collectionId, "wishes", cancellationToken) : [];
         // What is promised to someone only takes things off what is up for swap. Names and prices never leave here
-        var promises = settings.ShowSwap || settings.Filter?.Kind == PublicPageFilterKind.Swap
-            ? await AllAsync<Promise>(db, live.Page.CollectionId, RecordKinds.Promises.Name)
+        var promises = shown.Any(s => s.ShowSwap || s.Filter?.Kind == PublicPageFilterKind.Swap)
+            ? await AllAsync<Promise>(db, collectionId, RecordKinds.Promises.Name, cancellationToken)
             : [];
-        return PublicCollectionPage.Subjects(settings, plants, propagations, wishes, promises);
+        return new Records(plants, propagations, wishes, promises);
     }
+
+    private static PublicSubjects SubjectsOf(PublicPageSettings settings, Records records) =>
+        PublicCollectionPage.Subjects(settings, records.Plants, records.Propagations, records.Wishes, records.Promises);
+
+    private static async Task<PublicSubjects> SubjectsAsync(StiklingDbContext db, Live live, CancellationToken cancellationToken) =>
+        SubjectsOf(live.Settings, await RecordsAsync(db, live.Page.CollectionId, [live.Settings], cancellationToken));
 
     /// <summary>
     /// The photos of these subjects, found in SQL so the page doesn't read the whole collection, and
     /// only those whose image has reached the server.
     /// </summary>
-    private static async Task<List<Photo>> PhotosOfAsync(StiklingDbContext db, Guid collectionId, IReadOnlyCollection<Guid> subjectIds)
+    private static async Task<List<Photo>> PhotosOfAsync(
+        StiklingDbContext db, Guid collectionId, IReadOnlyCollection<Guid> subjectIds, CancellationToken cancellationToken)
     {
         if (subjectIds.Count == 0)
             return [];
@@ -314,12 +321,13 @@ public static class PublicPagePages
             .Where(r => r.CollectionId == collectionId && r.Kind == SyncKinds.Photos && r.DeletedAt == null && ids.Contains(r.SubjectId)
                 && db.PhotoImages.Any(i => i.CollectionId == collectionId && i.PhotoId == r.Id && i.Size == PhotoSize.Full))
             .Select(r => r.Data)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
         return rows.Select(SentRecord.Read<Photo>).OfType<Photo>().Where(p => !p.IsDeleted).ToList();
     }
 
     // The photos that have a small image. The others show the full one.
-    private static async Task<HashSet<Guid>> ThumbnailsAsync(StiklingDbContext db, Guid collectionId, IEnumerable<Guid> photoIds)
+    private static async Task<HashSet<Guid>> ThumbnailsAsync(
+        StiklingDbContext db, Guid collectionId, IEnumerable<Guid> photoIds, CancellationToken cancellationToken)
     {
         var wanted = photoIds.Distinct().ToList();
         if (wanted.Count == 0)
@@ -327,7 +335,7 @@ public static class PublicPagePages
         var there = await db.PhotoImages.AsNoTracking()
             .Where(i => i.CollectionId == collectionId && i.Size == PhotoSize.Thumbnail && wanted.Contains(i.PhotoId))
             .Select(i => i.PhotoId)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
         return there.ToHashSet();
     }
 
@@ -350,11 +358,11 @@ public static class PublicPagePages
             return failure!;
         using var speaking = Speak(live.Culture);
 
-        var subjects = await SubjectsAsync(db, live);
-        var photos = await PhotosOfAsync(db, live.Page.CollectionId, PublicCollectionPage.FrontIds(subjects));
+        var subjects = await SubjectsAsync(db, live, http.RequestAborted);
+        var photos = await PhotosOfAsync(db, live.Page.CollectionId, PublicCollectionPage.FrontIds(subjects), http.RequestAborted);
         var model = PublicCollectionPage.Front(subjects, photos, live.Page.UpdatedAt);
         var covers = model.Parts.SelectMany(p => p.Tiles).Select(t => t.Cover?.Id).OfType<Guid>().ToList();
-        var thumbnails = await ThumbnailsAsync(db, live.Page.CollectionId, covers);
+        var thumbnails = await ThumbnailsAsync(db, live.Page.CollectionId, covers, http.RequestAborted);
 
         var context = ContextFor(live, model.Title, "", model.Updated, PublicCollectionPage.Links(subjects), thumbnails);
         return Written<PublicPageView>(live.Culture, new { Page = model, Context = context });
@@ -374,13 +382,13 @@ public static class PublicPagePages
         if (http.Request.Query.TryGetValue("page", out var asked) && !int.TryParse(asked.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out number))
             return SharePageEndpoints.Gone(StatusCodes.Status404NotFound);
 
-        var subjects = await SubjectsAsync(db, live);
-        var photos = await PhotosOfAsync(db, live.Page.CollectionId, PublicCollectionPage.PartIds(subjects, kind, number));
+        var subjects = await SubjectsAsync(db, live, http.RequestAborted);
+        var photos = await PhotosOfAsync(db, live.Page.CollectionId, PublicCollectionPage.PartIds(subjects, kind, number), http.RequestAborted);
         if (PublicCollectionPage.Part(subjects, kind, number, photos) is not { } part)
             return SharePageEndpoints.Gone(StatusCodes.Status404NotFound);
 
         var covers = part.Tiles.Select(t => t.Cover?.Id).OfType<Guid>().ToList();
-        var thumbnails = await ThumbnailsAsync(db, live.Page.CollectionId, covers);
+        var thumbnails = await ThumbnailsAsync(db, live.Page.CollectionId, covers, http.RequestAborted);
         var title = PublicCollectionPage.TitleOf(live.Settings);
         var updated = new[] { live.Page.UpdatedAt }
             .Concat(subjects.SubjectsOf(kind).Select(s => s.UpdatedAt))
@@ -401,13 +409,13 @@ public static class PublicPagePages
             return failure!;
         using var speaking = Speak(live.Culture);
 
-        var subjects = await SubjectsAsync(db, live);
-        var photos = await PhotosOfAsync(db, live.Page.CollectionId, PublicCollectionPage.CompareIds(subjects));
+        var subjects = await SubjectsAsync(db, live, http.RequestAborted);
+        var photos = await PhotosOfAsync(db, live.Page.CollectionId, PublicCollectionPage.CompareIds(subjects), http.RequestAborted);
         var list = PublicCollectionPage.ForCompare(subjects, photos, live.Page.SwapRequests, ShownContact(live.Page))
             with { Title = PublicCollectionPage.TitleOf(live.Settings) };
 
         var covers = list.Plants.Select(p => p.Cover?.Id).OfType<Guid>().Distinct().ToList();
-        var thumbnails = await ThumbnailsAsync(db, live.Page.CollectionId, covers);
+        var thumbnails = await ThumbnailsAsync(db, live.Page.CollectionId, covers, http.RequestAborted);
         var urls = covers.ToDictionary(id => id, id => live.Url($"/photos/{id}/{(thumbnails.Contains(id) ? "thumb" : "full")}"));
 
         return Results.Ok(new FriendPageResponse(list, live.Address, urls));
@@ -433,25 +441,25 @@ public static class PublicPagePages
 
         if (type == SubjectType.Plant)
         {
-            var plant = await SharePageEndpoints.OneAsync<Plant>(db, collectionId, "plants", id);
+            var plant = await SharePageEndpoints.OneAsync<Plant>(db, collectionId, "plants", id, http.RequestAborted);
             if (plant is null)
                 return SharePageEndpoints.Gone(StatusCodes.Status404NotFound);
 
-            var parent = plant.ParentPlantId is { } parentId ? await SharePageEndpoints.OneAsync<Plant>(db, collectionId, "plants", parentId) : null;
-            var from = plant.FromPropagationId is { } fromId ? await SharePageEndpoints.OneAsync<Propagation>(db, collectionId, "propagations", fromId) : null;
-            var taken = await SharePageEndpoints.ByPropertyAsync<Propagation>(db, collectionId, "propagations", "parentPlantId", plant.Id);
-            var (photos, entries, received) = await HistoryOfAsync(db, collectionId, plant.Id, from?.Id);
+            var parent = plant.ParentPlantId is { } parentId ? await SharePageEndpoints.OneAsync<Plant>(db, collectionId, "plants", parentId, http.RequestAborted) : null;
+            var from = plant.FromPropagationId is { } fromId ? await SharePageEndpoints.OneAsync<Propagation>(db, collectionId, "propagations", fromId, http.RequestAborted) : null;
+            var taken = await SharePageEndpoints.ByPropertyAsync<Propagation>(db, collectionId, "propagations", "parentPlantId", plant.Id, http.RequestAborted);
+            var (photos, entries, received) = await HistoryOfAsync(db, collectionId, plant.Id, from?.Id, http.RequestAborted);
 
             story = PublicCollectionPage.PlantStory(settings, plant, parent, from, taken, photos, entries, received, live.Zone, today);
         }
         else
         {
-            var propagation = await SharePageEndpoints.OneAsync<Propagation>(db, collectionId, "propagations", id);
+            var propagation = await SharePageEndpoints.OneAsync<Propagation>(db, collectionId, "propagations", id, http.RequestAborted);
             if (propagation is null)
                 return SharePageEndpoints.Gone(StatusCodes.Status404NotFound);
 
-            var parent = propagation.ParentPlantId is { } parentId ? await SharePageEndpoints.OneAsync<Plant>(db, collectionId, "plants", parentId) : null;
-            var (photos, entries, received) = await HistoryOfAsync(db, collectionId, propagation.Id, null);
+            var parent = propagation.ParentPlantId is { } parentId ? await SharePageEndpoints.OneAsync<Plant>(db, collectionId, "plants", parentId, http.RequestAborted) : null;
+            var (photos, entries, received) = await HistoryOfAsync(db, collectionId, propagation.Id, null, http.RequestAborted);
 
             story = PublicCollectionPage.PropagationStory(settings, propagation, parent, photos, entries, received, live.Zone, today);
         }
@@ -460,7 +468,7 @@ public static class PublicPagePages
             return SharePageEndpoints.Gone(StatusCodes.Status404NotFound);
 
         var shown = story.Items.SelectMany(i => i.Photos).Select(p => p.Id).ToList();
-        var thumbnails = await ThumbnailsAsync(db, collectionId, shown);
+        var thumbnails = await ThumbnailsAsync(db, collectionId, shown, http.RequestAborted);
         var title = PublicCollectionPage.TitleOf(live.Settings);
         var segment = type == SubjectType.Plant ? "plants" : "cuttings";
         var context = ContextFor(live, title, $"/{segment}/{id}", story.Updated, [], thumbnails);
@@ -469,18 +477,18 @@ public static class PublicPagePages
 
     // The subject's photos, entries and received histories, and the same of the propagation it came from
     private static async Task<(List<Photo> Photos, List<TimelineEntry> Entries, List<ReceivedHistory> Received)> HistoryOfAsync(
-        StiklingDbContext db, Guid collectionId, Guid subjectId, Guid? fromId)
+        StiklingDbContext db, Guid collectionId, Guid subjectId, Guid? fromId, CancellationToken cancellationToken)
     {
-        var photos = await SharePageEndpoints.ByPropertyAsync<Photo>(db, collectionId, SyncKinds.Photos, "subjectId", subjectId);
-        var entries = await SharePageEndpoints.ByPropertyAsync<TimelineEntry>(db, collectionId, "timeline", "subjectId", subjectId);
-        var received = await SharePageEndpoints.ByPropertyAsync<ReceivedHistory>(db, collectionId, "receivedHistories", "subjectId", subjectId);
+        var photos = await SharePageEndpoints.ByPropertyAsync<Photo>(db, collectionId, SyncKinds.Photos, "subjectId", subjectId, cancellationToken);
+        var entries = await SharePageEndpoints.ByPropertyAsync<TimelineEntry>(db, collectionId, "timeline", "subjectId", subjectId, cancellationToken);
+        var received = await SharePageEndpoints.ByPropertyAsync<ReceivedHistory>(db, collectionId, "receivedHistories", "subjectId", subjectId, cancellationToken);
         if (fromId is { } from)
         {
-            photos.AddRange(await SharePageEndpoints.ByPropertyAsync<Photo>(db, collectionId, SyncKinds.Photos, "subjectId", from));
-            entries.AddRange(await SharePageEndpoints.ByPropertyAsync<TimelineEntry>(db, collectionId, "timeline", "subjectId", from));
-            received.AddRange(await SharePageEndpoints.ByPropertyAsync<ReceivedHistory>(db, collectionId, "receivedHistories", "subjectId", from));
+            photos.AddRange(await SharePageEndpoints.ByPropertyAsync<Photo>(db, collectionId, SyncKinds.Photos, "subjectId", from, cancellationToken));
+            entries.AddRange(await SharePageEndpoints.ByPropertyAsync<TimelineEntry>(db, collectionId, "timeline", "subjectId", from, cancellationToken));
+            received.AddRange(await SharePageEndpoints.ByPropertyAsync<ReceivedHistory>(db, collectionId, "receivedHistories", "subjectId", from, cancellationToken));
         }
-        return (await SharePageEndpoints.WithImagesAsync(db, collectionId, photos), entries, received);
+        return (await SharePageEndpoints.WithImagesAsync(db, collectionId, photos, cancellationToken), entries, received);
     }
 
     // Photos
@@ -518,7 +526,7 @@ public static class PublicPagePages
                 HasImage = imageRow != null,
                 BlobName = imageRow == null ? null : imageRow.BlobName,
                 HasFull = db.PhotoImages.Any(i => i.CollectionId == collectionId && i.PhotoId == photoId && i.Size == PhotoSize.Full),
-            }).SingleOrDefaultAsync();
+            }).SingleOrDefaultAsync(http.RequestAborted);
         if (found is not { HasImage: true } || SentRecord.Read<Photo>(found.Photo) is not { } photo || !PublicCollectionPage.ShowsPhoto(photo))
             return Results.NotFound();
 
@@ -526,10 +534,10 @@ public static class PublicPagePages
         var propagation = photo.SubjectType == SubjectType.Propagation ? LiveOne<Propagation>(found.Propagation) : null;
         if (plant is null && propagation is null)
             return Results.NotFound();
-        if (!await ServesAsync(db, live, photo, plant, propagation, found.HasFull))
+        if (!await ServesAsync(db, live, photo, plant, propagation, found.HasFull, http.RequestAborted))
             return Results.NotFound();
 
-        var image = await PhotoEndpoints.ImageInAsync(storage, found.BlobName ?? PhotoStorage.LegacyBlobName(collectionId, photoId, which));
+        var image = await PhotoEndpoints.ImageInAsync(storage, found.BlobName ?? PhotoStorage.LegacyBlobName(collectionId, photoId, which), http.RequestAborted);
         if (image is not IStatusCodeHttpResult { StatusCode: StatusCodes.Status404NotFound })
         {
             http.Response.Headers.CacheControl = "public, max-age=300";
@@ -547,7 +555,7 @@ public static class PublicPagePages
     /// and only read when the answer depends on them.
     /// </summary>
     /// <param name="hasFull">Whether the photo's full image is on the server. Without it the photo is never a cover.</param>
-    private static async Task<bool> ServesAsync(StiklingDbContext db, Live live, Photo photo, Plant? plant, Propagation? propagation, bool hasFull)
+    private static async Task<bool> ServesAsync(StiklingDbContext db, Live live, Photo photo, Plant? plant, Propagation? propagation, bool hasFull, CancellationToken cancellationToken)
     {
         bool Serves(IReadOnlyCollection<Photo> own, IReadOnlyCollection<Plant> pottedUp) =>
             PublicCollectionPage.ServesPhoto(live.Settings, photo, plant, propagation, own, pottedUp, live.Zone);
@@ -560,12 +568,12 @@ public static class PublicPagePages
         // cover the owner chose is the cover whatever the others are. Otherwise the cover is the newest of them
         if (hasFull && Serves([photo], [])
             && ((plant?.CoverPhotoId ?? propagation?.CoverPhotoId) == photo.Id
-                || Serves(await PhotosOfAsync(db, live.Page.CollectionId, [photo.SubjectId]), [])))
+                || Serves(await PhotosOfAsync(db, live.Page.CollectionId, [photo.SubjectId], cancellationToken), [])))
             return true;
 
         // The rooting a plant with a story was potted up from
         return propagation is not null && live.Settings.Effective.ShowStories
-            && Serves([], await SharePageEndpoints.ByPropertyAsync<Plant>(db, live.Page.CollectionId, "plants", "fromPropagationId", propagation.Id));
+            && Serves([], await SharePageEndpoints.ByPropertyAsync<Plant>(db, live.Page.CollectionId, "plants", "fromPropagationId", propagation.Id, cancellationToken));
     }
 
     // The sitemap: the pages that asked to be listed, with their parts and, with stories on, every story
@@ -602,38 +610,56 @@ public static class PublicPagePages
             .OrderBy(p => p.CreatedAt)
             .ToList();
 
-        foreach (var page in pages)
+        // A collection can have many pages, so its records are read once for all of them. One collection at a
+        // time, so no more than that is held in memory
+        foreach (var collection in pages.GroupBy(p => p.CollectionId))
         {
             if (count >= MaxSitemapUrls)
                 break;
 
-            var live = new Live(page, page.Name is null ? page.Token : $"@{page.Name}", options, null!, TimeZoneInfo.Utc, CultureInfo.InvariantCulture);
-            var subjects = await SubjectsAsync(db, live);
-            var root = live.RootUrl;
-            var modified = subjects.Plants.Concat(subjects.Cuttings).Concat(subjects.Swap).Select(s => s.UpdatedAt)
-                .Concat(subjects.Wishlist.Select(l => l.UpdatedAt)).Append(page.UpdatedAt).Max();
+            var lives = collection
+                .Select(p => new Live(p, p.Name is null ? p.Token : $"@{p.Name}", options, null!, TimeZoneInfo.Utc, CultureInfo.InvariantCulture))
+                .ToList();
+            var records = await RecordsAsync(db, collection.Key, [.. lives.Select(l => l.Settings)], cancellationToken);
 
-            Add(root, modified);
-            foreach (var (segment, kind) in new[]
-            {
-                ("plants", PublicPartKind.Plants), ("cuttings", PublicPartKind.Cuttings),
-                ("swap", PublicPartKind.Swap), ("wishlist", PublicPartKind.Wishlist),
-            })
-            {
-                if (!subjects.IsOn(kind) || (kind != PublicPartKind.Plants && subjects.Total(kind) == 0))
-                    continue;
-                var perPage = kind == PublicPartKind.Wishlist ? PublicPageRules.LinesPerPage : PublicPageRules.TilesPerPage;
-                var pageCount = Math.Max(1, (subjects.Total(kind) + perPage - 1) / perPage);
-                for (var n = 1; n <= pageCount; n++)
-                    Add($"{root}/{segment}" + (n > 1 ? $"?page={n}" : ""), modified);
-            }
+            // A genus page is only given its own genus, so the whole collection isn't gone through for each one
+            var plantsOfGenus = records.Plants.ToLookup(p => PlantNames.Genus(p.Genus) ?? "", StringComparer.OrdinalIgnoreCase);
+            var cuttingsOfGenus = records.Propagations.ToLookup(p => PlantNames.Genus(p.Genus) ?? "", StringComparer.OrdinalIgnoreCase);
 
-            if (page.ShowStories)
+            foreach (var live in lives)
             {
-                foreach (var plant in subjects.Plants)
-                    Add($"{root}/plants/{plant.Id}", plant.UpdatedAt);
-                foreach (var cutting in subjects.Cuttings)
-                    Add($"{root}/cuttings/{cutting.Id}", cutting.UpdatedAt);
+                if (count >= MaxSitemapUrls)
+                    break;
+
+                var subjects = SubjectsOf(live.Settings, live.Page.Filter is { Kind: PublicPageFilterKind.Genus, Value: { } genus }
+                    ? records with { Plants = [.. plantsOfGenus[genus.Trim()]], Propagations = [.. cuttingsOfGenus[genus.Trim()]] }
+                    : records);
+                var root = live.RootUrl;
+                var modified = subjects.Plants.Concat(subjects.Cuttings).Concat(subjects.Swap).Select(s => s.UpdatedAt)
+                    .Concat(subjects.Wishlist.Select(l => l.UpdatedAt)).Append(live.Page.UpdatedAt).Max();
+
+                Add(root, modified);
+                foreach (var (segment, kind) in new[]
+                {
+                    ("plants", PublicPartKind.Plants), ("cuttings", PublicPartKind.Cuttings),
+                    ("swap", PublicPartKind.Swap), ("wishlist", PublicPartKind.Wishlist),
+                })
+                {
+                    if (!subjects.IsOn(kind) || (kind != PublicPartKind.Plants && subjects.Total(kind) == 0))
+                        continue;
+                    var perPage = kind == PublicPartKind.Wishlist ? PublicPageRules.LinesPerPage : PublicPageRules.TilesPerPage;
+                    var pageCount = Math.Max(1, (subjects.Total(kind) + perPage - 1) / perPage);
+                    for (var n = 1; n <= pageCount; n++)
+                        Add($"{root}/{segment}" + (n > 1 ? $"?page={n}" : ""), modified);
+                }
+
+                if (live.Page.ShowStories)
+                {
+                    foreach (var plant in subjects.Plants)
+                        Add($"{root}/plants/{plant.Id}", plant.UpdatedAt);
+                    foreach (var cutting in subjects.Cuttings)
+                        Add($"{root}/cuttings/{cutting.Id}", cutting.UpdatedAt);
+                }
             }
         }
 
