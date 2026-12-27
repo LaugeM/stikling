@@ -20,7 +20,7 @@ public static class FileEndpoints
         var files = app.MapGroup("/collections/{collectionId:guid}/files");
 
         // POST: which of these files have their bytes here. A POST, since a list of ids is too long for an address
-        files.MapPost("/stored", async (Guid collectionId, StoredFilesRequest request, StiklingDbContext db) =>
+        files.MapPost("/stored", async (Guid collectionId, StoredFilesRequest request, StiklingDbContext db, CancellationToken cancellation) =>
         {
             var ids = request.Ids ?? [];
             if (ids.Count > FileRules.BatchSize)
@@ -34,7 +34,7 @@ public static class FileEndpoints
             var there = await db.StoredFiles
                 .Where(f => f.CollectionId == collectionId && ids.Contains(f.FileId))
                 .Select(f => f.FileId)
-                .ToListAsync();
+                .ToListAsync(cancellation);
 
             return Results.Ok(new StoredFilesResponse(there));
         })
@@ -63,7 +63,7 @@ public static class FileEndpoints
             StiklingDbContext db, FileStorage storage, IOptions<PhotoOptions> options, TimeProvider clock) =>
         {
             // The record says whether the file is still wanted
-            if (await FileProblemAsync(db, collectionId, fileId) is { } problem)
+            if (await FileProblemAsync(db, collectionId, fileId, http.RequestAborted) is { } problem)
                 return problem;
 
             if (await UploadBody.ReadAsync(request, FileRules.MaxFileBytes, http.RequestAborted) is not { } bytes)
@@ -155,12 +155,13 @@ public static class FileEndpoints
     }
 
     /// <summary>Why the file can't have bytes, or null when it can.</summary>
-    private static async Task<IResult?> FileProblemAsync(StiklingDbContext db, Guid collectionId, Guid fileId)
+    private static async Task<IResult?> FileProblemAsync(
+        StiklingDbContext db, Guid collectionId, Guid fileId, CancellationToken cancellationToken = default)
     {
         var record = await db.Records
             .Where(r => r.CollectionId == collectionId && r.Kind == SyncKinds.Files && r.Id == fileId)
             .Select(r => new { r.DeletedAt })
-            .SingleOrDefaultAsync();
+            .SingleOrDefaultAsync(cancellationToken);
 
         if (record is null)
             return Results.Problem("Send the file's record before its bytes.", statusCode: StatusCodes.Status404NotFound);

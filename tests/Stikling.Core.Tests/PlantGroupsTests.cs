@@ -59,6 +59,8 @@ public class PlantGroupsTests
     [InlineData("1st cutting", '#')]
     [InlineData("Øresund", '#')]
     [InlineData("'Thai'", '#')]
+    [InlineData("\ud83c\udf3f Monty", '#')]
+    [InlineData("\ufffe", '#')]
     public void A_name_goes_under_its_first_letter_without_accents(string name, char letter)
     {
         Assert.Equal(letter, PlantGroups.LetterOf(name));

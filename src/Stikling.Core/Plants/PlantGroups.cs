@@ -49,6 +49,9 @@ public static class PlantGroups
         var first = name?.TrimStart().FirstOrDefault() ?? default;
         if (first == default)
             return null;
+        // Half of an emoji or another pair, or U+FFFE, can't be normalized on its own and is no letter anyway
+        if (char.IsSurrogate(first) || first == '\uFFFE')
+            return '#';
 
         var letter = char.ToUpperInvariant(first.ToString().Normalize(System.Text.NormalizationForm.FormD)[0]);
         return letter is >= 'A' and <= 'Z' ? letter : '#';

@@ -40,6 +40,23 @@ public class SearchTests
 
     private async Task<SearchResults> Find(string? query) => (await Index()).Find(query);
 
+    // Built from numbers, since test names and reports can't carry these characters
+    [Theory]
+    [InlineData(0xFDD0)]
+    [InlineData(0xFDEF)]
+    [InlineData(0xFFFE)]
+    [InlineData(0xFFFF)]
+    [InlineData(0x1FFFE)]
+    [InlineData(0x10FFFF)]
+    public void A_noncharacter_is_kept_as_it_is_and_the_text_around_it_is_folded(int value)
+    {
+        var odd = char.ConvertFromUtf32(value);
+
+        Assert.Equal($"cafe{odd}ol", SearchText.Fold($"CAFÉ{odd}Øl"));
+        Assert.Equal([$"a{odd}"], SearchText.Words($"Å{odd}"));
+        Assert.Equal([new TextRange(1 + odd.Length, 1)], TextSnippet.Matches($"Å{odd}é", ["e"]));
+    }
+
     private Plant AddPlant(string? nickname = null, string? genus = null, string? species = null, Action<Plant>? set = null)
     {
         var plant = new Plant { Nickname = nickname, Genus = genus, Species = species };
