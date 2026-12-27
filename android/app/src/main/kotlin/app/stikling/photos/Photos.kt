@@ -4,7 +4,6 @@ import android.database.sqlite.SQLiteFullException
 import android.net.Uri
 import app.stikling.ActiveRecords
 import app.stikling.core.care.SubjectType
-import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.media.MediaStore
 import app.stikling.core.photos.PhotoDateSource
 import app.stikling.core.photos.PhotoWrites
@@ -14,11 +13,13 @@ import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isDeleted
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import app.stikling.core.wishes.WishWrites
+import app.stikling.storage.saveWrites
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -627,7 +628,7 @@ internal class Photos(
             // A restore moves the collection's photos behind this lock, and no answer from the server may come between
             // the check of the plant and the save. The locks are always taken in this order.
             val undated = media().withSpaceLock(target.space) {
-                store.withPullLock { save(photos, target, note, day, who, store) }
+                save(photos, target, note, day, who, store)
             } ?: return result.copy(failure = PhotoFailure.SubjectGone)
             unlist(photos)
             saved(who)
@@ -668,28 +669,25 @@ internal class Photos(
     private suspend fun save(
         photos: List<WaitingPhoto>, target: PhotoTarget, note: String?, day: LocalDate?, who: ActiveRecords, store: RecordStore,
     ): Int? {
-        val subject = store.find(target.key)?.takeUnless(MeasurementForm::isDeleted) ?: return null
-        // A wish that was marked as got has moved its photos on, so one that comes late follows them
-        val became = if (target.type != SubjectType.Wish) null
-            else WishWrites.became(subject)?.let { store.find(it) }?.takeUnless(MeasurementForm::isDeleted)
-        // A photo whose record was saved just before the app was stopped is already where it belongs
-        val fresh = photos.filter { store.find(photoKey(target.space, it.id)) == null }
-        val context = WriteContext(target.space, clock.now(), zone(), who.personId, newId)
-        val writes = PhotoWrites(context, who.role ?: CollectionRole.Editor).add(subject, fresh.map { it.photo }, note, day, became)
-        // The cover is saved with the photo's record, so if it fails the photo still waits and both are tried again.
-        val records = writes.map {
-            when (it) {
-                is RecordWrite.New -> it.record
-                is RecordWrite.Edit -> {
-                    check(it.key == subject.key)
-                    subject.editToSave(it.edits)
-                }
-            }
-        }
-        if (records.isEmpty()) return 0
-
-        saveImagesAnd(records, fresh, who, store)
-        return if (day != null || target.type == SubjectType.Wish) 0 else fresh.count { it.isGuess(context.now, context.zone) }
+        var fresh = emptyList<WaitingPhoto>()
+        return store.saveWrites(
+            checkCurrent = { if (active() != who) throw CollectionChanged() },
+            gone = ::IllegalStateException,
+            persist = { records -> saveImagesAnd(records, fresh, who, store) },
+        ) {
+            val subject = store.find(target.key)?.takeUnless(RawRecord::isDeleted) ?: return@saveWrites emptyList<RecordWrite>() to null
+            // A wish that was marked as got has moved its photos on, so one that comes late follows them
+            val became = if (target.type != SubjectType.Wish) null
+                else WishWrites.became(subject)?.let { store.find(it) }?.takeUnless(RawRecord::isDeleted)
+            // A photo whose record was saved just before the app was stopped is already where it belongs
+            fresh = photos.filter { store.find(photoKey(target.space, it.id)) == null }
+            val context = WriteContext(target.space, clock.now(), zone(), who.personId, newId)
+            val writes = PhotoWrites(context, who.role ?: CollectionRole.Editor).add(subject, fresh.map { it.photo }, note, day, became)
+            // The cover is saved with the photo's record, so if it fails the photo still waits and both are tried again.
+            check(writes.filterIsInstance<RecordWrite.Edit>().all { it.key == subject.key })
+            val guesses = if (day != null || target.type == SubjectType.Wish) 0 else fresh.count { it.isGuess(context.now, context.zone) }
+            writes to guesses
+        }.second
     }
 
     /** True when neither the camera nor Stikling's own button says which day the photo is from. */

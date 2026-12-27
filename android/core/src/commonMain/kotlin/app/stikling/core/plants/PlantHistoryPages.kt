@@ -2,7 +2,7 @@ package app.stikling.core.plants
 
 import app.stikling.core.care.SubjectType
 import app.stikling.core.crosses.BreedingPages
-import app.stikling.core.crosses.compareBreedingNames
+import app.stikling.core.model.displayNameOrder
 import app.stikling.core.storage.webField
 import app.stikling.core.model.*
 import app.stikling.core.plantform.PlantOriginName
@@ -91,7 +91,7 @@ internal class PlantHistorySnapshot(input: Map<String,List<JsonObject>>, val spa
     val plantById = plants.associateBy { it.storyId }
     val batchById = batches.associateBy { it.storyId }
     init { require(plantById.size == plants.size && batchById.size == batches.size) }
-    val names = Comparator<String> { a,b -> compareBreedingNames(a,b,language.startsWith("da",true)) }
+    val names = displayNameOrder(language.startsWith("da",true))
     val breeding by lazy {
         val records = BreedingPages.kinds.flatMap { kind -> kinds[kind].orEmpty().map { row ->
             RawRecord.read(space,kind,row.toString())

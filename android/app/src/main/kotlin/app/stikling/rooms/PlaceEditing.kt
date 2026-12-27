@@ -17,8 +17,10 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import app.stikling.edits.FormQuestion
+import app.stikling.storage.saveWrites
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -123,15 +125,11 @@ internal class PlaceSession(
         return PlaceOutcome.Saved
     }
 
-    private suspend fun save(block: suspend (PlaceWrites) -> List<RawRecord>) = store.withPullLock {
-        check(access.active.canEdit && access.isCurrent())
-        val role = if (access.active.canEdit) CollectionRole.Editor else CollectionRole.Viewer
-        val context = WriteContext(space, clock.now(), zone, createdBy = access.active.personId, newId = newId)
-        val records = block(PlaceWrites(store.list(space, RecordKinds.places.name), role, context))
-        if (records.isNotEmpty()) {
-            check(access.isCurrent())
-            store.saveLocal(records)
-            access.saved()
+    private suspend fun save(block: suspend (PlaceWrites) -> List<RawRecord>) {
+        store.saveWrites({ access.active.canEdit && access.isCurrent() }, access.saved) {
+            val context = WriteContext(space, clock.now(), zone, createdBy = access.active.personId, newId = newId)
+            val records = block(PlaceWrites(store.list(space, RecordKinds.places.name), CollectionRole.Editor, context))
+            records.map { RecordWrite.New(it) } to Unit
         }
     }
 }

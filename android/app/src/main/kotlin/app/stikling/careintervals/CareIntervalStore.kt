@@ -28,6 +28,7 @@ import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import app.stikling.edits.FormQuestion
+import app.stikling.storage.saveWrites
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -124,11 +125,9 @@ internal class CareIntervalController(
             withContext(Dispatchers.Default) {
                 if (!active.canEdit || !isCurrent()) return@withContext SaveIntervalResult.Failed
                 val store = openStore()
-                store.withPullLock {
-                    if (!active.canEdit || !isCurrent()) return@withPullLock SaveIntervalResult.Failed
-                    applyWrites(store, saveWrites(store, opened, draft, language, answers))
-                    SaveIntervalResult.Saved
-                }
+                store.saveWrites({ active.canEdit && isCurrent() }, saved) {
+                    planSave(store, opened, draft, language, answers) to SaveIntervalResult.Saved
+                }.second
             }
         } catch (e: CancellationException) {
             throw e
@@ -148,7 +147,7 @@ internal class CareIntervalController(
 
     private class NotValid(val problems: List<CareIntervalProblem>) : Exception()
 
-    private suspend fun saveWrites(
+    private suspend fun planSave(
         store: RecordStore, opened: OpenedInterval?, draft: CareIntervalDraft, language: String, answers: EditAnswers,
     ): List<RecordWrite> {
         val data = CareIntervalReader(store, active.space, zone).load(language)
@@ -205,15 +204,12 @@ internal class CareIntervalController(
             withContext(Dispatchers.Default) {
                 if (!active.canEdit || !isCurrent()) return@withContext DeleteIntervalResult.Failed
                 val store = openStore()
-                store.withPullLock {
-                    if (!active.canEdit || !isCurrent()) return@withPullLock DeleteIntervalResult.Failed
+                store.saveWrites({ active.canEdit && isCurrent() }, saved) {
                     val existing = store.find(RecordKey(active.space, RecordKinds.careIntervals.name, id))
-                        ?: return@withPullLock DeleteIntervalResult.Failed
+                        ?: return@saveWrites emptyList<RecordWrite>() to DeleteIntervalResult.Failed
                     val ctx = WriteContext(active.space, clock.now(), zone, active.personId, newId)
-                    val writes = CareIntervalWrites.delete(existing, ctx, role)
-                    applyWrites(store, writes)
-                    DeleteIntervalResult.Deleted
-                }
+                    CareIntervalWrites.delete(existing, ctx, role) to DeleteIntervalResult.Deleted
+                }.second
             }
         } catch (e: CancellationException) {
             throw e
@@ -223,18 +219,5 @@ internal class CareIntervalController(
         } finally {
             writeLock.unlock()
         }
-    }
-
-    /** Saves all of [writes] or none, so a new room isn't left behind when the interval it is for can't be saved. */
-    private suspend fun applyWrites(store: RecordStore, writes: List<RecordWrite>) {
-        val changed = linkedMapOf<RecordKey, RawRecord>()
-        for (write in writes) when (write) {
-            is RecordWrite.New -> changed[write.record.key] = write.record
-            is RecordWrite.Edit -> changed[write.key] = checkNotNull(changed[write.key] ?: store.find(write.key)).editToSave(write.edits)
-        }
-        if (changed.isEmpty()) return
-        check(active.canEdit && isCurrent())
-        store.saveLocal(changed.values.toList())
-        saved()
     }
 }

@@ -3,12 +3,11 @@ package app.stikling.careintervals
 import androidx.compose.runtime.Immutable
 import app.stikling.ActiveRecords
 import app.stikling.core.care.CareIntervalLogWrites
-import app.stikling.core.care.CareLog
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
-import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import app.stikling.storage.saveWrites
 import app.stikling.today.CareGroupUi
 import app.stikling.today.CareItemUi
 import app.stikling.today.SectionUi
@@ -217,8 +216,7 @@ internal class TodayCareSession(
                 }
                 val store = openStore()
                 val role = active.role ?: CollectionRole.Editor
-                val result = store.withPullLock {
-                    if (!active.canLog || !isCurrent()) return@withPullLock null
+                val result = store.saveWrites({ active.canLog && isCurrent() }, { wrote = true }) {
                     val stored = loadSnapshot(store, active)
                     val ctx = WriteContext(active.space, clock.now(), zone, active.personId, newId)
                     val planned = CareIntervalLogWrites.log(
@@ -230,12 +228,8 @@ internal class TodayCareSession(
                         context = ctx,
                         role = role,
                     )
-                    applyWrites(store, active, planned.writes, isCurrent) { wrote = true }
-                    planned
-                } ?: run {
-                    setError(TodayCareError.LogFailed)
-                    return@withContext false
-                }
+                    planned.writes to planned
+                }.second
                 recordDone(DoneCareAction(all, result.entryIds, due, group.key, group.coming, group))
                 true
             }
@@ -273,18 +267,11 @@ internal class TodayCareSession(
                 }
                 val store = openStore()
                 val role = active.role ?: CollectionRole.Editor
-                val ok = store.withPullLock {
-                    if (!active.canLog || !isCurrent()) return@withPullLock false
+                store.saveWrites({ active.canLog && isCurrent() }, { wrote = true }) {
                     val ids = action.entryIds.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
                     val stored = if (ids.isEmpty()) emptyList() else store.findMany(active.space, RecordKinds.careLogs.name, ids)
                     val ctx = WriteContext(active.space, clock.now(), zone, active.personId, newId)
-                    val writes = CareIntervalLogWrites.undo(action.entryIds, stored, ctx, role)
-                    applyWrites(store, active, writes, isCurrent) { wrote = true }
-                    true
-                }
-                if (!ok) {
-                    setError(TodayCareError.UndoFailed)
-                    return@withContext false
+                    CareIntervalLogWrites.undo(action.entryIds, stored, ctx, role) to Unit
                 }
                 removeDone(action)
                 true
@@ -311,27 +298,6 @@ internal class TodayCareSession(
             RecordKinds.products,
             RecordKinds.ownCareKinds,
         ).flatMap { kind -> store.list(active.space, kind.name) }
-
-    private suspend fun applyWrites(
-        store: RecordStore,
-        active: ActiveRecords,
-        writes: List<RecordWrite>,
-        isCurrent: () -> Boolean,
-        wrote: () -> Unit,
-    ) {
-        if (writes.isEmpty()) return
-        val created = writes.filterIsInstance<RecordWrite.New>().map { it.record }
-        check(active.canLog && isCurrent())
-        if (created.isNotEmpty()) {
-            store.saveLocal(created)
-            wrote()
-        }
-        for (edit in writes.filterIsInstance<RecordWrite.Edit>()) {
-            check(active.canLog && isCurrent())
-            checkNotNull(store.edit(edit.key, edit.edits))
-            wrote()
-        }
-    }
 
     @Synchronized
     private fun setBusy(value: Boolean, clearError: Boolean) {

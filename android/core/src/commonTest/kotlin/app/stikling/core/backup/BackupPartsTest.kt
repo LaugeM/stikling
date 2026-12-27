@@ -75,6 +75,54 @@ class BackupPartsTest {
     )
 
     @Test
+    fun sharedIdsAndLeftoverGroupsKeepTheirOrderAndPartBoundaries() {
+        val backup = file(
+            plants = listOf(record(monstera)),
+            propagations = listOf(record(monstera)),
+            photos = listOf(
+                photo(photoId(1), "Pot", pot),
+                photo(photoId(2), "Propagation", monstera),
+                photo(photoId(3), "Plant", fern),
+                photo(photoId(4), "Plant", monstera.uppercase()),
+                photo(photoId(5), "Pot", pot),
+            ),
+            files = listOf(
+                attachment(fileId(1), "Order", order, 1),
+                attachment(fileId(2), "Plant", monstera, 1),
+            ),
+        )
+        val visited = mutableListOf<String>()
+        val plan = BackupParts.plan(backup, maxBytes = 2) {
+            visited += (it.getValue("id") as JsonPrimitive).content
+            1
+        }
+        assertEquals(listOf(4, 2, 1, 5, 3).map(::photoId), visited)
+        assertEquals(listOf(
+            BackupPart(1, setOf(monstera), emptySet(), setOf(photoId(4)), setOf(fileId(2))),
+            BackupPart(2, emptySet(), setOf(monstera), setOf(photoId(2)), emptySet()),
+            BackupPart(3, emptySet(), emptySet(), setOf(photoId(1), photoId(5)), emptySet()),
+            BackupPart(4, emptySet(), emptySet(), setOf(photoId(3)), setOf(fileId(1))),
+        ), plan.parts)
+    }
+
+    @Test
+    fun thousandsOfPlantsKeepTheirPhotosAndFilesInPlantOrder() {
+        fun id(prefix: String, n: Int) = prefix + "0000000-0000-0000-0000-" + n.toString().padStart(12, '0')
+        val numbers = 1..3000
+        val backup = file(
+            plants = numbers.map { record(id("a", it)) },
+            photos = numbers.reversed().map { photo(id("e", it), "Plant", id("a", it)) },
+            files = numbers.reversed().map { attachment(id("f", it), "Plant", id("a", it), 1) },
+        )
+        val parts = BackupParts.plan(backup, maxBytes = 200) { 1 }.parts
+        assertEquals(30, parts.size)
+        assertEquals(numbers.map { id("a", it) }, parts.flatMap { it.plantIds })
+        assertEquals(numbers.map { id("e", it) }, parts.flatMap { it.photoIds })
+        assertEquals(numbers.map { id("f", it) }, parts.flatMap { it.fileIds })
+        assertTrue(parts.all { it.photoIds.size == 100 && it.fileIds.size == 100 })
+    }
+
+    @Test
     fun numberedPhotosAndFilesStayWithTheirCutting() {
         fun numbered(row: JsonObject) = JsonObject(row + ("SubjectType" to JsonPrimitive(1)))
         val backup = file(propagations = listOf(record(cutting)),

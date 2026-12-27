@@ -34,9 +34,9 @@ class RemovedPageLoader internal constructor(
         val s = snapshot()
         val withImages = mutableSetOf<String>()
         for (photo in s.views(RecordKinds.photos.name)) {
-            val at = photo.data["deletedAt"]?.takeUnless { it == JsonNull } ?: continue
+            val at = photo.data.webField("deletedAt")?.takeUnless { it == JsonNull } ?: continue
             if (!RecentlyRemoved.isRecent(requireNotNull(timestamp(requireNotNull(at.string), zone)), now)) continue
-            val owner = photo.data["subjectId"]?.string?.let { requireNotNull(guid(it)) }
+            val owner = photo.data.webField("subjectId")?.string?.let { requireNotNull(guid(it)) }
             if (owner != null && owner != EMPTY_ID && hasOriginalPhoto(photo.key.id)) withImages += photo.key.id
         }
         val report = RecentlyRemoved.list(s.plants, s.cuttings, s.photos, s.timeline, withImages, now, zone)
