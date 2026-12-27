@@ -571,7 +571,7 @@ private fun RowCard(row: RowUi, onStartRound: ((RoundRequest) -> Unit)?, modifie
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ThumbTile(row.thumb, 56.dp)
+        ThumbTile(row, 56.dp)
         RowText(row, Modifier.weight(1f))
     }
 }
@@ -638,11 +638,40 @@ private fun Badge(text: String) {
 }
 
 /**
- * The tile at the start of a row: Clay for a plant, Alert for a pest, Leaf Tint and green for the
- * rest. A propagation that is going shows its days instead of an icon.
+ * The tile at the start of a row: the cover photo of the plant or cutting, with the days of a propagation that is going
+ * in a corner. Without a photo it is [Drawing].
  */
 @Composable
-private fun ThumbTile(thumb: Thumb, size: Dp) {
+private fun ThumbTile(row: RowUi, size: Dp) {
+    PhotoOr(
+        row, Modifier.sizeIn(minWidth = size, minHeight = size),
+        over = row.thumb.days?.let { days -> { DaysOnPhoto(days, Modifier.align(Alignment.BottomStart)) } },
+    ) { Drawing(row.thumb, size) }
+}
+
+@Composable
+private fun DaysOnPhoto(days: Int, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        stringResource(R.string.today_thumb_days_short, days),
+        modifier.padding(3.dp).clip(RoundedCornerShape(5.dp)).background(colors.primaryContainer)
+            .padding(horizontal = 4.dp),
+        style = TextStyle(
+            fontFamily = BricolageNarrow, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 15.sp,
+            fontFeatureSettings = "tnum",
+        ),
+        color = colors.onPrimaryContainer,
+        maxLines = 1,
+        softWrap = false,
+    )
+}
+
+/**
+ * Clay for a plant, Alert for a pest, Leaf Tint and green for the rest. A propagation that is going
+ * shows its days instead of an icon.
+ */
+@Composable
+private fun Drawing(thumb: Thumb, size: Dp) {
     val colors = MaterialTheme.colorScheme
     val (background, tint) = when (thumb.kind) {
         ThumbKind.Plant -> colors.tertiaryContainer to colors.tertiary
@@ -827,7 +856,7 @@ private fun BackPanel(back: BackUi, onStartRound: ((RoundRequest) -> Unit)?) {
                     style = TextStyle(fontFamily = BricolageFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp),
                     color = colors.onPrimaryContainer,
                 )
-                ThumbTile(row.thumb, 44.dp)
+                ThumbTile(row, 44.dp)
                 RowText(row, Modifier.weight(1f))
             }
         }

@@ -189,12 +189,17 @@ internal abstract class NullableEnumReader<T : Enum<T>>(private val values: List
     override fun deserialize(decoder: Decoder): T? {
         val token = (decoder as JsonDecoder).decodeJsonElement() as? JsonPrimitive ?: return null
         if (!token.isString) return null
-        return DotNetEnum.parse(token.content, values)
+        return parse(token.content)
     }
+    protected open fun parse(text: String): T? = DotNetEnum.parse(text, values)
     override fun serialize(encoder: Encoder, value: T?) = error("Read only")
 }
 
-internal object EventReader : NullableEnumReader<TimelineEvent>(TimelineEvent.entries)
+internal object EventReader : NullableEnumReader<TimelineEvent>(TimelineEvent.entries) {
+    override fun parse(text: String): TimelineEvent? =
+        if (TimelineEvent.Measured.name.equals(DotNetText.trim(text), ignoreCase = true)) TimelineEvent.Measured
+        else super.parse(text)
+}
 internal object QualifierReader : NullableEnumReader<NameQualifier>(NameQualifier.entries)
 internal object AnswerReader : NullableEnumReader<StocktakeAnswer>(StocktakeAnswer.entries)
 internal object StageReader : NullableEnumReader<FloweringStage>(FloweringStage.entries)
