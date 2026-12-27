@@ -404,35 +404,35 @@ export async function put(storeName, value, insertOnly = false, writesOver = nul
         const request = store.get(value.id);
         let didInsert = false;
         request.onsuccess = () => {
-            // Fields this version of the app doesn't know are kept, so a device that hasn't updated
-            // yet doesn't erase what a newer version added on another device. The fields it knows
-            // are always written, even when empty, so this never brings back a cleared value. Another
-            // spelling of a field in value is that field, not one it doesn't know. The pages read the last
-            // spelling, so a kept one would bring the old value back.
             const stored = request.result;
             // Another tab or a pull may have filled the id since adoption read the list.
             if (insertOnly && stored) return;
             if (writesOver && !isVersion(stored, writesOver)) return;
-            if (stored) {
-                const written = new Set(Object.keys(value).map(webName));
-                for (const [name, field] of Object.entries(stored))
-                    if (!written.has(webName(name))) value[name] = field;
-            }
-
-            store.put(value);
+            writeRecord(tx, storeName, value, stored);
             didInsert = true;
-            noteChange(tx, storeName, value.id);
-            if (files && deletedDay(value)) forgetFile(tx, value.id);
         };
         return () => didInsert;
     });
     return insertOnly || writesOver ? inserted : undefined;
 }
 
+// Keep fields added by a newer version, including when restoring a backup. The app writes every
+// field it knows, even when empty. The pages read the last spelling of each name, so keeping a
+// different spelling of a field we wrote would bring the old value back.
+function writeRecord(tx, storeName, value, stored) {
+    if (stored) {
+        const written = new Set(Object.keys(value).map(webName));
+        const extra = Object.entries(stored).filter(([name]) => !written.has(webName(name)));
+        if (extra.length) value = { ...value, ...Object.fromEntries(extra) };
+    }
+    tx.objectStore(storeName).put(value);
+    noteChange(tx, storeName, value.id);
+    if (storeName === "files" && deletedDay(value)) forgetFile(tx, value.id);
+}
+
 // Puts many values in one store in a single transaction. Record stores put each one on the
 // change list too, and one for a file written deleted frees its bytes, like put does
 export async function putMany(storeName, values) {
-
     if (!values || values.length === 0) return;
 
     if (NOT_RECORDS.has(storeName)) {
@@ -448,22 +448,9 @@ export async function putMany(storeName, values) {
     await transact(files ? [storeName, "changes", "fileBlobs", "fileUploads"] : [storeName, "changes"], "readwrite", tx => {
         const store = tx.objectStore(storeName);
         for (const value of values) {
-            store.put(value);
-            noteChange(tx, storeName, value.id);
-            if (files && deletedDay(value)) forgetFile(tx, value.id);
+            const request = store.get(value.id);
+            request.onsuccess = () => writeRecord(tx, storeName, value, request.result);
         }
-    });
-}
-
-export async function remove(storeName, key) {
-    if (NOT_RECORDS.has(storeName)) {
-        await run(storeName, "readwrite", store => store.delete(key));
-        return;
-    }
-
-    await transact([storeName, "changes"], "readwrite", tx => {
-        tx.objectStore(storeName).delete(key);
-        noteChange(tx, storeName, key);
     });
 }
 
@@ -475,6 +462,10 @@ export async function getBlob(key) {
 
 export async function hasBlob(key) {
     return (await run("photoBlobs", "readonly", store => store.count(key))) > 0;
+}
+
+export async function getPhotoBlobKeys() {
+    return new Set(await run("photoBlobs", "readonly", store => store.getAllKeys()));
 }
 
 // Puts an id on one of the upload lists, with when it was put there. One already listed keeps its time
@@ -976,29 +967,29 @@ export async function releaseMainForSubject(subject, listedAsOwner = false) {
 // Up to max entries from the change list, of the given kinds, each with the record as it is now,
 // or null when it is no longer here. Entries up to and including "after" (a "kind/id" key) are
 // skipped, so a sync can walk past records that were refused without starting over each time
-export function getPending(kinds, max, after) {
+export async function getPending(kinds, max, after) {
     const wanted = new Set(kinds);
+    if (max <= 0 || !wanted.size) return [];
     return transact(["changes", ...wanted], "readonly", tx => {
         const found = [];
-        const cursorRequest = tx.objectStore("changes").openCursor();
-        cursorRequest.onsuccess = () => {
-            const cursor = cursorRequest.result;
-            if (!cursor || found.length >= max) return;
-
-            if (after && cursor.key <= after) {
-                cursor.continue();
-                return;
-            }
-
-            const { kind, id, mark } = cursor.value;
-            if (wanted.has(kind)) {
-                const pending = { kind, id, data: null, mark };
-                found.push(pending);
-                const request = tx.objectStore(kind).get(id);
-                request.onsuccess = () => pending.data = request.result ?? null;
-            }
-            cursor.continue();
-        };
+        const changes = tx.objectStore("changes");
+        function readPage(key) {
+            const range = key ? IDBKeyRange.lowerBound(key, true) : null;
+            const page = changes.getAll(range, max);
+            page.onsuccess = () => {
+                for (const { kind, id, mark } of page.result) {
+                    if (!wanted.has(kind)) continue;
+                    const pending = { kind, id, data: null, mark };
+                    found.push(pending);
+                    const request = tx.objectStore(kind).get(id);
+                    request.onsuccess = () => pending.data = request.result ?? null;
+                    if (found.length >= max) return;
+                }
+                // A page can consist entirely of kinds this version doesn't sync.
+                if (page.result.length === max) readPage(page.result.at(-1).key);
+            };
+        }
+        readPage(after);
         return () => found;
     });
 }
@@ -1143,43 +1134,52 @@ async function unlistPhotos(storeName, ids) {
 // without a record is not an orphan yet
 const ORPHAN_AFTER = 15 * 60 * 1000;
 
-// Up to max ids from one of the upload lists, in key order, after the given id. Ids whose record
-// has been missing for longer than ORPHAN_AFTER are taken off the list in the same step, so they
-// don't pile up. An entry from before the time was kept gets it now.
-function listUploads(uploadStore, recordStore, after, max) {
-    return transact([uploadStore, recordStore], "readwrite", tx => {
+// Return the original page so sync can advance past an entire page of expired uploads.
+// Remove their bytes in the same transaction that checked for a record.
+function listUploads(recordStore, after, max) {
+    const photos = recordStore === "photos";
+    const uploadStore = photos ? "photoUploads" : "fileUploads";
+    const stores = photos ? [recordStore, uploadStore, "photoBlobs", "photoDownloads"]
+        : [recordStore, uploadStore, "fileBlobs"];
+    return transact(stores, "readwrite", tx => {
         const uploads = tx.objectStore(uploadStore);
         const range = after ? IDBKeyRange.lowerBound(after, true) : null;
-        const request = uploads.getAllKeys(range, max);
+        const request = uploads.getAll(range, max);
         request.onsuccess = () => {
-            for (const id of request.result) {
+            for (const { id, queuedAt } of request.result) {
                 const check = tx.objectStore(recordStore).count(id);
                 check.onsuccess = () => {
                     if (check.result > 0) return;
-                    const entry = uploads.get(id);
-                    entry.onsuccess = () => {
-                        const queuedAt = entry.result?.queuedAt;
-                        if (queuedAt === undefined) uploads.put({ id, queuedAt: Date.now() });
-                        else if (Date.now() - queuedAt > ORPHAN_AFTER) uploads.delete(id);
-                    };
+                    // Give entries without a readable time the full wait before freeing any bytes.
+                    if (!Number.isFinite(queuedAt)) uploads.put({ id, queuedAt: Date.now() });
+                    else if (Date.now() - queuedAt > ORPHAN_AFTER) {
+                        if (photos) forgetPhoto(tx, id);
+                        else forgetFile(tx, id);
+                    }
                 };
             }
         };
-        return () => request.result;
+        return () => request.result.map(entry => entry.id);
     });
 }
 
-export const getPhotoUploads = (after, max) => listUploads("photoUploads", "photos", after, max);
+export const getPhotoUploads = (after, max) => listUploads("photos", after, max);
 export const removePhotoUploads = ids => unlistPhotos("photoUploads", ids);
 export const getPhotoDownloads = (after, max) => listPhotos("photoDownloads", after, max);
 export const removePhotoDownloads = ids => unlistPhotos("photoDownloads", ids);
 
-export const getFileUploads = (after, max) => listUploads("fileUploads", "files", after, max);
+export const getFileUploads = (after, max) => listUploads("files", after, max);
 export const removeFileUploads = ids => unlistPhotos("fileUploads", ids);
 
 // How many photos taken or restored here haven't reached the server yet
 export async function countPhotoUploads() {
     return await run("photoUploads", "readonly", store => store.count());
+}
+
+export async function countUploadsAmong(ids) {
+    const wanted = new Set(ids);
+    const queued = await run("photoUploads", "readonly", store => store.getAllKeys());
+    return queued.filter(id => wanted.has(id)).length;
 }
 
 // How many attached files taken or restored here haven't reached the server yet

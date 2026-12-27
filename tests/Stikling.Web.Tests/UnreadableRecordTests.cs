@@ -587,7 +587,10 @@ public class UnreadableRecordTests
         var plant = new Plant { Id = new Guid(Good) };
         await Assert.ThrowsAsync<InvalidOperationException>(() => display.PutAsync(RecordKinds.Plants, plant));
         await Assert.ThrowsAsync<InvalidOperationException>(() => display.PutManyAsync(RecordKinds.Plants, [plant]));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => display.DeleteAsync(RecordKinds.Plants.Name, plant.Id));
+        var plants = new IndexedDbPlantRepository(display, TimeProvider.System);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => plants.DeleteAsync(plant.Id));
+        var sellers = new IndexedDbSellerRepository(display, TimeProvider.System);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sellers.AddAdoptedAsync(new Seller { Name = "Shop" }));
         Assert.Empty(browser.Written);
     }
 
@@ -755,17 +758,18 @@ public class UnreadableRecordTests
         await new IndexedDbSyncStore(browser).SaveFromServerAsync("plants",
             [Copy(Good, valid), Copy(Bad, skipped ? valid : "bad again")]);
 
+        var plants = new IndexedDbPlantRepository(db, TimeProvider.System);
         async Task ProtectedAsync()
         {
-            await Assert.ThrowsAsync<UnreadableRecordException>(() => db.DeleteAsync("plants", new Guid(Bad)));
+            await Assert.ThrowsAsync<UnreadableRecordException>(() => plants.DeleteAsync(new Guid(Bad)));
             await Assert.ThrowsAsync<UnreadableRecordException>(() =>
                 db.PutAsync(RecordKinds.Plants, new Plant { Id = new Guid(Bad) }));
         }
         await ProtectedAsync();
         await Assert.ThrowsAsync<UnreadableRecordException>(() => db.GetAllAsync(RecordKinds.Plants));
-        await db.DeleteAsync("plants", new Guid(Good));
+        await plants.DeleteAsync(new Guid(Good));
         await ProtectedAsync();
-        Assert.Equal(["saveFromServer", "remove"], browser.Written);
+        Assert.Equal(["saveFromServer", "put"], browser.Written);
     }
 
     [Fact]
@@ -816,7 +820,8 @@ public class UnreadableRecordTests
     public async Task A_record_left_out_is_not_written_over()
     {
         await Assert.ThrowsAsync<UnreadableRecordException>(() => db.GetAllAsync(RecordKinds.Plants));
-        await Assert.ThrowsAsync<UnreadableRecordException>(() => db.DeleteAsync(RecordKinds.Plants.Name, new Guid(Bad)));
+        var plants = new IndexedDbPlantRepository(db, TimeProvider.System);
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => plants.DeleteAsync(new Guid(Bad)));
         var made = new Plant { Id = new Guid(Bad), Nickname = "Another" };
 
         await Assert.ThrowsAsync<UnreadableRecordException>(() => db.PutAsync(RecordKinds.Plants.Name, made));
@@ -1029,7 +1034,7 @@ public class UnreadableRecordTests
                 case "get" when args!.Length == 2:
                     var id = args![1]!.ToString()!;
                     return Read<TValue>(Stored(args[0]).FirstOrDefault(r => r.Contains(id)) ?? "null");
-                case "put" or "putMany" or "remove":
+                case "put" or "putMany":
                     Written.Add(identifier);
                     if (identifier == "put")
                         Put.Add(args![1]);

@@ -289,7 +289,7 @@ test("nothing is written to a copy that is only open to look at", async () => {
     await db.noteSignIn("bo");
     await db.forgetSyncState("attempt");
     await assert.rejects(db.put("plants", { id: "p2" }), /only open to look at/);
-    await assert.rejects(db.remove("plants", "p1"), /only open to look at/);
+    await assert.rejects(db.putMany("plants", [{ id: "p1", deletedAt: "2026-02-01T00:00:00Z" }]), /only open to look at/);
     assert.equal((await db.getAll("plants")).length, 1);
     assert.equal((await db.getAll("settings")).length, 0);
     assert.equal(await db.get("syncState", "differentSignIn"), null);
@@ -438,6 +438,20 @@ test("putMany and a copy from the server replace the stored record with its spel
     assert.deepEqual(await db.get("plants", "p1"), deleted);
 });
 
+test("putMany keeps local fields missing from the backup without bringing back a cleared field", async () => {
+    install();
+    const db = await importFresh(DB, "restorefields");
+    const extra = { future: { values: [1, 2] }, other: null };
+    await db.put("plants", { id: "a", NickName: "Old", ...extra });
+    await db.put("plants", { id: "b", future: "Old" });
+
+    await db.putMany("plants", [{ id: "a", nickname: null }, { id: "b", future: "New" }, { id: "c" }]);
+
+    const expected = [{ id: "a", nickname: null, ...extra }, { id: "b", future: "New" }, { id: "c" }];
+    assert.deepEqual(await db.getAll("plants"), expected);
+    assert.deepEqual((await db.getPending(["plants"], 10)).map(entry => entry.data), expected);
+});
+
 test("putMany writes every record and puts each one on the change list", async () => {
     const fake = install();
     const db = await importFresh(DB, "putmany");
@@ -471,7 +485,7 @@ test("putMany frees the bytes of a file that a restore deletes, and keeps those 
     assert.equal(await db.isPending("files", "gone"), true);
 });
 
-test("getPending skips what the cursor already passed and reads each record with its entry", async () => {
+test("getPending skips what sync already passed and reads each record with its entry", async () => {
     const fake = install();
     const db = await importFresh(DB, "pending");
 
@@ -490,6 +504,29 @@ test("getPending skips what the cursor already passed and reads each record with
 
     const capped = await db.getPending(["plants"], 2, "plants/a");
     assert.deepEqual(capped.map(p => p.id), ["b", "c"]);
+});
+
+test("getPending fills a page across skipped kinds and keeps missing records in key order", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "pendingkinds");
+    await db.putMany("plants", [{ id: "c" }, { id: "b" }, { id: "a" }]);
+    await db.putMany("photos", [{ id: "b" }, { id: "a" }]);
+    await db.putMany("files", [{ id: "c" }, { id: "a" }, { id: "b" }]);
+    fake.storeData("stikling", "plants").delete("a");
+
+    const kinds = ["plants", "files", "plants"];
+    const page = await db.getPending(kinds, 2, "files/b");
+    assert.deepEqual(page.map(p => [p.kind, p.id, p.data]), [
+        ["files", "c", { id: "c" }], ["plants", "a", null]
+    ]);
+    assert.equal(page[1].mark, fake.storeData("stikling", "changes").get("plants/a").mark);
+    assert.deepEqual((await db.getPending(["plants"], 2)).map(p => p.id), ["a", "b"]);
+    assert.deepEqual((await db.getPending(kinds, 1, "plants/aa")).map(p => p.id), ["b"]);
+    assert.deepEqual(await db.getPending(kinds, 2, "plants/c"), []);
+    assert.deepEqual(await db.getPending(["pots"], 2), []);
+    assert.deepEqual(await db.getPending([], 1), []);
+    assert.deepEqual(await db.getPending(kinds, 0), []);
+    assert.deepEqual(await db.getPending(kinds, -1), []);
 });
 
 test("isPending is true until what was sent is marked as sent", async () => {
@@ -517,24 +554,64 @@ test("a newly queued upload without a record yet is kept", async () => {
 
     assert.deepEqual(await db.getPhotoUploads(null, 10), ["photo"]);
     assert.deepEqual(await db.getFileUploads(null, 10), ["file"]);
+    assert.equal(await db.hasBlob("photo"), true);
+    assert.equal(await db.hasFileBlob("file"), true);
 });
 
-test("an upload whose record has been missing for over 15 minutes is taken off the list", async () => {
-    const fake = install();
+test("listing uploads frees only expired orphans and returns the original page for sync", async () => {
+    install();
     const db = await importFresh(DB, "orphan");
     const old = Date.now() - 16 * 60 * 1000;
+    for (const id of ["gone", "kept", "later"]) {
+        await db.putPhotoImages(id, new Blob(["full"]), new Blob(["thumb"]));
+        await db.putFileBytes(id, new Blob(["file"]));
+        await db.put("photoUploads", { id, queuedAt: old });
+        await db.put("fileUploads", { id, queuedAt: old });
+    }
+    await db.put("photos", { id: "kept" });
+    await db.put("files", { id: "kept" });
 
-    await db.put("photos", { id: "keep" });
-    await db.put("photoUploads", { id: "keep", queuedAt: old });
-    await db.put("photoUploads", { id: "orphan", queuedAt: old });
-    await db.put("fileUploads", { id: "gone", queuedAt: old });
+    assert.deepEqual(await db.getPhotoUploads(null, 2), ["gone", "kept"]);
+    assert.deepEqual(await db.getFileUploads(null, 2), ["gone", "kept"]);
+    for (const id of ["gone", "kept", "later"]) {
+        assert.equal(await db.hasBlob(id), id !== "gone");
+        assert.equal(await db.hasBlob(id + ":thumb"), id !== "gone");
+        assert.equal(await db.hasFileBlob(id), id !== "gone");
+    }
+    assert.deepEqual(await db.getPhotoUploads(null, 2), ["kept", "later"]);
+    assert.deepEqual(await db.getFileUploads(null, 2), ["kept", "later"]);
+    assert.deepEqual(await db.getPhotoUploads(null, 2), ["kept"]);
+    assert.deepEqual(await db.getFileUploads(null, 2), ["kept"]);
+});
 
-    assert.deepEqual(await db.getPhotoUploads(null, 10), ["keep", "orphan"]);
-    // The orphan was pruned in the same read
-    assert.deepEqual(await db.getPhotoUploads(null, 10), ["keep"]);
+test("counting selected photo uploads is read only and counts each id once", async () => {
+    const fake = install();
+    const first = await importFresh(DB, "count-fill");
+    await first.openCollection(COLLECTION);
+    await first.putPhotoImages("old", new Blob(["full"]), null);
+    await first.put("photoUploads", { id: "old", queuedAt: Date.now() - 16 * 60 * 1000 });
+    await first.put("photoUploads", { id: "unstamped" });
+    await first.put("photoUploads", { id: "other" });
 
+    fake.localStorage.setItem("stikling-looking-at", COLLECTION);
+    const db = await importFresh(DB, "count-look");
+    assert.equal(await db.countUploadsAmong(["old", "old", "unstamped", "absent"]), 2);
+    assert.equal(await db.countUploadsAmong([]), 0);
+    assert.equal(await db.countPhotoUploads(), 3);
+    assert.equal(await db.hasBlob("old"), true);
+    assert.deepEqual(await db.get("photoUploads", "unstamped"), { id: "unstamped" });
+});
+
+test("an unreadable queue time cannot expire an upload and free its bytes", async () => {
+    install();
+    const db = await importFresh(DB, "badtime");
+    await db.putFileBytes("file", new Blob(["file"]));
+    await db.put("fileUploads", { id: "file", queuedAt: null });
+
+    const before = Date.now();
     await db.getFileUploads(null, 10);
-    assert.deepEqual(await db.getFileUploads(null, 10), []);
+    assert.ok((await db.get("fileUploads", "file")).queuedAt >= before);
+    assert.equal(await db.hasFileBlob("file"), true);
 });
 
 test("an upload listed before the time was kept gets it, and queueing again keeps it", async () => {
@@ -564,7 +641,7 @@ test("putPhotoImages with queue off keeps the images without listing them to sen
 });
 
 test("images and bytes are freed only when sync and the pages both read the record as deleted", async () => {
-    install();
+    const fake = install();
     const db = await importFresh(DB, "halfdeleted");
     const at = "2026-10-01T10:00:00Z";
     // Deleted to sync alone, to the pages alone, to both in either order, and to both on two days.
@@ -597,10 +674,8 @@ test("images and bytes are freed only when sync and the pages both read the reco
 
     await fill();
     const copies = records.map(data => ({ data, replaces: null }));
-    for (const { id } of records) {
-        await db.remove("photos", id);
-        await db.remove("files", id);
-    }
+    fake.storeData("stikling", "photos").clear();
+    fake.storeData("stikling", "files").clear();
     await db.saveFromServer("photos", copies);
     await db.saveFromServer("files", copies);
 
@@ -609,7 +684,7 @@ test("images and bytes are freed only when sync and the pages both read the reco
 });
 
 test("images and bytes are kept while the day sync or the pages read can't be read", async () => {
-    install();
+    const fake = install();
     const db = await importFresh(DB, "unreadabledays");
     const at = "2026-10-01T10:00:00Z";
     const records = [
@@ -632,10 +707,8 @@ test("images and bytes are kept while the day sync or the pages read can't be re
     await db.freeDeletedPhotoImages("2026-11-01T10:00:00Z");
     assert.deepEqual(await here(), [true, true, true, true]);
 
-    for (const { id } of records) {
-        await db.remove("photos", id);
-        await db.remove("files", id);
-    }
+    fake.storeData("stikling", "photos").clear();
+    fake.storeData("stikling", "files").clear();
     const copies = records.map(data => ({ data, replaces: null }));
     await db.saveFromServer("photos", copies);
     await db.saveFromServer("files", copies);

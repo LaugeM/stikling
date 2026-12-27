@@ -79,17 +79,19 @@ class FakeStore {
         return this._req(() => this.data.map.get(key));
     }
 
-    getAll() {
-        return this._req(() => [...this.data.map.values()]);
+    keys(range, count) {
+        let keys = [...this.data.map.keys()].sort(cmpKeys);
+        if (range && range.lower !== undefined)
+            keys = keys.filter(k => (range.lowerOpen ? k > range.lower : k >= range.lower));
+        return count !== undefined ? keys.slice(0, count) : keys;
+    }
+
+    getAll(range, count) {
+        return this._req(() => this.keys(range, count).map(key => this.data.map.get(key)));
     }
 
     getAllKeys(range, count) {
-        return this._req(() => {
-            let keys = [...this.data.map.keys()].sort(cmpKeys);
-            if (range && range.lower !== undefined)
-                keys = keys.filter(k => (range.lowerOpen ? k > range.lower : k >= range.lower));
-            return count !== undefined ? keys.slice(0, count) : keys;
-        });
+        return this._req(() => this.keys(range, count));
     }
 
     delete(key) {
@@ -141,11 +143,12 @@ class FakeTransaction {
         this.onabort = null;
         this._pending = 0;
         this._aborted = false;
-        const names = Array.isArray(storeNames) ? storeNames : [storeNames];
-        for (const name of names) db._store(name);
+        this.names = new Set(Array.isArray(storeNames) ? storeNames : [storeNames]);
+        for (const name of this.names) db._store(name);
     }
 
     objectStore(name) {
+        if (!this.names.has(name)) throw new Error(`Store ${name} is outside this transaction`);
         return new FakeStore(this, this.db._store(name));
     }
 
