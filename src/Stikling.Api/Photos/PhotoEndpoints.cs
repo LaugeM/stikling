@@ -42,8 +42,8 @@ public static class PhotoEndpoints
         .RequireAuthorization(CollectionPolicies.View)
         .WithJsonBodyLimit(JsonBodyLimits.Small);
 
-        photos.MapGet("/usage", async (Guid collectionId, StiklingDbContext db, IOptions<PhotoOptions> options) =>
-            new PhotoUsage(await UsedAsync(db, collectionId), options.Value.MaxBytesPerCollection))
+        photos.MapGet("/usage", async (Guid collectionId, StiklingDbContext db, IOptions<PhotoOptions> options, CancellationToken cancellation) =>
+            new PhotoUsage(await UsedAsync(db, collectionId, cancellation), options.Value.MaxBytesPerCollection))
         .RequireAuthorization(CollectionPolicies.View);
 
         photos.MapGet("/{photoId:guid}/{size}", async (Guid collectionId, Guid photoId, string size, HttpContext http, StiklingDbContext db, PhotoStorage storage) =>
@@ -69,11 +69,11 @@ public static class PhotoEndpoints
             // A helper may only send images for a photo they added themselves. Checked here so an image
             // that would be refused isn't read or stored, and again below with the collection locked
             var caller = http.Rights();
-            if (await HelperProblemAsync(db, collectionId, photoId, caller) is { } refused)
+            if (await HelperProblemAsync(db, collectionId, photoId, caller, http.RequestAborted) is { } refused)
                 return refused;
 
             // The record says whether the photo is still wanted
-            if (await PhotoProblemAsync(db, collectionId, photoId) is { } problem)
+            if (await PhotoProblemAsync(db, collectionId, photoId, http.RequestAborted) is { } problem)
                 return problem;
 
             if (await UploadBody.ReadAsync(request, PhotoRules.MaxImageBytes, http.RequestAborted) is not { } image)
@@ -221,19 +221,20 @@ public static class PhotoEndpoints
         {
             await using (stream)
             {
-                await body.WriteAsync(head.AsMemory(0, read));
-                await stream.CopyToAsync(body);
+                await body.WriteAsync(head.AsMemory(0, read), cancellationToken);
+                await stream.CopyToAsync(body, cancellationToken);
             }
         }, contentTypeOf(head.AsSpan(0, read)));
     }
 
     /// <summary>The space the collection's photo images and attached files take together. They share one limit.</summary>
-    internal static async Task<long> UsedAsync(StiklingDbContext db, Guid collectionId) =>
-        await db.PhotoImages.Where(i => i.CollectionId == collectionId).SumAsync(i => i.Bytes)
-        + await db.StoredFiles.Where(f => f.CollectionId == collectionId).SumAsync(f => f.Bytes);
+    internal static async Task<long> UsedAsync(StiklingDbContext db, Guid collectionId, CancellationToken cancellationToken = default) =>
+        await db.PhotoImages.Where(i => i.CollectionId == collectionId).SumAsync(i => i.Bytes, cancellationToken)
+        + await db.StoredFiles.Where(f => f.CollectionId == collectionId).SumAsync(f => f.Bytes, cancellationToken);
 
     /// <summary>Why someone who isn't an editor can't send images for this photo, or null when they can: only for a photo they added themselves.</summary>
-    private static async Task<IResult?> HelperProblemAsync(StiklingDbContext db, Guid collectionId, Guid photoId, MemberRights rights)
+    private static async Task<IResult?> HelperProblemAsync(
+        StiklingDbContext db, Guid collectionId, Guid photoId, MemberRights rights, CancellationToken cancellationToken = default)
     {
         if (rights.Allows(CollectionRight.Edit))
             return null;
@@ -241,19 +242,20 @@ public static class PhotoEndpoints
         var owner = await db.Records
             .Where(r => r.CollectionId == collectionId && r.Kind == SyncKinds.Photos && r.Id == photoId)
             .Select(r => new { r.CreatedBy })
-            .SingleOrDefaultAsync();
+            .SingleOrDefaultAsync(cancellationToken);
         return owner is not null && owner.CreatedBy != rights.PersonId
             ? Results.Problem(PeopleRules.HelperOwnershipProblem, statusCode: StatusCodes.Status403Forbidden)
             : null;
     }
 
     /// <summary>Why the photo can't have images, or null when it can.</summary>
-    private static async Task<IResult?> PhotoProblemAsync(StiklingDbContext db, Guid collectionId, Guid photoId)
+    private static async Task<IResult?> PhotoProblemAsync(
+        StiklingDbContext db, Guid collectionId, Guid photoId, CancellationToken cancellationToken = default)
     {
         var record = await db.Records
             .Where(r => r.CollectionId == collectionId && r.Kind == SyncKinds.Photos && r.Id == photoId)
             .Select(r => new { r.DeletedAt })
-            .SingleOrDefaultAsync();
+            .SingleOrDefaultAsync(cancellationToken);
 
         if (record is null)
             return Results.Problem("Send the photo's record before its images.", statusCode: StatusCodes.Status404NotFound);
