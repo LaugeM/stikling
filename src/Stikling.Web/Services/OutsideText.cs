@@ -25,6 +25,9 @@ public static class OutsideText
         var site = page.SiteFor(Language);
         if (page.IsDanishPage(Language))
             return site;
-        return Language == "en" ? site : $"{site}, {Text("InEnglish")}";
+        return EnglishSite(site);
     }
+
+    public static string EnglishSite(string site) =>
+        Language == "en" ? site : $"{site}, {Text("InEnglish")}";
 }

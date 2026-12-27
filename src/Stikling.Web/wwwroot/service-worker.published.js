@@ -98,7 +98,7 @@ const offlineAssetsExclude = [ /^service-worker\.js$/, /^img\/preview\.png$/, /^
 // Files only some devices use, like the Danish plant names, the QR code reader, the growing guides and
 // the plant regions, and the libraries that make a time-lapse video. Each is cached the first time the
 // device fetches it, and a new version of the app caches it straight away if the old one had it.
-const onDemandAssets = [ /^data\/everyday-names\.(?!en\.)[a-z]+\.json$/, /^data\/plant-regions\.json$/, /^lib\/mediabunny\//, /^lib\/h264-mp4-encoder\//, /^lib\/jsqr\//, /^img\/guides\// ];
+const onDemandAssets = [ /^data\/everyday-names\.(?!en\.)[a-z]+\.json$/, /^data\/first-roots\.json$/, /^data\/plant-regions\.json$/, /^lib\/mediabunny\//, /^lib\/h264-mp4-encoder\//, /^lib\/jsqr\//, /^img\/guides\// ];
 const isOnDemand = url => onDemandAssets.some(pattern => pattern.test(url));
 
 // The registration scope is the folder the app is served from (e.g. /stikling/ on GitHub Pages),

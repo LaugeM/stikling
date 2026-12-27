@@ -957,6 +957,21 @@
   <data name="DetOnTime" xml:space="preserve">
     <value>Til tiden</value>
   </data>
+  <data name="DetRootDay" xml:space="preserve">
+    <value>Dag {0}</value>
+  </data>
+  <data name="DetRootDays" xml:space="preserve">
+    <value>Dag {0} til {1}</value>
+  </data>
+  <data name="DetRootBatches" xml:space="preserve">
+    <value>{0} af dine {1} tidligere batches nåede trinnet “{2}” i det tidsrum.</value>
+  </data>
+  <data name="DetFirstRootEstimate" xml:space="preserve">
+    <value>De første rødder viser sig typisk efter {0} til {1} dage.</value>
+  </data>
+  <data name="DetEstimatesDiffer" xml:space="preserve">
+    <value>Kilderne er ikke enige om hvor lang tid det tager.</value>
+  </data>
   <data name="DetPace" xml:space="preserve">
     <value>{0} tidligere batches af {1} i {2} {3} på {4} i gennemsnit.</value>
   </data>
