@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Stikling.Core.Models;
+using Stikling.Core.Models.Json;
 using Stikling.Core.Propagations;
 using Stikling.Core.Timeline;
 
@@ -309,6 +310,85 @@ public class MilestoneTests
         Assert.Equal(PropagationStage.Rooting, corms.Stage);
         Assert.True(entry.IsDeleted);
         Assert.Single(timeline.Entries);
+    }
+
+    [Fact]
+    public async Task Deleting_a_measurement_stored_as_lower_case_measured_keeps_both_dates()
+    {
+        var corms = Corms();
+        corms.FirstRootOn = Today.AddDays(-5);
+        corms.FirstLeafOn = Today.AddDays(-2);
+        await propagations.SaveAsync(corms);
+        var entry = JsonSerializer.Deserialize<TimelineEntry>($$"""
+            {
+                "subjectType": "Propagation", "subjectId": "{{corms.Id}}", "kind": "Change", "event": "measured",
+                "lines": [
+                    {"key": "FirstRootOnDay", "args": [{"number": 7}]},
+                    {"key": "FirstLeafOnDay", "args": [{"number": 10}]}
+                ]
+            }
+            """, StoredJson.WithoutNulls(JsonSerializerOptions.Web))!;
+        await timeline.AddAsync(entry);
+
+        var correctable = TimelineService.CanCorrect(entry);
+        var preview = await service.UndoneByDeleteAsync(entry);
+        var cleared = await service.DeleteEntryAsync(entry);
+
+        Assert.Equal(Today.AddDays(-5), corms.FirstRootOn);
+        Assert.Equal(Today.AddDays(-2), corms.FirstLeafOn);
+        Assert.Empty(cleared);
+        Assert.Empty(preview);
+        Assert.True(correctable);
+        Assert.True(entry.IsDeleted);
+    }
+
+    [Fact]
+    public async Task Deleting_an_already_deleted_entry_from_an_old_copy_keeps_the_date_recorded_again()
+    {
+        var corms = Corms();
+        var day = Today.AddDays(-5);
+        await propagations.SaveAsync(corms);
+        await service.RecordMilestoneAsync(corms, Milestone.FirstLeaf, Label, day);
+        var entry = Assert.Single(timeline.Entries);
+        var shown = JsonSerializer.SerializeToElement(entry, JsonSerializerOptions.Web)
+            .Deserialize<TimelineEntry>(StoredJson.WithoutNulls(JsonSerializerOptions.Web))!;
+
+        Assert.Equal([Milestone.FirstLeaf], await service.DeleteEntryAsync(entry));
+        Assert.True(entry.IsDeleted);
+        Assert.False(shown.IsDeleted);
+        await service.RecordMilestoneAsync(corms, Milestone.FirstLeaf, Label, day);
+        var saves = propagations.Saves;
+
+        var preview = await service.UndoneByDeleteAsync(shown);
+        var cleared = await service.DeleteEntryAsync(shown);
+
+        Assert.Equal(day, corms.FirstLeafOn);
+        Assert.Equal(saves, propagations.Saves);
+        Assert.Empty(cleared);
+        Assert.Empty(preview);
+        Assert.NotEqual(shown.Id, Assert.Single(timeline.Entries, Live).Id);
+    }
+
+    [Fact]
+    public async Task A_retry_checks_whether_the_entry_was_deleted_while_saving()
+    {
+        var corms = Corms();
+        await propagations.SaveAsync(corms);
+        await service.RecordMilestoneAsync(corms, Milestone.FirstLeaf, Label, Today);
+        var entry = Assert.Single(timeline.Entries);
+        var saves = propagations.Saves;
+        propagations.BeforeNextSave = () =>
+        {
+            // A pull brings the deletion and a newer propagation with the same day recorded again.
+            timeline.Entries[0] = new TimelineEntry { Id = entry.Id, UpdatedAt = Now, DeletedAt = Now };
+            corms.UpdatedAt = Now;
+        };
+
+        Assert.Empty(await service.DeleteEntryAsync(entry));
+
+        Assert.Equal(Now, Assert.Single(timeline.Entries).DeletedAt);
+        Assert.Equal(Today, corms.FirstLeafOn);
+        Assert.Equal(saves, propagations.Saves);
     }
 
     [Fact]

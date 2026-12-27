@@ -235,9 +235,18 @@ public sealed class PropagationService(
     /// </summary>
     public async Task<IReadOnlyList<Milestone>> UndoneByDeleteAsync(TimelineEntry entry)
     {
-        if (entry.SubjectType != SubjectType.Propagation || await propagations.GetAsync(entry.SubjectId) is not { } propagation)
+        if (entry.SubjectType != SubjectType.Propagation || entry.IsDeleted
+            || await propagations.GetAsync(entry.SubjectId) is not { } propagation
+            || await CurrentEntryAsync(entry) is not { } stored)
             return [];
-        return Undone(entry, propagation);
+        return Undone(stored, propagation);
+    }
+
+    private async Task<TimelineEntry?> CurrentEntryAsync(TimelineEntry shown)
+    {
+        var stored = await timeline.GetWithDeletedAsync(shown.Id);
+        return stored is { IsDeleted: false, SubjectType: SubjectType.Propagation } && stored.SubjectId == shown.SubjectId
+            ? stored : null;
     }
 
     /// <summary>
@@ -247,21 +256,36 @@ public sealed class PropagationService(
     /// <returns>The milestones that were cleared.</returns>
     public async Task<IReadOnlyList<Milestone>> DeleteEntryAsync(TimelineEntry entry)
     {
+        if (entry.SubjectType != SubjectType.Propagation || entry.IsDeleted)
+            return [];
+
+        TimelineEntry? stored = null;
         IReadOnlyList<Milestone> cleared = [];
-        if (entry.SubjectType == SubjectType.Propagation && await propagations.GetAsync(entry.SubjectId) is { } propagation)
+
+        // Read the entry after the propagation on every attempt. If another tab deletes the entry
+        // and records the same day again, the propagation's version check makes us read both again.
+        async Task<Propagation?> ReadAsync(Guid id)
         {
-            await propagations.ChangeAsync(propagation, newest =>
-            {
-                cleared = Undone(entry, newest);
-                if (cleared.Contains(Milestone.FirstRoot))
-                    newest.FirstRootOn = null;
-                if (cleared.Contains(Milestone.FirstLeaf))
-                    newest.FirstLeafOn = null;
-                return cleared.Count > 0;
-            });
+            var propagation = await propagations.GetWithDeletedAsync(id);
+            stored = await CurrentEntryAsync(entry);
+            return propagation;
         }
-        await timeline.DeleteAsync(entry.Id);
-        return cleared;
+
+        bool ClearDates(Propagation newest)
+        {
+            cleared = stored is null ? [] : Undone(stored, newest);
+            if (cleared.Contains(Milestone.FirstRoot))
+                newest.FirstRootOn = null;
+            if (cleared.Contains(Milestone.FirstLeaf))
+                newest.FirstLeafOn = null;
+            return cleared.Count > 0;
+        }
+
+        var saved = await RecordChanges.ChangeAsync(new Propagation { Id = entry.SubjectId }, ReadAsync,
+            (_, propagation) => propagations.SaveAsync(propagation), ClearDates);
+        if (stored is not null)
+            await timeline.DeleteAsync(stored.Id);
+        return saved ? cleared : [];
     }
 
     /// <summary>Which milestones the lines of an entry noted, by the day number in the line.</summary>
