@@ -1,5 +1,6 @@
 package app.stikling.core.crosses
 
+import app.stikling.core.model.displayNameOrder
 import app.stikling.core.today.TodayStrings
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.fields.FieldNames
@@ -33,7 +34,6 @@ data class BreedingSeedlings(val lots: List<BreedingLot>, val batches: List<RawR
     val sown: Int, val cameUp: Int, val growing: Int, val alive: Int, val kept: Int, val passed: Int)
 private enum class PageOutcome { Took, DidNotTake }
 private enum class PageVerdict { Keep, Pass, Undecided }
-internal expect fun compareBreedingNames(first: String, second: String, danish: Boolean): Int
 
 enum class BreedingFilter { All, Took, DidNotTake, NotKnown }
 
@@ -66,7 +66,7 @@ class BreedingPages(
         nameQualifier = p.data.seedField("nameQualifier").string?.let { DotNetEnum.parse(it, NameQualifier.entries) })
     fun plantName(p: RawRecord) = plantModel(p).displayName(language)
     fun knownSpecies(p: RawRecord) = plantModel(p).let { if (it.nameQualifier in setOf(NameQualifier.Sp, NameQualifier.Unknown)) null else it.species }
-    private val nameOrder = Comparator<String> { a,b -> compareBreedingNames(a,b,da) }
+    private val nameOrder = displayNameOrder(da)
     val plantOptions = live("plants").sortedWith(compareBy(nameOrder, ::plantName))
     private val plants = plantOptions.associateBy { it.key.id }
     private fun parent(row: RawRecord, id: String, name: String): BreedingParent {

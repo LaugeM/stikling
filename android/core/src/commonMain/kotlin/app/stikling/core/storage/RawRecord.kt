@@ -133,6 +133,9 @@ class RawRecord private constructor(val key: RecordKey, val json: String, privat
 fun JsonObject.webField(name: String): JsonElement? =
     entries.lastOrNull { it.key.isWebField(name) }?.value
 
+/** Whether the web reads this record as deleted. Freeing media requires [isDeletedToAll]. */
+fun RawRecord.isDeleted(): Boolean = data.webField("deletedAt")?.let { it != JsonNull } == true
+
 /**
  * Deleted to the web, which reads the last spelling, and to sync, which reads the exact name. It decides what may be
  * left out or removed: when the two don't agree, the record counts as there.

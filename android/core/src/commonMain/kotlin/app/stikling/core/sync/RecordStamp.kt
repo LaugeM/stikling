@@ -33,7 +33,7 @@ internal val JsonElement?.string: String?
 internal fun JsonObject.hasValue(key: String) = this[key]?.let { it !== JsonNull } == true
 
 // Dashed lowercase GUIDs sort in Guid.CompareTo order, with unsigned components.
-internal fun guid(text: String?): String? = text?.takeIf(::isDashedGuid)?.lowercase()
+fun guid(text: String?): String? = text?.takeIf(::isDashedGuid)?.lowercase()
 
 // Every record has several ids, so this looks at the characters rather than running a regex.
 private fun isDashedGuid(text: String): Boolean {
@@ -92,7 +92,7 @@ private val latest = Instant.parse("9999-12-31T23:59:59.9999999Z")
 
 // DateTimeOffset has 100 ns ticks. A restore can move forward by just one tick.
 // TryGetDateTimeOffset reads up to 16 fractional digits but truncates after the seventh.
-internal fun timestamp(value: String?, zone: TimeZone): Instant? {
+fun timestamp(value: String?, zone: TimeZone): Instant? {
     if (value == null) return null
     if (isWireTimestamp(value)) {
         return try {

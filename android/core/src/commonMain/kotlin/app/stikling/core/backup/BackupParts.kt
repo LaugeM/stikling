@@ -67,14 +67,14 @@ object BackupParts {
     ): BackupPlan {
         val photos = file.records(BackupLists.photos).filter { !it.isDeletedToAll() }
         val files = file.records(BackupLists.files).filter { !it.isDeletedToAll() }
-        val photosBySubject = photos.groupBy { subjectOf(it, SubjectType.entries) to recordId(it, "subjectId") }
-        val filesBySubject = files.groupBy { subjectOf(it, FileSubject.entries) to recordId(it, "subjectId") }
+        val photosBySubject = photos.groupBy { subjectKey(it, SubjectType.entries) }
+        val filesBySubject = files.groupBy { subjectKey(it, FileSubject.entries) }
         val usedPhotos = mutableSetOf<String>()
         val usedFiles = mutableSetOf<String>()
 
         fun take(subject: String, id: String): PartItem {
-            val item = PartItem()
             val key = subject to id
+            val item = PartItem()
             for (photo in photosBySubject[key].orEmpty()) {
                 val photoId = recordId(photo, null) ?: continue
                 item.photos += photoId
@@ -147,13 +147,16 @@ object BackupParts {
         return if (of > 1) "$name-part-$part-of-$of.zip" else "$name.zip"
     }
 
+    private fun <T : Enum<T>> subjectKey(record: JsonObject, types: List<T>) =
+        subjectOf(record, types) to (recordId(record, "subjectId") ?: "")
+
     /** The records left over, one group per subject, in the order their subjects first appear. */
     private fun <T : Enum<T>> groups(records: List<JsonObject>, used: Set<String>, types: List<T>): List<List<JsonObject>> {
         val grouped = LinkedHashMap<Pair<String, String>, MutableList<JsonObject>>()
         for (record in records) {
             val id = recordId(record, null) ?: continue
             if (id in used) continue
-            val key = subjectOf(record, types) to (recordId(record, "subjectId") ?: "")
+            val key = subjectKey(record, types)
             grouped.getOrPut(key) { mutableListOf() } += record
         }
         return grouped.values.toList()

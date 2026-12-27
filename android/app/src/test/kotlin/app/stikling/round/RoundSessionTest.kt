@@ -6,7 +6,6 @@ import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.care.WateringMode
 import app.stikling.core.model.SETTINGS_ID
-import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
@@ -600,6 +599,54 @@ class RoundSessionTest {
     }
 
     @Test
+    fun theLastAnswerAndTheDailyReminderAreSavedTogetherBeforeSyncStarts() = runBlocking {
+        rooms()
+        plant(1, "Alpha", kitchen)
+        var locked = false
+        var full = true
+        var notifications = 0
+        val checked = object : RecordStore by store {
+            override suspend fun <T> withPullLock(block: suspend () -> T): T = store.withPullLock {
+                locked = true
+                try {
+                    block()
+                } finally {
+                    locked = false
+                }
+            }
+
+            override suspend fun saveLocal(records: List<RawRecord>) {
+                assertTrue(locked)
+                assertEquals(listOf("timeline", "putOffs", "putOffs"), records.map { it.key.kind })
+                if (full) error("Disk full")
+                store.saveLocal(records)
+            }
+        }
+        val round = RoundSession(checked, RoundRequest.Room(id(kitchen), daily = true), clock, { zone }, "en",
+            saved = {
+                assertFalse(locked)
+                notifications++
+            })
+        round.load()
+        round.lookedOver()
+        assertNotNull(round.snapshot.failure)
+        assertFalse(round.snapshot.done)
+        assertTrue(rawKind("timeline").isEmpty())
+        assertTrue(rawKind("putOffs").isEmpty())
+        assertEquals(0, notifications)
+
+        full = false
+        round.lookedOver()
+        assertTrue(round.snapshot.done)
+        assertEquals(1, rawKind("timeline").size)
+        assertEquals(
+            setOf(JsonPrimitive(PutOffs.DAILY_ROUND), JsonPrimitive(PutOffs.water(id(1), day(-20)))),
+            rawKind("putOffs").map { it["key"] }.toSet(),
+        )
+        assertEquals(1, notifications)
+    }
+
+    @Test
     fun lookedOverOnADuePlantWritesAnEntryAndWaitsForTheReminder() = runBlocking {
         rooms()
         plant(1, "Alpha", living)
@@ -761,7 +808,7 @@ class RoundSessionTest {
         )
         // An edit finds the record gone
         val failing = object : RecordStore by store {
-            override suspend fun edit(key: RecordKey, edits: List<JsonEdit>): RawRecord? = null
+            override suspend fun find(key: RecordKey): RawRecord? = if (key.id == id(800)) null else store.find(key)
         }
         val round = RoundSession(failing, RoundRequest.Room(id(kitchen)), clock, { zone }, "en", failed = { failures += it })
         round.load()

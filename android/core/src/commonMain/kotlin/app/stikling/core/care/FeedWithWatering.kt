@@ -3,7 +3,10 @@ package app.stikling.core.care
 import app.stikling.core.model.Feed
 import app.stikling.core.model.inAnyCase
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.isDeleted
 import app.stikling.core.storage.webField
+import app.stikling.core.sync.guid
+import app.stikling.core.sync.string
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -41,14 +44,14 @@ object FeedWithWatering {
     fun doses(feed: Feed, products: List<RawRecord>): List<JsonObject> {
         val current = products.mapNotNull { record ->
             val data = record.data
-            if (data.webField("deletedAt").let { it != null && it !is JsonNull }) return@mapNotNull null
+            if (record.isDeleted()) return@mapNotNull null
             val name = (data.webField("name") as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
             if (name.isNullOrEmpty()) null else record.key.id to name
         }.toMap()
 
         return feed.products.map { stored ->
             val dose = stored.inAnyCase(DOSE_FIELDS)
-            val id = (dose["productId"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.lowercase()
+            val id = guid(dose["productId"].string)
             val renamed = id?.let(current::get)
             JsonObject(buildMap {
                 put("productId", dose["productId"] ?: JsonNull)
@@ -64,9 +67,9 @@ object FeedWithWatering {
 
     /** The checks `CareLog.Validate` makes of doses: a name, no negative amount, and some water to measure it in. */
     fun valid(doses: List<JsonObject>): Boolean = doses.all { dose ->
-        val name = (dose["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-        val amount = (dose["amount"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content?.toDoubleOrNull()
-        val per = (dose["per"] as? JsonPrimitive)?.content?.toDoubleOrNull() ?: 1.0
+        val name = (dose.webField("name") as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val amount = (dose.webField("amount") as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content?.toDoubleOrNull()
+        val per = (dose.webField("per") as? JsonPrimitive)?.content?.toDoubleOrNull() ?: 1.0
         !name.isNullOrBlank() && (amount == null || amount >= 0) && per > 0
     }
 

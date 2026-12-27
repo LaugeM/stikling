@@ -106,6 +106,8 @@ private val sellerModeSaver = Saver<SellerMode, String>(
 /** The id the edit form of a seller is guarded under. */
 private fun sellerForm(space: RecordSpace, sellerId: String) = "seller|${space.id}|$sellerId"
 
+internal fun sellersViewModelKey(space: RecordSpace) = "sellers|${space.owner.name}|${space.id}"
+
 /** The sellers pages, opened from the Supplies page. */
 @Composable
 internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
@@ -113,7 +115,7 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
     val text = remember(resources, language) { SellersText(resources, language) }
-    val model: SellersViewModel = viewModel(factory = SellersViewModel.Factory)
+    val model: SellersViewModel = viewModel(key = sellersViewModelKey(collection.space), factory = SellersViewModel.Factory)
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active = sync.active?.takeIf { it.space == collection.space }
 
@@ -391,7 +393,7 @@ private fun SellerDetail(
         BackHandler { closeForm() }
     }
     if (asking) LeaveDialog(stay = { asking = false }) { leaveForm() }
-    val merge: () -> Unit = { mergeTarget?.let { model.merge(collection, sellerId, it) } }
+    val merge: () -> Unit = { mergeTarget?.let { model.merge(sellerId, it) } }
     // The merge takes the form with it, so what was typed is asked about first
     if (askingMerge) LeaveDialog(stay = { askingMerge = false }) {
         askingMerge = false
@@ -429,7 +431,7 @@ private fun SellerDetail(
             scope.launch { nameView.bringIntoView() }
         } else if (current != null) {
             nameError = false
-            model.save(collection, sellerId, name, current.kind, current.notes.trim().ifEmpty { null }, current.opened)
+            model.save(sellerId, name, current.kind, current.notes.trim().ifEmpty { null }, current.opened)
         }
     }
 
@@ -632,7 +634,7 @@ private fun SellerDetail(
                                 if (changed) Text(stringResource(R.string.plant_form_leave_text))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     TextButton(
-                                        onClick = { model.remove(collection, sellerId, sellerId) },
+                                        onClick = { model.remove(sellerId, sellerId) },
                                         Modifier.heightIn(min = 48.dp),
                                         enabled = !model.busy,
                                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),

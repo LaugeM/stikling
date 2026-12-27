@@ -148,7 +148,7 @@ class WishFormSessionTest {
     fun aRemovedPhotoIsDeletedOnlyBySave() = runBlocking {
         memory.saveLocal(listOf(
             formWish(1, """"genus":"Monstera","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z""""),
-            formRecord("photos", """{"id":"${formId(10)}","subjectId":"${formId(1)}","subjectType":"Wish","takenAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","deletedAt":null}"""),
+            formRecord("photos", """{"id":"${formId(10)}","SubjectId":"${formId(1).uppercase()}","subjectType":"Wish","takenAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","deletedAt":null}"""),
         ))
         val form = session(subject = WishFormSubject(formId(1), isNew = false))
         form.load(formFallbacks)
@@ -625,7 +625,7 @@ class WishFormSessionTest {
     fun deletingAWishTakesAPhotoWhoseSubjectIsSpelledAnotherWay() = runBlocking {
         stored(1, """"genus":"Monstera"""")
         memory.saveLocal(listOf(
-            formRecord("photos", """{"id":"${formId(10)}","SubjectId":"${formId(1)}","subjectType":"Wish","takenAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}"""),
+            formRecord("photos", """{"id":"${formId(10)}","SubjectId":"${formId(1).uppercase()}","subjectType":"Wish","takenAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}"""),
         ))
         val form = session(subject = WishFormSubject(formId(1), isNew = false))
         form.load(formFallbacks)

@@ -1,6 +1,6 @@
 package app.stikling.pots
 
-import app.stikling.core.storage.webField
+import app.stikling.core.storage.isDeleted
 import app.stikling.ActiveRecords
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.pots.LibraryPot
@@ -16,10 +16,10 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import app.stikling.storage.saveWrites
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.TimeZone
-import kotlinx.serialization.json.JsonNull
 
 /**
  * The reads and writes of the pot library for one collection. Every write reads the records again,
@@ -95,30 +95,6 @@ internal class PotsSession(
         }
     }
 
-    private fun RawRecord.isDeleted() =
-        data.webField("deletedAt").let { it != null && it != JsonNull }
-
-    /**
-     * Builds the writes from what is stored now and saves them in one transaction, so a failure
-     * leaves nothing half done and the screen can simply be tried again.
-     */
-    private suspend fun <T> write(build: suspend () -> Pair<List<RecordWrite>, T>): Pair<List<RecordWrite>, T> {
-        val result = store.withPullLock {
-            check(isCurrent()) { "The collection was closed." }
-            val result = build()
-            val changed = linkedMapOf<RecordKey, RawRecord>()
-            for (write in result.first) when (write) {
-                is RecordWrite.New -> changed[write.record.key] = write.record
-                is RecordWrite.Edit -> {
-                    val base = changed[write.key] ?: store.find(write.key) ?: throw PotGoneException()
-                    changed[write.key] = base.editToSave(write.edits)
-                }
-            }
-            check(isCurrent()) { "The collection was closed." }
-            if (changed.isNotEmpty()) store.saveLocal(changed.values.toList())
-            result
-        }
-        if (result.first.isNotEmpty()) saved()
-        return result
-    }
+    private suspend fun <T> write(build: suspend () -> Pair<List<RecordWrite>, T>): Pair<List<RecordWrite>, T> =
+        store.saveWrites(isCurrent, saved, ::PotGoneException, build)
 }

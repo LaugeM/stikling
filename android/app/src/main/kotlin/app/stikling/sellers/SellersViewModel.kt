@@ -118,7 +118,7 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
     }
 
     /** Saves an edit. [opened] is the seller as the form started, so only what changed is written. */
-    fun save(view: CollectionView, sellerId: String, name: String?, kind: SellerKind, notes: String?, opened: OpenedSeller) {
+    fun save(sellerId: String, name: String?, kind: SellerKind, notes: String?, opened: OpenedSeller) {
         val session = session ?: return
         if (busy) return
         busy = true
@@ -156,7 +156,7 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
     }
 
     /** Merges the seller into [target]. The target opens when it is done. */
-    fun merge(view: CollectionView, sellerId: String, target: String) {
+    fun merge(sellerId: String, target: String) {
         val session = session ?: return
         if (busy) return
         busy = true
@@ -181,7 +181,7 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
     }
 
     /** Deletes the seller. The list opens when it is done. */
-    fun remove(view: CollectionView, sellerId: String, confirmedId: String?) {
+    fun remove(sellerId: String, confirmedId: String?) {
         val session = session ?: return
         if (busy) return
         busy = true
