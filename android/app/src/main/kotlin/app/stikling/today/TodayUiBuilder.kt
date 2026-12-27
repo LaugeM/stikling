@@ -97,7 +97,8 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         val fahrenheit = store.personalUnits(owner.person, zone).fahrenheit
         // As AwaySession has it: signed out there is only the owner
         val role = if (owner.canEdit) CollectionRole.Editor else owner.role ?: CollectionRole.Viewer
-        return build(data, sections, lastBackup, owner.login != null, fahrenheit, role, owner.personId, zone)
+        val ui = build(data, sections, lastBackup, owner.login != null, fahrenheit, role, owner.personId, zone)
+        return if (ui is TodayUi.Ready) ui.withPhotos(store, owner.space, data.plants + data.propagations, zone) else ui
     }
 
     fun build(
@@ -237,6 +238,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
             alert = alert,
             meta = meta,
             thumb = thumb(back.subject, day),
+            subjectId = back.subject.id,
         )
     }
 
@@ -294,6 +296,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
                     meta = joined(item.attention.reason, since),
                     details = listOfNotNull(hand?.let { text(R.string.today_needs_hand, it) }),
                     thumb = thumb(item.subject, day),
+                    subjectId = item.subject.id,
                 )
             },
         )
@@ -425,6 +428,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
                         italic = name.italic,
                         meta = meta,
                         thumb = thumb(it.propagation, day),
+                        subjectId = it.propagation.id,
                     )
                 },
             )
@@ -465,6 +469,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
                     row(
                         propagation.id, names.propagation(propagation).text, thumb(propagation, day),
                         details = listOf(PromiseRules.todayLine(item, language)),
+                        subjectId = propagation.id,
                     )
                 },
             )
@@ -593,6 +598,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
                 seen,
             ),
             thumb = Thumb(ThumbKind.Propagation, age(propagation, day)),
+            subjectId = propagation.id,
         )
     }
 
@@ -666,7 +672,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         details: List<String> = emptyList(),
     ): RowUi {
         val name = names.plant(plant)
-        return row(key, name.text, thumb, italic = name.italic, meta = meta, details = details)
+        return row(key, name.text, thumb, italic = name.italic, meta = meta, details = details, subjectId = plant.id)
     }
 
     private fun row(
@@ -678,6 +684,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         alert: String? = null,
         meta: String = "",
         details: List<String> = emptyList(),
+        subjectId: String? = null,
     ) = RowUi(
         key = key,
         name = name,
@@ -686,6 +693,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         alertMeta = alert,
         meta = meta,
         thumb = thumb,
+        subjectId = subjectId,
         details = details,
         description = (listOfNotNull(name, badge, alert, meta.ifEmpty { null }, thumb.days?.let(::days)) + details).joinToString(", "),
     )

@@ -566,6 +566,66 @@
       ]
     },
     {
+      "name": "A fast clock puts the last edit in the next local year en-GB",
+      "input": {
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "nickname": "Fern",
+              "status": "Sold",
+              "soldPrice": 20,
+              "updatedAt": "2026-12-31T23:30:00Z"
+            }
+          ]
+        },
+        "culture": "en-GB",
+        "offsetHours": 1
+      },
+      "expected": [
+        {
+          "year": 2026,
+          "spent": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "plants": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "20",
+            "shown": "20"
+          },
+          "lines": [
+            {
+              "date": "2026-01-01",
+              "name": "Fern",
+              "amount": {
+                "exact": "20",
+                "shown": "20"
+              },
+              "part": "BroughtIn",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000007"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Culture sorts punctuation before breaking ties by id en-GB",
       "input": {
         "stored": {
@@ -2405,6 +2465,66 @@
               "part": "Plants",
               "link": "Plant",
               "linkId": "abcdef00-1234-4567-89ab-000000000003"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A fast clock puts the last edit in the next local year da-DK",
+      "input": {
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "nickname": "Fern",
+              "status": "Sold",
+              "soldPrice": 20,
+              "updatedAt": "2026-12-31T23:30:00Z"
+            }
+          ]
+        },
+        "culture": "da-DK",
+        "offsetHours": 1
+      },
+      "expected": [
+        {
+          "year": 2026,
+          "spent": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "plants": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "20",
+            "shown": "20"
+          },
+          "lines": [
+            {
+              "date": "2026-01-01",
+              "name": "Fern",
+              "amount": {
+                "exact": "20",
+                "shown": "20"
+              },
+              "part": "BroughtIn",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000007"
             }
           ]
         }
