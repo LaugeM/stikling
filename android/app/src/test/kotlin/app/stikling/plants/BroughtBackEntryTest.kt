@@ -213,6 +213,81 @@ class BroughtBackEntryTest {
         assertEquals(log(id(98)).json, store.list(owner.space, "careLogs").single().json)
     }
 
+    @Test
+    fun aMeasurementDeletedJustBeforeItsNoteStillComesBackAfterRestart() = runBlocking {
+        note()
+        store.put("measurements", """{"id":"${id(41)}","entryId":"${id(40)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Height",
+            "value":12,"measuredAt":"2026-12-10T12:00:00Z",$dates}""")
+        val copy = SheetCopy(files.root)
+        val session = page(copy)
+        session.correcting(id(40))
+        val at = TodayRecords.now + 1.minutes
+        store.deletedElsewhere(mapOf("measurements" to id(41)), by = id(98), at = at)
+        session.load()
+        store.deletedElsewhere(mapOf("timeline" to id(40)), by = id(98), at = at)
+        val restored = page(SheetCopy(files.root, copy.token), "correct:${id(40)}")
+        suspend fun save() = restored.correctNote(id(40), was = NoteShown("New leaf")) { _, on -> "Two leaves" to on }
+        assertFalse(save())
+        assertEquals(EditQuestion.Deleted, question.question)
+        question.bringBack()
+        assertTrue(save())
+        assertNoteIsBack()
+        assertEquals("12", only("measurements").text("value"))
+    }
+
+    @Test
+    fun openingADepartureDuringRefreshKeepsTheNewestPlant() = runBlocking {
+        note()
+        val waiting = CompletableDeferred<Unit>()
+        val proceed = CompletableDeferred<Unit>()
+        var pause = false
+        val delayed = object : RecordStore by store {
+            override suspend fun find(key: RecordKey): RawRecord? {
+                if (pause && key.kind == "plants") {
+                    waiting.complete(Unit)
+                    proceed.await()
+                }
+                return store.find(key)
+            }
+        }
+        val copy = SheetCopy(files.root)
+        val session = PlantPageSession(delayed, clock, TimeZone.UTC, "en", id(1), ActiveRecords(),
+            isCurrent = { true }, saved = {}, sheetCopy = copy)
+        session.load()
+        store.put("plants", """{"id":"${id(1)}","nickname":"New name",$dates}""")
+        pause = true
+        val loading = launch { session.load() }
+        withTimeout(10_000) { waiting.await() }
+        val opening = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { session.leaving(true) }
+        proceed.complete(Unit)
+        loading.join()
+        opening.join()
+        assertEquals("New name", copy.read(ActiveRecords(), id(1), id(1), setOf("plants"))!!.row.data.text("nickname"))
+    }
+
+    @Test
+    fun aFullDiskDoesNotPreventTheDepartureFromFollowingSync() = runBlocking {
+        note()
+        val session = page(SheetCopy(files.newFile()))
+        session.leaving(true)
+        store.put("plants", """{"id":"${id(1)}","nickname":"New name",$dates}""")
+        session.load()
+        assertEquals("New name", session.state.page!!.row.plant.nickname)
+    }
+
+    @Test
+    fun aRenamedKindKeepsItsCurrentNameInARecoveredCorrection() = runBlocking {
+        note()
+        store.put("ownCareKinds", """{"id":"${id(60)}","name":"Showered",$dates}""")
+        store.put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Rotated","occurredOn":"${day(-2)}",
+            "ownKindId":"${id(60)}","ownKindName":"Misted",$dates}""")
+        val copy = SheetCopy(files.root)
+        page(copy).correcting(id(30))
+        store.deletedElsewhere(mapOf("careLogs" to id(30)), by = id(98), at = TodayRecords.now + 1.minutes)
+        val recovered = page(SheetCopy(files.root, copy.token), "correct:${id(30)}")
+        assertEquals("Showered", (recovered.state.correcting!!.entry as app.stikling.core.plants.DiaryCare).currentName)
+    }
+
     private suspend fun note() {
         store.put("plants", """{"id":"${id(1)}","nickname":"Fern",$dates}""")
         store.put("timeline", """{"id":"${id(40)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"New leaf",

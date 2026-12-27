@@ -69,6 +69,7 @@
     <string name="plant_page_problem_failed">Det kunne ikke gemmes. Det du skrev er her stadig, så du kan prøve igen.</string>
     <string name="plant_page_problem_failed_tap">Det kunne ikke gemmes. Prøv igen.</string>
     <string name="plant_page_problem_refused">Det blev ikke gemt. Noget i det er ikke tilladt, eller din rolle her er ændret.</string>
+    <string name="plant_page_missing_original">Den oprindelige post mangler. Kopiér dit udkast, og åbn posten igen, så du ikke overskriver nyere ændringer.</string>
     <string name="plant_page_problem_gone">Det blev ikke gemt, for posten er her ikke længere.</string>
     <string name="plant_page_note_title">Tilføj en note</string>
     <string name="plant_page_note_hint">Nyt blad, synlige rødder, ompottet…</string>

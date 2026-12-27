@@ -8,6 +8,7 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.OpenedEntry
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
@@ -34,19 +35,22 @@ internal class SheetCopy(private val root: File, val token: String = UUID.random
     suspend fun keep(active: ActiveRecords, subject: String, opened: OpenedEntry) = withContext(Dispatchers.IO) {
         require(opened.row.key.space == active.space && opened.measurements.all { it.key.space == active.space })
         val copy = Copy(active.sheetOwner, subject, opened.row.key.kind, opened.row.json, opened.measurements.map { it.json })
-        root.mkdirs()
-        val temp = File.createTempFile("sheet", null, root)
+        val text = Json.encodeToString(copy)
         try {
-            val text = Json.encodeToString(copy)
-            temp.writeText(text)
             // A previous source must never be used as the fallback for a newer record.
             Files.deleteIfExists(reserve.toPath())
-            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-            writeText("source.gz", text)
-        } finally {
-            temp.delete()
+            writeText(null, text)
+        } catch (_: IOException) {
+            // The open sheet still has its in-memory copy. Never recover an older version after a restart.
+            file.delete()
+            reserve.delete()
+            return@withContext
         }
-        Unit
+        try {
+            writeText("source.gz", text)
+        } catch (_: IOException) {
+            // The primary file was committed.
+        }
     }
 
     suspend fun read(active: ActiveRecords, subject: String, id: String, kinds: Set<String>): OpenedEntry? =
@@ -79,22 +83,22 @@ internal class SheetCopy(private val root: File, val token: String = UUID.random
             // digest prevents a failed replacement from pairing it with a different snapshot.
             try {
                 writeText("$part.gz", text)
-            } catch (_: java.io.IOException) {
+            } catch (_: IOException) {
                 // The first file was committed.
             }
             "@$token:${digest(text)}"
-        } catch (_: java.io.IOException) {
+        } catch (_: IOException) {
             // If storage is full, only keep what fits safely in the activity state.
             text.takeIf { it.length <= 32_768 }
         }
     }
 
-    private fun writeText(part: String, text: String) {
+    private fun writeText(part: String?, text: String) {
         root.mkdirs()
-        val target = File(root, "$token.$part")
+        val target = if (part == null) file else File(root, "$token.$part")
         val temp = File.createTempFile("draft", null, root)
         try {
-            if (part.endsWith(".gz")) GZIPOutputStream(temp.outputStream()).bufferedWriter().use { it.write(text) }
+            if (part?.endsWith(".gz") == true) GZIPOutputStream(temp.outputStream()).bufferedWriter().use { it.write(text) }
             else temp.writeText(text)
             Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         } finally {
@@ -131,6 +135,18 @@ internal class SheetCopy(private val root: File, val token: String = UUID.random
             }
         }
     }
+}
+
+/** A pull can delete the measurements before it deletes their entry. Keep the last complete
+ * source for that same version of the entry. The live form and writes still read the store. */
+internal suspend fun OpenedEntry.forRecovery(
+    previous: OpenedEntry?, copy: SheetCopy?, active: ActiveRecords, subject: String,
+): OpenedEntry {
+    if (row.key.kind != RecordKinds.timeline.name) return this
+    val earlier = previous ?: copy?.read(active, subject, row.key.id, setOf(row.key.kind))
+    if (earlier?.row != row || earlier.measurements.isEmpty()) return this
+    // Keep live values when a measurement was updated in the same pull.
+    return this.copy(measurements = (measurements + earlier.measurements).distinctBy { it.key })
 }
 
 // Stable across processes, unlike a Login instance or an enum's hash code.

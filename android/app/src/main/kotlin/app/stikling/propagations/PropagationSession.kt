@@ -20,6 +20,7 @@ import app.stikling.core.today.OpenedEntry
 import app.stikling.core.today.PlantLogWrites
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import app.stikling.edits.forRecovery
 import app.stikling.edits.SheetCopy
 import app.stikling.edits.showing
 import app.stikling.storage.saveWrites
@@ -179,6 +180,7 @@ internal class PropagationSession(
     /** The same with what it is made from, for a sheet that has to be able to bring it back. */
     suspend fun openedEntry(
         batchId: String, entryId: String, copy: SheetCopy? = null, restoring: Boolean = false,
+        previous: OpenedEntry? = null,
     ): OpenedBatchEntry? = store.withPullLock {
         // Read the row, the entry the person sees and its measurements from the same pull.
         val row = timeline(entryId)?.takeUnless(MeasurementForm::isDeleted)
@@ -191,8 +193,10 @@ internal class PropagationSession(
             return@withPullLock OpenedBatchEntry(entry.copy(hasPhotos = !pictures.isNullOrEmpty()), opened).takeIf { entry.canCorrect }
         }
         val entry = entry(batchId, entryId) ?: return@withPullLock null
-        val opened = OpenedEntry.of(row, list(RecordKinds.measurements.name))
-        if (entry.canCorrect && isCurrent()) copy?.keep(active, batchId, opened)
+        val live = OpenedEntry.of(row, list(RecordKinds.measurements.name))
+        if (!entry.canCorrect || !isCurrent()) return@withPullLock OpenedBatchEntry(entry, live)
+        val opened = live.forRecovery(previous, copy, active, batchId)
+        copy?.keep(active, batchId, opened)
         OpenedBatchEntry(entry, opened)
     }
 

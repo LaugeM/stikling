@@ -462,7 +462,8 @@ internal fun StiklingApp(
             startsOver && drawn || when (form.place) {
                 // Any tab closes these: the pages over the tabs, the ones on Today and what is open under More
                 FormPlace.Search, FormPlace.Problems, FormPlace.Today, FormPlace.More -> true
-                FormPlace.Propagate -> startsOver && tab == Tab.Propagate
+                FormPlace.Propagate -> startsOver && (tab == Tab.Propagate ||
+                    current == Tab.Propagate && form.id.startsWith("propagation-sheet|"))
                 // Plants keeps its pages for each collection, until a new plant takes their place
                 FormPlace.Plants -> newPlant && form.space == collection.space.id
             }

@@ -6,7 +6,20 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.ViewModelProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.stikling.ActiveRecords
+import app.stikling.Restart
+import app.stikling.StiklingApp
+import app.stikling.SyncStatus
+import app.stikling.today.TodayUi
+import app.stikling.account.Login
+import app.stikling.core.sync.CollectionRole
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
@@ -18,6 +31,7 @@ import kotlin.time.Instant
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.propagations.BatchHistory
 import app.stikling.core.propagations.PotUpStart
+import app.stikling.core.propagations.entry
 import app.stikling.core.propagations.Progress
 import app.stikling.core.propagations.PropagationDate
 import app.stikling.core.propagations.PropagationLoader
@@ -617,6 +631,158 @@ class PropagationActionsTest {
         openProfile()
         entryMenu("Correct entry")
         ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun aDiscardedCorrectionCannotFollowAnotherOpeningOfTheSameBatch() {
+        save(entry())
+        save(batch())
+        var visiting by mutableStateOf(true)
+        val application = app
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme {
+                    if (visiting) PropagationRoute(CollectionView(), start = id) {}
+                }
+            }
+        }
+        waitFor("Care")
+        entryMenu("Correct entry")
+        ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(hasSetTextAction()).performTextReplacement("Discard me")
+        // A discarded page no longer has a drawn guard to call the model when it goes away.
+        ui.runOnIdle { visiting = false }
+        ui.runOnIdle { visiting = true }
+        waitFor("Care")
+        ui.onNodeWithText("Discard me").assertDoesNotExist()
+        assertEquals("Roots showing", text(list("timeline").single()["text"]))
+    }
+
+    @Test
+    fun thePropagateTabSurvivesAColdStartWhileTheCollectionIsLoading() {
+        val application = app
+        save(batch())
+        var active by mutableStateOf<ActiveRecords?>(ActiveRecords())
+        val restart = Restart(ui)
+        restart.show {
+            StiklingApp(application.account, TodayUi.Loading, SyncStatus(active = active), refresh = {},
+                collection = CollectionView(), plants = { _, _ -> }, onStartRound = {}, systemColours = false,
+                systemColoursAvailable = false, onSystemColoursChanged = {})
+        }
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Basil")
+        ui.onNodeWithText("Basil").performClick()
+        waitFor("Care")
+        restart.stop()
+        active = null
+        restart.start()
+        ui.waitForIdle()
+        ui.runOnIdle { active = ActiveRecords() }
+        waitFor("Care")
+    }
+
+    @Test
+    fun aRestoredDraftCanBeKeptOrDiscardedBeforeTheProfileIsDrawn() {
+        val application = app
+        save(batch())
+        save(entry())
+        var active by mutableStateOf<ActiveRecords?>(ActiveRecords())
+        val restart = Restart(ui)
+        var handle = SavedStateHandle()
+        val prepare: (ViewModelStoreOwner) -> Unit = { owner ->
+            val factory = viewModelFactory { initializer { PropagationActionsViewModel(application, handle) } }
+            ViewModelProvider(owner, factory)[propagationActionsViewModelKey(main), PropagationActionsViewModel::class.java]
+        }
+        restart.show(prepare) {
+            StiklingApp(application.account, TodayUi.Loading, SyncStatus(active = active), refresh = {},
+                collection = CollectionView(), plants = { _, _ -> }, onStartRound = {}, systemColours = false,
+                systemColoursAvailable = false, onSystemColoursChanged = {})
+        }
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Basil")
+        ui.onNodeWithText("Basil").performClick()
+        waitFor("Care")
+        entryMenu("Correct entry")
+        ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two roots")
+        fun restartWhileLoading() {
+            val saved = ui.runOnIdle { handle.savedStateProvider().saveState() }
+            restart.stop()
+            handle = SavedStateHandle.createHandle(saved, null)
+            active = null
+            restart.start(prepare)
+            ui.waitForIdle()
+            ui.onNodeWithText("Today").performClick()
+            waitFor("Leave without saving?")
+        }
+        restartWhileLoading()
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.runOnIdle { active = ActiveRecords() }
+        waitFor("Two roots")
+        restartWhileLoading()
+        ui.onNodeWithText("Leave").performClick()
+        ui.runOnIdle { active = ActiveRecords() }
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Basil")
+        ui.onNodeWithText("Basil").performClick()
+        waitFor("Care")
+        ui.onNodeWithText("Two roots").assertDoesNotExist()
+        assertEquals("Roots showing", text(list("timeline").single()["text"]))
+    }
+
+    @Test
+    fun theHistoryPreviewIsNotEditableUntilTheSourceIsRead() {
+        save(entry())
+        openProfile()
+        val application = app
+        val preview = runBlocking {
+            PropagationLoader(application.records.open(), main, TimeZone.UTC)
+                .entry(id, entryId, false, null, CollectionRole.Editor)!!
+        }
+        ui.runOnIdle {
+            val model = PropagationActionsViewModel(application)
+            model.open(SheetKind.Correct, id, main, entryId, preview)
+            assertNull(model.sheet!!.openedEntry)
+            assertNull(model.sheet!!.entry)
+        }
+    }
+
+    @Test
+    fun aCreatorChangeRefusesTheCorrectionAndKeepsTheDraft() {
+        save(entry())
+        openProfile()
+        val application = app
+        val model = ui.runOnIdle { PropagationActionsViewModel(application) }
+        ui.runOnIdle { model.open(SheetKind.Correct, id, main, entryId) }
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(isRoot()).fetchSemanticsNodes()
+            model.sheet?.data != null
+        }
+        val helper = ActiveRecords(Login(id), id, entryId, CollectionRole.Helper)
+        val store = MemoryRecordStore()
+        runBlocking {
+            store.saveLocal(listOf(RawRecord.read(helper.space, "propagations", batch().json),
+                RawRecord.read(helper.space, "timeline", entry(""","createdBy":"$id"""").json)))
+        }
+        val session = PropagationSession(store, helper, model.clock, TimeZone.UTC, "en", { true }, { fail("Unexpected write") })
+        val opened = runBlocking { session.openedEntry(id, entryId)!! }
+        val tombstone = RawRecord.read(helper.space, "timeline",
+            """{"id":"$entryId","createdBy":"$entryId","deletedAt":"2026-03-07T12:00:00Z"}""")
+        runBlocking { store.saveLocal(listOf(tombstone)) }
+        ui.runOnIdle {
+            val sheet = model.sheet!!
+            sheet.session = session
+            sheet.openedEntry = opened
+            sheet.correct.change(opened.entry, text = "Keep this")
+            model.correctEntry()
+        }
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(isRoot()).fetchSemanticsNodes()
+            !model.busy
+        }
+        assertEquals(ActionError.Refused, model.sheet!!.error)
+        assertEquals("Keep this", model.sheet!!.correct.text)
+        assertEquals(tombstone.json, runBlocking { store.find(tombstone.key)!!.json })
     }
 
     @Test

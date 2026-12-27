@@ -69,6 +69,7 @@
     <string name="plant_page_problem_failed">It couldn\'t be saved. What you wrote is still here, so you can try again.</string>
     <string name="plant_page_problem_failed_tap">It couldn\'t be saved. Try again.</string>
     <string name="plant_page_problem_refused">It wasn\'t saved. Something in it isn\'t allowed, or your role here has changed.</string>
+    <string name="plant_page_missing_original">The original entry is missing. To avoid replacing newer changes, copy your draft and reopen the entry.</string>
     <string name="plant_page_problem_gone">It wasn\'t saved, because the entry is no longer here.</string>
     <string name="plant_page_note_title">Add a note</string>
     <string name="plant_page_note_hint">New leaf, roots showing, repotted…</string>

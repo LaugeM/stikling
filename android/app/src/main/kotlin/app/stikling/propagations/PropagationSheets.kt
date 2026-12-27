@@ -58,12 +58,12 @@ import kotlinx.datetime.toKotlinLocalDate
 
 /** The open sheet of a propagation. It sits outside the list, so a change from elsewhere doesn't close it. */
 @Composable
-internal fun PropagationSheets(model: PropagationActionsViewModel, view: CollectionView, text: PropagationText) {
+internal fun PropagationSheets(model: PropagationActionsViewModel, view: CollectionView, text: PropagationText, formId: String) {
     val open = model.sheet?.takeIf { it.owner.space == view.space } ?: return
     LaunchedEffect(open, view.revision) { model.reload() }
     key(open) {
         val typed = open.kind == SheetKind.Note || open.kind == SheetKind.Correct
-        GuardForm(if (open.kind == SheetKind.Correct) "propagation-entry|${open.entryId}" else "propagation-note|${open.batchId}",
+        GuardForm(formId,
             view.space.id, makes = null, unsaved = typed && open.isChanged, photos = false, leave = model::close, saving = model.busy)
         val entry = open.entry
         val cleared = open.cleared

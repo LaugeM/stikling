@@ -46,6 +46,7 @@ import app.stikling.core.today.WateringForms
 import app.stikling.core.today.WriteContext
 import app.stikling.core.today.correctedCare
 import app.stikling.edits.FormQuestion
+import app.stikling.edits.forRecovery
 import app.stikling.edits.SheetCopy
 import app.stikling.edits.showing
 import app.stikling.measures.noteOnce
@@ -215,16 +216,13 @@ internal class PlantPageSession(
         // The others in its pot name it
         val standing = stored?.let { PlantStanding.read(it, store.mentioning(space, RecordKinds.plants.name, plantId), zone) }
         val correcting = entryId?.let { id ->
+            val previous = state.correcting?.takeIf { it.entry.id == id }
             val live = page?.let { corrected(it, id) }
             if (live != null && live.entry.canChange && isCurrent()) {
-                try {
-                    sheetCopy?.keep(active, plantId, live.opened)
-                } catch (e: java.io.IOException) {
-                    failed(e)
-                    update { it.copy(problem = SaveProblem.Failed) }
-                }
+                val source = live.opened.forRecovery(previous?.opened, sheetCopy, active, plantId)
+                sheetCopy?.keep(active, plantId, source)
+                return@let live.copy(opened = source)
             }
-            val previous = state.correcting?.takeIf { it.entry.id == id }
             live ?: if (previous != null) previous.takeIf {
                 store.find(it.opened.row.key)?.let(MeasurementForm::isDeleted) != false
             } else page?.let { recover(id) }
@@ -244,21 +242,14 @@ internal class PlantPageSession(
 
     /** The sheet for how the plant left is open, or it isn't. */
     suspend fun leaving(open: Boolean) {
-        if (open == (leavingRow != null)) return
-        leavingRow = if (open) row else null
-        if (open) {
-            leavingRow?.let { plant ->
-                try {
-                    reading.withLock { if (isCurrent()) sheetCopy?.keep(active, plantId, OpenedEntry(plant)) }
-                } catch (e: java.io.IOException) {
-                    failed(e)
-                    update { it.copy(problem = SaveProblem.Failed) }
-                }
-            }
-        } else {
-            reading.withLock { sheetCopy?.clear() }
-            load()
+        reading.withLock {
+            if (open == (leavingRow != null)) return
+            leavingRow = if (open) row else null
+            if (open) {
+                leavingRow?.let { if (isCurrent()) sheetCopy?.keep(active, plantId, OpenedEntry(it)) }
+            } else sheetCopy?.clear()
         }
+        if (!open) load()
     }
 
     private suspend fun recover(id: String): CorrectedEntry? {

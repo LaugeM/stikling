@@ -193,9 +193,7 @@ private suspend fun PlantReader.read(
     val cases = typed(RecordKinds.pestCases) { reader.decode<PestCase>(it) }.filter { PestService.covers(it, plant, places) }
     val batches = PropagationLoader(store, space, zone).load(today, language).all
     val children = stored.filter { guid(it.data.text("parentPlantId")) == id }.map { it.key.id }.toSet()
-    // Removed kinds too, so their entries show the last name they had
-    val ownNames = typed(RecordKinds.ownCareKinds) { reader.decode<OwnCareKind>(it, keepDeleted = true) }
-        .mapNotNull { kind -> kind.name.trim().ifEmpty { null }?.let { kind.id to it } }.toMap()
+    val ownNames = careNames(reader)
     val (diary, unreadable) = diary(all, row, person, role, ownNames, language == "da")
     return PlantPage(
         row = row,
@@ -246,6 +244,11 @@ private suspend fun PlantReader.careChoices(reader: RecordReader, language: Stri
     )
 }
 
+// Removed kinds too, so their entries show the last name they had.
+private suspend fun PlantReader.careNames(reader: RecordReader) =
+    typed(RecordKinds.ownCareKinds) { reader.decode<OwnCareKind>(it, keepDeleted = true) }
+        .mapNotNull { kind -> kind.name.trim().ifEmpty { null }?.let { kind.id to it } }.toMap()
+
 /** Read just the entry of a restored correction. Deleted photos can be named in the warning but never written back. */
 suspend fun PlantReader.correction(
     plantId: String, opened: OpenedEntry, person: String?, role: CollectionRole, danish: Boolean,
@@ -256,7 +259,7 @@ suspend fun PlantReader.correction(
     if (record.key.kind == RecordKinds.careLogs.name) {
         val data = careLogFields(record.data)
         if (guid(data.text("plantId")) != plantId) return null
-        return readCare(id, data, true, zone, emptyMap())
+        return readCare(id, data, true, zone, careNames(RecordReader(zone)))
     }
     if (record.key.kind != RecordKinds.timeline.name) return null
     val data = timelineFields(record.data)

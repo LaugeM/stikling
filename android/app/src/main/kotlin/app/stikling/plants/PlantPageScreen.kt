@@ -335,7 +335,20 @@ private fun Ready(
     // Wait for the original record before accepting edits that may need it after sync.
     if (corrected != null && here != null && actions is PlantPageViewModel && state.correcting?.entry?.id != id) return
     val entry = here ?: kept?.entry
+    // A small draft can survive in the activity after both files holding the original were lost.
+    // Without that original, saving would treat a newer version as the one the person edited.
+    val missingOriginal = corrected != null && !drafts.shown(id).keys.containsAll(drafts.changes(id).keys)
     when {
+        corrected != null && canLog && drafts.isCorrected(id) && actions is PlantPageViewModel && (missingOriginal || entry == null) -> {
+            Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save),
+                false, false, if (missingOriginal) null else SaveProblem.Gone, close, {}, changed = true) {
+                if (missingOriginal) ProblemLine(stringResource(R.string.plant_page_missing_original))
+                val changes = drafts.changes(id)
+                (changes["text"] ?: changes["notes"])?.jsonPrimitive?.contentOrNull?.let { words ->
+                    SelectionContainer { Text(words) }
+                }
+            }
+        }
         which == "note" && canLog -> {
             // The entry's id is made with the sheet and kept with the text, so a note sent twice is saved once
             if (drafts.note.id.isEmpty()) SideEffect { drafts.note = drafts.note.copy(id = Uuid.random().toString()) }
@@ -428,16 +441,6 @@ private fun Ready(
             GoneSheet(form, busy, state.problem, { drafts.departure = it }, drafts.isLeavingChanged, close, newer = {
                 NewerVersion(actions.question, LeavingWords(LocalResources.current, language == "da"), !busy, ::save, close)
             }, submit = ::save)
-        }
-        corrected != null && entry == null && canLog && drafts.isCorrected(id) && actions is PlantPageViewModel -> {
-            // Keep the draft even if the private source file is gone. Sync may supply the entry again.
-            Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save),
-                false, false, SaveProblem.Gone, close, {}, changed = true) {
-                val changes = drafts.changes(id)
-                (changes["text"] ?: changes["notes"])?.jsonPrimitive?.contentOrNull?.let { words ->
-                    SelectionContainer { Text(words) }
-                }
-            }
         }
         else -> LaunchedEffect(which) {
             lost = entry == null && drafts.isCorrected(id)
@@ -635,10 +638,10 @@ private class Drafts(
 @Composable
 private fun rememberDrafts(copy: SheetCopy?): Drafts {
     fun edits(part: String) = Saver<Map<String, JsonObject>, String>(
-        save = { values -> Json.encodeToString(values).let { if (copy == null) it else copy.saveText(part, it) } },
+        save = { values -> Json.encodeToString(values).let { if (copy == null) it else copy.saveText(part, it).orEmpty() } },
         restore = { saved ->
             val text = if (copy == null) saved else copy.readText(part, saved)
-            text?.let { runCatching { Json.decodeFromString<Map<String, JsonObject>>(it) }.getOrNull() }
+            text?.let { runCatching { Json.decodeFromString<Map<String, JsonObject>>(it) }.getOrNull() }.orEmpty()
         },
     )
     val note = rememberSaveable(stateSaver = jsonSaver<NoteDraft>()) { mutableStateOf(NoteDraft()) }
@@ -647,8 +650,8 @@ private fun rememberDrafts(copy: SheetCopy?): Drafts {
     val corrections = rememberSaveable(stateSaver = edits("changes")) { mutableStateOf(emptyMap()) }
     val shown = rememberSaveable(stateSaver = edits("shown")) { mutableStateOf(emptyMap()) }
     fun leaving(part: String) = Saver<String, String>(
-        save = { if (copy == null) it else copy.saveText(part, it) },
-        restore = { if (copy == null) it else copy.readText(part, it) },
+        save = { if (copy == null) it else copy.saveText(part, it).orEmpty() },
+        restore = { if (copy == null) it else copy.readText(part, it).orEmpty() },
     )
     val departure = rememberSaveable(stateSaver = leaving("departure")) { mutableStateOf("") }
     val opened = rememberSaveable(stateSaver = leaving("before")) { mutableStateOf("") }

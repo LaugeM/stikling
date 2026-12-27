@@ -322,6 +322,22 @@ internal class PropagationActionsViewModel(
         }
     }
 
+    // A page can be discarded before its sheet is drawn, so its guard cannot always call close.
+    // Only the same visit to the same batch can claim a saved sheet.
+    var visit by mutableStateOf(savedState.get<String>("visit"))
+        private set
+
+    fun visit(page: String, batch: String?) {
+        if (visit != page || (sheet?.batchId ?: restoring?.batchId)?.let { it != batch } == true) {
+            restoring = null
+            sheet = null
+            notice = null
+            createdBatch = null
+            visit = page
+            savedState["visit"] = page
+        }
+    }
+
     fun createdBatchOpened() {
         createdBatch = null
     }
@@ -392,7 +408,7 @@ internal class PropagationActionsViewModel(
         notice = null
         createdBatch = null
         val opened = SheetState(kind, batchId, owner, entryId)
-        opened.entry = entry
+        if (kind != SheetKind.Correct) opened.entry = entry
         if (kind == SheetKind.Correct) {
             val folder = SheetCopy.folder(app.noBackupFilesDir, owner.person)
             opened.copy = SheetCopy(folder, saved?.copyToken ?: Uuid.random().toString())
@@ -466,9 +482,11 @@ internal class PropagationActionsViewModel(
     }
 
     private suspend fun loadEntry(open: SheetState, session: PropagationSession, entryId: String) {
+        val previous = open.openedEntry?.stored
+        val restoring = open.correct.isChanged && previous == null
         val opened = if (open.kind != SheetKind.Correct) null else
             withContext(Dispatchers.Default) {
-                session.openedEntry(open.batchId, entryId, open.copy, restoring = open.correct.isChanged && open.openedEntry == null)
+                session.openedEntry(open.batchId, entryId, open.copy, restoring, previous)
             }
         val entry = if (open.kind == SheetKind.Correct) opened?.entry else
             withContext(Dispatchers.Default) { session.entry(open.batchId, entryId) }
@@ -699,6 +717,9 @@ internal class PropagationActionsViewModel(
             } catch (asked: AskFirst) {
                 open.question.ask(asked.question)
             } catch (_: EditsDontFit) {
+                open.question.hide()
+                open.error = ActionError.Refused
+            } catch (_: IllegalArgumentException) {
                 open.question.hide()
                 open.error = ActionError.Refused
             } catch (error: Exception) {

@@ -615,6 +615,63 @@ class PropagationSessionTest {
         }
     }
 
+    @Test
+    fun aFullDiskStillLetsThePersonCorrectAnEntry() = runBlocking {
+        batch()
+        entry(70)
+        val file = java.io.File.createTempFile("full", null)
+        try {
+            val opened = session().openedEntry(id(1), id(70), SheetCopy(file))
+            assertEquals("Words", opened?.entry?.text)
+        } finally {
+            file.delete()
+        }
+        Unit
+    }
+
+    @Test
+    fun aMeasurementIsKeptBetweenTheTwoPartsOfAPull() = runBlocking {
+        batch()
+        entry(70, ""","event":"Measured"""", kind = "Change")
+        put("measurements", """{"id":"${id(71)}","entryId":"${id(70)}","subjectType":"Propagation","subjectId":"${id(1)}",
+            "kind":"Height","value":12,"measuredAt":"2026-12-05T12:00:00Z","updatedAt":"2026-12-05T12:00:00Z"}""")
+        val folder = java.nio.file.Files.createTempDirectory("measured").toFile()
+        try {
+            val copy = SheetCopy(folder)
+            val at = Instant.parse("2026-12-22T12:01:00Z")
+            val first = session().openedEntry(id(1), id(70), copy)!!
+            assertEquals(1, first.stored.measurements.size)
+            store.deletedElsewhere(mapOf("measurements" to id(71)), by = person, at = at)
+            val between = session().openedEntry(id(1), id(70), copy, restoring = true)!!
+            store.deletedElsewhere(mapOf("timeline" to id(70)), by = person, at = at)
+            val reopened = session().openedEntry(id(1), id(70), SheetCopy(folder, copy.token), restoring = true)!!
+            assertEquals(1, between.stored.measurements.size)
+            assertEquals(1, reopened.stored.measurements.size)
+        } finally {
+            folder.deleteRecursively()
+        }
+        Unit
+    }
+
+    @Test
+    fun aPartialPullKeepsTheMissingMeasurementOnlyForTheSameEntryVersion() = runBlocking {
+        batch()
+        entry(70)
+        suspend fun measure(number: Int, kind: String) = put("measurements",
+            """{"id":"${id(number)}","entryId":"${id(70)}","subjectType":"Propagation","subjectId":"${id(1)}",
+                "kind":"$kind","value":12,"measuredAt":"2026-12-05T12:00:00Z","updatedAt":"2026-12-05T12:00:00Z"}""")
+        measure(71, "Height")
+        measure(72, "Width")
+        val first = session().openedEntry(id(1), id(70))!!
+        store.deletedElsewhere(mapOf("measurements" to id(71)), by = person, at = Instant.parse("2026-12-22T12:01:00Z"))
+        val between = session().openedEntry(id(1), id(70), previous = first.stored)!!
+        assertEquals(2, between.stored.measurements.size)
+        assertEquals(1, between.entry.measures.size)
+        entry(70, on = "2026-12-09")
+        val newer = session().openedEntry(id(1), id(70), previous = between.stored)!!
+        assertEquals(listOf(id(72)), newer.stored.measurements.map { it.key.id })
+    }
+
     private fun bringsBack(measured: Boolean) = runBlocking {
         batch()
         entry(70, ""","createdBy":"$person","unknown":{"number":1.00}""")

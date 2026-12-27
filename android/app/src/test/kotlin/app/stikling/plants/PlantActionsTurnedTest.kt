@@ -4,6 +4,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.MainActivity
 import app.stikling.Restart
+import app.stikling.edits.SheetCopy
 import app.stikling.edits.deletedElsewhere
 import kotlin.time.Instant
 import app.stikling.StiklingApplication
@@ -39,6 +40,36 @@ class PlantActionsTurnedTest {
         ui.onNode(node).performScrollTo().performClick()
     }
     private fun rows(kind: String) = runBlocking { app.records.open().list(MainSpaces.collection, kind) }
+
+    @Test
+    fun aLostOriginalKeepsTheDraftButCannotOverwriteANewerNote() {
+        val application = app
+        fun note(words: String) = record("timeline", """{"id":"${id(40)}","subjectType":"Plant","subjectId":"${id(1)}",
+            "kind":"Note","text":"$words","occurredAt":"2026-03-05T12:00:00Z"}""")
+        runBlocking {
+            application.records.open().saveLocal(listOf(
+                record("plants", """{"id":"${id(1)}","nickname":"Fern"}"""), note("x".repeat(17_000))))
+        }
+        val restart = Restart(ui)
+        restart.show(application, listOf("plant:${id(1)}"))
+        await(hasScrollToIndexAction())
+        val menu = hasContentDescription("Note. More about this entry")
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(menu)
+        ui.onNode(menu).performClick()
+        tap("Correct entry")
+        await(hasSetTextAction())
+        ui.onNode(hasSetTextAction()).performTextReplacement("My draft")
+        restart.stop()
+        val copies = SheetCopy.folder(application.noBackupFilesDir, MainSpaces.person)
+        val originals = copies.listFiles()!!.filter { it.name.endsWith(".shown") || it.name.endsWith(".shown.gz") }
+        assertTrue(originals.isNotEmpty())
+        originals.forEach { assertTrue(it.delete()) }
+        runBlocking { application.records.open().saveLocal(listOf(note("Newer words"))) }
+        restart.start()
+        await(hasText("My draft"))
+        ui.onAllNodes(hasText("Save") and isEnabled()).assertCountEquals(0)
+        assertTrue(rows("timeline").single().json.contains("Newer words"))
+    }
 
     @Test
     fun aDepartureReopensAfterAndroidStoppedTheAppAndSyncDeletedThePlant() {
