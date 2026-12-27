@@ -20,13 +20,20 @@ public sealed record RootingPace(int DaysSoFar, int UsualDays, int Compared)
     /// batches of the same type and medium have a rooted date, since an average of one or two
     /// says more about those batches than about what's usual.
     /// </summary>
-    public static RootingPace? For(Propagation propagation, IEnumerable<Propagation> all, DateOnly today)
+    public static RootingPace? For(Propagation propagation, IEnumerable<Propagation> all, DateOnly today) =>
+        For(propagation, all, today, out _);
+
+    internal static RootingPace? For(Propagation propagation, IEnumerable<Propagation> all, DateOnly today,
+        out List<int> days)
     {
         if (propagation.IsDeleted || propagation.IsDormant || propagation.RootedOn is not null
             || propagation.Stage is not (PropagationStage.Started or PropagationStage.Rooting))
+        {
+            days = [];
             return null;
+        }
 
-        var days = all
+        days = all
             .Where(p => !p.IsDeleted && p.Id != propagation.Id
                         && p.Type == propagation.Type && p.Medium == propagation.Medium)
             .Select(p => p.DaysToRoot)

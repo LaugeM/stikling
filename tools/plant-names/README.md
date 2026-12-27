@@ -75,3 +75,11 @@ It works offline and takes a few seconds. Run it after changing `care.txt` and c
 How a source's words are read is in the header of `care.txt`. A new plant needs a source for every value it sets, and `?` for anything no source says. The build stops with the line number when a value is unknown, a web address has no `source` line, or a value has no source.
 
 The build also adds the old names of each plant, so a plant entered as Sansevieria trifasciata finds the line for Dracaena trifasciata. It warns, without stopping, about a name that isn't an accepted genus or species in `plant-names.json`, and says what an old name goes by now.
+
+## Days to first roots
+
+Run `python tools/plant-names/first-roots.py` from the repository root to rebuild `src/Stikling.Web/wwwroot/data/first-roots.json` from `first-roots.txt`. Commit both files. The script runs offline. The web app loads the file on demand from a propagation page and only opens a source if someone follows its link.
+
+Enter one row per source, species and medium. Use the species spelling from the name suggestions, including the hybrid sign. Only include days from putting a stem cutting into that medium to the first visible roots. Leave out estimates for groups, special treatments or mixes the app cannot identify and estimates of when to pot up. Keep each source's original bounds. If they differ, the page says so and shows the earliest start through the latest end.
+
+The estimate disappears once roots show. From three rooted batches of the same type in the same medium, the page uses the same dates as On time or slow. These measure time to the Rooted stage, or Sprouted for seeds. Sort the times and leave out one at each end for every five batches, rounding the number left out down. For three or four batches this gives the full range. Count every batch inside the resulting interval, including ties on its boundaries. The average and Ready by still use every eligible batch.

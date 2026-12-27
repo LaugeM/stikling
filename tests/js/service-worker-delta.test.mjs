@@ -265,3 +265,15 @@ test("a fingerprinted file that fails from the browser cache is asked for again 
     assert.deepEqual(log.filter(x => x.rel === wasm).map(x => x.cacheMode), ["default", "no-cache"]);
     assert.ok(await storage.stores.get("offline-cache-v1").match(`${SCOPE}${wasm}`));
 });
+
+test("first root estimates are cached only after a detail page requests them", async () => {
+    const path = "data/first-roots.json";
+    const files = { "index.html": INDEX_V1, [path]: "[]" };
+    const log = [];
+    const worker = loadWorker(manifestOf("v1", files), makeCacheStorage(), makeServer(files, log));
+    await worker.install();
+    assert.equal(log.some(entry => entry.rel === path), false);
+    assert.equal(await (await worker.fetchEvent(SCOPE + path)).text(), "[]");
+    assert.equal(await (await worker.fetchEvent(SCOPE + path)).text(), "[]");
+    assert.equal(log.filter(entry => entry.rel === path).length, 1);
+});

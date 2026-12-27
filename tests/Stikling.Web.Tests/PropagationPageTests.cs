@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
 using Stikling.Core.Models;
 using Stikling.Core.People;
 using Stikling.Core.Propagations;
@@ -10,6 +11,96 @@ namespace Stikling.Web.Tests;
 public class PropagationPageTests : PropagationPageTestSupport
 {
     private static MouseEventArgs Click => new();
+
+    private sealed class Estimates : IFirstRootSource
+    {
+        public Task<IReadOnlyList<FirstRootEstimate>> LoadAsync() =>
+            Task.FromResult<IReadOnlyList<FirstRootEstimate>>(
+            [
+                new("Monstera", "deliciosa", GrowingMedium.Water, 14, 21, "Grower", "https://example.org/roots")
+            ]);
+    }
+
+    [Fact]
+    public async Task The_first_root_estimate_links_to_its_source()
+    {
+        Services.AddSingleton<IFirstRootSource>(new Estimates());
+        var cutting = await AddCuttingAsync("Swiss cheese plant", change: p =>
+        {
+            p.Genus = "Monstera";
+            p.Species = "deliciosa";
+        });
+
+        var page = PropagationPage(cutting.Id);
+
+        Assert.Contains("First roots usually show after 14 to 21 days.", page.Markup);
+        Assert.Contains("Grower", page.Find("a[href='https://example.org/roots']").TextContent);
+        Assert.Empty(page.FindAll(".rooting-band"));
+        Assert.NotEmpty(page.FindAll("a[href='https://example.org/roots'] svg"));
+    }
+
+    private sealed class DelayedSource : IFirstRootSource
+    {
+        public TaskCompletionSource<IReadOnlyList<FirstRootEstimate>> Pending { get; } = new();
+        public Task<IReadOnlyList<FirstRootEstimate>> LoadAsync() => Pending.Task;
+    }
+
+    [Fact]
+    public async Task A_late_estimate_cannot_replace_the_personal_range_after_sync()
+    {
+        var source = new DelayedSource();
+        Services.AddSingleton<IFirstRootSource>(source);
+        var cutting = await AddCuttingAsync("Swiss cheese plant", change: p =>
+        {
+            p.Genus = "Monstera";
+            p.Species = "deliciosa";
+        });
+        var page = PropagationPage(cutting.Id);
+        for (var i = 0; i < 3; i++)
+            await AddCuttingAsync("Earlier", PropagationStage.Rooted, change: p => p.RootedOn = p.StartedOn.AddDays(5));
+        await page.InvokeAsync(page.FindComponents<Components.ReloadOnSync>()[0].Instance.Reload.InvokeAsync);
+        Assert.NotEmpty(page.FindAll(".rooting-band"));
+        var estimates = await new Estimates().LoadAsync();
+        await page.InvokeAsync(() => source.Pending.SetResult(estimates));
+        Assert.NotEmpty(page.FindAll(".rooting-band"));
+        Assert.DoesNotContain("Grower", page.Markup);
+    }
+
+    private sealed class PageClock : TimeProvider
+    {
+        public int Days { get; set; }
+        public override DateTimeOffset GetUtcNow() => Clock.GetUtcNow().AddDays(Days);
+        public override TimeZoneInfo LocalTimeZone => Clock.LocalTimeZone;
+    }
+
+    [Fact]
+    public async Task A_new_day_updates_the_comparison_without_a_reload()
+    {
+        var clock = new PageClock();
+        Services.AddSingleton<TimeProvider>(clock);
+        for (var i = 0; i < 3; i++)
+            await AddCuttingAsync("Earlier", PropagationStage.Rooted, change: p => p.RootedOn = p.StartedOn.AddDays(10));
+        var cutting = await AddCuttingAsync("Coleus");
+        var page = PropagationPage(cutting.Id);
+        Assert.Empty(page.FindAll(".pace-slow"));
+        clock.Days++;
+        await page.Find(".plant-about-row").ClickAsync(Click);
+        Assert.NotEmpty(page.FindAll(".pace-slow"));
+    }
+
+    [Fact]
+    public async Task A_single_day_band_counts_every_batch_on_that_day()
+    {
+        foreach (var days in new[] { 1, 5, 5, 5, 9 })
+            await AddCuttingAsync("Earlier", PropagationStage.Rooted, change: p => p.RootedOn = p.StartedOn.AddDays(days));
+        var cutting = await AddCuttingAsync("Coleus");
+
+        var page = PropagationPage(cutting.Id);
+
+        Assert.Equal("Day 5", page.Find(".rooting-band").TextContent);
+        Assert.Contains("3 of your 5 earlier batches", page.Markup);
+        Assert.NotEmpty(page.FindAll(".pace-slow"));
+    }
 
     [Theory]
     [InlineData(PropagationStage.Started, PropagationType.Cutting, "Rooting?")]
