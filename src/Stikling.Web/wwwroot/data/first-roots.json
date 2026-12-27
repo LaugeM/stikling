@@ -1,0 +1,56 @@
+[
+  {
+    "genus": "Epipremnum",
+    "species": "aureum",
+    "medium": "Water",
+    "earliest": 7,
+    "latest": 14,
+    "source": "Moody Blooms",
+    "url": "https://moodybloomsco.com/golden-pothos-care-epipremnum-aureum/"
+  },
+  {
+    "genus": "Monstera",
+    "species": "deliciosa",
+    "medium": "Water",
+    "earliest": 14,
+    "latest": 21,
+    "source": "Planet Houseplant",
+    "url": "https://planethouseplant.com/how-to-propagate-monstera-deliciosa-in-water/"
+  },
+  {
+    "genus": "Tradescantia",
+    "species": "zebrina",
+    "medium": "Water",
+    "earliest": 7,
+    "latest": 14,
+    "source": "The Gardening Fix",
+    "url": "https://thegardeningfix.com/how-to-propagate-wandering-jew/"
+  },
+  {
+    "genus": "Tradescantia",
+    "species": "zebrina",
+    "medium": "Soil",
+    "earliest": 7,
+    "latest": 14,
+    "source": "The Gardening Fix",
+    "url": "https://thegardeningfix.com/how-to-propagate-wandering-jew/"
+  },
+  {
+    "genus": "Schlumbergera",
+    "species": "× buckleyi",
+    "medium": "Perlite",
+    "earliest": 42,
+    "latest": 56,
+    "source": "Iowa State Extension",
+    "url": "https://yardandgarden.extension.iastate.edu/how-to/all-about-holiday-cacti"
+  },
+  {
+    "genus": "Schlumbergera",
+    "species": "truncata",
+    "medium": "Perlite",
+    "earliest": 42,
+    "latest": 56,
+    "source": "Iowa State Extension",
+    "url": "https://yardandgarden.extension.iastate.edu/how-to/all-about-holiday-cacti"
+  }
+]

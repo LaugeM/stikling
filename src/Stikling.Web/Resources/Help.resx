@@ -724,6 +724,10 @@
     <value>&lt;strong&gt;Started&lt;/strong&gt; is the day you put it in water or a medium. &lt;strong&gt;Rooting&lt;/strong&gt; is when the first roots show. &lt;strong&gt;Rooted&lt;/strong&gt; is when it has roots enough to be potted up, or to be a plant if it is already in soil. The stage button next to &lt;em&gt;Photo&lt;/em&gt; and &lt;em&gt;Note&lt;/em&gt; on the propagation's page says what comes next, like &lt;em&gt;Rooting?&lt;/em&gt;, and tapping it opens the stages. Moving it to Rooting there also notes today as the day of the first root. To change the first root, first leaf or first seedling date, tap it in that sheet. Deleting the history line that noted a date clears the date too. For seeds the same stages are called Sown, Germinating and Sprouted.</value>
     <comment>Answer to "What do the stages mean?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
+  <data name="StagesRootTiming" xml:space="preserve">
+    <value>For some stem cuttings, the page links to an estimate of when the first roots may show, counted from the day you put the cutting in its medium. It only appears for a matching species and medium. Once three batches of the same type in that medium have reached Rooted, you see your own times to that stage instead. For every five batches, the range leaves out one at each end. The count includes all batches that fall on either end day.</value>
+    <comment>On the propagation page, under the explanation of the stages.</comment>
+  </data>
   <data name="StagesMeanA2" xml:space="preserve">
     <value>A propagation is finished once all of it has been potted up, given away or has failed. It is then &lt;strong&gt;Done&lt;/strong&gt; if any of it was potted up or given away, and &lt;strong&gt;Failed&lt;/strong&gt; if none was.</value>
     <comment>Answer to "What do the stages mean?" on the Help page. Keep the HTML tags where they are.</comment>
