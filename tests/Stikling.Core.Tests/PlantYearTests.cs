@@ -460,6 +460,17 @@ public class PlantYearTests
     }
 
     [Fact]
+    public void A_fast_clock_cannot_move_a_loss_into_next_year_when_the_status_day_is_missing()
+    {
+        var plant = APlant();
+        plant.Status = PlantStatus.Died;
+        plant.UpdatedAt = At(2026, 12, 31, 23);
+
+        Assert.Equal(Today, Assert.Single(Year(2026, [plant], localDay: Shifted).Lost).Died);
+        Assert.Empty(Year(2027, [plant], localDay: Shifted).Lost);
+    }
+
+    [Fact]
     public void Lost_only_has_plants_that_died_in_the_year_in_order()
     {
         var late = APlant("Late");

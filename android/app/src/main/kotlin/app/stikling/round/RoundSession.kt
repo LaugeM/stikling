@@ -68,6 +68,7 @@ internal data class RoundSnapshot(
     val queue: List<Int> = emptyList(),
     val pos: Int = 0,
     val leaveOutHand: Boolean = false,
+    val skippedOnly: Boolean = false,
     val busy: Boolean = false,
     /** The type of what went wrong with the last answer, or with the load, never a message. */
     val failure: String? = null,
@@ -79,8 +80,18 @@ internal data class RoundSnapshot(
 
     fun restart(leaveOut: Boolean): RoundSnapshot {
         val order = GoingRound.queue(cards, leaveOut)
-        return copy(queue = order, pos = GoingRound.positionIn(order, GoingRound.startAt(cards, days)), leaveOutHand = leaveOut)
+        return copy(
+            queue = order, pos = GoingRound.positionIn(order, GoingRound.startAt(cards, days)),
+            leaveOutHand = leaveOut, skippedOnly = false,
+        )
     }
+
+    fun skipped() = copy(
+        queue = GoingRound.queue(cards, leaveOutHand).filter { !days[it].any },
+        pos = 0,
+        skippedOnly = true,
+        failure = null,
+    )
 
     /** Stays on the plant or cutting [id] when it is in the queue, as it was before the cards were read again. */
     fun stayOn(id: String?): RoundSnapshot {
@@ -106,6 +117,8 @@ internal data class RoundSnapshot(
     val done get() = phase == RoundPhase.Round && pos >= queue.size
     val index get() = if (phase == RoundPhase.Round) queue.getOrNull(pos) else null
 }
+
+internal data class RoundProgress(val day: String?, val skipped: Boolean, val order: List<String>?)
 
 /** A record the round meant to change is no longer stored. */
 internal class RecordGoneException : Exception()
@@ -159,12 +172,14 @@ internal class RoundSession(
      * Reads the cards on entry, and again when a new day has begun. [keep] is the plant or cutting the round stays on
      * when it is still there.
      */
-    suspend fun load(keep: String? = null) {
+    suspend fun load(keep: String? = null, visit: RoundProgress? = null) {
         // A new day has an end of its own, so finishing it puts its round off too
-        endHandled = false
         try {
             withContext(Dispatchers.Default) {
                 val day = today()
+                val sameDay = visit?.takeIf { it.day == day.toString() }
+                val reviewing = sameDay?.skipped == true
+                endHandled = reviewing
                 val loaded = loader.load(space, day, zone)
                 data = loaded
                 val room = request as? RoundRequest.Room
@@ -173,7 +188,10 @@ internal class RoundSession(
                     return@withContext
                 }
                 val on = loaded.settings.wateringReminder
-                val cards = when (request) {
+                val order = sameDay?.order
+                val cards = if (on && order != null && (request == RoundRequest.Due || request == RoundRequest.Next)) {
+                    GoingRound.forSavedWatering(order, loaded, day, zone, language)
+                } else when (request) {
                     RoundRequest.Due -> if (on) GoingRound.forDue(loaded, day, zone, language) else emptyList()
                     RoundRequest.Next -> if (on) GoingRound.forNext(loaded, day, zone, language) else emptyList()
                     RoundRequest.Back -> {
@@ -193,8 +211,12 @@ internal class RoundSession(
                         careLogs = loaded.careLogs,
                         today = day,
                         covers = covers,
-                    ).restart(cards.any(GoingRound::needsHand) && handDay() == day.toString()).stayOn(keep)
+                    ).restart(cards.any(GoingRound::needsHand) && handDay() == day.toString())
+                        .let { round -> if (reviewing) round.skipped() else round }
+                        .stayOn(keep)
                 }
+                // Recreating a screen is never an answer, even if a pull finished the round.
+                if (visit != null) return@withContext
                 try {
                     checkEnd()
                 } catch (e: CancellationException) {
@@ -317,13 +339,7 @@ internal class RoundSession(
     suspend fun goThroughSkipped() {
         val s = snapshot
         if (!s.done || s.busy) return
-        update {
-            it.copy(
-                queue = GoingRound.queue(it.cards, it.leaveOutHand).filter { index -> !it.days[index].any },
-                pos = 0,
-                failure = null,
-            )
-        }
+        update { it.skipped() }
     }
 
     private fun current(): Pair<RoundCard, RoundDay>? {
