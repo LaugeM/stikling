@@ -10,23 +10,6 @@ using Stikling.Core.Sync;
 
 namespace Stikling.Web.Services;
 
-/// <summary>
-/// Names of the IndexedDB object stores that don't hold records (see wwwroot/js/db.js). The record
-/// stores are in <c>RecordKinds</c> in Core.
-/// </summary>
-public static class Stores
-{
-    public const string PhotoBlobs = "photoBlobs";
-
-    /// <summary>The bytes of attached files, by the file's id. Their list to send is <c>fileUploads</c>.</summary>
-    public const string FileBlobs = "fileBlobs";
-    public const string FileUploads = "fileUploads";
-
-    // Kept by sync, and not synced themselves
-    public const string Changes = "changes";
-    public const string SyncState = "syncState";
-}
-
 public sealed record StorageEstimate(long Usage, long Quota, bool Persisted);
 
 /// <summary>
@@ -252,16 +235,23 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
 
     internal async Task<bool> InsertAsync<T>(RecordKind<T> kind, T value) where T : Entity
     {
-        var inserted = await (await Module).InvokeAsync<bool>("put", kind.Name, value, true);
-        if (!inserted)
+        RequireWritable();
+        var inserted = false;
+        try
         {
-            // Another tab or a pull has put it there, so what is held may lack it
-            cache?.Drop(kind.Name);
-            return false;
+            inserted = await (await Module).InvokeAsync<bool>("put", kind.Name, value, true);
+            if (inserted)
+                Changed?.Invoke();
+            return inserted;
         }
-        Changed?.Invoke();
-        StoreChanged?.Invoke(kind.Name);
-        return true;
+        finally
+        {
+            if (inserted)
+                StoreChanged?.Invoke(kind.Name);
+            else
+                // Another tab may have filled the id, or the call may have failed after the write.
+                cache?.Drop(kind.Name);
+        }
     }
 
     public async Task PutAsync<T>(string store, T value)
@@ -293,24 +283,6 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         try
         {
             await (await Module).InvokeVoidAsync("putMany", store, values);
-            RecordAction.Wrote();
-            Changed?.Invoke();
-        }
-        finally
-        {
-            StoreChanged?.Invoke(store);
-        }
-    }
-
-    public async Task DeleteAsync(string store, Guid id)
-    {
-        RequireWritable();
-        // Reading the whole store without trouble, as a page does after a sync, takes the record out of here
-        if (unreadable.Contains((store, id)))
-            throw new UnreadableRecordException(store);
-        try
-        {
-            await (await Module).InvokeVoidAsync("remove", store, id);
             RecordAction.Wrote();
             Changed?.Invoke();
         }

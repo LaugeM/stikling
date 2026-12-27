@@ -1,6 +1,4 @@
 using Stikling.Api.Auth;
-using System.Security.Cryptography;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Stikling.Api.Collections;
@@ -21,12 +19,12 @@ public static class ShareLinkEndpoints
     {
         var shares = app.MapGroup("/collections/{collectionId:guid}/shares").WithJsonBodyLimit(JsonBodyLimits.Medium);
 
-        shares.MapGet("", async (Guid collectionId, StiklingDbContext db, IOptions<ShareOptions> options) =>
+        shares.MapGet("", async (Guid collectionId, StiklingDbContext db, IOptions<ShareOptions> options, CancellationToken cancellation) =>
         {
             var links = await db.ShareLinks.AsNoTracking()
                 .Where(l => l.CollectionId == collectionId && l.TurnedOffAt == null)
                 .OrderBy(l => l.CreatedAt)
-                .ToListAsync();
+                .ToListAsync(cancellation);
 
             return links.Select(l => Info(l, options.Value)).ToList();
         })
@@ -82,7 +80,7 @@ public static class ShareLinkEndpoints
 
                 var link = new ShareLink
                 {
-                    Token = NewToken(),
+                    Token = LinkTokens.New(),
                     CollectionId = collectionId,
                     SubjectType = request.SubjectType,
                     SubjectId = request.SubjectId,
@@ -163,9 +161,6 @@ public static class ShareLinkEndpoints
     internal static ShareLinkInfo Info(ShareLink link, ShareOptions options) =>
         new(link.Id, link.SubjectType, link.SubjectId, options.UrlOf(link.Token), link.ShowNotes,
             link.Name, link.Line, link.LeftOutPhotoIds, link.CreatedAt);
-
-    /// <summary>16 random bytes as base64url without padding, 22 characters that can't be guessed.</summary>
-    private static string NewToken() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(16));
 
     /// <summary>
     /// Enforces both the per-collection active limit and the per-person daily creation limit across

@@ -1,0 +1,8 @@
+# Genus | species | medium | first day | last day | source | link
+# Stem cuttings only. Count from putting the cutting in its medium.
+Epipremnum | aureum | Water | 7 | 14 | Moody Blooms | https://moodybloomsco.com/golden-pothos-care-epipremnum-aureum/
+Monstera | deliciosa | Water | 14 | 21 | Planet Houseplant | https://planethouseplant.com/how-to-propagate-monstera-deliciosa-in-water/
+Tradescantia | zebrina | Water | 7 | 14 | The Gardening Fix | https://thegardeningfix.com/how-to-propagate-wandering-jew/
+Tradescantia | zebrina | Soil | 7 | 14 | The Gardening Fix | https://thegardeningfix.com/how-to-propagate-wandering-jew/
+Schlumbergera | × buckleyi | Perlite | 42 | 56 | Iowa State Extension | https://yardandgarden.extension.iastate.edu/how-to/all-about-holiday-cacti
+Schlumbergera | truncata | Perlite | 42 | 56 | Iowa State Extension | https://yardandgarden.extension.iastate.edu/how-to/all-about-holiday-cacti

@@ -204,23 +204,8 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
         await (await Module).InvokeAsync<int>("countFileUploads");
 
     /// <summary>How many of these photos are still waiting to be sent to the server.</summary>
-    public async Task<int> CountUploadsAmongAsync(IReadOnlyCollection<Guid> ids)
-    {
-        if (ids.Count == 0)
-            return 0;
-
-        var wanted = ids.ToHashSet();
-        var waiting = 0;
-        Guid? after = null;
-        while (true)
-        {
-            var batch = await GetUploadsAsync(after, 500);
-            if (batch.Count == 0)
-                return waiting;
-            waiting += batch.Count(wanted.Contains);
-            after = batch[^1];
-        }
-    }
+    public async Task<int> CountUploadsAmongAsync(IReadOnlyCollection<Guid> ids) =>
+        ids.Count == 0 ? 0 : await (await Module).InvokeAsync<int>("countUploadsAmong", ids);
 
     public async Task<IReadOnlyDictionary<Guid, Guid?>> GetCreatedByAsync(IReadOnlyCollection<Guid> photoIds)
     {

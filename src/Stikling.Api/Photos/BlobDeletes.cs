@@ -22,9 +22,10 @@ internal static class BlobDeletes
 
     /// <summary>
     /// Deletes one blob, and is fine with one that is already gone. Throws a <see cref="TimeoutException"/>
-    /// when storage never answers.
+    /// when storage never answers. <paramref name="ready"/> runs first in each try and shares its time limit.
     /// </summary>
-    public static async Task DeleteAsync(BlobContainerClient container, string name, CancellationToken cancellationToken)
+    public static async Task DeleteAsync(
+        BlobContainerClient container, string name, CancellationToken cancellationToken, Func<CancellationToken, Task>? ready = null)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -32,6 +33,8 @@ internal static class BlobDeletes
             limit.CancelAfter(TryTimeout);
             try
             {
+                if (ready is not null)
+                    await ready(limit.Token);
                 await container.GetBlobClient(name).DeleteIfExistsAsync(cancellationToken: limit.Token);
                 return;
             }

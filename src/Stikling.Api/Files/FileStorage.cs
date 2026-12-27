@@ -69,8 +69,7 @@ public sealed class FileStorage(BlobServiceClient blobs, ILogger<FileStorage> lo
         {
             try
             {
-                await ReadyAsync(cancel);
-                await BlobDeletes.DeleteAsync(container, name, cancel);
+                await BlobDeletes.DeleteAsync(container, name, cancel, ReadyAsync);
             }
             catch (RequestFailedException e)
             {
@@ -79,6 +78,11 @@ public sealed class FileStorage(BlobServiceClient blobs, ILogger<FileStorage> lo
             catch (TimeoutException)
             {
                 logger.LogWarning("An attached file could not be deleted from Blob Storage in time. It is left behind.");
+            }
+            // What the Azure client throws when every one of its own retries failed, as with no connection
+            catch (AggregateException)
+            {
+                logger.LogWarning("An attached file could not be deleted since Blob Storage could not be reached. It is left behind.");
             }
         });
     }

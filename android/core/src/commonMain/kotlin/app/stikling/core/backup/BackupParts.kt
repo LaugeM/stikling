@@ -104,7 +104,7 @@ object BackupParts {
             items += item
         }
 
-        // Photos of anything else, kept together by what they belong to
+        // Group the original lists again so a used or invalid id cannot set the order of the leftovers.
         for (group in groups(photos, usedPhotos, SubjectType.entries)) {
             val item = PartItem()
             for (photo in group) {

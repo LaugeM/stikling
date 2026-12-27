@@ -112,6 +112,14 @@ internal sealed class FoldedText
                 return;
         }
 
+        // Normalizing throws on a noncharacter like U+FFFE. None of them splits or has a lower case, so it stays as it is
+        if (rune.Value is (>= 0xFDD0 and <= 0xFDEF) || (rune.Value & 0xFFFE) == 0xFFFE)
+        {
+            foreach (var c in rune.ToString())
+                Add(c);
+            return;
+        }
+
         // An accented letter splits into the letter and a mark, and the mark is dropped
         foreach (var c in rune.ToString().Normalize(NormalizationForm.FormD))
         {

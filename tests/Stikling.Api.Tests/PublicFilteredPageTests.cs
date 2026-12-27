@@ -341,6 +341,31 @@ public partial class PublicPageTests
     }
 
     [Fact]
+    public async Task Several_pages_of_one_collection_each_list_their_own_stories_in_the_sitemap()
+    {
+        var me = await SignIn();
+        var carnosa = await AddNamedPlant(me, "Carnosa", "Hoya");
+        var kerrii = await AddNamedPlant(me, "Kerrii", " hoya ");
+        var monstera = await AddNamedPlant(me, "Big leaf", "Monstera");
+        var cutting = await AddCutting(me);
+        var whole = await On(me);
+        await Change(me, Settings(stories: true, searchable: true));
+        var hoyas = await PartOn(me, PublicPageFilterKind.Genus, "Hoya");
+        var monsteras = await PartOn(me, PublicPageFilterKind.Genus, "Monstera");
+        foreach (var part in new[] { hoyas, monsteras })
+            Assert.Equal(HttpStatusCode.OK, (await ChangePart(me, part, Settings(stories: true, searchable: true))).StatusCode);
+
+        var (_, xml, _) = await Fetch("/s/sitemap.xml");
+
+        string[] Stories(PublicPageInfo page) =>
+            [.. new[] { carnosa, kerrii, monstera }.Select(id => $"plants/{id}").Append($"cuttings/{cutting}")
+                .Where(path => xml.Contains($"<loc>{page.Url}/{path}</loc>"))];
+        Assert.Equal([$"plants/{carnosa}", $"plants/{kerrii}", $"plants/{monstera}", $"cuttings/{cutting}"], Stories(whole));
+        Assert.Equal([$"plants/{carnosa}", $"plants/{kerrii}"], Stories(hoyas));
+        Assert.Equal([$"plants/{monstera}"], Stories(monsteras));
+    }
+
+    [Fact]
     public async Task Data_export_includes_filteredPublicPages_with_the_same_privacy_rule()
     {
         var owner = await SignIn();

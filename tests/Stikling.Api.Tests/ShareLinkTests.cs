@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Stikling.Api.Data;
 using Stikling.Core.Models;
 using Stikling.Core.Sharing;
@@ -111,6 +113,24 @@ public class ShareLinkTests(ApiFactory api)
 
     private Task<HttpResponseMessage> Image(ShareLinkInfo link, Guid photoId, string size = "full") =>
         api.CreateClient().GetAsync($"/s/{TokenOf(link)}/photos/{photoId}/{size}");
+
+    [Fact]
+    public async Task A_kept_page_counts_the_size_of_the_record_it_keeps_too()
+    {
+        var me = await SignIn();
+        var id = Guid.NewGuid();
+        // A field the page says nothing about, so only the stored record is large
+        await Push(me, "plants", new { id, createdAt = Monday, updatedAt = Monday, nickname = "Mona", somethingLong = new string('a', 90_000) });
+        var link = await Share(me, id);
+        using var counting = api.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.PostConfigure<MemoryCacheOptions>(cache => cache.TrackStatistics = true)));
+
+        var response = await counting.CreateClient().GetAsync($"/s/{TokenOf(link)}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var cache = (MemoryCache)counting.Services.GetRequiredService<IMemoryCache>();
+        Assert.True(cache.GetCurrentStatistics()!.CurrentEstimatedSize >= 88);
+    }
 
     // Making a link
 
