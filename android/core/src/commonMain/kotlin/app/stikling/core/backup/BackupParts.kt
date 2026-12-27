@@ -67,20 +67,21 @@ object BackupParts {
     ): BackupPlan {
         val photos = file.records(BackupLists.photos).filter { !it.isDeletedToAll() }
         val files = file.records(BackupLists.files).filter { !it.isDeletedToAll() }
+        val photosBySubject = photos.groupBy { subjectOf(it, SubjectType.entries) to recordId(it, "subjectId") }
+        val filesBySubject = files.groupBy { subjectOf(it, FileSubject.entries) to recordId(it, "subjectId") }
         val usedPhotos = mutableSetOf<String>()
         val usedFiles = mutableSetOf<String>()
 
-        fun take(photoSubject: String, fileSubject: String, id: String): PartItem {
+        fun take(subject: String, id: String): PartItem {
             val item = PartItem()
-            for (photo in photos) {
-                if (subjectOf(photo, SubjectType.entries) != photoSubject || recordId(photo, "subjectId") != id) continue
+            val key = subject to id
+            for (photo in photosBySubject[key].orEmpty()) {
                 val photoId = recordId(photo, null) ?: continue
                 item.photos += photoId
                 item.bytes += sizeOf(photo)
                 usedPhotos += photoId
             }
-            for (file in files) {
-                if (subjectOf(file, FileSubject.entries) != fileSubject || recordId(file, "subjectId") != id) continue
+            for (file in filesBySubject[key].orEmpty()) {
                 val fileId = recordId(file, null) ?: continue
                 item.files += fileId
                 item.bytes += fileBytes(file)
@@ -92,18 +93,18 @@ object BackupParts {
         val items = mutableListOf<PartItem>()
         for (plant in file.records(BackupLists.plants).filter { !it.isDeletedToAll() }) {
             val id = recordId(plant, null) ?: continue
-            val item = take(PLANT, PLANT, id)
+            val item = take(PLANT, id)
             item.plants += id
             items += item
         }
         for (cutting in file.records(BackupLists.propagations).filter { !it.isDeletedToAll() }) {
             val id = recordId(cutting, null) ?: continue
-            val item = take(PROPAGATION, PROPAGATION, id)
+            val item = take(PROPAGATION, id)
             item.propagations += id
             items += item
         }
 
-        // Photos of anything else, kept together by what they belong to
+        // Group the original lists again so a used or invalid id cannot set the order of the leftovers.
         for (group in groups(photos, usedPhotos, SubjectType.entries)) {
             val item = PartItem()
             for (photo in group) {

@@ -75,6 +75,63 @@ class BackupPartsTest {
     )
 
     @Test
+    fun legacyAndMixedCaseSubjectsKeepTheirOrderAndFitExactlyAtTheLimit() {
+        val legacy = JsonObject(photo(photoId(3), "Plant", monstera.uppercase()) - "subjectType")
+        val backup = file(
+            plants = listOf(record(monstera), record(alocasia)),
+            propagations = listOf(record(monstera)),
+            photos = listOf(
+                photo(photoId(1), "Propagation", monstera),
+                legacy,
+                photo(photoId(2), "pLaNt", monstera),
+            ),
+            files = listOf(
+                attachment(fileId(1), "Plant", alocasia, 10),
+                attachment(fileId(2), "PLANT", monstera.uppercase(), 40),
+                attachment(fileId(3), "Propagation", monstera, 30),
+            ),
+        )
+
+        val parts = BackupParts.plan(backup, maxBytes = 250) { 100 }.parts
+
+        assertEquals(2, parts.size)
+        assertEquals(listOf(monstera, alocasia), parts[0].plantIds.toList())
+        assertEquals(listOf(photoId(3), photoId(2)), parts[0].photoIds.toList())
+        assertEquals(listOf(fileId(2), fileId(1)), parts[0].fileIds.toList())
+        assertEquals(BackupPart(2, emptySet(), setOf(monstera), setOf(photoId(1)), setOf(fileId(3))), parts[1])
+        assertEquals(setOf(monstera), BackupParts.plan(backup, maxBytes = 249) { 100 }.parts.first().plantIds)
+    }
+
+    @Test
+    fun leftoverGroupsStartAtTheFirstUnusedValidIdAndKeepMissingOwnersTogether() {
+        val backup = file(
+            plants = listOf(record(monstera), record(fern, deleted = true)),
+            photos = listOf(
+                photo(photoId(1), "Pot", pot),
+                photo("invalid", "Pot", pot),
+                photo(photoId(2), "Plant", "invalid"),
+                photo(photoId(1), "Plant", monstera),
+                photo(photoId(3), "Plant", fern),
+                JsonObject(photo(photoId(4), "Plant", fern) - "subjectId"),
+                photo(photoId(5), "Pot", pot),
+            ),
+            files = listOf(
+                attachment(fileId(1), "Plant", fern, 60),
+                attachment(fileId(2), "Order", order, 100),
+                attachment(fileId(3), "Plant", fern, 60),
+            ),
+        )
+
+        val parts = BackupParts.plan(backup, maxBytes = 100) { 100 }.parts
+
+        assertEquals(
+            listOf(listOf(photoId(1)), listOf(photoId(2), photoId(4)), listOf(photoId(3)), listOf(photoId(5))),
+            parts.take(4).map { it.photoIds.toList() },
+        )
+        assertEquals(listOf(listOf(fileId(1), fileId(3)), listOf(fileId(2))), parts.drop(4).map { it.fileIds.toList() })
+    }
+
+    @Test
     fun numberedPhotosAndFilesStayWithTheirCutting() {
         fun numbered(row: JsonObject) = JsonObject(row + ("SubjectType" to JsonPrimitive(1)))
         val backup = file(propagations = listOf(record(cutting)),
