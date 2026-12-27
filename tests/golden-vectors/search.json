@@ -5991,6 +5991,564 @@
           "tags": []
         }
       ]
+    },
+    {
+      "name": "measurements of renamed and removed kinds",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001100",
+              "nickname": "Measured one"
+            }
+          ],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001120",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000001100",
+              "kind": "Change",
+              "event": "Measured",
+              "occurredAt": "2026-10-31T12:00:00.1234567+00:00",
+              "text": "Measured: 34.5 cm tall, Nodes 3",
+              "lines": [
+                {
+                  "key": "Measured",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "MeasureKind.Height"
+                    },
+                    {
+                      "number": 34.5
+                    },
+                    {
+                      "enum": "MeasureUnit.Length"
+                    },
+                    {
+                      "text": "Nodes",
+                      "enum": null
+                    },
+                    {
+                      "number": 3
+                    },
+                    {
+                      "enum": "MeasureUnit.Count"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001121",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000001100",
+              "kind": "Change",
+              "event": "Measured",
+              "occurredAt": "2026-10-30T12:00:00.1234567+00:00",
+              "text": "Measured: Reach 12 cm",
+              "lines": [
+                {
+                  "key": "Measured",
+                  "args": [
+                    {
+                      "text": "Reach",
+                      "enum": null
+                    },
+                    {
+                      "number": 12
+                    },
+                    {
+                      "enum": "MeasureUnit.Length"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001122",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000001100",
+              "kind": "Change",
+              "event": "Measured",
+              "occurredAt": "2026-10-29T12:00:00.1234567+00:00",
+              "text": "Measured: Lostname 2",
+              "lines": [
+                {
+                  "key": "Measured",
+                  "args": [
+                    {
+                      "text": "Lostname",
+                      "enum": null
+                    },
+                    {
+                      "number": 2
+                    },
+                    {
+                      "enum": "MeasureUnit.Count"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001123",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000001100",
+              "kind": "Change",
+              "event": "Measured",
+              "occurredAt": "2026-10-28T12:00:00.1234567+00:00",
+              "text": "Measured: Nodes 8",
+              "lines": [
+                {
+                  "key": "Measured",
+                  "args": [
+                    {
+                      "text": "Nodes",
+                      "enum": null
+                    },
+                    {
+                      "number": 8
+                    },
+                    {
+                      "enum": "MeasureUnit.Count"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001124",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000001100",
+              "kind": "Note",
+              "occurredAt": "2026-10-27T12:00:00.1234567+00:00",
+              "text": "Counted the nodes"
+            }
+          ],
+          "measurements": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001130",
+              "entryId": "abcdef00-1234-4567-89ab-000000001120",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000001100",
+              "kind": "Height",
+              "value": 34.5,
+              "isLength": true,
+              "measuredAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001131",
+              "entryId": "abcdef00-1234-4567-89ab-000000001120",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000001100",
+              "ownKindId": "abcdef00-1234-4567-89ab-000000001110",
+              "ownKindName": "Nodes",
+              "value": 9,
+              "isLength": false,
+              "measuredAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-30T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001132",
+              "entryId": "abcdef00-1234-4567-89ab-000000001120",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000001100",
+              "ownKindId": "abcdef00-1234-4567-89ab-000000001110",
+              "ownKindName": "Nodes",
+              "value": 3,
+              "isLength": false,
+              "measuredAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001133",
+              "entryId": "abcdef00-1234-4567-89ab-000000001121",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000001100",
+              "ownKindId": "abcdef00-1234-4567-89ab-000000001111",
+              "ownKindName": "Reach",
+              "value": 12,
+              "isLength": true,
+              "measuredAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001134",
+              "entryId": "abcdef00-1234-4567-89ab-000000001122",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000001100",
+              "ownKindId": "abcdef00-1234-4567-89ab-000000001112",
+              "ownKindName": "Lostname",
+              "value": 2,
+              "isLength": false,
+              "measuredAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001135",
+              "entryId": "abcdef00-1234-4567-89ab-000000001124",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000001100",
+              "ownKindId": "abcdef00-1234-4567-89ab-000000001110",
+              "ownKindName": "Nodes",
+              "value": 5,
+              "isLength": false,
+              "measuredAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00"
+            }
+          ],
+          "ownMeasureKinds": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001110",
+              "name": "Joints",
+              "isLength": false
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001111",
+              "name": "Spread",
+              "isLength": true,
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001112",
+              "name": "",
+              "isLength": false,
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ]
+        },
+        "queries": [
+          "nodes",
+          "joints",
+          "reach",
+          "spread",
+          "lostname",
+          "tall",
+          "measured"
+        ]
+      },
+      "expected": [
+        {
+          "query": "nodes",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000001123",
+              "title": "Measured one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-28T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000001100",
+                "ownerName": "Measured one",
+                "label": "Update",
+                "snippet": "Measured: Nodes 8",
+                "ranges": [
+                  {
+                    "start": 10,
+                    "length": 5
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000001124",
+              "title": "Measured one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-27T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000001100",
+                "ownerName": "Measured one",
+                "label": "Note",
+                "snippet": "Counted the nodes",
+                "ranges": [
+                  {
+                    "start": 12,
+                    "length": 5
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "joints",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000001120",
+              "title": "Measured one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-31T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000001100",
+                "ownerName": "Measured one",
+                "label": "Update",
+                "snippet": "Measured: 34.5 cm tall, Joints 3",
+                "ranges": [
+                  {
+                    "start": 24,
+                    "length": 6
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "reach",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "spread",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000001121",
+              "title": "Measured one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-30T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000001100",
+                "ownerName": "Measured one",
+                "label": "Update",
+                "snippet": "Measured: Spread 12",
+                "ranges": [
+                  {
+                    "start": 10,
+                    "length": 6
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "lostname",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000001122",
+              "title": "Measured one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-29T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000001100",
+                "ownerName": "Measured one",
+                "label": "Update",
+                "snippet": "Measured: Lostname 2",
+                "ranges": [
+                  {
+                    "start": 10,
+                    "length": 8
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "tall",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000001120",
+              "title": "Measured one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-31T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000001100",
+                "ownerName": "Measured one",
+                "label": "Update",
+                "snippet": "Measured: 34.5 cm tall, Joints 3",
+                "ranges": [
+                  {
+                    "start": 18,
+                    "length": 4
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "measured",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001100",
+              "title": "Measured one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000001120",
+              "title": "Measured one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-31T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000001100",
+                "ownerName": "Measured one",
+                "label": "Update",
+                "snippet": "Measured: 34.5 cm tall, Joints 3",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 8
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000001121",
+              "title": "Measured one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-30T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000001100",
+                "ownerName": "Measured one",
+                "label": "Update",
+                "snippet": "Measured: Spread 12",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 8
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000001122",
+              "title": "Measured one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-29T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000001100",
+                "ownerName": "Measured one",
+                "label": "Update",
+                "snippet": "Measured: Lostname 2",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 8
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000001123",
+              "title": "Measured one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-28T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000001100",
+                "ownerName": "Measured one",
+                "label": "Update",
+                "snippet": "Measured: Nodes 8",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 8
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        }
+      ]
     }
   ]
 }

@@ -2,8 +2,9 @@ package app.stikling.core.plantform
 
 import app.stikling.core.model.DotNetText
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.hasValue
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -33,7 +34,7 @@ class LineageNotes(plants: List<RawRecord>, propagations: List<RawRecord>, seedL
         var carried: String? = null
         var code = note(start).takeIf { codeKey(it) != null }
         while (true) {
-            if ((record["parentIsGuess"] as? JsonPrimitive)?.booleanOrNull == true) break
+            if ((record.webField("parentIsGuess") as? JsonPrimitive)?.booleanOrNull == true) break
             val parentId = record.id("parentPlantId") ?: break
             val parent = plants[parentId] ?: break
             if (!seen.add(parentId)) break
@@ -89,8 +90,8 @@ class LineageNotes(plants: List<RawRecord>, propagations: List<RawRecord>, seedL
     /** A locality with no digit isn't a code. */
     private fun codeKey(note: String?) = note?.takeIf { it.any(Char::isDigit) }?.let(DotNetText::ignoreCaseKey)
 
-    private fun JsonObject.words(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+    private fun JsonObject.words(key: String) = (webField(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
     private fun JsonObject.id(key: String) = guid(words(key))
 
-    private fun live(rows: List<RawRecord>) = rows.filterNot { it.data.hasValue("deletedAt") }.associate { it.key.id to it.data }
+    private fun live(rows: List<RawRecord>) = rows.filterNot { row -> row.data.webField("deletedAt").let { it != null && it != JsonNull } }.associate { it.key.id to it.data }
 }

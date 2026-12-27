@@ -1052,4 +1052,7 @@
   <data name="NewPlantFromItHint" xml:space="preserve">
     <value>En stikling der allerede har rødder, eller en deling</value>
   </data>
+  <data name="TransitionStartedElsewhere" xml:space="preserve">
+    <value>Skiftet var allerede startet et andet sted, så det er det, der gælder.</value>
+  </data>
 </root>

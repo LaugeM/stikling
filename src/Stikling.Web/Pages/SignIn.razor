@@ -1,5 +1,5 @@
 @page "/sign-in"
-@* Clerk's sign-in, which also creates an account for someone new. It comes back to Settings once done, or to the page in ?return= when a link sent someone here. *@
+@* Clerk's sign-in, which also creates an account for someone new. It comes back to Account once done, or to the page in ?return= when a link sent someone here. *@
 @implements IAsyncDisposable
 @using Stikling.Core.Labels
 @inject AccountService Account
@@ -18,7 +18,7 @@
 else if (unavailable)
 {
     <p class="account-note">
-        @Strings.Account.SignInUnreachable
+        @(storageFailed ? Strings.Account.AccountStorageFailed : Strings.Account.SignInUnreachable)
     </p>
     <button type="button" class="btn btn-outline-primary" @onclick="LoadAsync">@Strings.Account.SignInTryAgain</button>
 }
@@ -60,16 +60,17 @@ else
     private ElementReference signIn;
     private bool loading = true;
     private bool unavailable;
+    private bool storageFailed;
     private bool mounted;
     private string testName = "person";
     private bool signingInAsTest;
     private string? testProblem;
 
-    /// <summary>Where to go once signed in: a path inside the app given as ?return=, or Settings.</summary>
+    /// <summary>Where to go once signed in: a path inside the app given as ?return=, or Account.</summary>
     [SupplyParameterFromQuery(Name = "return")]
     public string? Return { get; set; }
 
-    private string ReturnUrl => Nav.ToAbsoluteUri(ReturnPath.IsSafe(Return) ? Return! : "settings").ToString();
+    private string ReturnUrl => Nav.ToAbsoluteUri(ReturnPath.IsSafe(Return) ? Return! : "account").ToString();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -99,8 +100,9 @@ else
             await Account.MountSignInAsync(signIn, ReturnUrl);
             mounted = true;
         }
-        catch (AccountUnavailableException)
+        catch (AccountUnavailableException e)
         {
+            storageFailed = e.StorageFailed;
             unavailable = true;
         }
 
@@ -123,7 +125,7 @@ else
         catch (AccountUnavailableException e)
         {
             // Only while developing, so the details are more use than a friendly sentence
-            testProblem = (e.InnerException?.Message ?? e.Message).Split('\n')[0];
+            testProblem = e.StorageFailed ? e.Message : (e.InnerException?.Message ?? e.Message).Split('\n')[0];
             signingInAsTest = false;
         }
     }

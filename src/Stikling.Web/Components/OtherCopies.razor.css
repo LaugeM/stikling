@@ -1,0 +1,37 @@
+.copy-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--pa-border);
+    border-radius: 0.75rem;
+}
+
+.copy-rows > li {
+    padding: 0.65rem 0.85rem;
+}
+
+.copy-rows > li + li {
+    border-top: 1px solid var(--pa-border);
+}
+
+.copy-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+}
+
+.copy-name {
+    font-family: var(--pa-font-display);
+    font-weight: 600;
+}
+
+.copy-actions {
+    margin-left: auto;
+}
+
+.copy-sub {
+    margin: 0.1rem 0 0;
+    font-size: 0.875rem;
+    color: var(--pa-muted);
+}

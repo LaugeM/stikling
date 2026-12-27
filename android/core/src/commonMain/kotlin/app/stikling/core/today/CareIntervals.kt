@@ -58,9 +58,18 @@ object CareIntervals {
     }
 
     /** The active in-collection plants covered by [interval], sorted by name. */
-    fun plantsIn(interval: CareInterval, plants: List<Plant>, places: Places, language: String = "en"): List<Plant> =
-        plants.filter { !it.isDeleted && it.inCollection && interval.covers(it, places) }
-            .sortedBy { it.sortName(language) }
+    fun plantsIn(interval: CareInterval, plants: List<Plant>, places: Places, language: String = "en"): List<Plant> {
+        val pickedIds = if (interval.scope == CareScope.PickedPlants) interval.plantIds.toHashSet() else null
+        val cleanedTag = if (interval.scope == CareScope.Tag) clean(interval.tag.orEmpty()) else null
+        return plants.filter { plant ->
+            !plant.isDeleted && plant.inCollection && when (interval.scope) {
+                CareScope.Everywhere -> !interval.onlySemiHydro || plant.medium == GrowingMedium.Leca || plant.medium == GrowingMedium.Pon
+                CareScope.Room -> places.isIn(plant.placeId, interval.placeId)
+                CareScope.Tag -> plant.tags.any { clean(it).equals(cleanedTag!!, true) }
+                CareScope.PickedPlants -> plant.id in pickedIds!!
+            }
+        }.sortedBy { it.sortName(language) }
+    }
 
     /** Whether [interval] uses an own kind of care that now counts as a watering, turning the interval off. */
     fun countsAsWatering(interval: CareInterval, ownKinds: Map<String, OwnCareKind>): Boolean {
@@ -85,15 +94,33 @@ object CareIntervals {
         zone: TimeZone,
     ): Pair<LocalDate, LocalDate>? {
         if (interval.every < 1) return null
-        val liveLogs = careLogs.filterNot { it.isDeleted }
-        val dues = plantsIn(interval, plants, places)
-            .filterNot { interval.kind == CareKind.Fertilised && it.isDormant }
-            .map { plant ->
-                val last = liveLogs.filter { it.plantId == plant.id && interval.matches(it) }.maxOfOrNull { it.occurredOn }
-                val start = last ?: maxOf(interval.startsOn, plant.acquiredOn?.start ?: plant.createdAt.day(zone))
-                interval.next(start)
+        val lastByPlant = HashMap<String, LocalDate>()
+        for (log in careLogs) {
+            if (!interval.matches(log)) continue
+            val prev = lastByPlant[log.plantId]
+            if (prev == null || log.occurredOn > prev) lastByPlant[log.plantId] = log.occurredOn
+        }
+        val pickedIds = if (interval.scope == CareScope.PickedPlants) interval.plantIds.toHashSet() else null
+        val cleanedTag = if (interval.scope == CareScope.Tag) clean(interval.tag.orEmpty()) else null
+        var minDue: LocalDate? = null
+        var maxDue: LocalDate? = null
+        for (plant in plants) {
+            if (plant.isDeleted || !plant.inCollection) continue
+            if (interval.kind == CareKind.Fertilised && plant.isDormant) continue
+            val covered = when (interval.scope) {
+                CareScope.Everywhere -> !interval.onlySemiHydro || plant.medium == GrowingMedium.Leca || plant.medium == GrowingMedium.Pon
+                CareScope.Room -> places.isIn(plant.placeId, interval.placeId)
+                CareScope.Tag -> plant.tags.any { clean(it).equals(cleanedTag!!, true) }
+                CareScope.PickedPlants -> plant.id in pickedIds!!
             }
-        return if (dues.isEmpty()) null else dues.min() to dues.max()
+            if (!covered) continue
+            val last = lastByPlant[plant.id]
+            val start = last ?: maxOf(interval.startsOn, plant.acquiredOn?.start ?: plant.createdAt.day(zone))
+            val due = interval.next(start)
+            if (minDue == null || due < minDue) minDue = due
+            if (maxDue == null || due > maxDue) maxDue = due
+        }
+        return if (minDue == null) null else minDue to maxDue!!
     }
 
     /** Every tag in use across non-deleted plants (including gone ones), keeping first spelling and sorted by name. */

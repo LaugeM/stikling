@@ -2,6 +2,7 @@ package app.stikling.round
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.care.WateringMode
 import app.stikling.core.model.SETTINGS_ID
@@ -22,10 +23,13 @@ import app.stikling.today.TodayRecords.put
 import app.stikling.today.TodayRecords.wateringReminderOn
 import app.stikling.today.TodayRecords.weeklyWatering
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -649,6 +653,32 @@ class RoundSessionTest {
     }
 
     @Test
+    fun restoringAfterSkippingKeepsTheCardAndTheDailyRoundIsFinishedOnlyOnce() = runBlocking {
+        fourInTheKitchen()
+        val request = RoundRequest.Room(id(kitchen), daily = true)
+        val first = loaded(request)
+        first.skip()
+        first.water()
+        val next = session(request)
+        next.load(keep = id(3), visit = RoundProgress(today.toString(), false, null))
+        assertEquals(2, next.snapshot.pos)
+        assertTrue(rawKind("putOffs").isEmpty())
+        next.skip()
+        next.skip()
+        assertTrue(next.snapshot.done)
+        val writes = made
+        val review = session(request)
+        review.load(keep = id(3), visit = RoundProgress(today.toString(), true, null))
+        assertEquals(listOf(0, 2, 3), review.snapshot.queue)
+        assertEquals(1, review.snapshot.pos)
+        review.skip()
+        review.skip()
+        assertTrue(review.snapshot.done)
+        assertEquals(writes, made)
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
     fun aDailyRoomRoundIsPutOffUntilTomorrowOnceAtTheEnd() = runBlocking {
         rooms()
         plant(2, "Beta", kitchen)
@@ -887,6 +917,28 @@ class RoundSessionTest {
     }
 
     @Test
+    fun takingBackLookedOverInALaterVisitEndsAWaitThatWasDatedByAFastClock() = runBlocking {
+        rooms()
+        plant(1, "Alpha", living)
+        plant(4, "Delta", living)
+        val key = PutOffs.water(id(1), loaded(RoundRequest.Room(id(living))).snapshot.cards[0].guess!!.lastWatered)
+        // An earlier wait that is over, from a device whose clock was hours ahead
+        store.put(
+            "putOffs",
+            """{"id":"${PutOffs.id(key)}","key":"$key","until":"$today","updatedAt":"${clock.now() + 5.hours}"}""",
+        )
+        loaded(RoundRequest.Room(id(living))).lookedOver()
+        assertFalse(putOffUntil(key) == JsonPrimitive(today.toString()))
+
+        val later = loaded(RoundRequest.Room(id(living)))
+        later.back()
+        later.lookedOver()
+
+        assertEquals(JsonPrimitive(today.toString()), putOffUntil(key))
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
     fun takingBackLookedOverLeavesAWaitThatWasStartedSomeOtherTime() = runBlocking {
         rooms()
         plant(1, "Alpha", living)
@@ -955,5 +1007,37 @@ class RoundSessionTest {
         round.lookedOver()
         assertEquals(1, round.snapshot.pos)
         assertNull(round.snapshot.failure)
+    }
+
+    /** Looks a plant over, lets [change] rewrite the wait that started, and takes it back in a later visit. */
+    private suspend fun takenBackAfter(change: (JsonObject) -> Map<String, JsonElement>): Pair<JsonObject, JsonObject> {
+        rooms()
+        plant(1, "Alpha", living)
+        plant(4, "Delta", living)
+        val first = loaded(RoundRequest.Room(id(living)))
+        val key = RecordKey(space, "putOffs", PutOffs.id(PutOffs.water(id(1), first.snapshot.cards[0].guess!!.lastWatered)))
+        first.lookedOver()
+        val changed = JsonObject(change(store.find(key)!!.data))
+        store.saveLocal(listOf(RawRecord.read(space, "putOffs", changed.toString())))
+
+        val later = loaded(RoundRequest.Room(id(living)))
+        later.back()
+        later.lookedOver()
+        assertTrue(failures.isEmpty())
+        return changed to store.find(key)!!.data
+    }
+
+    @Test
+    fun aWaitWhoseDayIsSpelledAnotherWayIsTakenBackToo() = runBlocking {
+        val (_, after) = takenBackAfter { it - "until" + ("Until" to it.getValue("until")) }
+
+        assertEquals(JsonPrimitive(today.toString()), after.webField("until"))
+    }
+
+    @Test
+    fun aWaitRemovedUnderAnotherSpellingIsNotSavedAgain() = runBlocking {
+        val (before, after) = takenBackAfter { it + ("DeletedAt" to JsonPrimitive("2026-12-17T11:00:00Z")) }
+
+        assertEquals(before, after)
     }
 }

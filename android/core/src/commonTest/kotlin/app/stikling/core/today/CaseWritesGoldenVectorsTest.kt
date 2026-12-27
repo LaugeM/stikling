@@ -169,6 +169,28 @@ class CaseWritesGoldenVectorsTest {
     }
 
     @Test
+    fun aResolvedCaseCannotReceiveAnotherTreatment() {
+        val ctx = WriteContext(space, Instant.parse("2026-03-01T10:00:00Z"), zone, null) { caseId }
+        val row = RawRecord.read(space, "pestCases", """{"id":"$caseId","Status":2,"PlanStartedOn":"2026-02-01"}""")
+        assertTrue(!CaseWrites.planRunning(row.data))
+        assertFailsWith<IllegalArgumentException> {
+            ProblemWrites.log(row, ctx, CollectionRole.Editor, CaseLogKind.Checked, LocalDate(2026, 3, 1))
+        }
+    }
+
+    @Test
+    fun watchedCasesCanResumeAndResolvedCasesStayClosed() {
+        val ctx = WriteContext(space, Instant.parse("2026-03-01T10:00:00Z"), zone, null) { error("Unexpected id") }
+        fun case(status: String) = RawRecord.read(space, "pestCases", """{"id":"$caseId","Status":$status}""")
+        for (status in listOf("1", "\"monitoring\"")) {
+            val row = case(status)
+            val write = CaseWrites.treatAgain(row, ctx, CollectionRole.Editor, emptyList()) as RecordWrite.Edit
+            assertEquals(PestCaseStatus.Active, RecordReader(zone).decode<PestCase>(row.editToSave(write.edits).data)?.status)
+        }
+        assertFailsWith<IllegalArgumentException> { CaseWrites.resolve(case("2"), ctx, CollectionRole.Editor) }
+    }
+
+    @Test
     fun theCasePagesWriteTheRecordsTheWebWrites() {
         val vectors = wireJson.parseToJsonElement(goldenVectors("case-writes")).jsonObject.getValue("cases").jsonArray
         assertTrue(vectors.size >= 30)

@@ -15,6 +15,8 @@ public static class SearchText
     {
         if (string.IsNullOrEmpty(text))
             return "";
+        if (Ascii.IsValid(text))
+            return text.ToLowerInvariant();
         var folded = new StringBuilder(text.Length);
         foreach (var rune in text.EnumerateRunes())
             FoldedText.Append(folded, rune, null, null, 0);
@@ -37,23 +39,29 @@ internal sealed class FoldedText
 {
     public string Text { get; }
 
-    /// <summary>For each folded character, where its original character starts.</summary>
-    public int[] Starts { get; }
+    // Null for plain ASCII, where every character folds to one in the same place
+    private readonly int[]? starts;
+    private readonly int[]? ends;
 
-    /// <summary>For each folded character, where its original character ends (exclusive).</summary>
-    public int[] Ends { get; }
-
-    private FoldedText(string text, int[] starts, int[] ends)
+    private FoldedText(string text, int[]? starts, int[]? ends)
     {
         Text = text;
-        Starts = starts;
-        Ends = ends;
+        this.starts = starts;
+        this.ends = ends;
     }
+
+    /// <summary>Where the original character of a folded one starts.</summary>
+    public int StartOf(int at) => starts is null ? at : starts[at];
+
+    /// <summary>Where the original character of a folded one ends (exclusive).</summary>
+    public int EndOf(int at) => ends is null ? at + 1 : ends[at];
 
     public static FoldedText From(string? original)
     {
         if (string.IsNullOrEmpty(original))
-            return new("", [], []);
+            return new("", null, null);
+        if (Ascii.IsValid(original))
+            return new(original.ToLowerInvariant(), null, null);
 
         var text = new StringBuilder(original.Length);
         var starts = new List<int>(original.Length);
@@ -87,6 +95,21 @@ internal sealed class FoldedText
         {
             Add(char.ToLowerInvariant((char)rune.Value));
             return;
+        }
+
+        // The Danish letters are in most Danish texts, so they skip the splitting below
+        switch (rune.Value)
+        {
+            case 'å' or 'Å':
+                Add('a');
+                return;
+            case 'ø' or 'Ø':
+                Add('o');
+                return;
+            case 'æ' or 'Æ':
+                Add('a');
+                Add('e');
+                return;
         }
 
         // An accented letter splits into the letter and a mark, and the mark is dropped

@@ -56,13 +56,13 @@ private val decimalFields = setOf("pricePaid","soldPrice","reservoirFillCm","low
 private val subjectKeys = (PlantRow.defaults.keys + listOf("id","createdAt","updatedAt","deletedAt","type","stage","startedOn","rootedOn",
     "firstRootOn","firstLeafOn","firstGerminatedOn","dormantSince","parentPlantId","waterChangeDays","initialCount",
     "pottedUpCount","failedCount","givenAwayCount","splitOffCount","seedsGerminated","spareCount","cormSizeMm",
-    "medium","placeId","nickname","genus","species","cultivar","collectionNumber","nameQualifier","nameNote")).associateBy { it.lowercase() }
+    "medium","placeId","nickname","genus","species","cultivar","collectionNumber","nameQualifier","nameNote")).associateBy(DotNetText::ignoreCaseKey)
 
 internal fun canMove(row: RawRecord, c: WriteContext): Boolean {
     val plant = row.key.kind == "plants"
     val fields = buildMap {
         for ((spelling,value) in row.data) {
-            val k = subjectKeys[spelling.lowercase()] ?: spelling
+            val k = subjectKeys[DotNetText.ignoreCaseKey(spelling)] ?: spelling
             put(k, when {
                 value == JsonNull -> value
                 k == "id" || k.endsWith("Id") && k in subjectKeys.values -> JsonPrimitive(requireNotNull(guid(requireNotNull((value as? JsonPrimitive)?.takeIf { it.isString }?.content))))

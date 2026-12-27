@@ -19,12 +19,17 @@ import app.stikling.propagations.LinkButton
 import app.stikling.rooms.MainButton
 import app.stikling.rooms.PlaceSheet
 
+internal fun newMeasureKindViewModelKey(space: RecordSpace) = "new-measure-kind|${space.owner.name}|${space.id}"
+
 /** The sheet of Settings, Measurements for adding a kind, over the sheet the person measures in. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NewMeasureKindSheet(space: RecordSpace, close: () -> Unit) {
     val app = LocalContext.current.applicationContext as StiklingApplication
-    val model: OwnKindsViewModel = viewModel(factory = OwnKindsViewModel.Factory)
+    val model: OwnKindsViewModel = viewModel(
+        key = newMeasureKindViewModelKey(space),
+        factory = OwnKindsViewModel.Factory,
+    )
     val view by app.collectionView.collectAsStateWithLifecycle()
     val danish = stringResource(R.string.today_language) == "da"
     var name by rememberSaveable { mutableStateOf("") }

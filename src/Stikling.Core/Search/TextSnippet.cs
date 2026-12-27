@@ -53,8 +53,8 @@ public static class TextSnippet
             return (cut < text.Length ? text[..cut].TrimEnd() + "…" : text, []);
         }
 
-        var matchStart = folded.Starts[firstAt];
-        var matchEnd = folded.Ends[firstAt + firstLength - 1];
+        var matchStart = folded.StartOf(firstAt);
+        var matchEnd = folded.EndOf(firstAt + firstLength - 1);
 
         var start = Math.Max(0, matchStart - BeforeMatch);
         if (start > 0 && text[start - 1] != ' ')
@@ -98,8 +98,8 @@ public static class TextSnippet
             for (var at = folded.Text.IndexOf(word, StringComparison.Ordinal); at >= 0;
                 at = folded.Text.IndexOf(word, at + 1, StringComparison.Ordinal))
             {
-                var start = Math.Max(from, folded.Starts[at]);
-                var end = Math.Min(to, folded.Ends[at + word.Length - 1]);
+                var start = Math.Max(from, folded.StartOf(at));
+                var end = Math.Min(to, folded.EndOf(at + word.Length - 1));
                 if (end > start)
                     hits.Add((start, end));
             }

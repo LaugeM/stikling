@@ -101,9 +101,6 @@
   <data name="OnlyWateringHere" xml:space="preserve">
     <value>Only a watering or a topping up can be logged here.</value>
   </data>
-  <data name="EntryGone" xml:space="preserve">
-    <value>That entry is gone, so it can't be changed.</value>
-  </data>
   <data name="KindGone" xml:space="preserve">
     <value>That kind of care is gone.</value>
   </data>

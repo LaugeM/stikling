@@ -26,6 +26,9 @@
     [Parameter]
     public EventCallback OnCancel { get; set; }
 
+    /// <summary>What is in the box now.</summary>
+    public string Typed => draft;
+
     private string draft = "";
     private string? started; // the name the box was filled from, so typing survives a redraw
     private ElementReference input;

@@ -195,6 +195,10 @@ public sealed class HistoryLine
 {
     public string Key { get; set; } = "";
     public List<HistoryArg> Args { get; set; } = [];
+
+    /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }
 
 /// <summary>One value in a <see cref="HistoryLine"/>. Exactly one of the properties is set.</summary>
@@ -212,6 +216,10 @@ public sealed class HistoryArg
     public decimal? Number { get; set; }
 
     public DateOnly? Day { get; set; }
+
+    /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 
     public static HistoryArg Of(string text) => new() { Text = text };
     public static HistoryArg Of(decimal number) => new() { Number = number };
@@ -234,4 +242,8 @@ public sealed class TimelineEdit
 
     /// <summary>When the correction was made.</summary>
     public DateTimeOffset ReplacedAt { get; set; }
+
+    /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }

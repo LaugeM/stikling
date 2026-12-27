@@ -62,6 +62,7 @@
     <string name="batch_form_correct_counts">Ret tallene hvis en ved en fejl blev pottet op, givet væk eller markeret som mislykket. Dem der bliver tilovers, går tilbage til at gro.</string>
     <string name="batch_form_correct_plants">Planter der er pottet op fra den, bliver i din samling.</string>
     <string name="batch_form_rooted_hint">Udfyldes af sig selv når du flytter den til \"Har slået rødder\". Ret datoen hvis den slog rødder før.</string>
+    <string name="batch_form_split_off">Antal delt fra</string>
     <string name="batch_form_came_up">Spiret</string>
     <string name="batch_form_first_up">Første gang</string>
     <string name="batch_form_seeds_hint">Hvor mange frø der er spiret indtil nu, ud af dem du såede. Lad feltet stå tomt til det første spirer.</string>

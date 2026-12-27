@@ -5,6 +5,7 @@ import app.stikling.core.care.AwayStretch
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.TimelineEntry
 import app.stikling.core.storage.isWebField
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.isWireTimestamp
@@ -43,7 +44,7 @@ private val intervalNames = intervalNumbers + listOf(
 internal fun careIntervalFields(stored: JsonObject): JsonObject = JsonObject(
     buildMap {
         for ((key, value) in stored) {
-            val name = intervalNames.firstOrNull { it.equals(key, ignoreCase = true) } ?: key
+            val name = intervalNames.firstOrNull { it.isWebField(key) } ?: key
             val text = if (name in intervalNumbers) value.string?.toIntOrNull() else null
             put(name, text?.let(::JsonPrimitive) ?: value)
         }
@@ -63,6 +64,17 @@ private val placeNames = setOf(
     "leftOn", "roundOrder", "map", "createdAt", "updatedAt", "deletedAt",
 )
 
+private val lineNames = setOf("key", "args", "text")
+private val lineArgNames = setOf("text", "number", "day", "enum", "enums")
+
+/** The history lines of an entry, with their names and their values' names as they are read. */
+internal fun historyLines(entry: JsonObject): List<JsonObject> =
+    (entry.webField("lines") as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map { stored ->
+        val line = stored.inAnyCase(lineNames)
+        val args = line["args"] as? JsonArray ?: return@map line
+        JsonObject(line + ("args" to JsonArray(args.map { if (it is JsonObject) it.inAnyCase(lineArgNames) else it })))
+    }
+
 /**
  * [names] under the spelling the models have. Core takes a field in any letter case, and the last one wins. A record
  * with nothing to rename is returned as it is.
@@ -78,18 +90,56 @@ internal fun JsonObject.inAnyCase(names: Set<String>): JsonObject {
 /** The record with the names [T] reads. The web takes a field in any letter case, and so does the app. */
 @OptIn(ExperimentalSerializationApi::class)
 @PublishedApi
-internal inline fun <reified T> asRead(stored: JsonObject): JsonObject = when (T::class) {
-    CareInterval::class -> careIntervalFields(stored)
-    Place::class -> placeFields(stored)
-    CareLog::class -> careLogFields(stored)
-    TimelineEntry::class -> timelineFields(stored)
-    AwayStretch::class -> awayFields(stored)
-    else -> fieldsInAnyCase(stored, serializer<T>().descriptor)
+internal inline fun <reified T> asRead(stored: JsonObject): JsonObject {
+    val fields = when (T::class) {
+        CareInterval::class -> careIntervalFields(stored)
+        Place::class -> placeFields(stored)
+        CareLog::class -> return careLogFields(stored)
+        TimelineEntry::class -> return timelineFields(stored)
+        AwayStretch::class -> awayFields(stored)
+        else -> fieldsInAnyCase(stored, serializer<T>().descriptor)
+    }
+    return objectsInAnyCase(fields, serializer<T>().descriptor)
+}
+
+/**
+ * The objects inside a record, such as a flag or a line of the history, under the names their models read. The web takes
+ * those in any letter case too. A map's keys are data, and are left as they are.
+ */
+@OptIn(ExperimentalSerializationApi::class)
+@PublishedApi
+internal fun objectsInAnyCase(fields: JsonObject, type: SerialDescriptor): JsonObject {
+    var changed: MutableMap<String, JsonElement>? = null
+    for ((name, value) in fields) {
+        val at = type.getElementIndex(name)
+        if (at == CompositeDecoder.UNKNOWN_NAME) continue
+        val read = valueInAnyCase(value, type.getElementDescriptor(at))
+        if (read != value) {
+            if (changed == null) changed = fields.toMutableMap()
+            changed[name] = read
+        }
+    }
+    return changed?.let(::JsonObject) ?: fields
+}
+
+@OptIn(ExperimentalSerializationApi::class)
+private fun valueInAnyCase(value: JsonElement, type: SerialDescriptor): JsonElement = when {
+    type.kind == SerialKind.ENUM && value is JsonPrimitive && type.getElementIndex(value.content) == CompositeDecoder.UNKNOWN_NAME ->
+        DotNetEnum.index(value.content, type.elementsCount, true, type::getElementName)
+            ?.let { JsonPrimitive(type.getElementName(it)) } ?: value
+    type.kind == StructureKind.LIST && value is JsonArray && type.getElementDescriptor(0).kind !is PrimitiveKind ->
+        JsonArray(value.map { valueInAnyCase(it, type.getElementDescriptor(0)) })
+    type.kind == StructureKind.CLASS && value is JsonObject -> {
+        val names = (0 until type.elementsCount).map(type::getElementName).toSet()
+        objectsInAnyCase(value.inAnyCase(names), type)
+    }
+    else -> value
 }
 
 /** A history line with its names as the app reads them. */
 @PublishedApi
-internal fun timelineFields(stored: JsonObject): JsonObject = stored.inAnyCase(timelineNames)
+internal fun timelineFields(stored: JsonObject): JsonObject =
+    objectsInAnyCase(stored.inAnyCase(timelineNames), TimelineEntry.serializer().descriptor)
 
 /** An away stretch with its names as the app reads them. */
 @PublishedApi

@@ -96,7 +96,7 @@ public partial class GoldenVectors
                             break;
                         case "update":
                             entry.Id = ids[0];
-                            await service.UpdateAsync(entry, RoundDay);
+                            await service.UpdateAsync(w.CareLogs, entry, RoundDay);
                             break;
                         case "mark":
                             await service.MarkOuterPotEmptiedAsync(ids);

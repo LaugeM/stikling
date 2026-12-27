@@ -8,8 +8,10 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
 import app.stikling.MainActivity
+import app.stikling.PhotoBitmapCache
 import app.stikling.StiklingApplication
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.sync.PhotoSize
@@ -18,6 +20,8 @@ import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,8 +84,13 @@ class TodayPhotosTest {
             shadowOf(Looper.getMainLooper()).idle()
             photographed.showsThePhoto()
         }
-        assert(!row("Pilea").showsThePhoto())
-        assert(!row("Peperomia").showsThePhoto())
+        // The flexible tile should use the same cache entry as a fixed 56 dp thumbnail.
+        val tilePx = with(compose.density) { 56.dp.roundToPx() }
+        val maxPx = PhotoBitmapCache.bucketPx(tilePx, 384)
+        val key = app.photoCache.fileKey(app.media, space, id(80), PhotoSize.Thumbnail, maxPx)
+        assertNotNull(key?.let(app.photoCache::get))
+        assertFalse(row("Pilea").showsThePhoto())
+        assertFalse(row("Peperomia").showsThePhoto())
     }
 
     @Test
@@ -102,7 +111,7 @@ class TodayPhotosTest {
             shadowOf(Looper.getMainLooper()).idle()
             photographed.showsThePhoto()
         }
-        assert(!row("Ivy, ").showsThePhoto())
+        assertFalse(row("Ivy, ").showsThePhoto())
     }
 
     @Test
@@ -114,7 +123,7 @@ class TodayPhotosTest {
         }
         val photographed = row("Hoya")
         compose.waitForIdle()
-        assert(!photographed.showsThePhoto())
+        assertFalse(photographed.showsThePhoto())
 
         // As after a sync that fetched the thumbnail
         runBlocking { app.media.putFetchedPhoto(space, id(80), PhotoSize.Thumbnail, TestPhotos.jpeg()) }

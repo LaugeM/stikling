@@ -42,9 +42,16 @@ public sealed class LookService(IJSRuntime js, SettingsService settings)
     /// Applies the saved look, e.g. after a restore or when the settings came from another device. With
     /// nothing saved, the copy on this device stands.
     /// </summary>
-    public async Task ApplySavedAsync()
+    /// <param name="orDefault">With nothing saved, go back to how the app looks from new, since the copy is another person's choice.</param>
+    public async Task ApplySavedAsync(bool orDefault = false)
     {
-        if (await settings.GetSavedAsync() is { } saved)
+        await ApplyAsync(await settings.GetSavedAsync(), orDefault);
+    }
+
+    /// <summary>The same for settings that aren't in the open database.</summary>
+    internal async Task ApplyAsync(UserSettings? from, bool orDefault)
+    {
+        if ((from ?? (orDefault ? new UserSettings() : null)) is { } saved)
             await ApplyAsync(saved);
     }
 

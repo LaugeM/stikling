@@ -2,6 +2,7 @@ using System.Text.Json;
 using Stikling.Core.Away;
 using Stikling.Core.Care;
 using Stikling.Core.Crosses;
+using Stikling.Core.Edits;
 using Stikling.Core.Feeds;
 using Stikling.Core.Fields;
 using Stikling.Core.Flowering;
@@ -63,9 +64,21 @@ internal abstract class FakeRepository<T> : IRepository<T> where T : Entity
     public Task<T?> GetAsync(Guid id) =>
         Task.FromResult(Records.TryGetValue(id, out var item) && !item.IsDeleted ? item : null);
 
+    public Task<T?> GetWithDeletedAsync(Guid id) => Task.FromResult(Records.GetValueOrDefault(id));
+
+    /// <summary>Thrown by the next save, which then writes nothing.</summary>
+    public Exception? FailNextSave { get; set; }
+
     public virtual Task SaveAsync(T item)
     {
         Check(item);
+        if (FailNextSave is { } failure)
+        {
+            FailNextSave = null;
+            throw failure;
+        }
+        if (item.WritesOver is { } version && Records.GetValueOrDefault(item.Id)?.UpdatedAt != version)
+            throw new RecordChangedException();
         Saves++;
         if (stampsDates)
         {
@@ -73,7 +86,14 @@ internal abstract class FakeRepository<T> : IRepository<T> where T : Entity
                 item.CreatedAt = clock;
             item.UpdatedAt = clock = clock.AddSeconds(1);
         }
-        Records[item.Id] = item;
+        // The object a test put in stays the stored one, so the test can look at it after a change to the newest version of it
+        if (item.WritesOver is not null && Records.TryGetValue(item.Id, out var held))
+        {
+            foreach (var property in typeof(T).GetProperties().Where(p => p.CanWrite && p.Name != nameof(Entity.WritesOver)))
+                property.SetValue(held, property.GetValue(item));
+        }
+        else
+            Records[item.Id] = item;
         return Task.CompletedTask;
     }
 
@@ -130,6 +150,8 @@ internal sealed class FakeCareLogRepository : ICareLogRepository
 
     public Task<CareLog?> GetAsync(Guid id) =>
         Task.FromResult(Logs.FirstOrDefault(l => l.Id == id && !l.IsDeleted));
+
+    public Task<CareLog?> GetWithDeletedAsync(Guid id) => Task.FromResult(Logs.FirstOrDefault(l => l.Id == id));
 
     public Task SaveAsync(CareLog entry)
     {
@@ -241,7 +263,12 @@ internal sealed class FakePropagationCareLogRepository : IPropagationCareLogRepo
 
 internal sealed class FakeTimelineRepository : ITimelineRepository
 {
+    /// <summary>When set, a save and a deletion are dated by this clock, as the browser's store does.</summary>
+    public TimeProvider? Clock { get; init; }
+
     public List<TimelineEntry> Entries { get; } = [];
+
+    public Task<TimelineEntry?> GetWithDeletedAsync(Guid id) => Task.FromResult(Entries.FirstOrDefault(e => e.Id == id));
 
     /// <summary>How many times the store was scanned by any read method.</summary>
     public int Reads { get; private set; }
@@ -295,8 +322,16 @@ internal sealed class FakeTimelineRepository : ITimelineRepository
         return Task.FromResult<IReadOnlyList<TimelineEntry>>(Entries.Where(e => !e.IsDeleted && e.OccurredAt >= since).ToList());
     }
 
+    /// <summary>Thrown when the next entry is added, which is then not stored.</summary>
+    public Exception? FailNextSave { get; set; }
+
     public Task AddAsync(TimelineEntry entry)
     {
+        if (FailNextSave is { } failure)
+        {
+            FailNextSave = null;
+            throw failure;
+        }
         // An entry added again with an id that is stored replaces it, like the device's store does
         Entries.RemoveAll(e => e.Id == entry.Id);
         Entries.Add(entry);
@@ -305,7 +340,12 @@ internal sealed class FakeTimelineRepository : ITimelineRepository
 
     public Task UpdateAsync(TimelineEntry entry)
     {
+        if (Clock is not null)
+            entry.TouchUpdatedAt(Clock.GetUtcNow());
         Updated.Add(entry.Id);
+        var index = Entries.FindIndex(e => e.Id == entry.Id);
+        if (index >= 0)
+            Entries[index] = entry;
         return Task.CompletedTask;
     }
 
@@ -314,14 +354,22 @@ internal sealed class FakeTimelineRepository : ITimelineRepository
 
     public Task DeleteAsync(Guid id)
     {
-        Entries.First(e => e.Id == id).DeletedAt = DateTimeOffset.UtcNow;
+        var entry = Entries.First(e => e.Id == id);
+        if (Clock is not null)
+            entry.TouchUpdatedAt(Clock.GetUtcNow());
+        entry.DeletedAt = Clock is null ? DateTimeOffset.UtcNow : entry.UpdatedAt;
         return Task.CompletedTask;
     }
 }
 
 internal sealed class FakePhotoRepository : IPhotoRepository
 {
+    /// <summary>When set, a save and a deletion are dated by this clock, as the browser's store does.</summary>
+    public TimeProvider? Clock { get; init; }
+
     public Dictionary<Guid, Photo> Photos { get; } = [];
+
+    public Task<Photo?> GetWithDeletedAsync(Guid id) => Task.FromResult(Photos.GetValueOrDefault(id));
 
     public Task<IReadOnlyList<Photo>> GetForAsync(Guid subjectId) =>
         Task.FromResult<IReadOnlyList<Photo>>(
@@ -353,15 +401,27 @@ internal sealed class FakePhotoRepository : IPhotoRepository
         return Task.CompletedTask;
     }
 
+    /// <summary>Runs just before the next update, for a change another device makes right then.</summary>
+    public Action? BeforeNextUpdate { get; set; }
+
     public Task UpdateAsync(Photo photo)
     {
+        BeforeNextUpdate?.Invoke();
+        BeforeNextUpdate = null;
+        if (photo.WritesOver is { } version && Photos.GetValueOrDefault(photo.Id)?.UpdatedAt != version)
+            throw new RecordChangedException();
+        if (Clock is not null)
+            photo.TouchUpdatedAt(Clock.GetUtcNow());
         Photos[photo.Id] = photo;
         return Task.CompletedTask;
     }
 
     public Task DeleteAsync(Guid id)
     {
-        Photos[id].DeletedAt = DateTimeOffset.UtcNow;
+        var photo = Photos[id];
+        if (Clock is not null)
+            photo.TouchUpdatedAt(Clock.GetUtcNow());
+        photo.DeletedAt = Clock is null ? DateTimeOffset.UtcNow : photo.UpdatedAt;
         return Task.CompletedTask;
     }
 }
@@ -407,6 +467,8 @@ internal sealed class FakePlaceRepository : IPlaceRepository
 
     public Task<Places> GetPlacesAsync() =>
         Task.FromResult(new Places(Places.Values.Where(p => !p.IsDeleted || p.MergedIntoId is not null)));
+
+    public Task<Place?> GetWithDeletedAsync(Guid id) => Task.FromResult(Places.GetValueOrDefault(id));
 
     public Task SaveAsync(Place place)
     {
@@ -460,6 +522,9 @@ internal sealed class FakeSellerRepository : ISellerRepository
     public Dictionary<Guid, Seller> Sellers { get; } = [];
     public bool SkipAdoptedInserts { get; set; }
 
+    /// <summary>Thrown by the next save, which then writes nothing.</summary>
+    public Exception? FailNextSave { get; set; }
+
     public Task<bool> AddAdoptedAsync(Seller item)
     {
         return Task.FromResult(!SkipAdoptedInserts && Sellers.TryAdd(item.Id, item));
@@ -467,8 +532,15 @@ internal sealed class FakeSellerRepository : ISellerRepository
 
     public Task<SellerList> GetSellersAsync() => Task.FromResult(new SellerList(Sellers.Values));
 
+    public Task<Seller?> GetWithDeletedAsync(Guid id) => Task.FromResult(Sellers.GetValueOrDefault(id));
+
     public Task SaveAsync(Seller seller)
     {
+        if (FailNextSave is { } failure)
+        {
+            FailNextSave = null;
+            throw failure;
+        }
         if (seller.Validate().FirstOrDefault() is { } error)
             throw new InvalidOperationException(error);
         if (seller.CreatedAt == default)
@@ -720,8 +792,6 @@ internal sealed class FakeSyncStore : ISyncStore
         return Task.CompletedTask;
     }
 
-    public Task DropPendingAsync(IReadOnlyList<PendingRecord> dropped) => MarkSentAsync(dropped);
-
     public Task QueueAllAsync()
     {
         foreach (var (key, data) in Records)
@@ -742,15 +812,31 @@ internal sealed class FakeSyncStore : ISyncStore
         {
             var key = (kind, copy.Data.GetProperty("id").GetGuid());
             var here = Records.TryGetValue(key, out var current) ? UpdatedAt(current) : null;
-            if (here != copy.Replaces)
+            if (here != copy.Replaces || copy.Compared is { } before && !JsonElement.DeepEquals(current, before))
                 continue;
 
-            Records[key] = copy.Data;
+            if (!copy.Acknowledged)
+                Records[key] = copy.Data;
 
             // The change here lost to a newer one, so there's nothing left to send
             Pending.Remove(key);
         }
         return Task.CompletedTask;
+    }
+
+    /// <summary>The settings here are left from an account that is deleted.</summary>
+    public bool InheritedSettings { get; set; }
+
+    public Task<bool> ReplaceInheritedSettingsAsync(JsonElement settings)
+    {
+        if (!InheritedSettings)
+            return Task.FromResult(false);
+
+        var key = (SyncKinds.Settings, settings.GetProperty("id").GetGuid());
+        Records[key] = settings;
+        Pending.Remove(key);
+        InheritedSettings = false;
+        return Task.FromResult(true);
     }
 
     private static string? UpdatedAt(JsonElement data) => data.GetProperty("updatedAt").GetString();
@@ -937,6 +1023,9 @@ internal sealed class FakePhotoSyncStore : IPhotoSyncStore
     /// <summary>Photos whose record here is deleted.</summary>
     public HashSet<Guid> Deleted { get; } = [];
 
+    public Task<bool> HasImageAsync(Guid id, PhotoSize size) =>
+        Task.FromResult(Images.Contains((id, size)));
+
     public Task<bool> IsPhotoDeletedAsync(Guid id) => Task.FromResult(Deleted.Contains(id));
 
     /// <summary>Photos whose record here hasn't been taken by the server.</summary>
@@ -959,6 +1048,7 @@ internal sealed class FakePhotoServer(FakePhotoSyncStore device) : IPhotoServer
     public HashSet<(Guid Id, PhotoSize Size)> Images { get; } = [];
     public HashSet<Guid> Records { get; } = [];
     public HashSet<Guid> Deleted { get; } = [];
+    public bool Forbidden { get; set; }
     public long Limit { get; set; } = long.MaxValue;
     public List<(Guid Id, PhotoSize Size)> Sent { get; } = [];
     public List<(Guid Id, PhotoSize Size)> Fetched { get; } = [];
@@ -995,6 +1085,8 @@ internal sealed class FakePhotoServer(FakePhotoSyncStore device) : IPhotoServer
         Tried.Add((photoId, size));
         if (!device.Images.Contains((photoId, size)))
             outcome = UploadOutcome.NotHere;
+        else if (Forbidden)
+            outcome = UploadOutcome.Forbidden;
         else if (Deleted.Contains(photoId))
             outcome = UploadOutcome.Gone;
         else if (!Records.Contains(photoId))
@@ -1537,6 +1629,7 @@ internal sealed class FakeFileServer(FakeFileSyncStore device) : IFileServer
     public HashSet<Guid> Records { get; } = [];
     public HashSet<Guid> Deleted { get; } = [];
     public HashSet<Guid> Refuses { get; } = [];
+    public bool Forbidden { get; set; }
     public long Limit { get; set; } = long.MaxValue;
     public List<Guid> Sent { get; } = [];
     public List<Guid> Fetched { get; } = [];
@@ -1556,6 +1649,8 @@ internal sealed class FakeFileServer(FakeFileSyncStore device) : IFileServer
         Tried.Add(fileId);
         if (!device.Bytes.Contains(fileId))
             outcome = UploadOutcome.NotHere;
+        else if (Forbidden)
+            outcome = UploadOutcome.Forbidden;
         else if (Deleted.Contains(fileId))
             outcome = UploadOutcome.Gone;
         else if (!Records.Contains(fileId))
@@ -1697,5 +1792,60 @@ internal sealed class FakeNameCheckRepository() : FakeRepository<NameCheck>(stam
     {
         if (check.Validate(new DateOnly(2100, 1, 1)).Count > 0)
             throw new InvalidOperationException("Invalid name check");
+    }
+}
+
+/// <summary>Changes one thing the way its form does, when nothing else changed it meanwhile.</summary>
+internal static class FormSaves
+{
+    public static async Task UpdateAsync(this SellerService service, Guid id, string? name, SellerKind kind, string? notes)
+    {
+        // A form can't be opened by the old id of one that was merged
+        if ((await service.GetSellersAsync()).Find(id) is not { } seller || seller.Id != id)
+            throw new ArgumentException("The seller is gone.", nameof(id));
+        var draft = seller.Copy();
+        (draft.Name, draft.Kind, draft.Notes) = (name ?? "", kind, notes);
+        ThrowOnErrors(await service.SaveAsync(draft, new(seller, SellerService.Tidy)));
+    }
+
+    public static async Task SetNotesAsync(this RoomService service, Guid id, string? notes)
+    {
+        var place = (await service.GetPlacesAsync()).Find(id) ?? throw new ArgumentException("The place is gone.", nameof(id));
+        var draft = place.Copy();
+        draft.Notes = notes;
+        ThrowOnErrors(await service.SaveAsync(draft, new(place, RoomService.Tidy)));
+    }
+
+    /// <summary>The way the page saves the entry it opened, with what can be typed about it.</summary>
+    public static async Task UpdateAsync(this CareService service, ICareLogRepository logs, CareLog entry, DateOnly today)
+    {
+        if (await logs.GetAsync(entry.Id) is not { IsDeleted: false } stored)
+            throw new InvalidOperationException("The entry is gone.");
+        var draft = stored.Copy();
+        draft.OccurredOn = entry.OccurredOn;
+        draft.Moisture = entry.Moisture;
+        draft.ReservoirLevel = entry.ReservoirLevel;
+        draft.WaterLitres = entry.WaterLitres;
+        draft.Ec = entry.Ec;
+        draft.Ph = entry.Ph;
+        draft.HarvestAmount = entry.HarvestAmount;
+        draft.HarvestUnit = entry.HarvestUnit;
+        draft.Notes = entry.Notes;
+        var outcome = await service.UpdateAsync(draft, new(stored.Copy()), today);
+        if (outcome.Errors.Count > 0)
+            throw new InvalidOperationException(outcome.Errors[0]);
+    }
+
+    public static async Task SaveAsync(this SitterSheetService service, SitterSheet sheet)
+    {
+        var outcome = await service.SaveAsync(sheet, new((await service.GetAsync()).Copy()));
+        if (!outcome.Saved)
+            throw new InvalidOperationException("The sheet wasn't saved.");
+    }
+
+    private static void ThrowOnErrors(EditOutcome outcome)
+    {
+        if (outcome.Errors.Count > 0)
+            throw new ArgumentException(outcome.Errors[0]);
     }
 }

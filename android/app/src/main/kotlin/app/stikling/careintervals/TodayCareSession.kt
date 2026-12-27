@@ -275,7 +275,8 @@ internal class TodayCareSession(
                 val role = active.role ?: CollectionRole.Editor
                 val ok = store.withPullLock {
                     if (!active.canLog || !isCurrent()) return@withPullLock false
-                    val stored = store.list(active.space, RecordKinds.careLogs.name)
+                    val ids = action.entryIds.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
+                    val stored = if (ids.isEmpty()) emptyList() else store.findMany(active.space, RecordKinds.careLogs.name, ids)
                     val ctx = WriteContext(active.space, clock.now(), zone, active.personId, newId)
                     val writes = CareIntervalLogWrites.undo(action.entryIds, stored, ctx, role)
                     applyWrites(store, active, writes, isCurrent) { wrote = true }

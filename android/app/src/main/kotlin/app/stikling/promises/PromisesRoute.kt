@@ -62,10 +62,10 @@ internal fun rememberPromises(
     val app = LocalContext.current.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val view by app.collectionView.collectAsStateWithLifecycle()
-    val sheet = rememberSaveable(subjectId) { mutableStateOf<String?>(null) }
-    val opened = rememberSaveable(subjectId) { mutableStateOf<String?>(null) }
-    val draft = rememberSaveable(subjectId, stateSaver = PromiseDraft.Kept) { mutableStateOf<PromiseDraft?>(null) }
-    val paid = rememberSaveable(subjectId) { mutableStateOf(false) }
+    val sheet = rememberSaveable(view.space, subjectId) { mutableStateOf<String?>(null) }
+    val opened = rememberSaveable(view.space, subjectId) { mutableStateOf<String?>(null) }
+    val draft = rememberSaveable(view.space, subjectId, stateSaver = PromiseDraft.Kept) { mutableStateOf<PromiseDraft?>(null) }
+    val paid = rememberSaveable(view.space, subjectId) { mutableStateOf(false) }
     val active = sync.active?.takeIf { it.space == view.space }
     val model: PromisesViewModel? = if (active == null) null else viewModel<PromisesViewModel>(
         key = "promises|$of|$subjectId|${active.space.id}",

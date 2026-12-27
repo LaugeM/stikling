@@ -62,7 +62,7 @@
     }
 </section>
 
-<ReadingSheet @bind-Open="sheetOpen" PlaceId="PlaceId" PlaceName="@PlaceName" Reading="editing" OnSaved="SavedAsync" />
+<ReadingSheet @bind-Open="sheetOpen" @bind-Open:after="ClosedAsync" PlaceId="PlaceId" PlaceName="@PlaceName" Reading="editing" OnSaved="SavedAsync" />
 
 @code {
     [CascadingParameter]
@@ -73,6 +73,15 @@
 
     [Parameter]
     public string PlaceName { get; set; } = "";
+
+    /// <summary>Raised when the sheet was closed, saved or not.</summary>
+    [Parameter]
+    public EventCallback OnClosed { get; set; }
+
+    /// <summary>A reading is being typed.</summary>
+    public bool IsSheetOpen => sheetOpen;
+
+    private Task ClosedAsync() => sheetOpen ? Task.CompletedTask : OnClosed.InvokeAsync();
 
     private readonly string headingId = $"readings-{Guid.NewGuid():N}";
     private readonly string switchName = $"readings-switch-{Guid.NewGuid():N}";
@@ -202,5 +211,6 @@
     {
         sheetOpen = false;
         await LoadAsync();
+        await OnClosed.InvokeAsync();
     }
 }

@@ -85,7 +85,9 @@ public partial class GoldenVectors
         JsonElement[]? pestCaseRecords = null,
         JsonElement[]? pestTreatmentRecords = null,
         JsonElement[]? potRecords = null,
-        JsonElement[]? everydayFiles = null)
+        JsonElement[]? everydayFiles = null,
+        JsonElement[]? measurementRecords = null,
+        JsonElement[]? ownMeasureKindRecords = null)
     {
         var plants = new FakePlantRepository();
         var propagations = new FakePropagationRepository();
@@ -132,6 +134,13 @@ public partial class GoldenVectors
         foreach (var item in (potRecords ?? []).Select(Read<Pot>))
             pots.Pots[item.Id] = item;
 
+        var measurements = new FakeMeasurementRepository();
+        foreach (var item in (measurementRecords ?? []).Select(Read<Measurement>))
+            measurements.Measurements[item.Id] = item;
+        var ownMeasureKinds = new FakeOwnMeasureKindRepository();
+        foreach (var item in (ownMeasureKindRecords ?? []).Select(Read<OwnMeasureKind>))
+            ownMeasureKinds.Kinds[item.Id] = item;
+
         var da = language == "da";
         var culture = CultureInfo.GetCultureInfo(da ? "da-DK" : "en-US");
         var previousCulture = CultureInfo.CurrentCulture;
@@ -145,7 +154,7 @@ public partial class GoldenVectors
                 problemUpdates, pestCases, pestTreatments,
                 new FakeTreatmentRecipeRepository(), wishes, pots,
                 new FakeSoilMixRepository(), new FakeFeedRepository(), new FakeProductRepository(),
-                places, ownCareKinds, ownFields, Time);
+                places, ownCareKinds, ownFields, measurements, ownMeasureKinds, Time);
 
             var everyday = new EverydayNameBook((everydayFiles ?? []).Select(Read<EverydayNameData>), language);
             var index = await service.LoadAsync(e => SearchLabel(e, da), e => SearchLabel(e, false), everyday.For);
@@ -666,6 +675,79 @@ public partial class GoldenVectors
             }, await RunSearchCase(language, plants4, propagations4, [], [], [], [], [], [], [], queries4,
                 everydayFiles: everyday4)));
         }
+
+        // Entries of measurements after their kinds were renamed or removed: found and shown by the name
+        // the history shows, which the entry's own line doesn't keep up with
+        JsonElement[] plants5 = [Record(("id", Id(1100)), ("nickname", "Measured one"))];
+
+        object MeasuredLine(params (string? Name, string? Kind, decimal Value, bool Length)[] values) => new[]
+        {
+            new
+            {
+                key = "Measured",
+                args = values.SelectMany(v => new object[]
+                {
+                    new { text = v.Name, @enum = v.Kind is null ? null : "MeasureKind." + v.Kind },
+                    new { number = v.Value },
+                    new { @enum = v.Length ? "MeasureUnit.Length" : "MeasureUnit.Count" },
+                }).ToArray(),
+            },
+        };
+
+        JsonElement Measured(int n, int days, string text, object lines) =>
+            Record(("id", Id(n)), ("subjectType", "Plant"), ("subjectId", Id(1100)), ("kind", "Change"), ("event", "Measured"),
+                ("occurredAt", Now.AddDays(-days)), ("text", text), ("lines", lines));
+
+        JsonElement Value(int n, int entry, int? own, string? ownName, decimal value, string? kind = null, bool length = false) =>
+            Record(("id", Id(n)), ("entryId", Id(entry)), ("subjectType", "Plant"), ("subjectId", Id(1100)), ("kind", kind),
+                ("ownKindId", own is { } o ? Id(o) : null), ("ownKindName", ownName), ("value", value), ("isLength", length),
+                ("measuredAt", Now.AddDays(-1)), ("updatedAt", Now.AddDays(n == 1131 ? -2 : -1)));
+
+        JsonElement[] ownMeasureKinds5 =
+        [
+            Record(("id", Id(1110)), ("name", "Joints"), ("isLength", false)),
+            Record(("id", Id(1111)), ("name", "Spread"), ("isLength", true), ("deletedAt", Now)),
+            Record(("id", Id(1112)), ("name", ""), ("isLength", false), ("deletedAt", Now)),
+        ];
+
+        JsonElement[] timeline5 =
+        [
+            Measured(1120, 1, "Measured: 34.5 cm tall, Nodes 3",
+                MeasuredLine((null, "Height", 34.5m, true), ("Nodes", null, 3, false))),
+            Measured(1121, 2, "Measured: Reach 12 cm", MeasuredLine(("Reach", null, 12, true))),
+            Measured(1122, 3, "Measured: Lostname 2", MeasuredLine(("Lostname", null, 2, false))),
+            Measured(1123, 4, "Measured: Nodes 8", MeasuredLine(("Nodes", null, 8, false))),
+            Record(("id", Id(1124)), ("subjectType", "Plant"), ("subjectId", Id(1100)), ("kind", "Note"),
+                ("occurredAt", Now.AddDays(-5)), ("text", "Counted the nodes")),
+        ];
+
+        JsonElement[] measurements5 =
+        [
+            Value(1130, 1120, null, null, 34.5m, "Height", length: true),
+            Value(1131, 1120, 1110, "Nodes", 9),
+            Value(1132, 1120, 1110, "Nodes", 3),
+            Value(1133, 1121, 1111, "Reach", 12, length: true),
+            Value(1134, 1122, 1112, "Lostname", 2),
+            Value(1135, 1124, 1110, "Nodes", 5),
+        ];
+
+        string?[] queries5 = ["nodes", "joints", "reach", "spread", "lostname", "tall", "measured"];
+
+        // In English only, since the Android tests read history lines as they were saved
+        cases.Add(new("measurements of renamed and removed kinds", new
+        {
+            now = Now,
+            language = "en",
+            collection = new
+            {
+                plants = plants5,
+                timeline = timeline5,
+                measurements = measurements5,
+                ownMeasureKinds = ownMeasureKinds5,
+            },
+            queries = queries5,
+        }, await RunSearchCase("en", plants5, [], [], [], timeline5, [], [], [], [], queries5,
+            measurementRecords: measurements5, ownMeasureKindRecords: ownMeasureKinds5)));
 
         Check("search.json", "SearchService and SearchIndex across places, plants, propagations, wishes, pots, tags and notes in English and Danish.", cases);
     }

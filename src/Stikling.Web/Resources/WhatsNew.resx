@@ -629,10 +629,6 @@
     <value>Correcting one measurement no longer rounds the other lengths that were measured with it.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
-  <data name="Dec2026RemovedKindName" xml:space="preserve">
-    <value>If you rename a kind of care or measurement you added and remove it later, the care log and your measurements now show the new name on all your devices.</value>
-    <comment>A line in What's new, December 2026.</comment>
-  </data>
   <data name="Dec2026OldOrderSeller" xml:space="preserve">
     <value>If you rename a seller and delete it later, your orders from it now show the new name, on the device you deleted it on.</value>
     <comment>A line in What's new, December 2026. Links to the Orders page.</comment>
@@ -641,8 +637,34 @@
     <value>In the Android app, a note can now be set to come back, and notes that are due show on Today under Notes coming back.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026KeptCollection" xml:space="preserve">
+    <value>When you sign out and keep your plants, Stikling remembers which collection they belong to. Account still shows changes your role keeps you from sending.</value>
+  </data>
+  <data name="Dec2026RemovedKindName" xml:space="preserve">
+    <value>If you rename a kind of care or measurement you added and remove it later, the care log and your measurements now show the new name on all your devices.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
   <data name="Dec2026ContainersFromText" xml:space="preserve">
     <value>The Android app now adds the containers you wrote on older cuttings to your list of containers, as the web app does.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
+  <data name="Dec2026KeepNewerPages" xml:space="preserve">
+    <value>What changes on another device is now also kept when you choose to keep or pass on a plant, mark that it needs attention, write how it left or tap a button on its page. A plant or propagation deleted on another device no longer comes back because of it.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
+  <data name="Dec2026KeepNewerMore" xml:space="preserve">
+    <value>What changes on another device while you're editing is now also kept for orders, pest cases, problems, stock, the shopping list, pots, rooms, grow lights, readings, sellers, care intervals, leaves, seeds, pollen, crosses, logged care, time away and the sheet for the plant sitter.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
+  <data name="Dec2026Unreadable" xml:space="preserve">
+    <value>If Stikling can’t read a record, you can still see the rest of your plants and cuttings. A message tells you when something is missing.</value>
+  </data>
+  <data name="Dec2026KeepNewer" xml:space="preserve">
+    <value>If a plant, cutting, wish, note or recipe changes on another device while you're editing it, saving now keeps both changes. If you both changed the same thing, you choose which to keep, and something deleted meanwhile only comes back if you say so.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
+  <data name="Dec2026SearchKindName" xml:space="preserve">
+    <value>Search now finds old measurements by the new name of a kind you renamed, as the history shows them.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
 </root>

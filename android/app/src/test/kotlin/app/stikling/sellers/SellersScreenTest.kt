@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -355,6 +356,22 @@ class SellersScreenTest {
     }
 
     @Test
+    @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h480dp")
+    fun theDeleteQuestionIsShownWholeOnAShortScreen() {
+        show(seller(1, "Plant shop"))
+        openSeller("Plant shop")
+        tap("Delete")
+        waitFor("Delete Plant shop?")
+        app.waitForIdle()
+
+        val screen = app.onRoot().getUnclippedBoundsInRoot()
+        for (button in listOf("Delete", "Cancel")) {
+            val bounds = app.onNodeWithText(button).assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertTrue("$button is cut off: $bounds in $screen", bounds.bottom <= screen.bottom)
+        }
+    }
+
+    @Test
     fun aFailedSaveKeepsWhatIsTyped() {
         show(seller(1, "Plant shop"))
         openSeller("Plant shop")
@@ -427,15 +444,16 @@ class SellersScreenTest {
         field("Name").performTextReplacement("Garden centre")
         val model = model()
         val view = application.collectionView.value
-        // Two saves on the same turn: the second finds the first still running and does nothing
+        // The first save is held, so it still runs when the second comes. Without that a quick save
+        // can be over before the call that started it returns, and the second is then a new save
+        store.gate = CompletableDeferred()
         app.runOnUiThread {
             model.save(view, id(1), "Garden centre", SellerKind.Shop, null,
                 OpenedSeller("Plant shop", SellerKind.Shop, null))
             model.save(view, id(1), "Garden centre", SellerKind.Shop, null,
                 OpenedSeller("Plant shop", SellerKind.Shop, null))
         }
-        await { !model.busy }
-        app.waitForIdle()
+        release(store)
         assertEquals("Garden centre", rows("sellers").single().text("name"))
         assertEquals(1, store.saves.get())
     }
@@ -893,6 +911,75 @@ class SellersScreenTest {
         app.onNodeWithText("Save changes").assertDoesNotExist()
         app.onNodeWithText("Merge into…").assertDoesNotExist()
         app.onNodeWithText("New order").assertDoesNotExist()
+    }
+
+    @Test
+    fun whatIsTypedStaysWhenTheSellerIsMergedElsewhere() {
+        show(seller(1, "Plant shop"), seller(2, "Garden centre"))
+        openSeller("Plant shop")
+        field("Notes").performTextReplacement("By the station")
+
+        mergeElsewhere()
+        val model = model()
+        val view = application.collectionView.value
+        app.runOnUiThread { model.load(view, "en", id(1)) }
+        await { model.data(space, id(1))?.redirect != null || model.data(space, id(2)) != null }
+        app.waitForIdle()
+
+        field("Notes").assertTextContains("By the station")
+
+        // It is saved onto the seller it was merged into, and that one opens
+        tap("Save changes")
+        await { rows("sellers").single().text("notes") == "By the station" }
+        waitFor("Garden centre")
+        field("Name").assertTextContains("Garden centre")
+        field("Notes").assertTextContains("By the station")
+    }
+
+    @Test
+    fun whatIsTypedInTheFrameWhereTheMergeIsReadStays() {
+        show(seller(1, "Plant shop"), seller(2, "Garden centre"))
+        openSeller("Plant shop")
+        val notes = field("Notes")
+        mergeElsewhere()
+        val model = model()
+        val view = application.collectionView.value
+
+        // No frame is drawn between the typing and the reading, so the page hears of both at once
+        app.mainClock.autoAdvance = false
+        notes.performTextReplacement("By the station")
+        app.runOnUiThread { model.load(view, "en", id(1)) }
+        await { model.data(space, id(1))?.redirect != null }
+        app.mainClock.autoAdvance = true
+        app.waitForIdle()
+
+        field("Notes").assertTextContains("By the station")
+    }
+
+    @Test
+    fun aSellerDeletedElsewhereIsAskedAboutAndComesBack() {
+        show(seller(1, "Plant shop"))
+        openSeller("Plant shop")
+        field("Notes").performTextReplacement("By the station")
+        save(RawRecord.read(space, "sellers",
+            """{"id":"${id(1)}","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-02T00:00:00.0000000+00:00","deletedAt":"2026-12-02T00:00:00.0000000+00:00"}"""))
+        val model = model()
+        val view = application.collectionView.value
+        app.runOnUiThread { model.load(view, "en", id(1)) }
+        await { model.data(space, id(1))?.detail == null }
+        app.waitForIdle()
+
+        tap("Save changes")
+        await { model.question.question != null && !model.busy }
+        app.waitForIdle()
+        app.onNodeWithText("Undo the deletion and save").performScrollTo().performClick()
+
+        await { rows("sellers").singleOrNull()?.text("notes") == "By the station" }
+        await { !model.busy }
+        app.waitForIdle()
+        assertEquals("Plant shop", rows("sellers").single().text("name"))
+        assertEquals(null, model.question.question)
+        waitFor("HOW THEY HAVE DONE")
     }
 }
 

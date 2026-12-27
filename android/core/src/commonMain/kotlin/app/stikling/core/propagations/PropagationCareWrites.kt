@@ -43,8 +43,8 @@ object PropagationCareWrites {
         require(role == CollectionRole.Editor || role == CollectionRole.Helper && context.createdBy != null)
         val data = batch.data.asBatchRead()
         require(!data.batchPresent("deletedAt")) { "The propagation is deleted." }
-        val stage = data["stage"].string
-        require(stage != PropagationStage.Done.name && stage != PropagationStage.Failed.name) { "The propagation is finished." }
+        val stage = data.value("stage", PropagationStage.Started)
+        require(stage != PropagationStage.Done && stage != PropagationStage.Failed) { "The propagation is finished." }
         val today = context.now.toLocalDateTime(context.zone).date
         val started = data.day("startedOn") ?: MIN_DAY
         require(day in started..today) { "Care is between the start day and today." }
@@ -89,7 +89,7 @@ object PropagationCareWrites {
     fun delete(entry: RawRecord, role: CollectionRole, context: WriteContext): List<RecordWrite> {
         require(entry.key.space == context.space && entry.key.kind == RecordKinds.propagationCareLogs.name)
         if (entry.data.batchPresent("deletedAt")) return emptyList()
-        require(mayRemove(entry.data["createdBy"].string, role, context.createdBy))
+        require(mayRemove(entry.data.webField("createdBy").string, role, context.createdBy))
         return RoundWrites.delete(entry, context)
     }
 

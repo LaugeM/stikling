@@ -1,5 +1,6 @@
 package app.stikling.core.feeds
 
+import app.stikling.core.storage.isWebField
 import app.stikling.core.storage.webField
 import app.stikling.core.measurements.*
 import app.stikling.core.stock.compareDecimal
@@ -11,7 +12,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
 
 internal val meta = setOf("id", "createdAt", "updatedAt", "deletedAt")
-internal fun JsonObject.except(names: Set<String>) = filterKeys { name -> names.none { it.equals(name, true) } }
+internal fun JsonObject.except(names: Set<String>) = filterKeys { name -> names.none { it.isWebField(name) } }
 internal fun String?.j(): JsonElement = this?.let(::JsonPrimitive) ?: JsonNull
 
 private val doseUnits = listOf("Millilitres","Grams","Drops")

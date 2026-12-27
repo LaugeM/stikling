@@ -13,6 +13,7 @@ import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
+import app.stikling.core.tidy.deletedTogether
 import app.stikling.core.timeline.BringBackChoice
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.UtcOffset
@@ -131,6 +132,8 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         /** A propagation's entry is corrected the same way, and [plantId] is then the propagation. */
         subjectType: SubjectType = SubjectType.Plant,
         bringBack: BringBackChoice? = null,
+        /** The mentions [text] was written with, when they aren't those that are stored. */
+        mentions: List<JsonObject>? = null,
     ): List<RecordWrite> {
         val data = entry.dataAsRead()
         checkEntry(plantId, entry, subjectType)
@@ -151,7 +154,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         val sameDay = happened.toLocalDateTime(context.zone).date == day
         val at = JsonPrimitive(momentOn(day, today).wire())
         val before = (data["mentions"] as? JsonArray).orEmpty().map { it.jsonObject }
-        val kept = if (measured) emptyList() else Mentions.keep(clean, before)
+        val kept = if (measured) emptyList() else Mentions.keep(clean, mentions ?: before)
         val corrected = clean != old || !sameDay || kept != before
         // As TimelineService.SetComesBackAsync: only a note keeps a day, and only a new day must lie ahead
         val back = data["comesBackOn"].string
@@ -204,12 +207,14 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         if (entry.set("deletedAt")) return emptyList()
         val photos = photosOf(entry.dataAsRead(), stored)
         val plant = stored.firstOrNull { it.key.kind == "plants" && it.key.id == validId(plantId) }
-        val cover = guid(plant?.data?.get("coverPhotoId").string)
+        val cover = guid(plant?.data?.webField("coverPhotoId").string)
         return buildList {
-            for (row in photos + entry + measurementsOf(entry, stored)) {
+            fun deleted(row: RawRecord): RecordWrite.Edit {
                 val stamp = nextStamp(row)
-                add(RecordWrite.Edit(row.key, row.data.setEdits("updatedAt", stamp) + row.data.setEdits("deletedAt", stamp)))
+                return RecordWrite.Edit(row.key, row.data.setEdits("updatedAt", stamp) + row.data.setEdits("deletedAt", stamp))
             }
+            addAll(if (photos.isEmpty()) listOf(deleted(entry)) else deletedTogether((photos + entry).map(::deleted), context))
+            addAll(measurementsOf(entry, stored).map(::deleted))
             // A plant without the photo shows the newest one, so a helper doesn't need to change it
             if (plant != null && role == CollectionRole.Editor && photos.any { it.key.id == cover }) {
                 add(RecordWrite.Edit(plant.key, listOf(set("coverPhotoId", JsonNull), set("updatedAt", nextStamp(plant)))))
@@ -225,6 +230,9 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         require(HelperSync.maySend("timeline", entry.json, context.createdBy.orEmpty(), role))
     }
 
+    /** Whether [entry] has photos that are still there, out of the photos in [stored]. */
+    internal fun hasPhotos(entry: RawRecord, stored: List<RawRecord>) = photosOf(entry.dataAsRead(), stored).isNotEmpty()
+
     private fun photosOf(entry: JsonObject, stored: List<RawRecord>): List<RawRecord> {
         val ids = (entry["photoIds"] as? JsonArray).orEmpty().mapNotNull { guid(it.string) }
         val live = stored.filter { it.key.kind == "photos" && it.key.space == context.space && !it.set("deletedAt") &&
@@ -236,7 +244,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         // A helper can't save measurements
         if (role != CollectionRole.Editor) emptyList() else stored.filter {
             it.key.kind == "measurements" && it.key.space == context.space && !it.set("deletedAt") &&
-                guid(it.data["entryId"].string) == entry.key.id
+                guid(it.data.webField("entryId").string) == entry.key.id
         }
 
     /** The time now for today, and noon for an earlier day, which has no time of day. */
@@ -264,7 +272,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         "A record needs a plant or photo id."
     }.also { require(it != "00000000-0000-0000-0000-000000000000") }
 
-    private fun RawRecord.set(field: String) = dataAsRead()[field].let { it != null && it != JsonNull }
+    private fun RawRecord.set(field: String) = dataAsRead().webField(field).let { it != null && it != JsonNull }
 
     private fun checkCare(plantId: String, record: RawRecord) {
         require(record.key.space == context.space && record.key.kind == "careLogs")

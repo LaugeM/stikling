@@ -1,5 +1,9 @@
 package app.stikling.core.pots
 
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.SyncRules
@@ -117,13 +121,16 @@ class PotsLibraryTest {
         }
     }
 
-    @Test fun anOpenFormCannotBringBackADeletedPot() {
+    @Test fun anOpenFormAsksBeforeItBringsBackADeletedPot() {
         val old = savedOriginal()
         val removed = row("pots",1,""""deletedAt":"2025-01-03T00:00:00Z"""")
         val draft = LibraryPot.from(old.data).copy(notes="Edited")
-        assertFailsWith<PotGoneException> {
-            PotsLibraryForm.save(id(1),draft,old,removed,emptySet(),ctx,editor)
-        }
+        fun save(answers: EditAnswers = EditAnswers()) =
+            PotsLibraryForm.save(id(1),draft,old,removed,emptySet(),ctx,editor,answers = answers)
+        assertEquals(EditQuestion.Deleted,assertFailsWith<AskFirst> { save() }.question)
+        val back = (save(EditAnswers(bringBack = true)) as RecordWrite.New).record.data
+        assertEquals(JsonNull,back["deletedAt"])
+        assertEquals(JsonPrimitive("Edited"),back["notes"])
     }
 
     private fun savedOriginal() = row("pots",1,
@@ -146,25 +153,18 @@ class PotsLibraryTest {
         val latest = row("pots",1,""""name":"Box","topCm":"13","bottomCm":"15","updatedAt":"2026-01-01T00:00:00Z"""")
         // The form only changes the name, so the merged pot has a bottom wider than the top.
         val draft = LibraryPot.from(original.data).copy(name = "New name")
-        assertFailsWith<IllegalArgumentException> {
+        val question = assertFailsWith<AskFirst> {
             PotsLibraryForm.save(id(1),draft,original,latest,emptySet(),ctx,editor)
-        }
-    }
+        }.question as EditQuestion.Newer
+        assertEquals(listOf("bottomCm"),question.conflicts.map { it.unit.name })
+        assertEquals(listOf<Any>("PotBottomWider"),question.reasons)
 
-    @Test fun aFormGoesOnFromTheNewestRecordWithWhatWasChangedInIt() {
-        val opened = LibraryPot(name = "Clear", topCm = "13", bottomCm = "9", colour = LibraryColour.Clear)
-        val newest = opened.copy(name = "Tall", topCm = "14", bottomCm = "12.5", owned = 4,
-            material = LibraryMaterial.Plastic, unknownOptions = mapOf("material" to JsonPrimitive("Hemp")))
-        val form = PotFormDraft.edit(id(1), opened).number("topCm", "12,0", false)
-            .number("bottomCm", "9.0", false).toggleColour(LibraryColour.Green)
-
-        val next = form.onto(newest)
-
-        assertEquals(newest.copy(topCm = "12", colour = LibraryColour.Green), next.values)
-        assertEquals(newest, next.opened)
-        assertEquals("12,0", next.shown("topCm", false))
-        assertEquals("12.5", next.shown("bottomCm", false))
-        assertEquals(listOf(PotFormIssue("bottomCm", "PotBottomWider")), next.errors(false))
+        // The form's own value puts it right, and the name goes in with it
+        val answers = EditAnswers().pick(question.conflicts.single(),EditChoice.Mine)
+        val write = PotsLibraryForm.save(id(1),draft,original,latest,emptySet(),ctx,editor,answers = answers) as RecordWrite.Edit
+        val saved = latest.edit(write.edits).data
+        assertEquals(JsonPrimitive("New name"),saved["name"])
+        assertEquals(LibraryPot.from(original.data).bottomCm,LibraryPot.from(saved).bottomCm)
     }
 
     @Test fun aMergeThatStaysWithinTheRulesSaves() {
@@ -180,9 +180,11 @@ class PotsLibraryTest {
 
     @Test fun anOpenFormCannotRecreateAMissingPot() {
         val old = savedOriginal()
-        assertFailsWith<PotGoneException> {
-            PotsLibraryForm.save(id(1),LibraryPot.from(old.data),old,null,emptySet(),ctx,editor)
-        }
+        fun save(answers: EditAnswers = EditAnswers()) =
+            PotsLibraryForm.save(id(1),LibraryPot.from(old.data),old,null,emptySet(),ctx,editor,answers = answers)
+        assertEquals(EditQuestion.Deleted,assertFailsWith<AskFirst> { save() }.question)
+        val back = save(EditAnswers(bringBack = true)) as RecordWrite.New
+        assertEquals(LibraryPot.from(old.data),LibraryPot.from(back.record.data))
     }
 
     @Test fun futurePotEnumsDoNotHideTheLibraryOrChangeOnANoteEdit() {
@@ -326,14 +328,59 @@ class PotsLibraryTest {
         }
     }
 
+    @Test fun aThirdTryAfterTwoThatWereStoredButReportedAsFailedIsNotAnotherDevicesChange() {
+        val draft = LibraryPot(name = "Seed tray", owned = 2)
+        val first = (PotsLibraryForm.save(id(1), draft, null, null, emptySet(), ctx, editor) as RecordWrite.New).record
+        val later = ctx.copy(now = Instant.parse("2026-03-05T05:11:00Z"))
+        val second = PotsLibraryForm.save(id(1), draft.copy(owned = 3), null, first, emptySet(), later, editor,
+            listOf(first)) as RecordWrite.Edit
+        val stored = first.edit(second.edits)
+        val third = draft.copy(owned = 4, kind = LibraryKind.Propagation)
+
+        val write = PotsLibraryForm.save(id(1), third, null, stored, emptySet(), later, editor,
+            listOf(first, stored)) as RecordWrite.Edit
+
+        val saved = stored.edit(write.edits).data
+        assertEquals(JsonPrimitive(4), saved["owned"])
+        assertEquals(JsonPrimitive(true), saved["forPropagation"])
+        assertEquals(first.data["createdAt"], saved["createdAt"])
+        // Changed on another device since, it is that device's change again
+        val elsewhere = row("pots",1, """"name":"Seed tray","owned":6,"createdAt":"2026-03-05T05:10:00Z","updatedAt":"2026-03-06T09:00:00Z"""")
+        assertFailsWith<AskFirst> {
+            PotsLibraryForm.save(id(1), third, null, elsewhere, emptySet(), later, editor, listOf(first, stored))
+        }
+    }
+
     @Test fun retryingACreationDoesNotOverwriteStockCountedOnAnotherDevice() {
         val draft = LibraryPot(name = "Seed tray", owned = 2)
         val first = PotsLibraryForm.save(id(1), draft, null, null, emptySet(), ctx, editor) as RecordWrite.New
         val newer = row("pots",1, """"name":"Seed tray","owned":6,"createdAt":"2026-03-05T05:10:00Z","updatedAt":"2026-03-06T09:00:00Z"""")
-        val problem = assertFailsWith<PotMergeException> {
+        val question = assertFailsWith<AskFirst> {
             PotsLibraryForm.save(first.record.key.id, draft, null, newer, emptySet(), ctx, editor)
-        }
-        assertEquals(newer, problem.latest)
+        }.question as EditQuestion.Newer
+        assertEquals(listOf("owned"), question.conflicts.map { it.unit.name })
+        // What the first try held is known until the app is stopped, and nothing was typed since
+        val again = PotsLibraryForm.save(first.record.key.id, draft, null, newer, emptySet(), ctx, editor, listOf(first.record))
+        assertEquals(emptyList(), (again as RecordWrite.Edit).edits)
+    }
+
+    @Test fun aPlantUsingTheSamePotAsInnerAndOuterIsCountedOnce() {
+        val pot = row("pots", 1, """"name":"Clay","owned":4""")
+        val activeBoth = row("plants", 2, """"innerPotId":"${id(1)}","outerPotId":"${id(1)}"""")
+        val soldBoth = row("plants", 3, """"innerPotId":"${id(1)}","outerPotId":"${id(1)}","status":"Sold","potsTaken":"All"""")
+        val soldInner = row("plants", 4, """"innerPotId":"${id(1)}","outerPotId":"${id(1)}","status":"GivenAway","potsTaken":"Inner"""")
+
+        val library = PotsLibraryLoader.read(
+            listOf(pot), listOf(activeBoth, soldBoth, soldInner), emptyList(), emptyList(), emptyList(),
+            ctx, editor, "en", null, null, false,
+        ) { "Pot" }!!
+
+        val row = library.families.getValue(LibraryKind.Inner).single().rows.single()
+        assertEquals(3, row.linkedPlants)
+        assertEquals(1, row.inUse)
+        assertEquals(2, row.gone)
+        assertEquals(2, row.here)
+        assertEquals(1, row.free)
     }
 
 }

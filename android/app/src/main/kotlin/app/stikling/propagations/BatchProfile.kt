@@ -26,10 +26,13 @@ import app.stikling.core.model.PromiseOf
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.model.TimelineEvent
+import app.stikling.core.plants.PlantPicture
 import app.stikling.core.propagations.*
 import app.stikling.measures.measureLine
 import app.stikling.plants.ControlShape
 import app.stikling.plants.EntryMenu
+import app.stikling.plants.PhotoViewer
+import app.stikling.plants.ReferencePhotos
 import app.stikling.promises.PromisesCard
 import app.stikling.promises.PromisesSheets
 import app.stikling.promises.rememberPromises
@@ -63,6 +66,12 @@ internal fun BatchProfile(
     // Outside the list, so a sheet stays when the card scrolls away
     val promises = rememberPromises(PromiseOf.Propagation, batch.id, asksCount = true, showWhenEmpty = true)
     PromisesSheets(promises)
+    val references = remember(batch) { batch.references.map { PlantPicture(it.id, it.takenAt, it.description) } }
+    val reference = stringResource(R.string.prop_reference)
+    var viewer by rememberSaveable { mutableStateOf<String?>(null) }
+    viewer?.takeIf { id -> references.any { it.id == id } }?.let {
+        PhotoViewer(references, it, batch.displayName, text.diary, batch.today, photos.pages, reference) { viewer = null }
+    }
     LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         actions.notice?.let { item(key = "notice") { NoticeCard(it, actions) } }
@@ -71,6 +80,9 @@ internal fun BatchProfile(
         actions.doing?.takeIf { it.hasMarks }?.let { item(key = "marks") { BatchMarks(it) } }
         if (actions.canLog) item { actions.addPhoto() }
         batch.notes?.let { item { Text(it) } }
+        if (references.isNotEmpty()) item(key = "references") {
+            ReferencePhotos(references, reference, batch.displayName, photos.pages) { viewer = it }
+        }
         if (latest != null) item {
             Surface(shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
                 Entry(latest, text, actions, Modifier.padding(14.dp))

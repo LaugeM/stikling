@@ -4,6 +4,7 @@
 @inject CoverPhotos Covers
 @inject PlantNameService Names
 
+@{ drawn = Look(); }
 @if (Selectable)
 {
     <label data-drop-subject="plants/@Plant.Id" class="item-card selectable @(Selected ? "selected" : null)">
@@ -68,6 +69,19 @@ else
     public string? Location { get; set; }
 
     private EverydayNameBook? everyday;
+
+    // Everything the card shows, and what it was the last time it was drawn. Ticking one plant in a long list
+    // would otherwise draw every other one again. A saved plant has a new UpdatedAt.
+    private object?[] drawn = [];
+
+    private object?[] Look() =>
+    [
+        Plant, Plant.UpdatedAt, Covers.Shown(Plant.CoverPhotoId), everyday, PottedWith, Selectable, Selected, Open,
+        QuickActions, Flowering, OpenProblem, Moisture, LastWater, Location,
+        .. Pests.SelectMany(p => new object?[] { p, p.UpdatedAt })
+    ];
+
+    protected override bool ShouldRender() => !Look().SequenceEqual(drawn);
 
     // Read once for the whole app, so a long list doesn't wait on it
     protected override async Task OnInitializedAsync() => everyday = await Names.GetEverydayNamesAsync();

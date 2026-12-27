@@ -84,6 +84,16 @@ public sealed class Place : Entity
     [JsonIgnore]
     public bool IsSpot => RoomId is not null;
 
+    /// <summary>A copy with its own lists, for a draft.</summary>
+    public Place Copy()
+    {
+        var copy = (Place)MemberwiseClone();
+        copy.Windows = Windows is null ? null : [.. Windows];
+        copy.RoundOrder = RoundOrder is null ? null : [.. RoundOrder];
+        copy.Map = Map?.Copy();
+        return copy;
+    }
+
     public IReadOnlyList<string> Validate()
     {
         var errors = new List<string>();

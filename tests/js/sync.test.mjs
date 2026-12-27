@@ -25,6 +25,74 @@ test("cancelWaiting gives up a wait for another tab's lock without failing", asy
     assert.equal(ran, false);
 });
 
+test("a second tab cannot start sync while a session-ending action is in progress", async () => {
+    install();
+    let exclusive;
+    Object.defineProperty(globalThis.navigator, "locks", {
+        configurable: true,
+        value: {
+            async request(name, options, work) {
+                if (!work) return exclusive = options();
+                if (options.mode === "shared") await exclusive;
+                return work();
+            }
+        }
+    });
+    const first = await importFresh(SYNC, "signing-out");
+    const second = await importFresh(SYNC, "syncing");
+    await first.beginSessionEnd();
+    let ran = false;
+    const sync = second.runLocked({ invokeMethodAsync: async () => { ran = true; } }, "RunAsync");
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(ran, false);
+    first.endSessionEnd();
+    await sync;
+    first.forget();
+    second.forget();
+    assert.equal(ran, true);
+});
+
+test("ending the session asks a sync in another tab to stop, and again until it has", async () => {
+    install();
+    let free;
+    Object.defineProperty(globalThis.navigator, "locks", {
+        configurable: true,
+        value: { request: (name, work) => new Promise(resolve => { free = () => resolve(work()); }) }
+    });
+    const realSetInterval = globalThis.setInterval;
+    let again;
+    globalThis.setInterval = ask => { again = ask; return 7; };
+    const channels = [];
+    const RealChannel = globalThis.BroadcastChannel;
+    globalThis.BroadcastChannel = class {
+        constructor(name) { this.name = name; channels.push(this); }
+        postMessage(data) { for (const other of channels) if (other !== this && other.name === this.name) other.onmessage?.({ data }); }
+        close() { channels.splice(channels.indexOf(this), 1); }
+    };
+    fakeListeners();
+    try {
+        const ending = await importFresh(SYNC, "ending");
+        const syncing = await importFresh(SYNC, "other-tab");
+        const calls = [];
+        syncing.watch({ invokeMethodAsync: name => calls.push(name) });
+
+        const begun = ending.beginSessionEnd();
+        again();
+        assert.equal(calls.filter(name => name === "OnSessionEnding").length, 2);
+        free();
+        await begun;
+    } finally {
+        globalThis.setInterval = realSetInterval;
+        globalThis.BroadcastChannel = RealChannel;
+    }
+});
+
+function fakeListeners() {
+    const none = { addEventListener() { }, removeEventListener() { } };
+    Object.assign(globalThis.window, none);
+    Object.assign(globalThis.document, { visibilityState: "hidden", ...none });
+}
+
 test("watch polls every 12 minutes and forget removes all DOM listeners and the timer", async () => {
     const fake = install();
     const windowListeners = new Map();

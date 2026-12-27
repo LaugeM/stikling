@@ -8,6 +8,7 @@
 
 @* A native dialog, opened with showModal when it first shows (OverlayDialog) *@
 <dialog class="cmp overlay-dialog" aria-label="@Strings.Shared.CompareLabel" @onkeydown="OnKeyDown" tabindex="-1" @ref="dialog">
+    <RecordNotice InDialog="true" />
     <div class="cmp-bar">
         <span class="cmp-count">@ApartText</span>
         <button type="button" class="cmp-close" @onclick="CloseAsync" aria-label="@Strings.Common.Close" title="@Strings.Common.Close"><svg class="x-icon" viewBox="0 0 24 24" aria-hidden="true">@Icons.Close</svg></button>

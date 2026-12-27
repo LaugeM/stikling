@@ -46,8 +46,8 @@ public abstract class ServerEntityRepository<T>(ServerRecords records, RecordKin
             entity.CreatedAt = now;
         }
 
-        // Never earlier than one tick past the version already stored, so a small clock skew can't
-        // make this edit lose to its own previous timestamp
+        // Later than the version already stored, also when the clock here is behind the one that wrote it, so
+        // this edit doesn't lose to it
         entity.TouchUpdatedAt(now);
 
         await records.PutAsync(kind, entity);
@@ -136,7 +136,7 @@ public sealed class ServerTimelineRepository(ServerRecords records) : ITimelineR
     private static readonly RecordKind<TimelineEntry> Kind = RecordKinds.Timeline;
 
     public async Task<IReadOnlyList<TimelineEntry>> GetForAsync(Guid subjectId) =>
-        TimelineOrder.NewestFirst((await records.StoredAsync(Kind)).Where(e => e.SubjectId == subjectId));
+        TimelineOrder.NewestFirst(await records.TimelineForAsync(subjectId));
 
     public Task<IReadOnlyDictionary<Guid, TimelineEntry>> GetLatestPerSubjectAsync() =>
         throw new NotSupportedException("Not used on the server.");

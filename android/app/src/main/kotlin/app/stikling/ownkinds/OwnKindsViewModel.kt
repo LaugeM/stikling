@@ -14,8 +14,12 @@ import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.StiklingApplication
 import app.stikling.core.care.CareKind
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.RecordKinds
+import app.stikling.edits.FormQuestion
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -64,9 +68,13 @@ internal class OwnKindsViewModel(application: Application) : AndroidViewModel(ap
     /** The last data read from [space], kept while a new read is under way. Never another collection's. */
     fun data(space: RecordSpace): OwnKindsData? = read?.takeIf { it.first == space }?.second
 
+    /** What is asked before the open sheet can be saved, and what was answered. */
+    val question = FormQuestion()
+
     /** Forgets the last result, when a sheet is opened again. */
     fun clearResult() {
         result = null
+        question.clear()
     }
 
     fun load(view: CollectionView, danish: Boolean) {
@@ -139,21 +147,28 @@ internal class OwnKindsViewModel(application: Application) : AndroidViewModel(ap
         originalOnHistory: Boolean,
         alsoChange: Boolean,
         danish: Boolean,
+        /** The kind as it was when the sheet opened. */
+        row: String?,
     ) {
         val session = session ?: return
         if (busy) return
         busy = true
+        val answers = question.answers
         result = null
         viewModelScope.launch {
             try {
                 val saved = withContext(Dispatchers.Default) {
                     session.saveCare(id, name, originalName, countsAsCode, originalCountsAsCode,
-                        onHistory, originalOnHistory, alsoChange)
+                        onHistory, originalOnHistory, alsoChange,
+                        row?.let { RawRecord.read(view.space, RecordKinds.ownCareKinds.name, it) }, answers)
                 }
                 result = OwnKindsResult.CareSaved(saved.changedEntries, saved.entryCount, saved.countsAsChanged, saved.alsoChange)
                 load(view, danish)
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (asked: AskFirst) {
+                question.ask(asked.question)
+                load(view, danish)
             } catch (_: KindGoneException) {
                 result = OwnKindsResult.Gone
             } catch (e: KindNameTakenException) {
@@ -164,6 +179,8 @@ internal class OwnKindsViewModel(application: Application) : AndroidViewModel(ap
                 log(error)
                 result = OwnKindsResult.Failed
             } finally {
+                // Something else is wrong, or it is saved
+                if (result != null) question.hide()
                 busy = false
             }
         }
@@ -219,18 +236,24 @@ internal class OwnKindsViewModel(application: Application) : AndroidViewModel(ap
         }
     }
 
-    fun renameMeasure(view: CollectionView, id: String, name: String, originalName: String, danish: Boolean) {
+    fun renameMeasure(view: CollectionView, id: String, name: String, originalName: String, danish: Boolean, row: String?) {
         val session = session ?: return
         if (busy) return
         busy = true
+        val answers = question.answers
         result = null
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.Default) { session.renameMeasure(id, name, originalName) }
+                withContext(Dispatchers.Default) {
+                    session.renameMeasure(id, name, originalName, row?.let { RawRecord.read(view.space, RecordKinds.ownMeasureKinds.name, it) }, answers)
+                }
                 result = OwnKindsResult.Saved
                 load(view, danish)
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (asked: AskFirst) {
+                question.ask(asked.question)
+                load(view, danish)
             } catch (_: KindGoneException) {
                 result = OwnKindsResult.Gone
             } catch (e: KindNameTakenException) {
@@ -241,6 +264,8 @@ internal class OwnKindsViewModel(application: Application) : AndroidViewModel(ap
                 log(error)
                 result = OwnKindsResult.Failed
             } finally {
+                // Something else is wrong, or it is saved
+                if (result != null) question.hide()
                 busy = false
             }
         }

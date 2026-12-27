@@ -94,6 +94,17 @@ object GoingRound {
     fun forDue(data: TodayData, day: LocalDate, zone: TimeZone, language: String = "en") =
         inRoomOrder(WateringRound(data, day, zone).due(language).filter { it.dueNow }, data.places, language)
 
+    /** A watering or a wait can take a plant off the due list while it still belongs to this visit. */
+    fun forSavedWatering(order: List<String>, data: TodayData, day: LocalDate, zone: TimeZone, language: String): List<RoundCard> {
+        val plants = data.activePlants.associateBy { it.id }
+        val round = WateringRound(data, day, zone)
+        return order.mapNotNull { id ->
+            val plant = plants[id]?.takeIf { it.wateringReminder } ?: return@mapNotNull null
+            val guess = round.guessFor(plant)
+            RoundCard(plant, plant.displayName(language), data.places.nameOf(plant.placeId), guess.form, guess, true, plant.isDormant)
+        }
+    }
+
     fun forNext(data: TodayData, day: LocalDate, zone: TimeZone, language: String = "en"): List<RoundCard> {
         val next = RoundSchedule.next(data.settings.roundDays, day)
         return inRoomOrder(WateringRound(data, day, zone).due(language).filter {

@@ -31,13 +31,61 @@ public static class WateringSeasonFactor
             if (gaps.Count < GapsPerPlant)
                 continue;
 
-            var usual = gaps.Select(g => g.days).Order().ToList()[gaps.Count / 2];
-            var these = gaps.Where(g => g.start.Month == month).Select(g => (double)g.days / usual).ToList();
-            if (these.Count == 0)
+            var usual = MedianDays(gaps);
+            var added = false;
+            for (var i = 0; i < gaps.Count; i++)
+            {
+                if (gaps[i].start.Month == month)
+                {
+                    ratios.Add((double)gaps[i].days / usual);
+                    added = true;
+                }
+            }
+            if (added)
+                plants++;
+        }
+
+        if (ratios.Count < RatiosNeeded || plants < PlantsNeeded)
+            return null;
+
+        ratios.Sort();
+        var middle = ratios.Count / 2;
+        return ratios.Count % 2 == 1 ? ratios[middle] : (ratios[middle - 1] + ratios[middle]) / 2;
+    }
+
+    internal static int MedianDays(IReadOnlyList<(DateOnly start, int days)> gaps)
+    {
+        var days = new int[gaps.Count];
+        for (var i = 0; i < gaps.Count; i++)
+            days[i] = gaps[i].days;
+        Array.Sort(days);
+        return days[days.Length / 2];
+    }
+
+    internal static double? ForPrepared(
+        IReadOnlyList<(int Usual, IReadOnlyList<(DateOnly Start, int Days)> Gaps)> unlitPlants,
+        int month)
+    {
+        var ratios = new List<double>();
+        var plants = 0;
+
+        for (var p = 0; p < unlitPlants.Count; p++)
+        {
+            var (usual, gaps) = unlitPlants[p];
+            if (gaps.Count < GapsPerPlant)
                 continue;
 
-            ratios.AddRange(these);
-            plants++;
+            var added = false;
+            for (var i = 0; i < gaps.Count; i++)
+            {
+                if (gaps[i].Start.Month == month)
+                {
+                    ratios.Add((double)gaps[i].Days / usual);
+                    added = true;
+                }
+            }
+            if (added)
+                plants++;
         }
 
         if (ratios.Count < RatiosNeeded || plants < PlantsNeeded)

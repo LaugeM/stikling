@@ -14,8 +14,13 @@ import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
+import app.stikling.core.storedRecord
+import app.stikling.core.readAs
 
-class PotUpWritesGoldenVectorsTest {
+open class PotUpWritesGoldenVectorsTest {
+    /** Whether the stored records have their fields spelled another way. */
+    protected open val respelled = false
+
     private val space = RecordSpace(RecordOwner.Collection, "synthetic")
     private val now = Instant.parse("2026-12-18T07:15:42Z")
     private val today = LocalDate(2026, 12, 18)
@@ -52,8 +57,8 @@ class PotUpWritesGoldenVectorsTest {
                 ids.next().jsonPrimitive.content
             }
             val writes = PotUpWrites(ctx, CollectionRole.valueOf(input["role"].string!!))
-            val original = RawRecord.read(space, "propagations", input.getValue("batch").toString())
-            fun records(kind: String) = input.getValue(kind).jsonArray.map { RawRecord.read(space, kind, it.toString()) }
+            val original = storedRecord(space, "propagations", input.getValue("batch").toString(), respelled)
+            fun records(kind: String) = input.getValue(kind).jsonArray.map { storedRecord(space, kind, it.toString(), respelled) }
             val plants = records("plants")
             val timeline = records("timeline")
             val note = input["note"].string
@@ -78,11 +83,11 @@ class PotUpWritesGoldenVectorsTest {
             }
             for (kind in listOf("plants", "propagations", "timeline", "careLogs")) {
                 val wanted = expected.getValue(kind).jsonArray
-                val saved = rows.filter { it.key.kind == kind }.map { it.data }
+                val saved = rows.filter { it.key.kind == kind }.map { it.data.readAs(respelled) as JsonObject }
                 assertEquals(wanted.size, saved.size, "$name $kind")
                 wanted.zip(saved).forEach { (expectedRow, actualRow) ->
-                    assertEquals(expectedRow, actualRow, "$name $kind")
-                    if (actual.any { it is RecordWrite.New && it.record.data["id"] == actualRow["id"] })
+                    assertEquals(expectedRow.readAs(respelled), actualRow.readAs(respelled), "$name $kind")
+                    if (!respelled && actual.any { it is RecordWrite.New && it.record.data["id"] == actualRow["id"] })
                         assertEquals(expectedRow.toString(), actualRow.toString(), "$name $kind field order")
                 }
             }
@@ -156,4 +161,8 @@ class PotUpWritesGoldenVectorsTest {
             PotUpWrites(context.copy(space = RecordSpace(RecordOwner.Person, "person")), CollectionRole.Editor)
         }
     }
+}
+
+class RespelledPotUpWritesGoldenVectorsTest : PotUpWritesGoldenVectorsTest() {
+    override val respelled = true
 }

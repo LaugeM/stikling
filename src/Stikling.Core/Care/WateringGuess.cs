@@ -50,6 +50,16 @@ public sealed record WateringGuess(
     // Every older sample counts this much less than the one after it
     private const double RecencyDecay = 0.8;
 
+    private static readonly double[] RecencyPowers = BuildRecencyPowers();
+
+    private static double[] BuildRecencyPowers()
+    {
+        var powers = new double[64];
+        for (var i = 0; i < powers.Length; i++)
+            powers[i] = Math.Pow(RecencyDecay, i);
+        return powers;
+    }
+
     // Samples from an earlier year count extra when it's the same time of year now
     private const double LastYearWeight = 1.5;
 
@@ -249,6 +259,379 @@ public sealed record WateringGuess(
         if (spread == 0)
             return null;
         return points.Sum(p => (p.On.DayNumber - meanX) * (p.Value - meanY)) / spread;
+    }
+
+    /// <summary>
+    /// Day-invariant per-plant watering data, precomputed once from the plant's care logs and
+    /// history so a single day avoids double work between the season factor and the guess, and a
+    /// multi-day feed evaluates every day without rescanning logs.
+    /// </summary>
+    internal sealed class PreparedPlant
+    {
+        private readonly IReadOnlyList<(DateOnly On, int Value)> cycleReadings;
+        private readonly int waterAt;
+        private readonly int ownMedianDays;
+        private readonly bool lit;
+
+        // Cached Estimate values keyed by recentStart so multi-day feeds don't re-sort recent samples
+        private int cachedRecentStart = -1;
+        private int cachedMedian;
+        private int cachedP75 = -1;
+        private bool hasEstimateCache;
+        private bool cachedShortening;
+        private double? cachedSeasonFactor;
+        private int cachedUsualDays;
+        private bool cachedAdjusted;
+        private DateOnly cachedCheckOn;
+
+        private PreparedPlant(
+            Plant plant,
+            WateringForm form,
+            bool lit,
+            DormantPeriods periods,
+            DateOnly? lastWatered,
+            DateOnly? maxMoistureReadingDay,
+            (DateOnly On, int Value)? latestReading,
+            IReadOnlyList<(DateOnly On, int Value)> cycleReadings,
+            IReadOnlyList<(DateOnly Start, int Days)> awakeGaps,
+            int awakeUsualDays,
+            WateringMode mode,
+            IReadOnlyList<(DateOnly Start, int Days)> samples,
+            int ownMedianDays,
+            int learnedFrom,
+            int wateringsNeeded,
+            int waterAt)
+        {
+            Plant = plant;
+            Form = form;
+            this.lit = lit;
+            Periods = periods;
+            LastWatered = lastWatered;
+            MaxMoistureReadingDay = maxMoistureReadingDay;
+            LatestReading = latestReading;
+            this.cycleReadings = cycleReadings;
+            AwakeGaps = awakeGaps;
+            AwakeUsualDays = awakeUsualDays;
+            Mode = mode;
+            Samples = samples;
+            this.ownMedianDays = ownMedianDays;
+            LearnedFrom = learnedFrom;
+            WateringsNeeded = wateringsNeeded;
+            this.waterAt = waterAt;
+        }
+
+        public Plant Plant { get; }
+        public WateringForm Form { get; }
+        public bool Lit => lit;
+        public DormantPeriods Periods { get; }
+        public DateOnly? LastWatered { get; }
+        public DateOnly? MaxMoistureReadingDay { get; }
+        public (DateOnly On, int Value)? LatestReading { get; }
+        public IReadOnlyList<(DateOnly Start, int Days)> AwakeGaps { get; }
+        public int AwakeUsualDays { get; }
+        public WateringMode Mode { get; }
+        public IReadOnlyList<(DateOnly Start, int Days)> Samples { get; }
+        public int LearnedFrom { get; }
+        public int WateringsNeeded { get; }
+
+        public static PreparedPlant Build(
+            Plant plant,
+            IEnumerable<CareLog> plantLogs,
+            IEnumerable<TimelineEntry> plantChanges,
+            WateringForm form,
+            bool lit,
+            IReadOnlyList<AwayStretch> stretches,
+            TimeProvider time)
+        {
+            var wateringSince = plant.WateringSince;
+            var wateringDays = new List<DateOnly>();
+            List<(DateOnly On, DateTimeOffset CreatedAt, int Value)>? rawReadings = null;
+            DateOnly? maxMoistureDay = null;
+
+            foreach (var l in plantLogs)
+            {
+                if (l.IsDeleted || l.PlantId != plant.Id)
+                    continue;
+                if (l.Kind == CareKind.MoistureReading && (maxMoistureDay is null || l.OccurredOn > maxMoistureDay.Value))
+                    maxMoistureDay = l.OccurredOn;
+                if (wateringSince is { } since && l.OccurredOn < since)
+                    continue;
+
+                if (PutsWaterIn(l.Kind))
+                    wateringDays.Add(l.OccurredOn);
+                else if (l.Kind == CareKind.MoistureReading && l.Moisture is { } m)
+                {
+                    rawReadings ??= [];
+                    rawReadings.Add((l.OccurredOn, l.CreatedAt, m));
+                }
+            }
+
+            // Sort and deduplicate watering days oldest-first
+            if (wateringDays.Count > 1)
+            {
+                wateringDays.Sort();
+                var write = 1;
+                for (var read = 1; read < wateringDays.Count; read++)
+                {
+                    if (wateringDays[read] != wateringDays[write - 1])
+                        wateringDays[write++] = wateringDays[read];
+                }
+                if (write < wateringDays.Count)
+                    wateringDays.RemoveRange(write, wateringDays.Count - write);
+            }
+
+            var periods = DormantPeriods.Of(plant, plantChanges, time);
+            var dormant = plant.IsDormant;
+            DateOnly? last = wateringDays.Count > 0 ? wateringDays[^1] : null;
+
+            List<(DateOnly On, int Value)>? readings = null;
+            (DateOnly On, int Value)? latestReading = null;
+            if (rawReadings is not null)
+            {
+                var byDay = new Dictionary<DateOnly, (DateTimeOffset CreatedAt, int Value)>();
+                for (var i = 0; i < rawReadings.Count; i++)
+                {
+                    var (on, createdAt, val) = rawReadings[i];
+                    if (!byDay.TryGetValue(on, out var seen) || createdAt >= seen.CreatedAt)
+                        byDay[on] = (createdAt, val);
+                }
+                readings = new List<(DateOnly On, int Value)>(byDay.Count);
+                foreach (var kv in byDay)
+                    readings.Add((kv.Key, kv.Value.Value));
+                readings.Sort((a, b) => a.On.CompareTo(b.On));
+
+                if (last is { } lastDay && readings[^1].On > lastDay)
+                    latestReading = readings[^1];
+            }
+
+            var allGaps = wateringDays.Count >= 2 ? GapsBetween(plant, wateringDays, stretches) : [];
+            var hasPeriods = periods.Starts.Count > 0;
+
+            IReadOnlyList<(DateOnly Start, int Days)> awakeGaps = [];
+            var awakeUsual = 0;
+            if (!lit && allGaps.Count > 0)
+            {
+                if (!hasPeriods)
+                {
+                    awakeGaps = allGaps;
+                }
+                else
+                {
+                    var filtered = new List<(DateOnly Start, int Days)>(allGaps.Count);
+                    for (var i = 0; i < allGaps.Count; i++)
+                        if (!periods.Contains(allGaps[i].Start))
+                            filtered.Add(allGaps[i]);
+                    awakeGaps = filtered;
+                }
+                if (awakeGaps.Count >= 6)
+                    awakeUsual = WateringSeasonFactor.MedianDays(awakeGaps);
+            }
+
+            var waterAt = plant.WaterAt ?? Plant.DefaultWaterAt;
+            if (form == WateringForm.TopWatered && wateringDays.Count >= 2 && readings is not null)
+            {
+                var dry = DryDowns(plant, wateringDays, readings, periods, dormant, waterAt, stretches);
+                if (dry.Count > 0)
+                {
+                    var cycle = new List<(DateOnly On, int Value)>();
+                    var lastDay = last!.Value;
+                    for (var i = 0; i < readings.Count; i++)
+                        if (readings[i].On > lastDay)
+                            cycle.Add(readings[i]);
+
+                    return new PreparedPlant(
+                        plant, form, lit, periods, last, maxMoistureDay, latestReading, cycle,
+                        awakeGaps, awakeUsual, WateringMode.Meter, dry, MedianOf(dry), dry.Count, 0, waterAt);
+                }
+            }
+
+            IReadOnlyList<(DateOnly Start, int Days)> bucketGaps;
+            if (!hasPeriods)
+            {
+                bucketGaps = dormant ? [] : allGaps;
+            }
+            else if (!lit && !dormant)
+            {
+                bucketGaps = awakeGaps;
+            }
+            else
+            {
+                var filtered = new List<(DateOnly Start, int Days)>(allGaps.Count);
+                for (var i = 0; i < allGaps.Count; i++)
+                    if (periods.Contains(allGaps[i].Start) == dormant)
+                        filtered.Add(allGaps[i]);
+                bucketGaps = filtered;
+            }
+
+            if (bucketGaps.Count >= GapsNeeded && last is not null)
+            {
+                return new PreparedPlant(
+                    plant, form, lit, periods, last, maxMoistureDay, latestReading, [],
+                    awakeGaps, awakeUsual, WateringMode.Interval, bucketGaps, MedianOf(bucketGaps), bucketGaps.Count + 1, 0, waterAt);
+            }
+
+            var inBucketCount = 0;
+            if (!hasPeriods)
+            {
+                inBucketCount = dormant ? 0 : wateringDays.Count;
+            }
+            else
+            {
+                for (var i = 0; i < wateringDays.Count; i++)
+                    if (periods.Contains(wateringDays[i]) == dormant)
+                        inBucketCount++;
+            }
+
+            return new PreparedPlant(
+                plant, form, lit, periods, last, maxMoistureDay, latestReading, [],
+                awakeGaps, awakeUsual, WateringMode.Learning, [], 0, inBucketCount, Math.Max(1, GapsNeeded + 1 - inBucketCount), waterAt);
+        }
+
+        public WateringGuess Evaluate(DateOnly today, Hemisphere hemisphere, double? seasonFactor)
+        {
+            var shortening = !lit && Seasons.DaysShortening(today, hemisphere);
+            int? daysSince = LastWatered is { } l ? Math.Max(0, today.DayNumber - l.DayNumber) : null;
+            MoistureReading? latest = LatestReading is { } r
+                ? new MoistureReading(r.Value, r.On, Math.Max(0, today.DayNumber - r.On.DayNumber))
+                : null;
+
+            if (Mode == WateringMode.Learning)
+                return new(Form, WateringMode.Learning, LastWatered, daysSince, null, LearnedFrom, WateringsNeeded, null, latest, false, shortening);
+
+            var recentStart = 0;
+            var cutoff = today.DayNumber - 365;
+            while (recentStart < Samples.Count && Samples[recentStart].Start.DayNumber < cutoff)
+                recentStart++;
+            if (recentStart == Samples.Count)
+                recentStart = 0;
+
+            var hasOldSamples = !lit && today.DayNumber - Samples[0].Start.DayNumber > 300;
+            int usualDays;
+            bool adjusted;
+            DateOnly checkOn;
+
+            if (!hasOldSamples && hasEstimateCache
+                && cachedRecentStart == recentStart
+                && cachedShortening == shortening
+                && cachedSeasonFactor == seasonFactor)
+            {
+                usualDays = cachedUsualDays;
+                adjusted = cachedAdjusted;
+                checkOn = cachedCheckOn;
+            }
+            else
+            {
+                if (cachedRecentStart != recentStart)
+                {
+                    cachedRecentStart = recentStart;
+                    cachedMedian = Whole(PercentileSlice(Samples, recentStart, Samples.Count - recentStart, 1.0, 0.5));
+                    cachedP75 = -1;
+                }
+
+                if (lit)
+                {
+                    usualDays = cachedMedian;
+                    adjusted = false;
+                }
+                else
+                {
+                    List<(DateOnly Start, int Days)>? lastYears = null;
+                    if (hasOldSamples)
+                    {
+                        var oldCutoff = today.DayNumber - 300;
+                        for (var i = 0; i < Samples.Count; i++)
+                        {
+                            var s = Samples[i];
+                            if (s.Start.DayNumber >= oldCutoff)
+                                break;
+                            if (Seasons.SameTimeOfYear(s.Start, today))
+                            {
+                                lastYears ??= [];
+                                lastYears.Add(s);
+                            }
+                        }
+                    }
+
+                    double value;
+                    if (lastYears is { Count: >= 2 })
+                        value = Math.Max(PercentileSlice(lastYears, 0, lastYears.Count, LastYearWeight, 0.5), cachedMedian);
+                    else if (seasonFactor is { } factor)
+                        value = Math.Max(ownMedianDays * factor, cachedMedian);
+                    else if (shortening)
+                    {
+                        if (cachedP75 < 0)
+                            cachedP75 = (int)PercentileSlice(Samples, recentStart, Samples.Count - recentStart, 1.0, 0.75);
+                        value = cachedP75;
+                    }
+                    else
+                        value = cachedMedian;
+
+                    usualDays = Whole(value);
+                    adjusted = usualDays != cachedMedian;
+                }
+
+                checkOn = Mode == WateringMode.Meter
+                    ? MeterCheckOn(LastWatered!.Value, cycleReadings, usualDays, waterAt)
+                    : LastWatered!.Value.AddDays(usualDays);
+
+                if (!hasOldSamples)
+                {
+                    hasEstimateCache = true;
+                    cachedShortening = shortening;
+                    cachedSeasonFactor = seasonFactor;
+                    cachedUsualDays = usualDays;
+                    cachedAdjusted = adjusted;
+                    cachedCheckOn = checkOn;
+                }
+            }
+
+            return new(Form, Mode, LastWatered, daysSince, usualDays, LearnedFrom, 0, checkOn, latest, adjusted, shortening);
+        }
+
+        private static int MedianOf(IReadOnlyList<(DateOnly Start, int Days)> samples)
+        {
+            var days = new int[samples.Count];
+            for (var i = 0; i < samples.Count; i++)
+                days[i] = samples[i].Days;
+            Array.Sort(days);
+            return days[days.Length / 2];
+        }
+    }
+
+    private static double PercentileSlice(
+        IReadOnlyList<(DateOnly Start, int Days)> items,
+        int start,
+        int count,
+        double extra,
+        double share)
+    {
+        Span<(int Days, double Weight, int Index)> entries = count <= 64
+            ? stackalloc (int Days, double Weight, int Index)[count]
+            : new (int Days, double Weight, int Index)[count];
+        var totalWeight = 0.0;
+        for (var i = 0; i < count; i++)
+        {
+            var exp = count - 1 - i;
+            var pow = exp < RecencyPowers.Length ? RecencyPowers[exp] : Math.Pow(RecencyDecay, exp);
+            var w = extra * pow;
+            entries[i] = (items[start + i].Days, w, i);
+            totalWeight += w;
+        }
+        entries.Sort(static (a, b) =>
+        {
+            var c = a.Days.CompareTo(b.Days);
+            return c != 0 ? c : a.Index.CompareTo(b.Index);
+        });
+
+        var goal = totalWeight * share + 1e-9;
+        var sum = 0.0;
+        for (var i = 0; i < count; i++)
+        {
+            sum += entries[i].Weight;
+            if (sum > goal)
+                return entries[i].Days;
+        }
+        return entries[count - 1].Days;
     }
 
     /// <summary>

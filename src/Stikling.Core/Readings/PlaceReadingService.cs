@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Rooms;
 
@@ -79,12 +80,19 @@ public sealed class PlaceReadingService(IPlaceReadingRepository readings, IPlace
     }
 
     /// <summary>Tidies the text and the temperature, then saves. The repository checks the rest.</summary>
-    public async Task SaveAsync(PlaceReading reading)
+    /// <param name="edit">The reading as the form opened it, to ask first when it was changed or deleted elsewhere. Null for a new one.</param>
+    public Task<EditOutcome> SaveAsync(PlaceReading reading, RecordEdit<PlaceReading>? edit = null)
+    {
+        Tidy(reading);
+        return readings.SaveAsync(reading, edit);
+    }
+
+    /// <summary>What saving does to a reading by itself.</summary>
+    public static void Tidy(PlaceReading reading)
     {
         reading.Window = Tidy(reading.Window);
         reading.Notes = Tidy(reading.Notes);
         reading.TemperatureC = reading.TemperatureC is { } c ? Math.Round(c, 1, MidpointRounding.AwayFromZero) : null;
-        await readings.SaveAsync(reading);
     }
 
     public Task DeleteAsync(Guid id) => readings.DeleteAsync(id);

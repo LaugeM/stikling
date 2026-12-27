@@ -98,6 +98,7 @@ else
                            Day="@EditingDay" Amount="@(editing.Entry?.Amount ?? editing.Item?.Amount)"
                            Price="@(editing.Entry?.Price ?? editing.Item?.Price)" SellerId="@(editing.Entry?.SellerId ?? editing.Item?.SellerId)"
                            ShowRaisePot="@(editing.Item is { PotId: not null, Amount: null })"
+                           Edit="@((RecordEdit?)entryEdit ?? itemEdit)" OnLeaveDeleted="LeaveDeletedAsync"
                            OnSave="SaveDetailsAsync" OnCancel="() => sheetOpen = false" />
     }
 </Sheet>
@@ -120,6 +121,9 @@ else
     private string? newText;
 
     private ShoppingRow? editing;
+    private RecordEdit<SupplyEntry>? entryEdit;
+    private RecordEdit<ShoppingItem>? itemEdit;
+    private PotRaise potRaise = new();
     private bool sheetOpen;
 
     protected override async Task OnInitializedAsync()
@@ -142,7 +146,7 @@ else
         {
             if (await StockService.AddLineAsync(newText) is not null)
                 newText = null;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -160,7 +164,7 @@ else
                 await StockService.MarkAsync(status.Supply.Id, SupplyEntryKind.Bought, null, null, null, Time.GetLocalNow());
             else if (row.Item is { } item)
                 await StockService.TickAsync(item);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -177,7 +181,7 @@ else
                 await StockService.UndoAsync(entry.Id);
             else if (row.Item is { } item)
                 await StockService.UntickAsync(item);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -191,7 +195,7 @@ else
         try
         {
             await StockService.DeleteLineAsync(item.Id);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -204,17 +208,29 @@ else
     private void OpenDetails(ShoppingRow row)
     {
         editing = row;
+        entryEdit = row.Entry is { } entry ? new(entry) : null;
+        itemEdit = row.Item is { } item ? new(item) : null;
+        potRaise = new();
         sheetOpen = true;
     }
 
     private async Task SaveDetailsAsync(BoughtDetails details)
     {
-        if (editing?.Entry is { } entry)
-            await StockService.UpdateBoughtAsync(entry.Id, details);
-        else if (editing?.Item is { } item)
-            await StockService.UpdateBoughtAsync(item, details);
+        var outcome = entryEdit is not null && editing?.Entry is { } entry ? await StockService.UpdateBoughtAsync(entry, details, entryEdit)
+            : itemEdit is not null && editing?.Item is { } item ? await StockService.UpdateBoughtAsync(item, details, itemEdit, potRaise)
+            : null;
+        // The sheet shows what is wrong
+        if (outcome?.Errors.FirstOrDefault() is { } error)
+            throw new InvalidOperationException(error);
+        if (outcome is { Saved: false })
+            return;
+        await LeaveDeletedAsync();
+    }
+
+    private async Task LeaveDeletedAsync()
+    {
         sheetOpen = false;
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     /// <summary>"10 L · 45 · Plantorama" of what was written down, or null when nothing was.</summary>

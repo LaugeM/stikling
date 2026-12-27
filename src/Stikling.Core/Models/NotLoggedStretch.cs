@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace Stikling.Core.Models;
 
 /// <summary>
@@ -9,6 +12,15 @@ namespace Stikling.Core.Models;
 /// <param name="To">The day it was said, the last day of the stretch.</param>
 public sealed record NotLoggedStretch(DateOnly From, DateOnly To)
 {
+    /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
+
+    // The days say which stretch it is. The fields above are a new object each time the plant is read
+    public bool Equals(NotLoggedStretch? other) => other is not null && From == other.From && To == other.To;
+
+    public override int GetHashCode() => HashCode.Combine(From, To);
+
     /// <summary>
     /// True when the days from <paramref name="start"/> to <paramref name="end"/> cross the stretch. A gap that
     /// ends on <see cref="From"/> or starts on <see cref="To"/> only touches it, so it counts.

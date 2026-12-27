@@ -42,6 +42,9 @@ public sealed class CoverPhotos(IPhotoRepository photos)
             .Select(p => p.Id)
             .ToHashSet();
         var hidden = (await photos.GetDeletedIdsAsync()).Union(found).ToHashSet();
+        // A successful refresh after sync replaces a failed first read.
+        if (loading is { IsFaulted: true })
+            loading = Task.CompletedTask;
         var changed = !found.SetEquals(references) || !hidden.SetEquals(notCovers);
         references = found;
         notCovers = hidden;

@@ -56,7 +56,7 @@ class CrossComparison(space:RecordSpace, rows:List<RawRecord>, private val zone:
     // Normalize only the in-memory view so two spellings of a known field bind to the last value just as in C#.
     private fun asBookRow(r:RawRecord):RawRecord {
         if(r.webId()==r.key.id) return r
-        val copy=JsonObject(r.data.filterKeys { !it.equals("id",true) }+("id" to JsonPrimitive(r.webId())))
+        val copy=JsonObject(r.data.filterKeys { !it.isWebField("id") }+("id" to JsonPrimitive(r.webId())))
         return RawRecord.read(r.key.space,r.key.kind,copy.toString())
     }
     private val book=BreedingPages(space,rows.filter { it.key.kind in base }.map(::asBookRow),zone,language,role)

@@ -101,6 +101,23 @@ class OrdersScreenTest {
         "orderItems" to """{"id":"${id(2)}","orderId":"${id(1)}","name":"Fern","createdAt":"2026-12-01T00:00:00Z"}""",
         "orderItems" to """{"id":"${id(3)}","orderId":"${id(1)}","genus":"Hoya","price":20,"createdAt":"2026-12-02T00:00:00Z"}""", space = space)
 
+    /**
+     * For a screen too short to draw the row. The page before this one has a list as well, so [intro] says that the list is
+     * the one with the orders. They are read after it is drawn, and until then there is no row to scroll to.
+     */
+    private fun scrollToOrder(seller: String, intro: String) {
+        val list = hasScrollToNodeAction()
+        await(list and hasAnyDescendant(hasText(intro)))
+        ui.waitUntil(15_000) {
+            try {
+                ui.onNode(list).performScrollToNode(hasText(seller))
+                true
+            } catch (_: AssertionError) {
+                false
+            }
+        }
+    }
+
     private fun openOrders() {
         ui.onNodeWithText("More").performClick()
         tap("Orders")
@@ -190,6 +207,48 @@ class OrdersScreenTest {
         await(hasText("Leave without saving?"))
         press("Keep editing")
         ui.onNode(hasSetTextAction() and hasText("8")).assertExists()
+    }
+
+    private fun shipping() = live("orders").single()["shipping"]?.jsonPrimitive?.contentOrNull
+
+    @Test
+    fun aShippingPriceChangedElsewhereIsAskedAboutBeforeItIsSaved() {
+        parcel()
+        openOrders()
+        tap("Leaf shop")
+        press("Edit")
+        type("Shipping", "8")
+        put("orders" to """{"id":"${id(1)}","sellerName":"Leaf shop","orderedOn":"2026-12-01","shipping":12,"notes":"New note","createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-03T00:00:00Z"}""")
+        press("Save")
+
+        await(hasText("There is a newer version"))
+        ui.awaitNode(hasText("There is a newer version") and isFocused())
+        assertEquals("12", shipping())
+        ui.onNode(hasText("12") and isSelectable()).performScrollTo().assertIsNotSelected()
+        ui.onNode(hasText("8") and isSelectable()).performScrollTo().performClick()
+        press("Save")
+
+        awaitState { shipping() == "8" }
+        assertEquals("New note", live("orders").single()["notes"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun anOrderDeletedWhileItsFormWasOpenOnlyComesBackWhenAskedTo() {
+        parcel()
+        openOrders()
+        tap("Leaf shop")
+        press("Edit")
+        type("Shipping", "8")
+        deleteOrder()
+        press("Save")
+
+        await(hasText("This was deleted somewhere else"))
+        assertTrue(live("orders").isEmpty())
+        ui.onNode(button("Delete order")).assertDoesNotExist()
+        tap("Undo the deletion and save")
+
+        awaitState { live("orders").size == 1 }
+        assertEquals("8", shipping())
     }
 
     @Test
@@ -501,8 +560,7 @@ class OrdersScreenTest {
         parcel()
         ui.onNodeWithText("Mere").performClick()
         tap("Bestillinger")
-        await(hasScrollToNodeAction())
-        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Leaf shop"))
+        scrollToOrder("Leaf shop", intro = "Planter du har købt, indtil kassen kommer.")
         tap("Leaf shop")
         tap("Rediger")
         type("Fragt", "9")

@@ -11,6 +11,7 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.SignInStore
 import app.stikling.core.storage.adoptSettings
+import app.stikling.core.storage.isDeletedToAll
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.PhotoSize
 import app.stikling.core.sync.SyncKinds
@@ -20,7 +21,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -42,7 +42,7 @@ internal enum class Moved {
 /** A record here that isn't deleted, or one that can't be read and so may not be. */
 internal suspend fun RecordStore.holdsRecords(space: RecordSpace): Boolean = SyncKinds.collection.any { kind ->
     try {
-        list(space, kind).any { it.data["deletedAt"].let { at -> at == null || at == JsonNull } }
+        list(space, kind).any { !it.data.isDeletedToAll() }
     } catch (_: IllegalArgumentException) {
         true
     } catch (_: IllegalStateException) {

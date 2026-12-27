@@ -164,14 +164,14 @@ class MyCompareList(private val space: RecordSpace, private val rows: List<RawRe
         // whereas the web deserializer takes the last case-insensitive spelling.
         require(current.key.id==current.webId()) { "Ambiguous plant key." }
         val known=(PlantRecordRules.changeable + setOf("id","createdAt","updatedAt","deletedAt","spare")).associateBy { it.lowercase() }
-        val stampFields=current.data.entries.filter { it.key.equals("updatedAt",true) }
+        val stampFields=current.data.entries.filter { it.key.isWebField("updatedAt") }
         val stamp=stampFields.maxByOrNull {
             requireNotNull(timestamp(it.value.string,ctx.zone)) { "Invalid plant update stamp." }
         }?.value
         val view=buildJsonObject {
             for ((k,v) in current.data) put(known[k.lowercase()] ?: k,v)
             // Advance from the newest known version, even if a shadow spelling
-            // is newer than the one the web reads. Retain the shared clock-skew rule.
+            // is newer than the one the web reads. Retain the shared rule for a clock that is behind.
             if(stamp!=null) put("updatedAt",stamp)
         }
         val source=RawRecord.read(space,"plants",view.toString())
@@ -184,7 +184,7 @@ class MyCompareList(private val space: RecordSpace, private val rows: List<RawRe
                     // Touch only this logical timestamp, keeping every existing
                     // spelling. Include the canonical key if it was missing.
                     (stampFields.map { it.key }+standard).distinct()
-                else listOf(current.data.keys.lastOrNull { it.equals(standard,true) } ?: standard)
+                else listOf(current.data.keys.lastOrNull { it.isWebField(standard) } ?: standard)
                 spellings.map { JsonEdit.Set(listOf(JsonStep.Field(it)),e.value) }
             }
             RecordWrite.Edit(current.key,translated)

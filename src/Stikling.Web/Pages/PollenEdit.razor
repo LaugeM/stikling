@@ -31,6 +31,11 @@ else
             </div>
         }
 
+        @if (edit is { IsAsking: true })
+        {
+            <NewerVersion Edit="edit" Busy="saving" OnBringBack="SaveAsync" OnLeave="LeaveDeleted" />
+        }
+
         <fieldset>
             <legend>@Strings.Crosses.PollenWhat</legend>
             <ParentPicker Id="pollen-from" Label="@Strings.Crosses.PollenFrom" Plants="plants"
@@ -106,6 +111,7 @@ else
     public Guid? PlantId { get; set; }
 
     private Pollen? pollen;
+    private RecordEdit<Pollen>? edit; // null for a new one
     private IReadOnlyList<Plant> plants = [];
     private bool notFound;
     private bool saving;
@@ -137,6 +143,7 @@ else
         errors = [];
         confirmDelete = false;
         pollen = null;
+        edit = null;
         plants = [.. (await PlantRepository.GetAllAsync()).OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
 
         if (IsNew)
@@ -149,6 +156,7 @@ else
 
         pollen = (await Pollens.GetAsync(Id!.Value))?.Copy();
         notFound = pollen is null;
+        edit = pollen is null ? null : new(pollen, Tidy);
     }
 
     // Picking a plant fills in its genus and species, which stay on the pollen if the plant goes
@@ -165,16 +173,24 @@ else
     private void SetKept(string? value) =>
         pollen!.KeptIn = Enum.TryParse<PollenStorage>(value, out var kept) ? kept : null;
 
-    private async Task SaveAsync()
+    private static void Tidy(Pollen pollen)
     {
-        if (pollen is null)
-            return;
-
         pollen.FromName = Clean(pollen.FromName);
         pollen.Genus = Clean(pollen.Genus);
         pollen.Species = Clean(pollen.Species);
         pollen.Amount = Clean(pollen.Amount);
         pollen.Note = Clean(pollen.Note);
+    }
+
+    /// <summary>Closes the form of pollen that was deleted elsewhere and stays that way.</summary>
+    private void LeaveDeleted() => Navigation.NavigateTo("pollen");
+
+    private async Task SaveAsync()
+    {
+        if (pollen is null)
+            return;
+
+        Tidy(pollen);
 
         errors = [.. pollen.Validate(Time.Today())];
         if (errors.Count > 0)
@@ -183,7 +199,10 @@ else
         saving = true;
         try
         {
-            await Pollens.SaveAsync(pollen);
+            var outcome = await Pollens.SaveAsync(pollen, edit, Time.Today());
+            errors = [.. outcome.Errors];
+            if (!outcome.Saved)
+                return;
             Navigation.NavigateTo("pollen");
         }
         catch (Exception ex)

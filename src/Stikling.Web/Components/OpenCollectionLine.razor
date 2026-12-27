@@ -1,9 +1,16 @@
 @* A quiet line near the top of Today, Plants and Propagations while a shared collection is open, so it is clear
    whose plants these are and what the person can do. Opens a small switcher for the collections on this device,
    with a link on to the account page for people and invites. *@
+@inject AccountService Accounts
 @inject CollectionsService Collections
 
-@if (Collections.Open is { } here)
+@if (Collections.LookingAt is { } looking)
+{
+    <p class="open-collection-line">
+        <a href="account">@F(Strings.People.LookingLine, CollectionText.Name(looking, Accounts.Subject))</a>
+    </p>
+}
+else if (Collections.Open is { } here)
 {
     <p class="open-collection-line">
         <button type="button" aria-haspopup="dialog" @onclick="OpenAsync">@Text(here)</button>

@@ -1,6 +1,8 @@
 package app.stikling.problems
 
 import app.stikling.ActiveRecords
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditBase
 import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.problems.ProblemBook
@@ -146,10 +148,21 @@ internal class ProblemsSession(
         return (writes.first() as RecordWrite.New).record.key.id
     }
 
-    suspend fun editCase(caseId: String, form: CaseForm) = write {
-        CaseWrites.editCase(
-            record(RecordKinds.pestCases, caseId), it, role, form, knownPlants(), all(RecordKinds.timeline),
-            all(RecordKinds.pestTreatments),
+    /**
+     * Saves the form over a case. [opened] is the stored case the form was filled in from, as JSON. Throws AskFirst when
+     * the case was changed or deleted somewhere else since, and the person has to choose first.
+     */
+    suspend fun editCase(opened: String, form: CaseForm, answers: EditAnswers = EditAnswers()) = write {
+        val was = RawRecord.read(space, RecordKinds.pestCases.name, opened)
+        val base = EditBase.of(store.find(was.key), was, answers, it)
+        val merged = CaseWrites.merge(
+            CaseWrites.form(was.data, zone), form, CaseWrites.form(base.row.data, zone), answers, today(),
+        )
+        base.writes(
+            CaseWrites.editCase(
+                base.row, it, role, merged, knownPlants(), all(RecordKinds.timeline), all(RecordKinds.pestTreatments),
+            ),
+            it,
         )
     }
 

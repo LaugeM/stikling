@@ -15,6 +15,7 @@ public class PublicPageHidingTests
         var plants = new FakePlantRepository();
         var service = new PlantService(plants, new FakeTimelineRepository(), Time);
         var plant = new Plant { Nickname = "Monstera" };
+        plants.Plants[plant.Id] = plant;
 
         await service.SetHiddenFromPublicPageAsync(plant, true);
         await service.SetHiddenFromPublicPageAsync(plant, true);
@@ -34,7 +35,10 @@ public class PublicPageHidingTests
         var plants = new FakePlantRepository();
         var service = new PlantService(plants, new FakeTimelineRepository(), Time);
 
-        await service.SetHiddenFromPublicPageAsync(new Plant { Nickname = "Monstera" }, false);
+        var plant = new Plant { Nickname = "Monstera" };
+        plants.Plants[plant.Id] = plant;
+
+        await service.SetHiddenFromPublicPageAsync(plant, false);
 
         Assert.Equal(0, plants.Saves);
     }
@@ -46,6 +50,7 @@ public class PublicPageHidingTests
         var service = new PropagationService(propagations, new FakePlantRepository(), new FakeTimelineRepository(),
             new FakePropagationCareLogRepository(), new FakeCareLogRepository(), new FakePhotoRepository(), Time);
         var cutting = new Propagation { Nickname = "Monstera cutting", StartedOn = new DateOnly(2026, 10, 1) };
+        propagations.Propagations[cutting.Id] = cutting;
 
         await service.SetHiddenFromPublicPageAsync(cutting, true);
         await service.SetHiddenFromPublicPageAsync(cutting, true);

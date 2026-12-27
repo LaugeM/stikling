@@ -1,4 +1,5 @@
 using Strings = Stikling.Core.Resources;
+using Stikling.Core.Edits;
 using Stikling.Core.Lights;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
@@ -46,20 +47,27 @@ public sealed class PlaceMoves(
                 return null;
 
             var before = plant.Copy();
-            var after = plant.Copy();
-            after.PlaceId = target.Id;
             // Worked out before the move changes where it is
             var cameInside = !plant.InQuarantine && PlantService.CameInside(plant.PlaceId, target.Id, all);
 
             try
             {
-                var entryId = await plantService.UpdateAsync(before, after, label,
-                    placeName: placeId => all.NameOf(placeId), lampLines: await lights.MoveLinesAsync());
-                return new PlaceMove(SubjectType.Plant, id, before.DisplayName, plant.PlaceId, target.Id, entryId, cameInside, null);
+                Guid? entryId = null;
+                var lampLines = await lights.MoveLinesAsync();
+                await RecordChanges.ChangeAsync(plant, plants.GetWithDeletedAsync, async (was, after) =>
+                {
+                    before = was;
+                    entryId = await plantService.UpdateAsync(was, after, label, placeName: placeId => all.NameOf(placeId), lampLines: lampLines);
+                }, p =>
+                {
+                    p.PlaceId = target.Id;
+                    return true;
+                });
+                return new PlaceMove(SubjectType.Plant, id, before.DisplayName, before.PlaceId, target.Id, entryId, cameInside, null);
             }
             catch (PartlySavedException e)
             {
-                return new PlaceMove(SubjectType.Plant, id, before.DisplayName, plant.PlaceId, target.Id, null, cameInside, e.Message);
+                return new PlaceMove(SubjectType.Plant, id, before.DisplayName, before.PlaceId, target.Id, null, cameInside, e.Message);
             }
         }
 
@@ -70,18 +78,25 @@ public sealed class PlaceMoves(
             return null;
 
         var was = propagation.Copy();
-        var moved = propagation.Copy();
-        moved.PlaceId = toPlace.Id;
 
         try
         {
-            var entryId = await propagationService.UpdateAsync(was, moved, label,
-                placeName: placeId => all.NameOf(placeId), lampLines: await lights.MoveLinesAsync());
-            return new PlaceMove(SubjectType.Propagation, id, was.ListName, propagation.PlaceId, toPlace.Id, entryId, false, null);
+            Guid? entryId = null;
+            var lampLines = await lights.MoveLinesAsync();
+            await RecordChanges.ChangeAsync(propagation, propagations.GetWithDeletedAsync, async (before, after) =>
+            {
+                was = before;
+                entryId = await propagationService.UpdateAsync(before, after, label, placeId => all.NameOf(placeId), lampLines);
+            }, p =>
+            {
+                p.PlaceId = toPlace.Id;
+                return true;
+            });
+            return new PlaceMove(SubjectType.Propagation, id, was.ListName, was.PlaceId, toPlace.Id, entryId, false, null);
         }
         catch (PartlySavedException e)
         {
-            return new PlaceMove(SubjectType.Propagation, id, was.ListName, propagation.PlaceId, toPlace.Id, null, false, e.Message);
+            return new PlaceMove(SubjectType.Propagation, id, was.ListName, was.PlaceId, toPlace.Id, null, false, e.Message);
         }
     }
 
@@ -101,8 +116,12 @@ public sealed class PlaceMoves(
                 || !CanGoBack(move.From, all))
                 return false;
             // The place as it is now, in case it was merged into another since
-            plant.PlaceId = all.Find(move.From)?.Id;
-            await plants.SaveAsync(plant);
+            var back = all.Find(move.From)?.Id;
+            await plants.ChangeAsync(plant, p =>
+            {
+                p.PlaceId = back;
+                return true;
+            });
         }
         else
         {
@@ -111,8 +130,12 @@ public sealed class PlaceMoves(
                 || !CanGoBack(move.From, all))
                 return false;
             // The place as it is now, in case it was merged into another since
-            propagation.PlaceId = all.Find(move.From)?.Id;
-            await propagations.SaveAsync(propagation);
+            var back = all.Find(move.From)?.Id;
+            await propagations.ChangeAsync(propagation, p =>
+            {
+                p.PlaceId = back;
+                return true;
+            });
         }
 
         if (move.EntryId is { } entryId)

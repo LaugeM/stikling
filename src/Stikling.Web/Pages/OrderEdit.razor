@@ -35,6 +35,11 @@ else
             </div>
         }
 
+        @if (edits?.Asking is { } asking)
+        {
+            <NewerVersion @key="asking" Edit="asking" About="@edits.AskingItem?.DisplayName" Busy="saving" OnBringBack="BringBackAsync" OnLeave="LeaveDeletedAsync" />
+        }
+
         <fieldset>
             <legend>@Strings.Orders.FormTheOrder</legend>
             <div class="mb-3">
@@ -151,6 +156,8 @@ else
     public Guid? WishId { get; set; }
 
     private Order? order;
+    private OrderEdits? edits; // null for a new one
+    private TypedSeller? typedSeller;
     private readonly List<OrderItem> items = [];
     private readonly HashSet<Guid> removed = [];
     private readonly Dictionary<Guid, OrderItemName?> names = [];
@@ -188,6 +195,7 @@ else
         removed.Clear();
         names.Clear();
         order = null;
+        edits = null;
 
         var sellers = await SellerService.GetSellersAsync();
         sellerNames = [.. sellers.Live.Select(s => s.Name).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase)];
@@ -198,6 +206,7 @@ else
         {
             order = new Order { OrderedOn = Time.Today() };
             sellerText = sellers.Find(SellerId)?.Name;
+            typedSeller = new(SellerService, null, null, null, SellerKind.OnlineShop);
             if (WishId is { } wishId && await WishRepository.GetAsync(wishId) is { IsGot: false } wish)
             {
                 items.Add(new OrderItem { WishId = wish.Id, Name = wish.Name, Genus = wish.Genus, Species = wish.Species, Cultivar = wish.Cultivar });
@@ -212,15 +221,18 @@ else
             return;
         }
 
-        order = view.Order;
+        // Copies, so leaving without saving changes nothing
+        order = view.Order.Copy();
         sellerText = view.SellerName;
-        foreach (var item in view.Items)
+        typedSeller = new(SellerService, sellerText, order.SellerId, order.SellerName, SellerKind.OnlineShop);
+        foreach (var item in view.Items.Select(i => i.Copy()))
         {
             // A plant's own price is the one shown, and saving a changed one writes it to the plant
             if (item.PlantId is not null && view.PriceOf(item) is { } price)
                 item.Price = price;
             items.Add(item);
         }
+        edits = new(order, items);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -265,41 +277,62 @@ else
         names.Remove(item.Id);
     }
 
+    private Task BringBackAsync()
+    {
+        edits?.BringBack();
+        return SaveAsync();
+    }
+
+    /// <summary>Closes the form of an order that was deleted elsewhere and stays that way, or saves without the item that was.</summary>
+    private async Task LeaveDeletedAsync()
+    {
+        if (edits?.AskingItem is not { } item)
+        {
+            Navigation.NavigateTo("orders");
+            return;
+        }
+        items.Remove(item);
+        names.Remove(item.Id);
+        edits.LeaveItemDeleted();
+        await SaveAsync();
+    }
+
     private async Task SaveAsync()
     {
-        if (order is null)
+        if (order is null || typedSeller is null)
             return;
 
         // Rows nobody typed anything into are not items
         var kept = items.Where(i => i.PlantId is not null || i.PropagationId is not null || !string.IsNullOrWhiteSpace(i.Name) || !string.IsNullOrWhiteSpace(i.Genus)).ToList();
-        // The seller is made when the order is saved. Until then the name typed is what says there is one.
-        order.SellerName = SellerName.Clean(sellerText);
-        if (order.SellerName is null)
-            order.SellerId = null;
-        errors = [.. order.Validate(Time.Today())];
-        foreach (var item in kept)
+        saving = true;
+        try
         {
-            foreach (var error in item.Validate())
+            // The seller is made when the order is saved
+            var choice = await typedSeller.FindAsync(sellerText);
+            (order.SellerId, order.SellerName) = choice;
+            typedSeller.NameIn(edits?.Order);
+            order.Notes = Clean(order.Notes);
+            errors = [.. order.Validate(Time.Today())];
+            foreach (var error in kept.SelectMany(i => i.Validate()))
             {
                 if (!errors.Contains(error))
                     errors.Add(error);
             }
-        }
-        if (errors.Count > 0)
-            return;
-
-        saving = true;
-        try
-        {
-            var choice = await SellerService.ChooseAsync(sellerText, SellerKind.OnlineShop, order.SellerId);
-            order.SellerId = choice.SellerId;
-            order.SellerName = choice.Source;
-            order.Notes = Clean(order.Notes);
-            errors = [.. order.Validate(Time.Today())];
             if (errors.Count > 0)
                 return;
 
-            await OrderService.SaveAsync(order, kept, removed);
+            if (edits is null)
+            {
+                (order.SellerId, order.SellerName) = await typedSeller.StoreAsync(order.SellerId, order.SellerName);
+                await OrderService.SaveAsync(order, kept, removed);
+            }
+            else
+            {
+                var outcome = await OrderService.SaveAsync(order, kept, removed, edits, typedSeller, Time.Today());
+                errors = [.. outcome.Errors];
+                if (!outcome.Saved)
+                    return;
+            }
             Navigation.NavigateTo($"orders/{order.Id}");
         }
         catch (Exception ex)

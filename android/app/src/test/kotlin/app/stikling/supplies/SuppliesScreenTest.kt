@@ -294,7 +294,7 @@ class SuppliesScreenTest {
     private fun clockInJune(): (Duration) -> Unit {
         var ahead = Duration.ZERO
         app.runOnUiThread {
-            ViewModelProvider(app.activity, SuppliesViewModel.Factory)[SuppliesViewModel::class.java].clock = object : Clock {
+            ViewModelProvider(app.activity, SuppliesViewModel.Factory)[suppliesViewModelKey(space), SuppliesViewModel::class.java].clock = object : Clock {
                 override fun now() = Instant.parse("2026-06-15T12:00:00Z") + ahead
             }
         }
@@ -354,7 +354,7 @@ class SuppliesScreenTest {
     /** What was read on this phone, shown to someone who may only look at it. */
     @Composable
     private fun Viewer(view: CollectionView, page: SuppliesPage) {
-        val model: SuppliesViewModel = viewModel(factory = SuppliesViewModel.Factory)
+        val model: SuppliesViewModel = viewModel(key = suppliesViewModelKey(view.space), factory = SuppliesViewModel.Factory)
         val text = StockText(LocalResources.current, "en")
         LaunchedEffect(Unit) { model.load(view, page, "en", text.mixing, text.pests) }
         val read = model.data(view.space)

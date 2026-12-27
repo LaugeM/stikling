@@ -88,9 +88,18 @@ public static class FrostDates
     /// </summary>
     public static IReadOnlyList<Plant> PutOut(
         IEnumerable<Plant> plants, IEnumerable<TimelineEntry> changes, Places places, string? lastFrost, DateOnly day,
-        PutOffs putOffs, Func<DateTimeOffset, DateOnly> localDay)
+        PutOffs putOffs, Func<DateTimeOffset, DateOnly> localDay) =>
+        PutOut(plants, changes, places, lastFrost, day, putOffs, localDay, changesBySubject: null);
+
+    internal static IReadOnlyList<Plant> PutOut(
+        IEnumerable<Plant> plants, IEnumerable<TimelineEntry> changes, Places places, string? lastFrost, DateOnly day,
+        PutOffs putOffs, Func<DateTimeOffset, DateOnly> localDay, ILookup<Guid, TimelineEntry>? changesBySubject)
     {
         if (LastAround(lastFrost, day) is not { } frost || putOffs.IsPutOff(PutOutKey(frost), day))
+            return [];
+
+        var frostPlaceIds = places.InFrost.Select(p => p.Id).ToList();
+        if (frostPlaceIds.Count == 0)
             return [];
 
         var inside = plants
@@ -99,17 +108,21 @@ public static class FrostDates
         if (inside.Count == 0)
             return [];
 
-        var history = changes as IReadOnlyCollection<TimelineEntry> ?? [.. changes];
-        var stood = places.InFrost
-            .SelectMany(p => SpotHistory.Of(p.Id, places, inside, history, localDay))
-            .Where(s => s.Stays.Any(stay => stay.Ending == SpotStayEnding.MovedOn
-                && stay.To > frost.AddYears(-1) && stay.To <= frost))
-            .Select(s => s.Plant.Id)
-            .ToHashSet();
-
+        var settled = SpotHistory.SettlePlants(places, inside, changes, localDay, changesBySubject);
+        var stood = settled.PlantsMovedOutIn(frostPlaceIds, frost.AddYears(-1), frost);
         return [.. inside.Where(p => stood.Contains(p.Id)).OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
     }
 
-    private static bool InFrost(Plant plant, Places places) =>
+    internal static IReadOnlyList<Plant> PutOutWithSettled(
+        IReadOnlyList<Plant> inside, SpotHistory.Settled settled, IReadOnlyList<Guid> frostPlaceIds, DateOnly frost)
+    {
+        if (inside.Count == 0 || frostPlaceIds.Count == 0)
+            return [];
+
+        var stood = settled.PlantsMovedOutIn(frostPlaceIds, frost.AddYears(-1), frost);
+        return [.. inside.Where(p => stood.Contains(p.Id)).OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    internal static bool InFrost(Plant plant, Places places) =>
         places.IsOutdoors(plant.PlaceId) && !places.IsFrostFree(plant.PlaceId);
 }

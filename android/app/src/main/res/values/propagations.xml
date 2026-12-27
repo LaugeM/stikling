@@ -121,6 +121,7 @@
     <string name="prop_error">Couldn’t load propagations.</string>
     <string name="prop_retry">Try again</string>
     <string name="prop_unknown_stage">Unknown stage</string>
+    <string name="prop_reference">Reference · not this propagation</string>
     <string name="prop_history">History</string>
     <string name="prop_no_history">No history yet.</string>
     <string name="prop_care">Care</string>

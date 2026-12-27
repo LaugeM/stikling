@@ -141,7 +141,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
         val id = requireNotNull(guid(draft.text("id")))
         val record = requireNotNull(promises[id]) { "Missing promise." }
         val restoring = deleted(record.data)
-        val before = if (restoring) read(JsonObject(record.data.filterKeys { !it.equals("deletedAt", ignoreCase = true) }))
+        val before = if (restoring) read(JsonObject(record.data.filterKeys { !it.isWebField("deletedAt") }))
             else current(record, draft, false)
         val form = read(draft)
         require(form.state !in handed)
@@ -161,7 +161,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
             }
             // The deletion may have been stripped of what a newer version wrote, so the form's copy brings that back too.
             val known = next.keys + stamps
-            for ((name, value) in draft) if (known.none { it.equals(name, ignoreCase = true) }) {
+            for ((name, value) in draft) if (known.none { it.isWebField(name) }) {
                 next[name] = value
                 previous[name] = record.data[name]
             }
@@ -196,10 +196,10 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
             if (other.key.kind != "plants" || other.key == subject.key || deleted(other.data)) false
             else {
                 val host = other.data.text("pottedWithPlantId")?.let { requireNotNull(guid(it)) }
-                host == subject.key.id && plant(other.data).status == PlantStatus.Active
+                host == subject.key.id && !PlantRow(plantAsRead(other).data).gone
             }
         }.sortedBy { it.key.id } else emptyList()
-        if (entry.of == PromiseOf.Plant) require((followers + subject).all { PlantRecordRules.readable(it.data) })
+        if (entry.of == PromiseOf.Plant) require((followers + subject).all { PlantRecordRules.readable(plantAsRead(it).data) })
         try {
             when (entry.of) {
             PromiseOf.Plant -> {
@@ -211,16 +211,18 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
                 val hostWrites = FullPlantFormWrites.setStatus(subject, changes, emptyList(), role, context)
                 writes.addAll(everySpelling(subject, hostWrites))
                 val edit = hostWrites.filterIsInstance<RecordWrite.Edit>().single()
-                val saved = PlantRow(subject.edit(edit.edits).data)
+                val saved = PlantRow(plantAsRead(subject.editToSave(edit.edits)).data)
                 for (other in followers) {
-                    val follow = LinkedHashMap(other.data)
+                    // The rules read the plant as the web does. What is saved goes on the record as it is stored.
+                    val read = plantAsRead(other)
+                    val follow = LinkedHashMap(read.data)
                     follow["status"] = JsonPrimitive(saved.status.name)
                     follow["potsTaken"] = JsonPrimitive("None")
                     for (key in listOf("leftTo", "leftFor", "causeOfDeath", "getAgainWhy"))
                         follow[key] = JsonPrimitive(saved.text(key))
                     follow["leftBecause"] = JsonPrimitive(saved.tolerant("leftBecause", LeftBecauseName.entries)?.name)
                     follow["getAgain"] = JsonPrimitive(saved.tolerant("getAgain", GetAgainName.entries)?.name)
-                    writes.addAll(everySpelling(other, FullPlantFormWrites.update(other, follow, PlantLookups(), context)))
+                    writes.addAll(everySpelling(other, FullPlantFormWrites.update(read, follow, PlantLookups(), context)))
                 }
             }
             PromiseOf.Propagation -> writes.addAll(PromiseHandover.cuttings(subject, entry, if (sold) record.data.number("price") else null, context))
@@ -275,8 +277,8 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
         val row = raw.data
         val capacity: Int? = when (of) {
             PromiseOf.Plant -> {
-                val plant = plant(row)
-                if (mustBeLeft && plant.status != PlantStatus.Active) throw PromiseRefused.UsedUp()
+                if (mustBeLeft && PlantRow(plantAsRead(raw).data).gone) throw PromiseRefused.UsedUp()
+                plant(row)
                 1
             }
             PromiseOf.Propagation -> {
@@ -351,14 +353,14 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
 internal fun set(key: String, value: JsonElement) = JsonEdit.Set(listOf(JsonStep.Field(key)), value)
 /** A promise's known fields under the names they are decoded by, whatever letter case they were stored in. */
 internal fun promiseFieldNames(raw: JsonObject) =
-    JsonObject(raw.entries.associate { (key, value) -> (promiseFields.firstOrNull { it.equals(key, true) } ?: key) to value })
+    JsonObject(raw.entries.associate { (key, value) -> (promiseFields.firstOrNull { it.isWebField(key) } ?: key) to value })
 
 private val promiseFields = listOf("id", "of", "subjectId", "to", "count", "state", "madeOn", "createdAt", "updatedAt",
     "deletedAt", "stateSince", "price", "note")
 
 /** A plant's fields under the names they are decoded by, whatever letter case they were stored in. */
 private fun plantFieldNames(raw: JsonObject) =
-    JsonObject(raw.entries.associate { (key, value) -> (plantFields.firstOrNull { it.equals(key, true) } ?: key) to value })
+    JsonObject(raw.entries.associate { (key, value) -> (plantFields.firstOrNull { it.isWebField(key) } ?: key) to value })
 
 @OptIn(ExperimentalSerializationApi::class)
 private val plantFields = Plant.serializer().descriptor.let { plant -> List(plant.elementsCount, plant::getElementName) }

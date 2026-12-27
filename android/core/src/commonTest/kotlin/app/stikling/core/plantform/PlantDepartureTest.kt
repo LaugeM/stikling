@@ -1,5 +1,9 @@
 package app.stikling.core.plantform
 
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.model.PlantStatus
 import kotlinx.serialization.json.*
 import kotlin.test.*
@@ -15,6 +19,24 @@ class PlantDepartureTest {
         assertEquals(wire("""{"status":"Died","causeOfDeath":"Rot"}"""), form.to(PlantStatus.Died).write("causeOfDeath", "Rot").changes)
         assertEquals(wire("""{"status":"Died","getAgain":null}"""), form.to(PlantStatus.Died).pick("getAgain", null).changes)
         assertEquals(wire("""{"status":"Active"}"""), PlantDeparture.back)
+    }
+
+    @Test
+    fun howItLeftIsAskedAboutAsOneWhenAnotherDeviceSaidSomethingElse() {
+        val opened = PlantDeparture.read(plant())!!
+        val form = opened.to(PlantStatus.GivenAway).write("leftTo", "A neighbour")
+        assertEquals(form.changes, form.changesOnto(opened, EditAnswers()))
+
+        val newer = PlantDeparture.read(plant(""","status":"Died","causeOfDeath":"Rot""""))!!
+        val asked = assertFailsWith<AskFirst> { form.changesOnto(newer, EditAnswers()) }.question as EditQuestion.Newer
+        val conflict = asked.conflicts.single()
+        assertEquals(setOf("status", "causeOfDeath", "leftTo"), conflict.fields.toSet())
+        assertEquals(wire("""{"status":"Died"}"""), form.changesOnto(newer, EditAnswers().pick(conflict, EditChoice.Newer)))
+        assertEquals(wire("""{"status":"GivenAway","causeOfDeath":null,"leftTo":"A neighbour"}"""),
+            form.changesOnto(newer, EditAnswers().pick(conflict, EditChoice.Mine)))
+        // The same in two places is the same change, and nothing to ask about
+        val alike = PlantDeparture.read(plant(""","status":"GivenAway","leftTo":"A neighbour""""))!!
+        assertEquals(wire("""{"status":"GivenAway"}"""), form.changesOnto(alike, EditAnswers()))
     }
 
     @Test

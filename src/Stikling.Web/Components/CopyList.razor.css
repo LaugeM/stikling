@@ -1,0 +1,19 @@
+.copy-list {
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.copy-list > li + li {
+    margin-top: 0.5rem;
+}
+
+.copy-name {
+    font-weight: 600;
+}
+
+.copy-sub {
+    display: block;
+    font-size: 0.875rem;
+    color: var(--pa-muted);
+}

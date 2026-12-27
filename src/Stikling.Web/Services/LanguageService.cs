@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.JSInterop;
+using Stikling.Core.Models;
 using Stikling.Core.Names;
 using Stikling.Core.Settings;
 
@@ -54,9 +55,22 @@ public sealed class LanguageService(
     /// when the settings came from another device. It doesn't restart the app, so nothing changes under
     /// someone, and the language shows from the next start.
     /// </summary>
-    public async Task ApplySavedAsync()
+    /// <param name="orDefault">With no language saved, forget the copy so the browser decides, since it is another person's choice.</param>
+    public async Task ApplySavedAsync(bool orDefault = false)
     {
-        if (await settings.GetSavedAsync() is not { Language: { } saved } || !Offered.Any(l => l.Code == saved))
+        await ApplyAsync(await settings.GetSavedAsync(), orDefault);
+    }
+
+    /// <summary>The same for settings that aren't in the open database.</summary>
+    internal async Task ApplyAsync(UserSettings? from, bool orDefault)
+    {
+        if (from?.Language is not { } saved)
+        {
+            if (orDefault)
+                await js.InvokeVoidAsync("stiklingLanguage.set", (string?)null);
+            return;
+        }
+        if (!Offered.Any(l => l.Code == saved))
             return;
 
         var onDevice = await js.InvokeAsync<string?>("stiklingLanguage.get");

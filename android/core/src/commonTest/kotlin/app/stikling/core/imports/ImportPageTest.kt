@@ -247,6 +247,25 @@ class ImportPageTest {
     }
 
     @Test
+    fun aFieldStoredUnderTwoSpellingsIsChangedInBothByAnImportAndItsUndo() {
+        val k=ImportKind.Plants
+        val s=ImportSheet.read("Name,Clone,Sun\nBasil,Pink,Part\nMint,Red,Shade")
+        val at="2026-10-12T12:00:00Z"
+        val removed=RawRecord.read(space,"ownFields","""{"id":"12345678-0000-4000-8000-000000000033","name":"Clone","kind":"Text","deletedAt":"$at","DeletedAt":"$at"}""")
+        val active=RawRecord.read(space,"ownFields","""{"id":"12345678-0000-4000-8000-000000000034","name":"Sun","kind":"Choice","choices":["Full"],"Choices":["Full"]}""")
+        val d=data(k,related=listOf(removed,active))
+        val m=ImportColumns.suggest(k,s,d.definitions,DateOrder.DayFirst,today,false)
+        val change=ImportActions.prepare(d,s,m,DateOrder.DayFirst,setOf(s.rowId(k,0),s.rowId(k,1)),ctx,CollectionRole.Editor)
+        val after=change.records.associateBy { it.key }
+        assertEquals(JsonNull,after.getValue(removed.key).data.webField("deletedAt"))
+        assertEquals(listOf("Full","Part","Shade"),list(after.getValue(active.key).data.webField("choices")))
+
+        val undo=ImportReview.undo(change,after.values.toList(),ctx.copy(now=Instant.parse("2026-10-14T13:00:00Z")),CollectionRole.Editor,false)
+        val again=undo.records.single { it.key==removed.key }
+        assertNotNull(again.data.webField("deletedAt")?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
     fun undoRemovesReactivatedFieldsButKeepsDefinitionsThatWereAlreadyLive() {
         val k=ImportKind.Plants
         val s=ImportSheet.read("Name,Clone,Sun,New field\nBasil,Pink,Part,One")

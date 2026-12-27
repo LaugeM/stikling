@@ -51,7 +51,7 @@ class SoilBatchWritesTest {
                 when (op) {
                     "mix" -> actions.mix(row("soilMixes", input.getValue("mix")), amount, on)
                     "top" -> actions.topUp(batchId, amount, on, batch)
-                    "set" -> listOf(actions.setUsedUp(requireNotNull(batch), input.getValue("usedUp").jsonPrimitive.boolean))
+                    "set" -> listOfNotNull(actions.setUsedUp(requireNotNull(batch), input.getValue("usedUp").jsonPrimitive.boolean))
                     "removeMixing" -> actions.deleteMixing(mixingId, mixing, entries)
                     "removeBatch" -> actions.deleteBatch(batchId, batch, mixings, entries)
                     else -> error(op)
@@ -82,7 +82,7 @@ class SoilBatchWritesTest {
         val now = context.copy(zone = TimeZone.of("+03:00"))
         val actions = SoilBatchWrites(now, CollectionRole.Editor)
         val old = sample("soilBatches", "UsedUpOn" to JsonNull, "future" to JsonArray(listOf(JsonPrimitive("ø"))))
-        val changed = old.edit(actions.setUsedUp(old, true).edits)
+        val changed = old.edit(assertNotNull(actions.setUsedUp(old, true)).edits)
         assertEquals(JsonPrimitive("2026-11-02"), changed.data["UsedUpOn"])
         assertFalse("usedUpOn" in changed.data)
         val writes = actions.topUp(target.uppercase(), JsonPrimitive("+0.25"), day, changed)

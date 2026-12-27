@@ -23,8 +23,11 @@ class FloweringPeriod(
     val isOpen get() = done == null && !endUnknown
 
     /** The latest day any of its marks was made for, which is when it was last confirmed. */
-    val lastMarked: LocalDate get() = marks.maxOf { it.on.start }
+    val lastMarked: LocalDate get() = marks.maxOf { it.day }
 }
+
+/** Only for marks that are part of a flowering, which all have one. */
+private val FloweringMark.day: LocalDate get() = on!!.start
 
 /** Works out a plant's flowerings from its marks. */
 object Flowerings {
@@ -37,16 +40,16 @@ object Flowerings {
     }
 
     /**
-     * The plant's flowerings, oldest first. Deleted marks and ones with an unknown stage are ignored. With [today],
+     * The plant's flowerings, oldest first. Deleted marks and ones with an unknown stage or no day are ignored. With [today],
      * an open flowering forgotten by then is closed too.
      */
     fun of(marks: List<FloweringMark>, plantId: String, today: LocalDate? = null): List<FloweringPeriod> {
-        val sorted = marks.filter { !it.isDeleted && it.plantId == plantId && it.stage != null }
-            .sortedWith(compareBy({ it.on.start }, { it.createdAt }))
+        val sorted = marks.filter { !it.isDeleted && it.plantId == plantId && it.stage != null && it.on != null }
+            .sortedWith(compareBy({ it.day }, { it.createdAt }))
         val all = mutableListOf<Builder>()
         var open: Builder? = null
         for (mark in sorted) {
-            if (open != null && forgotten(open, mark.on.start)) {
+            if (open != null && forgotten(open, mark.day)) {
                 open.endUnknown = true
                 open = null
             }
@@ -76,7 +79,7 @@ object Flowerings {
                         open.done = mark.on
                         open.marks.add(mark)
                         open = null
-                    } else if (last != null && last.start == mark.on.start) {
+                    } else if (last != null && last.start == mark.day) {
                         // The same done from two devices
                         all.last().marks.add(mark)
                     } else {
@@ -91,7 +94,7 @@ object Flowerings {
     }
 
     private fun forgotten(open: Builder, day: LocalDate) =
-        open.marks.maxOf { it.on.start }.daysUntil(day) > FORGOTTEN_AFTER_DAYS
+        open.marks.maxOf { it.day }.daysUntil(day) > FORGOTTEN_AFTER_DAYS
 }
 
 /**

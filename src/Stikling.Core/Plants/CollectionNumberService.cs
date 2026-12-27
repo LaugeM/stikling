@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Propagations;
 
 namespace Stikling.Core.Plants;
@@ -9,18 +10,31 @@ public sealed class CollectionNumberService(IPlantRepository plants, IPropagatio
     public async Task<NumberAllPlan> PlanAsync() =>
         CollectionNumbers.Plan(await plants.GetAllAsync(), await propagations.GetAllAsync());
 
-    /// <summary>Saves the plan through the repositories, so each record gets a new UpdatedAt.</summary>
+    /// <summary>
+    /// Saves the plan through the repositories, so each record gets a new UpdatedAt. One that was given a number
+    /// or deleted since the plan was made is left as it is.
+    /// </summary>
     public async Task ApplyAsync(NumberAllPlan plan)
     {
         foreach (var item in plan.Plants)
         {
-            item.Plant.CollectionNumber = item.Code;
-            await plants.SaveAsync(item.Plant);
+            await plants.ChangeAsync(item.Plant, p =>
+            {
+                if (!string.IsNullOrWhiteSpace(p.CollectionNumber))
+                    return false;
+                p.CollectionNumber = item.Code;
+                return true;
+            });
         }
         foreach (var item in plan.Cuttings)
         {
-            item.Propagation.CollectionNumber = item.Code;
-            await propagations.SaveAsync(item.Propagation);
+            await propagations.ChangeAsync(item.Propagation, p =>
+            {
+                if (!string.IsNullOrWhiteSpace(p.CollectionNumber))
+                    return false;
+                p.CollectionNumber = item.Code;
+                return true;
+            });
         }
     }
 }

@@ -61,14 +61,15 @@ class SoilBatchWrites(private val context: WriteContext, private val role: Colle
         val usedUp = batch != null && batch.live(context) && batch.data.text("usedUpOn") != null
         return buildList {
             add(newMixing(target, n, day))
-            if (usedUp) add(setUsedUp(requireNotNull(batch), false))
+            if (usedUp) setUsedUp(requireNotNull(batch), false)?.let(::add)
         }
     }
 
-    /** Save the supplied copy like the web service. Clearing this flag does not restore a deleted batch. */
-    fun setUsedUp(batch: RawRecord, usedUp: Boolean): RecordWrite.Edit {
+    /** Null when it is so already, which keeps the day it was first used up, or when the batch is deleted. */
+    fun setUsedUp(batch: RawRecord, usedUp: Boolean): RecordWrite.Edit? {
         allowed(batches)
         check(batch, batches)
+        if (!batch.live(context) || (batch.data.text("usedUpOn") != null) == usedUp) return null
         val day = context.now.toLocalDateTime(context.zone).date
         return edit(batch, buildJsonObject { put("usedUpOn", if (usedUp) JsonPrimitive(day.toString()) else JsonNull) }, context)
     }

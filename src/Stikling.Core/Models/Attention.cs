@@ -10,6 +10,10 @@ namespace Stikling.Core.Models;
 /// </summary>
 public sealed record Attention(string Reason, DateOnly Since)
 {
+    /// <summary>Never null, also when the stored flag has none. Written first, as flags always were.</summary>
+    [JsonPropertyOrder(-1)]
+    public string Reason { get; init; } = Reason ?? "";
+
     /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? ExtensionData { get; set; }
@@ -35,9 +39,10 @@ public sealed record Attention(string Reason, DateOnly Since)
 /// The day a flag starts to show on Today, for a flag set "for later". It only counts while
 /// <paramref name="FlagSince"/> equals the current flag's <see cref="Attention.Since"/>, so a
 /// stale one left by an older version (which drops it when it clears a flag) never hides a new
-/// flag. <paramref name="From"/> is a month or a day, and a month starts on its 1st.
+/// flag. <paramref name="From"/> is a month or a day, and a month starts on its 1st. Without one the
+/// flag shows at once.
 /// </summary>
-public sealed record AttentionLater(DateOnly FlagSince, LooseDate From)
+public sealed record AttentionLater(DateOnly FlagSince, LooseDate? From)
 {
     /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
     [JsonExtensionData]
@@ -45,7 +50,7 @@ public sealed record AttentionLater(DateOnly FlagSince, LooseDate From)
 
     /// <summary>The day the flag starts to show, or null when it has no start.</summary>
     public static DateOnly? StartsOn(Attention? flag, AttentionLater? later) =>
-        flag is not null && later is not null && later.FlagSince == flag.Since ? later.From.Start : null;
+        flag is not null && later is not null && later.FlagSince == flag.Since ? later.From?.Start : null;
 
     /// <summary>The month or day the flag starts to show, or null when it has no start.</summary>
     public static LooseDate? FromOf(Attention? flag, AttentionLater? later) =>

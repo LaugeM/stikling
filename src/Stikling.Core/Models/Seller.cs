@@ -42,6 +42,9 @@ public sealed class Seller : Entity
     /// </summary>
     public Guid? MergedIntoId { get; set; }
 
+    /// <summary>A copy for a draft. A seller has no lists of its own.</summary>
+    public Seller Copy() => (Seller)MemberwiseClone();
+
     public IReadOnlyList<string> Validate() =>
         string.IsNullOrWhiteSpace(Name) ? [Strings.Supplies.SellerNeedsName] : [];
 }

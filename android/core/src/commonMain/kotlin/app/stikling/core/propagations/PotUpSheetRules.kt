@@ -3,7 +3,7 @@ package app.stikling.core.propagations
 import app.stikling.core.model.*
 import app.stikling.core.plantform.formText
 import app.stikling.core.storage.RawRecord
-import app.stikling.core.sync.hasValue
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.Places
@@ -40,8 +40,8 @@ object PotUpSheetRules {
             nickname = batch.nickname.takeIf { formText(batch.genus) == null },
             // Soil is the usual place for a potted up plant. Only a default, it's a select.
             medium = if (inMedium) batch.medium else GrowingMedium.Soil,
-            soilMixId = if (soil) fields["soilMixId"].string else null,
-            soilBatchId = if (soil) fields["soilBatchId"].string else null,
+            soilMixId = if (soil) fields.webField("soilMixId").string else null,
+            soilBatchId = if (soil) fields.webField("soilBatchId").string else null,
             place = places.nameOf(batch.placeId),
             mediumChosen = inMedium,
         )
@@ -65,15 +65,15 @@ object PotUpSheetRules {
     ): List<SoilBatchChoice> {
         val litres = mixings.map { it.data }.filterNot { it.batchPresent("deletedAt") }
             .groupBy { it.id("batchId") }
-            .mapValues { (_, rows) -> rows.sumOf { (it["litres"] as? JsonPrimitive)?.doubleOrNull ?: 0.0 } }
+            .mapValues { (_, rows) -> rows.sumOf { (it.webField("litres") as? JsonPrimitive)?.doubleOrNull ?: 0.0 } }
         return batches.filter { !it.data.batchPresent("deletedAt") && it.data.id("soilMixId") == mixId }
             .sortedWith(
                 compareByDescending<RawRecord> { it.data.day("mixedOn") ?: MIN_DAY }
-                    .thenByDescending { timestamp(it.data["createdAt"].string, zone) }
+                    .thenByDescending { timestamp(it.data.webField("createdAt").string, zone) }
                     .thenBy { it.key.id },
             )
             .map {
-                SoilBatchChoice(it.key.id, it.data.day("mixedOn"), litres[it.key.id] ?: 0.0, it.data.hasValue("usedUpOn"))
+                SoilBatchChoice(it.key.id, it.data.day("mixedOn"), litres[it.key.id] ?: 0.0, it.data.batchPresent("usedUpOn"))
             }
     }
 }

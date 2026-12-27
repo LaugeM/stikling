@@ -335,7 +335,7 @@ else
     {
         openMarkId = null;
         await Shelf.RemoveMarkAsync(m.Mark.Id);
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // While marking, a tap on the photo says where the plant is. The place is read from the photo's own
@@ -425,7 +425,7 @@ else
         {
             // The plant or the photo was deleted on another device meanwhile. The reload shows what is left.
         }
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task DeleteAsync()

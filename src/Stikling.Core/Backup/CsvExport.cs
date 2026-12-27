@@ -44,9 +44,13 @@ public static class CsvExport
     public static string Plants(IEnumerable<Plant> plants, Places places, IReadOnlyList<OwnField> fields, TimeProvider time)
     {
         var all = plants.ToList();
+        var byId = new Dictionary<Guid, Plant>(all.Count);
+        foreach (var plant in all.Where(p => !p.IsDeleted))
+            byId.TryAdd(plant.Id, plant);
+
         // Only the name, one step: the import keeps it as text
         string? PottedWith(Plant p) => p.PottedWithPlantId is { } id && id != p.Id
-            ? all.FirstOrDefault(o => o.Id == id && !o.IsDeleted)?.DisplayName
+            ? byId.GetValueOrDefault(id)?.DisplayName
             : null;
         // A plant that lives with someone else isn't in the collection, which is what this lists
         var rows = all

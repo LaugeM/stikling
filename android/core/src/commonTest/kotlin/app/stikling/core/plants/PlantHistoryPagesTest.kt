@@ -1,5 +1,6 @@
 package app.stikling.core.plants
 
+import app.stikling.core.respelledRows
 import app.stikling.core.goldenVectors
 import app.stikling.core.storage.*
 import app.stikling.core.today.TodayStore
@@ -9,13 +10,15 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.*
 
-class PlantHistoryPagesTest {
+open class PlantHistoryPagesTest {
+    protected open fun spell(rows: JsonObject) = rows
+
     private val space = RecordSpace(RecordOwner.Collection,"history-example")
     private val zone = TimeZone.of("+01:00")
     private fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12,'0')
     private fun obj(s: String) = Json.parseToJsonElement(s).jsonObject
     private fun cases() = obj(goldenVectors("plant-story-pages")).getValue("cases").jsonArray.map { it.jsonObject }
-    private fun snapshot(input: JsonObject) = PlantHistorySnapshot(input.filterValues { it is JsonArray }.mapValues {
+    private fun snapshot(input: JsonObject) = PlantHistorySnapshot(spell(JsonObject(input.filterValues { it is JsonArray })).mapValues {
         (_,v) -> v.jsonArray.map { it.jsonObject } },space,zone,input.getValue("language").jsonPrimitive.content)
     private fun JsonObject.list(field: String) = getValue(field).jsonArray
     private fun JsonObject.ids(field: String) = list(field).map { it.jsonPrimitive.content }
@@ -240,4 +243,9 @@ class PlantHistoryPagesTest {
         assertNull(PlantHistoryPages(place,place.space,zone).spot(id(1),"da"))
         assertEquals(setOf("plants","places","timeline"),place.reads)
     }
+}
+
+/** The same vectors with every field name spelled another way, so a read by an exact name shows. */
+class RespelledPlantHistoryPagesTest : PlantHistoryPagesTest() {
+    override fun spell(rows: JsonObject) = rows.respelledRows()
 }

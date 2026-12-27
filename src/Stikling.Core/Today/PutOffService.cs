@@ -18,6 +18,10 @@ public sealed class PutOffService(IPutOffRepository putOffs)
     public async Task<PutOffs> GetAsync(DateOnly today) =>
         PutOffs.From(await putOffs.GetAllAsync(), today);
 
+    /// <summary>When what is put off under the key was last saved, or null when nothing is.</summary>
+    public async Task<DateTimeOffset?> SavedAtAsync(string key) =>
+        (await putOffs.GetAsync(PutOff.IdFor(key)))?.UpdatedAt;
+
     /// <summary>Hides the thing under the key until the given day, when it shows again.</summary>
     public async Task PutOffAsync(string key, DateOnly until)
     {

@@ -19,6 +19,12 @@ public sealed class CrossBook
     private readonly Dictionary<Guid, Plant> plantById;
     private readonly Dictionary<Guid, Cross> crossById;
     private readonly Dictionary<Guid, SeedLot> lotById;
+    private readonly Dictionary<Guid, Propagation> propagationById = [];
+    private readonly ILookup<Guid?, SeedLot> lotsByCross;
+
+    // With where each is in its list, so what comes from several lots or sowings keeps the order of the list
+    private readonly ILookup<Guid?, (Propagation Propagation, int Index)> sownByLot;
+    private readonly ILookup<Guid?, (Plant Plant, int Index)> madeByPropagation;
 
     public CrossBook(
         IEnumerable<Cross> crosses,
@@ -35,6 +41,13 @@ public sealed class CrossBook
         plantById = this.plants.ToDictionary(p => p.Id);
         crossById = this.crosses.ToDictionary(c => c.Id);
         lotById = this.lots.ToDictionary(l => l.Id);
+        foreach (var propagation in this.propagations)
+            propagationById.TryAdd(propagation.Id, propagation);
+        lotsByCross = this.lots.Where(l => l.CrossId is not null).ToLookup(l => l.CrossId);
+        sownByLot = this.propagations.Select((p, i) => (Propagation: p, Index: i))
+            .Where(x => x.Propagation.SeedLotId is not null).ToLookup(x => x.Propagation.SeedLotId);
+        madeByPropagation = this.plants.Select((p, i) => (Plant: p, Index: i))
+            .Where(x => x.Plant.FromPropagationId is not null).ToLookup(x => x.Plant.FromPropagationId);
     }
 
     public IReadOnlyList<Cross> Crosses => crosses;
@@ -60,11 +73,11 @@ public sealed class CrossBook
 
     /// <summary>Lots made from the cross, the newest first.</summary>
     public IReadOnlyList<SeedLot> LotsOf(Cross cross) =>
-        [.. lots.Where(l => l.CrossId == cross.Id).OrderByDescending(l => l.CollectedOn ?? DateOnly.MinValue).ThenByDescending(l => l.CreatedAt)];
+        [.. lotsByCross[cross.Id].OrderByDescending(l => l.CollectedOn ?? DateOnly.MinValue).ThenByDescending(l => l.CreatedAt)];
 
     /// <summary>The seed propagations sown from the lot, the first sown first.</summary>
     public SowingSummary SowingsOf(SeedLot lot) =>
-        new([.. propagations.Where(p => p.SeedLotId == lot.Id).OrderBy(p => p.StartedOn)]);
+        new([.. sownByLot[lot.Id].Select(x => x.Propagation).OrderBy(p => p.StartedOn)]);
 
     /// <summary>
     /// The germination tests of the lot, the newest first. Each test is a record of its own, so a retest
@@ -83,11 +96,14 @@ public sealed class CrossBook
         if (madeLots.Count == 0)
             return CrossSeedlings.None;
 
-        var lotIds = madeLots.Select(l => l.Id).ToHashSet();
-        var sown = propagations.Where(p => p.SeedLotId is { } id && lotIds.Contains(id)).OrderBy(p => p.StartedOn).ToList();
+        var sown = madeLots.SelectMany(l => sownByLot[l.Id])
+            .OrderBy(x => x.Propagation.StartedOn).ThenBy(x => x.Index)
+            .Select(x => x.Propagation)
+            .ToList();
         var sownIds = sown.Select(p => p.Id).ToHashSet();
-        var made = plants.Where(p => p.FromPropagationId is { } id && sownIds.Contains(id))
-            .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+        var made = sownIds.SelectMany(id => madeByPropagation[id])
+            .OrderBy(x => x.Plant.DisplayName, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Index)
+            .Select(x => x.Plant)
             .ToList();
 
         // Seedlings that came up and haven't left their propagation. A unit that failed is not taken
@@ -125,7 +141,7 @@ public sealed class CrossBook
 
     /// <summary>The cross a plant grew from, through the propagation it was potted up from.</summary>
     public CrossView? OriginOf(Plant plant) =>
-        plant.FromPropagationId is { } id && propagations.FirstOrDefault(p => p.Id == id) is { } propagation
+        plant.FromPropagationId is { } id && propagationById.TryGetValue(id, out var propagation)
             ? OriginOf(propagation)
             : null;
 

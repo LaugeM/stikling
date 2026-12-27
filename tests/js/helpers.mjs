@@ -231,6 +231,20 @@ class FakeIndexedDB {
                 if (req.onblocked) req.onblocked();
                 return;
             }
+            if (!db && version === undefined) {
+                // Opened without a version, a new database starts as version 1, and the upgrade can still be called off
+                db = new FakeDB(name, 1);
+                let aborted = false;
+                req.result = db;
+                req.transaction = { abort: () => { aborted = true; } };
+                if (req.onupgradeneeded) req.onupgradeneeded({ oldVersion: 0 });
+                if (aborted) {
+                    req.error = Object.assign(new Error("The upgrade was aborted"), { name: "AbortError" });
+                    req.onerror?.();
+                    return;
+                }
+                this.dbs.set(name, db);
+            }
             if (!db) {
                 db = new FakeDB(name, version);
                 this.dbs.set(name, db);
@@ -274,6 +288,14 @@ class FakeIDBKeyRange {
 class FakeLocalStorage {
     constructor() {
         this.map = new Map();
+    }
+
+    get length() {
+        return this.map.size;
+    }
+
+    key(index) {
+        return [...this.map.keys()][index] ?? null;
     }
 
     getItem(key) {

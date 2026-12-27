@@ -57,6 +57,7 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwayStretch
+import app.stikling.edits.NewerVersion
 import app.stikling.plantform.ChipLabel
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.GuardForm
@@ -165,7 +166,7 @@ internal fun AwayScreen(
             },
         )
     } else {
-        AwayForm(model, collection, draft, today, dateFormat, longDay, closeForm,
+        AwayForm(model, collection, draft, today, dateFormat, longDay, closeForm, leaveForm,
             onDelete = { confirmingDelete = true },
         )
     }
@@ -315,6 +316,7 @@ private fun AwayForm(
     dateFormat: DateTimeFormatter,
     longDay: DateTimeFormatter,
     onBack: () -> Unit,
+    onLeave: () -> Unit,
     onDelete: () -> Unit,
 ) {
     // The error is at the top while Save is at the bottom, so it is brought into view when it comes
@@ -383,6 +385,9 @@ private fun AwayForm(
             Hint(stringResource(R.string.away_edit_asks_again_on, draft.end.toJavaLocalDate().format(longDay)))
         }
 
+        val resources = LocalResources.current
+        NewerVersion(model.question, remember(resources, dateFormat) { AwayWords(resources, dateFormat) }, enabled = !model.busy,
+            onBringBack = { model.save(collection) }, onLeave = onLeave)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button({ model.save(collection) }, Modifier.heightIn(min = 48.dp), enabled = !model.busy) {
                 Text(stringResource(R.string.away_save))

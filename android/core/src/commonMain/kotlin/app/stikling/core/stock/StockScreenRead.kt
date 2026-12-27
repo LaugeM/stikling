@@ -13,7 +13,9 @@ import kotlin.time.Instant
 enum class ShelfLevel { Have, Low, Out }
 
 data class ShelfRow(val raw: RawRecord, val name: String, val form: SupplyForm, val level: ShelfLevel,
-    val amount: String?, val countedOn: LocalDate?, val lastBought: RawRecord?, val useBy: LocalDate?)
+    val amount: String?, val countedOn: LocalDate?, val lastBought: RawRecord?, val useBy: LocalDate?,
+    /** It has been bought or counted, whatever has been said of it since. */
+    val hasMarks: Boolean = false)
 data class ShoppingLine(val name: String, val supply: ShelfRow?, val item: RawRecord?, val entry: RawRecord?) {
     /** The record the line stands for: a purchase, a loose line, or a supply that is low or out. */
     val id get() = requireNotNull(entry ?: item ?: supply?.raw).key.id
@@ -76,6 +78,13 @@ internal fun leftAfterCount(counted: String, since: List<Pair<StockMark?, String
     }
 }
 
+/** What the form for a supply holds of it. The name comes from its [product], when it has one that isn't deleted. */
+fun RawRecord.supplyForm(product: RawRecord?) = SupplyForm(
+    product?.data?.text("name")?.let(DotNetText::trim)?.takeIf(String::isNotEmpty) ?: DotNetText.trim(data.text("name").orEmpty()),
+    data.enumOrNull("kind"), data.enumOrNull("unit"), data.idAt("productId"), data.text("notes"),
+    data.text("openedOn")?.let(LocalDate::parse), data.intOrNull("keepsMonths"),
+)
+
 object ShelfReader {
     /** Use the current language and unit setting to format a pot's DisplayName, never the shopping line's cached text if the pot is live. */
     fun build(supplies: List<RawRecord>, entries: List<RawRecord>, items: List<RawRecord>,
@@ -92,10 +101,8 @@ object ShelfReader {
         fun RawRecord.amount() = storedDecimal(data.webField("amount"))
         val statuses = live(supplies).distinctBy { it.key.id }.map { supply ->
             val d = supply.data
-            val pid = d.idAt("productId")
-            val name = product[pid]?.data?.text("name")?.let(DotNetText::trim)?.takeIf(String::isNotEmpty) ?: DotNetText.trim(d.text("name").orEmpty())
-            val form = SupplyForm(name, d.enumOrNull("kind"), d.enumOrNull("unit"), pid, d.text("notes"),
-                d.text("openedOn")?.let(LocalDate::parse), d.intOrNull("keepsMonths"))
+            val form = supply.supplyForm(product[d.idAt("productId")])
+            val name = form.name.orEmpty()
             val known = bySupply[supply.key.id].orEmpty().filter { it.mark() != null }.sortedWith(order)
             val latest = known.filter { it.mark() != StockMark.Used }.maxWithOrNull(said)
             var level = when (latest?.mark()) {
@@ -114,7 +121,8 @@ object ShelfReader {
                 left
             }
             ShelfRow(supply, name, form, level, amount, countedOn,
-                known.lastOrNull { it.mark() == StockMark.Bought }, useBy(form.openedOn, form.keepsMonths))
+                known.lastOrNull { it.mark() == StockMark.Bought }, useBy(form.openedOn, form.keepsMonths),
+                hasMarks = known.any { it.mark() == StockMark.Bought || it.mark() == StockMark.Counted })
         }.sortedWith(compareBy({ it.name.shelfOrder(language) }, { it.raw.key.id }))
         val byId = statuses.associateBy { it.raw.key.id }
         val loose = live(items)

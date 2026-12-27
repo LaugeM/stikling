@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Sync;
 
@@ -55,24 +56,12 @@ public sealed class FileService(IFileRepository files, TimeProvider time)
     }
 
     /// <summary>
-    /// Gives a file a new name, trimmed. False, with nothing changed, when the name is empty, is longer
-    /// than <see cref="AttachedFile.MaxNameLength"/> or the file isn't there.
+    /// Gives a file a new name, trimmed, unless it has to ask first because it got another name or was deleted
+    /// elsewhere. A name that is empty or longer than <see cref="AttachedFile.MaxNameLength"/> is for the form to turn down.
     /// </summary>
-    public async Task<bool> RenameAsync(Guid id, string? name)
-    {
-        var trimmed = name?.Trim() ?? "";
-        if (trimmed.Length == 0 || trimmed.Length > AttachedFile.MaxNameLength)
-            return false;
-        if (await files.GetAsync(id) is not { } file)
-            return false;
-
-        if (file.Name != trimmed)
-        {
-            file.Name = trimmed;
-            await files.SaveAsync(file);
-        }
-        return true;
-    }
+    public Task<EditOutcome> RenameAsync(SheetEdit<AttachedFile> sheet, string name) =>
+        sheet.SaveAsync(f => f.Name = name.Trim(), files.GetWithDeletedAsync,
+            (before, file) => file.Name == before.Name ? Task.CompletedTask : files.SaveAsync(file), f => f.Validate());
 
     /// <summary>Soft deletes the record. The bytes on the device are freed when the record is saved deleted, in the device's database.</summary>
     public Task DeleteAsync(Guid id) => files.DeleteAsync(id);

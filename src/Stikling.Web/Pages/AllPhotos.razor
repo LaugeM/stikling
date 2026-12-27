@@ -5,6 +5,8 @@
 @inject IPropagationRepository PropagationRepository
 @inject RoomService RoomService
 @inject TimeProvider Time
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 @using Stikling.Core.Photos
 @using Stikling.Core.Plants
 @using Stikling.Core.Rooms
@@ -18,6 +20,9 @@
 <div class="page-heading page-full">
     <h1>@Strings.Shared.AllPhotosTitle</h1>
 </div>
+
+@* Empty, and laid out like the photos: how many fit side by side and how tall a row gets is read from it *@
+<div class="all-photos-grid" aria-hidden="true" @ref="probe"></div>
 
 @if (everything is null)
 {
@@ -70,19 +75,24 @@ else
     {
         @foreach (var month in months.Take(shownMonths))
         {
-            <section class="all-photos-month" aria-labelledby="@($"month-{month.Year}-{month.Month}")">
+            <section @key="(month.Year, month.Month)" class="all-photos-month" aria-labelledby="@($"month-{month.Year}-{month.Month}")">
                 <h2 id="@($"month-{month.Year}-{month.Month}")">@Labels.Date(LooseDate.Of(month.Year, month.Month))</h2>
-                <ul class="all-photos-grid">
-                    @foreach (var tile in month.Photos)
-                    {
-                        var label = F(Strings.Shared.AllPhotosTileLabel, tile.Name, Labels.Date(Time.LocalDay(tile.Photo.TakenAt)));
-                        <li @key="tile.Photo.Id">
-                            <a href="@Href(tile)" aria-label="@label">
-                                <PhotoImage PhotoId="tile.Photo.Id" Framed="false" Class="all-photos-image" />
-                            </a>
-                        </li>
-                    }
-                </ul>
+                @* Only the rows on screen are drawn, so it can't be a ul: a row between it and its photos isn't allowed there *@
+                <div role="list" aria-labelledby="@($"month-{month.Year}-{month.Month}")">
+                    <Virtualize Items="RowsOf(month)" ItemSize="rowSize" Context="row">
+                        <div @key="row[0].Photo.Id" class="all-photos-grid" role="presentation">
+                            @foreach (var tile in row)
+                            {
+                                var label = F(Strings.Shared.AllPhotosTileLabel, tile.Name, Labels.Date(Time.LocalDay(tile.Photo.TakenAt)));
+                                <div @key="tile.Photo.Id" role="listitem">
+                                    <a href="@Href(tile)" aria-label="@label">
+                                        <PhotoImage PhotoId="tile.Photo.Id" Framed="false" Class="all-photos-image" />
+                                    </a>
+                                </div>
+                            }
+                        </div>
+                    </Virtualize>
+                </div>
             </section>
         }
 
@@ -124,7 +134,7 @@ else
         var ownPlants = everything.Where(t => t.Kind == SubjectType.Plant).Select(t => t.SubjectId).ToHashSet();
         plantChoices = [.. plants.Where(p => ownPlants.Contains(p.Id)).Select(p => (p.Id, p.DisplayName))
             .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
-        roomChoices = [.. places.Rooms.Where(r => Rules.Tiles(photos, plants, propagations, places, new AllPhotosFilter(RoomId: r.Id)).Count > 0)
+        roomChoices = [.. Rules.RoomsWithPhotos(everything, plants, propagations, places)
             .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)];
         tagChoices = PlantTags.Normalize(plants.Where(p => ownPlants.Contains(p.Id)).SelectMany(p => p.Tags))
             .OrderBy(t => t, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -143,6 +153,80 @@ else
             Guid.TryParse(room, out var roomId) ? roomId : null,
             string.IsNullOrEmpty(tag) ? null : tag);
         months = Rules.Months(photos, plants, propagations, places, Time, filter);
+        rows.Clear();
+    }
+
+    // Three across is what a phone gets, until the page has been measured
+    private int columns = 3;
+    private float rowSize = 130;
+    private ElementReference probe;
+    private DotNetObjectReference<AllPhotos>? self;
+    private IJSObjectReference? module;
+    private bool disposed;
+
+    // Kept until the photos or the columns change, since the list is drawn from the same rows over and over
+    private readonly Dictionary<PhotoMonth, List<PhotoTile[]>> rows = new(ReferenceEqualityComparer.Instance);
+
+    private List<PhotoTile[]> RowsOf(PhotoMonth month)
+    {
+        if (!rows.TryGetValue(month, out var made))
+            rows[month] = made = [.. month.Photos.Chunk(columns)];
+        return made;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        try
+        {
+            self = DotNetObjectReference.Create(this);
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/photogrid.js");
+            // The page may have been left while the module loaded, and then there is nothing to watch
+            if (disposed)
+            {
+                await module.DisposeAsync();
+                return;
+            }
+            await module.InvokeVoidAsync("observe", probe, self);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away
+        }
+    }
+
+    /// <summary>How many photos fit side by side now, and how tall a row is with the space under it, in pixels.</summary>
+    [JSInvokable]
+    public void SetGrid(int across, float height)
+    {
+        if (across == columns && height == rowSize)
+            return;
+
+        if (across != columns)
+            rows.Clear();
+        columns = across;
+        rowSize = height;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        try
+        {
+            if (module is not null)
+            {
+                await module.InvokeVoidAsync("unobserve", probe);
+                await module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away
+        }
+        self?.Dispose();
     }
 
     private static string Href(PhotoTile tile) =>

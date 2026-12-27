@@ -1,0 +1,62 @@
+@* Said above the page once a sign-in that ended by itself, or in another tab, has closed the shared collection that was
+   open, so it is clear why other plants show and where to find the ones that were there. It stays until someone signs in
+   again, closes it or removes that collection. Pages that offer the sign-in themselves don't show it. *@
+@using Microsoft.AspNetCore.Components.Routing
+@implements IDisposable
+@inject CollectionsService Collections
+@inject NavigationManager Navigation
+@inject SyncRunner Sync
+
+@if (ended && !OffersSignIn)
+{
+    <p class="settings-message mt-0 mb-3" role="status">
+        @Strings.Account.SignInEnded
+        <a class="btn btn-link btn-sm link-action" href="sign-in">@Strings.Account.AccountSignIn</a>
+        <a class="btn btn-link btn-sm link-action" href="account">@Strings.Account.AccountTitle</a>
+        <button type="button" class="btn btn-link btn-sm link-action" @onclick="CloseAsync">@Strings.Common.Close</button>
+    </p>
+}
+
+@code {
+    private bool ended;
+
+    private bool OffersSignIn =>
+        Navigation.ToBaseRelativePath(Navigation.Uri).Split('/', '?', '#')[0].ToLowerInvariant() is "account" or "sign-in" or "join" or "l";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Sync.StatusChanged += OnChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+        await ReadAsync();
+    }
+
+    private void OnChanged() => _ = InvokeAsync(ReadAsync);
+
+    // The layout stays from page to page, so nothing else draws this again
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        StateHasChanged();
+        OnChanged();
+    }
+
+    private async Task ReadAsync()
+    {
+        var now = await Collections.HasSignInEndedAsync();
+        if (now == ended)
+            return;
+        ended = now;
+        StateHasChanged();
+    }
+
+    private async Task CloseAsync()
+    {
+        ended = false;
+        await Collections.ForgetSignInEndedAsync();
+    }
+
+    public void Dispose()
+    {
+        Sync.StatusChanged -= OnChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

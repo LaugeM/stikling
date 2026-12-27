@@ -217,7 +217,7 @@ public class OuterPotReminderTests
         var edit = logs.Logs.Single().Copy();
         edit.Notes = "Moved";
         edit.OuterPotEmptiedAt = null;
-        await care.UpdateAsync(edit, DateOnly.FromDateTime(Watered.UtcDateTime));
+        await care.UpdateAsync(logs, edit, DateOnly.FromDateTime(Watered.UtcDateTime));
 
         Assert.Equal(Watered.AddMinutes(90), logs.Logs.Single().OuterPotEmptiedAt);
         Assert.Equal("Moved", logs.Logs.Single().Notes);

@@ -16,9 +16,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -31,6 +33,7 @@ import app.stikling.core.stock.StockUnit
 import app.stikling.core.stock.ShelfLevel
 import app.stikling.core.stock.SupplyError
 import app.stikling.core.stock.SupplyScreenRules
+import app.stikling.edits.NewerVersion
 import app.stikling.plantform.Below
 import app.stikling.plantform.ChipLabel
 import app.stikling.plantform.Chips
@@ -57,15 +60,17 @@ internal fun StockSheets(
     val change = { next: StockSheet -> if (!model.busy && model.done != sheet.key) update(next) }
     val close = {
         model.clearProblem()
+        model.question.clear()
         update(null)
     }
+    LaunchedEffect(sheet.key) { model.question.opened(sheet.key) }
     key(sheet.key) {
         when (sheet) {
             is SupplySheet -> if (stock != null) SheetFrame(
                 stringResource(if (sheet.isNew) R.string.supplies_stock_stock_add_button else R.string.supplies_stock_stock_form_edit), model, sheet, close,
-            ) { cancel -> SupplyForm(model, sheet, text, stock, change, cancel) }
+            ) { cancel -> SupplyForm(model, sheet, text, stock, change, cancel, close) }
             is BoughtSheet -> SheetFrame(stringResource(R.string.supplies_stock_bought_title, sheet.name), model, sheet, close) { cancel ->
-                BoughtForm(model, sheet, text, sellers, change, cancel)
+                BoughtForm(model, sheet, text, sellers, change, cancel, close)
             }
             is CountSheet -> SheetFrame(stringResource(R.string.supplies_stock_counted_title, sheet.name), model, sheet, close) { cancel ->
                 CountForm(model, sheet, text, change, cancel)
@@ -96,8 +101,11 @@ private fun SheetFrame(
 }
 
 @Composable
-private fun SaveRow(model: SuppliesViewModel, key: String, label: Int, enabled: Boolean, cancel: () -> Unit, save: () -> Unit) {
+private fun SaveRow(
+    model: SuppliesViewModel, key: String, label: Int, enabled: Boolean, cancel: () -> Unit, save: () -> Unit, question: @Composable () -> Unit = {},
+) {
     Column {
+        question()
         NotSaved(model, key, R.string.plant_form_not_saved)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MainButton(stringResource(label), save, enabled = enabled && !model.busy)
@@ -109,6 +117,7 @@ private fun SaveRow(model: SuppliesViewModel, key: String, label: Int, enabled: 
 @Composable
 private fun SupplyForm(
     model: SuppliesViewModel, sheet: SupplySheet, text: StockText, stock: StockPageData, change: (StockSheet) -> Unit, cancel: () -> Unit,
+    leave: () -> Unit,
 ) {
     val fields = sheet.fields
     val form = fields.form
@@ -167,15 +176,23 @@ private fun SupplyForm(
 
     // The fields can be above the edge of the screen, so what is wrong is said by the button too
     if (errors.isNotEmpty()) key(tries) { Message(errors.joinToString(" ") { text.error(it) }, error = true) }
-    SaveRow(model, sheet.key, if (sheet.isNew) R.string.supplies_stock_stock_submit_add else R.string.supplies_supplies_save_changes, true, cancel) {
+    val save = {
         tries++
-        if (SupplyScreenRules.errors(form, today).isEmpty()) model.save(sheet.key) { save(sheet) }
+        val answers = model.question.answers
+        if (SupplyScreenRules.errors(form, today).isEmpty()) model.save(sheet.key) { save(sheet, answers) } else model.question.hide()
+    }
+    val resources = LocalResources.current
+    SaveRow(model, sheet.key, if (sheet.isNew) R.string.supplies_stock_stock_submit_add else R.string.supplies_supplies_save_changes, true, cancel, save) {
+        NewerVersion(model.question, remember(resources, text, today) { SupplyFormWords(resources, text, today) }, enabled = !model.busy,
+            onBringBack = save, onLeave = leave, modifier = Modifier.padding(bottom = 12.dp),
+            goneNote = if (sheet.hadMarks) stringResource(R.string.newer_gone_marks) else null)
     }
 }
 
 @Composable
 private fun BoughtForm(
     model: SuppliesViewModel, sheet: BoughtSheet, text: StockText, sellers: StockSellers, change: (StockSheet) -> Unit, cancel: () -> Unit,
+    leave: () -> Unit,
 ) {
     val fields = sheet.fields
     val today = model.today()
@@ -193,7 +210,15 @@ private fun BoughtForm(
     SellerBox(fields.seller, sellers.choices, sheet.opened.seller) { set(fields.copy(seller = it)) }
     if (sheet.showsPots) Tick(stringResource(R.string.supplies_stock_bought_raise_pot), fields.raisePot) { set(fields.copy(raisePot = it)) }
     Hint(stringResource(R.string.supplies_stock_bought_hint))
-    SaveRow(model, sheet.key, R.string.rooms_save, sheet.ready(today), cancel) { model.save(sheet.key) { save(sheet) } }
+    val save = {
+        val answers = model.question.answers
+        model.save(sheet.key) { save(sheet, answers) }
+    }
+    val resources = LocalResources.current
+    SaveRow(model, sheet.key, R.string.rooms_save, sheet.ready(today), cancel, save) {
+        NewerVersion(model.question, remember(resources, text, sellers, sheet, today) { BoughtFormWords(resources, text, sellers, sheet, today) },
+            enabled = !model.busy && sheet.ready(today), onBringBack = save, onLeave = leave, modifier = Modifier.padding(bottom = 12.dp))
+    }
 }
 
 @Composable

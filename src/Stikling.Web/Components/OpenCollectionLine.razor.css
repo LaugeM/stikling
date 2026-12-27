@@ -6,7 +6,8 @@
 
 /* A button that reads as the link it was: same colour, underlined. The padding makes a 44px tap area and the
    equal negative margin keeps the text where it was. */
-.open-collection-line button {
+.open-collection-line button,
+.open-collection-line a {
     display: inline-block;
     padding: 0.75rem 0;
     margin: -0.75rem 0;
@@ -20,13 +21,15 @@
     cursor: pointer;
 }
 
-.open-collection-line button:focus-visible {
+.open-collection-line button:focus-visible,
+.open-collection-line a:focus-visible {
     outline: 2px solid var(--pa-green);
     outline-offset: 2px;
     border-radius: 0.25rem;
 }
 
-.open-collection-line button:hover {
+.open-collection-line button:hover,
+.open-collection-line a:hover {
     text-decoration-thickness: 2px;
 }
 

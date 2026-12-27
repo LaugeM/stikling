@@ -1,5 +1,6 @@
 package app.stikling.core.search
 
+import app.stikling.core.respelledRows
 import app.stikling.core.goldenVectors
 import app.stikling.core.model.SearchText
 import app.stikling.core.plants.PlantReader
@@ -13,7 +14,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 
-class SearchGoldenVectorsTest {
+open class SearchGoldenVectorsTest {
+    protected open fun spell(rows: JsonObject) = rows
+
     @Test
     fun matchesWebSearchVectors() = runTest {
         val cases = Json.parseToJsonElement(goldenVectors("search")).jsonObject.getValue("cases").jsonArray
@@ -24,7 +27,7 @@ class SearchGoldenVectorsTest {
             val input = case.getValue("input").jsonObject
             val now = Instant.parse(input.getValue("now").jsonPrimitive.content)
             val language = input.getValue("language").jsonPrimitive.content
-            val store = TodayStore(input.getValue("collection").jsonObject)
+            val store = TodayStore(spell(input.getValue("collection").jsonObject))
             val files = (input["everyday"] as? JsonArray).orEmpty().map { EverydayNames.read(it.toString()) }
             val everyday = EverydayNameBook(files, language)
             val catalog = SearchLoader(store, store.space, TimeZone.UTC, now = { now },
@@ -202,4 +205,39 @@ class SearchGoldenVectorsTest {
             }
         }
     }
+    @Test
+    fun aStatusOrAMediumStoredAsItsNumberIsRead() = runTest {
+        val json = Json.parseToJsonElement("""{"plants":[{"id":"abcdef00-1234-4567-89ab-000000000001","nickname":"Fern","status":1}],
+            "propagations":[{"id":"abcdef00-1234-4567-89ab-000000000002","nickname":"Mint","medium":2,"startedOn":"2026-04-01"}]}
+        """).jsonObject
+        val store = TodayStore(json)
+
+        val index = SearchLoader(store, store.space, TimeZone.UTC).load("en").index
+
+        assertTrue(index.find("fern").plants.single().gone)
+        assertEquals(1, index.find("leca").propagations.size)
+    }
+
+    @Test
+    fun aHistoryLineWithImportedNamesIsFound() = runTest {
+        val json = Json.parseToJsonElement("""{"plants":[{"id":"abcdef00-1234-4567-89ab-000000000001","nickname":"Fern"}],
+            "timeline":[{"id":"abcdef00-1234-4567-89ab-000000000002","subjectId":"abcdef00-1234-4567-89ab-000000000001",
+              "subjectType":"Plant","kind":"Change","occurredAt":"2026-04-01T09:00:00Z",
+              "Lines":[{"Key":"MovedTo","Args":[{"Text":"Greenhouse"}]}]}]}
+        """).jsonObject
+        val store = TodayStore(json)
+
+        // What the app wrote is put into words from its lines, as the screen does
+        val catalog = SearchLoader(store, store.space, TimeZone.UTC, written = { _, _, lines, _ ->
+            lines.flatMap { (it["args"] as JsonArray) }.joinToString { it.jsonObject["text"]?.jsonPrimitive?.content.orEmpty() }
+        }).load("en")
+
+        assertEquals(1, catalog.index.find("greenhouse").notes.size)
+    }
+
+}
+
+/** The same vectors with every field name spelled another way, so a read by an exact name shows. */
+class RespelledSearchGoldenVectorsTest : SearchGoldenVectorsTest() {
+    override fun spell(rows: JsonObject) = rows.respelledRows()
 }

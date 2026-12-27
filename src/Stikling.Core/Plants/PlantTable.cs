@@ -231,7 +231,7 @@ public static class PlantTable
         IEnumerable<Plant>? everyPlant = null)
     {
         // Generations are counted over every plant, gone ones too, and worked out once
-        var family = everyPlant?.ToList();
+        var family = everyPlant is null ? null : PlantLineage.ById(everyPlant);
         var byPlant = careLogs.Where(l => !l.IsDeleted).ToLookup(l => l.PlantId);
 
         return plants.Select(plant =>

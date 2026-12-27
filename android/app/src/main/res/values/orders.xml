@@ -65,6 +65,7 @@
     <string name="orders_delete_failed">Couldn\'t delete the order. Try again.</string>
     <string name="orders_unpack_failed">The box couldn\'t be unpacked. You can try again.</string>
     <string name="orders_gone">The order was deleted on another device, so it can\'t be saved.</string>
+    <string name="orders_newer_removed">Removed from the order</string>
     <plurals name="orders_unpack_skipped">
         <item quantity="one">%1$d item had already been changed on another device, so it was left as it is.</item>
         <item quantity="other">%1$d items had already been changed on another device, so they were left as they are.</item>

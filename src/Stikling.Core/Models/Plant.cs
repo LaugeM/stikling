@@ -337,7 +337,7 @@ public sealed class Plant : Entity
     public string? SitterNote { get; set; }
 
     /// <summary>Your own labels, e.g. "variegated", "rare" or "for swap". See <see cref="Plants.PlantTags"/>.</summary>
-    public List<string> Tags { get; set; } = [];
+    public List<string> Tags { get; set => field = value ?? []; } = [];
 
     /// <summary>
     /// Short texts for what makes the plant hard for someone else to look after, like "High up", "Hanging" or

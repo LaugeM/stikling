@@ -223,6 +223,7 @@
             return;
 
         busy = true;
+        var saved = false;
         try
         {
             var check = await NameChecks.AppendAsync(PlantId, newCheck.Day.GetValueOrDefault(), newCheck.How, newCheck.PhotoId);
@@ -233,7 +234,7 @@
                 message = Strings.NameCheck.EvidenceLeftOff;
             draft = null;
             formOpen = false;
-            await LoadAsync();
+            saved = true;
         }
         catch (InvalidOperationException)
         {
@@ -261,6 +262,8 @@
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     /// <summary>How a check was made, as a line reads it. One nobody said, or one this version doesn't know, reads as Other.</summary>

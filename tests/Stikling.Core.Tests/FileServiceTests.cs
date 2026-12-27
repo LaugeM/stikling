@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Files;
 using Stikling.Core.Models;
 using Stikling.Core.Sync;
@@ -95,12 +96,16 @@ public class FileServiceTests
         Assert.Equal(FileRules.MaxFilesPerRecord + 3, (await Service().ForSubjectAsync(FileSubject.Plant, plant)).Count);
     }
 
+    private async Task<bool> Rename(Guid id, string? name) =>
+        await repository.GetAsync(id) is { } file
+        && (await Service().RenameAsync(new SheetEdit<AttachedFile>(file), name ?? "")).Saved;
+
     [Fact]
     public async Task A_file_is_renamed_with_its_name_trimmed()
     {
         var file = await Add("Receipt.pdf");
 
-        Assert.True(await Service().RenameAsync(file.Id, "  Pot receipt  "));
+        Assert.True(await Rename(file.Id, "  Pot receipt  "));
 
         Assert.Equal("Pot receipt", repository.Files[file.Id].Name);
     }
@@ -113,7 +118,7 @@ public class FileServiceTests
     {
         var file = await Add("Receipt.pdf");
 
-        Assert.False(await Service().RenameAsync(file.Id, name));
+        Assert.False(await Rename(file.Id, name));
 
         Assert.Equal("Receipt.pdf", repository.Files[file.Id].Name);
     }
@@ -123,8 +128,8 @@ public class FileServiceTests
     {
         var file = await Add("Receipt.pdf");
 
-        Assert.False(await Service().RenameAsync(file.Id, new string('a', 201)));
-        Assert.True(await Service().RenameAsync(file.Id, new string('b', 200)));
+        Assert.False(await Rename(file.Id, new string('a', 201)));
+        Assert.True(await Rename(file.Id, new string('b', 200)));
 
         Assert.Equal(new string('b', 200), repository.Files[file.Id].Name);
     }
@@ -135,8 +140,8 @@ public class FileServiceTests
         var file = await Add();
         await Service().DeleteAsync(file.Id);
 
-        Assert.False(await Service().RenameAsync(file.Id, "New name"));
-        Assert.False(await Service().RenameAsync(Guid.NewGuid(), "New name"));
+        Assert.False(await Rename(file.Id, "New name"));
+        Assert.False(await Rename(Guid.NewGuid(), "New name"));
     }
 
     [Fact]

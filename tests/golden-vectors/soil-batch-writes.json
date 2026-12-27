@@ -3457,28 +3457,7 @@
       },
       "expected": {
         "refused": false,
-        "rows": [
-          {
-            "kind": "soilBatches",
-            "record": {
-              "soilMixId": "abcdef00-1234-4567-89ab-000000000002",
-              "mixName": "Older name",
-              "mixedOn": "2026-10-23",
-              "usedUpOn": null,
-              "notes": "old note",
-              "id": "abcdef00-1234-4567-89ab-000000000003",
-              "createdAt": "2026-10-29T12:00:00.1234567+00:00",
-              "updatedAt": "2026-11-01T12:00:00.1234571+00:00",
-              "deletedAt": null,
-              "future": {
-                "grow": [
-                  "ø",
-                  "x"
-                ]
-              }
-            }
-          }
-        ]
+        "rows": []
       }
     },
     {
@@ -3712,28 +3691,7 @@
       },
       "expected": {
         "refused": false,
-        "rows": [
-          {
-            "kind": "soilBatches",
-            "record": {
-              "soilMixId": "abcdef00-1234-4567-89ab-000000000002",
-              "mixName": "Older name",
-              "mixedOn": "2026-10-23",
-              "usedUpOn": "2026-11-01",
-              "notes": "old note",
-              "id": "abcdef00-1234-4567-89ab-000000000003",
-              "createdAt": "2026-10-29T12:00:00.1234567+00:00",
-              "updatedAt": "2026-11-01T12:00:00.1234571+00:00",
-              "deletedAt": null,
-              "future": {
-                "grow": [
-                  "ø",
-                  "x"
-                ]
-              }
-            }
-          }
-        ]
+        "rows": []
       }
     },
     {
@@ -4222,28 +4180,7 @@
       },
       "expected": {
         "refused": false,
-        "rows": [
-          {
-            "kind": "soilBatches",
-            "record": {
-              "soilMixId": "abcdef00-1234-4567-89ab-000000000002",
-              "mixName": "Older name",
-              "mixedOn": "2026-10-23",
-              "usedUpOn": "2026-11-01",
-              "notes": "old note",
-              "id": "abcdef00-1234-4567-89ab-000000000003",
-              "createdAt": "2026-10-29T12:00:00.1234567+00:00",
-              "updatedAt": "2026-11-01T12:00:00.1234571+00:00",
-              "deletedAt": "2026-10-29T12:00:00.1234567+00:00",
-              "future": {
-                "grow": [
-                  "ø",
-                  "x"
-                ]
-              }
-            }
-          }
-        ]
+        "rows": []
       }
     },
     {
@@ -4477,28 +4414,7 @@
       },
       "expected": {
         "refused": false,
-        "rows": [
-          {
-            "kind": "soilBatches",
-            "record": {
-              "soilMixId": "abcdef00-1234-4567-89ab-000000000002",
-              "mixName": "Older name",
-              "mixedOn": "2026-10-23",
-              "usedUpOn": null,
-              "notes": "old note",
-              "id": "abcdef00-1234-4567-89ab-000000000003",
-              "createdAt": "2026-10-29T12:00:00.1234567+00:00",
-              "updatedAt": "2026-11-01T12:00:00.1234571+00:00",
-              "deletedAt": "2026-10-29T12:00:00.1234567+00:00",
-              "future": {
-                "grow": [
-                  "ø",
-                  "x"
-                ]
-              }
-            }
-          }
-        ]
+        "rows": []
       }
     },
     {

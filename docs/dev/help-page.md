@@ -34,7 +34,7 @@ More, the side menu, Search, the front page, and the first-run empty states. The
 
 ## The plain HTML copy
 
-The deploy renders the page to plain HTML for search engines and into `llms-full.txt` for AI tools (`tools/static-pages/render.cs`). It passes `Complete = true`, which shows every topic as a section with an h2 and its line, each heading as an h3, and all 243 questions once as details elements, with chips at the top that jump to each topic. Start here, the search box, the page buttons and Write to me are left out, along with anything else that needs the app. `.github/scripts/prepare-pages.py` turns that HTML into `llms-full.txt`, where an h2 becomes `###` and an h3 becomes `####`.
+The deploy renders the page to plain HTML for search engines and into `llms-full.txt` for AI tools (`tools/static-pages/render.cs`). It passes `Complete = true`, which shows every topic as a section with an h2 and its line, each heading as an h3, and all 244 questions once as details elements, with chips at the top that jump to each topic. Start here, the search box, the page buttons and Write to me are left out, along with anything else that needs the app. `.github/scripts/prepare-pages.py` turns that HTML into `llms-full.txt`, where an h2 becomes `###` and an h3 becomes `####`.
 
 The page has to render without a browser, so anything that calls JavaScript goes in `OnAfterRenderAsync`, and `Complete` is how the page knows to leave out what only works in the app. The copy calls no JavaScript at all, and a call arriving there stops the render instead of passing quietly.
 

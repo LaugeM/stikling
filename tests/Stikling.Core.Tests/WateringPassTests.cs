@@ -489,6 +489,20 @@ public class WateringPassTests
     }
 
     [Fact]
+    public async Task Logging_and_undoing_one_watering_say_which_entries_changed()
+    {
+        var saving = new Saving();
+        var plant = Guid.NewGuid();
+
+        var saved = await saving.Care.LogWateringAsync(new PassWatering(plant, CareKind.Watered, Feed()), Label);
+
+        Assert.Equal(saving.Logs.Logs.Select(l => l.Id).Order(), saved.Select(l => l.Id).Order());
+        Assert.Equal([CareKind.Watered, CareKind.Fertilised], saved.Select(l => l.Kind));
+        Assert.Equal(saved.Select(l => l.Id).Order(), (await saving.Care.UndoWateringAsync(saved[0].Id)).Order());
+        Assert.Empty(await saving.Care.UndoWateringAsync(saved[0].Id));
+    }
+
+    [Fact]
     public async Task Undoing_a_watering_keeps_a_feeding_logged_by_hand_earlier_or_later_the_same_day()
     {
         var saving = new Saving();

@@ -2,6 +2,7 @@ package app.stikling.round
 
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.TimelineEntry
+import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Subject
 import app.stikling.ActiveRecords
@@ -9,6 +10,7 @@ import app.stikling.core.photos.covers
 import app.stikling.core.storage.ReadRecords
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.RecordStamp
@@ -66,6 +68,7 @@ internal data class RoundSnapshot(
     val queue: List<Int> = emptyList(),
     val pos: Int = 0,
     val leaveOutHand: Boolean = false,
+    val skippedOnly: Boolean = false,
     val busy: Boolean = false,
     /** The type of what went wrong with the last answer, or with the load, never a message. */
     val failure: String? = null,
@@ -77,8 +80,18 @@ internal data class RoundSnapshot(
 
     fun restart(leaveOut: Boolean): RoundSnapshot {
         val order = GoingRound.queue(cards, leaveOut)
-        return copy(queue = order, pos = GoingRound.positionIn(order, GoingRound.startAt(cards, days)), leaveOutHand = leaveOut)
+        return copy(
+            queue = order, pos = GoingRound.positionIn(order, GoingRound.startAt(cards, days)),
+            leaveOutHand = leaveOut, skippedOnly = false,
+        )
     }
+
+    fun skipped() = copy(
+        queue = GoingRound.queue(cards, leaveOutHand).filter { !days[it].any },
+        pos = 0,
+        skippedOnly = true,
+        failure = null,
+    )
 
     /** Stays on the plant or cutting [id] when it is in the queue, as it was before the cards were read again. */
     fun stayOn(id: String?): RoundSnapshot {
@@ -104,6 +117,8 @@ internal data class RoundSnapshot(
     val done get() = phase == RoundPhase.Round && pos >= queue.size
     val index get() = if (phase == RoundPhase.Round) queue.getOrNull(pos) else null
 }
+
+internal data class RoundProgress(val day: String?, val skipped: Boolean, val order: List<String>?)
 
 /** A record the round meant to change is no longer stored. */
 internal class RecordGoneException : Exception()
@@ -157,12 +172,14 @@ internal class RoundSession(
      * Reads the cards on entry, and again when a new day has begun. [keep] is the plant or cutting the round stays on
      * when it is still there.
      */
-    suspend fun load(keep: String? = null) {
+    suspend fun load(keep: String? = null, visit: RoundProgress? = null) {
         // A new day has an end of its own, so finishing it puts its round off too
-        endHandled = false
         try {
             withContext(Dispatchers.Default) {
                 val day = today()
+                val sameDay = visit?.takeIf { it.day == day.toString() }
+                val reviewing = sameDay?.skipped == true
+                endHandled = reviewing
                 val loaded = loader.load(space, day, zone)
                 data = loaded
                 val room = request as? RoundRequest.Room
@@ -171,7 +188,10 @@ internal class RoundSession(
                     return@withContext
                 }
                 val on = loaded.settings.wateringReminder
-                val cards = when (request) {
+                val order = sameDay?.order
+                val cards = if (on && order != null && (request == RoundRequest.Due || request == RoundRequest.Next)) {
+                    GoingRound.forSavedWatering(order, loaded, day, zone, language)
+                } else when (request) {
                     RoundRequest.Due -> if (on) GoingRound.forDue(loaded, day, zone, language) else emptyList()
                     RoundRequest.Next -> if (on) GoingRound.forNext(loaded, day, zone, language) else emptyList()
                     RoundRequest.Back -> {
@@ -191,8 +211,12 @@ internal class RoundSession(
                         careLogs = loaded.careLogs,
                         today = day,
                         covers = covers,
-                    ).restart(cards.any(GoingRound::needsHand) && handDay() == day.toString()).stayOn(keep)
+                    ).restart(cards.any(GoingRound::needsHand) && handDay() == day.toString())
+                        .let { round -> if (reviewing) round.skipped() else round }
+                        .stayOn(keep)
                 }
+                // Recreating a screen is never an answer, even if a pull finished the round.
+                if (visit != null) return@withContext
                 try {
                     checkEnd()
                 } catch (e: CancellationException) {
@@ -255,26 +279,27 @@ internal class RoundSession(
             act {
                 // The entry is read before it is gone, to find the wait it started
                 val entry = loader.timeline(space, zone).find { it.id == looked }
+                val started = if (looked in lookedOverWaits) null else entry?.let { waitStartedBy(card, it) }
                 remove(RecordKey(space, RecordKinds.timeline.name, looked))
                 // Taking it back also takes back the wait it started, so the plant is due on Today again
-                (lookedOverWaits.remove(looked) ?: entry?.let { waitStartedBy(card, it) })?.let { putOff(it, today()) }
+                (lookedOverWaits.remove(looked) ?: started)?.let { putOff(it, today()) }
             }
             return
         }
         act(step = 1) {
-            val entry = RoundWrites.lookedOver(card.subject, context()) as RecordWrite.New
-            val writes = mutableListOf<RecordWrite>(entry)
+            var waiting: RecordWrite? = null
             val plant = card.subject as? Plant
             val guess = card.guess
             var wait: String? = null
             if (plant != null && card.dueNow && guess != null && day.wateredId == null) {
                 WateringAnswers.notYet(plant, guess, day.reading?.value, today())?.let { (key, until) ->
                     loader.checkWait(space, plant, zone)
-                    writes += RoundWrites.putOff(key, until, existingPutOff(key), context())
+                    waiting = RoundWrites.putOff(key, until, existingPutOff(key), context())
                     wait = key
                 }
             }
-            write(writes)
+            val entry = RoundWrites.lookedOver(card.subject, context(), waiting) as RecordWrite.New
+            write(listOfNotNull(entry, waiting))
             wait?.let { lookedOverWaits[entry.record.key.id] = it }
         }
     }
@@ -314,13 +339,7 @@ internal class RoundSession(
     suspend fun goThroughSkipped() {
         val s = snapshot
         if (!s.done || s.busy) return
-        update {
-            it.copy(
-                queue = GoingRound.queue(it.cards, it.leaveOutHand).filter { index -> !it.days[index].any },
-                pos = 0,
-                failure = null,
-            )
-        }
+        update { it.skipped() }
     }
 
     private fun current(): Pair<RoundCard, RoundDay>? {
@@ -443,7 +462,8 @@ internal class RoundSession(
 
     /**
      * The wait a Looked over from an earlier visit or another device started, when nothing in this visit remembers it.
-     * The entry and the wait are saved together, so a wait saved at another moment is left alone.
+     * The entry and the wait are saved together, so a wait saved at another moment is left alone. One that was dated ahead
+     * of the clock says nothing about the moment, and has the same updatedAt as the entry instead.
      */
     private suspend fun waitStartedBy(card: RoundCard, entry: TimelineEntry): String? {
         val plant = card.subject as? Plant ?: return null
@@ -451,9 +471,10 @@ internal class RoundSession(
         val key = PutOffs.water(plant.id, guess.lastWatered)
         val saved = existingPutOff(key) ?: return null
         val stamp = RecordStamp.read(saved.json, zone) ?: return null
-        val until = (saved.data["until"] as? JsonPrimitive)?.content ?: return null
-        val together = (stamp.updatedAt - entry.createdAt).absoluteValue <= 5.seconds
-        return key.takeIf { stamp.deletedAt == null && together && until > today().toString() }
+        val until = (saved.data.webField("until") as? JsonPrimitive)?.content ?: return null
+        val looked = store.find(RecordKey(space, RecordKinds.timeline.name, entry.id))?.let { RecordStamp.read(it.json, zone) }
+        val together = (stamp.updatedAt - entry.createdAt).absoluteValue <= 5.seconds || stamp.updatedAt == looked?.updatedAt
+        return key.takeIf { !MeasurementForm.isDeleted(saved) && together && until > today().toString() }
     }
 
     private suspend fun putOff(key: String, until: LocalDate) =

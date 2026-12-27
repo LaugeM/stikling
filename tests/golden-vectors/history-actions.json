@@ -3051,6 +3051,492 @@
       }
     },
     {
+      "name": "An entry is deleted at the time of its photo when that is later.",
+      "input": {
+        "action": "clean",
+        "language": "en",
+        "entries": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000081",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+            "kind": "Note",
+            "occurredAt": "2026-12-15T07:15:42.1234567+00:00",
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000082"
+            ],
+            "text": null,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T09:55:42.1234567+00:00",
+            "future": {
+              "x": 7
+            }
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000082",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+            "subjectType": "Plant",
+            "takenAt": "2026-12-15T08:15:42.1234567+01:00",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T10:15:42.1234567+00:00",
+            "future": {
+              "keep": true
+            },
+            "deletedAt": "2026-12-18T10:15:42.1234567+00:00"
+          }
+        ],
+        "marks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000083",
+            "photoId": "abcdef00-1234-4567-89ab-000000000082",
+            "shape": "Circle",
+            "x1": 0.1,
+            "y1": 0.2,
+            "x2": 0.3,
+            "y2": 0.4,
+            "label": "Old",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+            "future": {
+              "comments": true
+            }
+          }
+        ],
+        "measurements": [],
+        "day": null,
+        "flag": false,
+        "label": null,
+        "pts": [
+          -0.2,
+          0.12345,
+          1.08,
+          0.77775
+        ],
+        "shape": "Arrow",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "zone": "+01:00",
+        "subject": "abcdef00-1234-4567-89ab-000000000080",
+        "photoId": "abcdef00-1234-4567-89ab-000000000082",
+        "markId": "abcdef00-1234-4567-89ab-000000000083",
+        "fresh": "abcdef00-1234-4567-89ab-000000000099"
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "kind": "Note",
+              "occurredAt": "2026-12-15T07:15:42.1234567+00:00",
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000082"
+              ],
+              "text": null,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T10:15:42.1234567+00:00",
+              "future": {
+                "x": 7
+              },
+              "deletedAt": "2026-12-18T10:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A photo gets the time of its entry when that is later.",
+      "input": {
+        "action": "clean",
+        "language": "en",
+        "entries": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000081",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+            "kind": "Note",
+            "occurredAt": "2026-12-15T07:15:42.1234567+00:00",
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000082"
+            ],
+            "text": null,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T10:15:42.1234567+00:00",
+            "future": {
+              "x": 7
+            }
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000082",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+            "subjectType": "Plant",
+            "takenAt": "2026-12-15T08:15:42.1234567+01:00",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T09:55:42.1234567+00:00",
+            "future": {
+              "keep": true
+            },
+            "deletedAt": "2026-12-18T09:55:42.1234567+00:00"
+          }
+        ],
+        "marks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000083",
+            "photoId": "abcdef00-1234-4567-89ab-000000000082",
+            "shape": "Circle",
+            "x1": 0.1,
+            "y1": 0.2,
+            "x2": 0.3,
+            "y2": 0.4,
+            "label": "Old",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+            "future": {
+              "comments": true
+            }
+          }
+        ],
+        "measurements": [],
+        "day": null,
+        "flag": false,
+        "label": null,
+        "pts": [
+          -0.2,
+          0.12345,
+          1.08,
+          0.77775
+        ],
+        "shape": "Arrow",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "zone": "+01:00",
+        "subject": "abcdef00-1234-4567-89ab-000000000080",
+        "photoId": "abcdef00-1234-4567-89ab-000000000082",
+        "markId": "abcdef00-1234-4567-89ab-000000000083",
+        "fresh": "abcdef00-1234-4567-89ab-000000000099"
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "kind": "Note",
+              "occurredAt": "2026-12-15T07:15:42.1234567+00:00",
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000082"
+              ],
+              "text": null,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T10:15:42.1234568+00:00",
+              "future": {
+                "x": 7
+              },
+              "deletedAt": "2026-12-18T10:15:42.1234568+00:00"
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000082",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "subjectType": "Plant",
+              "takenAt": "2026-12-15T08:15:42.1234567+01:00",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T10:15:42.1234568+00:00",
+              "future": {
+                "keep": true
+              },
+              "deletedAt": "2026-12-18T10:15:42.1234568+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Two entries and their photo are deleted at the latest of their times.",
+      "input": {
+        "action": "clean",
+        "language": "en",
+        "entries": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000081",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+            "kind": "Note",
+            "occurredAt": "2026-12-15T07:15:42.1234567+00:00",
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000082"
+            ],
+            "text": null,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T10:35:42.1234567+00:00",
+            "future": {
+              "x": 7
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000085",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+            "kind": "Note",
+            "occurredAt": "2026-12-15T07:17:42.1234567+00:00",
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000082"
+            ],
+            "text": null,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+            "future": {
+              "x": 7
+            }
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000082",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+            "subjectType": "Plant",
+            "takenAt": "2026-12-15T08:15:42.1234567+01:00",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T09:55:42.1234567+00:00",
+            "future": {
+              "keep": true
+            },
+            "deletedAt": "2026-12-18T09:55:42.1234567+00:00"
+          }
+        ],
+        "marks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000083",
+            "photoId": "abcdef00-1234-4567-89ab-000000000082",
+            "shape": "Circle",
+            "x1": 0.1,
+            "y1": 0.2,
+            "x2": 0.3,
+            "y2": 0.4,
+            "label": "Old",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+            "future": {
+              "comments": true
+            }
+          }
+        ],
+        "measurements": [],
+        "day": null,
+        "flag": false,
+        "label": null,
+        "pts": [
+          -0.2,
+          0.12345,
+          1.08,
+          0.77775
+        ],
+        "shape": "Arrow",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "zone": "+01:00",
+        "subject": "abcdef00-1234-4567-89ab-000000000080",
+        "photoId": "abcdef00-1234-4567-89ab-000000000082",
+        "markId": "abcdef00-1234-4567-89ab-000000000083",
+        "fresh": "abcdef00-1234-4567-89ab-000000000099"
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000085",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "kind": "Note",
+              "occurredAt": "2026-12-15T07:17:42.1234567+00:00",
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000082"
+              ],
+              "text": null,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T10:35:42.1234568+00:00",
+              "future": {
+                "x": 7
+              },
+              "deletedAt": "2026-12-18T10:35:42.1234568+00:00"
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "kind": "Note",
+              "occurredAt": "2026-12-15T07:15:42.1234567+00:00",
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000082"
+              ],
+              "text": null,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T10:35:42.1234568+00:00",
+              "future": {
+                "x": 7
+              },
+              "deletedAt": "2026-12-18T10:35:42.1234568+00:00"
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000082",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "subjectType": "Plant",
+              "takenAt": "2026-12-15T08:15:42.1234567+01:00",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T10:35:42.1234568+00:00",
+              "future": {
+                "keep": true
+              },
+              "deletedAt": "2026-12-18T10:35:42.1234568+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Less than a minute apart they keep their own times.",
+      "input": {
+        "action": "clean",
+        "language": "en",
+        "entries": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000081",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+            "kind": "Note",
+            "occurredAt": "2026-12-15T07:15:42.1234567+00:00",
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000082"
+            ],
+            "text": null,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T09:55:42.1234567+00:00",
+            "future": {
+              "x": 7
+            }
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000082",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+            "subjectType": "Plant",
+            "takenAt": "2026-12-15T08:15:42.1234567+01:00",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T09:56:42.1234567+00:00",
+            "future": {
+              "keep": true
+            },
+            "deletedAt": "2026-12-18T09:56:42.1234567+00:00"
+          }
+        ],
+        "marks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000083",
+            "photoId": "abcdef00-1234-4567-89ab-000000000082",
+            "shape": "Circle",
+            "x1": 0.1,
+            "y1": 0.2,
+            "x2": 0.3,
+            "y2": 0.4,
+            "label": "Old",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+            "future": {
+              "comments": true
+            }
+          }
+        ],
+        "measurements": [],
+        "day": null,
+        "flag": false,
+        "label": null,
+        "pts": [
+          -0.2,
+          0.12345,
+          1.08,
+          0.77775
+        ],
+        "shape": "Arrow",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "zone": "+01:00",
+        "subject": "abcdef00-1234-4567-89ab-000000000080",
+        "photoId": "abcdef00-1234-4567-89ab-000000000082",
+        "markId": "abcdef00-1234-4567-89ab-000000000083",
+        "fresh": "abcdef00-1234-4567-89ab-000000000099"
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "kind": "Note",
+              "occurredAt": "2026-12-15T07:15:42.1234567+00:00",
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000082"
+              ],
+              "text": null,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T09:55:42.1234568+00:00",
+              "future": {
+                "x": 7
+              },
+              "deletedAt": "2026-12-18T09:55:42.1234568+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "Measurements keep a change entry and its English line.",
       "input": {
         "action": "clean",

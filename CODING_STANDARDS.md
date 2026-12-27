@@ -12,6 +12,7 @@ People keep their real plants in the app, so their data has to outlive any versi
 - New data is designed so it won't need deleting later. Add fields and records rather than giving old ones a new meaning.
 - Nothing deletes or overwrites someone's data unless they asked for it in the app. When a destructive change is the better one, it is offered next to the safe one with what it would lose, and the safe one is the default.
 - Enums are stored as text. A new value in an existing enum stops older versions of the app reading every record that uses it, so a new meaning gets a field of its own, or the enum is read with `TolerantNullableEnumConverter`.
+- A stored record can have a null for a list or a text that this version never has as null, or in a list. Everything that reads records into their types does it with options from `StoredJson.WithoutNulls`, which puts in the field's default, so pages don't check for it. That default is saved with the next edit, so it has to be an empty list or text. Anything else, like a date, is nullable in its model, and the rules leave the record out. A null in a number, date, choice or yes/no that can't be empty still makes the record unreadable. `NullFieldTests` tries every kind.
 - A pull request that changes how data is stored says so, and says how old data is handled and whether reverting it is safe.
 
 ## Sync and backup round trips
@@ -39,9 +40,11 @@ Every record can arrive from another device, a backup or the server, in any orde
 ## Blazor components
 
 - Pages load their data in `OnInitializedAsync` or `OnParametersSetAsync` and handle a parameter that changes while the page is open. Work that outlives the component is cancelled in `Dispose`.
+- Components inherit `RecordComponent`, set in `_Imports.razor`. It hands an `UnreadableRecordException` to the `RecordBoundary` around the page, and every other exception goes on as usual. A component with another base class has to do that itself. An action that stops after a write reports that some changes were saved. Use `ReloadAfterSaveAsync` for the final refresh when all writes have finished. Close a saved sheet before refreshing and keep its callback outside the catch for save errors. A failed refresh must never invite a second save.
 - No `async void`. Event handlers return `Task`, so exceptions reach the error boundary.
 - Code that only works in a browser stays behind a service like `DeviceFiles` or `PhotoService`, never in a page, and the time comes from `TimeProvider` so Core can be tested on a fixed day.
 - Lists and detail pages have `<ReloadOnSync Reload="..." />`. Edit pages don't, so nothing changes under someone filling in a form.
+- A form that edits a stored record makes a `RecordEdit<T>` when it opens and saves through it. It reads the record again, keeps what changed elsewhere in fields the form didn't touch, and stops to ask when the same field changed in both places or the record was deleted. The page shows the question with `NewerVersion`. Fields that only make sense together are listed in `RecordGroups`, what the form changes by itself is given to `RecordEdit` as `tidy`, and a new seller or place typed in the form is stored in the write, never before the question. A form that saves the copy it loaded overwrites what another device wrote meanwhile. A sheet on a detail page does the same with a `SheetEdit<T>` made from the record the page shows. A button with nothing typed, like a tick or a star, has no question to ask: it uses `ChangeAsync` from `RecordChanges`, which reads the record again, changes only its own fields and does nothing when the record is gone. When that means the button did nothing, the page says so. A day picked in a sheet goes through a `PickedDay`, so one set elsewhere meanwhile isn't replaced without a word. The record is saved before its line on the history, inside `PartlySavedException.AfterSaveAsync`, so a second try doesn't write a second line.
 - Long lists are virtualized or paged, and work that runs on every render (sorting, grouping, filtering) is done once when the data changes.
 - Photos and files stay in JavaScript. The image data only crosses into C# when a backup is written or restored.
 
@@ -51,6 +54,7 @@ The same data, sync, progressive disclosure and accessibility rules apply to the
 
 - Keep `:core` free of Android and JVM APIs, so its rules keep building for both JVM and JavaScript.
 - Write rules edit the raw JSON through `RawRecord.editToSave` rather than rewriting a typed model, so unknown fields from newer versions survive and `updatedAt` and `deletedAt` stay consistent across spellings.
+- A form that saves an existing record keeps the record as it was when the form opened and saves through `core/edits`. What changed elsewhere in fields the form didn't touch is kept, and saving stops to ask with `NewerVersion` when the same field changed in both places or the record was deleted. The check and the write run under the same lock, and a save that asks writes nothing. Fields that only make sense together are given to `EditShape` as a group.
 - Every change to `RawRecords.sq` after version 1 comes with a numbered `.sqm` migration next to it and a regenerated `<version>.db` schema file.
 - Key Compose screen state by collection space (`RecordSpace`), so switching collections or signing out cannot leave an earlier collection on screen.
 - Writes take the active records from `sync.state`, verify the caller's role and that the same sign-in and collection are still active, and call `sync.localWrite` after saving.

@@ -1,6 +1,9 @@
 package app.stikling.plants
 
 import app.stikling.ActiveRecords
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditBase
+import app.stikling.core.edits.EditsDontFit
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.SubjectType
@@ -30,12 +33,17 @@ import app.stikling.core.storage.mentioning
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.today.NoteCorrections
+import app.stikling.core.today.NoteShown
+import app.stikling.core.today.OpenedEntry
 import app.stikling.core.today.PlantCareEntry
 import app.stikling.core.today.PlantCareWrites
 import app.stikling.core.today.PlantLogWrites
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WateringForms
 import app.stikling.core.today.WriteContext
+import app.stikling.core.today.correctedCare
+import app.stikling.edits.FormQuestion
 import app.stikling.measures.noteOnce
 import app.stikling.round.RecordGoneException
 import kotlin.coroutines.cancellation.CancellationException
@@ -103,7 +111,12 @@ internal data class PlantPageState(
     val refusal: String? = null,
     /** Writes that went through, so an open form knows when to close. */
     val writes: Int = 0,
+    /** The entry that is being corrected, as it was last read. It stays when the entry is deleted elsewhere. */
+    val correcting: CorrectedEntry? = null,
 )
+
+/** An entry in a sheet, the day it is on, and what it is made from if it was deleted and is to come back. */
+internal data class CorrectedEntry(val entry: DiaryEntry, val day: LocalDate, val opened: OpenedEntry)
 
 /**
  * One plant's page: it reads what the page shows and writes notes and care as the web does. It holds no Android and
@@ -123,6 +136,8 @@ internal class PlantPageSession(
     private val newId: () -> String = { Uuid.random().toString() },
     /** A pot's name as the history has it, in centimetres. */
     private val potName: (PotChoice) -> String = { it.name.orEmpty() },
+    /** What the open sheet asks before a correction is saved over something newer. */
+    private val question: FormQuestion = FormQuestion(),
 ) {
     @Volatile
     var state = PlantPageState(today = today(), signedIn = active.login != null)
@@ -134,6 +149,16 @@ internal class PlantPageSession(
     private val reader = PlantReader(store, space, zone)
     private val key = RecordKey(space, RecordKinds.plants.name, plantId)
     private val reading = Mutex()
+
+    @Volatile
+    private var correctingId: String? = null
+
+    /** The plant as it was last read here, and as it was when the sheet for how it left opened, in case it is deleted meanwhile. */
+    @Volatile
+    private var row: RawRecord? = null
+
+    @Volatile
+    private var leavingRow: RawRecord? = null
 
     private fun today() = clock.now().toLocalDateTime(zone).date
 
@@ -149,10 +174,14 @@ internal class PlantPageSession(
             withContext(Dispatchers.Default) {
                 val page = reader.page(plantId, language, active.personId, role, today())
                 val stored = if (page == null) null else store.find(key)
+                if (stored != null) row = stored
+                // The page stays while the sheet is open, so saving can ask whether the plant comes back
+                if (page == null && leavingRow != null && state.page != null) return@withContext
                 val departure = stored?.let { PlantDeparture.read(plantAsRead(it).data) }
                 // The others in its pot name it
                 val standing = stored?.let { PlantStanding.read(it, store.mentioning(space, RecordKinds.plants.name, plantId), zone) }
-                update { it.copy(phase = if (page == null) PlantPagePhase.Gone else PlantPagePhase.Ready, page = page, today = today(), departure = departure, standing = standing) }
+                val correcting = correctingId?.let { id -> page?.let { corrected(it, id) } ?: state.correcting?.takeIf { it.entry.id == id } }
+                update { it.copy(phase = if (page == null) PlantPagePhase.Gone else PlantPagePhase.Ready, page = page, today = today(), departure = departure, standing = standing, correcting = correcting) }
             }
             // An open sheet follows what a sync brought
             if (state.offers is OffersState.Ready) readOffers()
@@ -162,6 +191,29 @@ internal class PlantPageSession(
             failed(e)
             update { if (it.page == null) it.copy(phase = PlantPagePhase.Failed) else it }
         }
+    }
+
+    /** The sheet that corrects this entry is open, or none is. The entry is kept as it was, in case it is deleted meanwhile. */
+    suspend fun correcting(entryId: String?) {
+        if (entryId == correctingId) return
+        correctingId = entryId
+        if (entryId == null) update { it.copy(correcting = null) } else load()
+    }
+
+    /** The sheet for how the plant left is open, or it isn't. */
+    suspend fun leaving(open: Boolean) {
+        if (open == (leavingRow != null)) return
+        leavingRow = if (open) row else null
+        if (!open) load()
+    }
+
+    /** Null when the entry isn't there any more. */
+    private suspend fun corrected(page: PlantPage, id: String): CorrectedEntry? {
+        val (day, entry) = page.diary.firstNotNullOfOrNull { on -> on.entries.find { it.id == id }?.let { on.day to it } } ?: return null
+        val kind = if (entry is DiaryCare) RecordKinds.careLogs else RecordKinds.timeline
+        val row = store.find(RecordKey(space, kind.name, id))?.takeUnless(MeasurementForm::isDeleted) ?: return null
+        val measurements = if (entry is DiaryNote) list(RecordKinds.measurements) else emptyList()
+        return CorrectedEntry(entry, day, OpenedEntry.of(row, measurements))
     }
 
     /** Reads what the sheets have to pick from. What is there already stays if it can't be read again. */
@@ -236,27 +288,43 @@ internal class PlantPageSession(
         careWrites(context).logReservoir(plantId, level, language == "da", day, notes) to JustSaved.Care
     }
 
-    /** [correct] makes the correction from the entry as it is stored now. */
-    suspend fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) = write { context ->
-        val (now) = stored<DiaryCare>(logId)
-        listOf(careWrites(context).update(logId, correct(now))) to JustSaved.Correction
+    /**
+     * [correct] makes the correction from the entry as it is stored now. [was] is the same with what the sheet showed
+     * before it was changed, and without it the correction is saved over whatever is stored.
+     */
+    suspend fun correctCare(
+        logId: String, was: ((DiaryCare) -> PlantCareEntry)? = null, correct: (DiaryCare) -> PlantCareEntry,
+    ) = write { context ->
+        val row = store.find(RecordKey(space, RecordKinds.careLogs.name, logId))
+        val (now, base) = if (row == null || MeasurementForm.isDeleted(row)) {
+            val kept = keptWhenDeleted<DiaryCare>(logId)
+            (kept.entry as DiaryCare) to EditBase.of(row, kept.opened.row, question.answers, context)
+        } else stored<DiaryCare>(logId).first to EditBase.of(row, row, question.answers, context)
+        val newer = CareForm.of(now, language == "da").entry(today())
+        val care = if (was == null) correct(now) else correctedCare(was(now), correct(now), newer, question.answers)
+        base.writes(listOf(careWrites(context, base.row).update(logId, care)), context) to JustSaved.Correction
     }
 
     /** The same for a note and the day it is from, and its measurements. */
     suspend fun correctNote(
         entryId: String, measures: MeasureDraft = MeasureDraft(), bringBack: (DiaryNote) -> BringBackChoice? = { null },
-        correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
+        was: NoteShown = NoteShown(), correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
     ) = write { context ->
-        val (now, on) = stored<DiaryNote>(entryId)
+        val row = store.find(RecordKey(space, RecordKinds.timeline.name, entryId))
+        val isGone = row == null || MeasurementForm.isDeleted(row)
+        val kept = if (isGone) keptWhenDeleted<DiaryNote>(entryId) else null
+        val (now, on) = if (kept != null) (kept.entry as DiaryNote) to kept.day else stored<DiaryNote>(entryId)
         val (text, day) = correct(now, on)
-        val entry = entry(entryId)
-        val entries = MeasurementEntries(context, role, language == "da")
-        val measurements = list(RecordKinds.measurements)
-        val kinds = list(RecordKinds.ownMeasureKinds)
-        val keeps = entries.keeps(entryId, measures, measurements, kinds)
-        val corrected = PlantLogWrites(context, role)
-            .correctEntry(plantId, entry, text, day, photosAndMeasurements(), keeps, bringBack = bringBack(now))
-        corrected + entries.correct(entry, corrected, measures, measurements, kinds) to JustSaved.Correction
+        val writes = NoteCorrections(context, role, language == "da").correct(SubjectType.Plant, plantId, row, kept?.opened, text, day,
+            bringBack(now), measures, was, photosAndMeasurements(), list(RecordKinds.ownMeasureKinds), question.answers)
+        (writes ?: throw RecordGoneException()) to JustSaved.Correction
+    }
+
+    /** What the sheet had of an entry that is deleted now, for a plant that is still here. */
+    private suspend inline fun <reified T : DiaryEntry> keptWhenDeleted(id: String): CorrectedEntry {
+        val plant = store.find(key)
+        if (plant == null || MeasurementForm.isDeleted(plant)) throw RecordGoneException()
+        return state.correcting?.takeIf { it.entry.id == id && it.entry is T } ?: throw RecordGoneException()
     }
 
     suspend fun delete(entry: DiaryEntry) = write { context ->
@@ -268,13 +336,24 @@ internal class PlantPageSession(
     }
 
     /** Marks how the plant left, or that it is back, with the plants in its pot: [changes] are the fields to set. */
-    suspend fun setStatus(changes: JsonObject) = write { context ->
+    suspend fun setStatus(changes: JsonObject): Boolean = mark(opened = null) { changes }
+
+    /** What the sheet for how it left says, put together with what is stored now. */
+    suspend fun leave(form: PlantDeparture): Boolean = mark(leavingRow) { plant ->
+        form.changesOnto(requireNotNull(PlantDeparture.read(plantAsRead(plant).data)) { "The plant can't be read." }, question.answers)
+    }
+
+    /** [opened] is the plant that can come back if it was deleted meanwhile. */
+    private suspend fun mark(opened: RawRecord?, changes: (RawRecord) -> JsonObject): Boolean = write { context ->
         val plants = list(RecordKinds.plants)
-        val plant = plants.firstOrNull { it.key == key }?.takeUnless(MeasurementForm::isDeleted) ?: throw RecordGoneException()
+        val found = plants.firstOrNull { it.key == key }
+        val base = opened?.let { EditBase.of(found, it, question.answers, context) }
+        val plant = base?.row ?: found?.takeUnless(MeasurementForm::isDeleted) ?: throw RecordGoneException()
         // One that was potted with another, or moved elsewhere, in the meantime can't leave from here
         val standing = checkNotNull(PlantStanding.read(plant, emptyList(), zone)) { "The plant can't be read." }
         if (!standing.isGone && !standing.inCollection) throw PlantChangedException()
-        FullPlantFormWrites.setStatus(plant, changes, plants, role, context) to JustSaved.Status
+        val writes = FullPlantFormWrites.setStatus(plant, changes(plant), plants, role, context)
+        (base?.writes(writes, context) ?: writes) to JustSaved.Status
     }
 
     /** One thing from the menu, planned from the records as they are now. */
@@ -299,8 +378,10 @@ internal class PlantPageSession(
 
     private suspend fun list(kind: RecordKind): List<RawRecord> = store.list(space, kind.name)
 
-    private suspend fun careWrites(context: WriteContext) = PlantCareWrites(context, role,
-        listOf(RecordKinds.plants, RecordKinds.feeds, RecordKinds.products, RecordKinds.ownCareKinds).flatMap { list(it) } + careLogs())
+    /** [corrected] is read instead of the log that is stored, for one that comes back. */
+    private suspend fun careWrites(context: WriteContext, corrected: RawRecord? = null) = PlantCareWrites(context, role,
+        listOf(RecordKinds.plants, RecordKinds.feeds, RecordKinds.products, RecordKinds.ownCareKinds).flatMap { list(it) } +
+            careLogs().filter { it.key != corrected?.key } + listOfNotNull(corrected))
 
     // A feed that comes with the watering is only worked out when every care log can be read
     private suspend fun careLogs(): List<RawRecord> {
@@ -331,6 +412,7 @@ internal class PlantPageSession(
         }
         changed()
         var done: JustSaved? = null
+        var went = false
         val problem = try {
             withContext(Dispatchers.Default) {
                 store.withPullLock {
@@ -339,22 +421,27 @@ internal class PlantPageSession(
                     done = what
                 }
             }
+            went = true
+            question.clear()
             null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            failed(e)
+            // Asking isn't a problem
+            if (e is AskFirst) question.ask(e.question) else failed(e)
             when (e) {
-                is IllegalArgumentException -> SaveProblem.Refused
+                is AskFirst -> null
+                is IllegalArgumentException, is EditsDontFit -> SaveProblem.Refused
                 is RecordGoneException -> SaveProblem.Gone
                 is PlantChangedException -> SaveProblem.Changed
                 else -> SaveProblem.Failed
             }
         }
+        if (problem != null) question.hide()
         load()
         val refusal = if (problem == SaveProblem.Changed) Uuid.random().toString() else null
-        update { it.copy(busy = false, saved = done, problem = problem, refusal = refusal, writes = it.writes + if (problem == null) 1 else 0) }
-        return problem == null
+        update { it.copy(busy = false, saved = done, problem = problem, refusal = refusal, writes = it.writes + if (went) 1 else 0) }
+        return went
     }
 
     private suspend fun save(writes: List<RecordWrite>) {

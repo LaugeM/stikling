@@ -34,8 +34,12 @@ public sealed class FloweringMark : Entity
     [JsonConverter(typeof(TolerantNullableEnumConverter<FloweringStage>))]
     public FloweringStage? Stage { get; set; }
 
-    /// <summary>A whole day for marks made now. A past flowering can be told as a month or a year.</summary>
-    public LooseDate On { get; set; } = LooseDate.Of(1);
+    /// <summary>
+    /// A whole day for marks made now. A past flowering can be told as a month or a year. Null when the stored
+    /// mark has none. Such a mark is kept but ignored, like one with an unknown stage, since any day put in
+    /// its place would be saved as if someone had chosen it.
+    /// </summary>
+    public LooseDate? On { get; set; }
 
     /// <summary>The history line written with the mark, so removing the mark takes it off again.</summary>
     public Guid? TimelineEntryId { get; set; }

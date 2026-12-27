@@ -52,7 +52,7 @@ object TagActions {
                     require(edit is JsonEdit.Set)
                     val canonical = (edit.path.single() as JsonStep.Field).name
                     check(canonical in setOf("tags", "createdAt", "updatedAt"))
-                    val actual = fields.lastOrNull { it.equals(canonical, true) } ?: canonical
+                    val actual = fields.lastOrNull { it.isWebField(canonical) } ?: canonical
                     edit.copy(path = listOf(JsonStep.Field(actual)))
                 })
             }
@@ -80,7 +80,7 @@ object TagActions {
         require(rows.all { it.key.space == ctx.space && it.key.kind == RecordKinds.plants.name })
         val name = TagPageRules.clean(typed) ?: return TagResult(emptyList(),TagMessage.Unchanged,0,from)
         val page = TagsPageLoader.read(rows,ctx.zone,language)
-        val relevant = rows.filter { r -> r.data.entries.lastOrNull { it.key.equals("deletedAt",true) }?.value.let { it == null || it == JsonNull } }
+        val relevant = rows.filter { r -> r.data.entries.lastOrNull { it.key.isWebField("deletedAt") }?.value.let { it == null || it == JsonNull } }
         val writes = restore(PlantActionWrites.renameTag(relevant.map(::view),from,name,role,ctx),relevant)
         if (writes.isEmpty()) return TagResult(writes,TagMessage.Unchanged,0,from)
         val merged = TagPageRules.merges(from,name,page.tags)

@@ -33,6 +33,11 @@ else
             </div>
         }
 
+        @if (edit is { IsAsking: true })
+        {
+            <NewerVersion Edit="edit" Busy="saving" OnBringBack="SaveAsync" OnLeave="LeaveDeleted" />
+        }
+
         <fieldset>
             <legend>@Strings.Crosses.EditParents</legend>
             @if (IsNew)
@@ -192,6 +197,7 @@ else
     public Guid? StoredId { get; set; }
 
     private Cross? cross;
+    private RecordEdit<Cross>? edit; // null for a new one
     private IReadOnlyList<PollenView> storedPollen = [];
     private IReadOnlyList<Plant> plants = [];
     private bool notFound;
@@ -248,6 +254,7 @@ else
         errors = [];
         confirmDelete = false;
         cross = null;
+        edit = null;
 
         storedPollen = [];
         plants = [.. (await PlantRepository.GetAllAsync()).OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
@@ -278,6 +285,7 @@ else
         // A copy, so leaving without saving changes nothing
         cross = (await Crosses.GetAsync(Id!.Value))?.Copy();
         notFound = cross is null;
+        edit = cross is null ? null : new(cross, Tidy);
         await LoadPollenAsync();
     }
 
@@ -318,11 +326,8 @@ else
     private void SetBagged(string? value) =>
         cross!.Bagged = value switch { "yes" => true, "no" => false, _ => null };
 
-    private async Task SaveAsync()
+    private static void Tidy(Cross cross)
     {
-        if (cross is null)
-            return;
-
         cross.Name = string.IsNullOrWhiteSpace(cross.Name) ? null : cross.Name.Trim();
         cross.PodParentName = string.IsNullOrWhiteSpace(cross.PodParentName) ? null : cross.PodParentName.Trim();
         cross.PollenParentName = string.IsNullOrWhiteSpace(cross.PollenParentName) ? null : cross.PollenParentName.Trim();
@@ -330,6 +335,17 @@ else
         // An amount in no unit is a count of seeds
         if (cross.SeedAmount is not null)
             cross.SeedAmountUnit ??= SeedUnit.Seeds;
+    }
+
+    /// <summary>Closes the form of a cross that was deleted elsewhere and stays that way.</summary>
+    private void LeaveDeleted() => Navigation.NavigateTo("crosses");
+
+    private async Task SaveAsync()
+    {
+        if (cross is null)
+            return;
+
+        Tidy(cross);
 
         errors = [.. cross.Validate(Time.Today())];
         if (errors.Count > 0)
@@ -341,7 +357,11 @@ else
         saving = true;
         try
         {
-            await Crosses.SaveAsync(cross);
+            var outcome = await Crosses.SaveAsync(cross, edit, Time.Today());
+            errors = [.. outcome.Errors];
+            focusErrors = errors.Count > 0;
+            if (!outcome.Saved)
+                return;
             Navigation.NavigateTo($"crosses/{cross.Id}");
         }
         catch (Exception ex)

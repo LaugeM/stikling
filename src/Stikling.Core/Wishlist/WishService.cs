@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Timeline;
 
@@ -9,6 +10,9 @@ public sealed class WishService(IWishRepository wishes, IPhotoRepository photos,
     public Task<IReadOnlyList<Wish>> GetAllAsync() => wishes.GetAllAsync();
 
     public Task SaveAsync(Wish wish) => wishes.SaveAsync(wish);
+
+    /// <summary>Saves the wish from its form. <paramref name="edit"/> asks when it was changed or deleted elsewhere meanwhile, and is null for a new wish.</summary>
+    public Task<EditOutcome> SaveAsync(Wish wish, RecordEdit<Wish>? edit) => wishes.SaveAsync(wish, edit, w => [.. w.Validate(time.Today())]);
 
     /// <summary>
     /// Soft-deletes the wish and its photos, the way a pot goes with its photos. Returns the photos

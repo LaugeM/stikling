@@ -49,7 +49,7 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
     private readonly InMemoryPlaces placeStore = new();
     private readonly InMemoryPlants plantStore = new();
     private readonly InMemoryPropagations propagationStore = new();
-    private readonly InMemoryTimeline timelineStore = new();
+    private readonly InMemoryTimeline timelineStore = new() { Clock = Clock };
     private readonly InMemoryCareLogs careLogStore = new();
     private readonly InMemoryPestCases pestCaseStore = new();
     private readonly InMemoryPestTreatments pestTreatmentStore = new();
@@ -58,7 +58,7 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
     private readonly InMemoryGerminationTests germinationTestStore = new();
     private readonly InMemoryPromises promiseStore = new();
     private readonly InMemoryNameChecks nameCheckStore = new();
-    private readonly InMemoryPhotos photoStore = new();
+    private readonly InMemoryPhotos photoStore = new() { Clock = Clock };
 
     /// <summary>The clock the page gets: one fixed day, so "today" and "3 days ago" don't move between runs.</summary>
     protected static readonly TimeProvider Clock = new FixedTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
@@ -107,6 +107,7 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
         Services.AddSingleton(sync);
         Services.AddSingleton(plantService);
         Services.AddSingleton(timelineService);
+        Services.AddSingleton(provider => new EntryEdits(timelineStore, timelineService, provider.GetRequiredService<MeasurementService>(), Clock));
         Services.AddSingleton(Clock);
 
         // These ask the provider for the address and for each other, so they are made when they are first
@@ -189,6 +190,11 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
         Services.AddSingleton(new PropagationService(propagationStore, plantStore, timelineStore,
             EmptyRepository.Of<IPropagationCareLogRepository>(), careLogStore, photos, Clock));
         Services.AddSingleton(new PestCount(pestCaseStore, plantStore, problems));
+        Services.AddSingleton(new RecordNames(plantStore, propagationStore, placeStore, new EmptySellers(),
+            EmptyRepository.Of<IPotRepository>(), EmptyRepository.Of<ISoilMixRepository>(), EmptyRepository.Of<ISoilBatchRepository>(),
+            EmptyRepository.Of<IFeedRepository>(), EmptyRepository.Of<ITreatmentRecipeRepository>(), EmptyRepository.Of<IProductRepository>(),
+            EmptyRepository.Of<IPollenRepository>(), EmptyRepository.Of<ICrossRepository>(), EmptyRepository.Of<IOwnCareKindRepository>(),
+            EmptyRepository.Of<IOwnFieldRepository>(), EmptyRepository.Of<IOwnMeasureKindRepository>()));
 
         this.AddTileServices();
 

@@ -182,9 +182,10 @@ else
         byWater = PropagationResults.ByWaterChanges(all, await CareLogs.GetAllAsync());
         acrossWater = byWater.Count == 0 ? [] : FairComparison.AcrossWaterChanges([.. byWater.Select(g => g.Batches.ToList())], places);
 
-        var entries = new Dictionary<Guid, IReadOnlyList<TimelineEntry>>();
-        foreach (var p in all.Where(p => !p.IsDeleted && p.FailedCount > 0))
-            entries[p.Id] = await Timeline.GetForAsync(p.Id);
+        // The history is read once for all of them, and not at all when nothing has failed
+        var failed = all.Where(p => !p.IsDeleted && p.FailedCount > 0).Select(p => p.Id).ToList();
+        var history = failed.Count == 0 ? null : (await Timeline.GetAllAsync()).ToLookup(e => e.SubjectId);
+        var entries = failed.ToDictionary(id => id, id => TimelineOrder.NewestFirst(history![id]));
         lostByMedium = FailureResults.ByMedium(all, entries, Time);
         overallLost = FailureResults.Overall(all, entries, Time);
     }

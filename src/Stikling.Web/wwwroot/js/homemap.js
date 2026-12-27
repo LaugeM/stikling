@@ -231,79 +231,238 @@ export function turnToShow(view, wall, turn) {
 
 // --- What is drawn in front of what ---
 
-const middle = (box, towards) => towards.reduce((sum, v, i) => sum + v * (box.lo[i] + box.hi[i]) / 2, 0);
+const MEET_AIR = 0.12;
 
 // -1 when a is behind b, 1 when it is in front, 0 when neither hides the other, and null when they run into
 // each other. A flat plane between the two boxes settles it: the one on the viewer's side of it is in front.
-function compare(a, b, towards) {
+function compare(a, b, use0, use1, use2, pos0, pos1, pos2) {
     let behind = false;
     let before = false;
-    for (let i = 0; i < 3; i++) {
-        if (Math.abs(towards[i]) < 1e-6)
-            continue;
-        const under = a.hi[i] <= b.lo[i] + 0.005;
-        if (!under && b.hi[i] > a.lo[i] + 0.005)
-            continue;
-        if (under === (towards[i] > 0))
-            behind = true;
-        else
-            before = true;
+    if (use0) {
+        const under = a.hi[0] <= b.lo[0] + 0.005;
+        if (under || b.hi[0] <= a.lo[0] + 0.005) {
+            if (under === pos0)
+                behind = true;
+            else
+                before = true;
+        }
+    }
+    if (use1) {
+        const under = a.hi[1] <= b.lo[1] + 0.005;
+        if (under || b.hi[1] <= a.lo[1] + 0.005) {
+            if (under === pos1)
+                behind = true;
+            else
+                before = true;
+        }
+    }
+    if (use2) {
+        const under = a.hi[2] <= b.lo[2] + 0.005;
+        if (under || b.hi[2] <= a.lo[2] + 0.005) {
+            if (under === pos2)
+                behind = true;
+            else
+                before = true;
+        }
     }
     return behind && before ? 0 : behind ? -1 : before ? 1 : null;
-}
-
-// Whether the outlines of two boxes meet on the screen, or nearly, since leaves reach out a bit. All boxes have
-// the same three edge directions, so if a line parts two of them, one along those directions does.
-function meet(a, b, eye, air = 0.12) {
-    const edges = [eye.flat(1, 0, 0), eye.flat(0, 1, 0), eye.flat(0, 0, 1)];
-    return edges.every(([ex, ey]) => {
-        const long = Math.hypot(ex, ey);
-        if (long < 1e-6)
-            return true;
-        const across = edges.map(([x, y]) => (y * ex - x * ey) / long);
-        const span = box => across.reduce(([low, high], k, i) => {
-            const ends = [k * box.lo[i], k * box.hi[i]];
-            return [low + Math.min(...ends), high + Math.max(...ends)];
-        }, [0, 0]);
-        const [one, two] = [span(a), span(b)];
-        return one[0] < two[1] + air && two[0] < one[1] + air;
-    });
 }
 
 // The order to draw boxes in, the farthest first, as indexes. A box is { lo: [x, y, z], hi: [x, y, z] }, and
 // may have a solid: the furniture without the plants on it, for when the plants reach into something else.
 // What is free to go either way keeps the place it came in with, so nothing flickers.
 export function drawingOrder(boxes, eye) {
+    const n = boxes.length;
+    if (n <= 1)
+        return n === 1 ? [0] : [];
+
     const { towards } = eye;
-    const first = boxes.map(() => new Set());
-    const orderOf = (a, b) => {
-        const order = compare(a, b, towards) ?? compare(a.solid ?? a, b.solid ?? b, towards);
-        if (order !== null)
-            return order;
-        const gap = middle(a.solid ?? a, towards) - middle(b.solid ?? b, towards);
-        return Math.abs(gap) < 0.005 ? -1 : gap;
-    };
-    for (let i = 0; i < boxes.length; i++) {
-        for (let j = i + 1; j < boxes.length; j++) {
-            if (!meet(boxes[i], boxes[j], eye))
-                continue;
-            const order = orderOf(boxes[i], boxes[j]);
-            if (order < 0)
-                first[j].add(i);
-            else if (order > 0)
-                first[i].add(j);
+    const tw0 = towards[0], tw1 = towards[1], tw2 = towards[2];
+    const use0 = Math.abs(tw0) >= 1e-6, use1 = Math.abs(tw1) >= 1e-6, use2 = Math.abs(tw2) >= 1e-6;
+    const pos0 = tw0 > 0, pos1 = tw1 > 0, pos2 = tw2 > 0;
+
+    // All boxes share the same three edge directions, so precompute the active separating axes and every box's
+    // projected spans once in O(N) instead of recomputing per pair.
+    const edges = [eye.flat(1, 0, 0), eye.flat(0, 1, 0), eye.flat(0, 0, 1)];
+    const axes = [];
+    for (let e = 0; e < 3; e++) {
+        const [ex, ey] = edges[e];
+        const long = Math.hypot(ex, ey);
+        if (long < 1e-6)
+            continue;
+        axes.push([
+            (edges[0][1] * ex - edges[0][0] * ey) / long,
+            (edges[1][1] * ex - edges[1][0] * ey) / long,
+            (edges[2][1] * ex - edges[2][0] * ey) / long
+        ]);
+    }
+    const axisCount = axes.length;
+    const sMin0 = axisCount > 0 ? new Float64Array(n) : null;
+    const sMax0 = axisCount > 0 ? new Float64Array(n) : null;
+    const sMin1 = axisCount > 1 ? new Float64Array(n) : null;
+    const sMax1 = axisCount > 1 ? new Float64Array(n) : null;
+    const sMin2 = axisCount > 2 ? new Float64Array(n) : null;
+    const sMax2 = axisCount > 2 ? new Float64Array(n) : null;
+
+    const mids = new Float64Array(n);
+    const solidMids = new Float64Array(n);
+    const solids = new Array(n);
+
+    for (let i = 0; i < n; i++) {
+        const box = boxes[i];
+        const lo = box.lo, hi = box.hi;
+        const m = tw0 * (lo[0] + hi[0]) / 2 + tw1 * (lo[1] + hi[1]) / 2 + tw2 * (lo[2] + hi[2]) / 2;
+        mids[i] = m;
+        const solid = box.solid ?? box;
+        solids[i] = solid;
+        solidMids[i] = solid === box
+            ? m
+            : tw0 * (solid.lo[0] + solid.hi[0]) / 2 + tw1 * (solid.lo[1] + solid.hi[1]) / 2 + tw2 * (solid.lo[2] + solid.hi[2]) / 2;
+
+        if (axisCount > 0) {
+            const [k0, k1, k2] = axes[0];
+            const a0 = k0 * lo[0], b0 = k0 * hi[0];
+            const a1 = k1 * lo[1], b1 = k1 * hi[1];
+            const a2 = k2 * lo[2], b2 = k2 * hi[2];
+            sMin0[i] = (a0 < b0 ? a0 : b0) + (a1 < b1 ? a1 : b1) + (a2 < b2 ? a2 : b2);
+            sMax0[i] = (a0 > b0 ? a0 : b0) + (a1 > b1 ? a1 : b1) + (a2 > b2 ? a2 : b2);
+        }
+        if (axisCount > 1) {
+            const [k0, k1, k2] = axes[1];
+            const a0 = k0 * lo[0], b0 = k0 * hi[0];
+            const a1 = k1 * lo[1], b1 = k1 * hi[1];
+            const a2 = k2 * lo[2], b2 = k2 * hi[2];
+            sMin1[i] = (a0 < b0 ? a0 : b0) + (a1 < b1 ? a1 : b1) + (a2 < b2 ? a2 : b2);
+            sMax1[i] = (a0 > b0 ? a0 : b0) + (a1 > b1 ? a1 : b1) + (a2 > b2 ? a2 : b2);
+        }
+        if (axisCount > 2) {
+            const [k0, k1, k2] = axes[2];
+            const a0 = k0 * lo[0], b0 = k0 * hi[0];
+            const a1 = k1 * lo[1], b1 = k1 * hi[1];
+            const a2 = k2 * lo[2], b2 = k2 * hi[2];
+            sMin2[i] = (a0 < b0 ? a0 : b0) + (a1 < b1 ? a1 : b1) + (a2 < b2 ? a2 : b2);
+            sMax2[i] = (a0 > b0 ? a0 : b0) + (a1 > b1 ? a1 : b1) + (a2 > b2 ? a2 : b2);
         }
     }
-    const left = boxes.map((_, i) => i);
-    const order = [];
-    while (left.length) {
-        let next = left.findIndex(i => first[i].size === 0);
-        // Going in a ring, each behind the next. The one farthest away breaks it.
-        if (next < 0)
-            next = left.reduce((best, i, at) => middle(boxes[i], towards) < middle(boxes[left[best]], towards) ? at : best, 0);
-        const [index] = left.splice(next, 1);
-        order.push(index);
-        left.forEach(i => first[i].delete(index));
+
+    const after = Array.from({ length: n }, () => []);
+    const inDeg = new Int32Array(n);
+
+    const addPair = (i, j) => {
+        const a = boxes[i], b = boxes[j];
+        let ord = compare(a, b, use0, use1, use2, pos0, pos1, pos2);
+        if (ord === null) {
+            const sa = solids[i], sb = solids[j];
+            if (sa !== a || sb !== b)
+                ord = compare(sa, sb, use0, use1, use2, pos0, pos1, pos2);
+        }
+        if (ord === null) {
+            const gap = solidMids[i] - solidMids[j];
+            ord = Math.abs(gap) < 0.005 ? -1 : gap;
+        }
+        if (ord < 0) {
+            after[i].push(j);
+            inDeg[j]++;
+        } else if (ord > 0) {
+            after[j].push(i);
+            inDeg[i]++;
+        }
+    };
+
+    if (axisCount > 0) {
+        const sweep = new Int32Array(n);
+        for (let i = 0; i < n; i++)
+            sweep[i] = i;
+        sweep.sort((a, b) => sMin0[a] - sMin0[b]);
+
+        for (let p = 0; p < n; p++) {
+            const u = sweep[p];
+            const limit0 = sMax0[u] + MEET_AIR;
+            const uMin0 = sMin0[u];
+            const uMin1 = axisCount > 1 ? sMin1[u] : 0, uMax1 = axisCount > 1 ? sMax1[u] + MEET_AIR : 0;
+            const uMin2 = axisCount > 2 ? sMin2[u] : 0, uMax2 = axisCount > 2 ? sMax2[u] + MEET_AIR : 0;
+            for (let q = p + 1; q < n; q++) {
+                const v = sweep[q];
+                if (!(sMin0[v] < limit0))
+                    break;
+                if (!(uMin0 < sMax0[v] + MEET_AIR))
+                    continue;
+                if (axisCount > 1 && !(uMin1 < sMax1[v] + MEET_AIR && sMin1[v] < uMax1))
+                    continue;
+                if (axisCount > 2 && !(uMin2 < sMax2[v] + MEET_AIR && sMin2[v] < uMax2))
+                    continue;
+                if (u < v)
+                    addPair(u, v);
+                else
+                    addPair(v, u);
+            }
+        }
+    } else {
+        for (let i = 0; i < n; i++)
+            for (let j = i + 1; j < n; j++)
+                addPair(i, j);
+    }
+
+    // Kahn's sort with a min-heap on box index keeps input order for ties without scanning every step.
+    const heap = new Int32Array(n);
+    let heapLen = 0;
+    for (let i = 0; i < n; i++) {
+        if (inDeg[i] === 0)
+            heap[heapLen++] = i;
+    }
+
+    const done = new Uint8Array(n);
+    const order = new Array(n);
+    let outLen = 0;
+
+    while (outLen < n) {
+        let index;
+        if (heapLen > 0) {
+            index = heap[0];
+            const last = heap[--heapLen];
+            if (heapLen > 0) {
+                let pos = 0;
+                const half = heapLen >> 1;
+                while (pos < half) {
+                    let child = (pos << 1) + 1;
+                    const right = child + 1;
+                    if (right < heapLen && heap[right] < heap[child])
+                        child = right;
+                    if (last <= heap[child])
+                        break;
+                    heap[pos] = heap[child];
+                    pos = child;
+                }
+                heap[pos] = last;
+            }
+        } else {
+            // Going in a ring, each behind the next. The one farthest away breaks it.
+            index = -1;
+            let bestMid = Infinity;
+            for (let i = 0; i < n; i++) {
+                if (!done[i] && (index < 0 || mids[i] < bestMid)) {
+                    index = i;
+                    bestMid = mids[i];
+                }
+            }
+        }
+        done[index] = 1;
+        order[outLen++] = index;
+        const deps = after[index];
+        for (let k = 0; k < deps.length; k++) {
+            const dep = deps[k];
+            if (!done[dep] && --inDeg[dep] === 0) {
+                let pos = heapLen++;
+                while (pos > 0) {
+                    const parent = (pos - 1) >> 1;
+                    if (heap[parent] <= dep)
+                        break;
+                    heap[pos] = heap[parent];
+                    pos = parent;
+                }
+                heap[pos] = dep;
+            }
+        }
     }
     return order;
 }
@@ -327,29 +486,62 @@ export function outline(points) {
     return around.length ? around : sorted.slice(0, 1);
 }
 
-const edgesOf = shape => shape.map((from, i) => [from, shape[(i + 1) % shape.length]]);
+const MAX_REACH = TARGET / 2;
 
 // How far a point is from a shape, 0 when it is inside
 function distance(shape, x, y) {
-    let nearest = Infinity;
+    const len = shape.length;
+    let nearestSq = Infinity;
     let sides = 0;
-    for (const [[ax, ay], [bx, by]] of edgesOf(shape)) {
-        const [dx, dy] = [bx - ax, by - ay];
-        const along = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1));
-        nearest = Math.min(nearest, Math.hypot(x - ax - dx * along, y - ay - dy * along));
-        sides += Math.sign(dx * (y - ay) - dy * (x - ax));
+    for (let i = 0; i < len; i++) {
+        const a = shape[i];
+        const b = shape[i + 1 < len ? i + 1 : 0];
+        const ax = a[0], ay = a[1];
+        const dx = b[0] - ax, dy = b[1] - ay;
+        const lenSq = dx * dx + dy * dy;
+        let along = ((x - ax) * dx + (y - ay) * dy) / (lenSq || 1);
+        if (along < 0)
+            along = 0;
+        else if (along > 1)
+            along = 1;
+        const px = x - ax - dx * along;
+        const py = y - ay - dy * along;
+        const dSq = px * px + py * py;
+        if (dSq < nearestSq)
+            nearestSq = dSq;
+        const cross = dx * (y - ay) - dy * (x - ax);
+        if (cross > 0)
+            sides++;
+        else if (cross < 0)
+            sides--;
     }
-    return shape.length > 2 && Math.abs(sides) === shape.length ? 0 : nearest;
+    return len > 2 && (sides === len || sides === -len) ? 0 : Math.sqrt(nearestSq);
 }
 
 // How far outside a shape a tap still counts, so that its thinnest way across is at least 44 pixels
 function reach(shape) {
-    const ways = edgesOf(shape).map(([[ax, ay], [bx, by]]) => {
-        const long = Math.hypot(bx - ax, by - ay);
-        return long < 0.01 ? Infinity : Math.max(...shape.map(([x, y]) => Math.abs((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / long));
-    });
-    const thinnest = Math.min(...ways);
-    return Math.max(0, (TARGET - (Number.isFinite(thinnest) ? thinnest : 0)) / 2);
+    const len = shape.length;
+    let thinnest = Infinity;
+    for (let i = 0; i < len; i++) {
+        const a = shape[i];
+        const b = shape[i + 1 < len ? i + 1 : 0];
+        const ax = a[0], ay = a[1];
+        const dx = b[0] - ax, dy = b[1] - ay;
+        const long = Math.hypot(dx, dy);
+        if (long < 0.01)
+            continue;
+        let widest = 0;
+        for (let j = 0; j < len; j++) {
+            const p = shape[j];
+            const dist = Math.abs(dx * (p[1] - ay) - dy * (p[0] - ax)) / long;
+            if (dist > widest)
+                widest = dist;
+        }
+        if (widest < thinnest)
+            thinnest = widest;
+    }
+    const extra = (TARGET - (Number.isFinite(thinnest) ? thinnest : 0)) / 2;
+    return extra > 0 ? extra : 0;
 }
 
 // What a tap at x, y picks, as { spot, plant }, or null. Targets are in the order they are drawn, each
@@ -357,29 +549,57 @@ function reach(shape) {
 // several, it is the one on top, and what is faint comes after what isn't.
 // A finger picks a spot first, and a plant once its spot fills the drawing. A mouse picks either right away.
 export function tapped(targets, x, y, { touch = false, zoomed = null } = {}) {
-    let best = null;
-    let plant = null;
+    let bestTarget = null;
+    let bestFar = Infinity;
+    let plantTarget = null;
+    let plantFar = Infinity;
     let onZoomed = false;
-    const closer = (target, far, other) => !other || far < other.far - 0.01
-        || (far <= other.far + 0.01 && (!target.faint || other.target.faint));
-    for (const target of targets) {
-        const far = distance(target.shape, x, y);
-        if (!(far <= reach(target.shape)))
+
+    for (let i = 0; i < targets.length; i++) {
+        const target = targets[i];
+        const shape = target.shape;
+        const len = shape.length;
+        if (len === 0)
             continue;
-        if (zoomed === null || target.spot !== zoomed) {
-            if (closer(target, far, best))
-                best = { target, far };
+
+        // Fast AABB rejection before polygon distance and reach (reach is always at most TARGET / 2)
+        let minX = shape[0][0], maxX = minX, minY = shape[0][1], maxY = minY;
+        for (let j = 1; j < len; j++) {
+            const px = shape[j][0], py = shape[j][1];
+            if (px < minX) minX = px;
+            else if (px > maxX) maxX = px;
+            if (py < minY) minY = py;
+            else if (py > maxY) maxY = py;
+        }
+        const isZoomedSpot = zoomed !== null && target.spot === zoomed;
+        if (isZoomedSpot && target.plant === null) {
+            if (onZoomed || x < minX || x > maxX || y < minY || y > maxY)
+                continue;
+        } else if (x < minX - MAX_REACH || x > maxX + MAX_REACH || y < minY - MAX_REACH || y > maxY + MAX_REACH) {
+            continue;
+        }
+
+        const far = distance(shape, x, y);
+        if (!(far <= MAX_REACH) || (far > 0 && !(far <= reach(shape))))
+            continue;
+
+        if (!isZoomedSpot) {
+            if (!bestTarget || far < bestFar - 0.01 || (far <= bestFar + 0.01 && (!target.faint || bestTarget.faint))) {
+                bestTarget = target;
+                bestFar = far;
+            }
         } else if (target.plant === null) {
             onZoomed ||= far === 0;
-        } else if (closer(target, far, plant)) {
-            plant = { target, far };
+        } else if (!plantTarget || far < plantFar - 0.01 || (far <= plantFar + 0.01 && (!target.faint || plantTarget.faint))) {
+            plantTarget = target;
+            plantFar = far;
         }
     }
-    if (plant && (onZoomed || !best || plant.far <= best.far))
-        return { spot: plant.target.spot, plant: plant.target.plant };
-    if (onZoomed || !best)
+    if (plantTarget && (onZoomed || !bestTarget || plantFar <= bestFar))
+        return { spot: plantTarget.spot, plant: plantTarget.plant };
+    if (onZoomed || !bestTarget)
         return null;
-    return { spot: best.target.spot, plant: touch || zoomed !== null ? null : best.target.plant };
+    return { spot: bestTarget.spot, plant: touch || zoomed !== null ? null : bestTarget.plant };
 }
 
 // --- The svg ---
@@ -1027,23 +1247,23 @@ export function attach(svg, scene, state, dotnet) {
 
     function drawOver({ at }) {
         const most = Math.max(20, size.width - 40);
+        const extents = extentsBySpot();
 
         for (const item of spots.values())
             drawBadge(item, at);
-        drawSpotSigns();
+        drawSpotSigns(extents);
         for (const drawn of plants.values())
             drawSigns(drawn);
 
         // The spot that is picked: above it in the room, and under it when it fills the drawing
         const spot = pickedSpot();
-        const points = targets.filter(target => target.spot === spot?.id).flatMap(target => target.shape);
-        const [xs, ys] = [points.map(p => p[0]), points.map(p => p[1])];
+        const extent = spot ? extents.get(spot.id) ?? null : null;
         let named = null;
-        if (points.length && spot.name) {
+        if (extent && spot.name) {
             // Zoomed in, with its lux or whatever else the colour says about it
             write(spotLabel, spot.tag && wanted.zoomed ? `${spot.name} · ${spot.tag}` : spot.name, most);
-            const above = Math.min(...ys) - spotLabel.height - 8;
-            named = movePill(spotLabel, (Math.min(...xs) + Math.max(...xs)) / 2, lerp(above, Math.max(...ys) + 10, now.zoom));
+            const above = extent.top - spotLabel.height - 8;
+            named = movePill(spotLabel, (extent.left + extent.right) / 2, lerp(above, extent.bottom + 10, now.zoom));
         } else {
             display(spotLabel.node, false);
         }
@@ -1053,7 +1273,7 @@ export function attach(svg, scene, state, dotnet) {
         const counted = countedPick(spot);
         const badge = counted === null ? null : spots.get(spot.id).badge?.place;
         const name = counted ?? drawn?.plant.name;
-        if (name && points.length && (counted === null ? drawn.place && drawn.spot === spot : badge)) {
+        if (name && extent && (counted === null ? drawn.place && drawn.spot === spot : badge)) {
             write(plantLabel, name, most);
             const own = badge ? movePill(plantLabel, (badge.left + badge.right) / 2, badge.top - plantLabel.height - 5)
                 : movePill(plantLabel, drawn.place.x, drawn.place.top - plantLabel.height - 5);
@@ -1068,21 +1288,37 @@ export function attach(svg, scene, state, dotnet) {
     // With more contrast the tags show on everything, not only on the spot that fills the drawing
     const moreContrast = () => doc.documentElement?.getAttribute?.("data-contrast") === "more";
 
-    // How far a spot reaches in the drawing, from what can be tapped on it, or null when nothing can be
-    function extentOf(spot) {
-        const points = targets.filter(target => target.spot === spot.id).flatMap(target => target.shape);
-        if (!points.length)
-            return null;
-        const [xs, ys] = [points.map(p => p[0]), points.map(p => p[1])];
-        return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+    // How far each spot reaches in the drawing, computed in one pass over the current targets
+    function extentsBySpot() {
+        const bySpot = new Map();
+        for (let i = 0; i < targets.length; i++) {
+            const target = targets[i];
+            const shape = target.shape;
+            if (!shape.length)
+                continue;
+            let extent = bySpot.get(target.spot);
+            for (let j = 0; j < shape.length; j++) {
+                const px = shape[j][0], py = shape[j][1];
+                if (!extent) {
+                    extent = { left: px, right: px, top: py, bottom: py };
+                    bySpot.set(target.spot, extent);
+                } else {
+                    if (px < extent.left) extent.left = px;
+                    if (px > extent.right) extent.right = px;
+                    if (py < extent.top) extent.top = py;
+                    if (py > extent.bottom) extent.bottom = py;
+                }
+            }
+        }
+        return bySpot;
     }
 
     // A lamp over a spot under a grow light, and with more contrast its tag under it
-    function drawSpotSigns() {
+    function drawSpotSigns(extents) {
         const zoomed = wanted.zoomed ? pickedSpot() : null;
         for (const item of spots.values()) {
             const { spot } = item;
-            const extent = item.hidden || spot.kind === "elsewhere" ? null : extentOf(spot);
+            const extent = item.hidden || spot.kind === "elsewhere" ? null : extents.get(spot.id) ?? null;
             const lamp = extent !== null && spot.mark === "lamp" && (zoomed === null || zoomed === spot);
             if (lamp && !item.lamp) {
                 item.lamp = make("g", "map-lamp", signLayer);

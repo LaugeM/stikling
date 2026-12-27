@@ -1,5 +1,6 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.storage.isWebField
 import app.stikling.core.measurements.*
 import app.stikling.core.measurements.text as webText
 import app.stikling.core.model.*
@@ -117,7 +118,7 @@ internal class OutcomeBatch(val raw: RawRecord, role: CollectionRole, val ctx: W
 
 internal fun rewordFlag(raw:JsonObject, value:String):JsonObject = JsonObject(buildMap {
     // Preserve extension fields even inside the reminder object. In a duplicate use the last property.
-    val actual = raw.keys.lastOrNull { it.equals("reason",true) }
-    for ((k,v) in raw) if (!k.equals("reason",true) || k == actual) put(k, if (k == actual) JsonPrimitive(value) else v)
+    val actual = raw.keys.lastOrNull { it.isWebField("reason") }
+    for ((k,v) in raw) if (!k.isWebField("reason") || k == actual) put(k, if (k == actual) JsonPrimitive(value) else v)
     if (actual == null) put("reason",JsonPrimitive(value))
 })

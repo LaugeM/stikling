@@ -90,6 +90,9 @@ class PlantFormRecords internal constructor(
     private fun read(kind: String) = if (kind == RecordKinds.plants.name) readPlants else all[kind]
     /** A plant's record as it is stored, which is what a change is saved on. */
     internal fun storedPlant(id: String) = all.getValue(RecordKinds.plants.name).firstOrNull { it.key.id == id }
+    /** The same records, with [row] in place of the one that is stored. */
+    fun replacing(row: RawRecord) = PlantFormRecords(space, zone,
+        all + (row.key.kind to rows(row.key.kind).filterNot { it.key == row.key } + row), settingsRecord)
     private fun live(kind: RecordKind) = raw(kind).mapNotNull { row -> row.data.takeUnless { it.isDeleted() }?.let { row.key.id to it } }
     private inline fun <reified T : Any> read(rows: List<RawRecord>, keepMerges: Boolean = false): List<T> = rows.mapNotNull {
         try { reader.decode<T>(it.data, keepMerges) } catch (_: IllegalArgumentException) { null }
@@ -148,9 +151,9 @@ class PlantFormRecords internal constructor(
     fun choices(language: String): PlantFormChoices {
         val batches = live(RecordKinds.propagations)
         val decoded = read<Propagation>(RecordKinds.propagations)
-        val standing = batches.map { (id, data) -> Propagation(id, placeId = guid(data["placeId"].string)) }
+        val standing = batches.map { (id, data) -> Propagation(id, placeId = guid(data.webField("placeId").string)) }
         fun words(key: String) = (plants.mapNotNull { plant -> raw(RecordKinds.plants).firstOrNull { it.key.id == plant.plant.id }?.data } +
-            if (key == "traits") batches.map { it.second } else emptyList()).flatMap { PlantRecordRules.labels(PlantRow(it).texts(key)) }
+            if (key == "traits") batches.map { it.second.inAnyCase(setOf("traits")) } else emptyList()).flatMap { PlantRecordRules.labels(PlantRow(it).texts(key)) }
             .distinctBy(DotNetText::ignoreCaseKey).sortedWith(compareBy { it.sortName(language) })
         val rows = live(RecordKinds.sellers).mapNotNull { (id, data) -> formText(data.webField("name").string)?.let { id to it } }
         val uses = (raw(RecordKinds.plants).map { it.data } + raw(RecordKinds.propagations).map { it.data })
@@ -168,7 +171,7 @@ class PlantFormRecords internal constructor(
             fields = fields.sortedWith(compareBy { it.name.sortName(language) }),
             plants = plants,
             batches = decoded.map { batch ->
-                FormBatch(batch.id, batch.displayName(language, list = true), batches.firstOrNull { it.first == batch.id }?.second?.get("collectionNumber").string)
+                FormBatch(batch.id, batch.displayName(language, list = true), batches.firstOrNull { it.first == batch.id }?.second?.webField("collectionNumber").string)
             },
             tags = words("tags"), hands = words("needsAHand"), traits = words("traits"),
             names = plants.map { NameInUse(it.plant.genus, it.plant.species, it.plant.cultivar) } +
@@ -200,7 +203,7 @@ class PlantFormRecords internal constructor(
         require(PlantRecordRules.readable(data)) { "record" }
         val row = PlantRow(data)
         val seller = try { sellerNames.nameFor(row.id("sellerId"), row.text("source")) } catch (_: IllegalArgumentException) { null }
-        return PlantFormDraft.of(id, data, seller ?: row.text("source"))
+        return PlantFormDraft.of(id, data, seller ?: row.text("source"), requireNotNull(storedPlant(id)).data)
     }
 
     /** What the form for a propagation offers. Null when it is one that is gone. */

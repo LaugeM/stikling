@@ -9,10 +9,13 @@ import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.CareKind
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.plantform.PlantAction
+import app.stikling.core.plantform.PlantDeparture
 import app.stikling.core.plants.DiaryCare
 import app.stikling.core.plants.DiaryEntry
 import app.stikling.core.plants.DiaryNote
+import app.stikling.core.today.NoteShown
 import app.stikling.core.today.PlantCareEntry
+import app.stikling.edits.FormQuestion
 import app.stikling.propagations.potName
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -61,7 +64,7 @@ internal class PlantPageViewModel(
         isCurrent = { app.sync.state.value.active == active },
         saved = { app.sync.localWrite(active) },
         changed = ::publish, failed = ::log,
-        potName = { potName(it, inches = false, app.resources) },
+        potName = { potName(it, inches = false, app.resources) }, question = question,
     ).also { session = it }
 
     // Changes come from the thread that made them, so the newest state is set one at a time
@@ -83,6 +86,8 @@ internal class PlantPageViewModel(
 
     fun left() { session?.left() }
 
+    override val question = FormQuestion()
+
     override fun retry() = refresh()
     override fun messageSeen() { session?.messageSeen() }
     override fun water(kind: CareKind) = write { water(kind) }
@@ -91,13 +96,17 @@ internal class PlantPageViewModel(
         write { addNote(text, day, measures, id, bringBack) }
     override fun logCare(entry: PlantCareEntry) = write { logCare(entry) }
     override fun logReservoir(level: Int, day: LocalDate, notes: String?) = write { logReservoir(level, day, notes) }
-    override fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) = write { correctCare(logId, correct) }
+    override fun correcting(entryId: String?) = write { correcting(entryId) }
+    override fun correctCare(logId: String, was: (DiaryCare) -> PlantCareEntry, correct: (DiaryCare) -> PlantCareEntry) =
+        write { correctCare(logId, was, correct) }
     override fun correctNote(
-        entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?,
+        entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown,
         correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
-    ) = write { correctNote(entryId, measures, bringBack, correct) }
+    ) = write { correctNote(entryId, measures, bringBack, was, correct) }
     override fun delete(entry: DiaryEntry) = write { delete(entry) }
     override fun setStatus(changes: JsonObject) = write { setStatus(changes) }
+    override fun leaving(open: Boolean) = write { leaving(open) }
+    override fun leave(form: PlantDeparture) = write { leave(form) }
     override fun act(action: PlantAction) = write { act(action) }
     override fun offers() = write { readOffers() }
 }
@@ -111,15 +120,26 @@ internal interface PlantPageActions {
     fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice)
     fun logCare(entry: PlantCareEntry)
     fun logReservoir(level: Int, day: LocalDate, notes: String?)
-    /** [correct] gets the entry as it is stored when the correction is saved, which can be later than what the page shows. */
-    fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry)
+    /** What a correction asks before it is saved over something newer. */
+    val question: FormQuestion
+    /** The sheet that corrects an entry was opened, or closed when null. */
+    fun correcting(entryId: String?)
+    /**
+     * [correct] gets the entry as it is stored when the correction is saved, which can be later than what the page shows.
+     * [was] is the same with what the sheet showed before it was changed.
+     */
+    fun correctCare(logId: String, was: (DiaryCare) -> PlantCareEntry, correct: (DiaryCare) -> PlantCareEntry)
     /** The same for a note, which comes with its day. [bringBack] is null to leave the day it comes back. */
     fun correctNote(
-        entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?,
+        entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown,
         correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
     )
     fun delete(entry: DiaryEntry)
     fun setStatus(changes: JsonObject)
+    /** The sheet for how the plant left was opened or closed. */
+    fun leaving(open: Boolean)
+    /** Saves what that sheet says. */
+    fun leave(form: PlantDeparture)
     fun act(action: PlantAction)
     /** Reads what the sheets have to pick from. */
     fun offers()

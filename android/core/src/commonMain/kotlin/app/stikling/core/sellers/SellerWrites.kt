@@ -103,13 +103,17 @@ class SellerWrites(
         requireNotNull(timestamp(it, context.zone)) { "The stored date $name cannot be read." }
     }
 
-    /** The cleaned text determines the id unless a different or deleted seller already holds it. */
-    fun choose(text: String?, kindIfNew: SellerKind, currentId: String? = null): SellerChoice {
+    /**
+     * The cleaned text determines the id unless a different or deleted seller already holds it. A form that compares the
+     * seller by its id says which form it is, so [form] and the text give the same id every time the form is saved.
+     */
+    fun choose(text: String?, kindIfNew: SellerKind, currentId: String? = null, form: String? = null): SellerChoice {
         val name = clean(text) ?: return SellerChoice(null, null, emptyList())
         val old = find(currentId)?.takeIf { key(it.data.text("name")) == key(name) } ?: named(name)
         if (old != null) return SellerChoice(old.key.id, old.data.text("name"), emptyList())
         val stable = idFor(name)
-        val id = if (stable in byId) requireNotNull(guid(context.newId())).also { require(it !in byId) } else stable
+        val id = listOfNotNull(stable, form?.let { idFor("$name\n$it") }).firstOrNull { it !in byId }
+            ?: requireNotNull(guid(context.newId())).also { require(it !in byId) }
         return SellerChoice(id, name, listOf(RecordWrite.New(newSeller(id, name, kindIfNew))))
     }
 

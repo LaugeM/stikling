@@ -10,15 +10,20 @@ import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
+import app.stikling.core.storedRecord
+import app.stikling.core.readAs
 
-class TimelineCorrectionsGoldenVectorsTest {
+open class TimelineCorrectionsGoldenVectorsTest {
+    /** Whether the stored records have their fields spelled another way. */
+    protected open val respelled = false
+
     private val space = RecordSpace(RecordOwner.Collection, "synthetic-collection")
     private val all = wireJson.parseToJsonElement(goldenVectors("timeline-corrections")).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
     private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
-    private fun JsonObject.rows(name: String, kind: String = name) = getValue(name).jsonArray.map { RawRecord.read(space, kind, it.toString()) }
-    private fun entry(input: JsonObject) = RawRecord.read(space, "timeline", input.getValue("entry").toString())
+    private fun JsonObject.rows(name: String, kind: String = name) = getValue(name).jsonArray.map { storedRecord(space, kind, it.toString(), respelled) }
+    private fun entry(input: JsonObject) = storedRecord(space, "timeline", input.getValue("entry").toString(), respelled)
     private fun stored(input: JsonObject) = input.rows("photos") + input.rows("measurements") +
-        RawRecord.read(space, "plants", input.getValue("plant").toString())
+        storedRecord(space, "plants", input.getValue("plant").toString(), respelled)
 
     private fun writer(input: JsonObject, role: CollectionRole = CollectionRole.Editor, person: String = input.text("person")) = PlantLogWrites(
         WriteContext(space, Instant.parse(input.text("now")), UtcOffset(hours = 1).asTimeZone(), person) { error("No new record") }, role,
@@ -45,7 +50,7 @@ class TimelineCorrectionsGoldenVectorsTest {
             val after = run(input, writer(input)).map { before.getValue((it as RecordWrite.Edit).key).edit(it.edits) }
             for (kind in listOf("timeline", "photos", "measurements", "plants")) {
                 val saved = after.filter { it.key.kind == kind }.map { it.data }
-                assertEquals(expected.getValue(kind).jsonArray.toList(), saved, "$label $kind")
+                assertEquals(expected.getValue(kind).jsonArray.toList(), saved.map { it.readAs(respelled) }, "$label $kind")
             }
         }
     }
@@ -54,6 +59,8 @@ class TimelineCorrectionsGoldenVectorsTest {
 
     @Test
     fun aHelperCorrectsAndDeletesOnlyTheirOwnNotesAndNeverMakesThemAPhoto() {
+        // What a helper may change goes by the exact names, as the server checks them
+        if (respelled) return
         val input = case("A note with a photo can be emptied and becomes a photo.")
         val edit = run(input, writer(input, CollectionRole.Helper)).single() as RecordWrite.Edit
         assertEquals(JsonPrimitive("Note"), entry(input).edit(edit.edits).data["kind"])
@@ -74,4 +81,8 @@ class TimelineCorrectionsGoldenVectorsTest {
         val input = case("Deleting a note writes a tombstone.")
         assertFailsWith<IllegalArgumentException> { writer(input).deleteEntry(input.text("person"), entry(input), emptyList()) }
     }
+}
+
+class RespelledTimelineCorrectionsGoldenVectorsTest : TimelineCorrectionsGoldenVectorsTest() {
+    override val respelled = true
 }

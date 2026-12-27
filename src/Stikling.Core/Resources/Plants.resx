@@ -386,4 +386,7 @@
   <data name="ErrStocktakeInFuture" xml:space="preserve">
     <value>The stocktake day can't be in the future.</value>
   </data>
+  <data name="PlantGone" xml:space="preserve">
+    <value>That plant doesn't exist any more.</value>
+  </data>
 </root>

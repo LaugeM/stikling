@@ -6,6 +6,7 @@ using Stikling.Api.Auth;
 using Stikling.Api.Collections;
 using Stikling.Api.Data;
 using Stikling.Api.People;
+using Stikling.Api.Sync;
 using Stikling.Core.Calendar;
 
 namespace Stikling.Api.Calendar;
@@ -84,10 +85,24 @@ public static class CalendarEndpoints
                 return Results.NotFound();
 
             var from = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime).AddDays(-CalendarRules.KeepBackDays);
-            var days = CalendarRules.ReadDays(feed.DaysJson).Where(d => d.Day >= from);
 
             http.Response.Headers.CacheControl = "no-cache";
             http.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+
+            // Everything the feed is written from, the days too: they are cleared without a new UpdatedAt
+            // when someone leaves the collection, and a calendar app mustn't keep them then. The link itself
+            // was looked up above, so one that is turned off or replaced is 404 whatever the caller holds
+            var tag = AnswerTag.Of(feed.FeedId.ToString(), feed.UpdatedAt.ToString("O"), from.ToString("O"), feed.DaysJson);
+            if (AnswerTag.IsHeldBy(http, tag))
+                return Results.StatusCode(StatusCodes.Status304NotModified);
+
+            if (HttpMethods.IsHead(http.Request.Method))
+            {
+                http.Response.ContentType = "text/calendar; charset=utf-8";
+                return Results.Empty;
+            }
+
+            var days = CalendarRules.ReadDays(feed.DaysJson).Where(d => d.Day >= from);
             return Results.Text(IcsWriter.Write(feed.FeedId, days, feed.UpdatedAt), "text/calendar; charset=utf-8", Encoding.UTF8);
         });
 

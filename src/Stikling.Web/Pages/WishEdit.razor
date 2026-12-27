@@ -33,6 +33,11 @@ else
             </div>
         }
 
+        @if (edit is { IsAsking: true })
+        {
+            <NewerVersion Edit="edit" Busy="saving" GoneNote="@(photos.Count > added.Count ? Strings.Shared.NewerGonePhotos : null)" OnBringBack="SaveAsync" OnLeave="LeaveDeleted" />
+        }
+
         <fieldset>
             <legend>@Strings.Shared.WishEditWhichPlant</legend>
             <PlantNameFields @bind-Genus="wish.Genus" @bind-Species="wish.Species" @bind-Cultivar="wish.Cultivar"
@@ -162,6 +167,7 @@ else
     public string? CultivarName { get; set; }
 
     private Wish? wish;
+    private RecordEdit<Wish>? edit;
     private IReadOnlyList<Plant> allPlants = [];
     private bool notFound;
     private bool saving;
@@ -223,6 +229,7 @@ else
             errors = [];
             confirmDelete = false;
             wish = null;
+            edit = null;
         }
         loadedOnce = true;
         loadedFor = Id;
@@ -241,6 +248,7 @@ else
 
         wish = (await WishService.GetAllAsync()).FirstOrDefault(w => w.Id == Id);
         notFound = wish is null;
+        edit = wish is null ? null : new(wish);
         if (wish is not null && photos.Count == 0)
             photos.AddRange(await WishService.GetPhotosAsync(wish.Id));
     }
@@ -301,6 +309,9 @@ else
         }
     }
 
+    /// <summary>Closes the form of a wish that was deleted elsewhere and stays that way.</summary>
+    private void LeaveDeleted() => Navigation.NavigateTo("wishlist");
+
     private async Task SaveAsync()
     {
         if (wish is null)
@@ -313,7 +324,10 @@ else
         saving = true;
         try
         {
-            await WishService.SaveAsync(wish);
+            var outcome = await WishService.SaveAsync(wish, edit);
+            errors = [.. outcome.Errors];
+            if (!outcome.Saved)
+                return;
             await Photos.RecordSavedAsync(added);
             foreach (var photo in removed)
                 await Photos.DeleteAsync(photo.Id);

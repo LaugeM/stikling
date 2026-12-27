@@ -6,6 +6,7 @@
    Photos can be added to a treatment or a check and are of one plant picked from Plants. They are
    written as photos of that plant once the treatment is saved, on a line in its history. *@
 @inject IPestTreatmentRepository Repository
+@inject IPestCaseRepository Cases
 @inject ILogger<TreatmentSheet> Logger
 @inject ITreatmentRecipeRepository Recipes
 @inject TimeProvider Time
@@ -265,8 +266,16 @@
     {
         busy = true;
         error = null;
+        var reload = false;
         try
         {
+            // Nothing new goes on a case that was deleted while the form was open
+            if (await Cases.GetAsync(Case.Id) is null)
+            {
+                error = Strings.Pests.CaseGone;
+                return;
+            }
+
             // Trying again after the photo step failed finishes the treatment already saved
             // instead of saving a second one
             if (saved is null)
@@ -311,7 +320,7 @@
                 Navigation.NavigateTo($"pests/{Case.Id}/treatments/{treatmentId}");
                 return;
             }
-            await OnLogged.InvokeAsync();
+            reload = true;
         }
         catch (Exception ex)
         {
@@ -322,6 +331,9 @@
         {
             busy = false;
         }
+
+        if (reload)
+            await ReloadAfterSaveAsync(() => OnLogged.InvokeAsync());
     }
 
 }

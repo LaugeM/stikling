@@ -54,7 +54,7 @@ public class HelpBookTests
     {
         Assert.Equal(13, HelpBook.Topics.Count);
         Assert.Equal(4, HelpBook.Topics.Select(t => t.Band).Distinct().Count());
-        Assert.Equal(243, HelpBook.AllEntries.Count);
+        Assert.Equal(244, HelpBook.AllEntries.Count);
         Assert.Equal(HelpBook.Topics.Count, HelpBook.Topics.Select(t => t.Id).Distinct().Count());
         Assert.Equal(HelpBook.AllEntries.Count, HelpBook.AllEntries.Select(e => e.Id).Distinct().Count());
         Assert.Equal(HelpBook.Topics.Sum(t => t.Entries.Count), HelpBook.AllEntries.Count);
@@ -70,7 +70,7 @@ public class HelpBookTests
             .ToList();
         var inBook = HelpBook.AllEntries.Select(e => e.QuestionKey).ToList();
 
-        Assert.Equal(243, asked.Count);
+        Assert.Equal(244, asked.Count);
         Assert.Equal(asked.Order(), inBook.Order());
         Assert.All(HelpBook.AllEntries.Where(e => e.Source == HelpSource.Help),
             e => Assert.True(English(HelpSource.Help).ContainsKey(e.QuestionKey), e.QuestionKey));

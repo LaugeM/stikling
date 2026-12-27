@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Strings = Stikling.Core.Resources;
@@ -28,6 +29,10 @@ public sealed class PollenService(IPollenRepository pollen, IPlantRepository pla
     public Task<Pollen?> GetAsync(Guid id) => pollen.GetAsync(id);
 
     public Task SaveAsync(Pollen item) => pollen.SaveAsync(item);
+
+    /// <summary>Saves what the form has, unless it has to ask first because the pollen was changed or deleted elsewhere.</summary>
+    public Task<EditOutcome> SaveAsync(Pollen item, RecordEdit<Pollen>? edit, DateOnly today) =>
+        pollen.SaveAsync(item, edit, p => p.Validate(today));
 
     public Task DeleteAsync(Guid id) => pollen.DeleteAsync(id);
 

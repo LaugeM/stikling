@@ -31,7 +31,7 @@ public sealed record FloweringPeriod(
     public bool IsOpen => Done is null && !EndUnknown;
 
     /// <summary>The latest day any of its marks was made for, which is when it was last confirmed.</summary>
-    public DateOnly LastMarked => Marks.Max(m => m.On.Start);
+    public DateOnly LastMarked => Marks.Max(m => m.On!.Start);
 }
 
 /// <summary>Works out a plant's flowerings from its marks.</summary>
@@ -46,14 +46,14 @@ public static class Flowerings
     public const int ForgottenAfterDays = 365;
 
     /// <summary>
-    /// The plant's flowerings, oldest first. Deleted marks and ones with an unknown stage are ignored.
+    /// The plant's flowerings, oldest first. Deleted marks and ones with an unknown stage or no day are ignored.
     /// With <paramref name="today"/>, an open flowering forgotten by then is closed too.
     /// </summary>
     public static IReadOnlyList<FloweringPeriod> Of(IEnumerable<FloweringMark> marks, Guid plantId, DateOnly? today = null)
     {
         var sorted = marks
-            .Where(m => !m.IsDeleted && m.PlantId == plantId && m.Stage is not null)
-            .OrderBy(m => m.On.Start)
+            .Where(m => !m.IsDeleted && m.PlantId == plantId && m.Stage is not null && m.On is not null)
+            .OrderBy(m => m.On!.Start)
             .ThenBy(m => m.CreatedAt)
             .ToList();
 
@@ -62,7 +62,7 @@ public static class Flowerings
 
         foreach (var mark in sorted)
         {
-            if (open is not null && Forgotten(open, mark.On.Start))
+            if (open is not null && Forgotten(open, mark.On!.Start))
             {
                 open.EndUnknown = true;
                 open = null;
@@ -104,7 +104,7 @@ public static class Flowerings
                         open.Marks.Add(mark);
                         open = null;
                     }
-                    else if (all.Count > 0 && all[^1] is { Done: { } last } && last.Start == mark.On.Start)
+                    else if (all.Count > 0 && all[^1] is { Done: { } last } && last.Start == mark.On!.Start)
                     {
                         // The same Done from two devices
                         all[^1].Marks.Add(mark);
@@ -126,7 +126,7 @@ public static class Flowerings
     }
 
     private static bool Forgotten(Builder open, DateOnly day) =>
-        day.DayNumber - open.Marks.Max(m => m.On.Start).DayNumber > ForgottenAfterDays;
+        day.DayNumber - open.Marks.Max(m => m.On!.Start).DayNumber > ForgottenAfterDays;
 
     private sealed class Builder
     {

@@ -28,6 +28,8 @@ internal class PotsText(private val resources: Resources, val danish: Boolean, v
     val lengthUnit = if (inches) resources.getString(R.string.plant_form_unit_inch) else "cm"
     val smallUnit = if (inches) resources.getString(R.string.plant_form_unit_inch) else "mm"
 
+    fun string(id: Int, vararg values: Any): String = resources.getString(id, *values)
+
     fun tab(kind: LibraryKind) = resources.getString(when (kind) {
         LibraryKind.Inner -> R.string.pots_tab_nursery
         LibraryKind.Outer -> R.string.pots_tab_outer

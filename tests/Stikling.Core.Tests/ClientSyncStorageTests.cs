@@ -49,7 +49,7 @@ public class ClientSyncStorageTests
     }
 
     [Fact]
-    public async Task Changes_a_viewer_can_no_longer_send_are_dropped_and_counted_so_the_ui_can_warn()
+    public async Task Changes_a_viewer_can_no_longer_send_are_blocked_and_counted_so_the_ui_can_warn()
     {
         var plant = Plant("Monstera", Monday);
         phone.Save(Plants, plant);
@@ -58,14 +58,14 @@ public class ClientSyncStorageTests
 
         Assert.Equal(0, result.Sent);
         Assert.Equal(0, result.Refused);
-        Assert.Equal(1, result.Dropped);
-        Assert.Empty(phone.Pending);
+        Assert.Equal(1, result.Blocked);
+        Assert.Single(phone.Pending);
         Assert.NotNull(phone.Get<Plant>(Plants, plant.Id));
         Assert.Null(server.Find(collectionId, Plants, plant.Id));
     }
 
     [Fact]
-    public async Task A_helper_reason_from_the_server_counts_as_dropped_not_refused()
+    public async Task A_helper_reason_from_the_server_counts_as_blocked_not_refused()
     {
         var helper = new MemberAccess(Guid.NewGuid(), CollectionRole.Helper, false, false);
         var log = new CareLog
@@ -85,8 +85,8 @@ public class ClientSyncStorageTests
 
         Assert.Equal(0, result.Sent);
         Assert.Equal(0, result.Refused);
-        Assert.Equal(1, result.Dropped);
-        Assert.Empty(phone.Pending);
+        Assert.Equal(1, result.Blocked);
+        Assert.Single(phone.Pending);
         Assert.NotNull(phone.Get<CareLog>("careLogs", log.Id));
     }
 
@@ -101,6 +101,23 @@ public class ClientSyncStorageTests
 
         plant.TouchUpdatedAt(Monday.AddHours(1));
         Assert.Equal(Monday.AddHours(1), plant.UpdatedAt);
+    }
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(24 * 60)]
+    public void An_edit_wins_over_the_version_it_was_made_from_when_the_clock_is_behind(int minutes)
+    {
+        // Another device wrote it with the right time, and the server took it
+        var before = Plant("Monstera", Monday);
+        var after = before.Copy();
+        after.Nickname = "Fig";
+
+        after.TouchUpdatedAt(Monday.AddMinutes(-minutes));
+
+        Assert.True(SyncRules.Replaces(
+            new RecordStamp(after.Id, after.UpdatedAt, null), JsonSerializer.Serialize(after, JsonSerializerOptions.Web),
+            new RecordStamp(before.Id, before.UpdatedAt, null), JsonSerializer.Serialize(before, JsonSerializerOptions.Web)));
     }
 
     [Fact]

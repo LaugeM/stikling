@@ -2,6 +2,7 @@ using System.Globalization;
 using Stikling.Core.Care;
 using Stikling.Core.Feeds;
 using Stikling.Core.Fields;
+using Stikling.Core.Measurements;
 using Stikling.Core.Models;
 using Stikling.Core.Pests;
 using Stikling.Core.Plants;
@@ -42,6 +43,8 @@ public sealed class SearchService(
     IPlaceRepository placeRepository,
     IOwnCareKindRepository ownCareKinds,
     IOwnFieldRepository ownFields,
+    IMeasurementRepository measurements,
+    IOwnMeasureKindRepository ownMeasureKinds,
     TimeProvider time)
 {
     /// <param name="label">Names the enums the way the app shows them (care kinds and pests).</param>
@@ -68,9 +71,11 @@ public sealed class SearchService(
         var problemUpdatesTask = problemUpdates.GetAllAsync();
         var pestCasesTask = pestCases.GetAllAsync();
         var pestTreatmentsTask = pestTreatments.GetAllAsync();
+        var measurementsTask = measurements.GetAllAsync();
+        var ownMeasureKindsTask = ownMeasureKinds.GetStoredAsync();
         await Task.WhenAll(plantsTask, propagationsTask, placesTask, ownFieldsTask, wishesTask, potsTask, mixesTask,
             feedsTask, productsTask, recipesTask, careLogsTask, timelineTask, ownCareKindsTask, propagationCareLogsTask,
-            problemsTask, problemUpdatesTask, pestCasesTask, pestTreatmentsTask);
+            problemsTask, problemUpdatesTask, pestCasesTask, pestTreatmentsTask, measurementsTask, ownMeasureKindsTask);
 
         var allPlants = plantsTask.Result.Where(p => !p.IsDeleted).ToList();
         var allPropagations = propagationsTask.Result.Where(p => !p.IsDeleted).ToList();
@@ -93,7 +98,8 @@ public sealed class SearchService(
 
         return new SearchIndex(docs, Notes(allPlants, allPropagations, label, englishLabel, careLogsTask.Result,
             timelineTask.Result, ownCareKindsTask.Result, propagationCareLogsTask.Result, problemsTask.Result,
-            problemUpdatesTask.Result, pestCasesTask.Result, pestTreatmentsTask.Result));
+            problemUpdatesTask.Result, pestCasesTask.Result, pestTreatmentsTask.Result,
+            MeasurementService.ByEntry(measurementsTask.Result, ownMeasureKindsTask.Result)));
     }
 
     private static string Names(params string?[] parts) =>
@@ -226,7 +232,8 @@ public sealed class SearchService(
         List<Plant> allPlants, List<Propagation> allPropagations, Func<Enum, string> label, Func<Enum, string> englishLabel,
         IReadOnlyList<CareLog> allCareLogs, IReadOnlyList<TimelineEntry> allEntries, IReadOnlyList<OwnCareKind> allOwnCareKinds,
         IReadOnlyList<PropagationCareLog> allPropagationCareLogs, IReadOnlyList<Problem> allProblems,
-        IReadOnlyList<ProblemUpdate> allProblemUpdates, IReadOnlyList<PestCase> allPestCases, IReadOnlyList<PestTreatment> allPestTreatments)
+        IReadOnlyList<ProblemUpdate> allProblemUpdates, IReadOnlyList<PestCase> allPestCases, IReadOnlyList<PestTreatment> allPestTreatments,
+        IReadOnlyDictionary<Guid, IReadOnlyList<Measurement>> measuredByEntry)
     {
         var plantsById = allPlants.ToDictionary(p => p.Id);
         var propagationsById = allPropagations.ToDictionary(p => p.Id);
@@ -250,11 +257,16 @@ public sealed class SearchService(
 
         var plantCareLogs = allCareLogs.Where(l => !l.IsDeleted).ToList();
 
-        // Care logs grouped by plant and day once, so a history line isn't checked against every log
-        var careLogsByPlantAndDay = plantCareLogs.ToLookup(l => (l.PlantId, l.OccurredOn));
+        // Care logs with a note grouped by plant and day once, so a history line isn't checked against every log
+        var notedCareByPlantAndDay = plantCareLogs.Where(l => !string.IsNullOrWhiteSpace(l.Notes)).ToLookup(l => (l.PlantId, l.OccurredOn));
 
         // History lines are searched as the reader sees them, in the language of the app
-        string Shown(TimelineEntry entry) => HistoryText.Show(entry, label, englishLabel, CultureInfo.CurrentUICulture);
+        // As on the history, an entry of measurements is read from the measurements, since its own line
+        // keeps the name a kind had when it was written
+        string Shown(TimelineEntry entry) =>
+            MeasuredEntries.IsMeasured(entry) && measuredByEntry.TryGetValue(entry.Id, out var taken)
+                ? HistoryText.Render(MeasuredEntries.Line(taken), label, CultureInfo.CurrentUICulture)
+                : HistoryText.Show(entry, label, englishLabel, CultureInfo.CurrentUICulture);
 
         // Repotting and the like write a history line with the care note in it, which would be
         // listed next to the care log itself
@@ -262,9 +274,11 @@ public sealed class SearchService(
         {
             if (entry.Kind != TimelineKind.Change || entry.SubjectType != SubjectType.Plant)
                 return false;
+            var key = (entry.SubjectId, time.LocalDay(entry.OccurredAt));
+            if (!notedCareByPlantAndDay.Contains(key))
+                return false;
             var text = SearchText.Fold(SearchIndex.Collapse(shown));
-            var day = time.LocalDay(entry.OccurredAt);
-            return careLogsByPlantAndDay[(entry.SubjectId, day)].Any(l =>
+            return notedCareByPlantAndDay[key].Any(l =>
                 SearchText.Fold(SearchIndex.Collapse(l.Notes ?? "")) is { Length: > 0 } notes && text.Contains(notes, StringComparison.Ordinal));
         }
 
@@ -290,7 +304,7 @@ public sealed class SearchService(
         var ownKinds = CareLabels.Names(allOwnCareKinds);
         foreach (var log in plantCareLogs)
         {
-            if (plantsById.TryGetValue(log.PlantId, out var plant))
+            if (!string.IsNullOrWhiteSpace(log.Notes) && plantsById.TryGetValue(log.PlantId, out var plant))
                 Add(log.Id, $"plants/{plant.Id}?tab=care&entry={log.Id}", NoteSource.PlantCare, time.MomentOn(log.OccurredOn),
                     SubjectType.Plant, plant.Id, plant.DisplayName, CareLabels.For(log, ownKinds, label), null, log.Notes);
         }
@@ -298,7 +312,7 @@ public sealed class SearchService(
         // A finished propagation has no care sheet, so its care notes can't be shown and are left out
         foreach (var log in allPropagationCareLogs)
         {
-            if (!log.IsDeleted && propagationsById.TryGetValue(log.PropagationId, out var cutting) && cutting.IsActive)
+            if (!log.IsDeleted && !string.IsNullOrWhiteSpace(log.Notes) && propagationsById.TryGetValue(log.PropagationId, out var cutting) && cutting.IsActive)
                 Add(log.Id, $"propagations/{cutting.Id}?entry={log.Id}", NoteSource.PropagationCare, time.MomentOn(log.OccurredOn),
                     SubjectType.Propagation, cutting.Id, cutting.DisplayName, label(log.Kind), null, log.Notes);
         }

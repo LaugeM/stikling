@@ -2201,4 +2201,8 @@
   <data name="ListSelectHint" xml:space="preserve">
     <value>Pick several to print labels</value>
   </data>
+  <data name="DetStageFinishedElsewhere" xml:space="preserve">
+    <value>This propagation was finished somewhere else, so its stage wasn't changed.</value>
+    <comment>Shown when picking a stage for a propagation that another device finished meanwhile.</comment>
+  </data>
 </root>

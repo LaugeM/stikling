@@ -1,5 +1,6 @@
 package app.stikling.core.promises
 
+import app.stikling.core.storage.isWebField
 import app.stikling.core.plantform.updatedPast
 import app.stikling.core.storage.webField
 import app.stikling.core.storage.setEdits
@@ -26,10 +27,10 @@ internal object PromiseHandover {
 
     /**
      * A batch's fields under the names they are read by, whatever letter case they were stored in. Only for
-     * reading: a write goes to every spelling the stored record has.
+     * reading. A save keeps one spelling of each edited field apart from the sync dates.
      */
     fun batchFieldNames(raw: JsonObject) =
-        JsonObject(raw.entries.associate { (key, value) -> (batchFields.firstOrNull { it.equals(key, true) } ?: key) to value })
+        JsonObject(raw.entries.associate { (key, value) -> (batchFields.firstOrNull { it.isWebField(key) } ?: key) to value })
 
     /** CapacityAsync must be able to read the subject before the promise is written. */
     fun requireReadableBatch(data: JsonObject) {

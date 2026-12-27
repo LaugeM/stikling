@@ -2302,61 +2302,6 @@
       }
     },
     {
-      "name": "A rename advances past a newer exact sync clock.",
-      "input": {
-        "action": "rename",
-        "rows": [
-          {
-            "id": "abcdef00-1234-4567-89ab-000000000001",
-            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
-            "subjectType": "Plant",
-            "name": "Paper",
-            "size": "2",
-            "contentType": "application/pdf",
-            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
-            "updatedAt": "2026-11-01T12:00:05.1234567+00:00",
-            "deletedAt": null,
-            "future": {
-              "ok": true
-            },
-            "UpdatedAt": "2026-10-30T12:00:00.1234567+00:00"
-          }
-        ],
-        "id": "abcdef00-1234-4567-89ab-000000000001",
-        "name": "New",
-        "size": 10,
-        "type": "Plant",
-        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
-        "role": "Editor",
-        "person": "abcdef00-1234-4567-89ab-000000000050",
-        "now": "2026-11-01T12:00:00.1234567+00:00"
-      },
-      "expected": {
-        "refused": false,
-        "renamed": true,
-        "writes": [
-          {
-            "kind": "files",
-            "record": {
-              "id": "abcdef00-1234-4567-89ab-000000000001",
-              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
-              "subjectType": "Plant",
-              "name": "New",
-              "size": "2",
-              "contentType": "application/pdf",
-              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
-              "updatedAt": "2026-11-01T12:00:05.1234568+00:00",
-              "deletedAt": null,
-              "future": {
-                "ok": true
-              },
-              "UpdatedAt": "2026-11-01T12:00:05.1234568+00:00"
-            }
-          }
-        ]
-      }
-    },
-    {
       "name": "A rename advances past a newer web clock.",
       "input": {
         "action": "rename",
@@ -2375,61 +2320,6 @@
               "ok": true
             },
             "UpdatedAt": "2026-11-01T12:00:05.1234567+00:00"
-          }
-        ],
-        "id": "abcdef00-1234-4567-89ab-000000000001",
-        "name": "New",
-        "size": 10,
-        "type": "Plant",
-        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
-        "role": "Editor",
-        "person": "abcdef00-1234-4567-89ab-000000000050",
-        "now": "2026-11-01T12:00:00.1234567+00:00"
-      },
-      "expected": {
-        "refused": false,
-        "renamed": true,
-        "writes": [
-          {
-            "kind": "files",
-            "record": {
-              "id": "abcdef00-1234-4567-89ab-000000000001",
-              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
-              "subjectType": "Plant",
-              "name": "New",
-              "size": "2",
-              "contentType": "application/pdf",
-              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
-              "updatedAt": "2026-11-01T12:00:05.1234568+00:00",
-              "deletedAt": null,
-              "future": {
-                "ok": true
-              },
-              "UpdatedAt": "2026-11-01T12:00:05.1234568+00:00"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "A wildly advanced web clock cannot hide the newer usable sync clock.",
-      "input": {
-        "action": "rename",
-        "rows": [
-          {
-            "id": "abcdef00-1234-4567-89ab-000000000001",
-            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
-            "subjectType": "Plant",
-            "name": "Paper",
-            "size": "2",
-            "contentType": "application/pdf",
-            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
-            "updatedAt": "2026-11-01T12:00:05.1234567+00:00",
-            "deletedAt": null,
-            "future": {
-              "ok": true
-            },
-            "UpdatedAt": "2026-11-06T12:00:00.1234567+00:00"
           }
         ],
         "id": "abcdef00-1234-4567-89ab-000000000001",

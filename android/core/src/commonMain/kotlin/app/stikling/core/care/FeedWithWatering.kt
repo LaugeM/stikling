@@ -1,7 +1,9 @@
 package app.stikling.core.care
 
 import app.stikling.core.model.Feed
+import app.stikling.core.model.inAnyCase
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.webField
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -39,12 +41,13 @@ object FeedWithWatering {
     fun doses(feed: Feed, products: List<RawRecord>): List<JsonObject> {
         val current = products.mapNotNull { record ->
             val data = record.data
-            if (data["deletedAt"].let { it != null && it !is JsonNull }) return@mapNotNull null
-            val name = (data["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
+            if (data.webField("deletedAt").let { it != null && it !is JsonNull }) return@mapNotNull null
+            val name = (data.webField("name") as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
             if (name.isNullOrEmpty()) null else record.key.id to name
         }.toMap()
 
-        return feed.products.map { dose ->
+        return feed.products.map { stored ->
+            val dose = stored.inAnyCase(DOSE_FIELDS)
             val id = (dose["productId"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.lowercase()
             val renamed = id?.let(current::get)
             JsonObject(buildMap {

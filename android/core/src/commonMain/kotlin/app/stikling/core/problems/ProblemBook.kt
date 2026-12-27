@@ -49,6 +49,8 @@ data class CaseRead(
     val steps: List<PlanStepRead>, val treatments: List<TreatmentRead>,
     /** The photos on the plants' histories that were taken for this case. */
     val photos: Int,
+    /** The case as it is stored, which its form keeps to know what is changed somewhere else meanwhile. */
+    val stored: JsonObject,
 ) {
     val id get() = view.case.id
     val treated get() = treatments.any { !it.treatment.skipped && it.treatment.kind == PestTreatmentKind.Treated }
@@ -137,6 +139,7 @@ class ProblemReader(
                     )
                 },
                 casePhotos[view.case.id]?.size ?: 0,
+                fields,
             )
         }
 

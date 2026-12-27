@@ -10,7 +10,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import app.stikling.StiklingApplication
-import app.stikling.reminders.reminderScope
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -35,7 +34,7 @@ class TodayWidgetReceiver : AppWidgetProvider() {
             .set(AlarmManager.RTC, next.toInstant().toEpochMilli(), midnight(app))
 
         val result: PendingResult? = goAsync()
-        reminderScope.launch {
+        app.appScope.launch {
             try {
                 withTimeoutOrNull(9_000) {
                     updateTodayWidgets(app) { it.show(app, manager, ids) }

@@ -12,15 +12,20 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
+import app.stikling.core.storedRecord
+import app.stikling.core.readAs
 
-class OwnFieldWritesTest {
+open class OwnFieldWritesTest {
+    /** Whether the stored records have their fields spelled another way. */
+    protected open val respelled = false
+
     private val space = RecordSpace(RecordOwner.Collection, "synthetic")
     private val id = "abcdef00-1234-4567-89ab-000000000101"
     private val plantId = "abcdef00-1234-4567-89ab-000000000201"
     private val spare = "abcdef00-1234-4567-89ab-000000000999"
     private fun JsonObject.text(name: String) = this[name]?.jsonPrimitive?.contentOrNull
     private fun context() = WriteContext(space, Instant.parse("2026-03-01T10:00:00Z"), TimeZone.UTC, null) { spare }
-    private fun row(kind: String, data: JsonObject) = RawRecord.read(space, kind, data.toString())
+    private fun row(kind: String, data: JsonObject) = storedRecord(space, kind, data.toString(), respelled)
 
     @Test
     fun eachActionMatchesTheRecordsWrittenByTheService() {
@@ -72,8 +77,8 @@ class OwnFieldWritesTest {
                 val record = expected[index].jsonObject
                 assertEquals(record.text("kind"), after.key.kind, name)
                 val data = record.getValue("record").jsonObject
-                assertEquals(data, after.data, name)
-                if (write is RecordWrite.New) assertEquals(data.keys.toList(), after.data.keys.toList(), name)
+                assertEquals(data, after.data.readAs(respelled), name)
+                if (write is RecordWrite.New && !respelled) assertEquals(data.keys.toList(), after.data.keys.toList(), name)
             }
         }
     }
@@ -84,7 +89,7 @@ class OwnFieldWritesTest {
         val result = OwnFieldWrites(listOf(holder), emptyList(), context(), CollectionRole.Editor).add(" Leaf ", FieldKind.Text)
         assertEquals(spare, result.id)
         assertEquals(spare, (result.writes.single() as RecordWrite.New).record.key.id)
-        assertEquals(JsonPrimitive("Stem"), holder.data["name"])
+        assertEquals(JsonPrimitive("Stem"), (holder.data.readAs(respelled) as JsonObject)["name"])
     }
 
     @Test
@@ -120,4 +125,8 @@ class OwnFieldWritesTest {
         val record = RawRecord.read(RecordSpace(RecordOwner.Collection, "other"), "ownFields", """{"id":"$id"}""")
         assertFailsWith<IllegalArgumentException> { OwnFieldWrites(listOf(record), emptyList(), context(), CollectionRole.Editor) }
     }
+}
+
+class RespelledOwnFieldWritesTest : OwnFieldWritesTest() {
+    override val respelled = true
 }

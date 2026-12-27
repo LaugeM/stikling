@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Photos;
 using Stikling.Core.Text;
@@ -66,7 +67,7 @@ public sealed class PhotoService(IJSRuntime js, IPhotoRepository photos, TimePro
     public async Task<PhotoSaveResult> RecordAsync(
         SaveResponse response, SubjectType subjectType, Guid subjectId, bool reference = false, bool record = true)
     {
-        var saved = new List<Photo>();
+        var saved = new List<Photo>(response.Saved.Count);
         var undated = 0;
 
         foreach (var file in response.Saved)
@@ -75,7 +76,7 @@ public sealed class PhotoService(IJSRuntime js, IPhotoRepository photos, TimePro
             if (source != PhotoDateSource.Camera)
                 undated++;
 
-            var photo = new Photo
+            saved.Add(new Photo
             {
                 Id = Guid.Parse(file.Id),
                 SubjectType = subjectType,
@@ -84,11 +85,11 @@ public sealed class PhotoService(IJSRuntime js, IPhotoRepository photos, TimePro
                 Width = file.Width,
                 Height = file.Height,
                 IsReference = reference
-            };
-            if (record)
-                await photos.AddAsync(photo);
-            saved.Add(photo);
+            });
         }
+
+        if (record && saved.Count > 0)
+            await photos.AddManyAsync(saved);
 
         return new PhotoSaveResult(saved, response.Failed, undated);
     }
@@ -111,13 +112,14 @@ public sealed class PhotoService(IJSRuntime js, IPhotoRepository photos, TimePro
     /// </summary>
     public async Task RecordSavedAsync(IEnumerable<Photo> saved)
     {
-        foreach (var photo in saved)
-        {
-            await photos.AddAsync(photo);
+        var list = saved as IReadOnlyList<Photo> ?? saved.ToList();
+        if (list.Count == 0)
+            return;
 
-            // The images were stored without being queued to send, so queue them now that the record is there
-            await QueueUploadAsync(photo.Id);
-        }
+        await photos.AddManyAsync(list);
+
+        // The images were stored without being queued to send, so queue them now that the records are there
+        await (await Module).InvokeVoidAsync("queueUploads", list.Select(p => p.Id).ToArray());
     }
 
     /// <summary>An address usable in &lt;img src&gt;, or null if the photo is missing.</summary>
@@ -133,30 +135,39 @@ public sealed class PhotoService(IJSRuntime js, IPhotoRepository photos, TimePro
     /// <summary>Saves how the photo sits where it's cropped. The image itself isn't touched.</summary>
     public async Task SetFrameAsync(Photo photo, PhotoFrame? frame)
     {
-        photo.Frame = frame;
-        await photos.UpdateAsync(photo);
-        FrameChanged?.Invoke(photo);
+        var changed = await photos.ChangeAsync(photo, p =>
+        {
+            p.Frame = frame;
+            return true;
+        });
+        if (changed)
+            FrameChanged?.Invoke(photo);
     }
 
-    /// <summary>Saves the line on what the photo shows. Nothing is written when it's the same as before.</summary>
-    public async Task SetDescriptionAsync(Photo photo, string? description)
+    /// <summary>
+    /// Saves the line on what the photo shows, or stops to ask when another one was written somewhere else. Nothing
+    /// is written when it's the same as before.
+    /// </summary>
+    /// <returns>Not saved and no errors means that <paramref name="sheet"/> asks something first, or that the photo is gone.</returns>
+    public async Task<EditOutcome> SetDescriptionAsync(SheetEdit<Photo> sheet, string? description)
     {
         var tidy = PhotoText.TidyDescription(description);
-        if (tidy == photo.Description)
-            return;
-        photo.Description = tidy;
-        await photos.UpdateAsync(photo);
+        if (tidy == sheet.Shown.Description && !sheet.Edit.IsAsking)
+            return new EditOutcome(true, []);
+        return await sheet.SaveAsync(p => p.Description = tidy, photos.GetWithDeletedAsync, (_, p) => photos.UpdateAsync(p));
     }
 
     /// <summary>
     /// Moves a photo to the reference photos of its plant or propagation, or back to its history.
     /// Its timeline entry is not touched, so a photo moved back is where it was.
     /// </summary>
-    public async Task SetReferenceAsync(Photo photo, bool reference)
+    public Task SetReferenceAsync(Photo photo, bool reference) => photos.ChangeAsync(photo, p =>
     {
-        photo.IsReference = reference;
-        await photos.UpdateAsync(photo);
-    }
+        if (p.IsReference == reference)
+            return false;
+        p.IsReference = reference;
+        return true;
+    });
 
     /// <summary>The stored image data, for writing into a backup. Null when it's missing.</summary>
     public async Task<byte[]?> GetBytesAsync(Guid id, bool thumbnail) =>

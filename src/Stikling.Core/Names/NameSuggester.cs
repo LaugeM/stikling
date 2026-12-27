@@ -23,6 +23,7 @@ public sealed class NameSuggester
     private readonly List<NameEntry> yourGenera;
     private readonly List<NameEntry> yourSpecies;
     private readonly List<NameEntry> yourCultivars;
+    private readonly Lazy<List<(NameSuggestion Name, string Key)>> yourNames;
 
     public NameSuggester(PlantDictionary dictionary, IEnumerable<Plant> plants, IEnumerable<Propagation> propagations)
     {
@@ -39,6 +40,10 @@ public sealed class NameSuggester
             n => n.Species!, n => n.Species);
         yourCultivars = Yours(used.Where(n => n.Cultivar is not null).Select(n => n),
             n => n.Cultivar!, n => n.Species);
+
+        // Whole names for the search box, which the name fields don't need
+        yourNames = new(() => [.. yourCultivars.Concat(yourSpecies).Concat(yourGenera)
+            .Select(e => (e.Name, NameKey.Of(PlantNames.Botanical(e.Name.Genus, e.Name.Species, e.Name.Cultivar))))]);
     }
 
     public IReadOnlyList<NameSuggestion> Suggest(NameField field, string? genus, string? species, string? cultivar, int max = 6)
@@ -66,9 +71,11 @@ public sealed class NameSuggester
             || (field != NameField.Genus && inGenus is null && typed.Length < MinLettersWithoutGenus))
             known = [];
 
+        var genusKey = Key(inGenus);
+        var speciesKey = Key(ofSpecies);
         bool Fits(NameEntry e) =>
-            (inGenus is null || Same(e.Genus, inGenus))
-            && (ofSpecies is null || e.Species is null || Same(e.Species, ofSpecies));
+            (inGenus is null || e.Genus == inGenus || Key(e.Genus) == genusKey)
+            && (ofSpecies is null || e.Species is null || e.Species == ofSpecies || Key(e.Species) == speciesKey);
 
         var mine = yours.Where(Fits)
             .Select(e => (Entry: e, Score: typed.Length == 0 ? 0 : NameKey.Match(e.Key, typed)))
@@ -102,8 +109,8 @@ public sealed class NameSuggester
         if (typed.Length < MinLettersWithoutGenus)
             return [];
 
-        var mine = yourCultivars.Concat(yourSpecies).Concat(yourGenera)
-            .Select(e => (e.Name, Score: NameKey.Match(NameKey.Of(PlantNames.Botanical(e.Name.Genus, e.Name.Species, e.Name.Cultivar)), typed)))
+        var mine = yourNames.Value
+            .Select(e => (e.Name, Score: NameKey.Match(e.Key, typed)))
             .Where(m => m.Score is not null)
             .OrderBy(m => m.Score)
             .Select(m => m.Name with { Everyday = dictionary.EverydayNames.For(m.Name.Genus, m.Name.Species, m.Name.Cultivar) });

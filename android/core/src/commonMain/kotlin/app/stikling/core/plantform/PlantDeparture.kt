@@ -1,5 +1,7 @@
 package app.stikling.core.plantform
 
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditShape
 import app.stikling.core.model.PlantStatus
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -58,9 +60,19 @@ data class PlantDeparture(
     /** What to save. The status is always there, since the plant can have come back in the meantime. */
     val changes: JsonObject get() = JsonObject(values.filter { (key, value) -> key == "status" || value != opened[key] })
 
+    /**
+     * What to save onto the plant as it is [stored] now. Throws AskFirst when another device has said something else about
+     * how it left since the sheet opened, and [answers] don't say which to keep.
+     */
+    fun changesOnto(stored: PlantDeparture, answers: EditAnswers): JsonObject =
+        stored.copy(values = shape.merge(opened, values, stored.opened, answers)).changes
+
     companion object {
         private const val PRICE = "soldPrice"
         private val keys = setOf("status", "causeOfDeath", "leftBecause", "getAgain", "getAgainWhy", "leftTo", "leftFor", PRICE, "potsTaken")
+
+        // How it left is chosen as one, so it never gets half of it from each side
+        private val shape = EditShape(groups = listOf(keys.toList()))
 
         internal fun of(plant: JsonObject): PlantDeparture {
             val row = PlantRow(plant)

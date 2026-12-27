@@ -208,7 +208,7 @@ public class SettingsPageTests : RoomMapTestSupport
         }
     }
 
-    private sealed class TestHostEnvironment : IWebAssemblyHostEnvironment
+    internal sealed class TestHostEnvironment : IWebAssemblyHostEnvironment
     {
         public string Environment => "Production";
         public string BaseAddress => "https://localhost/";

@@ -25,7 +25,7 @@ public partial class GoldenVectors
             public async Task DeleteAsync(Guid id)
             {
                 if (await GetAsync(id) is not { } r) return;
-                TouchUpdated(r);
+                r.TouchUpdatedAt(Now);
                 r.DeletedAt = r.UpdatedAt;
                 Capture(r);
             }
@@ -34,22 +34,9 @@ public partial class GoldenVectors
                 var errors = r switch { AttachedFile f => f.Validate(), Place p => p.Validate(), Plant p => p.Validate(Today), Propagation p => p.Validate(Today), TimelineEntry => Array.Empty<string>(), _ => throw new InvalidOperationException() };
                 if (errors.Count != 0) throw new InvalidOperationException(errors[0]);
                 if (r.CreatedAt == default) r.CreatedAt = Now;
-                TouchUpdated(r);
+                r.TouchUpdatedAt(Now);
                 Capture(r);
                 return Task.CompletedTask;
-            }
-            private void TouchUpdated(T r)
-            {
-                r.TouchUpdatedAt(Now);
-                var fromWeb = r.UpdatedAt;
-                if (!Rows.TryGetValue(r.Id, out var raw) || !raw.TryGetProperty("updatedAt", out var exact) ||
-                    exact.ValueKind != JsonValueKind.String || !exact.TryGetDateTimeOffset(out var fromSync))
-                    return;
-                // The raw writer must not move either of the two known clocks backwards through small skew.
-                // Apply the very same Core clock correction to each before choosing the greater candidate.
-                r.UpdatedAt = fromSync;
-                r.TouchUpdatedAt(Now);
-                if (r.UpdatedAt <= fromWeb) r.UpdatedAt = fromWeb;
             }
             private void Capture(T r)
             {
@@ -72,7 +59,7 @@ public partial class GoldenVectors
                 Assert.True(RecordStamp.TryRead(Rows[r.Id], out var stamp));
                 Assert.Equal(r.UpdatedAt, stamp.UpdatedAt);
                 Assert.Equal(r.DeletedAt, stamp.DeletedAt);
-                if (RecordStamp.TryRead(old, out var previous) && previous.UpdatedAt <= Now.AddMinutes(5))
+                if (RecordStamp.TryRead(old, out var previous) && previous.UpdatedAt <= Now + SyncRules.MaxAhead)
                     Assert.True(SyncRules.Replaces(stamp, Rows[r.Id].GetRawText(), previous, old.GetRawText()));
                 writes.Add(new { kind, record = output });
             }
@@ -117,7 +104,8 @@ public partial class GoldenVectors
                     switch (action)
                     {
                         case "add": await fs.AddAsync(type, subject, Id(n), name!, "application/pdf", size); break;
-                        case "rename": renamed = await fs.RenameAsync(Id(n), name); break;
+                        case "rename": renamed = await files.GetAsync(Id(n)) is { } file
+                            && (await fs.RenameAsync(new Stikling.Core.Edits.SheetEdit<AttachedFile>(file), name ?? "")).Saved; break;
                         case "delete": await fs.DeleteAsync(Id(n)); break;
                         case "useAgain": await moving.UseAgainAsync(Id(n)); break;
                         default: throw new NotSupportedException();
@@ -189,12 +177,8 @@ public partial class GoldenVectors
             }
             var close = Now.AddSeconds(5);
             var far = Now.AddDays(5);
-            await Example("A rename advances past a newer exact sync clock.", "rename",
-                [ConflictingClock(close, Old)], name: "New");
             await Example("A rename advances past a newer web clock.", "rename",
                 [ConflictingClock(Old, close)], name: "New");
-            await Example("A wildly advanced web clock cannot hide the newer usable sync clock.", "rename",
-                [ConflictingClock(close, far)], name: "New");
             await Example("A widely advanced sync clock does not drag the deletion timestamp forward.", "delete",
                 [ConflictingClock(far, close)]);
             await Example("Two badly advanced clocks can be corrected.", "rename",

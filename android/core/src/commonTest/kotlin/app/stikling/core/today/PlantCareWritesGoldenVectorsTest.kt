@@ -14,8 +14,13 @@ import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
+import app.stikling.core.storedRecord
+import app.stikling.core.asTheWebReads
 
-class PlantCareWritesGoldenVectorsTest {
+open class PlantCareWritesGoldenVectorsTest {
+    /** Whether the stored records have their fields spelled another way. */
+    protected open val respelled = false
+
     private val space = RecordSpace(RecordOwner.Collection, "synthetic-collection")
     private val zone = UtcOffset(hours = 1).asTimeZone()
     private val cases by lazy {
@@ -26,7 +31,7 @@ class PlantCareWritesGoldenVectorsTest {
     private fun JsonObject.ids(name: String) = getValue(name).jsonArray.map { it.jsonPrimitive.content }
 
     private fun stored(input: JsonObject) = input.getValue("stored").jsonObject.flatMap { (kind, rows) ->
-        rows.jsonArray.map { RawRecord.read(space, kind, it.toString()) }
+        rows.jsonArray.map { storedRecord(space, kind, it.toString(), respelled) }
     }
 
     private fun run(input: JsonObject, rows: List<RawRecord>, role: CollectionRole): Pair<Int?, List<RecordWrite>> {
@@ -60,6 +65,8 @@ class PlantCareWritesGoldenVectorsTest {
             val expected = case.getValue("expected").jsonObject
             val rows = stored(input)
             val role = CollectionRole.valueOf(input.text("role"))
+            // What a helper may change goes by the exact names, as the server checks them
+            if (respelled && role == CollectionRole.Helper) continue
             if (expected.getValue("rejected").jsonPrimitive.boolean) {
                 assertFailsWith<IllegalArgumentException>(label) { run(input, rows, role) }
                 continue
@@ -80,6 +87,10 @@ class PlantCareWritesGoldenVectorsTest {
             for (kind in kinds) {
                 val wanted = expected.getValue(kind).jsonArray
                 val saved = JsonArray(actual.filter { it.key.kind == kind }.map { it.data })
+                if (respelled) {
+                    assertEquals(wanted, saved.asTheWebReads(), label)
+                    continue
+                }
                 // Compact JSON compares field order even inside doses and history arguments.
                 assertEquals(wanted.toString(), saved.toString(), label)
             }
@@ -180,4 +191,8 @@ class PlantCareWritesGoldenVectorsTest {
             run(input, listOf(RawRecord.read(other, plant.key.kind, plant.json)), CollectionRole.Editor)
         }
     }
+}
+
+class RespelledPlantCareWritesGoldenVectorsTest : PlantCareWritesGoldenVectorsTest() {
+    override val respelled = true
 }

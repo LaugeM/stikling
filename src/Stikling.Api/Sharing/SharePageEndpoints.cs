@@ -1,8 +1,10 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Components.Endpoints;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using Stikling.Api.Data;
 using Stikling.Api.Photos;
@@ -38,50 +40,52 @@ public static class SharePageEndpoints
             return await next(context);
         });
 
-        pages.MapGet("/{token}", async (string token, HttpContext http, StiklingDbContext db, IOptions<ShareOptions> options, TimeProvider clock) =>
+        pages.MapGet("/{token}", async (string token, HttpContext http, StiklingDbContext db, IOptions<ShareOptions> options, IMemoryCache cache, TimeProvider clock) =>
         {
             http.Response.Headers.CacheControl = "no-cache";
 
-            // Not the token of a share link: it may be the address of a collection's public page
-            if (await IsPublicPageAddressAsync(db, token))
+            if (token.StartsWith('@'))
                 return await PublicPagePages.FrontAsync(http, db, options.Value, token, clock);
 
-            var looked = await LookUpAsync(db, token, clock);
+            var looked = await LookUpAsync(db, cache, token, clock);
+            // Not the token of a share link: it may be the address of a collection's public page
+            if (looked.Status == StatusCodes.Status404NotFound && !looked.IsLink && token.Length <= MaxTokenLength)
+                return await PublicPagePages.FrontAsync(http, db, options.Value, token, clock);
             if (looked.Status is { } status)
                 return Gone(status);
-            var (link, zone, _, model) = looked.Page!;
+            var (link, zone, _, model, thumbnails, content) = looked.Page!;
 
             // The token as it is stored, never as it was typed, since SQL Server matches it with trailing spaces
             token = link.Token;
-            var shown = model.Items.SelectMany(i => i.Photos).Select(p => p.Id).ToHashSet();
-            var smallOnes = await db.PhotoImages.AsNoTracking()
-                .Where(i => i.CollectionId == link.CollectionId && i.Size == PhotoSize.Thumbnail && shown.Contains(i.PhotoId))
-                .Select(i => i.PhotoId)
-                .ToListAsync();
-
             var url = options.Value.UrlOf(token);
             var prefix = options.Value.IsShareHost(http.Request.Host.Host) ? $"/{token}" : $"{Prefix}/{token}";
-            return (IResult)new RazorComponentResult<SharePageView>(new
+            var keepUrl = $"{options.Value.AppUrl.TrimEnd('/')}/received/{token}";
+
+            // The link was looked up above, so one that was turned off is 410 whatever the caller holds
+            if (AnswerTag.IsHeldBy(http, AnswerTag.Of(content, prefix, url, options.Value.AppUrl)))
+                return Results.StatusCode(StatusCodes.Status304NotModified);
+
+            return new RazorComponentResult<SharePageView>(new
             {
                 Page = model,
                 PageUrl = url,
                 ImagePrefix = prefix,
                 AbsoluteImagePrefix = url,
-                Thumbnails = smallOnes.ToHashSet(),
+                Thumbnails = thumbnails,
                 UpdatedDay = DayIn(model.Updated, zone),
-                KeepUrl = $"{options.Value.AppUrl.TrimEnd('/')}/received/{token}",
+                KeepUrl = keepUrl,
             });
         });
 
         // A frozen copy of the page for someone who was given the plant, which they keep in their own app
-        pages.MapGet("/{token}/copy", async (string token, HttpContext http, StiklingDbContext db, TimeProvider clock) =>
+        pages.MapGet("/{token}/copy", async (string token, HttpContext http, StiklingDbContext db, IMemoryCache cache, TimeProvider clock) =>
         {
             http.Response.Headers.CacheControl = "no-cache";
 
-            var looked = await LookUpAsync(db, token, clock);
+            var looked = await LookUpAsync(db, cache, token, clock);
             if (looked.Status is { } status)
                 return Results.StatusCode(status);
-            var (_, zone, subject, model) = looked.Page!;
+            var (_, zone, subject, model, _, _) = looked.Page!;
             if (!model.CanKeep)
                 return Results.NotFound();
 
@@ -96,34 +100,42 @@ public static class SharePageEndpoints
         pages.MapGet("/{token}/photos/{photoId:guid}/{size}", async (
             string token, Guid photoId, string size, HttpContext http, StiklingDbContext db, PhotoStorage storage) =>
         {
-            if (await IsPublicPageAddressAsync(db, token))
-                return await PublicPagePages.PhotoAsync(http, db, storage, token, photoId, size);
-
-            var link = await FindAsync(db, token);
+            // An address starting with @ is a page's name. Otherwise it is a share link's token if there is one, or else a page's token
+            var link = token.StartsWith('@') ? null : await FindAsync(db, token);
             if (link is null)
-                return Results.NotFound();
+            {
+                return token.StartsWith('@') || token.Length <= MaxTokenLength
+                    ? await PublicPagePages.PhotoAsync(http, db, storage, token, photoId, size)
+                    : Results.NotFound();
+            }
             if (link.TurnedOffAt is not null)
                 return Results.StatusCode(StatusCodes.Status410Gone);
             if (PhotoEndpoints.ParseSize(size) is not { } which)
                 return Results.NotFound();
 
-            var subject = await db.Records.AsNoTracking()
-                .Where(r => r.CollectionId == link.CollectionId && r.Kind == ShareLinkEndpoints.KindOf(link.SubjectType)
-                    && r.Id == link.SubjectId && r.DeletedAt == null)
-                .AnyAsync();
-            var data = await db.Records.AsNoTracking()
+            // Read on every request and never kept, so a photo that is left out or deleted is gone at once
+            var subjectKind = ShareLinkEndpoints.KindOf(link.SubjectType);
+            var row = await db.Records.AsNoTracking()
                 .Where(r => r.CollectionId == link.CollectionId && r.Kind == SyncKinds.Photos && r.Id == photoId && r.DeletedAt == null)
-                .Select(r => r.Data)
+                .Select(r => new
+                {
+                    r.Data,
+                    HasSubject = db.Records.Any(s => s.CollectionId == link.CollectionId && s.Kind == subjectKind && s.Id == link.SubjectId && s.DeletedAt == null),
+                    Image = db.PhotoImages
+                        .Where(i => i.CollectionId == link.CollectionId && i.PhotoId == photoId && i.Size == which)
+                        .Select(i => new { i.BlobName })
+                        .FirstOrDefault(),
+                })
                 .SingleOrDefaultAsync();
 
             // The same rules the page follows: the subject's own photos, not a reference photo, and not one that is left out
-            if (!subject || data is null || SentRecord.Read<Photo>(data) is not { } photo || photo.IsDeleted || photo.IsReference || link.LeftOutPhotoIds.Contains(photoId))
+            if (row is not { HasSubject: true, Image: not null } || SentRecord.Read<Photo>(row.Data) is not { } photo || photo.IsDeleted || photo.IsReference || link.LeftOutPhotoIds.Contains(photoId))
                 return Results.NotFound();
             var own = photo.SubjectType == link.SubjectType && photo.SubjectId == link.SubjectId;
             if (!own && !(link.SubjectType == SubjectType.Plant && await IsRootingPhotoAsync(db, link, photo)))
                 return Results.NotFound();
 
-            var image = await PhotoEndpoints.ImageAsync(db, storage, link.CollectionId, photoId, which);
+            var image = await PhotoEndpoints.ImageInAsync(storage, row.Image.BlobName ?? PhotoStorage.LegacyBlobName(link.CollectionId, photoId, which));
             if (image is not IStatusCodeHttpResult { StatusCode: StatusCodes.Status404NotFound })
             {
                 http.Response.Headers.CacheControl = "public, max-age=300";
@@ -138,9 +150,8 @@ public static class SharePageEndpoints
         return app;
     }
 
-    // An address starting with @ is a page's name. Otherwise it is a share link's token if there is one, or else a page's token.
-    private static async Task<bool> IsPublicPageAddressAsync(StiklingDbContext db, string address) =>
-        address.StartsWith('@') || (address.Length <= 40 && !await db.ShareLinks.AnyAsync(l => l.Token == address));
+    /// <summary>A token is 22 characters, so anything much longer is somebody trying things.</summary>
+    private const int MaxTokenLength = 40;
 
     // A plant's page also shows the rooting it came from, so those photos of the propagation are served too
     private static async Task<bool> IsRootingPhotoAsync(StiklingDbContext db, ShareLink link, Photo photo)
@@ -155,47 +166,99 @@ public static class SharePageEndpoints
         return SharePage.RootingPhotos(plant, from, [photo], zone).Count > 0;
     }
 
-    private sealed record Found(ShareLink Link, TimeZoneInfo Zone, Entity Subject, SharePageModel Model);
+    /// <param name="Thumbnails">The photos on the page that have a small image.</param>
+    /// <param name="Content">A hash of all the page says, for its ETag.</param>
+    private sealed record Found(ShareLink Link, TimeZoneInfo Zone, Entity Subject, SharePageModel Model, HashSet<Guid> Thumbnails, string Content);
 
     // The link and what its page shows, or the status to answer with: 404 for an unknown token or a subject that is gone, 410 for a link turned off
-    private sealed record Lookup(int? Status, Found? Page);
+    private sealed record Lookup(int? Status, Found? Page, bool IsLink = true);
 
-    private static async Task<Lookup> LookUpAsync(StiklingDbContext db, string token, TimeProvider clock)
+    /// <summary>
+    /// Everything a page can change with: the link's settings, the collection's last change number, the images
+    /// that have arrived and the day. Two that are equal give the same page.
+    /// </summary>
+    private sealed record PageState(
+        Guid LinkId, bool ShowNotes, string? Name, string? Line, string LeftOut, string? TimeZone, long Version, int Images, DateTimeOffset? LastImage, DateOnly Today);
+
+    private sealed record KeptPage(PageState State, Found Page);
+
+    /// <summary>
+    /// The link is read on every request, together with the state of its collection, in one query. The page made
+    /// from it is kept in memory, and only used again when that state is exactly what it was made from. So a link
+    /// that is turned off, or a note or photo that is hidden, is gone on the next request. How long a page is
+    /// kept only decides how long it takes up memory.
+    /// </summary>
+    private static async Task<Lookup> LookUpAsync(StiklingDbContext db, IMemoryCache cache, string token, TimeProvider clock)
     {
-        var link = await FindAsync(db, token);
-        if (link is null)
-            return new Lookup(StatusCodes.Status404NotFound, null);
+        var now = token.Length > MaxTokenLength
+            ? null
+            : await db.ShareLinks.AsNoTracking()
+                .Where(l => l.Token == token)
+                .Select(l => new
+                {
+                    Link = l,
+                    Version = db.Collections.Where(c => c.Id == l.CollectionId).Select(c => c.LastVersion).FirstOrDefault(),
+                    Images = db.PhotoImages.Count(i => i.CollectionId == l.CollectionId),
+                    LastImage = db.PhotoImages.Where(i => i.CollectionId == l.CollectionId).Max(i => (DateTimeOffset?)i.UploadedAt),
+                })
+                .SingleOrDefaultAsync();
+        if (now is null)
+            return new Lookup(StatusCodes.Status404NotFound, null, IsLink: false);
+        var link = now.Link;
+        var key = (typeof(KeptPage), link.Id);
         if (link.TurnedOffAt is not null)
+        {
+            cache.Remove(key);
             return new Lookup(StatusCodes.Status410Gone, null);
+        }
 
         var zone = link.TimeZone is not null && TimeZoneInfo.TryFindSystemTimeZoneById(link.TimeZone, out var found) ? found : TimeZoneInfo.Utc;
         var today = DayIn(clock.GetUtcNow(), zone);
-        var settings = new ShareLinkSettings(link.ShowNotes, link.Name, link.Line, link.LeftOutPhotoIds);
 
+        // Read before the records, so a change that arrives in between makes the next request read them again
+        var state = new PageState(
+            link.Id, link.ShowNotes, link.Name, link.Line, string.Join(',', link.LeftOutPhotoIds), link.TimeZone, now.Version, now.Images, now.LastImage, today);
+        if (cache.TryGetValue(key, out KeptPage? kept) && kept!.State == state)
+            return new Lookup(null, kept.Page);
+
+        var settings = new ShareLinkSettings(link.ShowNotes, link.Name, link.Line, link.LeftOutPhotoIds);
         var page = link.SubjectType switch
         {
             SubjectType.Plant => await PlantPageAsync(db, link, settings, zone, today),
             SubjectType.Propagation => await PropagationPageAsync(db, link, settings, zone, today),
             _ => null,
         };
-        return page is null
-            ? new Lookup(StatusCodes.Status404NotFound, null)
-            : new Lookup(null, new Found(link, zone, page.Value.Subject, page.Value.Model));
+        if (page is not var (subject, model, small))
+        {
+            cache.Remove(key);
+            return new Lookup(StatusCodes.Status404NotFound, null);
+        }
+
+        var thumbnails = model.Items.SelectMany(i => i.Photos).Select(p => p.Id).Where(small.Contains).ToHashSet();
+        var content = JsonSerializer.SerializeToUtf8Bytes(new { model, thumbnails = thumbnails.Order(), updated = DayIn(model.Updated, zone) });
+        var made = new Found(link, zone, subject, model, thumbnails, Convert.ToHexStringLower(SHA256.HashData(content)));
+        cache.Set(key, new KeptPage(state, made), new MemoryCacheEntryOptions
+        {
+            // The cache holds 10,000 of these in all, so counted in kilobytes the pages can't fill the server's memory
+            Size = 1 + content.Length / 1024,
+            SlidingExpiration = TimeSpan.FromMinutes(5),
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30),
+        });
+        return new Lookup(null, made);
     }
 
     /// <summary>The small page for a link that isn't there (404) or was turned off (410).</summary>
     internal static IResult Gone(int status) => new RazorComponentResult<ShareGone> { StatusCode = status };
 
     private static Task<ShareLink?> FindAsync(StiklingDbContext db, string token) =>
-        // A token is 22 characters, so anything much longer is somebody trying things
-        token.Length > 40
+        token.Length > MaxTokenLength
             ? Task.FromResult<ShareLink?>(null)
             : db.ShareLinks.AsNoTracking().SingleOrDefaultAsync(l => l.Token == token);
 
     internal static DateOnly DayIn(DateTimeOffset moment, TimeZoneInfo zone) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(moment, zone).DateTime);
 
-    private static async Task<(Entity Subject, SharePageModel Model)?> PlantPageAsync(
+    private static async Task<(Entity Subject, SharePageModel Model, HashSet<Guid> Thumbnails)?> PlantPageAsync(
         StiklingDbContext db, ShareLink link, ShareLinkSettings settings, TimeZoneInfo zone, DateOnly today)
     {
         var plant = await OneAsync<Plant>(db, link.CollectionId, "plants", link.SubjectId);
@@ -205,27 +268,19 @@ public static class SharePageEndpoints
         var parent = plant.ParentPlantId is { } parentId ? await OneAsync<Plant>(db, link.CollectionId, "plants", parentId) : null;
         var from = plant.FromPropagationId is { } fromId ? await OneAsync<Propagation>(db, link.CollectionId, "propagations", fromId) : null;
         var taken = await ByPropertyAsync<Propagation>(db, link.CollectionId, "propagations", "parentPlantId", plant.Id);
-        var photos = await ByPropertyAsync<Photo>(db, link.CollectionId, SyncKinds.Photos, "subjectId", plant.Id);
-        var entries = await ByPropertyAsync<TimelineEntry>(db, link.CollectionId, "timeline", "subjectId", plant.Id);
-        var received = await ByPropertyAsync<ReceivedHistory>(db, link.CollectionId, "receivedHistories", "subjectId", plant.Id);
+
+        // With the rooting it came from: the propagation's photos and entries, which ForPlant cuts off at the day it was potted up
+        var (photos, entries, received) = await AboutAsync(db, link.CollectionId, plant.Id, from?.Id);
 
         var propagations = taken.ToDictionary(p => p.Id);
         if (from is not null)
             propagations[from.Id] = from;
 
-        // The rooting it came from: the propagation's photos and entries, which ForPlant cuts off at the day it was potted up
-        if (from is not null)
-        {
-            photos.AddRange(await ByPropertyAsync<Photo>(db, link.CollectionId, SyncKinds.Photos, "subjectId", from.Id));
-            entries.AddRange(await ByPropertyAsync<TimelineEntry>(db, link.CollectionId, "timeline", "subjectId", from.Id));
-            received.AddRange(await ByPropertyAsync<ReceivedHistory>(db, link.CollectionId, "receivedHistories", "subjectId", from.Id));
-        }
-
-        photos = await WithImagesAsync(db, link.CollectionId, photos);
-        return (plant, SharePage.ForPlant(plant, parent, from, taken, photos, entries, received, propagations, settings, zone, today));
+        var (shown, small) = await ImagesAsync(db, link.CollectionId, photos);
+        return (plant, SharePage.ForPlant(plant, parent, from, taken, shown, entries, received, propagations, settings, zone, today), small);
     }
 
-    private static async Task<(Entity Subject, SharePageModel Model)?> PropagationPageAsync(
+    private static async Task<(Entity Subject, SharePageModel Model, HashSet<Guid> Thumbnails)?> PropagationPageAsync(
         StiklingDbContext db, ShareLink link, ShareLinkSettings settings, TimeZoneInfo zone, DateOnly today)
     {
         var propagation = await OneAsync<Propagation>(db, link.CollectionId, "propagations", link.SubjectId);
@@ -233,12 +288,41 @@ public static class SharePageEndpoints
             return null;
 
         var parent = propagation.ParentPlantId is { } parentId ? await OneAsync<Plant>(db, link.CollectionId, "plants", parentId) : null;
-        var photos = await ByPropertyAsync<Photo>(db, link.CollectionId, SyncKinds.Photos, "subjectId", propagation.Id);
-        var entries = await ByPropertyAsync<TimelineEntry>(db, link.CollectionId, "timeline", "subjectId", propagation.Id);
-        var received = await ByPropertyAsync<ReceivedHistory>(db, link.CollectionId, "receivedHistories", "subjectId", propagation.Id);
+        var (photos, entries, received) = await AboutAsync(db, link.CollectionId, propagation.Id, null);
+        var (shown, small) = await ImagesAsync(db, link.CollectionId, photos);
+        return (propagation, SharePage.ForPropagation(propagation, parent, shown, entries, received, settings, zone, today), small);
+    }
 
-        photos = await WithImagesAsync(db, link.CollectionId, photos);
-        return (propagation, SharePage.ForPropagation(propagation, parent, photos, entries, received, settings, zone, today));
+    /// <summary>The photos, timeline entries and received histories of a subject, and of the propagation it came from, in one query.</summary>
+    private static async Task<(List<Photo> Photos, List<TimelineEntry> Entries, List<ReceivedHistory> Received)> AboutAsync(
+        StiklingDbContext db, Guid collectionId, Guid subjectId, Guid? fromId)
+    {
+        var second = fromId ?? subjectId;
+        var rows = await db.Records.AsNoTracking()
+            .Where(r => r.CollectionId == collectionId && r.DeletedAt == null
+                && (r.Kind == SyncKinds.Photos || r.Kind == "timeline" || r.Kind == "receivedHistories")
+                && (r.SubjectId == subjectId || r.SubjectId == second))
+            .Select(r => new { r.Kind, r.SubjectId, r.Data })
+            .ToListAsync();
+
+        // The subject's own first
+        List<T> Of<T>(string kind) where T : Entity =>
+            rows.Where(r => r.Kind == kind).OrderBy(r => r.SubjectId == subjectId ? 0 : 1)
+                .Select(r => SentRecord.Read<T>(r.Data)).OfType<T>().Where(r => !r.IsDeleted).ToList();
+        return (Of<Photo>(SyncKinds.Photos), Of<TimelineEntry>("timeline"), Of<ReceivedHistory>("receivedHistories"));
+    }
+
+    // The photos whose image has arrived, and which photos have a small one
+    private static async Task<(List<Photo> Shown, HashSet<Guid> Thumbnails)> ImagesAsync(StiklingDbContext db, Guid collectionId, List<Photo> photos)
+    {
+        var ids = photos.Select(p => p.Id).ToList();
+        var images = await db.PhotoImages.AsNoTracking()
+            .Where(i => i.CollectionId == collectionId && ids.Contains(i.PhotoId))
+            .Select(i => new { i.PhotoId, i.Size })
+            .ToListAsync();
+        var full = images.Where(i => i.Size == PhotoSize.Full).Select(i => i.PhotoId).ToHashSet();
+        var small = images.Where(i => i.Size == PhotoSize.Thumbnail).Select(i => i.PhotoId).ToHashSet();
+        return (photos.Where(p => full.Contains(p.Id)).ToList(), small);
     }
 
     // A photo's record syncs before its image does, and a page shouldn't show an image that isn't there yet

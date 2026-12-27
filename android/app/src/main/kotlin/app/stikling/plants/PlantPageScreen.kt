@@ -44,6 +44,8 @@ import app.stikling.StiklingApplication
 import app.stikling.comingback.staysNote
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.SubjectType
+import app.stikling.core.today.NoteShown
+import app.stikling.edits.NewerVersion
 import app.stikling.largeText
 import app.stikling.core.care.CareKind
 import app.stikling.core.measurements.MeasureDraft
@@ -207,8 +209,15 @@ private fun Ready(
         writes = state.writes
     }
     LaunchedEffect(state.problem, state.refusal) { if (state.problem != null) sent = null }
+    // Nothing is on its way while it asks which version to keep
+    // Answered and sent again it still has its question until it is saved, also when the phone is turned meanwhile
+    LaunchedEffect(actions.question.times, state.busy) { if (actions.question.question != null && !state.busy) sent = null }
+    val corrected = sheet?.takeIf { it.startsWith("correct:") }?.substringAfter(':')
+    LaunchedEffect(corrected) { actions.correcting(corrected) }
+    LaunchedEffect(sheet == "gone") { actions.leaving(sheet == "gone") }
     fun open(name: String) {
         lost = false
+        actions.question.clear()
         actions.messageSeen()
         sheet = name
     }
@@ -225,6 +234,7 @@ private fun Ready(
             unsaved.value = unsaved.value.filterNot { it.isFor(closed, acting.value.step) }
         }
         sheet = null
+        actions.question.clear()
         actions.messageSeen()
     }
     val doing = PlantDoing(page, state, text, names, language == "da", links, actions, acting, unsaved, show = ::open, sending = ::send,
@@ -253,6 +263,13 @@ private fun Ready(
         showWhenEmpty = doing.standing?.spare != null && page.row.active)
     PromisesSheets(promises)
 
+    val reference = stringResource(R.string.plant_page_reference)
+    fun LazyListScope.references() {
+        if (page.row.references.isNotEmpty()) item(key = "references") {
+            ReferencePhotos(page.row.references, reference, name, photos, Modifier.padding(top = 16.dp)) { viewer = it }
+        }
+    }
+
     val shown = if (lost) state.copy(saved = null, problem = state.problem ?: SaveProblem.Gone) else state
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 720.dp) Row(Modifier.widthIn(max = 1240.dp).fillMaxSize().padding(horizontal = 12.dp)) {
@@ -269,6 +286,7 @@ private fun Ready(
                         ActionRow(bar, page, text)
                     }
                 }
+                references()
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
             }
@@ -278,6 +296,7 @@ private fun Ready(
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
+                references()
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
             }
@@ -291,12 +310,19 @@ private fun Ready(
         }
     }
 
-    viewer?.let { PhotoViewer(page.row.pictures, it, name, text, today, photos) { viewer = null } }
+    viewer?.let { id ->
+        val others = page.row.references.any { it.id == id }
+        PhotoViewer(if (others) page.row.references else page.row.pictures, id, name, text, today, photos,
+            reference.takeIf { others }) { viewer = null }
+    }
     // A write can't be sent twice, and one that is on its way keeps the form until it is known how it went
     val busy = state.busy
     val which = sheet ?: return
     val id = which.substringAfter(':', "")
-    val entry = remember(page, id) { if (id.isEmpty()) null else page.diary.firstNotNullOfOrNull { day -> day.entries.find { it.id == id } } }
+    val here = remember(page, id) { if (id.isEmpty()) null else page.diary.firstNotNullOfOrNull { day -> day.entries.find { it.id == id } } }
+    // One that was deleted elsewhere stays while something is typed in it, and saving asks whether it is to come back
+    val kept = state.correcting?.takeIf { here == null && id == corrected && it.entry.id == id && drafts.isCorrected(id) }
+    val entry = here ?: kept?.entry
     when {
         which == "note" && canLog -> {
             // The entry's id is made with the sheet and kept with the text, so a note sent twice is saved once
@@ -324,10 +350,18 @@ private fun Ready(
             }
         }
         which.startsWith("correct:") && entry is DiaryNote && entry.canCorrect -> {
-            val stored = NoteDraft.of(entry, page.dayOf(entry))
+            val stored = NoteDraft.of(entry, page.dayOf(entry) ?: kept?.day)
             val changes = drafts.changes(id)
             val note = changes.over(stored, NoteDraft.serializer())
             fun keep(now: NoteDraft) = drafts.correct(id, stored, now, NoteDraft.serializer())
+            fun save() = send {
+                // The day the sheet shows, also when the entry has got another day elsewhere
+                val back = note.bringBack.takeIf { "bringBack" in changes }?.resolve(note.date ?: today, today)
+                actions.correctNote(entry.id, if (canMeasure) note.measure else MeasureDraft(),
+                    { now -> BringBackChoice.of(if ("bringBack" in changes) back else now.comesBackOn) }, drafts.shownNote(id)) { now, day ->
+                    changes.over(NoteDraft.of(now, day), NoteDraft.serializer()).let { it.text to (it.date ?: today) }
+                }
+            }
             val boxes = if (!canMeasure) null else rememberMeasureBoxes(page.ownMeasureKinds, entry.measures, note.measure) {
                 keep(note.copy(measure = it))
             }
@@ -340,14 +374,10 @@ private fun Ready(
                 note.bringBack.takeIf {
                     staysNote(entry.kind, note.text, note.text != stored.text || note.date != stored.date, canMeasure)
                 }, entry.comesBackOn,
-                { keep(note.copy(bringBack = it)) }) {
-                send {
-                    actions.correctNote(entry.id, if (canMeasure) note.measure else MeasureDraft(),
-                        { now -> changes.over(NoteDraft.of(now, null), NoteDraft.serializer()).bringBack }) { now, day ->
-                        changes.over(NoteDraft.of(now, day), NoteDraft.serializer()).let { it.text to (it.date ?: today) }
-                    }
-                }
-            }
+                { keep(note.copy(bringBack = it)) }, newer = {
+                    NewerVersion(actions.question, NoteWords(LocalResources.current, text, today, note.measure, page.ownMeasureKinds, entry.measures),
+                        !busy, ::save, close, goneNote = stringResource(R.string.newer_gone_photos).takeIf { entry.photos.isNotEmpty() })
+                }, asks = actions.question.question != null, submit = ::save)
         }
         which.startsWith("correct:") && entry is DiaryCare && entry.canChange -> {
             // The numbers are read in the language the sheet opened with, also when the language changes
@@ -355,9 +385,13 @@ private fun Ready(
             val stored = CareForm.of(entry, openedInDanish)
             val changes = drafts.changes(id)
             val form = changes.over(stored, CareForm.serializer())
-            CorrectCareSheet(entry, form, page, today, text, busy, state.problem, { drafts.correct(id, stored, it, CareForm.serializer()) }, close) {
-                send { actions.correctCare(entry.id) { now -> changes.over(CareForm.of(now, openedInDanish), CareForm.serializer()).entry(today) } }
-            }
+            val before = drafts.shown(id)
+            fun JsonObject.onto(now: DiaryCare) = over(CareForm.of(now, openedInDanish), CareForm.serializer()).entry(today)
+            fun save() = send { actions.correctCare(entry.id, { before.onto(it) }) { changes.onto(it) } }
+            CorrectCareSheet(entry, form, page, today, text, busy, state.problem, { drafts.correct(id, stored, it, CareForm.serializer()) }, close,
+                newer = {
+                    NewerVersion(actions.question, CareWords(LocalResources.current, text, today), !busy, ::save, close)
+                }, submit = ::save)
         }
         which.startsWith("delete:") && entry != null && entry.canChange -> DeleteDialog(stringResource(when {
             entry is DiaryCare -> R.string.plant_page_delete_confirm_care
@@ -375,10 +409,13 @@ private fun Ready(
             }) { close(); actions.setStatus(PlantDeparture.back) }
         })
         which == "gone" && links.edit != null && canMark && drafts.departure != null -> drafts.departure?.let { form ->
-            GoneSheet(form, busy, state.problem, { drafts.departure = it }, drafts.isLeavingChanged, close) {
+            fun save() {
                 drafts.leavingSent = true
-                send { actions.setStatus(form.changes) }
+                send { actions.leave(form) }
             }
+            GoneSheet(form, busy, state.problem, { drafts.departure = it }, drafts.isLeavingChanged, close, newer = {
+                NewerVersion(actions.question, LeavingWords(LocalResources.current, language == "da"), !busy, ::save, close)
+            }, submit = ::save)
         }
         // The entry is gone, or the person may no longer change it. What was typed can't be saved, so it isn't asked about.
         else -> LaunchedEffect(which) {
@@ -397,13 +434,18 @@ private data class NoteDraft(
     /** The id the entry of a new note gets. Empty in a correction. */
     val id: String = "",
     val bringBack: BringBackChoice = BringBackChoice(),
+    /** The mentions and measurements of the entry that is corrected, as they are stored. They are never changed here. */
+    val mentions: List<JsonObject> = emptyList(),
+    val measures: Map<String, String> = emptyMap(),
 ) {
     /** Null is today, also when midnight passes while the note is written. */
     val date get() = day?.let(LocalDate::parse)
 
     companion object {
-        fun of(entry: DiaryNote, day: LocalDate?) =
-            NoteDraft(entry.text.orEmpty(), day?.toString(), bringBack = BringBackChoice.of(entry.comesBackOn))
+        // The line of an entry of measurements is written by the app
+        fun of(entry: DiaryNote, day: LocalDate?) = NoteDraft(entry.text.takeUnless { entry.isMeasured }.orEmpty(), day?.toString(),
+            bringBack = BringBackChoice.of(entry.comesBackOn), mentions = entry.mentions,
+            measures = entry.measures.associate { it.key to it.value.content })
     }
 }
 
@@ -421,12 +463,27 @@ private fun <T> JsonObject.over(stored: T, kind: KSerializer<T>): T =
 /** What is typed. A note and care stay when the sheet is closed or the phone is turned, until they are saved. */
 private class Drafts(
     note: MutableState<NoteDraft>, care: MutableState<String>, careBefore: MutableState<String>, corrections: MutableState<Map<String, JsonObject>>,
+    shown: MutableState<Map<String, JsonObject>>,
     departure: MutableState<String>, opened: MutableState<String>, leavingSent: MutableState<Boolean>,
 ) {
     private var savedDeparture by departure
+    private var cachedDepartureRaw: String? = null
+    private var cachedDeparture: PlantDeparture? = null
     var departure: PlantDeparture?
-        get() = savedDeparture.ifEmpty { null }?.let { Json.decodeFromString(it) }
-        set(value) { savedDeparture = value?.let { Json.encodeToString(it) }.orEmpty() }
+        get() {
+            val raw = savedDeparture
+            if (raw != cachedDepartureRaw) {
+                cachedDeparture = raw.ifEmpty { null }?.let { Json.decodeFromString(it) }
+                cachedDepartureRaw = raw
+            }
+            return cachedDeparture
+        }
+        set(value) {
+            val encoded = value?.let { Json.encodeToString(it) }.orEmpty()
+            cachedDeparture = value
+            cachedDepartureRaw = encoded
+            savedDeparture = encoded
+        }
     private var openedDeparture by opened
     val isLeavingChanged get() = savedDeparture != openedDeparture
 
@@ -443,7 +500,7 @@ private class Drafts(
     var note by note
     /** Something typed for a note, care or a correction that isn't saved. */
     val isUnsaved get() = note.text.isNotBlank() || note.measure.hasInput || corrections.keys.any(::isCorrected) ||
-        care.let { it != null && it.withoutChoicesOfView() != read(savedCareBefore)?.withoutChoicesOfView() }
+        care.let { it != null && it.withoutChoicesOfView() != careBefore()?.withoutChoicesOfView() }
 
     /** Opening the boxes changes nothing. */
     fun isCorrected(id: String) = changes(id).let { changes ->
@@ -454,21 +511,58 @@ private class Drafts(
         note = NoteDraft()
         clearCare()
         corrections = emptyMap()
+        shown = emptyMap()
     }
     /** What was changed in each entry that is being corrected, by the entry's id and the name of the field. */
     private var corrections by corrections
+    /** What the sheet showed of each of those before it was changed. The entry can be changed elsewhere since. */
+    private var shown by shown
     private var savedCare by care
     /** The form as it was before anything was changed in it. The page can suggest something else since. */
     private var savedCareBefore by careBefore
-    val care get() = read(savedCare)
+    private var cachedCareRaw: String? = null
+    private var cachedCare: CareForm? = null
+    private var cachedCareBeforeRaw: String? = null
+    private var cachedCareBefore: CareForm? = null
+
+    val care: CareForm?
+        get() {
+            val raw = savedCare
+            if (raw != cachedCareRaw) {
+                cachedCare = read(raw)
+                cachedCareRaw = raw
+            }
+            return cachedCare
+        }
+
+    private fun careBefore(): CareForm? {
+        val raw = savedCareBefore
+        if (raw != cachedCareBeforeRaw) {
+            cachedCareBefore = read(raw)
+            cachedCareBeforeRaw = raw
+        }
+        return cachedCareBefore
+    }
 
     /** The sheet showed [before] and now shows it as [now]. */
     fun changeCare(before: CareForm, now: CareForm) {
-        if (savedCare.isEmpty()) savedCareBefore = Json.encodeToString(before)
-        savedCare = Json.encodeToString(now)
+        if (savedCare.isEmpty()) {
+            val encodedBefore = Json.encodeToString(before)
+            cachedCareBefore = before
+            cachedCareBeforeRaw = encodedBefore
+            savedCareBefore = encodedBefore
+        }
+        val encodedNow = Json.encodeToString(now)
+        cachedCare = now
+        cachedCareRaw = encodedNow
+        savedCare = encodedNow
     }
 
     private fun clearCare() {
+        cachedCare = null
+        cachedCareRaw = ""
+        cachedCareBefore = null
+        cachedCareBeforeRaw = ""
         savedCare = ""
         savedCareBefore = ""
     }
@@ -482,13 +576,37 @@ private class Drafts(
         val before = fields(stored, kind)
         val after = fields(now, kind)
         val changed = after.keys.filter { after[it] != before[it] }.flatMap { inOneUnit[it] ?: listOf(it) }
+        // A text that is changed only now was the one that is stored until now
+        val isKnown = ("text" in changes(id)) == ("text" in changed)
+        val was = JsonObject(shown(id).filterKeys { isKnown || it != "text" && it != "mentions" })
         corrections += id to JsonObject(changed.associateWith(after::getValue))
+        // A note without text doesn't come back, so changing the text can take that day away, and the day needs the text
+        val at = buildSet {
+            addAll(changed)
+            if (changed.isEmpty() || "bringBack" !in before) return@buildSet
+            // An entry needs a text or a measurement, so another change can need what the sheet shows of them
+            addAll(listOf("text", "mentions", "measures"))
+            if ("text" in changed) add("bringBack")
+        }
+        shown += id to JsonObject(at.associateWith { was[it] ?: before.getValue(it) })
+    }
+
+    fun shown(id: String) = shown[id] ?: JsonObject(emptyMap())
+
+    fun shownNote(id: String) = shown(id).let { was ->
+        val note = was.over(NoteDraft(), NoteDraft.serializer())
+        val isTyped = "text" in changes(id)
+        NoteShown(note.text.takeIf { isTyped && "text" in was }, note.date.takeIf { "day" in was }, note.bringBack.takeIf { "bringBack" in was },
+            note.text.takeIf { !isTyped && "text" in was }, note.mentions.takeIf { "mentions" in was }, note.measures.takeIf { "measures" in was })
     }
 
     fun clear(sheet: String) {
         if (sheet == "note") note = NoteDraft()
         if (sheet == "care") clearCare()
-        if (sheet.startsWith("correct:")) corrections -= sheet.substringAfter(':')
+        if (sheet.startsWith("correct:")) {
+            corrections -= sheet.substringAfter(':')
+            shown -= sheet.substringAfter(':')
+        }
         if (sheet == "gone") leavingSent = false
     }
 }
@@ -499,10 +617,11 @@ private fun rememberDrafts(): Drafts {
     val care = rememberSaveable { mutableStateOf("") }
     val careBefore = rememberSaveable { mutableStateOf("") }
     val corrections = rememberSaveable(stateSaver = jsonSaver<Map<String, JsonObject>>()) { mutableStateOf(emptyMap()) }
+    val shown = rememberSaveable(stateSaver = jsonSaver<Map<String, JsonObject>>()) { mutableStateOf(emptyMap()) }
     val departure = rememberSaveable { mutableStateOf("") }
     val opened = rememberSaveable { mutableStateOf("") }
     val leavingSent = rememberSaveable { mutableStateOf(false) }
-    return remember { Drafts(note, care, careBefore, corrections, departure, opened, leavingSent) }
+    return remember { Drafts(note, care, careBefore, corrections, shown, departure, opened, leavingSent) }
 }
 
 /** The way back and the plant's place on one line above its name, with the buttons for changing the plant at the end. */

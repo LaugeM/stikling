@@ -3,6 +3,7 @@
    through QueryChanged; in the overlay the address never changes. *@
 @using System.Globalization
 @implements IAsyncDisposable
+@inject IServiceProvider Services
 @inject CoverPhotos Covers
 @inject SearchService SearchService
 @inject IPlantRepository PlantRepository
@@ -15,6 +16,15 @@
 @inject AccountService Account
 
 <ReloadOnSync Reload="LoadAsync" />
+
+@if (leftOut)
+{
+    <p class="settings-message" role="status">@Strings.Shared.LeftOutSearch</p>
+    @if (results.NonEmpty.SelectMany(group => group.Items).Any(item => !Opens(item)))
+    {
+        <p class="settings-hint">@Strings.Shared.LeftOutSearchLinks</p>
+    }
+}
 
 <div class="search-box">
     <input type="search" class="form-control" placeholder="@Strings.Shared.SearchPlaceholder" aria-label="@Strings.Shared.SearchPlaceholder"
@@ -358,7 +368,35 @@
         await LoadAsync();
     }
 
+    private bool leftOut;
+
     private async Task LoadAsync()
+    {
+        try
+        {
+            await LoadIndexAsync();
+            leftOut = false;
+        }
+        catch (Stikling.Core.UnreadableRecordException)
+        {
+            leftOut = true;
+            covers = new Dictionary<Guid, Guid?>();
+            await IndexedDb.DisplayCollection.SearchAsync(Services, found =>
+            {
+                index = found;
+                Refresh();
+                StateHasChanged();
+            }, names =>
+            {
+                everyday = names.Everyday;
+                dictionaryBrowser = names.Dictionary;
+                suggester = names.Suggester;
+                Refresh();
+            });
+        }
+    }
+
+    private async Task LoadIndexAsync()
     {
         everyday = await Names.GetEverydayNamesAsync();
         index = await SearchService.LoadAsync(e => Labels.For(e), Labels.English, (genus, species, cultivar) => everyday?.For(genus, species, cultivar));
@@ -536,7 +574,14 @@
         _ => SimpleRow(item)
     };
 
-    private RenderFragment ListRow(SearchItem item) => @<a class="item-card search-stop" href="@item.Href" @onclick="OpenedAsync">
+    // While something can't be read, only some pages have a shorter view to open. The other results are lines without a link.
+    private bool Opens(SearchItem item) => !leftOut || IndexedDb.DisplayCollection.CanOpen(item);
+
+    private RenderFragment Row(SearchItem item, string? css, RenderFragment content) => Opens(item)
+        ? @<a class="item-card @css search-stop" href="@item.Href" @onclick="OpenedAsync">@content</a>
+        : @<div class="item-card @css">@content</div>;
+
+    private RenderFragment ListRow(SearchItem item) => Row(item, null, @<text>
         @if (item.Kind != SearchKind.Wish && covers.GetValueOrDefault(item.Id) is { } cover)
         {
             <div class="item-thumb" aria-hidden="true"><PhotoImage PhotoId="cover" /></div>
@@ -570,16 +615,16 @@
                 <div class="item-meta">@item.Meta</div>
             }
         </div>
-    </a>;
+    </text>);
 
-    private RenderFragment NoteRow(SearchItem item) => @<a class="item-card search-note search-stop" href="@item.Href" @onclick="OpenedAsync">
+    private RenderFragment NoteRow(SearchItem item) => Row(item, "search-note", @<text>
         <div class="item-text">
             <div class="item-meta">@NoteLine(item)</div>
             <p class="search-snippet">@Marked(item.Note!.Snippet, item.Note.Ranges)</p>
         </div>
-    </a>;
+    </text>);
 
-    private RenderFragment SimpleRow(SearchItem item) => @<a class="item-card search-stop" href="@item.Href" @onclick="OpenedAsync">
+    private RenderFragment SimpleRow(SearchItem item) => Row(item, null, @<text>
         <div class="item-text">
             <div class="item-name">@item.Title</div>
             @if (item.Meta is not null)
@@ -587,7 +632,7 @@
                 <div class="item-meta">@item.Meta</div>
             }
         </div>
-    </a>;
+    </text>);
 
     // The reason a note matched, like which pest a case is about, goes on the same line
     private string NoteLine(SearchItem item) =>

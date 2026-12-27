@@ -30,6 +30,11 @@ else
             </div>
         }
 
+        @if (edit is { IsAsking: true })
+        {
+            <NewerVersion Edit="edit" Busy="saving" OnBringBack="SaveAsync" OnLeave="LeaveDeleted" />
+        }
+
         <fieldset>
             <legend>@Strings.Care.AwayEditWhatItIs</legend>
             <div class="btn-group segmented w-100 mb-3" role="radiogroup" aria-label="@Strings.Care.AwayEditKind">
@@ -131,6 +136,7 @@ else
     ];
 
     private AwayStretch? stretch;
+    private RecordEdit<AwayStretch>? edit; // null for a new one
     private bool loaded;
     private bool notFound;
     private bool saving;
@@ -161,6 +167,7 @@ else
     {
         loaded = false;
         notFound = false;
+        edit = null;
         if (IsNew)
         {
             stretch = null;
@@ -170,13 +177,14 @@ else
         }
         else
         {
-            stretch = (await AwayService.GetAllAsync()).FirstOrDefault(s => s.Id == Id);
+            stretch = (await AwayService.GetAllAsync()).FirstOrDefault(s => s.Id == Id)?.Copy();
             if (stretch is null)
             {
                 notFound = true;
                 return;
             }
 
+            edit = new(stretch);
             kind = stretch.Kind;
             from = stretch.From;
             until = stretch.Until;
@@ -199,6 +207,9 @@ else
 
     private void UntilChanged() => untilTouched = true;
 
+    /// <summary>Closes the form of a stretch that was deleted elsewhere and stays that way.</summary>
+    private void LeaveDeleted() => Navigation.NavigateTo("away");
+
     private async Task SaveAsync()
     {
         saving = true;
@@ -215,7 +226,10 @@ else
             item.Kind = kind;
             item.From = from;
             item.Until = end;
-            await AwayService.SaveAsync(item);
+            var outcome = await AwayService.SaveAsync(item, edit);
+            errors = [.. outcome.Errors];
+            if (!outcome.Saved)
+                return;
             Navigation.NavigateTo("away");
         }
         catch (Exception ex)

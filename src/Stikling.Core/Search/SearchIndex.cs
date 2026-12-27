@@ -39,8 +39,30 @@ public sealed class SearchIndex
 
     internal SearchIndex(IReadOnlyDictionary<SearchKind, IReadOnlyList<Doc>> docs, IReadOnlyList<NoteDoc> notes)
     {
-        this.docs = docs;
-        this.notes = notes;
+        // Sorted once here in the order the results are shown, so a search only has to pick from them
+        this.docs = docs.ToDictionary(d => d.Key, d => (IReadOnlyList<Doc>)[.. d.Value
+            .OrderBy(x => x.Item.Gone)
+            .ThenBy(x => x.Item.Title, StringComparer.CurrentCultureIgnoreCase)]);
+        var ranks = Ranks(notes.Select(n => n.OwnerName));
+        this.notes = [.. notes.OrderByDescending(n => n.Date).ThenBy(n => ranks[n.OwnerName])];
+    }
+
+    // Where each name comes A to Z, the same for names that sort as equal. Many notes share a name, so this
+    // compares far fewer texts than sorting the notes by it.
+    private static Dictionary<string, int> Ranks(IEnumerable<string> names)
+    {
+        var comparer = StringComparer.CurrentCultureIgnoreCase;
+        var ranks = new Dictionary<string, int>();
+        string? before = null;
+        var rank = 0;
+        foreach (var name in names.Distinct().Order(comparer))
+        {
+            if (before is not null && comparer.Compare(before, name) != 0)
+                rank++;
+            ranks[name] = rank;
+            before = name;
+        }
+        return ranks;
     }
 
     /// <summary>
@@ -73,7 +95,7 @@ public sealed class SearchIndex
         {
             if (doc.Names.Contains(word, StringComparison.Ordinal))
                 continue;
-            var extra = doc.Extras.FirstOrDefault(e => (notesOk || !e.IsNotes) && e.Matches(word));
+            var extra = ExtraFor(doc.Extras, word, notesOk);
             if (extra is null)
                 return null;
             reason ??= extra.Reason;
@@ -82,12 +104,21 @@ public sealed class SearchIndex
         return new Found(doc, reason is null ? doc.Item : doc.Item with { Meta = reason });
     }
 
-    // Not gone first, then the names that start with what was typed, then A to Z
+    private static Extra? ExtraFor(IReadOnlyList<Extra> extras, string word, bool notesOk)
+    {
+        for (var i = 0; i < extras.Count; i++)
+        {
+            if ((notesOk || !extras[i].IsNotes) && extras[i].Matches(word))
+                return extras[i];
+        }
+        return null;
+    }
+
+    // Not gone first, then the names that start with what was typed, then A to Z, which they already are
     private static IReadOnlyList<SearchItem> Order(IEnumerable<Found> found, string first) =>
         [.. found
             .OrderBy(f => f.Item.Gone)
             .ThenBy(f => !f.Doc.FoldedTitle.StartsWith(first, StringComparison.Ordinal))
-            .ThenBy(f => f.Item.Title, StringComparer.CurrentCultureIgnoreCase)
             .Select(f => f.Item)];
 
     private IReadOnlyList<SearchItem> FindNotes(IReadOnlyList<string> words)
@@ -102,7 +133,7 @@ public sealed class SearchIndex
             {
                 if (note.Folded.Text.Contains(word, StringComparison.Ordinal))
                     continue;
-                var extra = note.Extras.FirstOrDefault(e => e.Matches(word));
+                var extra = ExtraFor(note.Extras, word, notesOk: true);
                 if (extra is null)
                 {
                     all = false;
@@ -113,15 +144,13 @@ public sealed class SearchIndex
             if (!all)
                 continue;
 
-            var (snippet, ranges) = TextSnippet.Around(note.Text, note.Folded, words);
             found.Add(new SearchItem(
                 SearchKind.Note, note.RecordId, note.OwnerName, null, reason, false, note.Href,
-                new SearchNote(note.Source, note.Date, note.OwnerType, note.OwnerId, note.OwnerName, note.Label, snippet, ranges)));
+                new SearchNote(note.Source, note.Date, note.OwnerType, note.OwnerId, note.OwnerName, note.Label,
+                    () => TextSnippet.Around(note.Text, note.Folded, words))));
         }
 
-        return [.. found
-            .OrderByDescending(i => i.Note!.Date)
-            .ThenBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase)];
+        return found;
     }
 
     /// <summary>Whitespace of any kind, runs of it included, becomes a single space.</summary>

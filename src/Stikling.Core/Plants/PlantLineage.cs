@@ -15,9 +15,15 @@ public static class PlantLineage
            .ToList();
 
     /// <summary>The plant's parent, then its parent and so on (nearest first). Stops safely on cycles.</summary>
-    public static IReadOnlyList<Plant> Ancestors(Plant plant, IEnumerable<Plant> all)
+    public static IReadOnlyList<Plant> Ancestors(Plant plant, IEnumerable<Plant> all) =>
+        Ancestors(plant, ById(all));
+
+    /// <summary>The plants that aren't deleted by their id, to look up the lines of many plants with one of these.</summary>
+    internal static Dictionary<Guid, Plant> ById(IEnumerable<Plant> all) =>
+        all.Where(p => !p.IsDeleted).ToDictionary(p => p.Id);
+
+    private static List<Plant> Ancestors(Plant plant, Dictionary<Guid, Plant> byId)
     {
-        var byId = all.Where(p => !p.IsDeleted).ToDictionary(p => p.Id);
         var result = new List<Plant>();
         var seen = new HashSet<Guid> { plant.Id };
 
@@ -52,19 +58,25 @@ public static class PlantLineage
     /// How many generations a plant is from the oldest ancestor in its line: the number of ancestors,
     /// counting those that died, left or live elsewhere. Null when it has no parent.
     /// </summary>
-    public static Generation? GenerationOf(Plant plant, IEnumerable<Plant> all)
+    public static Generation? GenerationOf(Plant plant, IEnumerable<Plant> all) =>
+        GenerationOf(plant, ById(all));
+
+    /// <inheritdoc cref="GenerationOf(Plant, IEnumerable{Plant})"/>
+    internal static Generation? GenerationOf(Plant plant, Dictionary<Guid, Plant> byId)
     {
-        var above = Ancestors(plant, all);
+        if (plant.ParentPlantId is null)
+            return null;
+        var above = Ancestors(plant, byId);
         return above.Count == 0 ? null : new Generation(above.Count, above[^1]);
     }
 
     /// <summary>A propagation is one generation below its parent plant. Null when the parent is not there.</summary>
     public static Generation? GenerationOf(Propagation propagation, IEnumerable<Plant> all)
     {
-        var list = all.Where(p => !p.IsDeleted).ToList();
-        if (propagation.ParentPlantId is not { } parentId || list.FirstOrDefault(p => p.Id == parentId) is not { } parent)
+        var byId = ById(all);
+        if (propagation.ParentPlantId is not { } parentId || !byId.TryGetValue(parentId, out var parent))
             return null;
-        var above = Ancestors(parent, list);
+        var above = Ancestors(parent, byId);
         return new Generation(above.Count + 1, above.Count == 0 ? parent : above[^1]);
     }
 
@@ -85,9 +97,10 @@ public static class PlantLineage
                   .ToList()
             : [];
 
+        var byParent = list.ToLookup(p => p.ParentPlantId);
         var children = Offspring(plant, list)
             .Where(p => p.Id != plant.Id)
-            .Select(child => new FamilyChild(child, Descendants(child, plant, list)))
+            .Select(child => new FamilyChild(child, Descendants(child, plant, byParent)))
             .ToList();
 
         var growing = propagations
@@ -99,9 +112,8 @@ public static class PlantLineage
     }
 
     // Plants descended from the child in any generation, each counted once. The focus plant is left out so a cycle can't count it.
-    private static int Descendants(Plant child, Plant focus, List<Plant> list)
+    private static int Descendants(Plant child, Plant focus, ILookup<Guid?, Plant> byParent)
     {
-        var byParent = list.ToLookup(p => p.ParentPlantId);
         var seen = new HashSet<Guid> { focus.Id, child.Id };
         var count = 0;
         var queue = new Queue<Guid>([child.Id]);

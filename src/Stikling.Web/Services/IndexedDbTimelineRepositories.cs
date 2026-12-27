@@ -10,6 +10,8 @@ public sealed class IndexedDbTimelineRepository(IndexedDb db, TimeProvider time,
     public async Task<IReadOnlyList<TimelineEntry>> GetAllAsync() =>
         (await db.GetAllAsync(RecordKinds.Timeline)).Where(e => !e.IsDeleted).ToList();
 
+    public async Task<TimelineEntry?> GetWithDeletedAsync(Guid id) => await db.GetAsync(RecordKinds.Timeline, id);
+
     public async Task<IReadOnlyList<TimelineEntry>> GetForAsync(Guid subjectId) =>
         TimelineViews.ForSubject(await db.GetAllAsync(RecordKinds.Timeline), subjectId);
 
@@ -75,6 +77,8 @@ public sealed class IndexedDbPhotoRepository(IndexedDb db, TimeProvider time, Co
         return photo is { IsDeleted: false } ? photo : null;
     }
 
+    public async Task<Photo?> GetWithDeletedAsync(Guid id) => await db.GetAsync(RecordKinds.Photos, id);
+
     public async Task<IReadOnlyList<Photo>> GetOfKindAsync(SubjectType subjectType) =>
         (await db.GetAllAsync(RecordKinds.Photos))
             .Where(p => p.SubjectType == subjectType && !p.IsDeleted)
@@ -102,6 +106,22 @@ public sealed class IndexedDbPhotoRepository(IndexedDb db, TimeProvider time, Co
         photo.TouchUpdatedAt(photo.CreatedAt);
         photo.CreatedBy ??= await people.GetPersonIdAsync();
         await db.PutAsync(RecordKinds.Photos, photo);
+    }
+
+    public async Task AddManyAsync(IReadOnlyList<Photo> photos)
+    {
+        if (photos.Count == 0)
+            return;
+
+        var now = time.GetUtcNow();
+        var createdBy = photos.Any(p => p.CreatedBy is null) ? await people.GetPersonIdAsync() : null;
+        foreach (var photo in photos)
+        {
+            photo.CreatedAt = now;
+            photo.TouchUpdatedAt(now);
+            photo.CreatedBy ??= createdBy;
+        }
+        await db.PutManyAsync(RecordKinds.Photos, photos);
     }
 
     public async Task UpdateAsync(Photo photo)

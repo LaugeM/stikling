@@ -1,0 +1,18 @@
+@* Draws what is inside it again only when something it shows has changed, for a long list where one tap changes
+   one row. Everything the content shows has to be in Shows: values that are equal when they look the same, or
+   objects that are replaced when they change. *@
+
+@{ drawn = Shows; }
+@ChildContent
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<object?> Shows { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+
+    private IReadOnlyList<object?> drawn = [];
+
+    protected override bool ShouldRender() => !Shows.SequenceEqual(drawn);
+}

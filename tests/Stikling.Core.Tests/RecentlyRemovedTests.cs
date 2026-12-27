@@ -1,6 +1,7 @@
 using Stikling.Core.Models;
 using Stikling.Core.Sync;
 using Stikling.Core.Tidy;
+using Stikling.Core.Timeline;
 
 namespace Stikling.Core.Tests;
 
@@ -204,5 +205,63 @@ public class RecentlyRemovedTests
 
         Assert.Contains(withIt.Id, timeline.Updated);
         Assert.DoesNotContain(earlier.Id, timeline.Updated);
+    }
+
+    [Theory]
+    [InlineData(180, 160)]
+    [InlineData(160, 180)]
+    [InlineData(0, 180)]
+    [InlineData(0, 0)]
+    public async Task A_photo_brings_its_entry_back_when_a_fast_clock_dated_them_apart(int photoAhead, int entryAhead)
+    {
+        var clock = new FixedTime(Now);
+        var plant = new Plant { Nickname = "Fern" };
+        plants.Plants[plant.Id] = plant;
+        await store.PutAsync(RecordKinds.Plants, plant);
+        var stampedPhotos = new FakePhotoRepository { Clock = clock };
+        var stampedTimeline = new FakeTimelineRepository { Clock = clock };
+        // Both were written with the clock hours ahead, and it is right again when the photo is deleted
+        var photo = new Photo { SubjectId = plant.Id, CreatedAt = Now.AddDays(-1), UpdatedAt = Now.AddMinutes(photoAhead) };
+        var entry = new TimelineEntry
+        {
+            SubjectId = plant.Id, Kind = TimelineKind.Photo, PhotoIds = [photo.Id], CreatedAt = Now.AddDays(-1), UpdatedAt = Now.AddMinutes(entryAhead)
+        };
+        stampedPhotos.Photos[photo.Id] = photo;
+        stampedTimeline.Entries.Add(entry);
+        images.Here.Add(photo.Id);
+
+        await stampedPhotos.DeleteAsync(photo.Id);
+        await new TimelineService(stampedTimeline, stampedPhotos, new FakeMeasurementRepository(), clock)
+            .RemoveEmptiedEntriesAsync(plant.Id, photo.Id);
+        await store.PutAsync(RecordKinds.Photos, photo);
+        await store.PutAsync(RecordKinds.Timeline, entry);
+
+        Assert.All([photo, entry], (Entity r) => Assert.Equal(r.UpdatedAt, r.DeletedAt));
+        Assert.True(photo.UpdatedAt > Now.AddMinutes(photoAhead) || photoAhead == 0);
+        Assert.True(entry.UpdatedAt > Now.AddMinutes(entryAhead) || entryAhead == 0);
+        stampedTimeline.Updated.Clear();
+        var service = new RecentlyRemovedService(store, plants, propagations, stampedPhotos, stampedTimeline, images, clock);
+        await service.PutBackAsync((await service.GetAsync()).Of(RemovedKind.Photo).Single());
+
+        Assert.Contains(entry.Id, stampedTimeline.Updated);
+    }
+
+    [Fact]
+    public async Task A_photo_deleted_earlier_keeps_its_time_when_its_entry_goes()
+    {
+        var clock = new FixedTime(Now);
+        var stampedPhotos = new FakePhotoRepository { Clock = clock };
+        var stampedTimeline = new FakeTimelineRepository { Clock = clock };
+        var photo = new Photo { UpdatedAt = Now.AddDays(-5), DeletedAt = Now.AddDays(-5) };
+        var entry = new TimelineEntry { Kind = TimelineKind.Photo, PhotoIds = [photo.Id], UpdatedAt = Now.AddHours(3) };
+        stampedPhotos.Photos[photo.Id] = photo;
+        stampedTimeline.Entries.Add(entry);
+        await stampedTimeline.DeleteAsync(entry.Id);
+
+        await new TimelineService(stampedTimeline, stampedPhotos, new FakeMeasurementRepository(), clock)
+            .SetSameDeletionAsync([entry.Id], [photo.Id]);
+
+        Assert.Equal(Now.AddDays(-5), photo.DeletedAt);
+        Assert.Equal(Now.AddHours(3).AddTicks(1), entry.DeletedAt);
     }
 }

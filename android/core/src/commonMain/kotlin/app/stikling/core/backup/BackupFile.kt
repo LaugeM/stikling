@@ -1,5 +1,6 @@
 package app.stikling.core.backup
 
+import app.stikling.core.storage.isWebField
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.guid
@@ -147,8 +148,8 @@ class BackupFile(
 
             val headers = setOf("version", "app", "exportedAt")
             val unknown = root.filterKeys { name ->
-                headers.none { it.equals(name, ignoreCase = true) } &&
-                    BackupLists.all.none { it.property.equals(name, ignoreCase = true) }
+                headers.none { it.isWebField(name) } &&
+                    BackupLists.all.none { it.property.isWebField(name) }
             }
 
             return BackupFile(version, app, exportedAt, lists, unknown)
@@ -160,7 +161,7 @@ class BackupFile(
 private val storageStampNames = listOf("id", "createdAt", "updatedAt", "deletedAt")
 
 private fun JsonObject.withStorageStampNames(): JsonObject {
-    fun canonical(name: String) = storageStampNames.firstOrNull { it.equals(name, ignoreCase = true) } ?: name
+    fun canonical(name: String) = storageStampNames.firstOrNull { it.isWebField(name) } ?: name
     if (keys.none { it != canonical(it) }) return this
     return buildJsonObject {
         for ((name, value) in this@withStorageStampNames) put(canonical(name), value)

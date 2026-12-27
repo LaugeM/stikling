@@ -103,6 +103,8 @@ data class DiaryNote(
     val measures: List<EntryMeasure> = emptyList(),
     /** Whether it has come back and been ticked Done. */
     val cameBack: Boolean = false,
+    /** The mentions as they are stored, for a correction to keep with the text. */
+    val mentions: List<JsonObject> = emptyList(),
 ) : DiaryEntry {
     val isMeasured get() = measuredEntry(kind, event)
     val canCorrect get() = canChange && correctableEntry(kind, event)
@@ -230,8 +232,8 @@ private suspend fun PlantReader.careChoices(reader: RecordReader, language: Stri
             val name = row.data.text("name") ?: return@mapNotNull null
             CareChoice(row.key.id, name, listOf(careDose(JsonObject(mapOf(
                 "productId" to JsonPrimitive(row.key.id), "name" to JsonPrimitive(name),
-                "amount" to (row.data["defaultDose"] ?: JsonNull), "unit" to (row.data["unit"] ?: JsonPrimitive("Millilitres")),
-                "per" to (row.data["per"] ?: JsonPrimitive(1)), "perUnit" to (row.data["perUnit"] ?: JsonPrimitive("Litres")),
+                "amount" to (row.data.webField("defaultDose") ?: JsonNull), "unit" to (row.data.webField("unit") ?: JsonPrimitive("Millilitres")),
+                "per" to (row.data.webField("per") ?: JsonPrimitive(1)), "perUnit" to (row.data.webField("perUnit") ?: JsonPrimitive("Litres")),
             )))))
         }.sortedBy { it.name.sortName(language) },
         ownKinds = typed(RecordKinds.ownCareKinds) { reader.decode<OwnCareKind>(it) }
@@ -319,6 +321,8 @@ private fun readCare(
     )
 }
 
+internal fun storedMentions(data: JsonObject) = (data["mentions"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+
 /** A [DiaryNote] or a [DiaryLine], or null when nothing is left to show. */
 private fun readEntry(
     id: String, data: JsonObject, at: Instant, pictures: Map<String, PlantPicture>, canChange: Boolean, zone: TimeZone,
@@ -328,7 +332,7 @@ private fun readEntry(
     val kind = TimelineKind.entries.firstOrNull { it.name.equals(kindName, true) }
     val event = TimelineEvent.entries.firstOrNull { it.name.equals(data.text("event"), true) }
     val text = data.text("text")
-    val lines = (data["lines"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+    val lines = historyLines(data)
     val ids = (data["photoIds"] as? JsonArray).orEmpty().mapNotNull { guid(it.string) }
     val names = (data["mentions"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.text("name") }
     if (writtenByApp(data, kind, event)) return DiaryLine(id, at, event, text, lines)
@@ -347,6 +351,7 @@ private fun readEntry(
         measures = measures,
         cameBack = kind == TimelineKind.Note &&
             data.day("comesBackOn") != null && data.day("cameBackDoneOn") != null,
+        mentions = storedMentions(data),
     )
 }
 

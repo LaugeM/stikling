@@ -51,6 +51,8 @@ public sealed class OrderItem : Entity
         PlantNames.Botanical(Genus, Species, Cultivar)
         ?? (string.IsNullOrWhiteSpace(Name) ? Strings.Orders.OrderItemUnnamed : Name.Trim());
 
+    public OrderItem Copy() => (OrderItem)MemberwiseClone();
+
     public IReadOnlyList<string> Validate()
     {
         var errors = new List<string>();

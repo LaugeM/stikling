@@ -97,4 +97,19 @@ class BatchEntryTest {
         val saved = note.edit(assertIs<RecordWrite.Edit>(writes.single()).edits).data
         assertEquals("New", saved.getValue("text").jsonPrimitive.content)
     }
+
+    @Test
+    fun aHistoryLineWithImportedNamesIsRead() = runTest {
+        val input = """{"propagations":[{"id":"$batch","startedOn":"2026-04-01"}],"timeline":[
+            ${entry(11, me, """"kind":"Change","Lines":[{"Key":"PlacedIn","Args":[{"Text":"Window"}]}]""")}
+        ]}"""
+        val store = TodayStore(Json.parseToJsonElement(input).jsonObject)
+        val loader = PropagationLoader(store, store.space, TimeZone.UTC)
+        val row = loader.load(LocalDate(2026, 4, 30), "en").filter(Progress.All).single()
+
+        val line = loader.history(row, person = me, role = CollectionRole.Editor).entries.single().lines.single()
+
+        assertEquals(JsonPrimitive("PlacedIn"), line["key"])
+        assertEquals(JsonPrimitive("Window"), line.getValue("args").jsonArray.single().jsonObject["text"])
+    }
 }

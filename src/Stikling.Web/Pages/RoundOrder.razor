@@ -163,11 +163,12 @@ else
     private async Task SaveAsync()
     {
         busy = true;
+        var saved = false;
         try
         {
             await RoomService.SetRoundOrderAsync(Id, [.. rows.Select(r => r.Id)]);
             message = Strings.Moving.OrderSaved;
-            await LoadAsync();
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -176,16 +177,19 @@ else
         }
 
         busy = false;
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task UseUsualAsync()
     {
         busy = true;
+        var saved = false;
         try
         {
             await RoomService.SetRoundOrderAsync(Id, null);
-            await LoadAsync();
             message = Strings.Moving.OrderUsualDone;
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -194,6 +198,8 @@ else
         }
 
         busy = false;
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task DetachAsync()

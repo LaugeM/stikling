@@ -22,7 +22,7 @@ public sealed class PendingTagRenames(DeviceFiles files, CollectionsService coll
         try
         {
             return JsonSerializer.Deserialize<List<RenamePageTagRequest>>(text, Json)?
-                .Where(r => !string.IsNullOrWhiteSpace(r.From) && !string.IsNullOrWhiteSpace(r.To))
+                .Where(r => r is not null && !string.IsNullOrWhiteSpace(r.From) && !string.IsNullOrWhiteSpace(r.To))
                 .ToList() ?? [];
         }
         catch (JsonException)

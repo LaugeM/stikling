@@ -1,6 +1,9 @@
 package app.stikling.plantform
 
 import app.stikling.ActiveRecords
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.names.NameSearchIndex
 import app.stikling.core.names.NameSuggester
 import app.stikling.core.names.PlantDictionary
@@ -26,6 +29,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonObject
 
 internal enum class PlantFormPhase { Loading, Failed, Gone, Ready }
 
@@ -57,6 +61,8 @@ internal data class FormState<D>(
     /** Counts the tries that ended in errors, so the same ones are read out again. */
     val tries: Int = 0,
     val saved: Boolean = false,
+    /** What the person has to answer before it can be saved. */
+    val question: EditQuestion? = null,
 )
 
 internal typealias PlantFormState = FormState<PlantFormDraft>
@@ -93,8 +99,10 @@ internal abstract class FormSession<D : FormDraft<D>>(
     protected class Opened<D>(val draft: D?, val batch: BatchFormData? = null)
 
     protected abstract fun isStored(records: PlantFormRecords): Boolean
-    protected abstract fun opened(records: PlantFormRecords, stored: Boolean, now: Instant): Opened<D>
-    protected abstract fun plan(draft: D, records: PlantFormRecords, photos: List<StoredPhoto>, context: WriteContext): PlantFormOutcome
+    /** [kept] is the record as a form that came back opened it, which is what it goes by when the record is deleted since. */
+    protected abstract fun opened(records: PlantFormRecords, stored: Boolean, now: Instant, kept: JsonObject?): Opened<D>
+    /** Throws AskFirst when the record was changed or deleted somewhere else and [answers] don't settle it. */
+    protected abstract fun plan(draft: D, records: PlantFormRecords, photos: List<StoredPhoto>, context: WriteContext, answers: EditAnswers): PlantFormOutcome
 
     private val write: FormWrite = write ?: { plan ->
         store.withPullLock {
@@ -121,13 +129,13 @@ internal abstract class FormSession<D : FormDraft<D>>(
     }
 
     /** Reads what the form offers. What is on screen stays there if it can't be read again. */
-    suspend fun load() = reading.withLock {
+    suspend fun load(kept: JsonObject? = null) = reading.withLock {
         try {
             withContext(Dispatchers.Default) {
                 val records = read(shows)
                 val choices = records.choices(language)
                 val stored = !subject.isNew || isStored(records)
-                val read = opened(records, stored, clock.now())
+                val read = opened(records, stored, clock.now(), kept)
                 update {
                     // The form stays as it opened, except that a new one can have been stored since
                     val held = it.start.takeIf { start -> start != null && (!start.isNew || !stored || it.busy || it.saved) }
@@ -154,21 +162,22 @@ internal abstract class FormSession<D : FormDraft<D>>(
      * Saves [draft] as the records are now, under the lock the pulls take. While that runs, and once it went through,
      * another tap does nothing.
      */
-    suspend fun save(draft: D) {
+    suspend fun save(draft: D, answers: EditAnswers = EditAnswers()) {
         require(draft.id == subject.id && (subject.isNew || !draft.isNew))
         synchronized(this) {
             if (state.busy || state.saved) return
-            state = state.copy(busy = true, errors = emptyList(), trouble = null)
+            state = state.copy(busy = true, errors = emptyList(), trouble = null, question = null)
         }
         changed()
         var outcome: PlantFormOutcome? = null
         var trouble: PlantFormTrouble? = null
+        var question: EditQuestion? = null
         try {
             if (!active.canEdit) trouble = PlantFormTrouble.NotAllowed
             else withContext(Dispatchers.Default) {
                 write { _, photos ->
                     val context = WriteContext(active.space, clock.now(), zone, active.personId, newId)
-                    plan(draft, read(saves), photos, context)
+                    plan(draft, read(saves), photos, context, answers)
                         .also { outcome = it }.let { (it as? PlantFormOutcome.Save)?.records.orEmpty() }
                 }
                 if (outcome is PlantFormOutcome.Save) saved()
@@ -178,12 +187,17 @@ internal abstract class FormSession<D : FormDraft<D>>(
             // Whoever asked is gone, so the next one must be able to
             update { it.copy(busy = false) }
             throw e
+        } catch (e: AskFirst) {
+            question = e.question
         } catch (e: Exception) {
             failed(e)
             trouble = PlantFormTrouble.NotSaved
         }
         val errors = (outcome as? PlantFormOutcome.Refused)?.errors.orEmpty()
-        val went = trouble == null && errors.isEmpty()
-        update { it.copy(busy = false, errors = errors, refused = draft.takeIf { errors.isNotEmpty() }, trouble = trouble, tries = it.tries + if (went) 0 else 1, saved = went) }
+        val went = trouble == null && question == null && errors.isEmpty()
+        update {
+            it.copy(busy = false, errors = errors, refused = draft.takeIf { errors.isNotEmpty() }, trouble = trouble, question = question,
+                tries = it.tries + if (went) 0 else 1, saved = went)
+        }
     }
 }

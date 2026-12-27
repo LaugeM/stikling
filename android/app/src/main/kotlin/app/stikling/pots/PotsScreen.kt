@@ -61,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
+import app.stikling.core.storage.RecordSpace
 import app.stikling.FirstRunCard
 import app.stikling.LeaveDialog
 import app.stikling.Loading
@@ -80,6 +81,8 @@ import app.stikling.core.pots.deletePrompt
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
+import app.stikling.edits.FormQuestion
+import app.stikling.edits.NewerVersion
 import app.stikling.plants.LocalPhoto
 import app.stikling.plants.Meta
 import app.stikling.plants.Retry
@@ -172,13 +175,18 @@ private val potErrorSaver = Saver<List<PotFormIssue>, ArrayList<String>>(
     restore = { saved -> saved.map { PotFormIssue(it.substringBefore(':'), it.substringAfter(':')) } },
 )
 
+internal fun potsViewModelKey(space: RecordSpace) = "pots|${space.owner.name}|${space.id}"
+
 /** The pot library of the collection, under More. */
 @Composable
 internal fun PotsScreen(collection: CollectionView, onBack: () -> Unit, shownId: String? = null) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
-    val model: PotsViewModel = viewModel(factory = PotsViewModel.Factory)
+    val model: PotsViewModel = viewModel(
+        key = potsViewModelKey(collection.space),
+        factory = PotsViewModel.Factory,
+    )
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active = sync.active?.takeIf { it.space == collection.space }
     val danish = language.startsWith("da")
@@ -227,6 +235,7 @@ internal fun PotsScreen(
     var materialPicked by rememberSaveable { mutableStateOf(false) }
     var formErrors by rememberSaveable(stateSaver = potErrorSaver) { mutableStateOf<List<PotFormIssue>>(emptyList()) }
     var removedPhotos by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
+    var hadPhotos by rememberSaveable { mutableStateOf(false) }
     // The row whose sheet is open, and whether delete is being confirmed
     var sheetId by rememberSaveable(collection.space.id) { mutableStateOf<String?>(null) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
@@ -271,6 +280,7 @@ internal fun PotsScreen(
 
     fun closeForm() {
         model.clearError()
+        model.question.clear()
         draft = null
         originalJson = null
         formErrors = emptyList()
@@ -293,6 +303,7 @@ internal fun PotsScreen(
 
     // The same pot can be open under More and from a search, each with its own form
     val opening = rememberSaveable { java.util.UUID.randomUUID().toString() }
+    draft?.id?.let { id -> LaunchedEffect(id) { model.question.opened("$opening|$id") } }
     draft?.let { d ->
         // A form whose save has ended is not unsaved, though it closes only a moment later
         val unsaved = model.savedForm?.first != d.id && (formChanged() || model.busy)
@@ -356,22 +367,13 @@ internal fun PotsScreen(
                     detailsOpen = opened.hasDetails
                     materialPicked = true
                     removedPhotos = emptySet()
+                    hadPhotos = data?.families?.values.orEmpty().flatten().any { family -> family.rows.any { it.potId == id && it.photos.isNotEmpty() } }
                     draft = PotFormDraft.edit(id, opened)
                 } catch (error: Exception) {
                     model.reportReadError(collection.space)
                 }
             }
         }
-    }
-    // The form goes on from the other device's values, so the box that is wrong shows what is in it
-    LaunchedEffect(model.changedElsewhere) {
-        val (id, latest) = model.changedElsewhere ?: return@LaunchedEffect
-        model.clearChangedElsewhere()
-        val d = draft?.takeIf { it.id == id && latest.key.space == collection.space } ?: return@LaunchedEffect
-        val next = d.onto(LibraryPot.from(latest.data))
-        originalJson = latest.json
-        draft = next
-        showErrors(next.errors(text.inches))
     }
     // A sheet whose row is gone is closed, and the page says why. While a delete from here runs,
     // the row can be gone before the delete has ended, so that waits for it.
@@ -391,13 +393,7 @@ internal fun PotsScreen(
         if ((saveFailed || readFailed || gone) && sheetRow == null && draft == null) list.animateScrollToItem(3)
     }
     // What the form says when its save didn't get through
-    val formFailure = model.mergeProblem(collection.space)?.let { keys ->
-        // No keys: a new pot was sent again after its first save, and nothing is wrong with what is in the form
-        if (keys.isEmpty()) resources.getString(
-            if (draft?.isContainer == true) R.string.pots_container_saved_then_changed else R.string.pots_pot_saved_then_changed,
-        )
-        else resources.getString(R.string.pots_changed_elsewhere, keys.joinToString(" ") { text.error(it) })
-    } ?: when {
+    val formFailure = model.mergeProblem(collection.space)?.joinToString(" ") { text.error(it) } ?: when {
         gone -> stringResource(if (draft?.isContainer == true) R.string.pots_container_deleted else R.string.pots_pot_deleted)
         saveFailed -> stringResource(R.string.act_save_failed)
         else -> null
@@ -447,6 +443,9 @@ internal fun PotsScreen(
             }
             PotForm(
                 draft = draft!!,
+                question = model.question,
+                goneNote = if (hadPhotos) stringResource(R.string.newer_gone_photos) else null,
+                onLeave = ::closeForm,
                 editing = !draft!!.isNew,
                 detailsOpen = detailsOpen,
                 materialPicked = materialPicked,
@@ -462,8 +461,10 @@ internal fun PotsScreen(
                     val d = draft!!
                     val errs = d.errors(text.inches)
                     if (errs.isNotEmpty()) {
+                        model.question.hide()
                         showErrors(errs)
                     } else {
+                        formErrors = emptyList()
                         model.save(collection, language, d.id, d.values, original, removedPhotos, generatedName, again)
                     }
                 },
@@ -707,6 +708,9 @@ private fun PotActionSheet(
 @Composable
 private fun PotForm(
     draft: PotFormDraft,
+    question: FormQuestion,
+    goneNote: String?,
+    onLeave: () -> Unit,
     editing: Boolean,
     detailsOpen: Boolean,
     materialPicked: Boolean,
@@ -907,6 +911,9 @@ private fun PotForm(
             LaunchedEffect(failure) { shown.bringIntoView() }
             Message(failure, error = true, modifier = Modifier.bringIntoViewRequester(shown))
         }
+
+        NewerVersion(question, remember(text, isContainer) { PotFormWords(text, isContainer) }, enabled = !busy,
+            onBringBack = { onSave(false) }, onLeave = onLeave, goneNote = goneNote)
 
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {

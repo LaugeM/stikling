@@ -47,7 +47,9 @@ import kotlinx.serialization.json.jsonObject
 
 /** The state of a promise, in the words of the language. */
 @Composable
-internal fun promiseStateText(state: PromiseState?): String = stringResource(when (state) {
+internal fun promiseStateText(state: PromiseState?): String = stringResource(promiseStateName(state))
+
+internal fun promiseStateName(state: PromiseState?): Int = when (state) {
     PromiseState.Asked -> R.string.promises_sellers_promises_state_asked
     PromiseState.Reserved -> R.string.promises_sellers_promises_state_reserved
     PromiseState.HandedOver -> R.string.promises_sellers_promises_state_handed_over
@@ -56,7 +58,7 @@ internal fun promiseStateText(state: PromiseState?): String = stringResource(whe
     PromiseState.Dropped -> R.string.promises_sellers_promises_state_dropped
     // A state a newer version wrote
     null -> R.string.promises_sellers_promises_state_unknown
-})
+}
 
 /** How many, in the words for what it is. A whole plant is one thing, so it says nothing. */
 @Composable
@@ -215,6 +217,7 @@ internal fun PromisesSheets(promises: Promises) {
             danish = danish,
             busy = model.busy,
             problem = problem?.takeIf { it.action == PromiseAction.Saved },
+            question = model.question,
             change = { promises.draft.value = it },
             close = promises::close,
             submit = { model.save(then ?: card, draft.toCardDraft(danish), row, draft.newId) },

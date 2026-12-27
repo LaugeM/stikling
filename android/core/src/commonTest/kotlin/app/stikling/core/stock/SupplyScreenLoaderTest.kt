@@ -48,4 +48,32 @@ class SupplyScreenLoaderTest {
         assertTrue(shopping.mayEdit)
         assertEquals("Small",shopping.shelf.toBuy.single().name)
     }
+
+    @Test fun suppliesCountsSamePotInnerAndOuterOnceAndLatestMixingPerFeed() = runTest {
+        val edge = wireJson.parseToJsonElement("""{
+          "pots":[{"id":"${id(1)}","owned":5,"name":"Clay"},{"id":"${id(2)}","forPropagation":true,"owned":2}],
+          "plants":[
+            {"id":"${id(3)}","innerPotId":"${id(1)}","outerPotId":"${id(1)}"},
+            {"id":"${id(4)}","status":"Sold","potsTaken":"All","innerPotId":"${id(1)}","outerPotId":"${id(1)}"},
+            {"id":"${id(5)}","status":"GivenAway","potsTaken":"Inner","outerPotId":"${id(1)}"}
+          ],
+          "feeds":[{"id":"${id(11)}","name":"Bloom","keepsMonths":1}],
+          "feedMixings":[
+            {"id":"${id(12)}","feedId":"${id(11)}","mixedOn":"2026-10-01"},
+            {"id":"${id(13)}","feedId":"${id(11)}","mixedOn":"2026-12-01"},
+            {"id":"${id(14)}","feedId":"${id(15)}","mixedOn":"not a date"},
+            {"id":"${id(16)}","recipeId":"${id(17)}","mixedOn":"2026-13-40"}
+          ]
+        }""").jsonObject
+        val store = TodayStore(edge)
+        val hub = SupplyScreenLoader(store, store.space, today, TimeZone.UTC, "en", StockWords(emptyList(), emptyList()) { "Clay" })
+            .supplies(CollectionRole.Editor)
+        assertEquals(1, hub.plainTypes)
+        assertEquals(4, hub.potsHere)
+        assertEquals(3, hub.potsFree)
+        assertEquals(2, hub.containers)
+        // Latest mixing is 2026-12-01 + 1 month = 2027-01-01 (within 14 days of 2026-12-21, not past)
+        assertEquals(listOf("Bloom"), hub.due.map { it.name })
+        assertEquals(listOf(false), hub.due.map { it.isPast })
+    }
 }

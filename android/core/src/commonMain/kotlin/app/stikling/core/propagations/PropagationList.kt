@@ -1,11 +1,14 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.care.SubjectType
 import app.stikling.core.PropagationAge
 import app.stikling.core.model.*
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isWebField
 import app.stikling.core.storage.select
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.*
 import app.stikling.core.today.Places
 import app.stikling.core.today.displayName
@@ -24,9 +27,11 @@ class Batch internal constructor(
     val propagation: Propagation,
     fields: JsonObject,
     val photos: List<BatchPhoto>,
+    /** What one like it looks like, newest first. They are never photos of this one. */
+    val references: List<BatchPhoto>,
     val parent: String?,
     val place: String?,
-    today: LocalDate,
+    val today: LocalDate,
     language: String,
 ) {
     val id = propagation.id
@@ -98,7 +103,7 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
             val fields = raw.data
             if (fields.batchPresent("deletedAt")) return@select null
             // A future stage stays visible with an unknown label. Never turn it into a finished batch.
-            val safe = JsonObject(fields + mapOf(
+            val safe = JsonObject(fields.filterKeys { name -> readHere.none { name.isWebField(it) } } + mapOf(
                 "stage" to JsonPrimitive((fields.value("stage", PropagationStage.Started) ?: PropagationStage.Started).name),
                 "type" to JsonPrimitive((fields.value("type", PropagationType.Cutting) ?: PropagationType.Other).name),
                 "medium" to JsonPrimitive((fields.value("medium", GrowingMedium.Water) ?: GrowingMedium.Other).name),
@@ -114,30 +119,35 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
         val photos = store.select(space, RecordKinds.photos.name) { raw ->
             val data = raw.data
             val subject = data.id("subjectId") ?: return@select null
-            if (subject !in ids || !data.ownEntry() || data.flag("isReference")) return@select null
-            subject to BatchPhoto(raw.key.id, timestamp(data.text("takenAt"), zone), data.text("description"))
+            if (subject !in ids || !data.ownEntry()) return@select null
+            (subject to data.flag("isReference")) to BatchPhoto(raw.key.id, timestamp(data.text("takenAt"), zone), data.text("description"))
         }.groupBy({ it.first }, { it.second })
         return PropagationList(batches.map { (p, fields) ->
-            Batch(p, fields, photos[p.id].orEmpty().sortedByDescending { it.takenAt },
+            Batch(p, fields, photos[p.id to false].orEmpty().sortedByDescending { it.takenAt },
+                photos[p.id to true].orEmpty().sortedByDescending { it.takenAt },
                 names[fields.id("parentPlantId")], places.nameOf(p.placeId), today, language)
         }, language)
     }
 }
+
+private val readHere = listOf("stage", "type", "medium")
 
 // One unreadable record should not stop the rest of the collection opening.
 private inline fun <reified T> RecordReader.read(fields: JsonObject, merges: Boolean = false): T? =
     try { decode<T>(fields, merges) } catch (_: IllegalArgumentException) { null }
 
 internal fun JsonObject.ownEntry() =
-    !batchPresent("deletedAt") && text("subjectType").equals("Propagation", ignoreCase = true)
+    !batchPresent("deletedAt") && value("subjectType", SubjectType.Plant) == SubjectType.Propagation
 
-internal fun JsonObject.text(key: String) = get(key).string?.trim()?.ifEmpty { null }
+internal fun JsonObject.text(key: String) = webField(key).string?.trim()?.ifEmpty { null }
 internal fun JsonObject.id(key: String) = guid(text(key))
-internal fun JsonObject.int(key: String) = (get(key) as? JsonPrimitive)?.intOrNull
-private fun JsonObject.flag(key: String) = (get(key) as? JsonPrimitive)?.booleanOrNull == true
+internal fun JsonObject.int(key: String) = (webField(key) as? JsonPrimitive)?.intOrNull
+private fun JsonObject.flag(key: String) = (webField(key) as? JsonPrimitive)?.booleanOrNull == true
 internal fun JsonObject.day(key: String) = text(key)?.let {
     try { LocalDate.parse(it) } catch (_: IllegalArgumentException) { null }
 }
 internal inline fun <reified T : Enum<T>> JsonObject.value(key: String, default: T): T? =
-    if (!containsKey(key) || this[key] is JsonNull) default
-    else enumValues<T>().find { it.name.equals(text(key), ignoreCase = true) }
+    webField(key).let { value ->
+        if (value == null || value is JsonNull) default
+        else (value as? JsonPrimitive)?.let { DotNetEnum.parse(it.content, enumValues<T>().asList(), ignoreCase = true) }
+    }

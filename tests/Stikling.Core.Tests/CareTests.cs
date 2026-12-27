@@ -1,5 +1,6 @@
 using Stikling.Core.Backup;
 using Stikling.Core.Care;
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 
 namespace Stikling.Core.Tests;
@@ -329,12 +330,20 @@ public class CareTests
         return entry;
     }
 
+    /// <summary>Changes an entry the way the form does.</summary>
+    private Task<EditOutcome> ChangeAsync(CareLog stored, Action<CareLog> change)
+    {
+        var draft = stored.Copy();
+        change(draft);
+        return service.UpdateAsync(draft, new(stored), Today);
+    }
+
     [Fact]
     public async Task A_wrong_reading_can_be_changed()
     {
         var stored = await StoredAsync(Entry(CareKind.MoistureReading, Today, moisture: 8));
 
-        await service.UpdateAsync(new CareLog { Id = stored.Id, Kind = CareKind.MoistureReading, OccurredOn = Today, Moisture = 3, Notes = " dry " }, Today);
+        await ChangeAsync(stored, e => (e.Moisture, e.Notes) = (3, " dry "));
 
         var saved = Assert.Single(logs.Logs);
         Assert.Equal(3, saved.Moisture);
@@ -347,7 +356,7 @@ public class CareTests
     {
         var stored = await StoredAsync(Entry(CareKind.Watered, Today));
 
-        await service.UpdateAsync(new CareLog { Id = stored.Id, OccurredOn = Today.AddDays(-2) }, Today);
+        await ChangeAsync(stored, e => e.OccurredOn = Today.AddDays(-2));
 
         Assert.Equal(Today.AddDays(-2), Assert.Single(logs.Logs).OccurredOn);
     }
@@ -357,10 +366,8 @@ public class CareTests
     {
         var stored = await StoredAsync(Entry(CareKind.MoistureReading, Today, moisture: 4));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.UpdateAsync(new CareLog { Id = stored.Id, OccurredOn = Today, Moisture = 11 }, Today));
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.UpdateAsync(new CareLog { Id = stored.Id, OccurredOn = Today.AddDays(1), Moisture = 4 }, Today));
+        Assert.NotEmpty((await ChangeAsync(stored, e => e.Moisture = 11)).Errors);
+        Assert.NotEmpty((await ChangeAsync(stored, e => e.OccurredOn = Today.AddDays(1))).Errors);
 
         Assert.Equal(4, Assert.Single(logs.Logs).Moisture);
         Assert.Equal(Today, logs.Logs[0].OccurredOn);
@@ -376,19 +383,7 @@ public class CareTests
         entry.FeedName = "Aroid feed";
         var stored = await StoredAsync(entry);
 
-        await service.UpdateAsync(new CareLog
-        {
-            Id = stored.Id,
-            PlantId = otherPlant,
-            Kind = CareKind.Pruned,
-            OccurredOn = Today,
-            Products = [],
-            FeedId = null,
-            FeedName = null,
-            WaterLitres = 1.5m,
-            Ec = 1.2m,
-            Ph = 6m
-        }, Today);
+        await ChangeAsync(stored, e => (e.WaterLitres, e.Ec, e.Ph) = (1.5m, 1.2m, 6m));
 
         var saved = Assert.Single(logs.Logs);
         Assert.Equal(CareKind.Fertilised, saved.Kind);
@@ -402,15 +397,26 @@ public class CareTests
     }
 
     [Fact]
-    public async Task A_deleted_entry_cant_be_fixed()
+    public async Task A_deleted_entry_is_only_brought_back_after_asking()
     {
         var stored = await StoredAsync(Entry(CareKind.Watered, Today));
+        var edit = new RecordEdit<CareLog>(stored);
+        var draft = stored.Copy();
+        draft.OccurredOn = Today.AddDays(-1);
         await service.DeleteAsync(stored.Id);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.UpdateAsync(new CareLog { Id = stored.Id, OccurredOn = Today.AddDays(-1) }, Today));
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.UpdateAsync(new CareLog { Id = Guid.NewGuid(), OccurredOn = Today }, Today));
+        var outcome = await service.UpdateAsync(draft, edit, Today);
+
+        Assert.False(outcome.Saved);
+        Assert.Empty(outcome.Errors);
+        Assert.True(edit.IsAsking);
+        Assert.True(Assert.Single(logs.Logs).IsDeleted);
+
+        edit.BringBack();
+        Assert.True((await service.UpdateAsync(draft, edit, Today)).Saved);
+        var back = Assert.Single(logs.Logs);
+        Assert.False(back.IsDeleted);
+        Assert.Equal(Today.AddDays(-1), back.OccurredOn);
     }
 
     [Fact]

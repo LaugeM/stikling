@@ -105,7 +105,7 @@ internal class DiaryText(private val resources: Resources, private val language:
         entry.ph?.let { text(R.string.plant_page_ph, number(it)) },
     ).joinToString(" · ")
 
-    private fun harvest(amount: String, unit: HarvestUnit?) = if (unit == null) number(amount) else text(R.string.plant_page_harvest, number(amount),
+    fun harvest(amount: String, unit: HarvestUnit?) = if (unit == null) number(amount) else text(R.string.plant_page_harvest, number(amount),
         text(if (unit == HarvestUnit.Pieces) R.string.plant_page_pieces else R.string.plant_page_grams))
 
     /** Less than a litre is shown in millilitres, as the web does. */

@@ -47,4 +47,29 @@ class AndroidRecordStorageTest {
         assertTrue(store.list(MainSpaces.person, "settings").isEmpty())
         second.close()
     }
+
+    @Test
+    fun theDatabaseEnablesWriteAheadLogging() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val name = "wal-mode.db"
+        context.deleteDatabase(name)
+        val storage = AndroidRecordStorage(context, name)
+        try {
+            storage.open().saveLocal(listOf(RawRecord.read(MainSpaces.collection, "plants", json)))
+            val db = android.database.sqlite.SQLiteDatabase.openDatabase(
+                context.getDatabasePath(name).path,
+                null,
+                android.database.sqlite.SQLiteDatabase.OPEN_READONLY,
+            )
+            val mode = db.use {
+                it.rawQuery("PRAGMA journal_mode", null).use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
+            }
+            assertEquals("wal", mode?.lowercase())
+        } finally {
+            storage.close()
+            context.deleteDatabase(name)
+        }
+    }
 }

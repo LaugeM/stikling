@@ -12,12 +12,14 @@ export function scrollToFragment() {
 }
 
 // Brings an alert into view and moves focus to it, so a screen reader reads it and the
-// sticky save button isn't left focused with nothing seeming to happen
+// sticky save button isn't left focused with nothing seeming to happen. One that fills most of the screen
+// is shown from its top, since the middle of it would leave the start above the screen
 export function showAlert(id) {
     const element = document.getElementById(id);
     if (!element)
         return;
-    element.scrollIntoView({ behavior: window.stiklingTheme.reducedMotion() ? "auto" : "smooth", block: "center" });
+    const block = element.getBoundingClientRect().height > window.innerHeight * 0.6 ? "start" : "center";
+    element.scrollIntoView({ behavior: window.stiklingTheme.reducedMotion() ? "auto" : "smooth", block });
     element.focus({ preventScroll: true });
 }
 

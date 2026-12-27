@@ -437,8 +437,6 @@ public partial class GoldenVectors
             await AddTags("Add a tag a plant already has writes nothing for it.",
                 [Row(40, new { tags = new[] { "mint" } })], ["Mint"]);
             await AddTags("Add tags with repeats and blanks are tidied.", [Row(40)], [" Rare ", "rare", " "]);
-            await AddTags("Add tags reaches a deleted plant, as the service does.",
-                [Row(40, new { deletedAt = Now })], ["Rare"]);
             await AddTags("A viewer cannot add tags.", [Row(40)], ["Rare"], CollectionRole.Viewer);
             await AddTags("Add tags to an older record with missing fields.",
                 [Sparse(40, new { nickname = "Old", future = Unknown })], ["Rare"]);

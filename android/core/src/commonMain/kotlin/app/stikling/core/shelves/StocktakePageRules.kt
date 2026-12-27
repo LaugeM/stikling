@@ -1,5 +1,6 @@
 package app.stikling.core.shelves
 
+import app.stikling.core.storage.isWebField
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.model.StocktakeAnswer
 import app.stikling.core.plantform.FullPlantFormWrites
@@ -91,7 +92,7 @@ private fun keepStoredFieldNames(edit: RecordWrite.Edit, stored: JsonObject): Re
     edits = buildList {
         for (change in edit.edits) {
             val name = (change.path.first() as JsonStep.Field).name
-            val matches = stored.keys.filter { it.equals(name, ignoreCase = true) }
+            val matches = stored.keys.filter { it.isWebField(name) }
             for (shadowed in matches.dropLast(1)) add(JsonEdit.Remove(listOf(JsonStep.Field(shadowed))))
             val path = listOf(JsonStep.Field(matches.lastOrNull() ?: name)) + change.path.drop(1)
             add(when (change) {

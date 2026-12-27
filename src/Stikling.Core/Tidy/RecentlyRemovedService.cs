@@ -116,7 +116,7 @@ public sealed class RecentlyRemovedService(
         // too. An entry deleted on its own at another time stays deleted.
         var emptied = (await store.GetAllAsync(RecordKinds.Timeline)).Where(e =>
             e.IsDeleted && e.SubjectId == photo.SubjectId && string.IsNullOrWhiteSpace(e.Text) && e.PhotoIds.Contains(id)
-            && (e.DeletedAt!.Value - removedAt).Duration() <= TimeSpan.FromMinutes(1));
+            && (e.DeletedAt!.Value - removedAt).Duration() <= RemovedRules.SameStep);
         foreach (var entry in emptied)
         {
             entry.DeletedAt = null;

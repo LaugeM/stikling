@@ -35,6 +35,7 @@ public class SemiHydroTransitionTests
     {
         var service = Service();
         var plant = new Plant { Nickname = "Monstera", Medium = GrowingMedium.Leca };
+        plants.Plants[plant.Id] = plant;
         var since = Today.AddDays(-35);
 
         await service.StartTransitionAsync(plant, since, GrowingMedium.Leca, 6, Label);
@@ -89,6 +90,7 @@ public class SemiHydroTransitionTests
             p.TransitionCheckWeeks = 8;
             p.RootsWashedOn = Today.AddDays(-19);
         });
+        plants.Plants[plant.Id] = plant;
 
         await service.StopTransitionAsync(plant, Label);
 
@@ -103,6 +105,7 @@ public class SemiHydroTransitionTests
     public async Task A_settled_move_cannot_be_stopped()
     {
         var plant = Moving(40, p => { p.FirstWaterRootOn = Today.AddDays(-10); p.FirstNewLeafOn = Today.AddDays(-5); });
+        plants.Plants[plant.Id] = plant;
 
         await Service().StopTransitionAsync(plant, Label);
 
@@ -114,6 +117,7 @@ public class SemiHydroTransitionTests
     public async Task A_second_move_starts_clean()
     {
         var plant = Moving(40, p => { p.FirstWaterRootOn = Today.AddDays(-10); p.FirstNewLeafOn = Today.AddDays(-5); });
+        plants.Plants[plant.Id] = plant;
 
         await Service().StartTransitionAsync(plant, Today, GrowingMedium.Pon, 10, Label);
 

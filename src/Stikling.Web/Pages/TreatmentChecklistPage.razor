@@ -44,6 +44,16 @@ else
     {
         <div class="alert alert-danger py-2 px-3" role="alert">@error</div>
     }
+    @if (details is { Edit.IsAsking: true })
+    {
+        <NewerVersion Edit="details.Edit" OnBringBack="SaveAnswerAsync" OnLeave="LeaveDeleted" />
+        @if (!details.Edit.IsGone)
+        {
+            <div class="form-actions mb-3">
+                <button type="button" class="btn btn-primary" @onclick="SaveAnswerAsync">@Strings.Common.Save</button>
+            </div>
+        }
+    }
 
     <div class="round treatment-round">
         <div class="round-side">
@@ -183,6 +193,9 @@ else
     private bool loaded;
     private bool isRound;
     private bool persisted;
+    // What is typed about the treatment, from the version the fields show
+    private SheetEdit<PestTreatment>? details;
+    private Action<PestTreatment>? typed;
     private (Guid CaseId, Guid? TreatmentId)? loadedFor;
     private int loadGeneration;
 
@@ -273,6 +286,8 @@ else
             treatment = chosen;
             what = chosen.RecipeId is null ? chosen.What : null;
             notes = chosen.Notes;
+            details = new(chosen);
+            typed = null;
             plants = await PlantRepository.GetAllAsync();
             if (gen != loadGeneration)
                 return;
@@ -303,12 +318,24 @@ else
                 return;
 
             error = null;
+            if (await IsCaseGoneAsync(gen, current))
+                return;
             var before = current.TreatedPlantIds is null ? null : current.TreatedPlantIds.ToList();
             change(current);
             Compute();
             try
             {
-                await Treatments.SaveAsync(current);
+                if (!persisted)
+                    await Treatments.SaveAsync(current);
+                else
+                {
+                    await Treatments.ChangeAsync(current, t =>
+                    {
+                        change(t);
+                        return true;
+                    });
+                    ShowSaved(current);
+                }
                 if (gen != loadGeneration || !ReferenceEquals(treatment, current))
                     return;
                 if (!persisted)
@@ -337,8 +364,16 @@ else
         }
     }
 
-    private Task ToggleAsync(Guid plantId) =>
-        ChangeTicksAsync(t => TreatmentChecklist.Toggle(t, plantId));
+    // The tick is set to what the row was tapped to, so one made on another device meanwhile isn't turned around
+    private Task ToggleAsync(Guid plantId)
+    {
+        var on = treatment?.TreatedPlantIds?.Contains(plantId) != true;
+        return ChangeTicksAsync(t =>
+        {
+            if (t.TreatedPlantIds?.Contains(plantId) == true != on)
+                TreatmentChecklist.Toggle(t, plantId);
+        });
+    }
 
     private Task TickAllAsync(ChecklistGroup group, bool on) =>
         ChangeTicksAsync(t => TreatmentRound.TickAll(t, group, on));
@@ -358,9 +393,20 @@ else
                 return;
 
             error = null;
-            change(current);
-            if (persisted)
-                await Treatments.SaveAsync(current);
+            if (!persisted || details is null)
+            {
+                change(current);
+                details = new(current);
+                return;
+            }
+            // More than one field can be typed in before the first is saved, when that has a question or failed
+            var earlier = typed;
+            typed = t =>
+            {
+                earlier?.Invoke(t);
+                change(t);
+            };
+            await SaveTypedAsync(current, gen);
         }
         catch (Exception ex)
         {
@@ -372,6 +418,68 @@ else
         {
             saving.Release();
         }
+    }
+
+    // Nothing goes on a case that was deleted meanwhile, since it would be on no page
+    private async Task<bool> IsCaseGoneAsync(int gen, PestTreatment current)
+    {
+        if (await Cases.GetAsync(CaseId) is not null)
+            return false;
+        if (gen == loadGeneration && ReferenceEquals(treatment, current))
+            error = Strings.Pests.CaseGone;
+        return true;
+    }
+
+    // Saves what was typed onto the newest version. It asks when the same was changed or the treatment deleted elsewhere
+    private async Task SaveTypedAsync(PestTreatment current, int gen)
+    {
+        if (await IsCaseGoneAsync(gen, current))
+            return;
+        var outcome = await details!.SaveAsync(typed!, Treatments.GetWithDeletedAsync, (_, t) => Treatments.SaveAsync(t));
+        if (!outcome.Saved || gen != loadGeneration || !ReferenceEquals(treatment, current))
+            return;
+        details = new(current);
+        typed = null;
+        what = current.RecipeId is null ? current.What : null;
+        notes = current.Notes;
+        ShowSaved(current);
+    }
+
+    private async Task SaveAnswerAsync()
+    {
+        if (treatment is not { } current || typed is null)
+            return;
+
+        var gen = loadGeneration;
+        await saving.WaitAsync();
+        try
+        {
+            error = null;
+            if (gen == loadGeneration && ReferenceEquals(treatment, current))
+                await SaveTypedAsync(current, gen);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving a treatment's details failed");
+            if (gen == loadGeneration && ReferenceEquals(treatment, current))
+                error = F(Strings.Pests.RoundSaveFailed, ex.Message);
+        }
+        finally
+        {
+            saving.Release();
+        }
+    }
+
+    // Deleted elsewhere, and it stays that way: the page says that it is gone
+    private void LeaveDeleted() => treatment = null;
+
+    private void ShowSaved(PestTreatment current)
+    {
+        if (!ReferenceEquals(treatment, current))
+            return;
+        if (current.IsDeleted)
+            LeaveDeleted();
+        Compute();
     }
 
     private Task PickRecipeAsync(TreatmentRecipe? recipe)

@@ -1,5 +1,6 @@
 package app.stikling.measures
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -10,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -118,7 +120,9 @@ internal fun MeasureFields(boxes: MeasureBoxes, space: RecordSpace?, enabled: Bo
 }
 
 @Composable
-private fun fieldName(field: MeasureField) = field.name ?: stringResource(when (field.kind) {
+private fun fieldName(field: MeasureField) = measureName(field, LocalResources.current)
+
+internal fun measureName(field: MeasureField, resources: Resources): String = field.name ?: resources.getString(when (field.kind) {
     MeasureKind.Width -> R.string.measure_width
     MeasureKind.Leaves -> R.string.measure_leaves
     MeasureKind.RootLength -> R.string.measure_root_length

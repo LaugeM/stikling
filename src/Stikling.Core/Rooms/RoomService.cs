@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Stikling.Core.Pots;
@@ -15,6 +16,10 @@ public sealed record RoomRename(string Name, int Plants, int Propagations, bool 
 {
     public int Total => Plants + Propagations;
 }
+
+/// <summary>The room or spot a form's text came to.</summary>
+/// <param name="New">The rooms and spots there were none of, the room first. They are not stored until <see cref="RoomService.AddAsync"/>.</param>
+public sealed record PlaceChoice(Guid? PlaceId, IReadOnlyList<Place> New);
 
 /// <summary>
 /// Rooms and spots: finding or making the one a form typed in, and renaming. Renaming onto a
@@ -47,20 +52,46 @@ public sealed class RoomService(
     /// <param name="current">The place it is in now. When that is a place from before a move house and the text still names it, it stays there.</param>
     public async Task<Guid?> PlaceIdAsync(string? place, Guid? current = null)
     {
+        var choice = await FindPlaceAsync(place, current);
+        await AddAsync(choice);
+        return choice.PlaceId;
+    }
+
+    /// <summary>
+    /// The same as <see cref="PlaceIdAsync"/> without storing anything, for a form that may still be left. What there
+    /// is none of yet comes in <see cref="PlaceChoice.New"/>.
+    /// </summary>
+    /// <param name="earlier">What this gave the last time, so the same names keep the ids they got.</param>
+    public async Task<PlaceChoice> FindPlaceAsync(string? place, Guid? current = null, PlaceChoice? earlier = null)
+    {
         var (roomName, spotName) = RoomName.Split(place);
         if (roomName is null)
-            return null;
+            return new PlaceChoice(null, []);
 
         var all = await places.GetPlacesAsync();
         if (current is not null && all.IsFromBeforeMove(current) && all.Find(current) is { } kept
             && RoomName.Same(all.NameOf(kept.Id), place))
-            return kept.Id;
-        var room = all.RoomNamed(roomName) ?? await AddAsync(new Place { Name = roomName });
-        if (spotName is null)
-            return room.Id;
+            return new PlaceChoice(kept.Id, []);
 
-        var spot = all.SpotNamed(room.Id, spotName) ?? await AddAsync(new Place { Name = spotName, RoomId = room.Id });
-        return spot.Id;
+        var added = new List<Place>();
+        Place Add(string name, Guid? roomId)
+        {
+            var made = earlier?.New.FirstOrDefault(p => p.RoomId == roomId && RoomName.Same(p.Name, name))
+                ?? new Place { Name = name, RoomId = roomId };
+            added.Add(made);
+            return made;
+        }
+
+        var room = all.RoomNamed(roomName) ?? Add(roomName, null);
+        var found = spotName is null ? room : all.SpotNamed(room.Id, spotName) ?? Add(spotName, room.Id);
+        return new PlaceChoice(found.Id, added);
+    }
+
+    /// <summary>Stores the rooms and spots that <see cref="FindPlaceAsync"/> found no others for.</summary>
+    public async Task AddAsync(PlaceChoice choice)
+    {
+        foreach (var place in choice.New)
+            await AddAsync(place);
     }
 
     /// <summary>
@@ -215,20 +246,29 @@ public sealed class RoomService(
     }
 
     /// <summary>
-    /// Sets the note of a room or spot. Empty text clears it. Throws when the place isn't there.
+    /// Saves the name or the note typed for a room or spot, or stops to ask when it was changed or deleted
+    /// elsewhere. When it was merged into another one meanwhile, what was typed goes to that one. A name that
+    /// another place has already is for <see cref="RenameAsync"/>, which puts the two together.
     /// </summary>
-    public async Task SetNotesAsync(Guid id, string? text)
+    /// <param name="edit">The place as the form opened it.</param>
+    public Task<EditOutcome> SaveAsync(Place draft, RecordEdit<Place> edit)
     {
-        var all = await places.GetPlacesAsync();
-        if (all.Find(id) is not { } place)
-            throw new ArgumentException(Strings.Shared.RoomGone, nameof(id));
-
-        var notes = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
-        if (place.Notes == notes)
-            return;
-        place.Notes = notes;
-        await places.SaveAsync(place);
+        Tidy(draft);
+        if (!edit.HasTyped(draft) && !edit.IsAsking && !edit.IsBroughtBack)
+            return Task.FromResult(EditOutcome.Done);
+        return edit.SaveAsync(draft, ReadAsync, (_, record) => places.SaveAsync(record), p => p.Validate());
     }
+
+    /// <summary>What saving does to a place by itself.</summary>
+    public static void Tidy(Place place)
+    {
+        place.Name = RoomName.Clean(place.Name) ?? "";
+        place.Notes = Clean(place.Notes);
+    }
+
+    // A merged place is followed to where it went
+    private async Task<Place?> ReadAsync(Guid id) =>
+        (await places.GetPlacesAsync()).Find(id) is { } live ? live : await places.GetWithDeletedAsync(id);
 
     /// <summary>Sets the directions the windows of a room or spot face. An empty list clears them. Throws when the place isn't there.</summary>
     public async Task SetWindowsAsync(Guid id, IEnumerable<WindowDirection> windows)

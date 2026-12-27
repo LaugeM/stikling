@@ -168,11 +168,12 @@ public static class CareIntervals
     public static (DateOnly? Last, DateOnly Due) DueFor(
         CareInterval interval, Plant plant, IEnumerable<CareLog> logs, TimeProvider time)
     {
-        var last = logs
-            .Where(l => l.PlantId == plant.Id && Matches(interval, l))
-            .OrderByDescending(l => l.OccurredOn)
-            .Select(l => (DateOnly?)l.OccurredOn)
-            .FirstOrDefault();
+        DateOnly? last = null;
+        foreach (var l in logs)
+        {
+            if (l.PlantId == plant.Id && Matches(interval, l) && (last is null || l.OccurredOn > last.Value))
+                last = l.OccurredOn;
+        }
 
         var from = last ?? Later(interval.StartsOn, InCollectionSince(plant, time));
         return (last, InWindow(interval, Add(from, interval.Every, interval.Unit)));
@@ -192,16 +193,50 @@ public static class CareIntervals
         IEnumerable<Feed> feeds,
         TimeProvider time,
         IReadOnlyList<Weekday>? roundDays,
-        PutOffs putOffs)
+        PutOffs putOffs) =>
+        Plan(intervals, plants, places, logs, ownKinds, feeds, time, roundDays, putOffs, logsByPlant: null);
+
+    internal static IReadOnlyList<IntervalItem> Plan(
+        IEnumerable<CareInterval> intervals,
+        IEnumerable<Plant> plants,
+        Places places,
+        IEnumerable<CareLog> logs,
+        IEnumerable<OwnCareKind> ownKinds,
+        IEnumerable<Feed> feeds,
+        TimeProvider time,
+        IReadOnlyList<Weekday>? roundDays,
+        PutOffs putOffs,
+        ILookup<Guid, CareLog>? logsByPlant)
     {
-        var plantList = plants.ToList();
-        var logList = logs.Where(l => !l.IsDeleted).ToList();
-        var logsByPlant = logList.GroupBy(l => l.PlantId).ToDictionary(g => g.Key, g => g.ToList());
+        var intervalList = intervals.Where(i => !i.IsDeleted).ToList();
+        if (intervalList.Count == 0)
+            return [];
+
+        var plantList = plants as IReadOnlyList<Plant> ?? [.. plants];
         var own = CareLabels.Lookup(ownKinds);
-        var liveFeeds = feeds.Where(f => !f.IsDeleted).GroupBy(f => f.Id).ToDictionary(g => g.Key, g => g.First());
+        var liveFeeds = new Dictionary<Guid, Feed>();
+        foreach (var f in feeds)
+            if (!f.IsDeleted)
+                liveFeeds.TryAdd(f.Id, f);
+
+        var longestGap = RoundSchedule.LongestGap(roundDays);
+        ILookup<Guid, CareLog>? indexed = logsByPlant;
+        Dictionary<Guid, List<CareLog>>? grouped = null;
+        if (indexed is null)
+        {
+            grouped = [];
+            foreach (var l in logs)
+            {
+                if (l.IsDeleted)
+                    continue;
+                if (!grouped.TryGetValue(l.PlantId, out var bucket))
+                    grouped[l.PlantId] = bucket = [];
+                bucket.Add(l);
+            }
+        }
 
         var all = new List<IntervalItem>();
-        foreach (var stored in intervals.Where(i => !i.IsDeleted))
+        foreach (var stored in intervalList)
         {
             // Follows what the own kind counts as now, and is left out when that is a watering
             if (Effective(stored, own) is not { } interval || interval.Validate().Count > 0)
@@ -216,16 +251,18 @@ public static class CareIntervals
                 if (interval.IsFeed && plant.IsDormant)
                     continue;
 
-                var mine = logsByPlant.GetValueOrDefault(plant.Id) ?? [];
+                IEnumerable<CareLog> mine = indexed is not null
+                    ? indexed[plant.Id]
+                    : (grouped!.TryGetValue(plant.Id, out var bucket) ? bucket : []);
                 var (last, due) = DueFor(interval, plant, mine, time);
 
                 var earliest = (last ?? Later(interval.StartsOn, InCollectionSince(plant, time))).AddDays(last is null ? 0 : 1);
-                if (roundDays is { Count: > 0 }
+                if (roundDays is { Count: > 0 } && putOffs.HasAnyEnded
                     && putOffs.EndedOn(PutOffs.Interval(interval.Id, plant.Id, last)) is { } ended)
                     earliest = Later(earliest, ended);
 
                 all.Add(new IntervalItem(interval, plant, last, due,
-                    RoundSchedule.ShowOn(roundDays, due, earliest, null), feed?.Id, label));
+                    RoundSchedule.ShowOn(roundDays, due, earliest, null, longestGap), feed?.Id, label));
             }
         }
 
@@ -248,7 +285,58 @@ public static class CareIntervals
         [.. items.Where(i => i.ShowOn == roundDay && i.ShowOn > today && !IsPutOff(i, putOffs, today))];
 
     public static bool IsPutOff(IntervalItem item, PutOffs putOffs, DateOnly today) =>
-        putOffs.IsPutOff(PutOffs.Interval(item.Interval.Id, item.Plant.Id, item.Last), today);
+        putOffs.HasAny && putOffs.IsPutOff(PutOffs.Interval(item.Interval.Id, item.Plant.Id, item.Last), today);
+
+    internal static IReadOnlyList<IntervalGroup> NowPresorted(IReadOnlyList<IntervalItem> items, DateOnly today, PutOffs putOffs) =>
+        GroupPresorted(items, i => i.ShowOn <= today && !IsPutOff(i, putOffs, today));
+
+    internal static IReadOnlyList<IntervalGroup> ComingPresorted(IReadOnlyList<IntervalItem> items, DateOnly today, PutOffs putOffs)
+    {
+        var cutoff = today.AddDays(ComingDays);
+        return GroupPresorted(items, i => i.ShowOn > today && i.Due <= cutoff && !IsPutOff(i, putOffs, today));
+    }
+
+    private static IReadOnlyList<IntervalGroup> GroupPresorted(IReadOnlyList<IntervalItem> items, Func<IntervalItem, bool> include)
+    {
+        if (items.Count == 0)
+            return [];
+
+        Dictionary<(CareKind Kind, Guid? OwnKindId, Guid? FeedId), (List<IntervalItem> List, IntervalItem First)>? buckets = null;
+        for (var i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            if (!include(item))
+                continue;
+
+            buckets ??= [];
+            var key = (item.Interval.Kind, item.Interval.OwnKindId, item.FeedId);
+            if (!buckets.TryGetValue(key, out var bucket))
+            {
+                buckets[key] = ([item], item);
+            }
+            else
+            {
+                bucket.List.Add(item);
+                if (item.Due < bucket.First.Due)
+                    buckets[key] = (bucket.List, item);
+            }
+        }
+
+        if (buckets is null)
+            return [];
+
+        var groups = new List<IntervalGroup>(buckets.Count);
+        foreach (var (key, (list, first)) in buckets)
+            groups.Add(new IntervalGroup(key.Kind, key.OwnKindId, key.FeedId, first.Label, first.Interval, list));
+
+        if (groups.Count <= 1)
+            return groups;
+
+        return groups
+            .OrderBy(g => g.EarliestDue)
+            .ThenBy(g => g.Label, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
 
     /// <summary>The cards: by kind, own kind and feed, the one due first at the top, plants by name.</summary>
     public static IReadOnlyList<IntervalGroup> Group(IEnumerable<IntervalItem> items) =>
@@ -257,7 +345,10 @@ public static class CareIntervals
             .Select(g =>
             {
                 var ordered = g.OrderBy(i => i.Plant.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
-                var first = ordered.OrderBy(i => i.Due).First();
+                var first = ordered[0];
+                for (var i = 1; i < ordered.Count; i++)
+                    if (ordered[i].Due < first.Due)
+                        first = ordered[i];
                 return new IntervalGroup(g.Key.Kind, g.Key.OwnKindId, g.Key.FeedId, first.Label, first.Interval, ordered);
             })
             .OrderBy(g => g.EarliestDue)
@@ -313,12 +404,38 @@ public static class CareIntervals
     public static (DateOnly Earliest, DateOnly Latest)? FirstDue(
         CareInterval interval, IEnumerable<Plant> plants, Places places, IEnumerable<CareLog> logs, TimeProvider time)
     {
-        var logList = logs.ToList();
-        var dues = PlantsIn(interval, plants, places)
-            .Where(p => !(interval.IsFeed && p.IsDormant))
-            .Select(p => DueFor(interval, p, logList, time).Due)
-            .ToList();
-        return dues.Count == 0 ? null : (dues.Min(), dues.Max());
+        var covered = new List<Plant>();
+        foreach (var p in PlantsIn(interval, plants, places))
+        {
+            if (!(interval.IsFeed && p.IsDormant))
+                covered.Add(p);
+        }
+        if (covered.Count == 0)
+            return null;
+
+        var latestByPlant = new Dictionary<Guid, DateOnly>();
+        foreach (var log in logs)
+        {
+            if (!Matches(interval, log))
+                continue;
+            if (!latestByPlant.TryGetValue(log.PlantId, out var seen) || log.OccurredOn > seen)
+                latestByPlant[log.PlantId] = log.OccurredOn;
+        }
+
+        var earliest = DateOnly.MaxValue;
+        var latest = DateOnly.MinValue;
+        for (var i = 0; i < covered.Count; i++)
+        {
+            var p = covered[i];
+            DateOnly? last = latestByPlant.TryGetValue(p.Id, out var found) ? found : null;
+            var from = last ?? Later(interval.StartsOn, InCollectionSince(p, time));
+            var due = InWindow(interval, Add(from, interval.Every, interval.Unit));
+            if (due < earliest)
+                earliest = due;
+            if (due > latest)
+                latest = due;
+        }
+        return (earliest, latest);
     }
 
     private static DateOnly Later(DateOnly a, DateOnly b) => a > b ? a : b;

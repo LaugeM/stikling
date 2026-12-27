@@ -177,4 +177,34 @@ class PlantsScreenTest {
         ui.onAllNodesWithContentDescription("New leaf").assertCountEquals(0)
         ui.onNodeWithContentDescription("Fotoet mangler på denne enhed").assertExists()
     }
+
+    @Test
+    fun aRevisionRefreshesInPlaceAndLoadsNewlyFetchedPhotos() {
+        val application = app
+        seed(MainSpaces.collection, "Aloe")
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    val view by application.collectionView.collectAsStateWithLifecycle()
+                    PlantsScreen(application, view)
+                }
+            }
+        }
+        await("Aloe")
+        // Before the thumbnail arrives on disk, the placeholder icon is shown.
+        ui.onNodeWithContentDescription("Photo unavailable on this device").assertExists()
+
+        // Add a second plant and a fetched thumbnail, then bump revision in the same space.
+        val bytes = ByteArrayOutputStream().apply {
+            Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, this)
+        }.toByteArray()
+        runBlocking {
+            app.records.open().saveLocal(listOf(record("plants", """{"id":"${id(30)}","nickname":"Pothos"}""", MainSpaces.collection)))
+            app.media.putFetchedPhoto(MainSpaces.collection, id(4), PhotoSize.Thumbnail, bytes)
+        }
+        app.collectionView.value = CollectionView(MainSpaces.collection, revision = 1)
+        await("Pothos")
+        ui.onNodeWithText("Aloe").assertExists()
+        ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription("New leaf").fetchSemanticsNodes().isNotEmpty() }
+    }
 }

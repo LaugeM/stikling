@@ -1,5 +1,6 @@
 package app.stikling.core.lights
 
+import app.stikling.core.storage.isWebField
 import app.stikling.core.measurements.*
 import app.stikling.core.plantform.formText
 import app.stikling.core.stock.storedDecimal
@@ -81,8 +82,8 @@ internal fun sameValue(before: JsonElement?, after: JsonElement?): Boolean {
 internal fun draft(old: RawRecord?, fields: JsonObject, names: Set<String>): JsonObject {
     val result = old?.data.orEmpty().toMutableMap()
     for ((name, value) in fields) {
-        require(names.any { it.equals(name, true) }) { "Not an editable field: $name." }
-        result.keys.filter { it.equals(name, true) }.forEach { result.remove(it) }
+        require(names.any { it.isWebField(name) }) { "Not an editable field: $name." }
+        result.keys.filter { it.isWebField(name) }.forEach { result.remove(it) }
         result[name] = value
     }
     return JsonObject(result)

@@ -60,10 +60,16 @@ public sealed class Places
     /// </remarks>
     public Place? Find(Guid? id)
     {
-        var path = new List<Place>();
-        while (id is { } current)
+        if (id is not { } current || !byId.TryGetValue(current, out var place))
+            return null;
+        if (!place.IsDeleted)
+            return place;
+
+        var path = new List<Place> { place };
+        id = place.MergedIntoId;
+        while (id is { } next)
         {
-            if (!byId.TryGetValue(current, out var place))
+            if (!byId.TryGetValue(next, out place))
                 return null;
             if (!place.IsDeleted)
                 return place;

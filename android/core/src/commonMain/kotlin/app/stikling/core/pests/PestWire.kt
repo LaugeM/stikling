@@ -1,5 +1,6 @@
 package app.stikling.core.pests
 
+import app.stikling.core.storage.isWebField
 import app.stikling.core.measurements.*
 import app.stikling.core.model.*
 import app.stikling.core.storage.RawRecord
@@ -39,7 +40,7 @@ internal fun planSteps(value: JsonElement?, newId: (() -> String)? = null): Json
             if (stepId != null) put("id", stepId)
             put("daysAfter", days); put("what", ProblemWrites.str(step.text("what")))
             put("recipeId", ProblemWrites.str(step.idAt("recipeId"))); put("notes", ProblemWrites.str(step.text("notes")))
-            for ((k,v) in step) if (stepKeys.none { it.equals(k, ignoreCase = true) }) put(k,v)
+            for ((k,v) in step) if (stepKeys.none { it.isWebField(k) }) put(k,v)
         }
     })
 }

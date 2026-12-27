@@ -39,6 +39,7 @@ import java.time.ZonedDateTime
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -188,7 +189,7 @@ class TodayWidgetTest {
         val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
         repeat(2) {
             receiver.onUpdate(app, manager, intArrayOf(11))
-            reminderScope.coroutineContext[Job]!!.children.toList().forEach { it.join() }
+            withTimeout(10_000) { reminderScope.coroutineContext[Job]!!.children.toList().forEach { it.join() } }
         }
         assertEquals(midnight.toInstant().toEpochMilli(), alarms.scheduledAlarms.single().triggerAtMs)
         assertTrue(shadowOf(manager).getViewFor(11).contentDescription.contains("Start with a plant"))

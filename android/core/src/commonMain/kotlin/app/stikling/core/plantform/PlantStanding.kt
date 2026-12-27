@@ -80,7 +80,7 @@ class PlantStanding private constructor(row: PlantRow, data: JsonObject, /** The
     /** `Plant.DaysInQuarantine`: the first day is day 0. */
     fun quarantineDay(today: LocalDate) = quarantinedSince?.let { maxOf(0, it.daysUntil(today)) }
 
-    val isGone get() = status != PlantStatus.Active
+    val isGone = row.gone
 
     companion object {
         /** Null when this version can't read the plant well enough to change it. */

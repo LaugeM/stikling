@@ -106,36 +106,76 @@ object PotsLibraryLoader {
                 }
             }.ifEmpty { null }
         }
-        val counts = props.filter { it.data.option("stage",PropagationStage.Started) !in listOf(PropagationStage.Done,PropagationStage.Failed) }
-            .mapNotNull { batch ->
-                val explicit = batch.data.idAt("containerPotId")
-                if (explicit != null) explicit.takeIf { it in ids }
-                else containerName(batch.data.text("container"))?.let { spelling ->
-                    containers.firstOrNull { PotsLibraryForm.sameName(containerName(ordered.getValue(it).name),spelling) }?.key?.id
+        val containersByName = HashMap<String, String>()
+        for (container in containers) {
+            val key = containerName(ordered.getValue(container).name)?.let(DotNetText::ignoreCaseKey) ?: continue
+            if (key !in containersByName) containersByName[key] = container.key.id
+        }
+        val counts = HashMap<String, Int>()
+        val linkedBatchesByPot = HashMap<String, Int>()
+        for (batch in props) {
+            val explicit = batch.data.idAt("containerPotId")
+            if (explicit != null) {
+                linkedBatchesByPot[explicit] = (linkedBatchesByPot[explicit] ?: 0) + 1
+            }
+            val stage = batch.data.option("stage", PropagationStage.Started)
+            if (stage == PropagationStage.Done || stage == PropagationStage.Failed) continue
+            val resolved = if (explicit != null) {
+                explicit.takeIf { it in ids }
+            } else {
+                containerName(batch.data.text("container"))?.let { spelling ->
+                    containersByName[DotNetText.ignoreCaseKey(spelling)]
                         ?: containerId(spelling).takeIf { it in ids }
                 }
-            }.groupingBy { it }.eachCount()
+            }
+            if (resolved != null) counts[resolved] = (counts[resolved] ?: 0) + 1
+        }
+
+        val potIds = ordered.keys.mapTo(HashSet()) { it.key.id }
+        val nonContainerIds = ordered.filterValues { !it.isContainer }.keys.mapTo(HashSet()) { it.key.id }
+        val linkedPlantsByPot = HashMap<String, Int>()
+        val inUseByPot = HashMap<String, Int>()
+        val goneByPot = HashMap<String, Int>()
+        for (plant in people) {
+            val data = plant.data
+            val innerId = data.idAt("innerPotId")?.takeIf { it in potIds }
+            val outerId = data.idAt("outerPotId")?.takeIf { it in potIds }
+            if (innerId == null && outerId == null) continue
+            if (innerId != null) linkedPlantsByPot[innerId] = (linkedPlantsByPot[innerId] ?: 0) + 1
+            if (outerId != null && outerId != innerId) linkedPlantsByPot[outerId] = (linkedPlantsByPot[outerId] ?: 0) + 1
+
+            val innerPlain = innerId != null && innerId in nonContainerIds
+            val outerPlain = outerId != null && outerId != innerId && outerId in nonContainerIds
+            if (!innerPlain && !outerPlain) continue
+
+            val status = data.option("status", PlantStatus.Active)
+            val activeHere = status == PlantStatus.Active && data.idAt("pottedWithPlantId") == null
+            val left = status == PlantStatus.Sold || status == PlantStatus.GivenAway
+            val potsTaken = if (left) data.option("potsTaken", PotsTakenName.None) else PotsTakenName.None
+            if (innerPlain) {
+                if (activeHere) inUseByPot[innerId] = (inUseByPot[innerId] ?: 0) + 1
+                if (left && (potsTaken == PotsTakenName.Inner || potsTaken == PotsTakenName.All)) {
+                    goneByPot[innerId] = (goneByPot[innerId] ?: 0) + 1
+                }
+            }
+            if (outerPlain) {
+                if (activeHere) inUseByPot[outerId] = (inUseByPot[outerId] ?: 0) + 1
+                if (left && potsTaken == PotsTakenName.All) {
+                    goneByPot[outerId] = (goneByPot[outerId] ?: 0) + 1
+                }
+            }
+        }
 
         val rows = ordered.map { (raw,form) ->
             val id = raw.key.id
-            val linked = people.filter { it.data.idAt("innerPotId") == id || it.data.idAt("outerPotId") == id }
-            val inUse = if (form.isContainer) counts[id] ?: 0 else linked.count {
-                it.data.option("status",PlantStatus.Active) == PlantStatus.Active && it.data.idAt("pottedWithPlantId") == null
-            }
-            val gone = if (form.isContainer) 0 else linked.count {
-                it.data.option("status",PlantStatus.Active) in listOf(PlantStatus.Sold,PlantStatus.GivenAway) &&
-                    when (it.data.option("potsTaken",PotsTakenName.None)) {
-                        PotsTakenName.Inner -> it.data.idAt("innerPotId") == id
-                        PotsTakenName.All -> true
-                        else -> false
-                    }
-            }
+            val inUse = if (form.isContainer) counts[id] ?: 0 else inUseByPot[id] ?: 0
+            val gone = if (form.isContainer) 0 else goneByPot[id] ?: 0
             val own = media[id].orEmpty()
             val eligible = own.filter { it.data.option("subjectType",SubjectType.Plant) == SubjectType.Pot }
             val wanted = raw.data.idAt("coverPhotoId")
             val cover = eligible.firstOrNull { it.key.id == wanted } ?: eligible.firstOrNull()
             LibraryRow(id,form,form.name?.let(DotNetText::trim)?.ifEmpty { null } ?: generatedName(form),
-                inUse,gone,own.map { it.key.id },cover?.key?.id,id in onList,linked.size,props.count { it.data.idAt("containerPotId") == id })
+                inUse,gone,own.map { it.key.id },cover?.key?.id,id in onList,linkedPlantsByPot[id] ?: 0,linkedBatchesByPot[id] ?: 0)
         }
         val order = PotNameOrder(rows.map { it.family },language.substringBefore('-').equals("da",true))
         val chips = LibraryKind.entries.associateWith { kind ->

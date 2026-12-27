@@ -1,5 +1,7 @@
 package app.stikling.core.sync
 
+import app.stikling.core.storage.webField
+import kotlinx.serialization.json.JsonElement
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.MainSpaces
@@ -198,11 +200,14 @@ class SyncEngine(
             val at = now()
             val updated = RecordStamp.text(maxOf(previous + 100.nanoseconds, at,
                 nextUpdatedPast(base.data, at, zone), nextUpdatedPast(local.data, at, zone)))
-            val edits = pickedSettings(local.data, base.data).map { (key, value) ->
+            val (known, unknown) = pickedSettings(local.data, base.data).entries.partition { it.key in settingDefaults }
+            fun changes(fields: List<Map.Entry<String, JsonElement>>) = fields.map { (key, value) ->
                 JsonEdit.Set(listOf(JsonStep.Field(key)), value)
-            } + base.data.setEdits("updatedAt", JsonPrimitive(updated))
+            }
+            // Only known settings have aliases we can safely collapse.
+            val edits = changes(known) + base.data.setEdits("updatedAt", JsonPrimitive(updated))
             // The server can know the settings by another id. Only one of the two records may stay.
-            store.replaceLocal(change, base.editToSave(edits))
+            store.replaceLocal(change, base.editToSave(edits).edit(changes(unknown)))
             true
         }
 
@@ -345,7 +350,17 @@ class SyncEngine(
         private const val MAX_EMPTY_PAGES = 100
         private val knownKinds = SyncKinds.all.joinToString(",")
 
-        internal fun forPush(kind: String, json: String, personId: String, role: CollectionRole): SyncRecord? =
-            if (HelperSync.maySend(kind, json, personId, role)) SyncRecord(kind, json) else null
+        internal fun forPush(kind: String, json: String, personId: String, role: CollectionRole): SyncRecord? {
+            if (!HelperSync.maySend(kind, json, personId, role)) return null
+            // A merge queued by an older version can have only the imported spelling. Without the
+            // exact link the server strips the record down to its id and dates.
+            if (kind in SyncRules.mergeableKinds) {
+                val fields = json.recordObject()
+                val link = fields?.webField("mergedIntoId")
+                if (fields != null && fields.hasValue("deletedAt") && guid(link.string) != null && fields["mergedIntoId"] != link)
+                    return SyncRecord(kind, JsonObject(fields + ("mergedIntoId" to requireNotNull(link))).toString())
+            }
+            return SyncRecord(kind, json)
+        }
     }
 }

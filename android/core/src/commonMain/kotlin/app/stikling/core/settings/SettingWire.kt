@@ -1,5 +1,6 @@
 package app.stikling.core.settings
 
+import app.stikling.core.model.DotNetText
 import app.stikling.core.storage.webField
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.Weekday
@@ -122,12 +123,12 @@ internal fun sameSetting(name: String, old: JsonElement, wanted: JsonElement): B
 
 private val knownKeys = (flags + nullableFlags + strings + numbers + enumNames.keys + nullableEnums.keys +
     listOf("potUpWarnCm", "latitude", "roundDays", "notifyWeekdays", "calendarLeaveOut", "easyDay", "notifyAt",
-        "id", "createdAt", "updatedAt", "deletedAt")).associateBy { it.lowercase() }
+        "id", "createdAt", "updatedAt", "deletedAt")).associateBy(DotNetText::ignoreCaseKey)
 
 /** Check every recognized occurrence before returning a write. Unknown fields belong to other versions. */
 internal fun validateSettings(row: JsonObject, c: WriteContext) {
     for ((key, raw) in row) {
-        val known = knownKeys[key.lowercase()] ?: continue
+        val known = knownKeys[DotNetText.ignoreCaseKey(key)] ?: continue
         when (known) {
             "id" -> require(guid(asString(raw)) != null)
             "createdAt", "updatedAt", "deletedAt" -> if (known != "deletedAt" || raw != JsonNull)

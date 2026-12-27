@@ -15,10 +15,10 @@ class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in ACTIONS) return
         val result: PendingResult? = goAsync()
-        val app = context.applicationContext
-        reminderScope.launch {
+        val app = context.applicationContext as StiklingApplication
+        app.appScope.launch {
             try {
-                if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) (app as StiklingApplication).sync.appUpdated()
+                if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) app.sync.appUpdated()
                 TodayWidgetReceiver.refresh(app, clear = false)
                 DailyReminderScheduler.rescheduleOrRetry(app)
             } finally {

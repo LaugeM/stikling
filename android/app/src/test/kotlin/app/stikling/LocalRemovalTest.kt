@@ -350,6 +350,57 @@ class LocalRemovalTest {
         override suspend fun photoUsage(collectionId: String) = PhotoUsage(0, 0)
     }
 
+    /** Deleted to sync and the server, which read the exact name, and shown by the app, which reads the last spelling. */
+    private fun deletedByNameOnly(kind: String, n: Int) = record(
+        kind, """{"id":"${id(n)}","deletedAt":"2026-12-01T10:00:00Z","DeletedAt":null}""", home,
+    )
+
+    private suspend fun checkTheOnlyCopyIsWarnedAbout() {
+        val waiting = removal().check(person).waiting
+        assertEquals(1, waiting.deletedOnServer)
+        assertEquals(Waiting(deletedOnServer = 1, items = waiting.items), waiting)
+        assertEquals(waiting, removal().remove(person))
+        assertEquals("Sam", removal().people().single().name)
+        assertTrue(removal().remove(person, waiting).nothing)
+    }
+
+    @Test
+    fun aPhotoOrAFileThatOnlySyncCallsDeletedIsWarnedAbout() = runBlocking {
+        for ((kind, n) in listOf("photos" to 5, "files" to 5)) {
+            synced()
+            store.saveLocal(listOf(deletedByNameOnly(kind, n)))
+            if (kind == "photos") images().queuePhotoUpload(home, id(n)) else images().queueFileUpload(home, id(n))
+            store.markSent(store.pending(home, kinds, 100, null))
+            syncMedia(UploadOutcome.Uploaded)
+
+            assertTrue(images().photoUploads(home, null, 10).isEmpty() && images().fileUploads(home, null, 10).isEmpty())
+            checkTheOnlyCopyIsWarnedAbout()
+        }
+    }
+
+    @Test
+    fun aPlantThatOnlySyncCallsDeletedIsWarnedAboutInACollectionTheAccountCanOpen() = runBlocking {
+        synced()
+        store.saveLocal(listOf(deletedByNameOnly("plants", 8)))
+        store.markSent(store.pending(home, kinds, 100, null))
+        checkTheOnlyCopyIsWarnedAbout()
+    }
+
+    @Test
+    fun aDeletedRecordGivesNoWarning() = runBlocking {
+        synced()
+        val deleted = """"deletedAt":"2026-12-01T10:00:00Z""""
+        store.saveLocal(listOf("plants" to 8, "photos" to 5, "files" to 5).map { (kind, n) ->
+            record(kind, """{"id":"${id(n)}",$deleted}""", home)
+        })
+        images().queuePhotoUpload(home, id(5))
+        images().queueFileUpload(home, id(5))
+        store.markSent(store.pending(home, kinds, 100, null))
+        syncMedia(UploadOutcome.Uploaded)
+
+        assertEquals(Waiting(), removal().check(person).waiting)
+    }
+
     private suspend fun syncMedia(answer: UploadOutcome) =
         MediaSync(store, images(), Answering(answer), TimeZone.UTC, { home }) { Clock.System.now() }
             .sync(home.id, person, CollectionRole.Editor)
@@ -396,6 +447,43 @@ class LocalRemovalTest {
     }
 
     @Test
+    fun whatTheRoleDoesNotSendCannotBeSentAndIsStillTold() = runBlocking {
+        synced()
+        images().queuePhotoUpload(home, id(5))
+        images().queueFileUpload(home, id(5))
+        suspend fun role(role: CollectionRole) =
+            directory(Membership(id(3), "Home", role), Membership(id(4), "Work", CollectionRole.Editor))
+
+        role(CollectionRole.Viewer)
+        val viewer = removal().check(person).waiting
+        assertFalse(viewer.canSend)
+        assertEquals(2, viewer.media)
+        // Still on the list, and only a yes to what was shown can take it.
+        assertEquals(viewer, removal().remove(person))
+        assertEquals(1, images().photoUploads(home, null, 10).size)
+        assertEquals(1, images().fileUploads(home, null, 10).size)
+
+        // A helper sends photos, but no files.
+        role(CollectionRole.Helper)
+        assertTrue(removal().check(person).waiting.canSend)
+        images().unlistPhotoUploads(home, images().photoUploads(home, null, 10))
+        assertFalse(removal().check(person).waiting.canSend)
+
+        role(CollectionRole.Editor)
+        assertTrue(removal().check(person).waiting.canSend)
+    }
+
+    @Test
+    fun aViewersChangesCannotBeSent() = runBlocking {
+        synced()
+        store.saveLocal(listOf(record("photos", """{"id":"${id(6)}"}""", work)))
+        directory(Membership(id(3), "Home", CollectionRole.Editor), Membership(id(4), "Work", CollectionRole.Viewer))
+        val shown = removal().check(person).waiting
+        assertFalse(shown.canSend)
+        assertEquals(1, shown.changes)
+    }
+
+    @Test
     fun aPhotoQueuedAgainAfterTheRemovalWasAcceptedStays() = runBlocking {
         syncedWithSomethingOfEveryKindInTheWay()
         val shown = removal().check(person).waiting
@@ -410,6 +498,7 @@ class LocalRemovalTest {
     @Test
     fun onlyWhatAnOpenCollectionWaitsWithCanBeSent() = runBlocking {
         synced()
+        directory(Membership(id(3), "Home", CollectionRole.Editor), Membership(id(4), "Work", CollectionRole.Editor))
         store.saveLocal(listOf(record("photos", """{"id":"${id(6)}"}""", work)))
         images().queueFileUpload(work, id(5))
         assertTrue(removal().check(person).waiting.canSend)
@@ -451,5 +540,18 @@ class LocalRemovalTest {
         assertFalse(images().spaces().contains(work))
         removal().finish()
         checkOnlySignedOutIsLeft()
+    }
+
+    @Test
+    fun aRecordTheWebStillReadsIsCountedInWhatWouldBeLost() = runBlocking {
+        synced()
+        store.saveLocal(listOf(
+            record("plants", """{"id":"${id(8)}","deletedAt":"2026-01-01T00:00:00Z","DeletedAt":null}""", work),
+            record("plants", """{"id":"${id(9)}","deletedAt":"2026-01-01T00:00:00Z"}""", work),
+        ))
+        store.markSent(store.pending(work, kinds, 100, null))
+        directory(Membership(id(3), "Home", CollectionRole.Editor), Membership(id(4), "Work", CollectionRole.Viewer, gone = true))
+
+        assertEquals(listOf(Gone("Work", plants = 1, photos = 3)), removal().check(person).waiting.gone)
     }
 }

@@ -1,7 +1,9 @@
 using System.Reflection;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Stikling.Core;
 using Stikling.Core.Care;
 using Stikling.Core.Feeds;
 using Stikling.Core.Products;
@@ -43,7 +45,12 @@ public class CareSheetWaitTests : BunitContext
     private readonly DateOnly today = TimeProvider.System.Today();
     private readonly Plant basil = new() { Nickname = "Basil" };
 
-    private IRenderedComponent<CareSheet> Sheet(PestCaseStatus status, int? days, DateOnly treatedOn)
+    private IRenderedComponent<CareSheet> Sheet(
+        PestCaseStatus status,
+        int? days,
+        DateOnly treatedOn,
+        Func<Task>? onLogged = null,
+        Action<IRenderedComponent<RecordBoundary>>? keepBoundary = null)
     {
         var item = new PestCase { Scope = PestScope.PickedPlants, PlantIds = [basil.Id], Status = status, StartedOn = treatedOn };
         var spray = new PestTreatment { CaseId = item.Id, OccurredOn = treatedOn, DaysBeforeEating = days };
@@ -72,7 +79,44 @@ public class CareSheetWaitTests : BunitContext
         Services.AddSingleton(new CareService(logs, Repo<ITimelineRepository>(), plants, feeds, products, kinds, TimeProvider.System));
         Services.AddSingleton(new RoomService(Repo<IPlaceRepository>(), plants, Repo<IPropagationRepository>()));
 
-        return Render<CareSheet>(p => p.Add(c => c.PlantIds, [basil.Id]));
+        if (onLogged is null)
+            return Render<CareSheet>(p => p.Add(c => c.PlantIds, [basil.Id]));
+
+        var route = new RouteData(typeof(CareSheet), new Dictionary<string, object?>());
+        var boundary = Render<RecordBoundary>(p => p.AddCascadingValue(route)
+            .Add(c => c.ChildContent, (RenderFragment)(builder =>
+            {
+                builder.OpenComponent<CareSheet>(0);
+                builder.AddAttribute(1, nameof(CareSheet.PlantIds), new[] { basil.Id });
+                builder.AddAttribute(2, nameof(CareSheet.OnLogged), EventCallback.Factory.Create(this, onLogged));
+                builder.CloseComponent();
+            })));
+        keepBoundary?.Invoke(boundary);
+        return boundary.FindComponent<CareSheet>();
+    }
+
+    [Fact]
+    public async Task A_care_log_that_saves_is_not_reported_as_failed_when_the_page_cannot_reload()
+    {
+        IRenderedComponent<RecordBoundary>? boundary = null;
+        var saved = false;
+        var sheet = Sheet(PestCaseStatus.Active, null, today,
+            () =>
+            {
+                saved = true;
+                return Task.FromException(new UnreadableRecordException("plants"));
+            },
+            value => boundary = value);
+
+        await sheet.Find("button.btn-primary").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        Assert.True(saved);
+        var currentBoundary = boundary!;
+        currentBoundary.WaitForAssertion(() =>
+        {
+            Assert.Contains("page isn't up to date", currentBoundary.Find("[role=alert]").TextContent);
+            Assert.DoesNotContain("Saving the care log failed", currentBoundary.Markup);
+        });
     }
 
     [Fact]

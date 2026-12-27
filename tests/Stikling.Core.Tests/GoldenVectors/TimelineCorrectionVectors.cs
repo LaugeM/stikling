@@ -21,10 +21,10 @@ public partial class GoldenVectors
             ["photoIds"] = (photos ?? []).Select(Id), ["mentions"] = mentions,
             ["createdAt"] = written, ["updatedAt"] = written
         };
-        object StoredPhoto(int n, bool deleted = false) => new
+        object StoredPhoto(int n, bool deleted = false, int? ahead = null) => new
         {
             id = Id(n), createdBy = RoundPerson, subjectType = "Plant", subjectId = Id(1), takenAt = written.ToOffset(RoundOffset),
-            width = 1200, height = 900, createdAt = written, updatedAt = written, deletedAt = deleted ? written : (DateTimeOffset?)null
+            width = 1200, height = 900, createdAt = written, updatedAt = ahead is { } minutes ? RoundNow.AddMinutes(minutes) : written, deletedAt = deleted ? written : (DateTimeOffset?)null
         };
         object StoredMeasurement(int n, int entry) => new
         {
@@ -74,13 +74,14 @@ public partial class GoldenVectors
                         }
                     }
                     await world.Timeline.DeleteAsync(stored.Id);
+                    await service.SetSameDeletionAsync([stored.Id], stored.PhotoIds);
                     await service.RemoveMeasurementsAsync(stored.Id);
                 }
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { rejected = true; }
             cases.Add(new Case(name, input, new
             {
-                rejected, timeline = world.Timeline.Written, photos = photoRepo.Written,
+                rejected, timeline = LastWrites(world.Timeline.Written), photos = LastWrites(photoRepo.Written),
                 measurements = measureRepo.Written, plants = world.Plants.Written
             }));
         }
@@ -123,8 +124,20 @@ public partial class GoldenVectors
         await Run("Deleting a note takes its photos, the cover and its measurements with it.", "delete", Entry("Note", note, [101, 102]),
             photos: [StoredPhoto(101), StoredPhoto(102)], measurements: [StoredMeasurement(61, 40), StoredMeasurement(62, 41)], cover: 102);
         await Run("Another photo stays the cover.", "delete", Entry("Photo", null, [101]), photos: [StoredPhoto(101), StoredPhoto(102)], cover: 102);
+        // Dated by a clock that was hours ahead, and deleted together when it is right again
+        foreach (var (name, entryAhead, photoAhead) in new[] { ("photo", 160, 180), ("entry", 180, 160) })
+        {
+            var fast = Entry("Note", note, [101, 102]);
+            fast["updatedAt"] = RoundNow.AddMinutes(entryAhead);
+            await Run($"Deleted together, they all get the time of the {name} when that is the latest.", "delete", fast,
+                photos: [StoredPhoto(101, ahead: photoAhead), StoredPhoto(102)], measurements: [StoredMeasurement(61, 40)]);
+        }
         Check("timeline-corrections.json", "Correcting and deleting an entry in a plant's history, with synthetic photo metadata.", cases);
     }
+
+    /// <summary>A record written twice in one action counts once, as it was last written.</summary>
+    private static List<JsonElement> LastWrites(List<JsonElement> written) =>
+        [.. written.GroupBy(r => r.GetProperty("id").GetGuid()).Select(g => g.Last())];
 
     private sealed class RoundMeasurements(RoundWorld world) : RoundRepo<Measurement>(world, m => m.Validate()), IMeasurementRepository
     {
@@ -133,6 +146,7 @@ public partial class GoldenVectors
 
     private sealed class RoundPhotos(RoundWorld world) : RoundRepo<Photo>(world, p => []), IPhotoRepository
     {
+        public Task<Photo?> GetWithDeletedAsync(Guid id) => Task.FromResult(Stored.GetValueOrDefault(id));
         public Task AddAsync(Photo photo) => SaveAsync(photo);
         public Task UpdateAsync(Photo photo) => SaveAsync(photo);
         public Task<IReadOnlyList<Photo>> GetForAsync(Guid subjectId) => throw new NotSupportedException();

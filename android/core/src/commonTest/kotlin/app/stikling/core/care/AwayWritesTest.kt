@@ -416,7 +416,7 @@ class AwayWritesTest {
     @Test
     fun anOffsetLessStampIsReadInTheContextZone() {
         // Copenhagen is an hour ahead of UTC in January, so the stored text reads as 09:00 there.
-        // The clock is two minutes before the UTC reading, inside the five-minute skew, so without
+        // The clock is two minutes before the UTC reading, so it is less than a day behind, and without
         // the zone the stamp would advance one tick past 10:00 instead of taking the clock.
         val raw = RawRecord.read(space, kind,
             """{"id":"abcdef00-1234-4567-89ab-000000000031","from":"2026-01-10","until":"2026-01-20","kind":"Away",

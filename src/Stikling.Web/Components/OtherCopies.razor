@@ -1,0 +1,126 @@
+@* The copies on this device that nothing else leads to: one kept by somebody else, by an account that is deleted, or of a
+   collection the person is no longer in, and signed out any that isn't the main database. Each can be opened to look at
+   and back up, and removed. Nearly everyone has none, and then nothing shows. *@
+@using Stikling.Core.People
+@inject AccountService Accounts
+@inject BackupService Backup
+@inject CollectionsService Collections
+
+@if (copies.Count > 0)
+{
+    @if (TopLevel)
+    {
+        <h2 class="title-heading mt-4">@Strings.People.OtherCopiesTitle</h2>
+    }
+    else
+    {
+        <h3 class="section-label mt-4">@Strings.People.OtherCopiesTitle</h3>
+    }
+    <ul class="copy-rows">
+        @foreach (var copy in copies)
+        {
+            var isOpen = copy.Id == Collections.OpenId;
+            <li @key="@(copy.Id ?? Guid.Empty)">
+                <div class="copy-line">
+                    <span class="copy-name">@CollectionText.Name(copy, Accounts.Subject)</span>
+                    <span class="copy-actions">
+                        @if (isOpen)
+                        {
+                            <span class="settings-hint my-0">@Strings.People.OpenNow</span>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-link btn-sm link-action" disabled="@busy"
+                                    @onclick="() => Collections.OpenCopyAsync(copy)">@Strings.People.Open</button>
+                        }
+                    </span>
+                </div>
+                @if (CollectionText.KeptBy(copy, Accounts.Subject) is { } keptBy)
+                {
+                    <p class="copy-sub">@keptBy</p>
+                }
+                @if (CollectionText.Unsent(copy) is { } unsent)
+                {
+                    <p class="copy-sub">@unsent</p>
+                }
+                @if (!copy.IsMain)
+                {
+                    <div class="settings-actions">
+                        @if (isOpen)
+                        {
+                            <button type="button" class="btn btn-outline-primary" disabled="@busy" @onclick="SaveBackupAsync">@Strings.People.SaveBackup</button>
+                            <button type="button" class="btn btn-outline-primary" disabled="@busy" @onclick="Collections.OpenMainAsync">@Strings.People.CopyClose</button>
+                        }
+                        <button type="button" class="btn btn-outline-primary" disabled="@busy"
+                                @onclick="() => removing = copy.Id">@Strings.People.RemoveFromDevice</button>
+                    </div>
+                    @if (isOpen && backupMessage is not null)
+                    {
+                        <p class="settings-message" role="status">@backupMessage</p>
+                    }
+                    @if (removing == copy.Id)
+                    {
+                        <RemoveCopyCard Copy="copy" OnCancel="() => removing = null" OnTried="LoadAsync" />
+                    }
+                }
+            </li>
+        }
+    </ul>
+    <p class="settings-hint">@Strings.People.OtherCopiesHint</p>
+}
+@if (failed)
+{
+    <p class="settings-message" role="alert">@Strings.Account.AccountStorageFailed</p>
+}
+
+@code {
+    /// <summary>True on the signed-out Account page, where this is a section of its own.</summary>
+    [Parameter]
+    public bool TopLevel { get; set; }
+
+    private IReadOnlyList<DeviceCopy> copies = [];
+    private Guid? removing;
+    private bool busy;
+    private bool failed;
+    private string? backupMessage;
+
+    // Read again whenever the page around it is drawn with new facts, e.g. after a sync brought the list up to date
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var listed = await Collections.GetOutOfReachAsync();
+            copies = Collections.LookingAt is { } looking && listed.All(c => c.Id != looking.Id) ? [looking, .. listed] : listed;
+            failed = false;
+        }
+        catch (JSException)
+        {
+            failed = true;
+        }
+    }
+
+    private async Task SaveBackupAsync()
+    {
+        busy = true;
+        backupMessage = null;
+        try
+        {
+            await Backup.ExportAsync(allowSmall: false);
+            backupMessage = Strings.People.BackupSaved;
+        }
+        catch (Stikling.Core.UnreadableRecordException)
+        {
+            backupMessage = Strings.Account.BackupSaveUnreadable;
+        }
+        catch (Exception e) when (e is JSException or InvalidOperationException or IOException)
+        {
+            backupMessage = Strings.People.BackupFailed;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

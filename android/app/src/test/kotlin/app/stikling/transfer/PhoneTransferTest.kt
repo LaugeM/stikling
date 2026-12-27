@@ -23,6 +23,7 @@ import app.stikling.today.TodayRecords.record
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
+import java.nio.file.AccessDeniedException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
@@ -65,7 +66,7 @@ class PhoneTransferTest {
         val files: File = folder.newFolder(name)
         val database: File = context.getDatabasePath("$name.db")
         fun media() = FileMediaStore(File(files, "media").toPath(), Dispatchers.IO)
-        fun transfer() = PhoneTransfer(files, database)
+        fun transfer() = PhoneTransfer(files, database) { from, to -> onceFree { moveInOneStep(from, to) } }
         fun storage() = AndroidRecordStorage(context, "$name.db", prepare = { transfer().adopt() })
 
         suspend fun <T> records(use: suspend (SignInStore) -> T): T {
@@ -289,7 +290,7 @@ class PhoneTransferTest {
         val old = Phone("old-third").also { it.fill() }
         val new = Phone("new-third")
         send(old, new)
-        assertTrue(File(new.files, "transfer/in").renameTo(File(new.files, "transfer/next")))
+        move(File(new.files, "transfer/in"), File(new.files, "transfer/next"))
         send(Phone("old-stops").also { it.fillLess() }, new, finish = false)
         checkArrived(new)
     }
@@ -406,7 +407,7 @@ class PhoneTransferTest {
         val new = Phone("new-stop")
         send(old, new)
         // As it is between the last byte and the takeover, with the first one half deleted.
-        assertTrue(File(new.files, "transfer/in").renameTo(File(new.files, "transfer/next")))
+        move(File(new.files, "transfer/in"), File(new.files, "transfer/next"))
         File(new.files, "transfer/in").mkdirs()
         File(new.files, "transfer/in/complete").writeText("")
         checkArrived(new)
@@ -427,11 +428,11 @@ class PhoneTransferTest {
             for (name in names.take(moved)) {
                 val target = File(new.files, name)
                 target.parentFile!!.mkdirs()
-                assertTrue(File(new.files, "transfer/in/$name").renameTo(target))
+                move(File(new.files, "transfer/in/$name"), target)
             }
             if (moved > names.size) {
                 new.database.delete()
-                assertTrue(File(new.files, "transfer/in/records.db").renameTo(new.database))
+                move(File(new.files, "transfer/in/records.db"), new.database)
             }
             checkArrived(new)
         }
@@ -541,8 +542,30 @@ class PhoneTransferTest {
         return phone to PhoneTransfer(phone.files, phone.database, moveAtOnce)
     }
 
-    private fun move(from: File, to: File) {
-        Files.move(from.toPath(), to.toPath(), REPLACE_EXISTING)
+    private fun move(from: File, to: File) = onceFree { Files.move(from.toPath(), to.toPath(), REPLACE_EXISTING) }
+
+    /**
+     * Windows refuses to move a file that another program, such as a virus scanner, has open for a moment. The app
+     * then rightly waits for its next start, so here the move is tried again. Android never refuses for that reason.
+     */
+    private fun onceFree(move: () -> Unit) {
+        repeat(40) {
+            try {
+                return move()
+            } catch (_: AccessDeniedException) {
+                Thread.sleep(50)
+            }
+        }
+        move()
+    }
+
+    @Test
+    fun aMoveThatWindowsRefusesForAMomentIsTriedAgain() {
+        var tries = 0
+        onceFree { if (++tries < 3) throw AccessDeniedException("still open") }
+        assertEquals(3, tries)
+        // Any other failure is one the test is about.
+        assertTrue(runCatching { onceFree { throw IOException("The disk is full.") } }.exceptionOrNull() is IOException)
     }
 
     private fun Phone.files(folder: String) =

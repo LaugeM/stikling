@@ -310,6 +310,23 @@ public class BatchesAndStockTests
     }
 
     [Fact]
+    public async Task A_batch_used_up_elsewhere_keeps_its_day_and_a_deleted_one_is_left_alone()
+    {
+        var s = Create();
+        var first = await s.Batches.MixAsync(Mix(MixUnit.None, ("Soil", null, null)), 4, Today);
+        var stored = s.BatchRepo.Batches[first.BatchId];
+        var shown = stored.Copy();
+        stored.UsedUpOn = Today.AddDays(-4);
+
+        Assert.False(await s.Batches.SetUsedUpAsync(shown, true));
+        Assert.Equal((Today.AddDays(-4), Today.AddDays(-4)), (stored.UsedUpOn!.Value, shown.UsedUpOn!.Value));
+
+        stored.DeletedAt = Now;
+        Assert.False(await s.Batches.SetUsedUpAsync(shown, false));
+        Assert.Equal(Today.AddDays(-4), s.BatchRepo.Batches[first.BatchId].UsedUpOn);
+    }
+
+    [Fact]
     public async Task Linking_a_supply_changes_nothing_else_about_the_mix()
     {
         var s = Create();

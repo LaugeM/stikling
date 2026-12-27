@@ -11,11 +11,15 @@ import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -28,6 +32,7 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
+import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.account.AccountSession
@@ -275,7 +280,24 @@ class PromisesCardTest {
     }
 
     @Test
-    fun anEditOnTopOfAChangeFromElsewhereIsRefused() {
+    fun aStateFromANewerVersionOfTheAppIsPickedUntilAnotherOneIs() {
+        show(plant(1), promise(10, "Plant", 1, "Anna", state = "Lent"))
+        tap(R.string.rooms_edit)
+        val unknown = app.onNode(hasText("Unknown") and isSelectable())
+        unknown.performScrollTo().assertIsSelected()
+
+        app.onNode(hasText("Asked") and isSelectable()).performScrollTo().performClick()
+        unknown.assertIsNotSelected()
+        unknown.performClick()
+        unknown.assertIsSelected()
+        app.onNode(hasText("Asked") and isSelectable()).performClick()
+        tapSave()
+
+        await { rows("promises").single().text("state") == "Asked" }
+    }
+
+    @Test
+    fun aNameChangedElsewhereIsAskedAboutBeforeItIsSaved() {
         show(plant(1), promise(10, "Plant", 1, "Anna"))
         tap(R.string.rooms_edit)
         type(R.string.promises_sellers_promises_to, "Ben")
@@ -284,9 +306,13 @@ class PromisesCardTest {
         // The card has read the change
         waitFor("Carl")
         tapSave()
-        waitFor(string(R.string.promises_sellers_promises_err_stale))
+        waitFor(string(R.string.newer_title))
+        waitForNode(hasText(string(R.string.newer_title)) and isFocused())
         field(R.string.promises_sellers_promises_to).assertTextContains("Ben")
         assertEquals("Carl", rows("promises").single().text("to"))
+        app.onNode(hasText("Ben") and isSelectable()).performScrollTo().performClick()
+        tapSave()
+        await { rows("promises").single().text("to") == "Ben" }
     }
 
     @Test
@@ -674,6 +700,39 @@ class PromisesCardTest {
         app.onNodeWithText("Edit").assertDoesNotExist()
         app.onNodeWithText("Delete").assertDoesNotExist()
         app.onNodeWithText("Promise to someone").assertDoesNotExist()
+    }
+
+    @Test
+    fun aDraftSurvivesProcessRestorationAndClearsOnSpaceSwitch() {
+        save(plant(1))
+        application.collectionView.value = CollectionView(space, revision = System.nanoTime())
+        await { application.sync.state.value.active != null }
+        val restart = Restart(app)
+        restart.show {
+            PromisesRoute(PromiseOf.Plant, id(1), asksCount = false, showWhenEmpty = true)
+        }
+        waitFor("Nothing is promised yet.")
+        openForm()
+        type(R.string.promises_sellers_promises_to, "Anna")
+        field(R.string.promises_sellers_promises_to).assertTextContains("Anna")
+
+        // Process restoration keeps the open sheet and draft for the same space
+        restart.stop()
+        restart.start()
+        waitForNode(hasSetTextAction() and hasText(string(R.string.promises_sellers_promises_to)))
+        field(R.string.promises_sellers_promises_to).assertTextContains("Anna")
+
+        // Switching to a different collection space and back drops the sheet and draft
+        val other = RecordSpace(RecordOwner.Collection, "other-collection")
+        app.runOnUiThread {
+            application.collectionView.value = CollectionView(other, revision = System.nanoTime())
+        }
+        waitForGone("Anna")
+        app.runOnUiThread {
+            application.collectionView.value = CollectionView(space, revision = System.nanoTime())
+        }
+        waitFor("Nothing is promised yet.")
+        app.onNode(hasSetTextAction()).assertDoesNotExist()
     }
 }
 

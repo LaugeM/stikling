@@ -24,12 +24,13 @@ data class PromiseCardRow(
     }
     val offersPaid get() = price != null
     val handOverCount get() = maxOf(1, promise.count ?: 1)
-    fun draft() = PromiseCardDraft(promise.to, promise.count, price, promise.state ?: PromiseState.Reserved, note)
+    fun draft() = PromiseCardDraft(promise.to, promise.count, price, promise.state, note)
 }
 
 data class PromiseCardDraft(
     val to: String? = null, val count: Int? = null, val price: String? = null,
-    val state: PromiseState = PromiseState.Reserved, val note: String? = null,
+    /** Null for a state that a newer version of the app wrote, which stays as it is stored until another one is picked. */
+    val state: PromiseState? = PromiseState.Reserved, val note: String? = null,
 )
 
 data class PromiseCard(
@@ -47,12 +48,13 @@ data class PromiseCard(
     fun save(writes: PromiseWrites, draft: PromiseCardDraft, today: LocalDate, row: PromiseCardRow? = null,
         again: String? = null): List<app.stikling.core.today.RecordWrite> {
         require(mayAdd && (row == null || row in rows && row.canEdit && row.promise.of == of && row.promise.subjectId == subjectId))
+        require(row != null || draft.state != null)
         val fields = buildJsonObject {
             row?.opened?.forEach { (k, v) -> put(k, v) }
             put("of", of.name); put("subjectId", subjectId); put("to", draft.to)
             put("count", if (asksCount) draft.count else null)
             put("price", draft.price?.let { storedDecimal(JsonPrimitive(it)) }?.let(::JsonUnquotedLiteral) ?: JsonNull)
-            put("state", draft.state.name); put("note", draft.note)
+            draft.state?.let { put("state", it.name) }; put("note", draft.note)
             put("madeOn", (row?.promise?.madeOn ?: today).toString())
         }
         return when {

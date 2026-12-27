@@ -278,6 +278,7 @@ private fun Reasons(waiting: Waiting) {
         (if (waiting.canSend) R.plurals.waiting_media else R.plurals.lost_media) to waiting.media,
         R.plurals.waiting_unreadable to waiting.unreadable,
         R.plurals.waiting_turned_away to waiting.turnedAway,
+        R.plurals.waiting_deleted_on_server to waiting.deletedOnServer,
     ).filter { it.second > 0 }.map { (text, count) -> pluralStringResource(text, count, count) }
     val gone = waiting.gone.map { collection ->
         val text = collection.name?.let { stringResource(R.string.waiting_gone_name, it) } ?: stringResource(R.string.waiting_gone)

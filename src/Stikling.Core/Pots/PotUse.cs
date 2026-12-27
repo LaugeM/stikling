@@ -30,20 +30,26 @@ public sealed record PotUse(Pot Pot, int InUse, int Gone)
     public static IReadOnlyList<PotUse> List(IEnumerable<Pot> pots, IEnumerable<Plant> plants, IEnumerable<Propagation>? propagations = null)
     {
         var alive = plants.Where(p => !p.IsDeleted && !p.LivesElsewhere).ToList();
+        // Each plant under the pots it has, once when both are the same, so a pot only looks at its own plants
+        var plantsByPot = alive
+            .SelectMany(p => new[] { p.InnerPotId, p.OuterPotId }.OfType<Guid>().Distinct(), (Plant, PotId) => (Plant, PotId))
+            .ToLookup(x => x.PotId, x => x.Plant);
         var potList = pots.ToList();
         var containers = new ContainerList(potList);
-        var going = (propagations ?? []).Where(p => !p.IsDeleted && p.IsActive).ToList();
-        var inContainer = going
-            .Select(p => containers.For(p.ContainerPotId, p.Container)?.Id)
-            .Where(id => id is not null)
-            .GroupBy(id => id!.Value)
-            .ToDictionary(g => g.Key, g => g.Count());
+        // Many propagations say the same container, so each way of saying it is looked up once
+        var inContainer = (propagations ?? [])
+            .Where(p => !p.IsDeleted && p.IsActive)
+            .GroupBy(p => (p.ContainerPotId, p.Container))
+            .Select(g => (Id: containers.For(g.Key.ContainerPotId, g.Key.Container)?.Id, Count: g.Count()))
+            .Where(x => x.Id is not null)
+            .GroupBy(x => x.Id!.Value)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Count));
 
         return potList
             .Where(pot => !pot.IsDeleted)
             .Select(pot => pot.ForPropagation
                 ? new PotUse(pot, inContainer.GetValueOrDefault(pot.Id), 0)
-                : new PotUse(pot, alive.Count(p => p.Uses(pot.Id)), alive.Count(p => p.TookAway(pot.Id))))
+                : new PotUse(pot, plantsByPot[pot.Id].Count(p => p.Uses(pot.Id)), plantsByPot[pot.Id].Count(p => p.TookAway(pot.Id))))
             .OrderBy(use => use.Pot.Kind)
             .ThenBy(use => use.Pot.FamilyName, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(use => use.Pot.TopCm ?? decimal.MaxValue)
@@ -59,12 +65,13 @@ public sealed record PotUse(Pot Pot, int InUse, int Gone)
         var all = uses.Where(u => u.Pot.ForPropagation).ToList();
         var list = new ContainerList(all.Select(u => u.Pot));
         var latest = new Dictionary<Guid, DateTimeOffset>();
-        foreach (var p in propagations.Where(p => !p.IsDeleted))
+        foreach (var same in propagations.Where(p => !p.IsDeleted).GroupBy(p => (p.ContainerPotId, p.Container)))
         {
-            if (list.For(p.ContainerPotId, p.Container) is not { } pot)
+            if (list.For(same.Key.ContainerPotId, same.Key.Container) is not { } pot)
                 continue;
-            if (!latest.TryGetValue(pot.Id, out var seen) || p.UpdatedAt > seen)
-                latest[pot.Id] = p.UpdatedAt;
+            var updated = same.Max(p => p.UpdatedAt);
+            if (!latest.TryGetValue(pot.Id, out var seen) || updated > seen)
+                latest[pot.Id] = updated;
         }
         return all
             .OrderByDescending(u => latest.GetValueOrDefault(u.Pot.Id))

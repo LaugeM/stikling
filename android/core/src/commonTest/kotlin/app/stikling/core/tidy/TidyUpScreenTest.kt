@@ -1,5 +1,6 @@
 package app.stikling.core.tidy
 
+import app.stikling.core.respelled
 import app.stikling.core.goldenVectors
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -12,7 +13,9 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
 
-class TidyUpScreenTest {
+open class TidyUpScreenTest {
+    protected open fun spell(rows: JsonObject) = rows
+
     private val zone = TimeZone.UTC
     private val space = RecordSpace(RecordOwner.Collection, "synthetic")
     private fun item(i: TidyItem) = buildJsonObject { put("id", i.id); put("name", i.name) }
@@ -23,7 +26,7 @@ class TidyUpScreenTest {
 
     private fun rowsFor(input: JsonObject) = input.getValue("rows").jsonArray.map { it.jsonObject }.groupBy(
         { it.getValue("kind").jsonPrimitive.content },
-        { RawRecord.read(space, it.getValue("kind").jsonPrimitive.content, it.getValue("row").toString()) },
+        { RawRecord.read(space, it.getValue("kind").jsonPrimitive.content, spell(it.getValue("row").jsonObject).toString()) },
     )
 
     private fun JsonObject.isRejected() = getValue("expected").jsonObject["rejected"]?.jsonPrimitive?.boolean == true
@@ -116,4 +119,9 @@ class TidyUpScreenTest {
         assertFalse(result.removed); assertTrue(result.writes.isEmpty())
         assertEquals(listOf("products", "careLogs", "propagationCareLogs", "feeds", "supplies"), reads)
     }
+}
+
+/** The same vectors with every field name spelled another way, so a read by an exact name shows. */
+class RespelledTidyUpScreenTest : TidyUpScreenTest() {
+    override fun spell(rows: JsonObject) = rows.respelled() as JsonObject
 }

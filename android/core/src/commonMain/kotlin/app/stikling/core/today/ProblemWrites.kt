@@ -1,5 +1,8 @@
 package app.stikling.core.today
 
+import app.stikling.core.model.DotNetEnum
+import app.stikling.core.care.SubjectType
+import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.ProblemSign
@@ -46,7 +49,7 @@ object ProblemWrites {
         val parent = source.data
         require(!parent.present("deletedAt")) { "A deleted case cannot be changed." }
         if (parentKind == RecordKinds.pestCases.name)
-            require((parent.string("status") ?: "Active") in setOf("Active", "Monitoring")) { "The pest case is not open." }
+            require(CaseWrites.status(parent) != PestCaseStatus.Resolved) { "The pest case is not open." }
         else require(!parent.present("closedOn")) { "The problem is not open." }
         return parent
     }
@@ -115,12 +118,15 @@ object ProblemWrites {
     }
 
     internal fun timeline(parent: JsonObject, context: WriteContext, day: LocalDate, lines: List<Line>, photos: List<String>): RecordWrite.New {
+        val subjectType = parent.webField("subjectType")?.let {
+            requireNotNull(DotNetEnum.parse(it.jsonPrimitive.content, SubjectType.entries, ignoreCase = true)).name
+        } ?: "Plant"
         val subject = guid(parent.string("subjectId"))
         require(subject != null && subject != zeroId)
         val photoIds = photos.map { requireNotNull(guid(it)) { "A photo id must be a GUID." } }
         val moment = if (context.now.toLocalDateTime(context.zone).date == day) context.now else day.atTime(12, 0).toInstant(context.zone)
         return newRecord(context, RecordKinds.timeline.name) {
-            put("createdBy", str(context.createdBy?.let { requireNotNull(guid(it)) { "The person id must be a GUID." } })); put("subjectType", parent.string("subjectType") ?: "Plant"); put("subjectId", subject)
+            put("createdBy", str(context.createdBy?.let { requireNotNull(guid(it)) { "The person id must be a GUID." } })); put("subjectType", subjectType); put("subjectId", subject)
             put("occurredAt", stamp(moment, context.zone.offsetAt(moment))); put("kind", "Change")
             put("text", lines.joinToString("\n") { it.english }); put("lines", JsonArray(lines.map { it.json() }))
             put("event", "Problem"); put("failReason", JsonNull); put("count", JsonNull); put("price", JsonNull)

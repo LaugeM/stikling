@@ -12,6 +12,10 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
+internal fun moveInOneStep(from: File, to: File) {
+    Files.move(from.toPath(), to.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+}
+
 /**
  * Moves the records, images and files straight to a new phone when Android copies one phone to
  * another. Everything here goes along, also what an earlier sign-in left hidden, since some of it
@@ -25,9 +29,7 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 internal class PhoneTransfer(
     files: File,
     private val database: File,
-    private val moveAtOnce: (File, File) -> Unit = { from, to ->
-        Files.move(from.toPath(), to.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
-    },
+    private val moveAtOnce: (File, File) -> Unit = ::moveInOneStep,
 ) {
     private val files = files.canonicalFile
     private val media = File(this.files, MEDIA)
@@ -346,7 +348,8 @@ internal class PhoneTransfer(
     private fun number(db: SQLiteDatabase, query: String) =
         db.rawQuery(query, null).use { if (it.moveToFirst()) it.getLong(0) else 0 }
 
-    // The app's own driver sets no journal mode either, so opening it here never changes the mode.
+    // The app's driver uses write-ahead logging, and Android may put the file back in its default journal
+    // mode when it is opened here. SQLite moves the log into the file then, and the app turns it on again.
     // Android's own handler deletes a database it can't read.
     private fun <T> opened(file: File, use: (SQLiteDatabase) -> T): T {
         val db = SQLiteDatabase.openDatabase(

@@ -12,8 +12,10 @@ import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
+import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
+import app.stikling.awaitNode
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.storage.MainSpaces
 import app.stikling.plants.DiaryText
@@ -160,6 +162,30 @@ class BatchFormScreenTest {
         assertEquals("Rooted", batch.text("stage"))
         assertEquals("Old note", batch.text("notes"))
         assertEquals("7", batch.text("madeUp"))
+    }
+
+    @Test
+    fun aNicknameChangedElsewhereIsAskedAboutBeforeItIsSaved() {
+        seed(batch = cuttings)
+        tap("Propagate")
+        await("Cuttings")
+        ui.onNodeWithText("Cuttings").performClick()
+        await(hasContentDescription("Edit propagation"))
+        ui.onNodeWithContentDescription("Edit propagation").performClick()
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Nickname", "Fred")
+        seed(batch = cuttings.replace("Cuttings", "Wilma").replace("Old note", "New note"))
+        tap("Save")
+
+        await("There is a newer version")
+        ui.awaitNode(hasText("There is a newer version") and isFocused())
+        assertEquals("Wilma", batches().single().text("nickname"))
+        ui.onNode(hasText("Wilma") and isSelectable()).performScrollTo().assertIsNotSelected()
+        ui.onNode(hasText("Fred") and isSelectable()).performScrollTo().performClick()
+        tap("Save")
+
+        ui.waitUntil(10_000) { batches().single().text("nickname") == "Fred" }
+        assertEquals("New note", batches().single().text("notes"))
     }
 
     @Test
@@ -320,5 +346,57 @@ class BatchFormScreenTest {
         for (part in listOf("Hvor den står", "Egenskaber", "Til bytte")) find(part).assertHeightIsAtLeast(48.dp).performClick()
         box("Stiklinger til bytte").performScrollTo().assertIsDisplayed()
         ui.onNode(hasText("Gem") and hasClickAction()).assertIsDisplayed()
+    }
+
+    @Test
+    fun aRestoredFormOfOneDeletedElsewhereAsksAboutTheDeletion() {
+        seed(batch = cuttings)
+        val restart = Restart(ui)
+        restart.show(app, listOf("editbatch:${id(2)}|form"))
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Nickname", "Fred")
+
+        restart.stop()
+        seed(batch = """{"id":"${id(2)}","updatedAt":"2026-12-20T10:00:00Z","deletedAt":"2026-12-20T10:00:00Z"}""")
+        restart.start()
+        await(hasSetTextAction() and hasText("Genus"))
+        box("Nickname").assertTextContains("Fred")
+        tap("Save")
+
+        await("This was deleted somewhere else")
+        find("Undo the deletion and save").performClick()
+        ui.waitUntil(10_000) { batches().single().text("nickname") == "Fred" }
+        assertEquals(null, batches().single().text("deletedAt"))
+        assertEquals("7", batches().single().text("madeUp"))
+    }
+
+    @Test
+    fun aRestoredNewFormOfOneDeletedElsewhereSaysSo() {
+        val restart = Restart(ui)
+        restart.show(app, listOf("newbatch:|${id(2)}"))
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Genus", "Alocasia")
+
+        // Saved just before the app was ended, and deleted somewhere else before it came back
+        restart.stop()
+        seed(batch = """{"id":"${id(2)}","updatedAt":"2026-12-20T10:00:00Z","deletedAt":"2026-12-20T10:00:00Z"}""")
+        restart.start()
+
+        await("That propagation doesn't exist or was deleted.")
+    }
+
+    @Test
+    fun aRestoredNewFormThatWasNeverSavedStillOpens() {
+        val restart = Restart(ui)
+        restart.show(app, listOf("newbatch:|${id(2)}"))
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Genus", "Alocasia")
+
+        restart.now()
+
+        await(hasSetTextAction() and hasText("Genus"))
+        box("Genus").assertTextContains("Alocasia")
+        ui.onNode(hasText("Start propagation") and hasClickAction()).performClick()
+        ui.waitUntil(10_000) { batches().singleOrNull()?.text("genus") == "Alocasia" }
     }
 }

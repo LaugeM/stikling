@@ -90,9 +90,6 @@
   <data name="OnlyWateringHere" xml:space="preserve">
     <value>Her kan du kun logge en vanding eller en påfyldning.</value>
   </data>
-  <data name="EntryGone" xml:space="preserve">
-    <value>Posten findes ikke længere, så du kan ikke ændre den.</value>
-  </data>
   <data name="KindGone" xml:space="preserve">
     <value>Plejetypen findes ikke længere.</value>
   </data>

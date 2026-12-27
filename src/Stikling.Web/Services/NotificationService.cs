@@ -246,7 +246,7 @@ public sealed class NotificationService(
         await uploading.WaitAsync();
         try
         {
-            if (!await IsOnAsync() || !await account.WasSignedInAsync())
+            if (!account.SyncVerified || !await IsOnAsync() || !await account.WasSignedInAsync())
                 return;
 
             var current = await settings.GetAsync();

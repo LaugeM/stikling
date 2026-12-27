@@ -40,4 +40,12 @@ public sealed class SitterSheet : Entity
 
     /// <summary>Plants and propagations left off the sheet, by id.</summary>
     public List<Guid> LeftOff { get; set; } = [];
+
+    /// <summary>A copy with its own list, for a draft.</summary>
+    public SitterSheet Copy()
+    {
+        var copy = (SitterSheet)MemberwiseClone();
+        copy.LeftOff = [.. LeftOff];
+        return copy;
+    }
 }

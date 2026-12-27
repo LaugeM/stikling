@@ -50,7 +50,7 @@ object ImportReview {
         fun collect(r:RawRecord) {current[r.key]=r;touched+=r.key}
         fun writes(w:List<RecordWrite>)=w.forEach { when(it) {
             is RecordWrite.New -> collect(it.record)
-            is RecordWrite.Edit -> collect(current.getValue(it.key).edit(it.edits))
+            is RecordWrite.Edit -> collect(current.getValue(it.key).editToSave(it.edits))
         } }
         for(r in made.filter { it.key.kind in setOf("plants","propagations","careLogs") }) {
             val live=current[r.key]?.takeIf { it.live(ctx) }?:continue

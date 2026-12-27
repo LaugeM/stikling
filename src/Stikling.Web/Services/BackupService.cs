@@ -296,7 +296,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             var records = list.ListOrNull(data)
                 ?? throw new InvalidOperationException("The backup is missing one of its lists.");
             foreach (var record in records)
-                if (record.Id == Guid.Empty)
+                if (record is null || record.Id == Guid.Empty)
                     throw new InvalidOperationException("The backup holds a record without an id.");
         }
 
@@ -388,20 +388,17 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     {
         var counts = new MergeCounts();
         var now = time.GetUtcNow();
-        MergeResult<Photo>? photoMeta = null;
+        // A later store may be unreadable. Keep only the planned writes, in restore order,
+        // so we can stop before the first write without reading the whole device twice.
+        var pending = new List<PreparedRestore>();
         foreach (var list in BackupData.RestoreOrder)
         {
-            if (ReferenceEquals(list, BackupData.PhotoList))
-            {
-                photoMeta = await BackupData.PhotoList.MergeAsync(data, db, now);
-                counts += photoMeta.Counts;
-            }
-            else
-            {
-                // A file the merge deleted frees its bytes when its record is written, in db.js
-                counts += await list.RestoreAsync(data, db, now);
-            }
+            var restore = await list.PrepareAsync(data, db, now);
+            pending.Add(restore);
+            counts += restore.Counts;
         }
+        foreach (var restore in pending)
+            await restore.SaveAsync();
 
         // A delete carried over from the backup keeps its image like any other deleted photo: it is freed by the
         // start-up sweep (FreeOldDeletedAsync) once DeletedAt is more than 30 days old, so it can be put back until then
@@ -410,15 +407,15 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         // saved just now. A restore that stopped halfway, e.g. when storage ran out, has already
         // saved the photo details, so restoring again would otherwise leave those photos blank.
         // A photo the backup has is never deleted here after the merge, since it comes back.
-        var broughtBackPhotos = photoMeta?.RestoredIds.ToHashSet() ?? [];
         var restoredPhotos = 0;
         foreach (var photo in BackupMerge.Newest(data.Photos).Where(p => !p.IsDeleted))
         {
             if (await photos.HasBytesAsync(photo.Id))
             {
-                // A photo deleted within the last 30 days kept its local bytes, while the server dropped its copy
-                if (broughtBackPhotos.Contains(photo.Id))
-                    await photos.QueueUploadAsync(photo.Id);
+                // A photo deleted within the last 30 days kept its local bytes, while the server dropped its copy. It can
+                // have been brought back by a restore that stopped before it got here, so every one is listed, and the
+                // next sync takes off those the server has
+                await photos.QueueUploadAsync(photo.Id);
                 continue;
             }
 
@@ -426,8 +423,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             var (full, thumbnail) = await ReadImagesAsync(zip, photo.Id);
             if (full is null && (thumbnail is null || await photos.GetBytesAsync(photo.Id, thumbnail: true) is not null))
             {
-                if (broughtBackPhotos.Contains(photo.Id))
-                    await photos.QueueUploadAsync(photo.Id);
+                await photos.QueueUploadAsync(photo.Id);
                 continue;
             }
             await photos.PutBytesAsync(photo.Id, full, thumbnail);
@@ -439,7 +435,12 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         foreach (var file in BackupMerge.Newest(data.Files).Where(f => !f.IsDeleted))
         {
             if (await attachments.HasBytesAsync(file.Id))
+            {
+                // They can be left from before the file was deleted, while the server dropped its copy, so they are
+                // listed like the photos
+                await attachments.QueueUploadAsync(file.Id);
                 continue;
+            }
             if (await ReadFileAsync(zip, file.Id) is not { } bytes)
                 continue;
             // Only bytes the app can read as a PDF or an image are stored, so a damaged entry isn't kept

@@ -32,7 +32,7 @@ public interface IFileServer
     /// <summary>Which of these files have their bytes on the server.</summary>
     Task<IReadOnlyList<Guid>> GetStoredFilesAsync(Guid collectionId, IReadOnlyList<Guid> ids);
 
-    /// <summary>Sends the bytes kept on this device. <see cref="UploadOutcome.Refused"/> or <see cref="UploadOutcome.Forbidden"/> when the server will never take them.</summary>
+    /// <summary>Sends the bytes kept on this device. <see cref="UploadOutcome.Refused"/> or <see cref="UploadOutcome.Forbidden"/> when the server turns them away.</summary>
     Task<UploadOutcome> UploadFileAsync(Guid collectionId, Guid fileId, CancellationToken cancellationToken = default);
 
     /// <summary>Fetches the bytes and keeps them on this device. False when the server doesn't have them.</summary>
@@ -56,9 +56,6 @@ public sealed class FileSyncService(IFileSyncStore store, IFileServer server, Re
     /// <param name="me">The person's place in the collection. Only an editor adds files, so only an editor sends them.</param>
     public async Task<FileSyncResult> SyncAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken = default)
     {
-        if (!me.CanEdit)
-            return new FileSyncResult(0, false);
-
         var uploaded = 0;
         var refused = 0;
         Guid? after = null;
@@ -83,7 +80,7 @@ public sealed class FileSyncService(IFileSyncStore store, IFileServer server, Re
                     continue;
                 }
 
-                if (refusals.WaitsForRecord(collectionId, id))
+                if (!me.CanEdit || refusals.WaitsForRecord(collectionId, id))
                     continue;
 
                 var outcome = refusals.Has(collectionId, id)
@@ -95,17 +92,15 @@ public sealed class FileSyncService(IFileSyncStore store, IFileServer server, Re
                     return new FileSyncResult(uploaded, true, refused);
                 }
 
-                // Not there yet stays on the list until its record has reached the server, and so does a
-                // file the server won't take. So does one deleted on another device while its record here is
-                // newer, for example put back and then refused for its details. Everything else is final:
-                // sent, gone from this device, or deleted on another one.
+                // Keep bytes if access changed or the server still needs the record. A deletion
+                // elsewhere can be older than a restored record the server has refused.
                 if (outcome == UploadOutcome.Refused)
                 {
                     refusals.Add(collectionId, id);
                     refused++;
                 }
                 else if (outcome == UploadOutcome.NotYet
-                    || outcome is UploadOutcome.Gone or UploadOutcome.Forbidden && await store.IsFilePendingAsync(id))
+                    || outcome == UploadOutcome.Forbidden || outcome == UploadOutcome.Gone && await store.IsFilePendingAsync(id))
                     refusals.TurnedAwayForRecord(collectionId, id);
                 else
                     done.Add(id);

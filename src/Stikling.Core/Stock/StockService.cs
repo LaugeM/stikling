@@ -1,4 +1,6 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
+using Stikling.Core.Sellers;
 using Stikling.Core.Pots;
 using Stikling.Core.Products;
 using static Stikling.Core.Text.Format;
@@ -6,7 +8,18 @@ using static Stikling.Core.Text.Format;
 namespace Stikling.Core.Stock;
 
 /// <summary>What the bought sheet asks for. Everything but the day is optional.</summary>
-public sealed record BoughtDetails(DateOnly Day, decimal? Amount, decimal? Price, Guid? SellerId, bool RaisePot);
+/// <param name="Seller">The seller that was typed, when it isn't stored until the details are.</param>
+public sealed record BoughtDetails(DateOnly Day, decimal? Amount, decimal? Price, Guid? SellerId, bool RaisePot, TypedSeller? Seller = null)
+{
+    internal async Task<Guid?> StoreSellerAsync(Guid? sellerId) =>
+        Seller is null ? sellerId : (await Seller.StoreAsync(sellerId, null)).SellerId;
+}
+
+/// <summary>Whether a pot still has to be raised by the pots that were bought. See <see cref="StockService"/>.</summary>
+public sealed class PotRaise
+{
+    internal bool IsOwed { get; set; }
+}
 
 /// <summary>
 /// The stock of loose supplies and the shopping list. Stock is never a number that gets changed: every
@@ -24,6 +37,10 @@ public sealed class StockService(
     Feeds.IFeedMixingRepository? feedMixings = null,
     SoilMixes.ISoilBatchRepository? batches = null)
 {
+    /// <summary>Whether a supply has been bought or counted. Those entries are deleted with it.</summary>
+    public async Task<bool> HasMarksAsync(Guid supplyId) =>
+        (await entries.GetAllAsync()).Any(e => e.SupplyId == supplyId && e.Kind is SupplyEntryKind.Bought or SupplyEntryKind.Counted);
+
     public async Task<StockView> GetAsync()
     {
         var entriesTask = entries.GetAllAsync();
@@ -130,7 +147,8 @@ public sealed class StockService(
     /// one for the same product makes the same record, and one that was deleted is brought back. Its
     /// kind is Water and its name is copied from the product as a fallback.
     /// </summary>
-    public async Task SaveSupplyAsync(Supply supply)
+    /// <param name="edit">The supply as the form opened it, to ask first when it was changed or deleted elsewhere. Null for a new one.</param>
+    public async Task<EditOutcome> SaveSupplyAsync(Supply supply, RecordEdit<Supply>? edit = null)
     {
         if (supply.ProductId is { } productId)
         {
@@ -142,7 +160,23 @@ public sealed class StockService(
 
         supply.Name = Clean(supply.Name);
         supply.Notes = Clean(supply.Notes);
-        await supplies.SaveAsync(supply);
+        return await supplies.SaveAsync(supply, edit, s => s.Validate(time.Today()));
+    }
+
+    /// <summary>
+    /// A product's supply that another device made while the form for a new one was open. The two have the same id,
+    /// so the form is saved as a change of an empty one. Null when there is none.
+    /// </summary>
+    public async Task<RecordEdit<Supply>?> MadeElsewhereAsync(Supply draft)
+    {
+        if (draft.ProductId is not { } productId || await supplies.GetAsync(Supply.IdForProduct(productId)) is null)
+            return null;
+        var name = (await products.GetAsync(productId))?.Name;
+        return new(new Supply
+        {
+            Id = Supply.IdForProduct(productId), ProductId = productId, Kind = SupplyKind.Water, Name = Clean(name),
+            Unit = Supply.DefaultUnit(SupplyKind.Water)
+        });
     }
 
     /// <summary>
@@ -179,17 +213,17 @@ public sealed class StockService(
 
     /// <summary>
     /// Adds the amount, price and seller to a Bought entry that was ticked without them, and the day it
-    /// was bought on.
+    /// was bought on. Asks first when the entry was changed or deleted elsewhere.
     /// </summary>
-    public async Task UpdateBoughtAsync(Guid entryId, BoughtDetails details)
+    /// <param name="edit">The entry as it was when the details were opened.</param>
+    public Task<EditOutcome> UpdateBoughtAsync(SupplyEntry entry, BoughtDetails details, RecordEdit<SupplyEntry> edit)
     {
-        if (await entries.GetAsync(entryId) is not { } entry)
-            return;
-        entry.Amount = details.Amount;
-        entry.Price = details.Price;
-        entry.SellerId = details.SellerId;
-        entry.At = MomentOn(details.Day, entry.At);
-        await entries.SaveAsync(entry);
+        var draft = entry.Copy();
+        draft.Amount = details.Amount;
+        draft.Price = details.Price;
+        draft.SellerId = details.SellerId;
+        draft.At = MomentOn(details.Day, entry.At);
+        return entries.SaveAsync(draft, edit, e => e.Validate(), async e => e.SellerId = await details.StoreSellerAsync(e.SellerId));
     }
 
     /// <summary>
@@ -228,42 +262,54 @@ public sealed class StockService(
     }
 
     /// <summary>Ticks off a loose line as bought, now.</summary>
-    public async Task TickAsync(ShoppingItem item)
+    public Task TickAsync(ShoppingItem item) => items.ChangeAsync(item.Copy(), i =>
     {
-        var saved = item.Copy();
-        saved.BoughtAt = time.GetLocalNow();
-        await items.SaveAsync(saved);
-    }
+        i.BoughtAt = time.GetLocalNow();
+        return true;
+    });
 
     /// <summary>Takes a tick off a loose line.</summary>
-    public async Task UntickAsync(ShoppingItem item)
+    public Task UntickAsync(ShoppingItem item) => items.ChangeAsync(item.Copy(), i =>
     {
-        var saved = item.Copy();
-        saved.BoughtAt = null;
-        await items.SaveAsync(saved);
-    }
+        i.BoughtAt = null;
+        return true;
+    });
 
     /// <summary>
     /// Adds what was paid and bought to a line that was ticked off. For a pot line with an amount, the
     /// pot's Owned can go up by it, once: only the first time an amount is given, so editing the line
-    /// again can't count the same pots twice.
+    /// again can't count the same pots twice. Asks first when the line was changed or deleted elsewhere.
     /// </summary>
-    public async Task UpdateBoughtAsync(ShoppingItem item, BoughtDetails details)
+    /// <param name="edit">The line as it was when the details were opened.</param>
+    /// <param name="raise">Kept while the details are open, so a raise that fails is done when they are saved again.</param>
+    public async Task<EditOutcome> UpdateBoughtAsync(ShoppingItem item, BoughtDetails details, RecordEdit<ShoppingItem> edit, PotRaise? raise = null)
     {
+        var draft = item.Copy();
+        draft.Amount = details.Amount;
+        draft.Price = details.Price;
+        draft.SellerId = details.SellerId;
+        draft.BoughtAt = MomentOn(details.Day, item.BoughtAt ?? time.GetLocalNow());
         var firstAmount = item.Amount is null;
-        var saved = item.Copy();
-        saved.Amount = details.Amount;
-        saved.Price = details.Price;
-        saved.SellerId = details.SellerId;
-        saved.BoughtAt = MomentOn(details.Day, item.BoughtAt ?? time.GetLocalNow());
-        await items.SaveAsync(saved);
+        var outcome = await edit.SaveAsync(draft, items.GetWithDeletedAsync, async (before, record) =>
+        {
+            firstAmount = before is null ? item.Amount is null : before.Amount is null;
+            record.SellerId = await details.StoreSellerAsync(record.SellerId);
+            await items.SaveAsync(record);
+        }, i => i.Validate());
 
-        if (details.RaisePot && firstAmount && details.Amount is > 0 && item.PotId is { } potId
+        raise ??= new();
+        raise.IsOwed |= outcome.Saved && firstAmount;
+        if (outcome.Saved && details.RaisePot && raise.IsOwed && edit.Written is { Amount: { } amount and > 0, PotId: { } potId }
             && await pots.GetAsync(potId) is { } pot)
         {
-            pot.Owned += (int)Math.Floor(details.Amount.Value);
-            await pots.SaveAsync(pot);
+            await pots.ChangeAsync(pot, p =>
+            {
+                p.Owned += (int)Math.Floor(amount);
+                return true;
+            });
+            raise.IsOwed = false;
         }
+        return outcome;
     }
 
     public Task DeleteLineAsync(Guid itemId) => items.DeleteAsync(itemId);

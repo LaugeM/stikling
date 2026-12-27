@@ -620,13 +620,16 @@ else
             if (advance)
                 await MoveAsync(1);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
         {
             Logger.LogError(ex, "A step in the daily round failed");
             status = F(Strings.Care.RoundSaveFailed, ex.Message);
             Announcer.Say(status);
         }
-        busy = false;
+        finally
+        {
+            busy = false;
+        }
     }
 
     private (RoundCard Card, RoundDay Day) Current => (cards[queue[pos]], days[queue[pos]]);
@@ -675,7 +678,11 @@ else
             // A plant that is due and looked at but not watered isn't ready yet, so the reminder waits
             if (card.Subject is Plant plant && card.DueNow && card.Guess is { } guess && day.WateredId is null
                 && await Answers.NotYetAsync(plant, guess, day.Reading?.Value, logReading: false, Labels.For) is { } wait)
+            {
                 lookedOverWaits[entry.Id] = wait.Key;
+                if (await PutOffService.SavedAtAsync(wait.Key) is { } savedAt)
+                    await TimelineService.StartedWaitAsync(entry, savedAt);
+            }
         }, advance: true, announce: F(Strings.Care.RoundLookedOverAnnounce, card.Name));
     }
 
@@ -693,13 +700,16 @@ else
             if (saved)
                 await RefreshAsync();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
         {
             Logger.LogError(ex, "Adding a photo in the daily round failed");
             status = F(Strings.Care.PhotoRowFailed, ex.Message);
             Announcer.Say(status);
         }
-        busy = false;
+        finally
+        {
+            busy = false;
+        }
     }
 
     // The camera has stored the photo already, so it only goes onto the history
@@ -722,13 +732,16 @@ else
                 await RefreshAsync();
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
         {
             Logger.LogError(ex, "Adding a photo in the daily round failed");
             status = F(Strings.Care.PhotoRowFailed, ex.Message);
             Announcer.Say(status);
         }
-        busy = false;
+        finally
+        {
+            busy = false;
+        }
     }
 
     private void Skip()

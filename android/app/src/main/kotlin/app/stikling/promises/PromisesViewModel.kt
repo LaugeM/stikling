@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.StiklingApplication
+import app.stikling.core.edits.AskFirst
 import app.stikling.core.model.PromiseOf
 import app.stikling.core.promises.PromiseCard
 import app.stikling.core.promises.PromiseCardDraft
@@ -19,7 +20,7 @@ import app.stikling.core.promises.PromiseCardRow
 import app.stikling.core.promises.PromiseRefused
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
-import app.stikling.reminders.reminderScope
+import app.stikling.edits.FormQuestion
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,9 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
         private set
     var problem by mutableStateOf<PromiseProblem?>(null)
         private set
+
+    /** What the open form asks before it can be saved. */
+    val question = FormQuestion()
 
     /** The result of the last write, cleared by the card that acts on it. */
     var done by mutableStateOf<PromiseAction?>(null)
@@ -112,7 +116,7 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
                         // The server can be slow to answer. The sheet doesn't wait, and leaving the page doesn't end it.
-                        later = { work -> reminderScope.launch(Dispatchers.Default) { work() } },
+                        later = { work -> app.appScope.launch(Dispatchers.Default) { work() } },
                         recheck = { app.sync.recheckSettings(active) },
                         skipped = { Log.w("Promises", "Promises on Today was not turned on: $it") },
                     )
@@ -134,8 +138,10 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
     }
 
     /** Saves a new promise or an edit of one. [card] and [row] are as the form was opened on them. */
-    fun save(card: PromiseCard, draft: PromiseCardDraft, row: PromiseCardRow?, id: String? = null): Unit =
-        write(PromiseAction.Saved) { save(card, draft, row, id) }
+    fun save(card: PromiseCard, draft: PromiseCardDraft, row: PromiseCardRow?, id: String? = null) {
+        val answers = question.answers
+        write(PromiseAction.Saved) { save(card, draft, row, id, answers) }
+    }
 
     /** Hands a promise over. [card] and [row] are as the sheet was opened on them. */
     fun handOver(card: PromiseCard, row: PromiseCardRow, paid: Boolean): Unit =
@@ -168,6 +174,9 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
                 again()
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (ask: AskFirst) {
+                question.ask(ask.question)
+                again()
             } catch (error: Exception) {
                 val refused = error as? PromiseRefused
                 if (refused == null) log(error)
@@ -184,9 +193,10 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
         done = null
     }
 
-    /** Forgets a write that was refused, when a sheet is opened or closed. */
+    /** Forgets a write that was refused and what was asked, when a sheet is opened or closed. */
     fun clearProblem() {
         problem = null
+        question.clear()
     }
 
     /** A refused drop and a partly saved hand over were said on the card, so they end with the visit to the page. */

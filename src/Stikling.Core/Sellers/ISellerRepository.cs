@@ -18,4 +18,7 @@ public interface ISellerRepository
 
     /// <summary>Inserts a record made from text with its original dates, only if the id is free.</summary>
     Task<bool> AddAdoptedAsync(Seller item);
+
+    /// <summary>The record with this id as it is stored, also when it was deleted. A store that doesn't say answers with null.</summary>
+    Task<Seller?> GetWithDeletedAsync(Guid id) => Task.FromResult<Seller?>(null);
 }

@@ -462,9 +462,16 @@ class WishFormScreenTest {
         }
         restart.start()
 
-        await("This wish is no longer on the list, so it can't be saved.")
+        await("Genus")
         box("Your own name for it").assertTextContains("Mine")
         ui.onNodeWithText("Delete").assertDoesNotExist()
+        ui.onNode(hasText("Save") and hasClickAction()).performClick()
+        await("This was deleted somewhere else")
+        assertEquals("2026-12-17T11:00:00Z", wishes().single().text("deletedAt"))
+
+        ui.onNodeWithText("Undo the deletion and save").performScrollTo().performClick()
+        ui.waitUntil("The wish is back", 10_000) { wishes().single().text("deletedAt") == null }
+        assertEquals("Mine", wishes().single().text("name"))
     }
 
     @Test

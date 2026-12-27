@@ -347,7 +347,8 @@ public class OwnFieldLinksAndPicksTests
         var index = await new SearchService(plants, new FakePropagationRepository(), timeline, logs, new FakePropagationCareLogRepository(),
                 new FakeProblemRepository(), new FakeProblemUpdateRepository(), new FakePestCaseRepository(), new FakePestTreatments(),
                 new FakeTreatmentRecipeRepository(), new FakeWishRepository(), new FakePotRepository(), new FakeSoilMixRepository(),
-                new FakeFeedRepository(), new FakeProductRepository(), places, new FakeOwnCareKindRepository(), ownFields, new FixedTime(Now))
+                new FakeFeedRepository(), new FakeProductRepository(), places, new FakeOwnCareKindRepository(), ownFields,
+                new FakeMeasurementRepository(), new FakeOwnMeasureKindRepository(), new FixedTime(Now))
             .LoadAsync(e => e.ToString(), e => e.ToString());
 
         Assert.Equal([plant.Id], index.Find("june").Plants.Select(i => i.Id));

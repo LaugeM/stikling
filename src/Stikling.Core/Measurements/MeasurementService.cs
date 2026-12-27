@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Timeline;
 using Strings = Stikling.Core.Resources;
@@ -87,11 +88,14 @@ public sealed class MeasurementService(
         return await NamedAsync((await measurements.GetAllAsync()).Where(m => m.SubjectId == subjectId && m.HasKind && live.Contains(m.EntryId)));
     }
 
+    private async Task<IReadOnlyList<Measurement>> NamedAsync(IEnumerable<Measurement> found) =>
+        Named(found, await ownKinds.GetStoredAsync());
+
     // For showing only: each own kind goes by the last name it had, removed or not. A removed kind
     // that lost its name leaves the one on the measurement. Copies, so nothing stored changes.
-    private async Task<IReadOnlyList<Measurement>> NamedAsync(IEnumerable<Measurement> found)
+    private static IReadOnlyList<Measurement> Named(IEnumerable<Measurement> found, IEnumerable<OwnMeasureKind> stored)
     {
-        var kinds = (await ownKinds.GetStoredAsync()).ToDictionary(k => k.Id);
+        var kinds = stored.ToDictionary(k => k.Id);
         return [.. found.Select(m =>
         {
             if (m.OwnKindId is not { } id || !kinds.TryGetValue(id, out var kind) || string.IsNullOrWhiteSpace(kind.Name))
@@ -106,10 +110,19 @@ public sealed class MeasurementService(
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<Measurement>>> ForEntriesAsync(IEnumerable<Guid> entryIds)
     {
         var ids = entryIds.ToHashSet();
-        return OnePerKind(await NamedAsync((await measurements.GetAllAsync()).Where(m => ids.Contains(m.EntryId) && m.HasKind)))
+        var found = (await measurements.GetAllAsync()).Where(m => ids.Contains(m.EntryId));
+        return ByEntry(found, await ownKinds.GetStoredAsync());
+    }
+
+    /// <summary>
+    /// What each entry's history shows: one value for each kind, built-in kinds first, and each own kind
+    /// by the name it goes by now. <paramref name="ownKinds"/> holds the removed ones too.
+    /// </summary>
+    public static IReadOnlyDictionary<Guid, IReadOnlyList<Measurement>> ByEntry(
+        IEnumerable<Measurement> found, IEnumerable<OwnMeasureKind> ownKinds) =>
+        OnePerKind(Named(found.Where(m => m.HasKind), ownKinds))
             .GroupBy(m => m.EntryId)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<Measurement>)MeasureText.InOrder(g));
-    }
 
     /// <summary>The growth curves of a plant or propagation, see <see cref="Curves"/>.</summary>
     /// <summary>
@@ -213,6 +226,22 @@ public sealed class MeasurementService(
         return kind;
     }
 
+    /// <summary>Renames a kind from its form, unless it has to ask first because it got another name or was removed elsewhere.</summary>
+    public async Task<EditOutcome> RenameOwnKindAsync(SheetEdit<OwnMeasureKind> sheet, string name)
+    {
+        var trimmed = (name ?? "").Trim();
+        await CheckFreeAsync(sheet.Id, trimmed);
+        return await sheet.SaveAsync(k => k.Name = trimmed, ownKinds.GetWithDeletedAsync, (_, kind) => ownKinds.SaveAsync(kind), k => k.Validate());
+    }
+
+    private async Task CheckFreeAsync(Guid id, string name)
+    {
+        if (IsBuiltInName(name))
+            throw new InvalidOperationException(F(Strings.Measures.KindNameBuiltIn, name));
+        if ((await ownKinds.GetAllAsync()).Any(k => k.Id != id && SameName(k.Name, name)))
+            throw new InvalidOperationException(F(Strings.Measures.KindNameTaken, name));
+    }
+
     /// <summary>Renames a kind. It keeps its id, so measurements already written show the new name.</summary>
     public async Task RenameOwnKindAsync(Guid id, string name)
     {
@@ -222,10 +251,7 @@ public sealed class MeasurementService(
             throw new InvalidOperationException(Strings.Measures.KindNeedsName);
         if (kind.Name == trimmed)
             return;
-        if (IsBuiltInName(trimmed))
-            throw new InvalidOperationException(F(Strings.Measures.KindNameBuiltIn, trimmed));
-        if ((await ownKinds.GetAllAsync()).Any(k => k.Id != id && SameName(k.Name, trimmed)))
-            throw new InvalidOperationException(F(Strings.Measures.KindNameTaken, trimmed));
+        await CheckFreeAsync(id, trimmed);
 
         kind.Name = trimmed;
         await ownKinds.SaveAsync(kind);

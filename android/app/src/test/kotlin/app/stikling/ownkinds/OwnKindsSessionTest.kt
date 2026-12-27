@@ -3,6 +3,9 @@ package app.stikling.ownkinds
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.care.CareKind
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
@@ -306,6 +309,50 @@ class OwnKindsSessionTest {
         val saved = rows("ownCareKinds").single()
         assertEquals("Sprayed", saved.text("name"))
         assertEquals("The other device's change is kept", "Fertilised", saved.text("countsAs"))
+    }
+
+    @Test
+    fun aNameThatWasChangedElsewhereTooIsAskedAbout() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                careKind(1, """"name":"Showered","countsAs":null,"onHistory":false"""),
+                measureKind(2, """"name":"Stems","isLength":false"""),
+            ))
+        }
+        fun asked(save: suspend () -> Unit) =
+            ((runCatching { runBlocking { save() } }.exceptionOrNull() as AskFirst).question as EditQuestion.Newer).conflicts.map { it.unit.name }
+
+        assertEquals(listOf("name"), asked {
+            session().saveCare(id(1), "Sprayed", "Misted", null, null, false, false, alsoChange = false)
+        })
+        assertEquals(listOf("name"), asked { session().renameMeasure(id(2), "Shoots", "Nodes") })
+        assertEquals("Showered", rows("ownCareKinds").single().text("name"))
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun oneRemovedWhileItsSheetWasOpenCanComeBack() {
+        val opened = careKind(1, """"name":"Misted","countsAs":null,"onHistory":true,"future":"stays"""")
+        val removed = careKind(1, """"name":"Misted","updatedAt":"2024-01-20T00:00:00Z","deletedAt":"2024-01-20T00:00:00Z"""")
+        val measure = measureKind(2, """"name":"Nodes","isLength":true""")
+        runBlocking { memory.saveLocal(listOf(removed, measureKind(2, """"name":"Nodes","deletedAt":"2024-01-20T00:00:00Z""""))) }
+        suspend fun saveCare(answers: EditAnswers) =
+            session().saveCare(id(1), "Sprayed", "Misted", null, null, true, true, alsoChange = false, opened, answers)
+
+        val asked = runCatching { runBlocking { saveCare(EditAnswers()) } }.exceptionOrNull() as AskFirst
+        assertEquals(EditQuestion.Deleted, asked.question)
+        assertEquals(0, store.saves.get())
+        runBlocking {
+            saveCare(EditAnswers(bringBack = true))
+            session().renameMeasure(id(2), "Stems", "Nodes", measure, EditAnswers(bringBack = true))
+        }
+
+        val care = rows("ownCareKinds").single()
+        assertEquals("Sprayed", care.text("name"))
+        assertEquals("stays", care.text("future"))
+        assertEquals(null, care.text("deletedAt"))
+        assertEquals("Stems", rows("ownMeasureKinds").single().text("name"))
+        assertEquals(null, rows("ownMeasureKinds").single().text("deletedAt"))
     }
 
     @Test

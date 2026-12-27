@@ -109,7 +109,7 @@ public sealed class CalendarFeedService(
         await uploading.WaitAsync();
         try
         {
-            if (!await account.WasSignedInAsync())
+            if (!account.SyncVerified || !await account.WasSignedInAsync())
                 return;
 
             var current = await settings.GetAsync();

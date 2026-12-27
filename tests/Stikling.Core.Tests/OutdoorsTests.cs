@@ -122,8 +122,10 @@ public class OutdoorsTests
     [Fact]
     public async Task Starting_a_quarantine_uses_the_length_given_when_the_plant_has_none()
     {
-        var service = new PlantService(new FakePlantRepository(), new FakeTimelineRepository(), new FixedTime(Now));
+        var plants = new FakePlantRepository();
+        var service = new PlantService(plants, new FakeTimelineRepository(), new FixedTime(Now));
         var plant = new Plant { Nickname = "A" };
+        plants.Plants[plant.Id] = plant;
 
         await service.SetQuarantineAsync(plant, new DateOnly(2026, 10, 14), v => v.ToString(), days: 21);
 
@@ -133,8 +135,10 @@ public class OutdoorsTests
     [Fact]
     public async Task A_length_the_plant_has_wins_over_the_one_given()
     {
-        var service = new PlantService(new FakePlantRepository(), new FakeTimelineRepository(), new FixedTime(Now));
+        var plants = new FakePlantRepository();
+        var service = new PlantService(plants, new FakeTimelineRepository(), new FixedTime(Now));
         var plant = new Plant { Nickname = "A", QuarantineDays = 7 };
+        plants.Plants[plant.Id] = plant;
 
         await service.SetQuarantineAsync(plant, new DateOnly(2026, 10, 14), v => v.ToString(), days: 21);
 
@@ -144,8 +148,10 @@ public class OutdoorsTests
     [Fact]
     public async Task Without_a_length_the_default_is_used()
     {
-        var service = new PlantService(new FakePlantRepository(), new FakeTimelineRepository(), new FixedTime(Now));
+        var plants = new FakePlantRepository();
+        var service = new PlantService(plants, new FakeTimelineRepository(), new FixedTime(Now));
         var plant = new Plant { Nickname = "A" };
+        plants.Plants[plant.Id] = plant;
 
         await service.SetQuarantineAsync(plant, new DateOnly(2026, 10, 14), v => v.ToString());
 

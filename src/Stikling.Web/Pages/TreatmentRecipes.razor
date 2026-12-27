@@ -26,6 +26,11 @@
     </div>
 }
 
+@if (edit is { IsAsking: true })
+{
+    <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="Cancel" />
+}
+
 @if (draft is not null)
 {
     <section class="settings-section supply-form">
@@ -258,6 +263,7 @@ else
     private List<string> errors = [];
 
     private TreatmentRecipe? draft;
+    private RecordEdit<TreatmentRecipe>? edit;
     private bool editing;
     private Guid? confirming;
 
@@ -349,6 +355,7 @@ else
         editing = false;
         errors = [];
         confirming = null;
+        edit = null;
         draft = new TreatmentRecipe();
     }
 
@@ -358,11 +365,13 @@ else
         errors = [];
         confirming = null;
         draft = recipe.Copy();
+        edit = new(draft);
     }
 
     private void Cancel()
     {
         draft = null;
+        edit = null;
         editing = false;
         errors = [];
     }
@@ -384,11 +393,14 @@ else
             return;
 
         busy = true;
+        var saved = false;
         try
         {
-            await Repository.SaveAsync(draft);
-            await LoadAsync();
-            Cancel();
+            var outcome = await Repository.SaveAsync(draft, edit, d => d.Validate());
+            errors = [.. outcome.Errors];
+            saved = outcome.Saved;
+            if (saved)
+                Cancel();
         }
         catch (InvalidOperationException e)
         {
@@ -398,6 +410,8 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task DeleteAsync(TreatmentRecipe recipe)
@@ -409,7 +423,7 @@ else
             confirming = null;
             if (draft?.Id == recipe.Id)
                 Cancel();
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {

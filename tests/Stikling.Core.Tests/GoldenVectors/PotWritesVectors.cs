@@ -180,7 +180,7 @@ public partial class GoldenVectors
                                 write.Record["id"] = JsonValue.Create(fresh.Value);
                                 choice = choice with { PotId = fresh };
                             }
-                            result = choice;
+                            result = new { choice.PotId, choice.Name };
                             break;
                         case "adopt":
                             result = await service.AdoptContainersAsync();

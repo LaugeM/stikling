@@ -9,6 +9,10 @@
     <h3>@Strings.NameNotes.NoteLabel</h3>
     @if (editing)
     {
+        @if (edit is { Edit.IsAsking: true })
+        {
+            <NewerVersion Edit="edit.Edit" Busy="saving" OnBringBack="SaveAsync" OnLeave="LeaveRemoved" />
+        }
         <textarea class="form-control" rows="3" maxlength="@NameNote.MaxLength" placeholder="@Strings.NameNotes.NotePlaceholder"
                   aria-label="@F(Strings.NameNotes.NoteAria, Name)" @bind="text" @bind:event="oninput"></textarea>
         <p class="your-hint">@Strings.NameNotes.NoteHint</p>
@@ -24,11 +28,11 @@
     else if (note is not null)
     {
         <p class="your-note">@note.Text</p>
-        <IfCan Edit><button type="button" class="btn btn-link btn-sm link-action your-edit" @onclick="Edit">@Strings.Common.Edit</button></IfCan>
+        <IfCan Edit><button type="button" class="btn btn-link btn-sm link-action your-edit" @onclick="EditAsync">@Strings.Common.Edit</button></IfCan>
     }
     else
     {
-        <IfCan Edit><button type="button" class="btn btn-outline-primary btn-sm" @onclick="Edit">@Strings.NameNotes.NoteAdd</button></IfCan>
+        <IfCan Edit><button type="button" class="btn btn-outline-primary btn-sm" @onclick="EditAsync">@Strings.NameNotes.NoteAdd</button></IfCan>
     }
 
     @if (!Yours.HasAnything)
@@ -152,6 +156,8 @@
     public string? Cultivar { get; set; }
 
     private NameNote? note;
+    // The note as it was when writing on it began
+    private SheetEdit<NameNote>? edit;
     private bool editing;
     private bool saving;
     private string text = "";
@@ -180,11 +186,19 @@
             note = Yours.Note;
     }
 
-    private void Edit()
+    private async Task EditAsync()
     {
         text = note?.Text ?? "";
         error = null;
         editing = true;
+        edit = await Notes.EditAsync(note, Level, Genus, Species, Cultivar);
+    }
+
+    // Removed elsewhere, and it stays that way
+    private void LeaveRemoved()
+    {
+        editing = false;
+        note = null;
     }
 
     private void Cancel()
@@ -199,7 +213,12 @@
         error = null;
         try
         {
-            note = await Notes.SaveAsync(Level, Genus, Species, Cultivar, text);
+            edit ??= await Notes.EditAsync(note, Level, Genus, Species, Cultivar);
+            var outcome = await Notes.SaveAsync(edit, text);
+            error = outcome.Errors.FirstOrDefault();
+            if (!outcome.Saved)
+                return;
+            note = await Notes.GetAsync(Level, Genus, Species, Cultivar);
             editing = false;
         }
         catch (InvalidOperationException e)

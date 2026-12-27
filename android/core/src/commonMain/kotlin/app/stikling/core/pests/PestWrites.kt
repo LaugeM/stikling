@@ -147,7 +147,7 @@ class PestWrites(
                 for ((key, value) in values) put(key, forWrite(key, value))
                 put("id", draft.key.id)
                 for (key in baseKeys.drop(1)) put(key, stamped.webField(key) ?: JsonNull)
-                for ((key, value) in p.data) if ((caseKeys + baseKeys).none { it.equals(key, true) }) put(key, value)
+                for ((key, value) in p.data) if ((caseKeys + baseKeys).none { it.isWebField(key) }) put(key, value)
             }
             RecordWrite.New(RawRecord.read(context.space, "pestCases", body.toString()))
         } else {

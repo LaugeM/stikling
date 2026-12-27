@@ -123,6 +123,9 @@ public sealed class PutOffs
     /// <summary>The key for one room put off, so the daily round suggests the next one.</summary>
     public static string Round(Guid roomId) => $"round:{roomId}";
 
+    internal bool HasAny => until.Count > 0;
+    internal bool HasAnyEnded => ended.Count > 0;
+
     public bool IsPutOff(string key, DateOnly today) =>
         until.TryGetValue(key, out var back) && today < back;
 

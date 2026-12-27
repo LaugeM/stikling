@@ -18,7 +18,7 @@
 @inject IPhotoRepository PhotoRepository
 
 <PageTitle>@(view is null ? Strings.Pests.CasePageTitle : Labels.For(view.Case.Pest)) · Stikling</PageTitle>
-<ReloadOnSync Reload="ReloadAsync" />
+<ReloadOnSync Reload="SyncedAsync" />
 <ShowFound ElementId="@(Entry is { } entryId ? $"entry-{entryId}" : null)" Ready="@(view is not null)" />
 
 <a class="back-link" href="pests">@Strings.Pests.CaseBackToPests</a>
@@ -419,13 +419,13 @@ else
         </section>
     }
 
-    @if (logging && view.Case.IsOpen)
+    @if (logging && (loggingFor ?? (view, treatments)) is var (opened, before) && opened.Case.IsOpen)
     {
         <section class="detail-card">
-            <h2>@(view.IsCheck ? Strings.Pests.CaseLogCheck : Strings.Pests.CaseLogTreatment)</h2>
-            <TreatmentSheet @key="@((view.Case.Status, view.Step?.Id))" Case="view.Case" Existing="treatments" Check="view.IsCheck"
+            <h2>@(opened.IsCheck ? Strings.Pests.CaseLogCheck : Strings.Pests.CaseLogTreatment)</h2>
+            <TreatmentSheet @key="@((opened.Case.Status, opened.Step?.Id))" Case="opened.Case" Existing="before" Check="opened.IsCheck"
                             Plants="FoundFirst.ToList()" FoundOnIds="view.Case.FoundOnPlantIds"
-                            Step="@(view.Case.PlanRunning ? view.Step : null)"
+                            Step="@(opened.Case.PlanRunning ? opened.Step : null)"
                             OnLogged="LoggedAsync" OnCancel="() => logging = false" />
         </section>
     }
@@ -644,11 +644,25 @@ else
     public bool? Log { get; set; }
 
     private PestCaseView? view;
+    private (PestCaseView View, IReadOnlyList<PestTreatment> Before)? loggingFor; // what the form of a treatment was opened for, once sync has loaded something newer
     private Places places = Places.None;
     private IReadOnlyList<PestTreatment> treatments = [];
     private IReadOnlyList<TrapCatch> catches = [];
     private bool loaded;
-    private bool logging;
+    private bool isLogging;
+
+    private bool logging
+    {
+        get => isLogging;
+        set
+        {
+            isLogging = value;
+            // The next form is for the case as it is then
+            if (!value)
+                loggingFor = null;
+        }
+    }
+
     private bool counting;
     private bool askTreatAgain;
     private bool asking;
@@ -725,12 +739,45 @@ else
 
     private IReadOnlySet<Guid> mentionTargets = new HashSet<Guid>();
 
-    private async Task ReloadAsync()
+    private bool IsTyping => logging || counting || creatingPlan;
+
+    private bool goneBehind; // the case was deleted while something was typed, so the page loads again when that is over
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (goneBehind && !IsTyping)
+        {
+            goneBehind = false;
+            await ReloadAsync();
+            StateHasChanged();
+        }
+    }
+
+    // What another device wrote doesn't start the form of a treatment over, or make it one for another step
+    private Task SyncedAsync()
+    {
+        loggingFor = logging && view is { } open ? loggingFor ?? (open, treatments) : null;
+        return LoadAsync();
+    }
+
+    private Task ReloadAsync()
+    {
+        loggingFor = null;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
     {
         var gen = loadGeneration;
         var fetched = await Repository.GetAsync(Id);
         if (gen != loadGeneration)
             return;
+        // Deleted elsewhere while something is being filled in. The page stays, and saving finds out
+        if (fetched is null && view?.Case.Id == Id && IsTyping)
+        {
+            goneBehind = true;
+            return;
+        }
         if (fetched is not { } item)
         {
             view = null;
@@ -833,7 +880,7 @@ else
         {
             await PestPhotos.RemoveTreatmentAsync(treatment);
             removing = null;
-            await ReloadAsync();
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -847,8 +894,8 @@ else
         try
         {
             await Treatments.SaveAsync(PestService.StartPlantCheck(plant, Today));
-            await ReloadAsync();
             message = F(Strings.Pests.CaseNeighbourChecked, plant.DisplayName);
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -864,11 +911,15 @@ else
         busy = true;
         try
         {
-            if (!view.Case.PlantIds.Contains(plant.Id))
-                view.Case.PlantIds.Add(plant.Id);
-            await Repository.SaveAsync(view.Case);
-            await ReloadAsync();
-            message = F(Strings.Pests.CaseNeighbourAdded, plant.DisplayName);
+            var changed = await Repository.ChangeAsync(view.Case, c =>
+            {
+                if (c.PlantIds.Contains(plant.Id))
+                    return false;
+                c.PlantIds.Add(plant.Id);
+                return true;
+            });
+            message = changed ? F(Strings.Pests.CaseNeighbourAdded, plant.DisplayName) : null;
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -885,11 +936,8 @@ else
         resolving = true;
         try
         {
-            view.Case.Status = PestCaseStatus.Resolved;
-            view.Case.ResolvedOn = Today;
-            await Repository.SaveAsync(view.Case);
-            await ReloadAsync();
-            message = Strings.Pests.CaseResolved;
+            message = await Repository.ChangeAsync(view.Case, c => PestService.Resolve(c, Today)) ? Strings.Pests.CaseResolved : null;
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -930,9 +978,9 @@ else
 
     private async Task LoggedAsync()
     {
-        var check = view?.IsCheck == true;
+        var check = (loggingFor?.View ?? view)?.IsCheck == true;
         logging = false;
-        await ReloadAsync();
+        await ReloadAfterSaveAsync(ReloadAsync);
         message = check ? Strings.Pests.CheckLogged : Strings.Pests.TreatmentLogged;
     }
 
@@ -941,7 +989,7 @@ else
         counting = false;
         message = null;
         var before = catches.Count;
-        await ReloadAsync();
+        await ReloadAfterSaveAsync(ReloadAsync);
 
         // Only a count that added a catch can have found anything
         askTreatAgain = catches.Count > before && catches[^1].Caught > 0;
@@ -1015,9 +1063,18 @@ else
             else
             {
                 await PestFound.MarkAsync(view.Case, plant, Today, treatments, Labels.English);
-                message = F(Strings.Pests.CaseMarkedSeen, plant.DisplayName);
+                // Nothing is marked on a case that was deleted meanwhile, and the page says that it is gone
+                message = PestService.IsFoundOn(view.Case, plant.Id) && !view.Case.IsDeleted
+                    ? F(Strings.Pests.CaseMarkedSeen, plant.DisplayName)
+                    : null;
             }
-            await ReloadAsync();
+            await ReloadAfterSaveAsync(ReloadAsync);
+        }
+        catch (Stikling.Core.PartlySavedException ex)
+        {
+            // It is marked on the case. Only the line on the plant's history is missing
+            message = F(Strings.Shared.SavedButNotAll, ex.Message);
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -1072,11 +1129,17 @@ else
 
             // Nothing ticked is allowed, so the case may still be waiting to go back
             await PestFound.ResumeAsync(view.Case, treatments);
-            await ReloadAsync();
             asking = false;
             extra = [];
             logging = true;
             message = null;
+            await ReloadAfterSaveAsync(ReloadAsync);
+        }
+        catch (Stikling.Core.PartlySavedException ex)
+        {
+            // The plant is marked on the case, so trying again goes on with the next one
+            message = F(Strings.Shared.SavedButNotAll, ex.Message);
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -1090,15 +1153,13 @@ else
         if (view is null)
             return;
 
-        var from = view.Case.Status;
-        view.Case.Status = PestCaseStatus.Active;
-        PestService.StatusChanged(view.Case, from, Today, treatments);
-        await Repository.SaveAsync(view.Case);
-        await ReloadAsync();
+        await Repository.ChangeAsync(view.Case, c => PestService.TreatAgain(c, Today, treatments));
         askTreatAgain = false;
         counting = false;
-        logging = true;
+        // Resolved or deleted elsewhere: there is nothing to treat, and the page shows that
+        logging = view.Case is { IsDeleted: false, Status: PestCaseStatus.Active };
         message = null;
+        await ReloadAfterSaveAsync(ReloadAsync);
     }
 
     private static string StepName(PlanStep step) =>
@@ -1150,11 +1211,10 @@ else
         busy = true;
         try
         {
-            view.Case.StartPlan(plan, planStart);
-            await Repository.SaveAsync(view.Case);
+            var started = await Repository.ChangeAsync(view.Case, c => PestService.StartPlan(c, plan, planStart));
             following = false;
-            await ReloadAsync();
-            message = F(Strings.Pests.CaseFollowingMessage, plan.Name);
+            message = started ? F(Strings.Pests.CaseFollowingMessage, plan.Name) : null;
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -1202,14 +1262,20 @@ else
         busy = true;
         try
         {
+            if (await Repository.GetAsync(view.Case.Id) is null)
+            {
+                planErrors = [Strings.Pests.CaseGone];
+                return;
+            }
             var name = planDraft.Name;
             await PlanRepository.SaveAsync(planDraft);
-            view.Case.StartPlan(planDraft, planStart);
-            await Repository.SaveAsync(view.Case);
+            var plan = planDraft;
+            var started = await Repository.ChangeAsync(view.Case, c => PestService.StartPlan(c, plan, planStart));
             creatingPlan = false;
             planDraft = null;
-            await ReloadAsync();
-            message = F(Strings.Pests.CaseFollowingMessage, name);
+            // The plan is kept with the others when another one was started on the case meanwhile
+            message = started ? F(Strings.Pests.CaseFollowingMessage, name) : null;
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -1235,8 +1301,8 @@ else
         try
         {
             await Treatments.SaveAsync(PlanProgress.Skip(view.Case, step, Today, view.Round));
-            await ReloadAsync();
             message = Strings.Pests.CaseStepSkippedMessage;
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -1273,8 +1339,8 @@ else
         {
             await PutOffService.PutOffAsync(PutOffs.PlanStep(view.Case.Id, step.Id, view.Round), moveTo);
             movingStep = null;
-            await ReloadAsync();
             message = F(Strings.Pests.CaseStepMoved, Labels.Date(moveTo));
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {
@@ -1290,11 +1356,11 @@ else
         busy = true;
         try
         {
-            view.Case.PlanStoppedOn = Today;
-            await Repository.SaveAsync(view.Case);
+            var (planId, startedOn) = (view.Case.PlanId, view.Case.PlanStartedOn);
+            var stopped = await Repository.ChangeAsync(view.Case, c => PestService.StopPlan(c, planId, startedOn, Today));
             confirmStop = false;
-            await ReloadAsync();
-            message = Strings.Pests.CasePlanStoppedMessage;
+            message = stopped ? Strings.Pests.CasePlanStoppedMessage : null;
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {

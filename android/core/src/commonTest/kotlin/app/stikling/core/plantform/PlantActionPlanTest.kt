@@ -54,6 +54,18 @@ class PlantActionPlanTest {
     }
 
     @Test
+    fun aFuturePlantStatusDoesNotBlockAnotherPlant() {
+        val plants = records(fern(), """{"id":"${id(2)}","Status":99}""")
+        assertIs<PlantActionOutcome.Save>(plan(PlantAction.Delete, plants))
+    }
+
+    @Test
+    fun aSoldPlantStoredByNumberDoesNotBlockDeletingAnotherPlant() {
+        val plants = records(fern(), """{"id":"${id(2)}","Status":3,"Origin":1}""")
+        assertIs<PlantActionOutcome.Save>(plan(PlantAction.Delete, plants))
+    }
+
+    @Test
     fun anActionChangesItsOwnFieldsAndKeepsTheRest() {
         val one = records(fern(""","notes":"Shade","count":3"""))
         assertOnlyChanged(one, after(PlantAction.Quarantine(today, 21), one), "quarantinedSince", "quarantineDays")
@@ -215,6 +227,24 @@ class PlantActionPlanTest {
     }
 
     @Test
+    fun theRoomPickedInMoveToIsSavedWhenAnotherDeviceMovedThePlantMeanwhile() {
+        val rooms = listOf("Kitchen", "Hall", "Bedroom").mapIndexed { i, name -> """{"id":"${id(20 + i)}","name":"$name"}""" }
+        val draft = records(fern(""","placeId":"${id(20)}""""), places = rooms).edit(id(1))!!
+        val moved = records(fern(""","placeId":"${id(21)}","notes":"New note""""), places = rooms)
+        val after = after(PlantAction.Form(draft.pickPlace(id(22))), moved)
+        assertEquals(id(22), after.text("placeId"))
+        assertOnlyChanged(moved, after, "placeId")
+        // Also for a room that is made there, and when the other device took the plant out of its room
+        assertIs<PlantActionOutcome.Save>(plan(PlantAction.Form(draft.typeRoom("Office")), moved))
+        assertEquals(id(22), after(PlantAction.Form(draft.pickPlace(id(22))), records(fern(), places = rooms)).text("placeId"))
+        // It is there already
+        assertEquals(id(21), after(PlantAction.Form(draft.pickPlace(id(21))), moved).text("placeId"))
+        // The picked room is gone, also when the plant was moved
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Form(draft.pickPlace(id(22))),
+            records(fern(""","placeId":"${id(21)}""""), places = rooms.take(2))))
+    }
+
+    @Test
     fun someCanOnlyLeaveWhileOneIsLeft() {
         val two = records(fern(""","count":2"""))
         assertEquals(JsonNull, after(PlantAction.GaveSome(1, 2, "A friend", today), two)["count"])
@@ -250,7 +280,7 @@ class PlantActionPlanTest {
     @Test
     fun aPlantThatCannotBeReadIsAnErrorAndNotARefusal() {
         val odd = """{"id":"${id(2)}","nickname":"Ivy","medium":"FromTheFuture"}"""
-        assertFailsWith<IllegalStateException> { plan(PlantAction.Delete, records(fern(), odd)) }
+        assertIs<PlantActionOutcome.Save>(plan(PlantAction.Delete, records(fern(), odd)))
         assertFailsWith<IllegalStateException> { plan(PlantAction.Rest(today), records(fern(""","medium":"FromTheFuture""""))) }
         // One that isn't part of it doesn't stop the others
         assertEquals(today.toString(), after(PlantAction.Rest(today), records(fern(), odd)).text("dormantSince"))

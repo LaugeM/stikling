@@ -990,10 +990,15 @@
                 // needs once more after a moment. The integrity check stays on, so a bad file still fails and the
                 // message below is shown. Other kinds of file are left to Blazor.
                 var retried = { assembly: 1, pdb: 1, dotnetwasm: 1, globalization: 1, vfs: 1 };
+                // Fingerprinted _framework files change name whenever their bytes change, so the HTTP cache can
+                // serve them without revalidation; retries and unhashed files always revalidate.
+                var fingerprinted = /(?:^|\/)_framework\/.+\.[a-z0-9]{10}\.[a-z]+$/;
                 function loadBootResource(type, name, defaultUri, integrity) {
                     if (!retried[type]) return undefined;
+                    var isFingerprinted = fingerprinted.test(defaultUri);
                     function get(attempt) {
-                        return fetch(defaultUri, { cache: "no-cache", credentials: "omit", integrity: integrity || undefined })
+                        var cache = isFingerprinted && !attempt ? "default" : "no-cache";
+                        return fetch(defaultUri, { cache: cache, credentials: "omit", integrity: integrity || undefined })
                             .then(function (response) {
                                 if (response.ok || attempt) return response;
                                 return pause(1500).then(function () { return get(1); });
@@ -1054,8 +1059,9 @@
                             startup.started = true;
                             try { localStorage.setItem("stikling-opened", "1"); } catch (e) { }
                             try { sessionStorage.removeItem(retryKey); } catch (e) { }
+                            // Register after boot so precaching never competes with initial WASM downloads
+                            if (navigator.serviceWorker) navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
                         }, failed);
-                        if (navigator.serviceWorker) navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
                     } catch (e) {
                         failed();
                     }

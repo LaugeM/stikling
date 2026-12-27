@@ -92,6 +92,61 @@ public class GuardrailTests
         Assert.Empty(Matches(SourceFiles("src/Stikling.Web", "*.razor", "*.html", "*.js", "*.cs"), new Regex(@"role\s*=\s*\\?[""']dialog")));
     }
 
+    [Fact]
+    public void Full_screen_dialogs_show_the_unreadable_record_notice_inside_them()
+    {
+        var dialogs = new[]
+        {
+            "src/Stikling.Web/Components/GhostCamera.razor",
+            "src/Stikling.Web/Components/PhotoCompare.razor",
+            "src/Stikling.Web/Components/PhotoViewer.razor",
+            "src/Stikling.Web/Pages/ScanLabel.razor"
+        };
+        var missing = dialogs
+            .Where(path => !Regex.IsMatch(File.ReadAllText(RepoFile(path.Split('/'))),
+                @"<dialog\b[^>]*>[\s\S]*?<RecordNotice\s+InDialog=""true""\s*/>"))
+            .ToList();
+
+        Assert.Empty(missing);
+    }
+
+    [Fact]
+    public void A_sheet_that_finishes_a_save_keeps_the_page_callback_out_of_its_save_error_handler()
+    {
+        // The parent can close the sheet before a failed read. A message on that sheet would be invisible.
+        var direct = new Regex(@"await\s+(OnLogged|OnSaved|OnRemoved|Done)\.InvokeAsync\(");
+        Assert.Empty(Matches(SourceFiles("src/Stikling.Web/Components", "*Sheet.razor"), direct));
+    }
+
+    [Fact]
+    public void Notices_in_dark_dialogs_keep_contrast_and_the_camera_notice_sits_with_the_controls()
+    {
+        var notice = File.ReadAllText(RepoFile("src", "Stikling.Web", "Components", "RecordNotice.razor.css"));
+        var camera = File.ReadAllText(RepoFile("src", "Stikling.Web", "Components", "GhostCamera.razor"));
+        var markup = File.ReadAllText(RepoFile("src", "Stikling.Web", "Components", "RecordNotice.razor"));
+        var app = File.ReadAllText(RepoFile("src", "Stikling.Web", "wwwroot", "css", "app.css"));
+
+        Assert.Contains("background: transparent;", notice);
+        Assert.Contains("color: inherit;", notice);
+        Assert.Contains(".record-notice.in-dialog .link-action", notice);
+        Assert.Matches(@"camera-panel"">\s*<RecordNotice", camera);
+        Assert.Contains("link-action", markup);
+        Assert.Contains(".record-notice:not(.in-dialog)", app);
+    }
+
+    [Fact]
+    public void The_unreadable_notice_sits_above_a_fixed_detail_action_dock()
+    {
+        var boundary = File.ReadAllText(RepoFile("src", "Stikling.Web", "Components", "RecordBoundary.razor"));
+        var notice = File.ReadAllText(RepoFile("src", "Stikling.Web", "Components", "RecordNotice.razor"));
+        var css = File.ReadAllText(RepoFile("src", "Stikling.Web", "Components", "RecordNotice.razor.css"));
+
+        Assert.Contains("<RecordNotice AboveDock=\"@HasDetailDock\" />", boundary);
+        Assert.Contains("AboveDock ? \"above-dock\"", notice);
+        Assert.Contains(".record-notice.above-dock", css);
+        Assert.Contains("bottom: calc(var(--pa-nav-bottom) + 3.75rem)", css);
+    }
+
     // Every page needs a row in the menu, or the More page leaves it out and nobody can find it
     [Fact]
     public void Every_page_is_in_a_row_of_the_menu()

@@ -180,7 +180,7 @@ class PropagationWritesGoldenVectorsTest {
     @Test
     fun anOffsetLessStampIsReadInTheContextZone() {
         // Copenhagen is an hour ahead of UTC in January, so the stored text reads as 09:00 there.
-        // The clock is two minutes before the UTC reading, inside the five-minute skew, so without
+        // The clock is two minutes before the UTC reading, so it is less than a day behind, and without
         // the zone the stamp would advance one tick past 10:00 instead of taking the clock.
         val record = batch("updatedAt" to "2026-01-15T10:00:00")
         val copenhagen = context("2026-01-15T09:58:00Z", TimeZone.of("+01:00"))

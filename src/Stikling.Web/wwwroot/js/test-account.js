@@ -6,13 +6,19 @@
 
 const ISSUER = "stikling-test-sign-in"; // TestSignIn.Issuer in the API
 
+const SIGNED_IN_AT = "stikling-test-signed-in-at"; // when this session began, which Clerk keeps itself
+
 let person = null; // { name, key } while signed in
 let app = null; // the AccountService that is told about changes
 
+export { noteSignIn } from "./db.js";
+
 function state() {
     return {
+        subject: person ? `test_${person.name}` : null,
         signedIn: !!person,
         email: person ? `${person.name}@test.localhost` : null,
+        signedInAt: person ? localStorage.getItem(SIGNED_IN_AT) : null,
     };
 }
 
@@ -21,8 +27,17 @@ export async function load(name, signingKey, dotnet) {
     const raw = Uint8Array.from(atob(signingKey), c => c.charCodeAt(0));
     const key = await crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
     person = { name, key };
+    if (!localStorage.getItem(SIGNED_IN_AT)) localStorage.setItem(SIGNED_IN_AT, new Date().toISOString());
     testPasskeys = [];
+    window.addEventListener("storage", endedElsewhere);
     return state();
+}
+
+// Clerk tells every tab when one of them signs out. The browser only sends this to the other tabs.
+function endedElsewhere(event) {
+    if (event.key !== SIGNED_IN_AT || event.newValue !== null || !person) return;
+    person = null;
+    app?.invokeMethodAsync("OnChanged", state());
 }
 
 // There is no sign-in to show. The sign-in page has its own button for a test person.
@@ -32,6 +47,7 @@ export function unmountSignIn() { }
 
 async function end() {
     person = null;
+    localStorage.removeItem(SIGNED_IN_AT);
     await app?.invokeMethodAsync("OnChanged", state());
     return state();
 }
@@ -94,4 +110,5 @@ function base64Url(bytes) {
 
 export function forget() {
     app = null;
+    window.removeEventListener("storage", endedElsewhere);
 }

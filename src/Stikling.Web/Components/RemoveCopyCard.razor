@@ -1,0 +1,80 @@
+@* The question before one copy is taken off this device, with whose it is and what would be lost *@
+@using Stikling.Core.People
+@inject AccountService Accounts
+@inject CollectionsService Collections
+@inject SyncRunner Sync
+
+<div class="confirm-card confirm-card-danger">
+    <p>@F(Strings.People.RemoveFromDeviceExplain, Name)</p>
+    @if (Copy.OwnerFor(Accounts.Subject) == CopyOwner.SomeoneElses && !string.IsNullOrWhiteSpace(Copy.PersonName))
+    {
+        <p>@F(Strings.People.CopyRemoveTheirs, Copy.PersonName)</p>
+    }
+    <p>@Strings.People.CopyMayBeLast</p>
+    @if (CollectionText.Unsent(Copy) is { } unsent)
+    {
+        <p class="settings-hint">
+            @unsent. @(Copy.Id == Collections.OpenId ? Strings.People.CopyRemoveUnsentHere : F(Strings.People.CopyRemoveUnsent, Name))
+        </p>
+    }
+    else
+    {
+        <p class="settings-hint">
+            @(Copy.Id == Collections.OpenId ? Strings.People.CopyKeepHere : F(Strings.People.CopyKeep, Name))
+        </p>
+    }
+    <div class="settings-actions">
+        <button type="button" class="btn btn-danger" disabled="@busy" @onclick="RemoveAsync">@Strings.Common.Remove</button>
+        <button type="button" class="btn btn-link" disabled="@busy" @onclick="OnCancel">@Strings.Common.Cancel</button>
+    </div>
+    @if (failed)
+    {
+        <p class="settings-message" role="alert">@Strings.People.RemoveFromDeviceFailed</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public DeviceCopy Copy { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    /// <summary>Raised after a try, whether or not it went, so what is listed can be read again. When the open copy went, the app reloads instead.</summary>
+    [Parameter]
+    public EventCallback OnTried { get; set; }
+
+    private Guid? askedAbout; // the id of the copy the question was opened for, null for the main database
+    private bool busy;
+    private bool failed;
+
+    private string Name => CollectionText.Name(Copy, Accounts.Subject);
+
+    protected override void OnInitialized() => askedAbout = Copy.Id;
+
+    private async Task RemoveAsync()
+    {
+        // Yes was said to one copy. The page around the card can come to show another, and that one is never removed
+        if (Copy.Id != askedAbout)
+        {
+            failed = true;
+            return;
+        }
+
+        busy = true;
+        failed = false;
+        try
+        {
+            failed = (await Sync.RemoveCopiesAsync([Copy])).Count > 0;
+        }
+        catch (JSException)
+        {
+            failed = true;
+        }
+        finally
+        {
+            busy = false;
+        }
+        await OnTried.InvokeAsync();
+    }
+}

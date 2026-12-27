@@ -1,6 +1,8 @@
 package app.stikling.pots
 
+import app.stikling.core.storage.webField
 import app.stikling.ActiveRecords
+import app.stikling.core.edits.EditAnswers
 import app.stikling.core.pots.LibraryPot
 import app.stikling.core.pots.PotGoneException
 import app.stikling.core.pots.PotsLibrary
@@ -39,6 +41,9 @@ internal class PotsSession(
 
     private fun context() = WriteContext(space, clock.now(), zone, createdBy = active.personId, newId = newId)
 
+    /** What the saves of each new pot's form set out to store. */
+    private val attempted = mutableMapOf<String, List<RawRecord>>()
+
     suspend fun load(language: String, savedKind: String?, shownId: String?,
                      generatedName: (LibraryPot) -> String): PotsLibrary? =
         PotsLibraryLoader.load(store, context(), role, language, savedKind, shownId, active.person, generatedName)
@@ -53,10 +58,19 @@ internal class PotsSession(
      * built on rather than replaced. [removedPhotos] are the photos the form removed; the latest
      * stored cover wins unless it is one of them.
      */
-    suspend fun save(potId: String, pot: LibraryPot, original: RawRecord?, removedPhotos: Set<String>) {
+    suspend fun save(potId: String, pot: LibraryPot, original: RawRecord?, removedPhotos: Set<String>,
+                     answers: EditAnswers = EditAnswers()) {
         write {
             val latest = store.find(RecordKey(space, RecordKinds.pots.name, potId))
-            val save = PotsLibraryForm.save(potId, pot, original, latest, removedPhotos, context(), role)
+            val save = PotsLibraryForm.save(potId, pot, original, latest, removedPhotos, context(), role,
+                attempted[potId].orEmpty(), answers)
+            if (original == null) {
+                val record = when (save) {
+                    is RecordWrite.New -> save.record
+                    is RecordWrite.Edit -> checkNotNull(latest).editToSave(save.edits)
+                }
+                attempted[potId] = attempted[potId].orEmpty() + record
+            }
             // An unchanged creation retry is already saved, including its current upload mark.
             val writes = if (save is RecordWrite.Edit && save.edits.isEmpty()) emptyList() else listOf(save)
             writes to Unit
@@ -82,7 +96,7 @@ internal class PotsSession(
     }
 
     private fun RawRecord.isDeleted() =
-        data.entries.lastOrNull { it.key.equals("deletedAt", ignoreCase = true) }?.value.let { it != null && it != JsonNull }
+        data.webField("deletedAt").let { it != null && it != JsonNull }
 
     /**
      * Builds the writes from what is stored now and saves them in one transaction, so a failure

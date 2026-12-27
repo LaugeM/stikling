@@ -115,38 +115,54 @@
             var moved = await PlantService.MoveAsync(plants, to, Labels.For, id => places.NameOf(id), await LightService.MoveLinesAsync());
             message = F(Strings.Plants.ListMoved, Labels.Plants(moved), room);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
         {
             Logger.LogError(ex, "Moving plants in before the frost failed");
             message = F(Strings.Shared.RoomsSaveError, ex.Message);
+            return;
+        }
+        finally
+        {
+            busy = false;
         }
 
-        busy = false;
-        await OnChanged.InvokeAsync();
+        await ReloadAfterSaveAsync(() => OnChanged.InvokeAsync());
     }
 
     private async Task QuarantineAsync()
     {
         busy = true;
-        var days = (await SettingsService.GetAsync()).QuarantineDays;
-        var plants = Plants.Where(p => cameIn.Contains(p.Id) && !p.IsDeleted && !p.InQuarantine).ToList();
-        foreach (var plant in plants)
-            await PlantService.SetQuarantineAsync(plant, Time.Today(), Labels.For, days);
-        message = F(Strings.Plants.ListPutInQuarantineDone, Labels.Plants(plants.Count));
-        cameIn = [];
-        busy = false;
-        await OnChanged.InvokeAsync();
+        try
+        {
+            var days = (await SettingsService.GetAsync()).QuarantineDays;
+            var plants = Plants.Where(p => cameIn.Contains(p.Id) && !p.IsDeleted && !p.InQuarantine).ToList();
+            foreach (var plant in plants)
+                await PlantService.SetQuarantineAsync(plant, Time.Today(), Labels.For, days);
+            message = F(Strings.Plants.ListPutInQuarantineDone, Labels.Plants(plants.Count));
+            cameIn = [];
+        }
+        finally
+        {
+            busy = false;
+        }
+        await ReloadAfterSaveAsync(() => OnChanged.InvokeAsync());
     }
 
     private async Task CheckedAsync()
     {
         busy = true;
-        var plants = Plants.Where(p => cameIn.Contains(p.Id) && !p.IsDeleted).ToList();
-        foreach (var plant in plants)
-            await PestTreatments.SaveAsync(PestService.StartPlantCheck(plant, Time.Today()));
-        message = F(Strings.Plants.ListCheckedForPests, Labels.Plants(plants.Count));
-        cameIn = [];
-        busy = false;
-        await OnChanged.InvokeAsync();
+        try
+        {
+            var plants = Plants.Where(p => cameIn.Contains(p.Id) && !p.IsDeleted).ToList();
+            foreach (var plant in plants)
+                await PestTreatments.SaveAsync(PestService.StartPlantCheck(plant, Time.Today()));
+            message = F(Strings.Plants.ListCheckedForPests, Labels.Plants(plants.Count));
+            cameIn = [];
+        }
+        finally
+        {
+            busy = false;
+        }
+        await ReloadAfterSaveAsync(() => OnChanged.InvokeAsync());
     }
 }

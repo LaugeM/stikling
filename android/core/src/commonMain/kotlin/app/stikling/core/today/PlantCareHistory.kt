@@ -2,6 +2,7 @@ package app.stikling.core.today
 
 import app.stikling.core.care.CareKind
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import kotlinx.datetime.*
@@ -12,9 +13,9 @@ internal fun careHistory(
     context: WriteContext, plant: String, entry: PlantCareEntry, own: JsonObject?,
 ): RecordWrite.New? {
     if (entry.kind !in listOf(CareKind.Repotted, CareKind.Pruned, CareKind.Flushed) &&
-        own?.get("onHistory") != JsonPrimitive(true)) return null
+        own?.webField("onHistory") != JsonPrimitive(true)) return null
 
-    val ownName = cleanCareText(own?.get("name").string) ?: entry.ownKindId?.let { cleanCareText(entry.ownKindName) }
+    val ownName = cleanCareText(own?.webField("name").string) ?: entry.ownKindId?.let { cleanCareText(entry.ownKindName) }
     val feed = cleanCareText(entry.feedName)
     val products = entry.products.takeIf { it.isNotEmpty() }?.joinToString(" + ", transform = ::describeDose)
     val notes = cleanCareText(entry.notes)

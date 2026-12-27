@@ -418,7 +418,7 @@ public class StockTests
         var ticked = await s.Service.MarkAsync(leca.Id, SupplyEntryKind.Bought, null, null, null, Now);
         var seller = Guid.NewGuid();
 
-        await s.Service.UpdateBoughtAsync(ticked.Id, new BoughtDetails(Today.AddDays(-1), 10, 45, seller, false));
+        await s.Service.UpdateBoughtAsync(ticked, new BoughtDetails(Today.AddDays(-1), 10, 45, seller, false), new(ticked));
 
         var saved = s.Entries.Entries[ticked.Id];
         Assert.Equal((10m, 45m, seller, Today.AddDays(-1)), (saved.Amount, saved.Price, saved.SellerId, DayOf(saved.At)));
@@ -518,13 +518,14 @@ public class StockTests
         var line = (await s.Service.AddPotAsync(pot))!;
         await s.Service.TickAsync(line);
 
-        await s.Service.UpdateBoughtAsync(line, new BoughtDetails(Today, 4, 30, null, RaisePot: true));
+        await s.Service.UpdateBoughtAsync(line, new BoughtDetails(Today, 4, 30, null, RaisePot: true), new(line));
 
         Assert.Equal(6, s.Pots.Pots[pot.Id].Owned);
         Assert.Equal(4m, s.Items.Items[line.Id].Amount);
 
         // Editing the details again doesn't count the same pots twice
-        await s.Service.UpdateBoughtAsync(s.Items.Items[line.Id], new BoughtDetails(Today, 5, 30, null, RaisePot: true));
+        var again = s.Items.Items[line.Id];
+        await s.Service.UpdateBoughtAsync(again, new BoughtDetails(Today, 5, 30, null, RaisePot: true), new(again));
         Assert.Equal(6, s.Pots.Pots[pot.Id].Owned);
     }
 
@@ -537,10 +538,11 @@ public class StockTests
         var line = (await s.Service.AddPotAsync(pot))!;
         await s.Service.TickAsync(line);
 
-        await s.Service.UpdateBoughtAsync(line, new BoughtDetails(Today, null, null, null, RaisePot: true));
+        await s.Service.UpdateBoughtAsync(line, new BoughtDetails(Today, null, null, null, RaisePot: true), new(line));
         Assert.Equal(2, s.Pots.Pots[pot.Id].Owned);
 
-        await s.Service.UpdateBoughtAsync(s.Items.Items[line.Id], new BoughtDetails(Today, 4, null, null, RaisePot: false));
+        var again = s.Items.Items[line.Id];
+        await s.Service.UpdateBoughtAsync(again, new BoughtDetails(Today, 4, null, null, RaisePot: false), new(again));
         Assert.Equal(2, s.Pots.Pots[pot.Id].Owned);
     }
 

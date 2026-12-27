@@ -22,6 +22,7 @@ import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.care.CareKind
 import app.stikling.core.plantform.MoveStep
 import app.stikling.core.plantform.PlantAction
+import app.stikling.core.plantform.PlantDeparture
 import app.stikling.core.plantform.PlantStanding
 import app.stikling.core.plants.DiaryCare
 import app.stikling.core.plants.DiaryEntry
@@ -30,8 +31,10 @@ import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.NoteShown
 import app.stikling.core.today.PlantCareEntry
 import app.stikling.core.timeline.BringBackChoice
+import app.stikling.edits.FormQuestion
 import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
@@ -81,6 +84,8 @@ class PlantActionsScreenTest {
 
     /** Every tap goes through the session and is saved in the store at once. */
     private val actions = object : PlantPageActions {
+        /** What a tap starts isn't done until it is let go. */
+        var held: MutableList<() -> Unit>? = null
         private fun run(what: suspend PlantPageSession.() -> Unit) = runBlocking { session.what() }
         override fun retry() = run { load() }
         override fun messageSeen() = session.messageSeen()
@@ -90,13 +95,24 @@ class PlantActionsScreenTest {
             run { addNote(text, day, measures, id, bringBack) }
         override fun logCare(entry: PlantCareEntry) = run { logCare(entry) }
         override fun logReservoir(level: Int, day: LocalDate, notes: String?) = run { logReservoir(level, day, notes) }
-        override fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) = run { correctCare(logId, correct) }
+        override val question = FormQuestion()
+        override fun correcting(entryId: String?) = run { correcting(entryId) }
+        override fun correctCare(logId: String, was: (DiaryCare) -> PlantCareEntry, correct: (DiaryCare) -> PlantCareEntry) =
+            run { correctCare(logId, was, correct) }
         override fun correctNote(
-            entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?,
+            entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown,
             correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
-        ) = run { correctNote(entryId, measures, bringBack, correct) }
+        ) {
+            val save = { run { correctNote(entryId, measures, bringBack, was, correct) } }
+            val waiting = held ?: return save()
+            slow = true
+            state = state.copy(busy = true)
+            waiting += save
+        }
         override fun delete(entry: DiaryEntry) = run { delete(entry) }
         override fun setStatus(changes: JsonObject) = run { setStatus(changes) }
+        override fun leaving(open: Boolean) = run { leaving(open) }
+        override fun leave(form: PlantDeparture) = run { leave(form) }
         override fun act(action: PlantAction) = run { act(action) }
         override fun offers() = run { readOffers() }
     }
@@ -128,7 +144,7 @@ class PlantActionsScreenTest {
 
     private fun start() {
         session = PlantPageSession(store, object : Clock { override fun now() = TodayRecords.now }, TimeZone.UTC, "en", id(1), active,
-            isCurrent = { true }, saved = {}, changed = { state = if (slow) state.copy(busy = true) else session.state }, newId = { id(9000 + ++made) })
+            isCurrent = { true }, saved = {}, changed = { state = if (slow) state.copy(busy = true) else session.state }, newId = { id(9000 + ++made) }, question = actions.question)
         runBlocking { session.load() }
         state = session.state
     }
@@ -162,6 +178,175 @@ class PlantActionsScreenTest {
         rows.forEach(::tap)
     }
     private fun shown(text: String) = ui.onNodeWithText(text).assertExists()
+
+    private fun written(text: String, more: String = "") = put("timeline",
+        """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$text","occurredAt":"${day(-1)}T10:00:00Z","future":1$more}""")
+    private fun watering(notes: String) = put("careLogs",
+        """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"$notes"}""")
+    private fun correct(entry: String, typed: String) {
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("$entry. More about this entry"))
+        ui.onNodeWithContentDescription("$entry. More about this entry").performClick()
+        ui.onNodeWithText("Correct entry").performClick()
+        ui.waitForIdle()
+        ui.onNode(hasSetTextAction()).performScrollTo().performTextReplacement(typed)
+    }
+
+    @Test
+    fun aNoteThatWasChangedElsewhereIsAskedAboutBeforeItsCorrectionIsSaved() {
+        written("New leaf")
+        show()
+        correct("Note", "Two leaves")
+        written("Three leaves", ""","edits":[{"text":"New leaf"}]""")
+        save()
+        assertEquals("Three leaves", history().single().text("text"))
+        shown("There is a newer version")
+        tappable("Three leaves").assertExists()
+
+        tap("What you typed")
+        save()
+        val entry = history().single()
+        assertEquals(listOf("Two leaves", "1"), listOf("text", "future").map { entry.text(it) })
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun theSheetClosesWhenThePhoneIsTurnedWhileAnAnsweredCorrectionIsSaved() {
+        written("New leaf")
+        show()
+        correct("Note", "Two leaves")
+        written("Three leaves")
+        save()
+        tap("What you typed")
+        val held = mutableListOf<() -> Unit>()
+        actions.held = held
+        save()
+        assertTrue(state.busy)
+        turn()
+        ui.runOnUiThread {
+            slow = false
+            held.single()()
+        }
+        ui.waitForIdle()
+        assertEquals("Two leaves", history().single().text("text"))
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun aTextThatIsKeptKeepsItsMention() {
+        val mention = """{"type":"Plant","id":"${id(2)}","name":"Moss"}"""
+        written("New leaf by @Moss", ""","mentions":[$mention]""")
+        show()
+        correct("Note", "Two leaves by @Moss")
+        written("New leaf")
+        save()
+        tap("What you typed")
+        save()
+        assertEquals(Json.parseToJsonElement("[$mention]"), history().single()["mentions"])
+    }
+
+    @Test
+    fun aNoteComesBackOnTheDayThatWasShown() {
+        written("New leaf")
+        show()
+        correct("Note")
+        tap("Bring it back")
+        put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"New leaf",
+            "occurredAt":"${day(-3)}T10:00:00Z"}""")
+        save()
+        val entry = history().single()
+        assertEquals("2027-12-16", entry.text("comesBackOn"))
+        assertTrue(entry.text("occurredAt")!!.startsWith("${day(-3)}"))
+    }
+
+    @Test
+    fun aDayToComeBackIsAskedAboutWhenTheTextWasTakenOutElsewhere() {
+        written("New leaf")
+        show()
+        correct("Note")
+        tap("Bring it back")
+        put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Change","event":"Measured",
+            "text":"Measured: 10 cm tall","lines":[{"key":"Measured","args":[]}],"occurredAt":"${day(-1)}T10:00:00Z"}""")
+        put("measurements", """{"id":"${id(60)}","entryId":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Height",
+            "value":10,"measuredAt":"${day(-1)}T10:00:00Z"}""")
+        save()
+        assertEquals(null, history().single().text("comesBackOn"))
+        shown("• A note needs some text to come back.")
+
+        tap("As it was when you opened it")
+        save()
+        assertEquals(listOf("Note", "New leaf", "2027-12-16"), listOf("kind", "text", "comesBackOn").map { history().single().text(it) })
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun careThatWasChangedElsewhereIsAskedAboutBeforeItsCorrectionIsSaved() {
+        fun log() = runBlocking { memory.list(active.space, "careLogs") }.single().data
+        watering("Rain")
+        show()
+        correct("Watered", "Tap water")
+        put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-3)}","notes":"Filtered"}""")
+        save()
+        assertEquals("Filtered", log().text("notes"))
+        shown("There is a newer version")
+
+        tap("The newer one")
+        save()
+        assertEquals(listOf("Filtered", "${day(-3)}"), listOf("notes", "occurredOn").map { log().text(it) })
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun aNoteDeletedWhileItIsCorrectedCanComeBack() {
+        written("New leaf")
+        show()
+        correct("Note", "Two leaves")
+        // Sync leaves only the dates of a deleted record
+        put("timeline", """{"id":"${id(50)}","updatedAt":"${day(0)}T01:00:00Z","deletedAt":"${day(0)}T01:00:00Z"}""")
+        ui.runOnUiThread { runBlocking { session.load() } }
+        ui.waitForIdle()
+        save()
+        shown("This was deleted somewhere else")
+        assertNull(history().single().text("text"))
+
+        tap("Undo the deletion and save")
+        val entry = history().single()
+        assertEquals(listOf("Two leaves", "1", null), listOf("text", "future", "deletedAt").map { entry.text(it) })
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun howAPlantLeftIsAskedAboutWhenItWasMarkedElsewhereMeanwhile() {
+        show()
+        menu("It's not here any more", "Gave it away or sold it")
+        ui.onAllNodes(hasSetTextAction())[0].performTextReplacement("A neighbour")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","status":"Died","causeOfDeath":"Rot","notes":"Newer"}""")
+        save("Mark as given away")
+        assertEquals(listOf("Died", null), listOf("status", "leftTo").map { plant().text(it) })
+        shown("There is a newer version")
+        shown("It died · What happened: Rot")
+
+        tap("What you typed")
+        save("Mark as given away")
+        assertEquals(listOf("GivenAway", "A neighbour", null, "Newer"), listOf("status", "leftTo", "causeOfDeath", "notes").map { plant().text(it) })
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPlantDeletedWhileItIsMarkedAsGoneCanComeBack() {
+        show()
+        menu("It's not here any more", "Gave it away or sold it")
+        ui.onAllNodes(hasSetTextAction())[0].performTextReplacement("A neighbour")
+        // Sync leaves only the dates of a deleted record
+        put("plants", """{"id":"${id(1)}","updatedAt":"${day(0)}T01:00:00Z","deletedAt":"${day(0)}T01:00:00Z"}""")
+        ui.runOnUiThread { runBlocking { session.load() } }
+        ui.waitForIdle()
+        save("Mark as given away")
+        shown("This was deleted somewhere else")
+        assertNull(plant().text("status"))
+
+        tap("Undo the deletion and save")
+        assertEquals(listOf("Fern", "GivenAway", "A neighbour", null), listOf("nickname", "status", "leftTo", "deletedAt").map { plant().text(it) })
+    }
 
     @Test
     fun theStarIsFilledForAFavouriteAndEmptyAgain() {
@@ -994,6 +1179,8 @@ class PlantActionsScreenTest {
         correct("Harvested")
         ui.onNode(hasSetTextAction() and hasText("Amount (g)")).performTextReplacement("5")
         care("Harvested", """"harvestAmount":3,"harvestUnit":"Pieces"""")
+        save()
+        tap("What you typed")
         save()
         assertEquals(listOf("5", "Grams"), listOf("harvestAmount", "harvestUnit").map { stored("careLogs").text(it) })
     }

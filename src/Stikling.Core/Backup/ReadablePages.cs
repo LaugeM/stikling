@@ -127,6 +127,18 @@ public static class ReadablePages
         private readonly Dictionary<Guid, Propagation> cuttings = data.Propagations.Where(p => !p.IsDeleted).ToDictionary(p => p.Id);
         private readonly IReadOnlyDictionary<Guid, Guid> covers = ReadableIndex.CoverPhotoIds(data);
 
+        // What each record's section needs, sorted by record once instead of read through for every section
+        private readonly ILookup<Guid, CareLog> careLogs = data.CareLogs.Where(l => !l.IsDeleted).ToLookup(l => l.PlantId);
+        private readonly ILookup<(SubjectType, Guid), Photo> photosOf =
+            data.Photos.Where(p => !p.IsDeleted && images.ContainsKey(p.Id)).ToLookup(p => (p.SubjectType, p.SubjectId));
+        private readonly ILookup<(SubjectType, Guid), TimelineEntry> historyOf =
+            data.Timeline.Where(e => !e.IsDeleted && e.Kind != TimelineKind.Photo).ToLookup(e => (e.SubjectType, e.SubjectId));
+        private readonly ILookup<Guid?, Plant> plantsFrom =
+            data.Plants.Where(p => !p.IsDeleted && p.ParentPlantId is not null).ToLookup(p => p.ParentPlantId);
+        private readonly ILookup<Guid?, Propagation> cuttingsFrom =
+            data.Propagations.Where(p => !p.IsDeleted && p.ParentPlantId is not null).ToLookup(p => p.ParentPlantId);
+        private readonly Dictionary<Guid, string> captions = CaptionsIn(data.Timeline);
+
         // ---- the whole file: the list, then a section for each record in this part ----
 
         public string Document()
@@ -238,17 +250,17 @@ public static class ReadablePages
             Fact(facts, Strings.BackupPages.Source, Clean(plant.Source));
             if (plant.StatusSince is { } since && plant.IsGone)
                 Fact(facts, o.Label(plant.Status), o.Date(since));
-            if (CareSummary.Latest(data.CareLogs, plant.Id, CareKind.Watered, o.Today) is { } watered)
+            if (CareSummary.Latest(careLogs[plant.Id], plant.Id, CareKind.Watered, o.Today) is { } watered)
                 Fact(facts, Strings.BackupPages.LastWatered, o.Date(watered.On));
-            if (CareSummary.Latest(data.CareLogs, plant.Id, CareKind.Fertilised, o.Today) is { } fed)
+            if (CareSummary.Latest(careLogs[plant.Id], plant.Id, CareKind.Fertilised, o.Today) is { } fed)
                 Fact(facts, Strings.BackupPages.LastFed, o.Date(fed.On));
             Facts(b, facts, ParentRow(plant.ParentPlantId, plant.ParentIsGuess, plant.FromPropagationId));
 
             Notes(b, plant.Notes);
 
-            var children = data.Propagations.Where(p => !p.IsDeleted && p.ParentPlantId == plant.Id)
+            var children = cuttingsFrom[plant.Id]
                 .Select(p => (p.DisplayName, Link(p.Id, SubjectType.Propagation), p.Id, p.StartedOn.ToDateTime(TimeOnly.MinValue)))
-                .Concat(data.Plants.Where(p => !p.IsDeleted && p.ParentPlantId == plant.Id)
+                .Concat(plantsFrom[plant.Id]
                     .Select(p => (p.DisplayName, Link(p.Id, SubjectType.Plant), p.Id, p.CreatedAt.UtcDateTime)))
                 .OrderBy(c => c.Item4).ToList();
             if (children.Count > 0)
@@ -339,19 +351,22 @@ public static class ReadablePages
             b.Append("<h2>").Append(Encode(Strings.BackupPages.NotesHeading)).Append("</h2>\n<p>").Append(Multiline(notes)).Append("</p>\n");
         }
 
+        // A photo's caption is the text of the entry it was added with
+        private static Dictionary<Guid, string> CaptionsIn(IEnumerable<TimelineEntry> timeline)
+        {
+            var captions = new Dictionary<Guid, string>();
+            foreach (var entry in timeline.Where(e => !e.IsDeleted && e.PhotoIds.Count > 0 && Clean(e.Text) is not null))
+                foreach (var photoId in entry.PhotoIds)
+                    captions.TryAdd(photoId, entry.Text!.Trim());
+            return captions;
+        }
+
         private void Photos(StringBuilder b, SubjectType type, Guid id)
         {
-            var photos = data.Photos
-                .Where(p => !p.IsDeleted && p.SubjectType == type && p.SubjectId == id && images.ContainsKey(p.Id))
+            var photos = photosOf[(type, id)]
                 .OrderByDescending(p => p.TakenAt).ThenBy(p => p.Id).ToList();
             if (photos.Count == 0)
                 return;
-
-            // A photo's caption is the text of the entry it was added with
-            var captions = new Dictionary<Guid, string>();
-            foreach (var entry in data.Timeline.Where(e => !e.IsDeleted && e.PhotoIds.Count > 0 && Clean(e.Text) is not null))
-                foreach (var photoId in entry.PhotoIds)
-                    captions.TryAdd(photoId, entry.Text!.Trim());
 
             b.Append("<h2>").Append(Encode(Strings.BackupPages.PhotosHeading)).Append("</h2>\n<div class=\"photos\">\n");
             foreach (var photo in photos)
@@ -368,7 +383,7 @@ public static class ReadablePages
 
         private void History(StringBuilder b, SubjectType type, Guid id, Func<Enum, string> label)
         {
-            var entries = TimelineOrder.NewestFirst(data.Timeline.Where(e => e.SubjectType == type && e.SubjectId == id && e.Kind != TimelineKind.Photo))
+            var entries = TimelineOrder.NewestFirst(historyOf[(type, id)])
                 .Select(e => (Entry: e, Text: HistoryText.Show(e, label, o.EnglishLabel, o.Culture).Trim()))
                 .Where(e => e.Text.Length > 0)
                 .ToList();

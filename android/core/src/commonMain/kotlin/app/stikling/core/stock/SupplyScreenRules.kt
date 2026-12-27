@@ -1,8 +1,12 @@
 package app.stikling.core.stock
 
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditShape
+import app.stikling.core.edits.changedSinceMade
 import app.stikling.core.measurements.*
 import app.stikling.core.model.DotNetText
 import app.stikling.core.photos.PhotoDates
+import app.stikling.core.plantform.madeFrom
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.webField
 import app.stikling.core.today.RecordWrite
@@ -13,7 +17,9 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
 
 enum class SupplyError { NeedsName, KeepsMonthsRange, OpenedInFuture }
-data class BoughtStart(val unit: StockUnit?, val day: LocalDate, val amount: String?, val price: String?, val sellerId: String?, val showRaisePot: Boolean)
+data class BoughtStart(val unit: StockUnit?, val day: LocalDate, val amount: String?, val price: String?, val sellerId: String?, val showRaisePot: Boolean,
+    /** False for a line on the shopping list that isn't ticked off, where [day] is only what the form suggests. */
+    val isBought: Boolean = true)
 enum class ShelfSubline { Counted, Purchase, None }
 
 object SupplyScreenRules {
@@ -62,7 +68,8 @@ object SupplyScreenRules {
             if (line.entry != null) line.entry.time("at",zone).toLocalDateTime(zone).date
             else if (line.item?.data?.text("boughtAt") != null) line.item.time("boughtAt",zone).toLocalDateTime(zone).date else today,
             storedDecimal(value("amount")),storedDecimal(value("price")),row?.data?.idAt("sellerId"),
-            line.item?.data?.idAt("potId") != null && value("amount") == null)
+            line.item?.data?.idAt("potId") != null && value("amount") == null,
+            isBought = line.entry != null || line.item?.data?.text("boughtAt") != null)
     }
     fun raisePot(show: Boolean, checked: Boolean, amount: JsonPrimitive?) = show && checked &&
         decimalParts(amount)?.let { it != "0" && !it.startsWith('-') } == true
@@ -73,27 +80,58 @@ object SupplyScreenRules {
     }
 }
 
-/**
- * What the person changed on a form, on top of what is stored [now]. A field left as it was [opened] keeps what another
- * device wrote in the meantime.
- */
-fun SupplyForm.onto(opened: SupplyForm, now: SupplyForm) = SupplyForm(
-    name = if (name == opened.name) now.name else name,
-    kind = if (kind == opened.kind) now.kind else kind,
-    unit = if (unit == opened.unit) now.unit else unit,
-    productId = if (productId == opened.productId) now.productId else productId,
-    notes = if (notes == opened.notes) now.notes else notes,
-    openedOn = if (openedOn == opened.openedOn) now.openedOn else openedOn,
-    keepsMonths = if (keepsMonths == opened.keepsMonths) now.keepsMonths else keepsMonths,
-)
+/** How the forms for a supply and a purchase go together with what was stored while they were open, as in the web's `RecordGroups`. */
+private val supplyShape = EditShape(groups = listOf(listOf("kind", "productId", "name")))
+private val purchaseShape = EditShape()
 
-/** The same for a purchase. */
-fun PurchaseDetails.onto(opened: BoughtStart, now: BoughtStart) = copy(
-    day = if (day == opened.day) now.day else day,
-    amount = if (decimalParts(amount) == opened.amount) stockNumber(now.amount) else amount,
-    price = if (decimalParts(price) == opened.price) stockNumber(now.price) else price,
-    sellerId = if (sellerId == opened.sellerId) now.sellerId else sellerId,
-)
+private fun SupplyForm.parts() = JsonObject(mapOf(
+    "kind" to JsonPrimitive(kind?.name), "productId" to JsonPrimitive(productId), "name" to JsonPrimitive(name), "unit" to JsonPrimitive(unit?.name),
+    "openedOn" to JsonPrimitive(openedOn?.toString()), "keepsMonths" to JsonPrimitive(keepsMonths), "notes" to JsonPrimitive(notes),
+))
+
+/**
+ * What the person changed on a form since it was [opened], on top of what is stored [now]. A field left as it was keeps
+ * what another device wrote in the meantime. Throws AskFirst when both changed one and [answers] don't settle it.
+ */
+fun SupplyForm.onto(opened: SupplyForm, now: SupplyForm, answers: EditAnswers, today: LocalDate) =
+    ontoParts(opened.parts(), now, answers, today)
+
+/**
+ * The same for a new supply that was [stored] by an earlier save of this form, which the form didn't hear about. What it was
+ * saved with isn't known any more, so whatever differs is asked about once somebody has changed the supply.
+ */
+fun SupplyForm.again(stored: RawRecord, now: SupplyForm, answers: EditAnswers, today: LocalDate) =
+    if (!stored.data.changedSinceMade()) this else ontoParts(supplyShape.madeFrom(now.parts(), parts(), null), now, answers, today)
+
+private fun SupplyForm.ontoParts(opened: JsonObject, now: SupplyForm, answers: EditAnswers, today: LocalDate): SupplyForm {
+    val newer = now.parts()
+    if (opened == newer) return this
+    fun form(of: JsonObject): SupplyForm {
+        // What is as it is stored keeps the exact way it is written there
+        fun from(field: String) = if (of[field] == newer[field]) now else this
+        return SupplyForm(from("name").name, from("kind").kind, from("unit").unit, from("productId").productId, from("notes").notes,
+            from("openedOn").openedOn, from("keepsMonths").keepsMonths)
+    }
+    return form(supplyShape.merge(opened, parts(), newer, answers) { SupplyScreenRules.errors(form(it), today) })
+}
+
+/** The same for a purchase. A day stays away when the purchase was taken back [now], unless the person keeps theirs. */
+fun PurchaseDetails.onto(opened: BoughtStart, now: BoughtStart, answers: EditAnswers): PurchaseDetails {
+    fun parts(day: LocalDate?, amount: JsonPrimitive?, price: JsonPrimitive?, sellerId: String?) = JsonObject(mapOf(
+        "day" to JsonPrimitive(day?.toString()), "amount" to (amount ?: JsonNull), "price" to (price ?: JsonNull), "sellerId" to JsonPrimitive(sellerId),
+    ))
+    fun of(start: BoughtStart) =
+        parts(start.day.takeIf { start.isBought }, stockNumber(start.amount), stockNumber(start.price), start.sellerId)
+    val newer = of(now)
+    val merged = purchaseShape.merge(of(opened), parts(day, amount, price, sellerId), newer, answers)
+    fun isNewer(field: String) = merged[field] == newer[field]
+    return copy(
+        day = if (isNewer("day")) now.day.takeIf { now.isBought } else day,
+        amount = if (isNewer("amount")) stockNumber(now.amount) else amount,
+        price = if (isNewer("price")) stockNumber(now.price) else price,
+        sellerId = if (isNewer("sellerId")) now.sellerId else sellerId,
+    )
+}
 
 /** A plain decimal, like "2.5", as the number it is stored as. */
 fun stockNumber(plain: String?): JsonPrimitive? = plain?.let { Json.parseToJsonElement(it).jsonPrimitive }
@@ -113,9 +151,10 @@ class SupplyScreenActions(private val writes: StockWrites, private val context: 
         return writes.mark(row.raw.key.id, StockMark.Counted, amount)
     }
     fun bought(row: ShelfRow, details: PurchaseDetails): RecordWrite {
-        require(details.day <= today)
+        val day = requireNotNull(details.day)
+        require(day <= today)
         return writes.mark(row.raw.key.id, StockMark.Bought, details.amount, details.price, details.sellerId,
-            PhotoDates.momentOn(details.day,context.now,context.zone))
+            PhotoDates.momentOn(day,context.now,context.zone))
     }
     fun delete(row: ShelfRow, entries: List<RawRecord>) = writes.deleteSupply(row.raw.key.id,row.raw,entries)
     fun addLine(text: String?) = writes.addLine(text)
@@ -123,7 +162,7 @@ class SupplyScreenActions(private val writes: StockWrites, private val context: 
     fun undo(line: ShoppingLine): List<RecordWrite> = line.entry?.let(writes::undoEntry) ?: listOf(writes.untick(requireNotNull(line.item)))
     fun remove(line: ShoppingLine) = writes.deleteLine(requireNotNull(line.item))
     fun details(line: ShoppingLine, details: PurchaseDetails, pot: RawRecord?): List<RecordWrite> {
-        require(details.day <= today)
+        require(details.day == null || details.day <= today)
         return if (line.entry != null) writes.updateEntryBought(line.entry,details)
             else writes.updateItemBought(requireNotNull(line.item),details,pot)
     }

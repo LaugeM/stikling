@@ -103,8 +103,9 @@ public static class BackList
         }
 
         // 1. Pests. An everywhere case covers everything, so it doesn't point at anything here.
+        var pointing = cases.Where(c => !c.IsDeleted && c.IsOpen && c.Scope != PestScope.Everywhere).ToList();
         var withCase = activePlants
-            .Select(p => (Plant: p, Case: PestService.CasesFor(p, cases, places).FirstOrDefault(c => c.Scope != PestScope.Everywhere)))
+            .Select(p => (Plant: p, Case: PestService.CasesFor(p, pointing, places).FirstOrDefault()))
             .Where(x => x.Case is not null)
             .OrderBy(x => x.Case!.StartedOn)
             .ThenBy(x => x.Plant.DisplayName, StringComparer.CurrentCultureIgnoreCase);
@@ -112,9 +113,10 @@ public static class BackList
             Add(new BackRow(plant, plant.DisplayName, BackReason.Pest, Pest: found!.Pest, CaseStart: found.StartedOn));
 
         // 2. Cuttings in water, the longest since anyone logged anything first
-        var inWater = activeCuttings
-            .Where(p => p.Medium == GrowingMedium.Water)
-            .Select(p => (Cutting: p, Since: DaysSinceLogged(p, liveTimeline, liveLogs, time, today)))
+        var water = activeCuttings.Where(p => p.Medium == GrowingMedium.Water).ToList();
+        var lastLogged = LastLogged(water, liveTimeline, liveLogs, time);
+        var inWater = water
+            .Select(p => (Cutting: p, Since: DaysSinceLogged(p, lastLogged, today)))
             .OrderByDescending(x => x.Since)
             .ThenBy(x => x.Cutting.DisplayName, StringComparer.CurrentCultureIgnoreCase);
         foreach (var (cutting, since) in inWater)
@@ -152,22 +154,38 @@ public static class BackList
     public static bool IsHolding(DateOnly? backDay, IReadOnlyList<BackRow> rows, PutOffs putOffs, DateOnly today) =>
         backDay is { } day && rows.Count > 0 && !putOffs.IsPutOff(PutOffs.BackList(day), today);
 
-    // Days since the newest entry on the timeline or care log, or since it was started
-    private static int DaysSinceLogged(
-        Propagation cutting, List<TimelineEntry> timeline, List<CareLog> logs, TimeProvider time, DateOnly today)
+    // The day of the newest entry on the timeline or care log of each cutting that has one, read through once
+    private static Dictionary<Guid, DateOnly> LastLogged(
+        List<Propagation> cuttings, List<TimelineEntry> timeline, List<CareLog> logs, TimeProvider time)
     {
-        var last = cutting.StartedOn;
-        foreach (var entry in timeline.Where(e => e.SubjectId == cutting.Id))
+        var last = new Dictionary<Guid, DateOnly>();
+        if (cuttings.Count == 0)
+            return last;
+        var ids = cuttings.Select(p => p.Id).ToHashSet();
+
+        void Note(Guid id, DateOnly day)
         {
-            var day = time.LocalDay(entry.OccurredAt);
-            if (day > last)
-                last = day;
+            if (!last.TryGetValue(id, out var seen) || day > seen)
+                last[id] = day;
         }
-        foreach (var log in logs.Where(l => l.PlantId == cutting.Id))
+
+        foreach (var entry in timeline)
         {
-            if (log.OccurredOn > last)
-                last = log.OccurredOn;
+            if (ids.Contains(entry.SubjectId))
+                Note(entry.SubjectId, time.LocalDay(entry.OccurredAt));
         }
+        foreach (var log in logs)
+        {
+            if (ids.Contains(log.PlantId))
+                Note(log.PlantId, log.OccurredOn);
+        }
+        return last;
+    }
+
+    // Days since anything was logged on it, or since it was started
+    private static int DaysSinceLogged(Propagation cutting, Dictionary<Guid, DateOnly> lastLogged, DateOnly today)
+    {
+        var last = lastLogged.TryGetValue(cutting.Id, out var logged) && logged > cutting.StartedOn ? logged : cutting.StartedOn;
         return Math.Max(0, today.DayNumber - last.DayNumber);
     }
 }

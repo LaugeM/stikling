@@ -96,31 +96,6 @@ data class PotFormDraft(
     fun insideWidthCm() = values.insideWidthCm()
 
     /**
-     * The same form on top of [newest], a record changed on another device since the form opened.
-     * What was changed here stays, and every other field shows the newest value. A number typed
-     * another way without changing it, like 10.0 for 10, gives way to the newest one too.
-     */
-    fun onto(newest: LibraryPot): PotFormDraft {
-        fun <T> pick(field: (LibraryPot) -> T): T =
-            if (field(values) != field(opened)) field(values) else field(newest)
-        // A choice and the unknown value behind it belong together
-        val kind = pick { it.kind to it.unknownOptions["group"] }
-        val material = pick { it.material to it.unknownOptions["material"] }
-        val colour = pick { it.colour to it.unknownOptions["colour"] }
-        val watering = pick { it.watering to it.unknownOptions["selfWatering"] }
-        val unknown = mapOf("group" to kind.second, "material" to material.second,
-            "colour" to colour.second, "selfWatering" to watering.second)
-        val stillTyped = typed.filterKeys { values.number(it) != opened.number(it) }
-        return copy(opened = newest, typed = stillTyped, values = LibraryPot(
-            kind = kind.first, name = pick { it.name }, material = material.first, colour = colour.first,
-            topCm = pick { it.topCm }, bottomCm = pick { it.bottomCm }, heightCm = pick { it.heightCm },
-            rimMm = pick { it.rimMm }, owned = pick { it.owned }, watering = watering.first,
-            notes = pick { it.notes },
-            unknownOptions = buildMap { unknown.forEach { (key, value) -> if (value != null) put(key, value) } },
-        ))
-    }
-
-    /**
      * The next size is a new form and a new id, with the measurements cleared as on the web. All
      * that was typed has been saved by now, so none of it counts as unsaved.
      */

@@ -128,7 +128,7 @@ private fun Form(batch: BatchUi, form: FormView<BatchFormDraft>, save: (() -> Un
     val open = rememberFolds { foldsInUse(batch.data) }
     FormBody(form, words, save, modifier, form.state.errors.map { batch.text.problem(it, emptyList()) }.distinct(), reveal = { wrong ->
         open.value += BatchFold.entries.filter { fold -> fold.fields.any { it in wrong } }
-    }, first = {
+    }, edits = BatchFormWords(batch.text, ui, batch.draft.otherParent), first = {
         if (batch.draft.isNew) Hint(stringResource(R.string.batch_form_intro))
         NameGroup(batch, numberOnTop, openSure)
         batch.lastTime?.let { LastTime(batch, it) }

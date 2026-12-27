@@ -1,5 +1,10 @@
 package app.stikling.core.today
 
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditUnit
+import app.stikling.core.edits.FormEdits
+import app.stikling.core.model.DotNetEnum
 import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.storage.webField
 import app.stikling.core.model.Pest
@@ -20,6 +25,7 @@ import kotlinx.datetime.atTime
 import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -29,6 +35,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** What the form for a pest case holds. */
+@Serializable
 data class CaseForm(
     val pest: Pest,
     val startedOn: LocalDate,
@@ -70,6 +77,41 @@ object CaseWrites {
         form.resolvedOn?.let {
             if (it > today) add(CaseFormError.ResolvedInFuture)
             else if (it < form.startedOn) add(CaseFormError.ResolvedBeforeStart)
+        }
+    }
+
+    private val covered = listOf("scope", "placeId", "plantIds")
+    private val edits = FormEdits(CaseForm.serializer(), listOf("status", "resolvedOn"), covered)
+
+    /** The form as it is filled in from a stored case. */
+    fun form(case: JsonObject, zone: TimeZone): CaseForm {
+        val read = requireNotNull(RecordReader(zone).decode<PestCase>(case)) { "A deleted case has no form." }
+        return CaseForm(
+            read.pest, read.startedOn, read.status,
+            case.string("resolvedOn")?.takeIf { read.status == PestCaseStatus.Resolved }?.let(LocalDate::parse),
+            read.scope, read.placeId.takeIf { read.scope == PestScope.Room },
+            if (read.scope == PestScope.PickedPlants) read.plantIds else emptyList(), read.foundOnPlantIds, read.intervalDays,
+            case.string("notes"),
+        )
+    }
+
+    /**
+     * What to save when the case may have been changed somewhere else since the form read [opened]. [newer] is how it is
+     * stored now. Throws AskFirst when the person has to choose first. See [FormEdits].
+     *
+     * The pest is only seen on plants the case covers. So a plant that one side marked since the form opened, and the other
+     * side doesn't cover, is named in the question, since the mark and its line in the history go away with that choice.
+     */
+    fun merge(opened: CaseForm, mine: CaseForm, newer: CaseForm, answers: EditAnswers, today: LocalDate): CaseForm {
+        if (newer == opened) return mine
+        // The order of the picked plants means nothing, so another order isn't a change
+        fun CaseForm.like(other: CaseForm) = if (plantIds.toSet() == other.plantIds.toSet()) copy(plantIds = other.plantIds) else this
+        fun CaseForm.covers(plant: String) = scope != PestScope.PickedPlants || plantIds.any { it.equals(plant, ignoreCase = true) }
+        fun CaseForm.seen() = foundOnPlantIds.filter(::covers).map { it.lowercase() }
+        val marked = (mine.seen() + newer.seen()).distinct() - opened.foundOnPlantIds.map { it.lowercase() }.toSet()
+        val loses = mapOf(EditChoice.Mine to marked.filterNot(mine::covers), EditChoice.Newer to marked.filterNot(newer::covers))
+        return edits.merge(opened, mine.like(newer).like(opened), newer.like(opened), answers, mapOf(EditUnit(covered).name to loses)) {
+            errors(it, today)
         }
     }
 
@@ -134,10 +176,10 @@ object CaseWrites {
         lines: List<RawRecord>, treatments: List<RawRecord>, resume: Boolean = false,
     ): List<RecordWrite> {
         val parent = case(case, context, role)
-        val pest = read(parent, context).pest
+        val read = read(parent, context)
+        val pest = read.pest
         val found = parent.strings("foundOnPlantIds").map { it.lowercase() }
         val picked = parent.strings("plantIds").map { it.lowercase() }
-        val scope = parent.string("scope") ?: "Everywhere"
         val added = add.map { it.lowercase() }.distinct().filterNot { it in found }
         val removed = remove.map { it.lowercase() }.distinct().filter { it in found }
 
@@ -148,9 +190,8 @@ object CaseWrites {
         val fields = mutableListOf<Pair<String, JsonElement>>()
         val newFound = found.filterNot { it in removed } + added
         if (newFound != found) fields += "foundOnPlantIds" to ids(newFound)
-        if (scope == "PickedPlants" && added.any { it !in picked }) fields += "plantIds" to ids(picked + added.filterNot { it in picked })
-        if ((added.isNotEmpty() || resume) && status(parent) == PestCaseStatus.Monitoring) {
-            val read = read(parent, context)
+        if (read.scope == PestScope.PickedPlants && added.any { it !in picked }) fields += "plantIds" to ids(picked + added.filterNot { it in picked })
+        if ((added.isNotEmpty() || resume) && read.status == PestCaseStatus.Monitoring) {
             fields += "status" to JsonPrimitive("Active")
             fields += statusChanged(read, PestCaseStatus.Monitoring, PestCaseStatus.Active, context, treatments)
         }
@@ -362,11 +403,13 @@ object CaseWrites {
     private fun read(data: JsonObject, context: WriteContext) =
         requireNotNull(RecordReader(context.zone).decode<PestCase>(data))
 
-    private fun status(data: JsonObject) =
-        PestCaseStatus.entries.first { it.name == (data.string("status") ?: "Active") }
+    internal fun status(data: JsonObject): PestCaseStatus {
+        val token = data.webField("status") ?: return PestCaseStatus.Active
+        return requireNotNull(DotNetEnum.parse((token as? JsonPrimitive)?.content.orEmpty(), PestCaseStatus.entries, ignoreCase = true))
+    }
 
     internal fun planRunning(data: JsonObject) =
-        data.present("planStartedOn") && !data.present("planStoppedOn") && (data.string("status") ?: "Active") == "Active"
+        data.present("planStartedOn") && !data.present("planStoppedOn") && status(data) == PestCaseStatus.Active
 
     internal fun steps(data: JsonObject, name: String = "planSteps") =
         (data.webField(name) as? JsonArray).orEmpty().filterIsInstance<JsonObject>()

@@ -316,6 +316,14 @@ else
                 break;
 
             case Shown.Died:
+                @if (plantEdit is { Edit.IsAsking: true })
+                {
+                    <NewerVersion Edit="plantEdit.Edit" Busy="busy" OnBringBack="MarkDiedAsync" OnLeave="CloseSheetAndReloadAsync" />
+                }
+                @foreach (var error in plantErrors)
+                {
+                    <div class="alert alert-danger" role="alert">@error</div>
+                }
                 <p class="mb-3">@Strings.Pests.ProblemMarkDiedQuestion</p>
                 <div class="mb-3">
                     <label class="form-label" for="problem-cause">@Strings.Pests.ProblemWhatHappened <span class="text-body-secondary">@Strings.Pests.Optional</span></label>
@@ -367,6 +375,9 @@ else
     private DateOnly closeOn;
     private string? closeError;
     private string? cause;
+    // The plant as it was when the question about it came up
+    private SheetEdit<Plant>? plantEdit;
+    private IReadOnlyList<string> plantErrors = [];
 
     private DateOnly Today => Time.Today();
 
@@ -403,11 +414,32 @@ else
         loaded = true;
     }
 
+    private bool IsTyping => sheet is Shown.Update or Shown.Edit or Shown.Died;
+
+    private bool goneBehind; // the problem was deleted while its sheet was open, so the page loads again when it closes
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (goneBehind && !IsTyping)
+        {
+            goneBehind = false;
+            await ReloadAsync();
+            StateHasChanged();
+        }
+    }
+
     private async Task ReloadAsync()
     {
-        problem = (await ProblemService.AllAsync()).FirstOrDefault(p => p.Id == Id);
+        var found = (await ProblemService.AllAsync()).FirstOrDefault(p => p.Id == Id);
         var plants = await PlantRepository.GetAllAsync();
-        plant = problem is null ? null : plants.FirstOrDefault(p => p.Id == problem.SubjectId);
+        var on = found is null ? null : plants.FirstOrDefault(p => p.Id == found.SubjectId);
+        // Deleted elsewhere while something is typed in the sheet. The page stays, and saving finds out
+        if ((found is null || on is null) && problem?.Id == Id && plant is not null && IsTyping)
+        {
+            goneBehind = true;
+            return;
+        }
+        (problem, plant) = (found, on);
         if (problem is null || plant is null)
             return;
 
@@ -465,26 +497,43 @@ else
     private async Task SavedAsync()
     {
         sheet = Shown.None;
-        await ReloadAsync();
+        await ReloadAfterSaveAsync(ReloadAsync);
     }
 
     private async Task CloseAsync(ProblemOutcome outcome)
     {
         busy = true;
         closeError = null;
+        status = null;
+        var saved = false;
         try
         {
-            await ProblemService.CloseAsync(problem!, outcome, closeOn);
-            if (outcome == ProblemOutcome.Died)
+            var closed = false;
+            try
+            {
+                closed = await ProblemService.CloseAsync(problem!, outcome, closeOn);
+            }
+            catch (Stikling.Core.PartlySavedException ex)
+            {
+                // It is closed. Only the line on the plant's history is missing
+                closed = true;
+                status = F(Strings.Shared.SavedButNotAll, ex.Message);
+            }
+            saved = true;
+            // Closed on another device meanwhile, so the ending picked here wasn't stored. A deleted one is gone when the page loads
+            if (!closed && problem is { IsDeleted: false, Outcome: { } kept })
+                status = F(Strings.Pests.ProblemClosedElsewhere, ProblemText.Outcome(kept));
+            if (closed && outcome == ProblemOutcome.Died)
             {
                 cause = ProblemText.CauseOfDeath(problem!);
+                plantEdit = plant is null ? null : new(plant);
+                plantErrors = [];
                 sheet = Shown.Died;
             }
             else
             {
                 sheet = Shown.None;
             }
-            await ReloadAsync();
         }
         catch (ArgumentException ex)
         {
@@ -494,21 +543,33 @@ else
         {
             busy = false;
         }
+        if (saved)
+            await ReloadAfterSaveAsync(ReloadAsync);
     }
 
     // The same change the plant page makes from its It died sheet
     private async Task MarkDiedAsync()
     {
+        if (plantEdit is null)
+            return;
         busy = true;
         try
         {
-            var before = plant!.Copy();
-            plant.Status = PlantStatus.Died;
-            plant.CauseOfDeath = Clean(cause);
-            await PlantService.UpdateAsync(before, plant, Labels.For);
+            var outcome = await PlantService.SaveAsync(plantEdit, p =>
+            {
+                p.Status = PlantStatus.Died;
+                p.CauseOfDeath = Clean(cause);
+            }, Labels.For);
+            plantErrors = outcome.Errors;
+            if (!outcome.Saved)
+                return;
             sheet = Shown.None;
             status = Strings.Pests.ProblemMarkedDied;
-            await ReloadAsync();
+            await ReloadAfterSaveAsync(ReloadAsync);
+        }
+        catch (RecordChangedException ex)
+        {
+            plantErrors = [ex.Message];
         }
         finally
         {
@@ -521,8 +582,15 @@ else
         busy = true;
         try
         {
+            status = null;
             await ProblemService.ReopenAsync(problem!);
-            await ReloadAsync();
+            await ReloadAfterSaveAsync(ReloadAsync);
+        }
+        catch (Stikling.Core.PartlySavedException ex)
+        {
+            // It is open again. Only the line on the plant's history is missing
+            status = F(Strings.Shared.SavedButNotAll, ex.Message);
+            await ReloadAfterSaveAsync(ReloadAsync);
         }
         finally
         {

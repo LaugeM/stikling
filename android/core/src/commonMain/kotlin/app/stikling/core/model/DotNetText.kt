@@ -1,5 +1,7 @@
 package app.stikling.core.model
 
+import app.stikling.core.storage.isWebField
+
 /** Text rules as .NET applies them in Core, where Kotlin's own differ in small ways. */
 internal object DotNetText {
     // char.IsWhiteSpace. Kotlin's isWhitespace also counts U+001C to U+001F and leaves out U+0085.
@@ -58,10 +60,14 @@ internal object DotNetEnum {
      * letter case, as the strict converter Core puts on an enum type reads them.
      */
     fun <T : Enum<T>> parse(text: String, entries: List<T>, ignoreCase: Boolean = false): T? {
+        return index(text, entries.size, ignoreCase) { entries[it].name }?.let(entries::get)
+    }
+
+    fun index(text: String, size: Int, ignoreCase: Boolean, nameAt: (Int) -> String): Int? {
         val value = DotNetText.trimStart(text)
         val first = value.firstOrNull() ?: return null
-        val number = if (first in '0'..'9' || first == '-' || first == '+') parseNumber(value) else parseNames(value, entries, ignoreCase)
-        return number?.let { entries.getOrNull(it) }
+        val number = if (first in '0'..'9' || first == '-' || first == '+') parseNumber(value) else parseNames(value, size, ignoreCase, nameAt)
+        return number?.takeIf { it in 0 until size }
     }
 
     // Like int.Parse with a leading sign. Spaces and line breaks may follow, then only NULs.
@@ -81,14 +87,14 @@ internal object DotNetEnum {
         return if (negative && number != 0) null else number
     }
 
-    private fun <T : Enum<T>> parseNames(value: String, entries: List<T>, ignoreCase: Boolean): Int? {
+    private fun parseNames(value: String, size: Int, ignoreCase: Boolean, nameAt: (Int) -> String): Int? {
         var number = 0
         for (token in value.split(',')) {
             val name = DotNetText.trim(token)
-            val entry = entries.firstOrNull {
-                if (ignoreCase) it.name.equals(name, ignoreCase = true) else it.name == name
+            val entry = (0 until size).firstOrNull {
+                if (ignoreCase) nameAt(it).isWebField(name) else nameAt(it) == name
             } ?: return null
-            number = number or entry.ordinal
+            number = number or entry
         }
         return number
     }

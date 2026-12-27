@@ -9,7 +9,7 @@ public class FloweringTests
     private static readonly DateTimeOffset Created = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
     private static int made;
 
-    private static FloweringMark Mark(FloweringStage? stage, LooseDate on, Guid? plant = null, bool deleted = false) =>
+    private static FloweringMark Mark(FloweringStage? stage, LooseDate? on, Guid? plant = null, bool deleted = false) =>
         new()
         {
             PlantId = plant ?? PlantId, Stage = stage, On = on,
@@ -42,6 +42,20 @@ public class FloweringTests
         Assert.False(f.EndUnknown);
         Assert.Equal(new DateOnly(2026, 4, 30), f.LastMarked);
         Assert.Equal(3, f.Marks.Count);
+    }
+
+    [Fact]
+    public void A_mark_without_a_day_is_left_out_and_changes_nothing_else()
+    {
+        var f = Assert.Single(Of(
+            Mark(FloweringStage.InFlower, 2026, 5, 2),
+            Mark(FloweringStage.Done, null),
+            Mark(FloweringStage.Buds, null)));
+
+        Assert.Equal(new DateOnly(2026, 5, 2), f.LastMarked);
+        Assert.True(f.IsOpen);
+        Assert.Single(f.Marks);
+        Assert.Empty(Of(Mark(FloweringStage.InFlower, null)));
     }
 
     [Fact]

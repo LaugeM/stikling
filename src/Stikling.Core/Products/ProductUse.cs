@@ -15,13 +15,13 @@ public sealed record ProductUse(Product Product, int Plants, DateOnly? LastUsed)
         var doses = logs
             .Where(l => !l.IsDeleted)
             .SelectMany(l => l.Products.Select(p => (p.ProductId, l.PlantId, l.OccurredOn)))
-            .ToList();
+            .ToLookup(d => d.ProductId);
 
         return products
             .Where(p => !p.IsDeleted)
             .Select(product =>
             {
-                var used = doses.Where(d => d.ProductId == product.Id).ToList();
+                var used = doses[product.Id].ToList();
                 return new ProductUse(
                     product,
                     used.Select(d => d.PlantId).Distinct().Count(),

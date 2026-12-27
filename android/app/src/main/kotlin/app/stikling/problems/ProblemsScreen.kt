@@ -24,6 +24,7 @@ import app.stikling.CollectionView
 import app.stikling.LeaveDialog
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.edits.FormQuestion
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.GuardForm
 import app.stikling.plantform.GuardFormPlace
@@ -83,6 +84,7 @@ internal class ProblemNav(
     /** Null where the plant's page can't be shown. */
     val openPlant: ((String) -> Unit)?,
     val form: OpenForm,
+    val question: FormQuestion,
     val space: String,
     /** Leaves the page without asking, once the person has said so. */
     val drop: () -> Unit,
@@ -139,6 +141,7 @@ internal fun ProblemsScreen(
 
     fun back() {
         model.clearFailure()
+        model.question.clear()
         asking = false
         forget(listOf(page))
         if ('\n' in path) path = path.substringBeforeLast('\n') else onClose()
@@ -176,7 +179,7 @@ internal fun ProblemsScreen(
     if (asking) LeaveDialog(stay = { asking = false }) { back() }
 
     val openPlant: ((String) -> Unit)? = plantPage?.let { { id -> open(Pages.plant(id)) } }
-    val nav = ProblemNav(page, ui, words, ::open, leave, openPlant, form, space, drop = { back() }) { after, block ->
+    val nav = ProblemNav(page, ui, words, ::open, leave, openPlant, form, model.question, space, drop = { back() }) { after, block ->
         model.write(page, after, block)
     }
     holder.KeepPage(page) {
@@ -210,6 +213,7 @@ private fun Content(nav: ProblemNav, book: ProblemBook) {
     when (kind) {
         Pages.LIST -> ListPage(nav, book)
         Pages.NEW_CASE -> CaseFormPage(nav, book, null, plantId = id)
+        "edit" -> EditCasePage(nav, book, case)
         "report" -> ReportPage(nav, book, id)
         "problem" -> if (problem == null) Muted(stringResource(R.string.problems_problem_gone)) else ProblemPage(nav, book, problem)
         "update", "close" -> when {
@@ -226,8 +230,7 @@ private fun Content(nav: ProblemNav, book: ProblemBook) {
             "trap" -> TrapPage(nav, book, case)
             "follow" -> FollowPage(nav, book, case)
             "move" -> MovePage(nav, book, case)
-            "found" -> FoundPage(nav, book, case)
-            else -> CaseFormPage(nav, book, case)
+            else -> FoundPage(nav, book, case)
         }
     }
     if (nav.ui.saveFailed) ErrorLine(stringResource(R.string.problems_app_save_failed))

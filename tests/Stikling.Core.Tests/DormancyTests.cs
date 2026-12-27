@@ -57,6 +57,7 @@ public class DormancyTests
     {
         var service = new PlantService(plants, timeline, new FixedTime(Now));
         var plant = new Plant { Nickname = "Alocasia", DormantSince = Today.AddDays(-60) };
+        plants.Plants[plant.Id] = plant;
 
         await service.SetDormantAsync(plant, null, Label);
         await service.SetDormantAsync(plant, null, Label); // already awake, nothing more to say
@@ -70,6 +71,7 @@ public class DormancyTests
     {
         var service = new PlantService(plants, timeline, new FixedTime(Now));
         var plant = new Plant { Nickname = "Alocasia", DormantSince = Today.AddDays(-90) };
+        plants.Plants[plant.Id] = plant;
 
         await service.SetStatusAsync([plant], PlantStatus.Died, Label);
 
@@ -82,6 +84,7 @@ public class DormancyTests
     {
         var service = new PlantService(plants, timeline, new FixedTime(Now));
         var plant = new Plant { Nickname = "Hoya", QuarantinedSince = Today.AddDays(-3), QuarantineDays = 14 };
+        plants.Plants[plant.Id] = plant;
 
         await service.SetStatusAsync([plant], PlantStatus.GivenAway, Label);
 

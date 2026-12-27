@@ -106,7 +106,8 @@ function visit(path, {
     return { calls, button, loading, history, opened, startOptions: () => startOptions };
 }
 
-const boot = ["opening", "download", "strip", "start", ["service-worker.js", "none"]];
+const bootBeforeStart = ["opening", "download", "strip", "start"];
+const boot = [...bootBeforeStart, ["service-worker.js", "none"]];
 
 test("the front page stays put until Open starts the download", async () => {
     for (const path of ["/", "/da/?from=search"]) {
@@ -120,53 +121,64 @@ test("the front page stays put until Open starts the download", async () => {
         assert.equal(loading.hidden, false);
         assert.equal(loading.focusCalls.length, 1);
         assert.equal(loading.focusCalls[0].preventScroll, true);
-        assert.deepEqual(calls, boot);
+        assert.deepEqual(calls, bootBeforeStart);
 
         await Promise.resolve();
+        assert.deepEqual(calls, boot);
         assert.equal(opened.get("stikling-opened"), "1");
     }
 });
 
-test("a page the worker controls, an installed app or the stored flag all open at once", () => {
+test("a page the worker controls, an installed app or the stored flag all open at once", async () => {
     for (const signals of [{ controlled: true }, { standalone: true }, { returning: true }]) {
-        assert.deepEqual(visit("/da/help", { reading: true, ...signals }).calls, boot);
-        assert.deepEqual(visit("/", { front: true, ...signals }).calls, ["remove", ...boot]);
+        const reading = visit("/da/help", { reading: true, ...signals });
+        const front = visit("/", { front: true, ...signals });
+        await Promise.resolve();
+        assert.deepEqual(reading.calls, boot);
+        assert.deepEqual(front.calls, ["remove", ...boot]);
     }
 });
 
-test("reading pages and the front page stay static on a first visit, even with no usable storage", () => {
+test("reading pages and the front page stay static on a first visit, even with no usable storage", async () => {
     assert.deepEqual(visit("/da/help", { reading: true }).calls, []);
     assert.deepEqual(visit("/da/help", { reading: true, storage: false }).calls, []);
     assert.deepEqual(visit("/", { front: true, storage: false }).calls, []);
     // The flag can't be read, but the worker still says the app has been opened here
-    assert.deepEqual(visit("/da/help", { reading: true, controlled: true, storage: false }).calls, boot);
+    const controlled = visit("/da/help", { reading: true, controlled: true, storage: false });
+    await Promise.resolve();
+    assert.deepEqual(controlled.calls, boot);
 });
 
-test("the app shell, cached front page and deep links open immediately", () => {
+test("the app shell, cached front page and deep links open immediately", async () => {
     for (const path of ["/", "/plants", "/da/settings"]) {
-        assert.deepEqual(visit(path).calls, boot);
+        const run = visit(path);
+        await Promise.resolve();
+        assert.deepEqual(run.calls, boot);
     }
     for (const path of ["/l/ABC", "/received/abc", "/plants"]) {
-        assert.deepEqual(visit(path, { front: true }).calls, ["remove", ...boot]);
+        const run = visit(path, { front: true });
+        await Promise.resolve();
+        assert.deepEqual(run.calls, ["remove", ...boot]);
     }
 });
 
 test("#open opens the app at once, even on a first visit with no stored flag", async () => {
     for (const path of ["/#open", "/da/#open"]) {
         const { calls, opened } = visit(path, { front: true });
-        assert.deepEqual(calls, ["remove", ...boot]);
+        assert.deepEqual(calls, ["remove", ...bootBeforeStart]);
         assert.equal(opened.size, 0);
 
         await Promise.resolve();
+        assert.deepEqual(calls, ["remove", ...boot]);
         assert.equal(opened.get("stikling-opened"), "1");
     }
 });
 
-test("the flag is only stored once the app has started", async () => {
+test("the flag and service worker registration wait until the app has started", async () => {
     const { calls, button, opened } = visit("/", { front: true, start: "hangs" });
     button.click();
     await Promise.resolve();
-    assert.deepEqual(calls, boot);
+    assert.deepEqual(calls, bootBeforeStart);
     assert.equal(opened.size, 0);
 });
 
@@ -217,4 +229,27 @@ test("a framework file that fails twice is handed back, so the start still fails
 
     const broken = visit("/", { fetch: () => Promise.reject(new TypeError("offline")) });
     await assert.rejects(broken.startOptions().loadBootResource("pdb", "A.pdb", "_framework/A.pdb", ""), /offline/);
+});
+
+test("fingerprinted framework files use the browser cache on the first try and bypass it on retry", async () => {
+    const seen = [];
+    const answers = [
+        { ok: true, status: 200 },
+        { ok: false, status: 503 },
+        { ok: true, status: 200 },
+        { ok: true, status: 200 }
+    ];
+    const fetch = (uri, options) => { seen.push([uri, options]); return Promise.resolve(answers.shift()); };
+    const { startOptions } = visit("/", { fetch });
+    const load = startOptions().loadBootResource;
+
+    await load("dotnetwasm", "dotnet.native.brtyf2p7t5.wasm", "_framework/dotnet.native.brtyf2p7t5.wasm", "sha256-abc");
+    await load("assembly", "Stikling.Web.abc1234567.wasm", "_framework/Stikling.Web.abc1234567.wasm", "sha256-def");
+    await load("assembly", "Stikling.Core.wasm", "_framework/Stikling.Core.wasm", "sha256-ghi");
+
+    assert.equal(seen[0][1].cache, "default");
+    assert.equal(seen[0][1].integrity, "sha256-abc");
+    assert.equal(seen[1][1].cache, "default");
+    assert.equal(seen[2][1].cache, "no-cache");
+    assert.equal(seen[3][1].cache, "no-cache");
 });

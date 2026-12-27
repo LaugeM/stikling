@@ -5,7 +5,7 @@ using Stikling.Core.Sync;
 
 namespace Stikling.Core.Tests;
 
-/// <summary>What gets sent and what is dropped from the change list, depending on the person's role.</summary>
+/// <summary>What gets sent and what stays on the change list, depending on the person's role.</summary>
 public class PeopleSyncTests
 {
     private const string Plants = "plants";
@@ -50,7 +50,7 @@ public class PeopleSyncTests
     }
 
     [Fact]
-    public async Task A_helper_sends_what_they_added_and_the_rest_comes_off_the_list_and_stays_here()
+    public async Task A_helper_sends_what_they_added_and_the_rest_stays_pending()
     {
         var plant = Plant("Monstera");
         var mine = Log(me);
@@ -76,7 +76,7 @@ public class PeopleSyncTests
         Assert.Null(server.Find(collectionId, "careLogs", unknown.Id));
         Assert.Null(server.Find(collectionId, "timeline", change.Id));
 
-        Assert.Empty(phone.Pending);
+        Assert.Equal(4, phone.Pending.Count);
         Assert.NotNull(phone.Get<Plant>(Plants, plant.Id));
         Assert.NotNull(phone.Get<CareLog>("careLogs", theirs.Id));
     }
@@ -94,7 +94,7 @@ public class PeopleSyncTests
     }
 
     [Fact]
-    public async Task A_viewer_sends_only_settings_and_the_rest_comes_off_the_list()
+    public async Task A_viewer_sends_only_settings_and_the_rest_stays_pending()
     {
         phone.Save(Plants, Plant("Edited"));
         phone.Save("careLogs", Log(me));
@@ -104,25 +104,30 @@ public class PeopleSyncTests
 
         Assert.Equal(1, result.Sent);
         Assert.Empty(server.Pushed);
-        Assert.Empty(phone.Pending);
+        Assert.Equal(2, phone.Pending.Count);
         Assert.NotNull(await server.GetSettingsAsync());
     }
 
-    [Fact]
-    public async Task A_change_made_again_while_it_was_being_dropped_stays_on_the_list()
+    [Theory]
+    [InlineData(CollectionRole.Viewer)]
+    [InlineData(CollectionRole.Helper)]
+    public async Task A_blocked_change_stays_counted_until_it_can_be_sent(CollectionRole role)
     {
         var plant = Plant("Monstera");
         phone.Save(Plants, plant);
+        await Sync(role);
 
-        // The list is read, then the same record is changed again before the entry is taken off
-        var store = new ChangesAfterReading(phone, plant);
-        await new SyncService(store, server).SyncAsync(collectionId, As(CollectionRole.Viewer));
-
+        Assert.Equal(1, (await Sync(role)).Blocked);
         Assert.Single(phone.Pending);
+        Assert.Null(server.Find(collectionId, Plants, plant.Id));
+
+        Assert.Equal(1, (await Sync(CollectionRole.Editor)).Sent);
+        Assert.Empty(phone.Pending);
+        Assert.NotNull(server.Find(collectionId, Plants, plant.Id));
     }
 
     [Fact]
-    public async Task A_helper_reason_from_the_server_takes_the_change_off_the_list_without_counting_as_refused()
+    public async Task A_helper_reason_from_the_server_leaves_the_change_pending()
     {
         var log = Log(me);
         phone.Save("careLogs", log);
@@ -132,7 +137,7 @@ public class PeopleSyncTests
 
         Assert.Equal(0, result.Sent);
         Assert.Equal(0, result.Refused);
-        Assert.Empty(phone.Pending);
+        Assert.Single(phone.Pending);
         Assert.NotNull(phone.Get<CareLog>("careLogs", log.Id));
     }
 
@@ -145,7 +150,7 @@ public class PeopleSyncTests
         var result = await Sync(CollectionRole.Helper);
 
         Assert.Equal(0, result.Refused);
-        Assert.Empty(phone.Pending);
+        Assert.Single(phone.Pending);
     }
 
     [Fact]
@@ -229,24 +234,5 @@ public class PeopleSyncTests
 
         Assert.Equal(1, result.Sent);
         Assert.Equal(me, phone.Get<CareLog>("careLogs", log.Id)?.CreatedBy);
-    }
-
-    /// <summary>A device whose record is changed again between reading the change list and dropping it.</summary>
-    private sealed class ChangesAfterReading(FakeSyncStore inner, Plant plant) : ISyncStore
-    {
-        public Task<SyncState?> GetStateAsync() => inner.GetStateAsync();
-        public Task SaveStateAsync(SyncState state) => inner.SaveStateAsync(state);
-        public Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max, string? after = null) => inner.GetPendingAsync(kinds, max, after);
-        public Task MarkSentAsync(IReadOnlyList<PendingRecord> sent) => inner.MarkSentAsync(sent);
-        public Task QueueAllAsync() => inner.QueueAllAsync();
-        public Task<IReadOnlyList<JsonElement>> GetAsync(string kind, IReadOnlyCollection<Guid> ids) => inner.GetAsync(kind, ids);
-        public Task SaveFromServerAsync(string kind, IReadOnlyList<ServerCopy> records) => inner.SaveFromServerAsync(kind, records);
-
-        public Task DropPendingAsync(IReadOnlyList<PendingRecord> dropped)
-        {
-            plant.UpdatedAt = plant.UpdatedAt.AddMinutes(1);
-            inner.Save("plants", plant);
-            return inner.DropPendingAsync(dropped);
-        }
     }
 }

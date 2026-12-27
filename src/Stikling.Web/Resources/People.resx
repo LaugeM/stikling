@@ -38,6 +38,12 @@
   <data name="OpenNow" xml:space="preserve">
     <value>Open now</value>
   </data>
+  <data name="OtherCopyHint" xml:space="preserve">
+    <value>This device has two copies of this collection. Only the one that is open syncs.</value>
+  </data>
+  <data name="OpenOtherCopy" xml:space="preserve">
+    <value>Open the other copy</value>
+  </data>
   <data name="Open" xml:space="preserve">
     <value>Open</value>
     <comment>Button that opens another collection.</comment>
@@ -97,7 +103,7 @@
     <value>Remove from this device</value>
   </data>
   <data name="RemoveFromDeviceExplain" xml:space="preserve">
-    <value>Removes {0} and its photos from this device. Your own collection isn't touched.</value>
+    <value>Removes {0} and its photos from this device. Everything else on this device stays.</value>
     <comment>{0} is the name of the collection.</comment>
   </data>
   <data name="MembersTitle" xml:space="preserve">
@@ -294,6 +300,10 @@
     <value>You can't change this in {0}. The owner can give you more rights.</value>
     <comment>Same, when the owner's name isn't known yet.</comment>
   </data>
+  <data name="CantChangePaused" xml:space="preserve">
+    <value>You can't change the plants here yet, because “{0}” is kept separately on this device. On the Account page you can open “{0}”, or choose what to do with the plants here.</value>
+    <comment>Same, when the plants on screen aren't the ones in the person's collection. {0} is the collection's name.</comment>
+  </data>
   <data name="ByName" xml:space="preserve">
     <value>by {0}</value>
     <comment>After an entry in a shared collection that someone else made. {0} is their name.</comment>
@@ -338,10 +348,6 @@
   <data name="NameOwners" xml:space="preserve">
     <value>{0} plants</value>
     <comment>What someone else's collection is called when it still has the name the server gave it. {0} is the owner's name with its possessive ending (Alma's).</comment>
-  </data>
-  <data name="RemoveNeedsOwnCollection" xml:space="preserve">
-    <value>To remove the data from this device, open your own collection first, so it can check that everything has been sent.</value>
-    <comment>Shown instead of the option to remove the data when signing out or deleting the account while a shared collection is open.</comment>
   </data>
   <data name="CopyFailed" xml:space="preserve">
     <value>The link couldn't be copied automatically. It's selected, so you can copy it yourself.</value>
@@ -485,5 +491,73 @@
   </data>
   <data name="RemoveFromDeviceFailed" xml:space="preserve">
     <value>Couldn't remove the collection from this device. Close other tabs with Stikling and try again.</value>
+  </data>
+  <data name="OtherCopiesTitle" xml:space="preserve">
+    <value>Also on this device</value>
+  </data>
+  <data name="OtherCopiesHint" xml:space="preserve">
+    <value>Nothing in these syncs. You can open one to look at it and save a backup.</value>
+  </data>
+  <data name="CopyClose" xml:space="preserve">
+    <value>Close it</value>
+  </data>
+  <data name="CopyNoCollection" xml:space="preserve">
+    <value>Plants that aren't in a collection</value>
+  </data>
+  <data name="CopyNoName" xml:space="preserve">
+    <value>A collection without a name</value>
+  </data>
+  <data name="CopyDefaultName" xml:space="preserve">
+    <value>My plants</value>
+  </data>
+  <data name="CopyKeptBy" xml:space="preserve">
+    <value>{0} kept it on this device</value>
+  </data>
+  <data name="CopyKeptBySomeone" xml:space="preserve">
+    <value>Someone kept it on this device</value>
+  </data>
+  <data name="CopyKeptUnknown" xml:space="preserve">
+    <value>The app can't tell who kept it</value>
+  </data>
+  <data name="CopyOnlyHere" xml:space="preserve">
+    <value>Only on this device</value>
+  </data>
+  <data name="CopyUnsentChanges_One" xml:space="preserve">
+    <value>{0} change hasn't been sent</value>
+  </data>
+  <data name="CopyUnsentChanges_Other" xml:space="preserve">
+    <value>{0} changes haven't been sent</value>
+  </data>
+  <data name="CopyUnsentMedia_One" xml:space="preserve">
+    <value>{0} photo or file hasn't been sent</value>
+  </data>
+  <data name="CopyUnsentMedia_Other" xml:space="preserve">
+    <value>{0} photos or files haven't been sent</value>
+  </data>
+  <data name="CopyRemoveTheirs" xml:space="preserve">
+    <value>{0} kept it here. Only remove it if {0} doesn't need it any more.</value>
+  </data>
+  <data name="CopyRemoveUnsent" xml:space="preserve">
+    <value>What hasn't been sent is lost. To keep it, open {0} and save a backup first.</value>
+  </data>
+  <data name="CopyRemoveUnsentHere" xml:space="preserve">
+    <value>What hasn't been sent is lost. To keep it, save a backup first.</value>
+  </data>
+  <data name="CopyMayBeLast" xml:space="preserve">
+    <value>This may be the last copy.</value>
+    <comment>Before removing a collection from the device that the app can't say is anywhere else.</comment>
+  </data>
+  <data name="CopyKeep" xml:space="preserve">
+    <value>To keep it, open {0} and save a backup first.</value>
+    <comment>{0} is the name of the collection.</comment>
+  </data>
+  <data name="CopyKeepHere" xml:space="preserve">
+    <value>To keep it, save a backup first.</value>
+  </data>
+  <data name="LookingLine" xml:space="preserve">
+    <value>You're only looking at {0}. Nothing here can be changed, and nothing syncs.</value>
+  </data>
+  <data name="CantChangeLooking" xml:space="preserve">
+    <value>“{0}” is only open to look at, so nothing in it can be changed. You can close it on the Account page.</value>
   </data>
 </root>

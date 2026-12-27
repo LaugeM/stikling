@@ -1872,4 +1872,7 @@
   <data name="ListSelectHint" xml:space="preserve">
     <value>Vælg flere og udskriv etiketter</value>
   </data>
+  <data name="DetStageFinishedElsewhere" xml:space="preserve">
+    <value>Formeringen er afsluttet et andet sted, så stadiet blev ikke ændret.</value>
+  </data>
 </root>

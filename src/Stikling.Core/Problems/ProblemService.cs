@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Timeline;
 using Strings = Stikling.Core.Resources;
@@ -83,27 +84,100 @@ public sealed class ProblemService(
         return draft;
     }
 
+    /// <summary>
+    /// Adds an update from a form, unless it has to ask first because the problem was deleted elsewhere. A problem that
+    /// was only closed gets the update all the same.
+    /// </summary>
+    /// <param name="problemEdit">The problem as the form opened it. It comes back with the update when the person says so.</param>
+    public async Task<EditOutcome> AddUpdateAsync(
+        Problem problem, ProblemUpdate draft, IReadOnlyList<Guid> photoIds, RecordEdit<Problem> problemEdit)
+    {
+        Prepare(problem, draft, photoIds.Count);
+        if (await AskAboutGoneAsync(problem, problemEdit) is { } asked)
+            return asked;
+        await AddUpdateAsync(problem, draft, photoIds);
+        return EditOutcome.Done;
+    }
+
+    // Brings a deleted problem back when the person has said so. What to stop with otherwise, or null to go on
+    private async Task<EditOutcome?> AskAboutGoneAsync(Problem problem, RecordEdit<Problem> problemEdit)
+    {
+        // Still brought back means an earlier try failed before its lines were written, so they are written now
+        if (await problems.GetWithDeletedAsync(problem.Id) is { IsDeleted: false } && !problemEdit.IsBroughtBack)
+            return null;
+        var outcome = await EditAsync(problem.Copy(), problemEdit);
+        return outcome.Saved ? null : outcome;
+    }
+
     /// <summary>Saves a problem whose signs, note, start or look again day were changed, and rewrites its opening line.</summary>
-    public async Task EditAsync(Problem problem)
+    /// <param name="edit">The problem as the form opened it, to ask first when it was changed or deleted elsewhere.</param>
+    public async Task<EditOutcome> EditAsync(Problem problem, RecordEdit<Problem> edit)
     {
         problem.Signs = problem.Signs.Distinct().ToList();
         problem.Note = Clean(problem.Note);
+        // A line written before a try failed isn't written again
+        if (edit is { IsBroughtBack: true, Written: { } written })
+            (problem.TimelineEntryId, problem.ClosedTimelineEntryId) = (written.TimelineEntryId, written.ClosedTimelineEntryId);
         Check(problem);
 
-        await Rewrite(problem, problem.TimelineEntryId, ProblemText.OpenedLines(problem), problem.StartedOn);
-        await problems.SaveAsync(problem);
+        return await edit.SaveAsync(problem, problems.GetWithDeletedAsync, async (_, record) =>
+        {
+            // Deleting the problem took its lines off the history
+            List<TimelineEntry> added = [];
+            if (edit.IsBroughtBack)
+            {
+                if (await LineAsync(record, record.TimelineEntryId) is null)
+                {
+                    added.Add(NewEntry(record, ProblemText.OpenedLines(record), record.StartedOn, []));
+                    record.TimelineEntryId = added[^1].Id;
+                }
+                if (record is { ClosedOn: { } closed, Outcome: { } outcome } && await LineAsync(record, record.ClosedTimelineEntryId) is null)
+                {
+                    added.Add(NewEntry(record, ProblemText.ClosedLines(outcome), closed, []));
+                    record.ClosedTimelineEntryId = added[^1].Id;
+                }
+            }
+
+            // The problem first, so one that is turned down doesn't change its line
+            await problems.SaveAsync(record);
+            await PartlySavedException.AfterSaveAsync(async () =>
+            {
+                foreach (var line in added)
+                    await timeline.AddAsync(line);
+                if (added.All(l => l.Id != record.TimelineEntryId))
+                    await Rewrite(record, record.TimelineEntryId, ProblemText.OpenedLines(record), record.StartedOn);
+            });
+        }, p => p.Validate(Today));
     }
 
     /// <summary>Saves a corrected update and rewrites its line. The photos on the line are kept.</summary>
-    public async Task EditUpdateAsync(Problem problem, ProblemUpdate update)
+    /// <param name="edit">The update as the form opened it, to ask first when it was changed or deleted elsewhere.</param>
+    /// <param name="problemEdit">The problem as the form opened it. An update isn't saved under one that is deleted, so both come back together.</param>
+    public async Task<EditOutcome> EditUpdateAsync(
+        Problem problem, ProblemUpdate update, RecordEdit<ProblemUpdate> edit, RecordEdit<Problem> problemEdit)
     {
-        var line = update.TimelineEntryId is { } id
-            ? (await timeline.GetForAsync(problem.SubjectId)).FirstOrDefault(e => e.Id == id)
-            : null;
-        Prepare(problem, update, line?.PhotoIds.Count ?? 0);
+        var photoCount = (await LineAsync(problem, update.TimelineEntryId))?.PhotoIds.Count ?? 0;
+        Prepare(problem, update, photoCount);
 
-        await Rewrite(problem, update.TimelineEntryId, ProblemText.UpdateLines(update), update.OccurredOn);
-        await updates.SaveAsync(update);
+        // One answer for both, since deleting a problem deletes its updates
+        if (problemEdit.IsBroughtBack && await updates.GetWithDeletedAsync(update.Id) is null or { IsDeleted: true })
+            edit.BringBack();
+        if (await AskAboutGoneAsync(problem, problemEdit) is { } asked)
+            return asked;
+
+        return await edit.SaveAsync(update, updates.GetWithDeletedAsync, async (_, record) =>
+        {
+            var added = edit.IsBroughtBack && await LineAsync(problem, record.TimelineEntryId) is null
+                ? NewEntry(problem, ProblemText.UpdateLines(record), record.OccurredOn, [])
+                : null;
+            if (added is not null)
+                record.TimelineEntryId = added.Id;
+
+            await updates.SaveAsync(record);
+            await PartlySavedException.AfterSaveAsync(() => added is not null
+                ? timeline.AddAsync(added)
+                : Rewrite(problem, record.TimelineEntryId, ProblemText.UpdateLines(record), record.OccurredOn));
+        }, u => Errors(problem, u, photoCount));
     }
 
     /// <summary>
@@ -117,39 +191,48 @@ public sealed class ProblemService(
         await TakeOffLine(update.TimelineEntryId, subject);
     }
 
-    /// <summary>Closes a problem on a day and writes how it ended on the history.</summary>
-    public async Task CloseAsync(Problem problem, ProblemOutcome outcome, DateOnly day)
-    {
-        var closed = problem.Copy();
-        closed.ClosedOn = day;
-        closed.Outcome = outcome;
-        Check(closed);
-
-        var entry = NewEntry(problem, ProblemText.ClosedLines(outcome), day, []);
-        await timeline.AddAsync(entry);
-
-        problem.ClosedOn = day;
-        problem.Outcome = outcome;
-        problem.ClosedTimelineEntryId = entry.Id;
-        await problems.SaveAsync(problem);
-    }
+    /// <summary>Closes a problem on a day and writes how it ended on the history. One that is closed already stays as it is.</summary>
+    /// <returns>False when it was closed or deleted already, so <paramref name="outcome"/> wasn't stored.</returns>
+    public Task<bool> CloseAsync(Problem problem, ProblemOutcome outcome, DateOnly day) =>
+        RecordChanges.ChangeAsync(problem, problems.GetWithDeletedAsync, async (_, record) =>
+        {
+            // The problem first, so a save that fails leaves no line, and trying again writes only one
+            var entry = NewEntry(record, ProblemText.ClosedLines(outcome), day, []);
+            record.ClosedTimelineEntryId = entry.Id;
+            await problems.SaveAsync(record);
+            await PartlySavedException.AfterSaveAsync(() => timeline.AddAsync(entry));
+        }, p =>
+        {
+            // Closed on another device already, and that is how it ended
+            if (p.ClosedOn is not null)
+                return false;
+            p.ClosedOn = day;
+            p.Outcome = outcome;
+            Check(p);
+            return true;
+        });
 
     /// <summary>
     /// Opens a closed problem again. The line about it ending stays on the history, since it
     /// happened, and a new line says it came back.
     /// </summary>
-    public async Task ReopenAsync(Problem problem)
-    {
-        await timeline.AddAsync(NewEntry(problem, ProblemText.ReopenedLines, Today, []));
-
-        problem.ClosedOn = null;
-        problem.Outcome = null;
-        problem.ClosedTimelineEntryId = null;
-        problem.ReopenedOn = Today;
-        problem.ReopenedAt = time.GetUtcNow();
-        problem.LookAgainOn = null;
-        await problems.SaveAsync(problem);
-    }
+    public Task ReopenAsync(Problem problem) =>
+        RecordChanges.ChangeAsync(problem, problems.GetWithDeletedAsync, async (_, record) =>
+        {
+            await problems.SaveAsync(record);
+            await PartlySavedException.AfterSaveAsync(() => timeline.AddAsync(NewEntry(record, ProblemText.ReopenedLines, Today, [])));
+        }, p =>
+        {
+            if (p.ClosedOn is null)
+                return false;
+            p.ClosedOn = null;
+            p.Outcome = null;
+            p.ClosedTimelineEntryId = null;
+            p.ReopenedOn = Today;
+            p.ReopenedAt = time.GetUtcNow();
+            p.LookAgainOn = null;
+            return true;
+        });
 
     /// <summary>
     /// Deletes a problem, its updates and the history lines they wrote. A line with photos stays
@@ -251,18 +334,48 @@ public sealed class ProblemService(
     public static IReadOnlyList<LookAgain> LookAgainDue(
         IEnumerable<Problem> problems, IEnumerable<ProblemUpdate> updates, IEnumerable<Plant> plants, DateOnly today)
     {
-        var updateList = updates.ToList();
+        var openProblems = problems.Where(p => !p.IsDeleted && p.IsOpen).ToList();
+        if (openProblems.Count == 0)
+            return [];
+
+        var activePlants = new Dictionary<Guid, Plant>();
+        foreach (var p in plants)
+            if (!p.IsDeleted && p.InCollection)
+                activePlants[p.Id] = p;
+
+        var updatesByProblem = updates.Where(u => !u.IsDeleted).ToLookup(u => u.ProblemId);
         var due = new List<LookAgain>();
-        foreach (var problem in problems.Where(p => !p.IsDeleted && p.IsOpen))
+        foreach (var problem in openProblems)
         {
-            var plant = plants.FirstOrDefault(p => p.Id == problem.SubjectId);
-            if (plant is not { IsDeleted: false, InCollection: true })
+            if (!activePlants.TryGetValue(problem.SubjectId, out var plant))
                 continue;
-            var own = updateList.Where(u => u.ProblemId == problem.Id);
-            if (LookAgainOn(problem, own) is { } day && day <= today)
+            if (LookAgainOn(problem, updatesByProblem[problem.Id]) is { } day && day <= today)
                 due.Add(new LookAgain(problem, plant, day));
         }
         return due.OrderBy(d => d.Since).ToList();
+    }
+
+    internal static IReadOnlyList<LookAgain> PrepareLookAgain(
+        IEnumerable<Problem> problems, IEnumerable<ProblemUpdate> updates, IReadOnlyList<Plant> activePlants)
+    {
+        var openProblems = problems.Where(p => !p.IsDeleted && p.IsOpen).ToList();
+        if (openProblems.Count == 0)
+            return [];
+
+        var byId = new Dictionary<Guid, Plant>(activePlants.Count);
+        for (var i = 0; i < activePlants.Count; i++)
+            byId[activePlants[i].Id] = activePlants[i];
+
+        var updatesByProblem = updates.Where(u => !u.IsDeleted).ToLookup(u => u.ProblemId);
+        var list = new List<LookAgain>();
+        foreach (var problem in openProblems)
+        {
+            if (!byId.TryGetValue(problem.SubjectId, out var plant))
+                continue;
+            if (LookAgainOn(problem, updatesByProblem[problem.Id]) is { } day)
+                list.Add(new LookAgain(problem, plant, day));
+        }
+        return list.OrderBy(d => d.Since).ToList();
     }
 
     /// <summary>How the problem looks now: the trend of its newest update that has one.</summary>
@@ -341,12 +454,19 @@ public sealed class ProblemService(
         update.ProblemId = problem.Id;
         update.Did = update.Did.Distinct().ToList();
         update.Note = Clean(update.Note);
-        if (update.Trend is null && update.Did.Count == 0 && update.Note is null && photoCount == 0)
-            throw new ArgumentException(Strings.Pests.UpdateNeedsSomething);
-        if (update.OccurredOn < problem.StartedOn)
-            throw new ArgumentException(Strings.Pests.UpdateBeforeProblem);
-        if (update.Validate(Today).FirstOrDefault() is { } error)
+        if (Errors(problem, update, photoCount).FirstOrDefault() is { } error)
             throw new ArgumentException(error);
+    }
+
+    private List<string> Errors(Problem problem, ProblemUpdate update, int photoCount)
+    {
+        var errors = new List<string>();
+        if (update.Trend is null && update.Did.Count == 0 && string.IsNullOrWhiteSpace(update.Note) && photoCount == 0)
+            errors.Add(Strings.Pests.UpdateNeedsSomething);
+        if (update.OccurredOn < problem.StartedOn)
+            errors.Add(Strings.Pests.UpdateBeforeProblem);
+        errors.AddRange(update.Validate(Today));
+        return errors;
     }
 
     private void Check(Problem problem)
@@ -370,13 +490,13 @@ public sealed class ProblemService(
         return entry;
     }
 
+    private async Task<TimelineEntry?> LineAsync(Problem problem, Guid? entryId) =>
+        entryId is { } id ? (await timeline.GetForAsync(problem.SubjectId)).FirstOrDefault(e => e.Id == id) : null;
+
     /// <summary>Changes the text and day of a line already on the history. A line that is gone is left.</summary>
     private async Task Rewrite(Problem problem, Guid? entryId, IReadOnlyList<HistoryLine> lines, DateOnly day)
     {
-        if (entryId is not { } id)
-            return;
-        var entry = (await timeline.GetForAsync(problem.SubjectId)).FirstOrDefault(e => e.Id == id);
-        if (entry is null)
+        if (await LineAsync(problem, entryId) is not { } entry)
             return;
         HistoryText.Set(entry, lines);
         entry.OccurredAt = time.MomentOn(day);

@@ -5,6 +5,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
@@ -108,6 +110,38 @@ class PropagationRouteTest {
         waitFor("Dild")
         ui.onNodeWithText("Mynte").assertDoesNotExist()
         ui.onNodeWithText("By the window").assertDoesNotExist()
+    }
+
+    @Test
+    fun aReferencePhotoIsShownApartFromTheHistoryAndOpens() {
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("No propagations yet")
+        runBlocking {
+            app.records.open().saveLocal(listOf(batch("Basil"), RawRecord.read(main, "photos",
+                """{"id":"$photo","subjectId":"$id","subjectType":"Propagation","isReference":true,
+                    "takenAt":"2026-03-02T12:00:00Z","description":"A grown one in a shop"}""")))
+        }
+        app.collectionView.value = CollectionView(revision = 1)
+        waitFor("Basil")
+        ui.onNodeWithText("Basil").performClick()
+        waitFor("By the window")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Reference · not this propagation"))
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(referencePhoto)
+        // It isn't a photo of the batch, so it never becomes the large one at the top.
+        ui.onNodeWithText("A grown one in a shop", substring = true).assertDoesNotExist()
+        ui.onNode(referencePhoto).performClick()
+        waitForPart("A grown one in a shop")
+        ui.onNodeWithContentDescription("Close photo").performClick()
+        ui.onNodeWithText("A grown one in a shop", substring = true).assertDoesNotExist()
+    }
+
+    /** The small photo, by what TalkBack says a tap on it does. */
+    private val referencePhoto = SemanticsMatcher("opens a reference photo") {
+        it.config.getOrNull(SemanticsActions.OnClick)?.label == "Open reference photo"
+    }
+
+    private fun waitForPart(text: String) {
+        ui.waitUntil(10_000) { ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test

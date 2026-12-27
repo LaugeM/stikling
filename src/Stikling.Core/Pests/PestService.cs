@@ -157,7 +157,8 @@ public static class PestService
         int cleanWeeks = DefaultCleanWeeks,
         PutOffs? putOffs = null)
     {
-        var list = treatments.ToList();
+        // Only the case's own treatments count, so everything below reads through those alone
+        var list = treatments.Where(t => !t.IsDeleted && t.CaseId == item.Id).ToList();
         var next = NextDue(item, list, putOffs);
         var index = item.PlanRunning ? PlanProgress.CurrentIndex(item, list) : -1;
         var doneOn = PlanProgress.DoneOn(item, list);
@@ -231,6 +232,54 @@ public static class PestService
             item.TreatingAgainOn = today;
     }
 
+    /// <summary>
+    /// Resolves a case from its button. False, with nothing changed, when it was resolved already, like this and the
+    /// ones below, which are made on the newest version of the case.
+    /// </summary>
+    public static bool Resolve(PestCase item, DateOnly today)
+    {
+        if (!item.IsOpen)
+            return false;
+        item.Status = PestCaseStatus.Resolved;
+        item.ResolvedOn = today;
+        return true;
+    }
+
+    /// <summary>Goes from treating to watching. False when the case isn't being treated.</summary>
+    public static bool StartWatching(PestCase item, DateOnly today, IEnumerable<PestTreatment>? treatments = null) =>
+        item.Status == PestCaseStatus.Active && GoTo(item, PestCaseStatus.Monitoring, today, treatments);
+
+    /// <summary>Goes back to treating. False when the case is treated already, or was resolved.</summary>
+    public static bool TreatAgain(PestCase item, DateOnly today, IEnumerable<PestTreatment>? treatments = null) =>
+        item.Status == PestCaseStatus.Monitoring && GoTo(item, PestCaseStatus.Active, today, treatments);
+
+    private static bool GoTo(PestCase item, PestCaseStatus status, DateOnly today, IEnumerable<PestTreatment>? treatments)
+    {
+        var from = item.Status;
+        item.Status = status;
+        StatusChanged(item, from, today, treatments);
+        return true;
+    }
+
+    /// <summary>Stops the plan the page showed. False when it isn't running, or another plan was started since.</summary>
+    /// <param name="startedOn">The day the plan on the page started.</param>
+    public static bool StopPlan(PestCase item, Guid? planId, DateOnly? startedOn, DateOnly today)
+    {
+        if (!item.PlanRunning || item.PlanId != planId || item.PlanStartedOn != startedOn)
+            return false;
+        item.PlanStoppedOn = today;
+        return true;
+    }
+
+    /// <summary>Starts following a plan. False when another one is running, or the case isn't being treated.</summary>
+    public static bool StartPlan(PestCase item, TreatmentPlan plan, DateOnly on)
+    {
+        if (item.PlanRunning || item.Status != PestCaseStatus.Active)
+            return false;
+        item.StartPlan(plan, on);
+        return true;
+    }
+
     /// <summary>The cases that have been clean long enough and checked lately, so they can be resolved.</summary>
     public static IReadOnlyList<PestCaseView> ReadyToResolve(IEnumerable<PestCaseView> cases) =>
         cases
@@ -258,27 +307,50 @@ public static class PestService
         Plant plant,
         IEnumerable<PestCase> cases,
         IEnumerable<PestTreatment> treatments,
-        Places places)
+        Places places) =>
+        new CheckDays(cases, treatments).LatestFor(plant, places);
+
+    // The newest look at each plant and on each case, read once so many plants can be asked about
+    private sealed class CheckDays
     {
-        var logged = treatments.Where(t => !t.IsDeleted).ToList();
-        DateOnly? latest = null;
+        private readonly Dictionary<Guid, DateOnly> byPlant = [];
+        private readonly List<(PestCase Case, DateOnly Day)> byCase = [];
 
-        foreach (var t in logged)
+        public CheckDays(IEnumerable<PestCase> cases, IEnumerable<PestTreatment> treatments)
         {
-            if (t.PlantId == plant.Id && t.Kind == PestTreatmentKind.Checked)
-                latest = Later(latest, t.OccurredOn);
-        }
-
-        foreach (var c in cases.Where(c => !c.IsDeleted && Covers(c, plant, places)))
-        {
-            foreach (var t in logged.Where(t => t.CaseId == c.Id))
+            var ofCase = new Dictionary<Guid, DateOnly>();
+            foreach (var t in treatments.Where(t => !t.IsDeleted))
             {
-                if (t.Kind == PestTreatmentKind.Checked || (t.Kind == PestTreatmentKind.TrapCount && t.OnTrap is not null))
-                    latest = Later(latest, t.OccurredOn);
+                var isCheck = t.Kind == PestTreatmentKind.Checked;
+                if (isCheck && t.PlantId is { } plantId)
+                    Keep(byPlant, plantId, t.OccurredOn);
+                if (isCheck || (t.Kind == PestTreatmentKind.TrapCount && t.OnTrap is not null))
+                    Keep(ofCase, t.CaseId, t.OccurredOn);
+            }
+
+            foreach (var c in cases)
+            {
+                if (!c.IsDeleted && ofCase.TryGetValue(c.Id, out var day))
+                    byCase.Add((c, day));
             }
         }
 
-        return latest;
+        public DateOnly? LatestFor(Plant plant, Places places)
+        {
+            DateOnly? latest = byPlant.TryGetValue(plant.Id, out var own) ? own : null;
+            foreach (var (item, day) in byCase)
+            {
+                if ((latest is not { } so || day > so) && Covers(item, plant, places))
+                    latest = day;
+            }
+            return latest;
+        }
+
+        private static void Keep(Dictionary<Guid, DateOnly> days, Guid id, DateOnly day)
+        {
+            if (!days.TryGetValue(id, out var seen) || day > seen)
+                days[id] = day;
+        }
     }
 
     /// <summary>
@@ -296,11 +368,11 @@ public static class PestService
             return [];
 
         var all = plants.Where(p => !p.IsDeleted && p.InCollection).ToList();
-        var caseList = cases.ToList();
-        var logged = treatments.ToList();
+        var picked = item.PlantIds.ToHashSet();
+        var checks = new CheckDays(cases, treatments);
 
         var rooms = all
-            .Where(p => item.PlantIds.Contains(p.Id) && p.PlaceId is not null)
+            .Where(p => picked.Contains(p.Id) && p.PlaceId is not null)
             .Select(p => places.RoomOf(p.PlaceId))
             .OfType<Place>()
             .Select(r => r.Id)
@@ -308,17 +380,15 @@ public static class PestService
             .ToList();
 
         return all
-            .Where(p => !item.PlantIds.Contains(p.Id)
+            .Where(p => !picked.Contains(p.Id)
                 && p.PlaceId is not null
                 && rooms.Any(r => places.IsIn(p.PlaceId, r)))
-            .Select(p => new Neighbour(p, LastChecked(p, caseList, logged, places)))
+            .Select(p => new Neighbour(p, checks.LatestFor(p, places)))
             .OrderBy(n => n.LastChecked is null ? 0 : 1)
             .ThenBy(n => n.LastChecked)
             .ThenBy(n => n.Plant.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }
-
-    private static DateOnly Later(DateOnly? a, DateOnly b) => a is { } x && x > b ? x : b;
 
     /// <summary>Every case described, newest first, so the list screen is one call.</summary>
     public static IReadOnlyList<PestCaseView> Describe(
@@ -328,17 +398,138 @@ public static class PestService
         Places places,
         DateOnly today,
         int cleanWeeks = DefaultCleanWeeks,
-        PutOffs? putOffs = null)
-    {
-        var all = plants.ToList();
-        var logged = treatments.ToList();
+        PutOffs? putOffs = null) =>
+        PreparedCases.Build(cases, plants, treatments, places, cleanWeeks, putOffs).DescribeOn(today);
 
-        return cases
-            .Where(c => !c.IsDeleted)
-            .Select(c => Describe(c, all, logged, places, today, cleanWeeks, putOffs))
-            .OrderByDescending(v => v.Case.StartedOn)
-            .ThenByDescending(v => v.Case.CreatedAt)
-            .ToList();
+    internal sealed class PreparedCases
+    {
+        private readonly List<PreparedCase> items;
+
+        private PreparedCases(List<PreparedCase> items) => this.items = items;
+
+        public static PreparedCases Build(
+            IEnumerable<PestCase> cases,
+            IEnumerable<Plant> plants,
+            IEnumerable<PestTreatment> treatments,
+            Places places,
+            int cleanWeeks,
+            PutOffs? putOffs)
+        {
+            var liveCases = cases.Where(c => !c.IsDeleted)
+                .OrderByDescending(c => c.StartedOn)
+                .ThenByDescending(c => c.CreatedAt)
+                .ToList();
+            if (liveCases.Count == 0)
+                return new([]);
+
+            var activePlants = plants.Where(p => !p.IsDeleted && p.InCollection).ToList();
+            var treatmentsByCase = treatments.Where(t => !t.IsDeleted).ToLookup(t => t.CaseId);
+            var target = Math.Max(1, cleanWeeks) * 7;
+
+            var items = new List<PreparedCase>(liveCases.Count);
+            foreach (var item in liveCases)
+            {
+                var list = treatmentsByCase[item.Id].ToList();
+                var next = NextDue(item, list, putOffs);
+                var index = item.PlanRunning ? PlanProgress.CurrentIndex(item, list) : -1;
+                var doneOn = PlanProgress.DoneOn(item, list);
+                var since = CleanSince(item, list);
+                var covered = PlantsIn(item, activePlants, places);
+
+                DateOnly[]? checkDays = null;
+                if (since is { } from)
+                {
+                    var checks = new List<DateOnly>();
+                    foreach (var t in list)
+                    {
+                        if ((t.Kind == PestTreatmentKind.Checked || (t.Kind == PestTreatmentKind.TrapCount && t.OnTrap is not null))
+                            && t.OccurredOn >= from)
+                            checks.Add(t.OccurredOn);
+                    }
+                    if (checks.Count > 0)
+                        checkDays = [.. checks];
+                }
+
+                items.Add(new PreparedCase(
+                    item,
+                    item.Scope == PestScope.Room ? places.NameOf(item.PlaceId) : null,
+                    covered,
+                    LastFor(item, list),
+                    next,
+                    since,
+                    target,
+                    index >= 0 ? item.PlanSteps[index] : null,
+                    index + 1,
+                    item.PlanStartedOn is null ? 0 : item.PlanSteps.Count,
+                    doneOn,
+                    PlanProgress.CurrentRound(item, list),
+                    covered.Any(p => p.EatsIt) ? EatingWait.Until(list, item.Id) : null,
+                    checkDays));
+            }
+
+            return new(items);
+        }
+
+        public IReadOnlyList<PestCaseView> DescribeOn(DateOnly today)
+        {
+            if (items.Count == 0)
+                return [];
+
+            var result = new List<PestCaseView>(items.Count);
+            for (var i = 0; i < items.Count; i++)
+            {
+                var c = items[i];
+                int? days = c.CleanSince is { } s ? today.DayNumber - s.DayNumber : null;
+                var recent = false;
+                if (days >= c.CleanTarget && c.CheckDays is { } checks)
+                {
+                    var windowStart = today.AddDays(-(CheckEveryDays - 1));
+                    for (var j = 0; j < checks.Length; j++)
+                    {
+                        if (checks[j] >= windowStart && checks[j] <= today)
+                        {
+                            recent = true;
+                            break;
+                        }
+                    }
+                }
+
+                result.Add(new PestCaseView(
+                    c.Case,
+                    c.Room,
+                    c.Plants,
+                    c.Last,
+                    c.NextDue,
+                    c.NextDue is { } due ? due.DayNumber - today.DayNumber : null,
+                    days,
+                    c.CleanTarget,
+                    days >= c.CleanTarget && recent,
+                    c.Step,
+                    c.StepNumber,
+                    c.StepCount,
+                    c.PlanDoneOn,
+                    c.PlanDoneOn is { } d && today >= d,
+                    c.Round,
+                    c.EatingWaitUntil));
+            }
+            return result;
+        }
+
+        private sealed record PreparedCase(
+            PestCase Case,
+            string? Room,
+            IReadOnlyList<Plant> Plants,
+            PestTreatment? Last,
+            DateOnly? NextDue,
+            DateOnly? CleanSince,
+            int CleanTarget,
+            PlanStep? Step,
+            int StepNumber,
+            int StepCount,
+            DateOnly? PlanDoneOn,
+            int Round,
+            DateOnly? EatingWaitUntil,
+            DateOnly[]? CheckDays);
     }
 
     /// <summary>

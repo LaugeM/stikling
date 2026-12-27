@@ -89,7 +89,7 @@ class WishlistScreenTest {
     /** The list of this phone, shown to someone who may only look at it. */
     @Composable
     private fun ViewerScreen() {
-        val model: WishlistViewModel = viewModel(factory = WishlistViewModel.Factory)
+        val model: WishlistViewModel = viewModel(key = wishlistViewModelKey(space), factory = WishlistViewModel.Factory)
         val names = WishFallbacks("Unnamed wish", "Name lost")
         LaunchedEffect(Unit) { model.load(CollectionView(space), "en", names) }
         WishlistScreen(application, model, CollectionView(space),
@@ -116,7 +116,7 @@ class WishlistScreenTest {
 
     @Test
     fun aReadCancelledWhileTheStoreOpensDoesNotStopTheNextOne() {
-        val model = ViewModelProvider(app.activity, WishlistViewModel.Factory)[WishlistViewModel::class.java]
+        val model = ViewModelProvider(app.activity, WishlistViewModel.Factory)[wishlistViewModelKey(space), WishlistViewModel::class.java]
         val never = CompletableDeferred<Unit>()
         var opened = 0
         model.openStore = {
@@ -204,7 +204,7 @@ class WishlistScreenTest {
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
         assertEquals("2024-01-15", wishes().single { it.text("id") == id(1) }.text("gotOn"))
         // The list was moved to it once, so it is left alone when the card comes back on screen
-        val model = ViewModelProvider(app.activity, WishlistViewModel.Factory)[WishlistViewModel::class.java]
+        val model = ViewModelProvider(app.activity, WishlistViewModel.Factory)[wishlistViewModelKey(space), WishlistViewModel::class.java]
         assertFalse(model.shouldBringIntoView())
     }
 
@@ -304,7 +304,7 @@ class WishlistScreenTest {
         val gate = CompletableDeferred<Unit>()
         restart.stop()
         restart.start { owner ->
-            ViewModelProvider(owner, WishlistViewModel.Factory)[WishlistViewModel::class.java].openStore =
+            ViewModelProvider(owner, WishlistViewModel.Factory)[wishlistViewModelKey(space), WishlistViewModel::class.java].openStore =
                 { gate.await(); application.records.open() }
         }
         app.settle()

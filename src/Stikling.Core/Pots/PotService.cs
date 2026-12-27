@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Sync;
 using Stikling.Core.Plants;
@@ -10,7 +11,11 @@ namespace Stikling.Core.Pots;
 public sealed record PotLinks(int Plants, int Propagations);
 
 /// <summary>The container a form's text came to, and the text to keep in Container beside it.</summary>
-public sealed record ContainerChoice(Guid? PotId, string? Name);
+public sealed record ContainerChoice(Guid? PotId, string? Name)
+{
+    /// <summary>The container, when there was none with that name. It is not stored until <see cref="PotService.AddContainerAsync"/>.</summary>
+    public Pot? New { get; init; }
+}
 
 /// <summary>The pot library, with the plants counted against it. Mirrors how rooms are served.</summary>
 public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPhotoRepository photos, IPropagationRepository propagations)
@@ -26,12 +31,27 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
         new((await plants.GetAllAsync()).Count(p => !p.IsDeleted && !p.LivesElsewhere && (p.InnerPotId == potId || p.OuterPotId == potId)),
             (await propagations.GetAllAsync()).Count(p => p.ContainerPotId == potId));
 
+    public Task<ContainerList> GetContainersAsync() => pots.GetContainersAsync();
+
     /// <summary>
     /// The container for the text in a propagation's Container field, made if there is none with
     /// that name. Nothing typed gives no container and no text. The container the propagation is
     /// already in counts when its name is what was typed.
     /// </summary>
     public async Task<ContainerChoice> ChooseContainerAsync(string? text, Guid? currentId = null)
+    {
+        var choice = await FindContainerAsync(text, currentId);
+        if (choice.New is { } pot)
+            await AddContainerAsync(pot);
+        return choice;
+    }
+
+    /// <summary>
+    /// The same as <see cref="ChooseContainerAsync"/> without storing anything, for a form that may still be left. A
+    /// container there is none of yet comes in <see cref="ContainerChoice.New"/>.
+    /// </summary>
+    /// <param name="earlier">What this gave the last time, so the same name keeps the id it got while no stored pot has it.</param>
+    public async Task<ContainerChoice> FindContainerAsync(string? text, Guid? currentId = null, ContainerChoice? earlier = null)
     {
         if (ContainerName.Clean(text) is not { } name)
             return new ContainerChoice(null, null);
@@ -41,6 +61,8 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
             return new ContainerChoice(current.Id, current.Name);
         if (all.Named(name) is { } named)
             return new ContainerChoice(named.Id, named.Name);
+        if (earlier?.New is { } before && ContainerName.Same(before.Name, name) && !all.Has(before.Id))
+            return earlier;
 
         // The same id on every device, unless that id is taken by a pot that was renamed or deleted
         var id = ContainerName.IdFor(name);
@@ -53,9 +75,11 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
             Owned = 1,
             Material = PotMaterial.Plastic
         };
-        await pots.SaveAsync(made);
-        return new ContainerChoice(made.Id, made.Name);
+        return new ContainerChoice(made.Id, made.Name) { New = made };
     }
+
+    /// <summary>Stores a container that <see cref="FindContainerAsync"/> found no other for.</summary>
+    public Task AddContainerAsync(Pot pot) => pots.SaveAsync(pot);
 
     /// <summary>
     /// Makes sure a container exists for each name written in the Container of propagations that
@@ -113,30 +137,29 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
     /// <summary>A pot's photos, newest first.</summary>
     public Task<IReadOnlyList<Photo>> GetPhotosAsync(Guid potId) => photos.GetForAsync(potId);
 
-    /// <summary>Keep the current cover and refuse an edit if the pot is gone.</summary>
-    public async Task<bool> TrySaveAsync(Pot draft, bool editing, IReadOnlyCollection<Guid> removedPhotos)
-    {
-        if (editing)
+    /// <summary>
+    /// Saves the form of a pot, unless it has to ask first because the pot was changed or deleted elsewhere. The cover
+    /// isn't on the form, so the pot keeps the one it has now, unless the form removed that photo.
+    /// </summary>
+    /// <param name="edit">The pot as the form opened it. Null for a new one.</param>
+    public Task<EditOutcome> SaveAsync(Pot draft, RecordEdit<Pot>? edit, IReadOnlyCollection<Guid> removedPhotos) =>
+        pots.SaveAsync(draft, edit, p => p.Validate(), pot =>
         {
-            if (await pots.GetAsync(draft.Id) is not { } current)
-                return false;
-            draft.CoverPhotoId = current.CoverPhotoId;
-        }
-        if (draft.CoverPhotoId is { } cover && removedPhotos.Contains(cover))
-            draft.CoverPhotoId = null;
-
-        await pots.SaveAsync(draft);
-        return true;
-    }
+            if (pot.CoverPhotoId is { } cover && removedPhotos.Contains(cover))
+                pot.CoverPhotoId = null;
+            return Task.CompletedTask;
+        });
 
     /// <summary>Shows this photo for the pot from now on.</summary>
     public async Task<bool> TrySetCoverAsync(Guid potId, Photo photo)
     {
         if (await pots.GetAsync(potId) is not { } pot)
             return false;
-        pot.CoverPhotoId = photo.Id;
-        await pots.SaveAsync(pot);
-        return true;
+        return await pots.ChangeAsync(pot, p =>
+        {
+            p.CoverPhotoId = photo.Id;
+            return true;
+        });
     }
 
     /// <summary>

@@ -279,7 +279,9 @@ else
     @if (HasPane && paneId is { } openId)
     {
         <SidePane Label="@F(Strings.Propagations.PaneLabel, OpenName)" Href="@($"propagations/{openId}")" OpenText="@Strings.Propagations.PaneOpenPage">
-            <PropagationDetail @key="openId" Id="openId" InPane="true" />
+            <RecordBoundary @key="openId" RouteOverride="paneRoute">
+                <PropagationDetail Id="openId" InPane="true" />
+            </RecordBoundary>
         </SidePane>
     }
     </div>
@@ -405,6 +407,7 @@ else
     // The one the pane shows. It follows Open one render later: the page in the pane reads the address too, and
     // Blazor fails when something starts or stops listening to the address while a change of it is handed out.
     private Guid? paneId;
+    private RouteData? paneRoute;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -414,6 +417,9 @@ else
         {
             await Task.Yield();
             paneId = Open;
+            paneRoute = Open is { } id
+                ? new RouteData(typeof(PropagationDetail), new Dictionary<string, object?> { ["Id"] = id })
+                : null;
         }
     }
 

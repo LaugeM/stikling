@@ -19,6 +19,8 @@ public sealed class AwayStretch : Entity
     /// <summary>True on the days from <see cref="From"/> up to, but not including, <see cref="Until"/>.</summary>
     public bool IsOn(DateOnly day) => From <= day && day < Until;
 
+    public AwayStretch Copy() => (AwayStretch)MemberwiseClone();
+
     public IReadOnlyList<string> Validate() =>
         Until > From ? [] : [Strings.Care.AwayBackAfterFirst];
 }

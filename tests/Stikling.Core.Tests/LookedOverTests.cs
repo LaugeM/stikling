@@ -51,6 +51,22 @@ public class LookedOverTests
     }
 
     [Fact]
+    public async Task A_look_over_gets_the_time_of_its_wait_only_when_that_is_ahead_of_the_clock()
+    {
+        var stamped = new FakeTimelineRepository { Clock = new FixedTime(Now) };
+        var ticking = new TimelineService(stamped, new FakePhotoRepository(), new FakeMeasurementRepository(), new FixedTime(Now));
+        var entry = await ticking.LookedOverAsync(SubjectType.Plant, Guid.NewGuid());
+        var saved = entry.UpdatedAt;
+
+        await ticking.StartedWaitAsync(entry, Now);
+        Assert.Equal(saved, entry.UpdatedAt);
+
+        await ticking.StartedWaitAsync(entry, Now.AddHours(3));
+        Assert.Equal(Now.AddHours(3), entry.UpdatedAt);
+        Assert.Equal(Now, entry.OccurredAt);
+    }
+
+    [Fact]
     public void The_event_round_trips_as_text()
     {
         var json = JsonSerializer.Serialize(new TimelineEntry { Event = TimelineEvent.LookedOver }, Web);

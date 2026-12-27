@@ -13,13 +13,13 @@ public sealed record FeedUse(Feed Feed, int Plants, DateOnly? LastUsed)
         var given = logs
             .Where(l => !l.IsDeleted && l.FeedId is not null)
             .Select(l => (l.FeedId, l.PlantId, l.OccurredOn))
-            .ToList();
+            .ToLookup(g => g.FeedId);
 
         return feeds
             .Where(f => !f.IsDeleted)
             .Select(feed =>
             {
-                var used = given.Where(g => g.FeedId == feed.Id).ToList();
+                var used = given[feed.Id].ToList();
                 return new FeedUse(
                     feed,
                     used.Select(g => g.PlantId).Distinct().Count(),

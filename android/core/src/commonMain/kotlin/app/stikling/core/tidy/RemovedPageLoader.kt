@@ -56,7 +56,7 @@ class RemovedPageLoader internal constructor(
             RecordWrite.Edit(write.key, write.edits.flatMap { edit ->
                 require(edit is JsonEdit.Set)
                 val field = (edit.path.single() as JsonStep.Field).name
-                val names = original.keys.filter { it.equals(field, ignoreCase = true) }
+                val names = original.keys.filter { it.isWebField(field) }
                 names.dropLast(1).map { JsonEdit.Remove(listOf(JsonStep.Field(it))) } +
                     JsonEdit.Set(listOf(JsonStep.Field(names.lastOrNull() ?: field)), edit.value)
             })

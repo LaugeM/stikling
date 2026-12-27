@@ -132,7 +132,7 @@ class SettingsWrites(private val context: WriteContext, private val stored: RawR
         val data = row.data
         val edits = buildList {
             fun set(name: String, v: JsonElement) {
-                val key = data.keys.lastOrNull { it.equals(name, ignoreCase = true) } ?: name
+                val key = data.keys.lastOrNull { it.isWebField(name) } ?: name
                 add(JsonEdit.Set(listOf(JsonStep.Field(key)), v))
             }
             val old = data.webField(field)

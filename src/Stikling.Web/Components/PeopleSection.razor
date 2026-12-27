@@ -9,7 +9,7 @@
 @implements IDisposable
 @* The inside of the People section on the Account page: the collections on this device, who is in the open
    one, inviting, handing over and leaving. The heading is on the page. Everything is fetched when the section
-   loads and after each action, and again when a sync brings in changes. *@
+   loads and after each action, and again when a sync brings in changes or changes the list or what is open. *@
 
 <ReloadOnSync Reload="() => LoadAsync(refresh: false)" />
 
@@ -31,11 +31,11 @@ else
             @foreach (var collection in ShownCollections)
             {
                 var isOpen = collection.Id == openId;
-                <li class="people-row">
-                    @if (isOpen && renaming && !collection.Gone && access.CanEdit)
+                <li class="people-row" @key="collection.Id">
+                    @if (isOpen && renameFrom is not null && !collection.Gone && access.CanEdit)
                     {
-                        <RoomRenameRow Name="@collection.Name" Label="@Strings.People.CollectionName" Busy="busy"
-                                       OnSave="RenameAsync" OnCancel="@(() => renaming = false)" />
+                        <RoomRenameRow Name="@renameFrom" Label="@Strings.People.CollectionName" Busy="busy"
+                                       OnSave="RenameAsync" OnCancel="@(() => renameFrom = null)" />
                     }
                     else
                     {
@@ -48,7 +48,7 @@ else
                                     @if (access.CanEdit && !collection.Gone)
                                     {
                                         <button type="button" class="btn btn-link btn-sm link-action" disabled="@busy"
-                                                @onclick="() => renaming = true">@Strings.People.Rename</button>
+                                                @onclick="() => renameFrom = collection.Name">@Strings.People.Rename</button>
                                     }
                                 }
                                 else
@@ -63,6 +63,12 @@ else
                         {
                             <p class="people-sub">@CollectionText.Hint(collection)</p>
                         }
+                        @if (isOpen && hasOtherCopy)
+                        {
+                            <p class="people-sub">@Strings.People.OtherCopyHint</p>
+                            <button type="button" class="btn btn-link btn-sm link-action" disabled="@busy"
+                                    @onclick="() => Collections.OpenOtherCopyAsync(collection.Id)">@Strings.People.OpenOtherCopy</button>
+                        }
                     }
                 </li>
             }
@@ -76,23 +82,15 @@ else
             <button type="button" class="btn btn-outline-primary" disabled="@busy"
                     @onclick="SaveBackupAsync">@Strings.People.SaveBackup</button>
             <button type="button" class="btn btn-outline-primary" disabled="@busy"
-                    @onclick="() => removingFromDevice = true">@Strings.People.RemoveFromDevice</button>
+                    @onclick="() => ReadRemovingAsync(gone.Id)">@Strings.People.RemoveFromDevice</button>
         </div>
         @if (backupMessage is not null)
         {
             <p class="settings-message" role="status">@backupMessage</p>
         }
-        @if (removingFromDevice)
+        @if (removingFromDevice is { } removing)
         {
-            <div class="confirm-card confirm-card-danger">
-                <p>@F(Strings.People.RemoveFromDeviceExplain, CollectionText.Name(gone))</p>
-                <div class="settings-actions">
-                    <button type="button" class="btn btn-danger" disabled="@busy"
-                            @onclick="() => RemoveFromDeviceAsync(gone.Id)">@Strings.Common.Remove</button>
-                    <button type="button" class="btn btn-link" disabled="@busy"
-                            @onclick="() => removingFromDevice = false">@Strings.Common.Cancel</button>
-                </div>
-            </div>
+            <RemoveCopyCard Copy="removing" OnCancel="() => removingFromDevice = null" OnTried="() => ReadRemovingAsync(gone.Id)" />
         }
     }
     else if (registry is not null && current is { } here)
@@ -327,7 +325,7 @@ else
             <p class="settings-hint mt-0">@Strings.People.YourNameHint</p>
         }
 
-        @if (CanHandOverNow || (access.CanLeave && Collections.IsSharedOpen) || (access.IsOwner && Collections.IsSharedOpen))
+        @if (CanHandOverNow || access.CanLeave || (access.IsOwner && Collections.IsSharedOpen))
         {
             <div class="people-end">
                 @if (CanHandOverNow)
@@ -368,7 +366,7 @@ else
                     }
                 }
 
-                @if (access.CanLeave && Collections.IsSharedOpen)
+                @if (access.CanLeave)
                 {
                     @if (leaving)
                     {
@@ -402,7 +400,7 @@ else
                                 <p class="settings-message" role="status">@backupMessage</p>
                             }
                             <div class="settings-actions">
-                                <button type="button" class="btn btn-danger" disabled="@busy"
+                                <button type="button" class="btn btn-danger" disabled="@(busy || checkingUnsent)"
                                         @onclick="LeaveAsync">@Strings.People.Leave</button>
                                 <button type="button" class="btn btn-link" disabled="@busy"
                                         @onclick="() => leaving = false">@Strings.Common.Cancel</button>
@@ -430,6 +428,8 @@ else
     {
         <p class="settings-message" role="alert">@message</p>
     }
+
+    <OtherCopies />
 }
 
 @code {
@@ -445,19 +445,21 @@ else
     private CollectionRegistry? registry;
     private RegisteredCollection? current;
     private Guid? openId;
+    private bool hasOtherCopy; // the main database and a separate one both hold the open collection
     private MemberAccess access = MemberAccess.Full(Guid.Empty);
     private CollectionDetails? details;
     private List<InviteInfo> invites = [];
 
-    private bool renaming;
+    private string? renameFrom; // the name when renaming began, so a sync with a new one leaves what is typed
     private Guid? removingMember;
     private Guid? raisingMember;
     private RoleChoice? raisingChoice;
     private int roleEpoch;
     private Guid? savingRole;
-    private bool removingFromDevice;
+    private DeviceCopy? removingFromDevice;
     private bool leaving;
     private bool checkingUnsent;
+    private IReadOnlyList<DeviceCopy> leavingCopies = []; // the person's own copies of the collection they are about to leave
     private int unsentChanges;
     private int unsentPhotos;
     private bool handingOver;
@@ -487,7 +489,7 @@ else
     private int qrSize;
     private string qrPath = "";
 
-    private bool ManyCollections => registry is not null && (registry.Collections.Count > 1 || Collections.IsSharedOpen);
+    private bool ManyCollections => registry is not null && (registry.Collections.Count > 1 || Collections.IsSharedOpen || current is null);
 
     // Just the open one while it is the only one, since it is then the collection
     private IReadOnlyList<RegisteredCollection> ShownCollections =>
@@ -498,8 +500,20 @@ else
     private IReadOnlyList<CollectionMember> OtherMembers =>
         details is null || registry is null ? [] : [.. details.Members.Where(m => m.PersonId != registry.PersonId)];
 
+    private void OnSyncChanged() => _ = InvokeAsync(async () =>
+    {
+        if (Sync.Running || disposed)
+            return;
+
+        // The first sync decides which collection the device holds, and a later one can change the list
+        var now = await Collections.GetRegistryAsync();
+        if (Collections.Current?.Id != openId || now?.ToJson() != registry?.ToJson() || await Collections.GetAccessAsync() != access)
+            await LoadAsync(refresh: false);
+    });
+
     protected override async Task OnInitializedAsync()
     {
+        Sync.StatusChanged += OnSyncChanged;
         await LoadAsync(refresh: true);
         try
         {
@@ -583,21 +597,41 @@ else
 
         registry = await Collections.GetRegistryAsync();
         current = Collections.Current;
+        try
+        {
+            hasOtherCopy = await Collections.HasOtherCopyAsync();
+        }
+        catch (JSException)
+        {
+            loadProblem = Strings.Account.AccountStorageFailed;
+        }
+        // What is shown stays until the new answer is here, unless it is about another collection
+        if (openId != current?.Id || current is null or { Gone: true })
+        {
+            details = null;
+            invites = [];
+        }
         openId = current?.Id;
         access = await Collections.GetAccessAsync();
-        details = null;
-        invites = [];
 
         if (registry is not null && current is { Gone: false } here && loadProblem is null)
         {
             try
             {
-                details = await Api.GetCollectionAsync(here.Id);
+                var found = await Api.GetCollectionAsync(here.Id);
+                List<InviteInfo> open = [];
                 if (access.CanManage)
                 {
                     var listed = await Api.GetInvitesAsync(here.Id);
                     if (listed.Ok)
-                        invites = listed.Value!;
+                        open = listed.Value!;
+                }
+
+                // Another load may have moved on to a different collection meanwhile
+                if (openId == here.Id)
+                {
+                    details = found;
+                    invites = open;
                 }
             }
             catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.Forbidden)
@@ -608,6 +642,12 @@ else
             {
                 loadProblem = Strings.Account.ShareUnreachable;
             }
+        }
+
+        if (loadProblem is not null)
+        {
+            details = null;
+            invites = [];
         }
 
         loaded = true;
@@ -645,7 +685,7 @@ else
             return;
 
         if (await RunAsync(() => Api.RenameCollectionAsync(current.Id, name), PeopleLimits.MaxCollectionNameLength))
-            renaming = false;
+            renameFrom = null;
     }
 
     // Raising someone to "edit and add people" asks first. Anything else saves at once
@@ -913,6 +953,10 @@ else
             await Backup.ExportAsync(allowSmall: false);
             backupMessage = Strings.People.BackupSaved;
         }
+        catch (Stikling.Core.UnreadableRecordException)
+        {
+            backupMessage = Strings.Account.BackupSaveUnreadable;
+        }
         catch (Exception e) when (e is JSException or InvalidOperationException or IOException)
         {
             backupMessage = Strings.People.BackupFailed;
@@ -935,7 +979,14 @@ else
         try
         {
             await Sync.SyncNowAsync();
-            (unsentChanges, unsentPhotos) = await Sync.CountUnsentAsync();
+            leavingCopies = [.. (await Collections.GetRemovalAsync()).Goes.Where(c => c.CollectionId == current?.Id)];
+            (unsentChanges, unsentPhotos) = (leavingCopies.Sum(c => c.Pending), leavingCopies.Sum(c => c.Media));
+        }
+        catch (JSException)
+        {
+            // Without the count it can't say what would be lost, so it doesn't ask
+            leaving = false;
+            message = Strings.Account.AccountStorageFailed;
         }
         finally
         {
@@ -961,9 +1012,10 @@ else
                 return;
             }
 
-            // Takes the database off the device and opens the person's own collection, reloading the app
+            // Takes their copies off the device and opens the main database, reloading the app
             leaving = false;
-            await Collections.RemoveFromDeviceAsync(here.Id);
+            if ((await Sync.RemoveCopiesAsync(leavingCopies)).Count > 0)
+                message = Strings.People.RemoveFromDeviceFailed;
             await LoadAsync(refresh: true);
         }
         catch (JSException)
@@ -976,23 +1028,21 @@ else
         }
     }
 
-    private async Task RemoveFromDeviceAsync(Guid id)
+    /// <summary>
+    /// Opens the question about taking the lost collection off this device, with what is in it now, or closes it once
+    /// that copy is gone. The main database is the open one by then, so the open one is never what to look for.
+    /// </summary>
+    private async Task ReadRemovingAsync(Guid lost)
     {
-        busy = true;
         message = null;
         try
         {
-            await Collections.RemoveFromDeviceAsync(id);
-            removingFromDevice = false;
-            await LoadAsync(refresh: false);
+            removingFromDevice = (await Collections.GetCopiesAsync()).FirstOrDefault(c => c.Id == lost);
         }
         catch (JSException)
         {
-            message = Strings.People.RemoveFromDeviceFailed;
-        }
-        finally
-        {
-            busy = false;
+            removingFromDevice = null;
+            message = Strings.Account.AccountStorageFailed;
         }
     }
 
@@ -1021,5 +1071,9 @@ else
         inviteAfterName = false;
     }
 
-    public void Dispose() => disposed = true;
+    public void Dispose()
+    {
+        disposed = true;
+        Sync.StatusChanged -= OnSyncChanged;
+    }
 }

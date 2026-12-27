@@ -158,32 +158,36 @@ public sealed record TodaySections
         var plants = data.Plants;
         var propagations = data.Propagations;
         var places = data.Places;
+        var index = data.Index;
         var roundDays = settings.RoundDays;
         var cleanWeeks = settings.CleanWeeks ?? PestService.DefaultCleanWeeks;
         var hemisphere = Seasons.HemisphereOf(clock);
         Pot? PotOf(Guid id) => data.PotsById.GetValueOrDefault(id);
 
+        var activePlants = plants.Where(p => !p.IsDeleted && p.InCollection).ToList();
+        var activePlantCount = activePlants.Count;
+
         var checks = TodayBoard.NeedsChecking(propagations, data.Latest, clock, careDays: data.PropagationCareDays, roundDays: roundDays, putOffs: putOffs);
-        var nextRoundChecks = TodayBoard.NeedsCheckingNextRound(propagations, data.Latest, clock, roundDays, putOffs, careDays: data.PropagationCareDays);
-        var flagged = TodayBoard.NeedsAttention(plants, propagations, day)
+        var flagged = TodayBoard.NeedsAttention(activePlants, propagations, day)
             .Where(i => !putOffs.IsPutOff(PutOffs.Flag(i.Subject.Id, i.Attention), day)).ToList();
-        var lookAgain = ProblemService.LookAgainDue(data.Problems, data.ProblemUpdates, plants, day)
+        var lookAgain = ProblemService.LookAgainDue(data.Problems, data.ProblemUpdates, activePlants, day)
             .Where(i => !putOffs.IsPutOff(PutOffs.Problem(i.Problem.Id, i.Since), day)).ToList();
 
         careItems ??= data.CareIntervals.Count == 0
             ? []
-            : CareIntervals.Plan(data.CareIntervals, plants, places, data.CareLogs, data.OwnCareKinds, data.Feeds, clock, roundDays, putOffs);
+            : CareIntervals.Plan(data.CareIntervals, activePlants, places, data.CareLogs, data.OwnCareKinds, data.Feeds, clock, roundDays, putOffs, index.CareLogsByPlant);
         var careNow = CareIntervals.Now(careItems, day, putOffs);
         var careComing = CareIntervals.Coming(careItems, day, putOffs);
 
         var photoRound = settings.PhotoReminder
-            ? PhotoRound.Due(plants, propagations, data.NewestPhotos, places, clock)
+            ? PhotoRound.Due(activePlants, propagations, data.NewestPhotos, places, clock)
             : [];
         var photoShows = photoRound.Count > 0 && !putOffs.IsPutOff(PutOffs.PhotoRound, day);
 
         // The stocktake card in March and September, while at least one plant is still unchecked
-        var activePlantCount = plants.Count(p => !p.IsDeleted && p.InCollection);
-        var stocktakeRemaining = StocktakeRules.RemainingForSeason(plants, data.StocktakeEntries, day);
+        var stocktakeRemaining = data.StocktakeEntries.Count == 0
+            ? activePlantCount
+            : StocktakeRules.RemainingForSeason(activePlants, data.StocktakeEntries, day);
         var stocktakeShows = settings.StocktakeReminder
             && StocktakeRules.IsSeasonMonth(day)
             && activePlantCount > 0
@@ -194,22 +198,179 @@ public sealed record TodaySections
         var backDay = AwayTime.BackDay(data.Stretches, day);
 
         var roundSuggestion = settings.DailyRound
-            ? DailyRound.Suggest(places, plants, propagations, data.CareLogs, data.LastActivity, putOffs, clock, roundDays)
+            ? DailyRound.Suggest(places, activePlants, propagations, data.CareLogs, data.LastActivity, putOffs, clock, roundDays)
             : null;
 
-        var restAsk = RestSeason.AskNow(plants, p => DormantPeriods.Of(p, data.PlantChanges, clock), hemisphere, day)
+        var restAsk = RestSeason.AskNow(activePlants, p => DormantPeriods.Of(p, index.PlantChangesBySubject[p.Id], clock), hemisphere, day)
             .Where(r => !putOffs.IsPutOff(PutOffs.Rest(r.Plant.Id, r.WindowStart), day)).ToList();
 
-        var winterLight = WinterLight.Plants(plants, data.Lights, places, day, hemisphere, putOffs, settings.Latitude);
+        var winterLight = WinterLight.Plants(activePlants, data.Lights, places, day, hemisphere, putOffs, settings.Latitude);
 
-        var bringIn = FrostDates.BringIn(plants, places, settings.FirstFrost, day, putOffs);
-        var putOut = FrostDates.PutOut(plants, data.PlantChanges, places, settings.LastFrost, day, putOffs, time.LocalDay);
+        var bringIn = FrostDates.BringIn(activePlants, places, settings.FirstFrost, day, putOffs);
+        var putOut = FrostDates.PutOut(activePlants, data.PlantChanges, places, settings.LastFrost, day, putOffs, time.LocalDay, index.PlantChangesBySubject);
 
         var wateringDue = settings.WateringReminder
-            ? WateringRound.Due(plants, data.CareLogs, data.PlantChanges, PotOf, data.Lights, places, data.Stretches, hemisphere, clock, putOffs, roundDays, index: data.Index, seasonFactors: seasonFactors)
+            ? WateringRound.Due(activePlants, data.CareLogs, data.PlantChanges, PotOf, data.Lights, places, data.Stretches, hemisphere, clock, putOffs, roundDays, index: index, seasonFactors: seasonFactors)
             : [];
 
-        var described = PestService.Describe(data.PestCases, plants, data.PestTreatments, places, day, cleanWeeks, putOffs);
+        var described = PestService.Describe(data.PestCases, activePlants, data.PestTreatments, places, day, cleanWeeks, putOffs);
+        var outerPot = OuterPotReminders.Find(activePlants, data.CareLogs, settings, clock, index.CareLogsByPlant);
+
+        var quarantineNow = TodayBoard.QuarantineUp(activePlants, day)
+            .Where(p => !putOffs.IsPutOff(PutOffs.Quarantine(p.Id, p.QuarantinedSince!.Value), day)).ToList();
+        var transitionNow = TodayBoard.TransitionQuiet(activePlants, day)
+            .Where(p => !putOffs.IsPutOff(PutOffs.Transition(p.Id, p.TransitionLastNews!.Value), day)).ToList();
+        var waterChanges = WaterChangeReminders.Due(propagations, data.PropagationCareLogs, day);
+        var ordersArriving = awayNow is not null ? [] : data.Orders
+            .Where(o => o.IsOnTheWay && o.Order.ExpectedOn is { } expected && expected <= day)
+            .OrderBy(o => o.Order.ExpectedOn).ThenBy(o => o.Order.CreatedAt)
+            .Select(o => new OrderArriving(o.Order.Id, o.SellerName, o.Order.ExpectedOn!.Value, o.Order.ExpectedOn == day))
+            .ToList();
+
+        return Assemble(data, day, clock, activePlants, activePlantCount, checks, flagged, lookAgain,
+            careItems, careNow, careComing, photoRound, photoShows, stocktakeRemaining, stocktakeShows,
+            awayNow, backDay, roundSuggestion, restAsk, winterLight, bringIn, putOut, wateringDue,
+            described, outerPot, quarantineNow, transitionNow, waterChanges, ordersArriving, hemisphere);
+    }
+
+    internal static TodaySections For(TodayData data, DateOnly day, TimeProvider time, TodayFeedContext context)
+    {
+        var clock = DayClock.On(time, day);
+        var settings = data.Settings;
+        var putOffs = data.PutOffs;
+        var roundDays = settings.RoundDays;
+        var hemisphere = Seasons.HemisphereOf(clock);
+        var activePlants = context.ActivePlants;
+        var activePlantCount = activePlants.Count;
+
+        var checks = context.ActivePropagations.Count == 0
+            ? []
+            : TodayBoard.NeedsChecking(context.ActivePropagations, data.Latest, clock, careDays: data.PropagationCareDays, roundDays: roundDays, putOffs: putOffs);
+
+        var flagged = context.FlaggedCandidates.Count == 0
+            ? []
+            : context.FlaggedCandidates
+                .Where(i => (i.StartsOn is not { } start || start <= day)
+                    && !putOffs.IsPutOff(PutOffs.Flag(i.Subject.Id, i.Attention), day))
+                .ToList();
+
+        var lookAgain = context.LookAgainCandidates.Count == 0
+            ? []
+            : context.LookAgainCandidates
+                .Where(i => i.Since <= day && !putOffs.IsPutOff(PutOffs.Problem(i.Problem.Id, i.Since), day))
+                .ToList();
+
+        var careItems = context.CareItems;
+        var careNow = careItems.Count == 0 ? [] : CareIntervals.NowPresorted(context.CareItemsByName, day, putOffs);
+        var careComing = careItems.Count == 0 ? [] : CareIntervals.ComingPresorted(context.CareItemsByName, day, putOffs);
+
+        var photoRound = context.PhotosDueFor(day, clock);
+        var photoShows = photoRound.Count > 0 && !putOffs.IsPutOff(PutOffs.PhotoRound, day);
+
+        var stocktakeRemaining = context.StocktakeRemainingOn(day);
+        var stocktakeShows = settings.StocktakeReminder
+            && StocktakeRules.IsSeasonMonth(day)
+            && activePlantCount > 0
+            && stocktakeRemaining > 0
+            && !putOffs.IsPutOff(PutOffs.Stocktake(day), day);
+
+        var awayNow = AwayTime.Current(data.Stretches, day);
+        var backDay = AwayTime.BackDay(data.Stretches, day);
+
+        var roundSuggestion = context.DailyRound?.Suggest(day, putOffs, roundDays);
+
+        var restAsk = context.RestCandidates.Count == 0
+            ? []
+            : RestSeason.AskNow(context.RestCandidates, context.DormantPeriodsOf, hemisphere, day)
+                .Where(r => !putOffs.IsPutOff(PutOffs.Rest(r.Plant.Id, r.WindowStart), day)).ToList();
+
+        var winterLight = context.WinterLightOn(day, hemisphere);
+        var bringIn = context.BringInOn(day);
+        var putOut = context.PutOutOn(day);
+
+        var wateringDue = context.Watering is not null
+            ? context.Watering.DueOn(day, hemisphere, putOffs, roundDays, lookAheadDays: null)
+            : [];
+
+        var described = context.PestCases.DescribeOn(day);
+        var outerPot = context.OuterPot.On(day, clock.GetUtcNow());
+
+        var quarantineNow = context.QuarantineCandidates.Count == 0
+            ? []
+            : context.QuarantineCandidates
+                .Where(p => p.QuarantineEnds <= day && !putOffs.IsPutOff(PutOffs.Quarantine(p.Id, p.QuarantinedSince!.Value), day))
+                .ToList();
+
+        var transitionNow = context.TransitionCandidates.Count == 0
+            ? []
+            : context.TransitionCandidates
+                .Where(p => p.TransitionLastNews!.Value.AddDays((p.TransitionCheckWeeks ?? Plant.DefaultTransitionCheckWeeks) * 7) <= day
+                    && !putOffs.IsPutOff(PutOffs.Transition(p.Id, p.TransitionLastNews!.Value), day))
+                .ToList();
+
+        var waterChanges = context.WaterChangesOn(day);
+
+        List<OrderArriving> ordersArriving;
+        if (awayNow is not null || context.OnTheWayOrders.Count == 0)
+        {
+            ordersArriving = [];
+        }
+        else
+        {
+            ordersArriving = [];
+            for (var i = 0; i < context.OnTheWayOrders.Count; i++)
+            {
+                var o = context.OnTheWayOrders[i];
+                var expected = o.Order.ExpectedOn!.Value;
+                if (expected > day)
+                    break;
+                ordersArriving.Add(new OrderArriving(o.Order.Id, o.SellerName, expected, expected == day));
+            }
+        }
+
+        return Assemble(data, day, clock, activePlants, activePlantCount, checks, flagged, lookAgain,
+            careItems, careNow, careComing, photoRound, photoShows, stocktakeRemaining, stocktakeShows,
+            awayNow, backDay, roundSuggestion, restAsk, winterLight, bringIn, putOut, wateringDue,
+            described, outerPot, quarantineNow, transitionNow, waterChanges, ordersArriving, hemisphere);
+    }
+
+    private static TodaySections Assemble(
+        TodayData data,
+        DateOnly day,
+        TimeProvider clock,
+        IReadOnlyList<Plant> activePlants,
+        int activePlantCount,
+        IReadOnlyList<PropagationCheck> checks,
+        IReadOnlyList<AttentionItem> flagged,
+        IReadOnlyList<LookAgain> lookAgain,
+        IReadOnlyList<IntervalItem> careItems,
+        IReadOnlyList<IntervalGroup> careNow,
+        IReadOnlyList<IntervalGroup> careComing,
+        IReadOnlyList<PhotoDue> photoRound,
+        bool photoShows,
+        int stocktakeRemaining,
+        bool stocktakeShows,
+        AwaySpan? awayNow,
+        DateOnly? backDay,
+        DailyRoundSuggestion? roundSuggestion,
+        IReadOnlyList<(Plant Plant, DateOnly WindowStart)> restAsk,
+        IReadOnlyList<Plant> winterLight,
+        IReadOnlyList<Plant> bringIn,
+        IReadOnlyList<Plant> putOut,
+        IReadOnlyList<WateringDue> wateringDue,
+        IReadOnlyList<PestCaseView> described,
+        OuterPotReminders outerPot,
+        IReadOnlyList<Plant> quarantineNow,
+        IReadOnlyList<Plant> transitionNow,
+        IReadOnlyList<WaterChangeDue> waterChanges,
+        IReadOnlyList<OrderArriving> ordersArriving,
+        Hemisphere hemisphere)
+    {
+        var settings = data.Settings;
+        var putOffs = data.PutOffs;
+        var roundDays = settings.RoundDays;
+        Pot? PotOf(Guid id) => data.PotsById.GetValueOrDefault(id);
+
         var dueTreatments = PestService.Due(described);
         var readyNow = PestService.ReadyToResolve(described)
             .Where(v => !putOffs.IsPutOff(PutOffs.Resolve(v.Case.Id), day)).ToList();
@@ -220,33 +381,22 @@ public sealed record TodaySections
         if (backDay is { } backOn && awayNow is null)
         {
             var timeline = data.BackTimelines.GetValueOrDefault(backOn) ?? [];
-            backRows = BackList.Of(backOn, plants, propagations, data.CareLogs, timeline, data.PestCases,
-                PotOf, data.Lights, places, data.Stretches, hemisphere, clock, settings.BackListLength);
+            backRows = BackList.Of(backOn, activePlants, data.Propagations, data.CareLogs, timeline, data.PestCases,
+                PotOf, data.Lights, data.Places, data.Stretches, hemisphere, clock, settings.BackListLength);
         }
-        // Orders still on the way, from the day they were expected. Nothing is asked for while away or quiet.
-        var ordersArriving = awayNow is not null ? [] : data.Orders
-            .Where(o => o.IsOnTheWay && o.Order.ExpectedOn is { } expected && expected <= day)
-            .OrderBy(o => o.Order.ExpectedOn).ThenBy(o => o.Order.CreatedAt)
-            .Select(o => new OrderArriving(o.Order.Id, o.SellerName, o.Order.ExpectedOn!.Value, o.Order.ExpectedOn == day))
-            .ToList();
 
         var holding = BackList.IsHolding(backDay, backRows, putOffs, day);
 
-        var quarantineNow = TodayBoard.QuarantineUp(plants, day)
-            .Where(p => !putOffs.IsPutOff(PutOffs.Quarantine(p.Id, p.QuarantinedSince!.Value), day)).ToList();
-        var transitionNow = TodayBoard.TransitionQuiet(plants, day)
-            .Where(p => !putOffs.IsPutOff(PutOffs.Transition(p.Id, p.TransitionLastNews!.Value), day)).ToList();
-
         // A propagation already under Needs attention isn't listed a second time
-        var checksNow = checks
-            .Where(c => !putOffs.IsPutOff(PutOffs.Check(c.Propagation.Id), day) && flagged.All(i => i.Subject.Id != c.Propagation.Id))
-            .ToList();
-
-        var waterChanges = WaterChangeReminders.Due(propagations, data.PropagationCareLogs, day);
+        var checksNow = checks.Count == 0
+            ? []
+            : checks
+                .Where(c => !putOffs.IsPutOff(PutOffs.Check(c.Propagation.Id), day) && flagged.All(i => i.Subject.Id != c.Propagation.Id))
+                .ToList();
 
         // One quiet line on the first of the month, when it's turned on: what the month is good for
         var goodMonthsNow = settings.GoodMonthsLine && day.Day == 1
-            ? GoodMonths.In(day.Month, plants)
+            ? GoodMonths.In(day.Month, activePlants)
             : [];
 
         // A case that is ready to resolve is asked about under Ready to resolve instead of a weekly check
@@ -277,9 +427,13 @@ public sealed record TodaySections
             if (nextRound is null && careWaiting.Count > 0)
                 careNextRound = new(next, careWaiting.Count);
 
-            var checkCount = nextRoundChecks.Count(c => !putOffs.IsPutOff(PutOffs.Check(c.Propagation.Id), day));
-            if (checkCount > 0)
-                checksNextRound = new(next, checkCount);
+            if (data.Propagations.Count > 0)
+            {
+                var nextRoundChecks = TodayBoard.NeedsCheckingNextRound(data.Propagations, data.Latest, clock, roundDays, putOffs, careDays: data.PropagationCareDays);
+                var checkCount = nextRoundChecks.Count(c => !putOffs.IsPutOff(PutOffs.Check(c.Propagation.Id), day));
+                if (checkCount > 0)
+                    checksNextRound = new(next, checkCount);
+            }
         }
 
         // While away nothing is asked for, and while the list on the day back is up it stands for Water and Worth a look
@@ -287,7 +441,7 @@ public sealed record TodaySections
             : dueTreatmentList.Count + dueChecks.Count + readyNow.Count + planDoneNow.Count + flagged.Count + lookAgain.Count
               + quarantineNow.Count + transitionNow.Count + restAsk.Count + (winterLight.Count > 0 ? 1 : 0)
               + (bringIn.Count > 0 ? 1 : 0) + (putOut.Count > 0 ? 1 : 0)
-              + (holding ? backRows.Count : checksNow.Count + wateringDue.Count(d => d.DueNow))
+              + (holding ? backRows.Count : checksNow.Count + waterNow.Count)
               + (holding ? 0 : careNow.Sum(g => g.Items.Count) + waterChanges.Count)
               + (roundSuggestion is not null ? 1 : 0)
               + (photoShows ? 1 : 0)
@@ -318,7 +472,7 @@ public sealed record TodaySections
             PutOutNow = putOut,
             LastFrost = FrostDates.LastAround(settings.LastFrost, day),
             Daylight = settings.Latitude is { } latitude ? Lights.Daylight.Today(day, latitude) : null,
-            OuterPot = OuterPotReminders.Find(plants, data.CareLogs, settings, clock),
+            OuterPot = outerPot,
             WateringDue = wateringDue,
             WaterNow = waterNow,
             WaterComing = waterComing,

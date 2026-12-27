@@ -34,6 +34,11 @@ else
             </div>
         }
 
+        @if (edit is { IsAsking: true })
+        {
+            <NewerVersion Edit="edit" Busy="saving" OnBringBack="SaveAsync" OnLeave="LeaveDeleted" />
+        }
+
         @if (offReason is null)
         {
         <fieldset>
@@ -267,6 +272,8 @@ else
     };
 
     private CareInterval? item;
+    private RecordEdit<CareInterval>? edit; // null for a new one
+    private TypedPlace? typedRoom;
     private bool notFound;
     private string? offReason;
     private bool saving;
@@ -310,6 +317,7 @@ else
         ownKinds = [.. allOwn.Where(k => k.CountsAs != CareKind.Watered)];
         careLogs = await CareLogRepository.GetAllAsync();
 
+        edit = null;
         if (IsNew)
         {
             item = new CareInterval { StartsOn = Today };
@@ -329,6 +337,7 @@ else
         {
             item = (await Repository.GetAsync(Id!.Value))?.Copy();
             notFound = item is null;
+            edit = item is null ? null : new(item, Tidy);
         }
 
         if (item is not null)
@@ -337,6 +346,7 @@ else
                 ? F(Strings.Care.IntervalEditOff, allOwn.First(k => k.Id == item.OwnKindId).Name)
                 : null;
             room = places.NameOf(item.PlaceId);
+            typedRoom = new(RoomService, room, item.PlaceId);
             partOfYear = item.HasMonths;
             fromMonth = item.FromMonth ?? 4;
             toMonth = item.ToMonth ?? 10;
@@ -429,27 +439,41 @@ else
     private string Day(DateOnly day) =>
         TextCulture.Date(day, day.Year != Today.Year ? Strings.Care.DayMonthYearLongFormat : Strings.Care.DayMonthLongFormat);
 
+    private static void Tidy(CareInterval interval)
+    {
+        if (interval.Scope != CareScope.Room)
+            interval.PlaceId = null;
+        interval.Tag = interval.Scope == CareScope.Tag ? PlantTags.Clean(interval.Tag) : null;
+        if (!interval.IsFeed)
+            interval.FeedId = null;
+        interval.Notes = Clean(interval.Notes);
+    }
+
+    /// <summary>Closes the form of an interval that was deleted elsewhere and stays that way.</summary>
+    private void LeaveDeleted() => Navigation.NavigateTo(BackUrl, replace: true);
+
     private async Task SaveAsync()
     {
-        if (item is null)
+        if (item is null || typedRoom is null)
             return;
 
         saving = true;
         try
         {
-            item.PlaceId = item.Scope == CareScope.Room ? await RoomService.PlaceIdAsync(room) : null;
-            item.Tag = item.Scope == CareScope.Tag ? PlantTags.Clean(item.Tag) : null;
+            item.PlaceId = item.Scope == CareScope.Room ? await typedRoom.FindAsync(room) : null;
+            typedRoom.NameIn(edit);
             item.FromMonth = partOfYear ? fromMonth : null;
             item.ToMonth = partOfYear ? toMonth : null;
-            if (!item.IsFeed)
-                item.FeedId = null;
-            item.Notes = Clean(item.Notes);
+            Tidy(item);
 
             errors = item.Validate().ToList();
             if (errors.Count > 0)
                 return;
 
-            await Repository.SaveAsync(item);
+            var outcome = await Repository.SaveAsync(item, edit, i => i.Validate(), async i => i.PlaceId = await typedRoom.StoreAsync(i.PlaceId));
+            errors = [.. outcome.Errors];
+            if (!outcome.Saved)
+                return;
             Navigation.NavigateTo(BackUrl, replace: true);
         }
         catch (Exception ex)

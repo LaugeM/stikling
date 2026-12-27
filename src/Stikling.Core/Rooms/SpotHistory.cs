@@ -38,6 +38,8 @@ public static class SpotHistory
 {
     private static readonly Func<Enum, string> EnumName = e => e.ToString();
 
+    private static readonly List<TimelineEntry> EmptyEntries = [];
+
     /// <summary>
     /// The plants that have stood in the place or, for a room, in a spot inside it: the ones there now first, then the
     /// ones that were there most recently. Deleted plants are left out, and so are plants that live with someone else.
@@ -50,27 +52,13 @@ public static class SpotHistory
         IEnumerable<TimelineEntry> changes,
         Func<DateTimeOffset, DateOnly> localDay)
     {
-        var names = new NameLookup(places);
-        var entries = changes
-            .Where(e => !e.IsDeleted && e.Kind == TimelineKind.Change && e.SubjectType == SubjectType.Plant)
-            .ToLookup(e => e.SubjectId);
-
-        var drafts = plants
-            .Where(p => !p.IsDeleted && !p.LivesElsewhere)
-            .OrderBy(p => p.Id)
-            .Select(p =>
-            {
-                var ordered = Ordered(entries[p.Id]);
-                return (Plant: p, Entries: ordered, Stays: ReadStays(p, ordered, names, localDay));
-            })
-            .ToList();
-
-        names.Learn(drafts.Select(d => (d.Plant, d.Stays)));
+        var settled = SettleAll(places, plants, changes, localDay, changesBySubject: null);
 
         var result = new List<SpotPlant>();
-        foreach (var (plant, ordered, stays) in drafts)
+        foreach (var (plant, stays) in settled)
         {
-            Settle(plant, stays, ordered, places, names, localDay);
+            if (!AnyInPlace(stays, placeId, places))
+                continue;
             var shown = InPlace(stays, placeId, places);
             if (shown.Count > 0)
                 result.Add(new SpotPlant(plant, shown));
@@ -84,11 +72,138 @@ public static class SpotHistory
             .ToList();
     }
 
-    private static List<TimelineEntry> Ordered(IEnumerable<TimelineEntry> entries) =>
-        entries.OrderBy(e => e.OccurredAt).ThenBy(e => e.CreatedAt).ThenBy(e => e.Id).ToList();
+    /// <summary>
+    /// Settles all plants' stays once and finds the plants that had a stay ending in <see cref="SpotStayEnding.MovedOn"/>
+    /// in any of <paramref name="placeIds"/> within the date range <c>(afterDay, upToDay]</c>.
+    /// </summary>
+    internal sealed class Settled
+    {
+        private readonly Places places;
+        private readonly List<(Plant Plant, List<Stay> Stays)> items;
+
+        internal Settled(Places places, List<(Plant Plant, List<Stay> Stays)> items)
+        {
+            this.places = places;
+            this.items = items;
+        }
+
+        public HashSet<Guid> PlantsMovedOutIn(IReadOnlyList<Guid> placeIds, DateOnly afterDay, DateOnly upToDay)
+        {
+            var matched = new HashSet<Guid>();
+            if (placeIds.Count == 0)
+                return matched;
+
+            foreach (var (plant, stays) in items)
+            {
+                if (!HasMovedOnCandidate(stays, afterDay, upToDay))
+                    continue;
+
+                for (var i = 0; i < placeIds.Count; i++)
+                {
+                    var placeId = placeIds[i];
+                    if (!AnyInPlace(stays, placeId, places))
+                        continue;
+
+                    var shown = InPlace(stays, placeId, places);
+                    for (var s = 0; s < shown.Count; s++)
+                    {
+                        var stay = shown[s];
+                        if (stay.Ending == SpotStayEnding.MovedOn && stay.To > afterDay && stay.To <= upToDay)
+                        {
+                            matched.Add(plant.Id);
+                            goto NextPlant;
+                        }
+                    }
+                }
+                NextPlant:;
+            }
+            return matched;
+        }
+
+        private static bool HasMovedOnCandidate(List<Stay> stays, DateOnly afterDay, DateOnly upToDay)
+        {
+            for (var i = 0; i < stays.Count; i++)
+            {
+                var stay = stays[i];
+                if (stay.Ending == SpotStayEnding.MovedOn && stay.To > afterDay && stay.To <= upToDay)
+                    return true;
+            }
+            return false;
+        }
+    }
+
+    internal static Settled SettlePlants(
+        Places places,
+        IEnumerable<Plant> plants,
+        IEnumerable<TimelineEntry> changes,
+        Func<DateTimeOffset, DateOnly> localDay,
+        ILookup<Guid, TimelineEntry>? changesBySubject = null) =>
+        new(places, SettleAll(places, plants, changes, localDay, changesBySubject));
+
+    private static List<(Plant Plant, List<Stay> Stays)> SettleAll(
+        Places places,
+        IEnumerable<Plant> plants,
+        IEnumerable<TimelineEntry> changes,
+        Func<DateTimeOffset, DateOnly> localDay,
+        ILookup<Guid, TimelineEntry>? changesBySubject)
+    {
+        var names = new NameLookup(places);
+        var entries = changesBySubject ?? changes
+            .Where(e => !e.IsDeleted && e.Kind == TimelineKind.Change && e.SubjectType == SubjectType.Plant)
+            .ToLookup(e => e.SubjectId);
+
+        var drafts = new List<(Plant Plant, List<TimelineEntry> Entries, List<Stay> Stays)>();
+        foreach (var p in plants.Where(p => !p.IsDeleted && !p.LivesElsewhere).OrderBy(p => p.Id))
+        {
+            var ordered = Ordered(entries[p.Id], filterChange: changesBySubject is not null);
+            drafts.Add((p, ordered, ReadStays(p, ordered, names, localDay)));
+        }
+
+        names.Learn(drafts.Select(d => (d.Plant, d.Stays)));
+
+        var settled = new List<(Plant Plant, List<Stay> Stays)>(drafts.Count);
+        foreach (var (plant, ordered, stays) in drafts)
+        {
+            Settle(plant, stays, ordered, places, names, localDay);
+            settled.Add((plant, stays));
+        }
+
+        return settled;
+    }
+
+    private static bool AnyInPlace(List<Stay> stays, Guid placeId, Places places)
+    {
+        for (var i = 0; i < stays.Count; i++)
+            if (places.IsIn(stays[i].PlaceId, placeId))
+                return true;
+        return false;
+    }
+
+    private static List<TimelineEntry> Ordered(IEnumerable<TimelineEntry> entries, bool filterChange = false)
+    {
+        List<TimelineEntry>? list = null;
+        foreach (var e in entries)
+        {
+            if (filterChange && (e.IsDeleted || e.Kind != TimelineKind.Change || e.SubjectType != SubjectType.Plant))
+                continue;
+            list ??= [];
+            list.Add(e);
+        }
+        if (list is null)
+            return EmptyEntries;
+        if (list.Count > 1)
+            list.Sort((a, b) =>
+            {
+                var c = a.OccurredAt.CompareTo(b.OccurredAt);
+                if (c != 0) return c;
+                c = a.CreatedAt.CompareTo(b.CreatedAt);
+                return c != 0 ? c : a.Id.CompareTo(b.Id);
+            });
+        return list;
+    }
 
     // One stay while it's being worked out
-    private sealed class Stay
+    internal sealed class Stay
     {
         public string? OpenName;
         public string? CloseName;
@@ -160,7 +275,21 @@ public static class SpotHistory
             yield break;
         }
 
-        foreach (var text in (entry.Text ?? "").Split('\n'))
+        var raw = entry.Text;
+        if (string.IsNullOrEmpty(raw))
+            yield break;
+
+        if (!raw.Contains('\n'))
+        {
+            if ((raw.StartsWith("Moved ", StringComparison.Ordinal)
+                    || raw.StartsWith("Placed in ", StringComparison.Ordinal)
+                    || raw.StartsWith("Removed from ", StringComparison.Ordinal))
+                && HistoryText.Parse(raw, EnumName)[0] is { } singleLine && RoomLine(singleLine) is { } singleMove)
+                yield return singleLine.Key == "MovedFromTo" ? BestSplit(singleMove.From!, singleMove.To!, names) : singleMove;
+            yield break;
+        }
+
+        foreach (var text in raw.Split('\n'))
         {
             if (!text.StartsWith("Moved ", StringComparison.Ordinal)
                 && !text.StartsWith("Placed in ", StringComparison.Ordinal)

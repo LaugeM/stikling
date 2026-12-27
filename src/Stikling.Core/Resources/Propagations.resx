@@ -340,6 +340,10 @@
     <value>An entry can't be dated in the future.</value>
     <comment>Error when an entry on the timeline gets a date after today.</comment>
   </data>
+  <data name="ErrComingBackNeedsText" xml:space="preserve">
+    <value>A note needs some text to come back.</value>
+    <comment>Error when a note is set to come back on a day while its text was taken out somewhere else.</comment>
+  </data>
   <data name="ErrNoteNeedsText" xml:space="preserve">
     <value>A note needs some text.</value>
     <comment>Error when a note on the timeline is saved with no text.</comment>
@@ -759,5 +763,8 @@
   <data name="PasteSeedsUp" xml:space="preserve">
     <value>{0} of {1} up</value>
     <comment>Part of the line to paste, for seeds. {0} is how many have come up and {1} how many were sown.</comment>
+  </data>
+  <data name="PropagationGone" xml:space="preserve">
+    <value>That propagation doesn't exist any more.</value>
   </data>
 </root>

@@ -1,5 +1,9 @@
 package app.stikling.core.sync
 
+import app.stikling.core.settings.sameSetting
+import app.stikling.core.storage.webField
+import app.stikling.core.storage.isWebField
+import app.stikling.core.model.inAnyCase
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -31,10 +35,7 @@ internal val settingDefaults: Map<String, JsonElement> =
  * settings it creates, so the answer is right for an older web version with fewer fields and for a
  * phone where many settings were picked.
  */
-internal fun holdsEverySetting(local: JsonObject): Boolean = local.keys.any { it.equals("deletedAt", ignoreCase = true) }
-
-private val settingNames = settingDefaults.keys.associateBy { it.lowercase() }
-private val recordFields = SyncRules.keptWhenDeleted.map { it.lowercase() }.toSet()
+internal fun holdsEverySetting(local: JsonObject): Boolean = local.webField("deletedAt") != null
 
 /**
  * The settings in [local] that were picked by the person and go on top of [theirs]. In a sparse
@@ -45,21 +46,18 @@ private val recordFields = SyncRules.keptWhenDeleted.map { it.lowercase() }.toSe
  */
 internal fun pickedSettings(local: JsonObject, theirs: JsonObject): Map<String, JsonElement> {
     val whole = holdsEverySetting(local)
-    // The settings page reads the last spelling of known fields. Replay that logical
-    // value onto the spelling it reads on the other device, not a shadowed earlier key.
-    val effective = buildMap {
-        for ((name, value) in local) {
-            val lower = name.lowercase()
-            if (lower !in recordFields) put(settingNames[lower] ?: name, value)
-        }
-    }
-    val remoteNames = theirs.keys.associateBy { it.lowercase() }
+    val effective = local.inAnyCase(settingDefaults.keys)
     return buildMap {
         for ((name, value) in effective) {
+            if (SyncRules.keptWhenDeleted.any { it.isWebField(name) }) continue
             val default = settingDefaults[name]
-            if (whole && (default?.let { it == value } ?: (name in theirs))) continue
-            val target = if (default != null) remoteNames[name.lowercase()] ?: name else name
-            put(target, value)
+            if (whole) {
+                if (default == null && theirs.webField(name) != null) continue
+                if (default == value) continue
+                if (default is JsonPrimitive && default.isString &&
+                    runCatching { sameSetting(name, value, default) }.getOrDefault(false)) continue
+            }
+            put(name, value)
         }
     }
 }
