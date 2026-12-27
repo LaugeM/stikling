@@ -161,8 +161,7 @@ public class ReadCacheTests
         Func<Task>[] writes =
         [
             () => db.PutAsync(RecordKinds.Plants, plant),
-            () => db.PutManyAsync(RecordKinds.Plants, [plant]),
-            () => db.DeleteAsync(RecordKinds.Plants.Name, plant.Id)
+            () => db.PutManyAsync(RecordKinds.Plants, [plant])
         ];
         foreach (var write in writes)
         {
@@ -172,6 +171,30 @@ public class ReadCacheTests
             await db.GetAllAsync(RecordKinds.Plants);
             Assert.Equal(before + 1, browser.Reads);
         }
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task An_insert_drops_the_store_even_when_refused_or_interrupted(bool refused, bool interrupted)
+    {
+        var sellers = new IndexedDbSellerRepository(db, TimeProvider.System);
+        await cache.StartAsync();
+        await db.GetAllAsync(RecordKinds.Sellers);
+        var before = browser.Reads;
+        browser.TurnDownWrites = refused;
+        browser.FailWrites = interrupted;
+        var seller = new Seller { Name = "Shop" };
+
+        if (interrupted)
+            await Assert.ThrowsAsync<JSException>(() => sellers.AddAdoptedAsync(seller));
+        else
+            Assert.Equal(!refused, await sellers.AddAdoptedAsync(seller));
+
+        await db.GetAllAsync(RecordKinds.Sellers);
+        Assert.Equal(before + 1, browser.Reads);
+        Assert.Equal(!refused && !interrupted, browser.Told.Contains(RecordKinds.Sellers.Name));
     }
 
     [Theory]
@@ -510,6 +533,7 @@ public class ReadCacheTests
         public List<string?> ToldRemoved { get; } = [];
         public bool CanHearTabs { get; set; } = true;
         public bool FailReads { get; set; }
+        public bool FailWrites { get; set; }
         public bool TurnDownWrites { get; set; }
         public TaskCompletionSource? HoldReads { get; set; }
 
@@ -545,6 +569,8 @@ public class ReadCacheTests
                     if (HoldReads is { } hold)
                         await hold.Task;
                     return JsonSerializer.Deserialize<TValue>(all, Web)!;
+                case "put" when FailWrites:
+                    throw new JSException("The database is closing");
                 case "put" when TurnDownWrites:
                     return (TValue)(object)false;
                 case "put":
@@ -553,9 +579,6 @@ public class ReadCacheTests
                 case "putMany":
                     foreach (var record in JsonSerializer.SerializeToElement(args![1], Web).EnumerateArray())
                         Put(args[0], record);
-                    return default!;
-                case "remove":
-                    Of(args![0]).Remove((Guid)args[1]!);
                     return default!;
                 case "saveFromServer":
                     foreach (var copy in (IReadOnlyList<ServerCopy>)args![1]!)

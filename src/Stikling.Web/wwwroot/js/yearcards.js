@@ -6,7 +6,6 @@
 // The cards follow the share card (sharecard.js): always light, 1080 wide, the same sizes, and in
 // 9:16 everything that is read stays above the safe line.
 
-import { hasBlob } from "./db.js";
 import {
     SURFACE, INK, MUTED, DEEP_MOSS, POTTING_GREEN, LEAF_TINT, CLAY, CLAY_SOFT,
     DISPLAY, BODY, MARGIN, PAIR_GAP, PILL_INSET, ICONS,
@@ -18,20 +17,7 @@ import { makeFromPictures } from "./timelapse.js";
 // The picture of each card that was drawn is kept by the kit, by card id, for sharing and saving
 const kit = cardKit();
 
-// Which of these photos are only small on this device, and which aren't here at all
-export async function check(ids) {
-    const small = [];
-    const missing = [];
-    for (const id of ids) {
-        if (await hasBlob(id))
-            continue;
-        if (await hasBlob(`${id}:thumb`))
-            small.push(id);
-        else
-            missing.push(id);
-    }
-    return { small, missing };
-}
+export { check } from "./timelapse.js";
 
 // Lets go of the pictures drawn under these ids. Today and the year page each pass their own,
 // so leaving one page never blanks a picture the other is showing.
