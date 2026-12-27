@@ -466,6 +466,22 @@ class TodayRulesTest {
     }
 
     @Test
+    fun onlyMeasuredIgnoresCaseWhenReadingTimelineEvents() {
+        val reader = RecordReader(zone)
+        fun change(event: String) = assertNotNull(reader.decode<TimelineEntry>(buildJsonObject {
+            put("id", id(1))
+            put("kind", "Change")
+            put("event", event)
+        }))
+
+        val measurement = change(" mEaSuReD ")
+        assertEquals(TimelineEvent.Measured, measurement.event)
+        assertTrue(TimelineActivity.counts(measurement))
+        assertNull(change(" lookedover ").event)
+        assertEquals(TimelineEvent.LookedOver, change(" LookedOver ").event)
+    }
+
+    @Test
     fun problemSignsReadLikeCore() {
         val problem = Problem("p", signs = listOf("YellowLeaves", "Nonsense", " Drooping ", "spots", "3", "Spots,Drooping", "RootRot"))
         assertEquals(

@@ -4,6 +4,7 @@ using Stikling.Core.Care;
 using Stikling.Core.Edits;
 using Stikling.Core.Measurements;
 using Stikling.Core.Models;
+using Stikling.Core.Propagations;
 using Stikling.Core.Sync;
 using Stikling.Core.Timeline;
 
@@ -55,6 +56,51 @@ public class SignedDeletionTests
         var stored = Assert.Single(timeline.Entries);
         Assert.Equal(("Two leaves", plant, TimelineKind.Note, Now.AddDays(-3), author, false),
             (stored.Text, stored.SubjectId, stored.Kind, stored.OccurredAt, stored.CreatedBy, stored.IsDeleted));
+    }
+
+    [Fact]
+    public async Task Deleting_and_bringing_back_a_note_never_moves_the_propagations_dates()
+    {
+        var time = new FixedTime(Now);
+        var timeline = new FakeTimelineRepository { Clock = time };
+        var batches = new FakePropagationRepository();
+        var photos = new FakePhotoRepository();
+        var measurements = new FakeMeasurementRepository();
+        var service = new PropagationService(batches, new FakePlantRepository(), timeline, new FakePropagationCareLogRepository(),
+            new FakeCareLogRepository(), photos, time);
+        var edits = new EntryEdits(timeline, new TimelineService(timeline, photos, measurements, time),
+            new MeasurementService(measurements, new FakeOwnMeasureKindRepository(), timeline, time), time);
+        var batch = new Propagation { Nickname = "Basil", StartedOn = Today.AddDays(-6), FirstRootOn = Today.AddDays(-3) };
+        await batches.SaveAsync(batch);
+        var note = new TimelineEntry
+        {
+            SubjectType = SubjectType.Propagation, SubjectId = batch.Id, Kind = TimelineKind.Note, Text = "Roots",
+            OccurredAt = Now.AddDays(-3), CreatedBy = author, CreatedAt = Now, UpdatedAt = Now,
+            Lines = [HistoryText.Line("FirstRootOnDay", HistoryArg.Of(3))]
+        };
+        timeline.Entries.Add(note);
+        var edit = edits.Open(note, []);
+        var draft = edit.NewDraft();
+        draft.Day = Today.AddDays(-1);
+
+        Assert.Empty(await service.UndoneByDeleteAsync(note));
+        Assert.Empty(await service.DeleteEntryAsync(note));
+        Assert.Equal(Today.AddDays(-3), batch.FirstRootOn);
+        timeline.Entries[0] = Pulled(RecordKinds.Timeline, note);
+        Assert.Null(timeline.Entries[0].Lines);
+        Assert.False((await edit.SaveAsync(draft, asNotes: false)).Saved);
+        batch.FirstRootOn = Today.AddDays(-2);
+        batch.Nickname = "Green basil";
+        await batches.SaveAsync(batch);
+        edit.Question.BringBack();
+        Assert.True((await edit.SaveAsync(draft, asNotes: false)).Saved);
+
+        var restored = Assert.Single(timeline.Entries);
+        Assert.False(restored.IsDeleted);
+        Assert.Equal(draft.Day, time.LocalDay(restored.OccurredAt));
+        Assert.Equal(Today.AddDays(-2), batch.FirstRootOn);
+        Assert.Equal("Green basil", batch.Nickname);
+        Assert.Equal(2, batches.Saves);
     }
 
     [Fact]

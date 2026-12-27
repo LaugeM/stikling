@@ -198,6 +198,10 @@ data class RowUi(
     /** Extra lines that need to wrap, such as the pollen available for one plant. */
     val details: List<String> = emptyList(),
     val thumb: Thumb,
+    /** The plant or cutting the row is about, when its photo is shown on it. */
+    val subjectId: String? = null,
+    /** The photo it is shown by, instead of the drawing [thumb] stands for. */
+    val photoId: String? = null,
     /** The text a screen reader reads for the whole row, one sentence. */
     val description: String,
     /** Set when tapping the row starts a round, like a room's daily round. */
@@ -206,7 +210,7 @@ data class RowUi(
     val open: String? = null,
 )
 
-/** The tile at the start of a row. There are no photos on the phone yet, so it is always an icon or a count. */
+/** What the tile at the start of a row shows without a photo, and the days of a propagation that is going. */
 @Immutable
 data class Thumb(val kind: ThumbKind, val days: Int? = null)
 
