@@ -135,6 +135,7 @@ else
         var book = await Crosses.GetBookAsync();
         var lots = book.Lots.ToDictionary(lot => lot.Id, lot => book.LotView(lot).Title);
         var pollens = (await Pollens.GetAllAsync()).ToDictionary(view => view.Pollen.Id, view => view.Title);
+        var today = Time.Today();
         var all = MoneySums.ByYear(
             await PlantRepository.GetAllAsync(),
             await OrderRepository.GetAllAsync(),
@@ -143,6 +144,7 @@ else
             await ShoppingItemRepository.GetAllAsync(),
             await TimelineRepository.GetSinceAsync(DateTimeOffset.MinValue),
             await PropagationRepository.GetAllAsync(),
+            today,
             Time.LocalDay,
             order => sellers.ShownName(order.SellerId, order.SellerName),
             supplyId => stock.Find(supplyId)?.Name,
@@ -156,7 +158,7 @@ else
                 _ => null
             });
         years = all;
-        var wanted = picked ?? Time.Today().Year;
+        var wanted = picked ?? today.Year;
         current = all.FirstOrDefault(y => y.Year == wanted) ?? all.FirstOrDefault();
     }
 
