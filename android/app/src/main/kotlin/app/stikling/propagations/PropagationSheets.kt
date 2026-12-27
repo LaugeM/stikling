@@ -93,11 +93,15 @@ private fun Forms(model: PropagationActionsViewModel, open: SheetState, text: Pr
         ) {
             val data = open.data
             when (open.kind) {
-                SheetKind.Note -> NoteSheet(model, open, text)
+                SheetKind.Note -> if (open.readOnly || open.error == ActionError.Gone) {
+                    Title(stringResource(R.string.act_note_title))
+                    Problem(model, open)
+                    SelectionContainer { Text(open.note.text) }
+                } else NoteSheet(model, open, text)
                 SheetKind.Correct -> {
                     Title(stringResource(R.string.plant_page_correct))
                     Problem(model, open)
-                    if (open.error == ActionError.EntryGone) open.correct.text?.let { words ->
+                    if (open.readOnly || open.error == ActionError.Gone || open.error == ActionError.EntryGone) open.correct.text?.let { words ->
                         SelectionContainer { Text(words) }
                     }
                 }

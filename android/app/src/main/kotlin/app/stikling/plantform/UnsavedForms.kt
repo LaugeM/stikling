@@ -76,6 +76,10 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
         if (asked.any { it.id == id }) stay()
     }
 
+    fun hasCoveredPropagation(space: String) = forms.values.any {
+        it.place == FormPlace.Propagate && it.space == space && it.id.startsWith("propagation-sheet|") && it.id !in drawn
+    }
+
     fun knows(id: String) = id in forms
 
     /** It has something unsaved, but its page is covered or still being read. */

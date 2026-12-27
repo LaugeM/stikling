@@ -15,6 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.stikling.ActiveRecords
 import app.stikling.Restart
+import app.stikling.testStatus
+import app.stikling.R
+import app.stikling.plants.OpenPages
 import app.stikling.StiklingApp
 import app.stikling.SyncStatus
 import app.stikling.today.TodayUi
@@ -682,7 +685,18 @@ class PropagationActionsTest {
     }
 
     @Test
-    fun aRestoredDraftCanBeKeptOrDiscardedBeforeTheProfileIsDrawn() {
+    fun aRestoredDraftCanBeKeptOrDiscardedBeforeTheProfileIsDrawn() = restoreDraft(false)
+
+    @Test
+    fun backAsksAboutAnUndrawnDraft() = restoreDraft(true)
+
+    @Test
+    fun aDeletedBatchLeavesTheDraftAvailableToCopy() = restoreDraft(false, deleted = true)
+
+    @Test
+    fun aDraftCoveredByTodayCanBeOpenedAgain() = restoreDraft(false, today = true)
+
+    private fun restoreDraft(back: Boolean, deleted: Boolean = false, today: Boolean = false) {
         val application = app
         save(batch())
         save(entry())
@@ -705,6 +719,16 @@ class PropagationActionsTest {
         entryMenu("Correct entry")
         ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         ui.onNode(hasSetTextAction()).performTextReplacement("Two roots")
+        if (today) {
+            val saved = ui.runOnIdle { handle.savedStateProvider().saveState() }
+            restart.stop()
+            restart.returnToToday()
+            handle = SavedStateHandle.createHandle(saved, null)
+            restart.start(prepare)
+            ui.onNodeWithText("Propagate").performClick()
+            waitFor("Two roots")
+            return
+        }
         fun restartWhileLoading() {
             val saved = ui.runOnIdle { handle.savedStateProvider().saveState() }
             restart.stop()
@@ -712,12 +736,20 @@ class PropagationActionsTest {
             active = null
             restart.start(prepare)
             ui.waitForIdle()
-            ui.onNodeWithText("Today").performClick()
+            if (back) ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            else ui.onNodeWithText("Today").performClick()
             waitFor("Leave without saving?")
         }
         restartWhileLoading()
         ui.onNodeWithText("Keep editing").performClick()
+        if (deleted) save(batch(""","deletedAt":"2026-03-06T12:00:00Z""""))
         ui.runOnIdle { active = ActiveRecords() }
+        if (deleted) {
+            waitFor("doesn't exist or was deleted")
+            ui.onNodeWithText("Two roots").assertExists()
+            ui.onAllNodes(hasText("Save") and isEnabled()).assertCountEquals(0)
+            return
+        }
         waitFor("Two roots")
         restartWhileLoading()
         ui.onNodeWithText("Leave").performClick()
@@ -728,6 +760,69 @@ class PropagationActionsTest {
         waitFor("Care")
         ui.onNodeWithText("Two roots").assertDoesNotExist()
         assertEquals("Roots showing", text(list("timeline").single()["text"]))
+    }
+
+    @Test
+    fun aPendingDraftSurvivesAnEmptyListBeforeTheAccountLoads() {
+        val application = app
+        save(batch())
+        save(entry())
+        val restart = Restart(ui)
+        var handle = SavedStateHandle()
+        val prepare: (ViewModelStoreOwner) -> Unit = { owner ->
+            val factory = viewModelFactory { initializer { PropagationActionsViewModel(application, handle) } }
+            ViewModelProvider(owner, factory)[propagationActionsViewModelKey(main), PropagationActionsViewModel::class.java]
+        }
+        restart.show(prepare) {
+            OpenPages(application, CollectionView(), listOf("propagation:$id"), R.string.back) {}
+        }
+        waitFor("Care")
+        entryMenu("Correct entry")
+        ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two roots")
+        val saved = ui.runOnIdle { handle.savedStateProvider().saveState() }
+        restart.stop()
+        handle = SavedStateHandle.createHandle(saved, null)
+        save(batch(""","deletedAt":"2026-03-06T12:00:00Z""""))
+        val status = application.testStatus()
+        val before = status.value
+        status.value = before.copy(active = null)
+        restart.start(prepare)
+        waitFor("doesn't exist or was deleted")
+        ui.waitForIdle()
+        ui.runOnIdle { status.value = before }
+        waitFor("Two roots")
+        ui.onAllNodes(hasText("Save") and isEnabled()).assertCountEquals(0)
+    }
+
+    @Test
+    fun onlyTheSamePersonCanCopyADraftAfterLosingWriteAccess() {
+        val application = app
+        openProfile()
+        val status = application.testStatus()
+        val editor = ActiveRecords(Login(id), id, entryId, CollectionRole.Editor)
+        val handle = SavedStateHandle()
+        ui.runOnIdle {
+            application.collectionView.value = CollectionView(editor.space)
+            status.value = SyncStatus(active = editor)
+            val model = PropagationActionsViewModel(application, handle)
+            model.open(SheetKind.Correct, id, editor.space, entryId)
+            model.sheet!!.correct.text = "Private draft"
+        }
+        val saved = ui.runOnIdle { handle.savedStateProvider().saveState() }
+        val restored = ui.runOnIdle {
+            status.value = SyncStatus(active = editor.copy(personId = entryId, login = Login(entryId)))
+            PropagationActionsViewModel(application, SavedStateHandle.createHandle(saved, null))
+        }
+        ui.runOnIdle {
+            assertNull(restored.sheet)
+            status.value = SyncStatus(active = editor.copy(role = CollectionRole.Viewer))
+        }
+        ui.runOnIdle {
+            assertEquals("Private draft", restored.sheet?.correct?.text)
+            assertEquals(ActionError.Refused, restored.sheet?.error)
+            assertNull(restored.sheet?.session)
+        }
     }
 
     @Test
@@ -745,6 +840,40 @@ class PropagationActionsTest {
             assertNull(model.sheet!!.openedEntry)
             assertNull(model.sheet!!.entry)
         }
+    }
+
+    @Test
+    fun aHelperCanCopyADraftAfterTheLiveEntryChangesCreator() {
+        val application = app
+        openProfile()
+        val helper = ActiveRecords(Login(id), id, entryId, CollectionRole.Helper)
+        fun ownedBy(person: String) = RawRecord.read(helper.space, "timeline", entry(""","createdBy":"$person"""").json)
+        save(RawRecord.read(helper.space, "propagations", batch().json))
+        save(ownedBy(id))
+        val model = ui.runOnIdle {
+            application.collectionView.value = CollectionView(helper.space)
+            application.testStatus().value = SyncStatus(active = helper)
+            PropagationActionsViewModel(application).also { it.open(SheetKind.Correct, id, helper.space, entryId) }
+        }
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(isRoot()).fetchSemanticsNodes()
+            model.sheet?.entry != null
+        }
+        ui.runOnIdle { model.sheet!!.correct.change(model.sheet!!.entry!!, text = "Private draft") }
+        val newer = ownedBy(entryId)
+        save(newer)
+        ui.runOnIdle { model.reload() }
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(isRoot()).fetchSemanticsNodes()
+            model.sheet?.entry == null
+        }
+        ui.runOnIdle {
+            assertEquals("Private draft", model.sheet?.correct?.text)
+            assertEquals(ActionError.Refused, model.sheet?.error)
+            model.correctEntry()
+            assertFalse(model.busy)
+        }
+        assertEquals(newer.json, runBlocking { application.records.open().find(newer.key)!!.json })
     }
 
     @Test

@@ -229,7 +229,22 @@ internal class EndInput(
 }
 
 /** One open sheet and what has been typed in it. It belongs to the collection it was opened in. */
-internal class SheetState(val kind: SheetKind, val batchId: String, val owner: ActiveRecords, val entryId: String? = null) {
+internal class SheetState(val kind: SheetKind, val batchId: String, owner: ActiveRecords, val entryId: String? = null) {
+    var owner by mutableStateOf(owner)
+        private set
+    var readOnly by mutableStateOf(false)
+        private set
+
+    fun refuse(active: ActiveRecords = owner) {
+        owner = active
+        readOnly = true
+        session = null
+        entry = null
+        openedEntry = null
+        question.clear()
+        error = ActionError.Refused
+    }
+
     var session: PropagationSession? = null
     var data by mutableStateOf<PropagationSheetData?>(null)
     var loadFailed by mutableStateOf(false)
@@ -309,6 +324,8 @@ internal class PropagationActionsViewModel(
         text?.let { Json.decodeFromString<SavedInput>(it) }
     }.getOrNull())
 
+    val hasOpenSheet get() = sheet != null || restoring != null
+
     private fun unsaved(): SavedInput? = restoring ?: sheet?.takeIf { it.isChanged }?.let {
         val space = it.owner.space.id
         val person = it.owner.personId
@@ -361,11 +378,10 @@ internal class PropagationActionsViewModel(
                 val saved = restoring ?: return@collect
                 if (active == null || active.space != space || space.id != saved.space || active.personId != saved.person) return@collect
                 if (saved.entryId != null) {
-                    if (!active.canLog || saved.owner != null && saved.owner != active.sheetOwner) return@collect
                     begin(SheetKind.Correct, saved.batchId, space, saved.entryId, null, saved)
                     return@collect
                 }
-                open(SheetKind.Note, saved.batchId, space)
+                begin(SheetKind.Note, saved.batchId, space, null, null, saved)
                 sheet?.note?.let {
                     it.text = saved.text.orEmpty()
                     it.earlier = saved.earlier
@@ -385,7 +401,14 @@ internal class PropagationActionsViewModel(
         viewModelScope.launch {
             app.sync.state.collect { status ->
                 val active = status.active ?: return@collect
-                if (sheet?.let { it.owner != active } == true) {
+                val open = sheet ?: return@collect
+                if (open.owner != active) {
+                    if (open.owner.space == active.space && open.owner.personId == active.personId &&
+                        open.owner.login != null && active.login != null && open.isChanged &&
+                        (open.kind == SheetKind.Correct || open.kind == SheetKind.Note)) {
+                        open.refuse(active)
+                        return@collect
+                    }
                     sheet = null
                     notice = null
                 }
@@ -403,7 +426,7 @@ internal class PropagationActionsViewModel(
     ) {
         if (busy) return
         val owner = app.sync.state.value.active?.takeIf { it.space == space } ?: return
-        if (saved != null && (owner.personId != saved.person || saved.owner != null && owner.sheetOwner != saved.owner)) return
+        if (saved != null && (owner.personId != saved.person || owner.space.id != saved.space)) return
         restoring = null
         notice = null
         createdBatch = null
@@ -422,7 +445,8 @@ internal class PropagationActionsViewModel(
             }
         }
         sheet = opened
-        load(opened)
+        if (saved != null && (!owner.canLog || saved.owner != null && owner.sheetOwner != saved.owner)) opened.refuse()
+        else load(opened)
     }
 
     fun close() {
@@ -438,10 +462,12 @@ internal class PropagationActionsViewModel(
     }
 
     private fun load(open: SheetState) {
+        if (open.readOnly) return
         viewModelScope.launch {
             val session = try {
                 (open.session ?: session(open.owner).also { open.session = it }).also {
                     val data = withContext(Dispatchers.Default) { it.load(open.batchId) }
+                    if (open.readOnly || sheet !== open) return@launch
                     // Before the choices are shown, so a sheet about an entry is never shown without it
                     open.entryId?.let { entryId ->
                         open.readingEntry.withLock { if (sheet === open) loadEntry(open, it, entryId) }
@@ -491,14 +517,13 @@ internal class PropagationActionsViewModel(
         val entry = if (open.kind == SheetKind.Correct) opened?.entry else
             withContext(Dispatchers.Default) { session.entry(open.batchId, entryId) }
         // A save under way says itself how it went
-        if (busy || sheet !== open) return
+        if (busy || sheet !== open || open.readOnly) return
         val allowed = entry != null && if (open.kind == SheetKind.Correct) entry.canCorrect else entry.canChange
         if (entry == null && open.kind == SheetKind.Correct) {
             // Saving asks whether it is to come back with what was typed
             if (open.openedEntry == null || !open.correct.isChanged) entryGone(open)
         } else if (!allowed) {
-            // Deleted already, or no longer theirs to change
-            sheet = null
+            if (open.kind == SheetKind.Correct && open.isChanged) open.refuse() else sheet = null
         } else {
             // One that was brought back
             if (open.error == ActionError.EntryGone) open.error = null
@@ -701,7 +726,7 @@ internal class PropagationActionsViewModel(
     private fun <T> act(work: suspend PropagationSession.(String) -> T, then: (SheetState, T) -> Unit) {
         val open = sheet ?: return
         val session = open.session ?: return
-        if (busy) return
+        if (busy || open.readOnly || open.error == ActionError.Gone) return
         busy = true
         open.error = null
         viewModelScope.launch {

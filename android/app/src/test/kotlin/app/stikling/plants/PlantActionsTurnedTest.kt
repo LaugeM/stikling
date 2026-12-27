@@ -4,6 +4,13 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.MainActivity
 import app.stikling.Restart
+import app.stikling.ActiveRecords
+import app.stikling.CollectionView
+import app.stikling.R
+import app.stikling.account.Login
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.storage.RawRecord
+import app.stikling.testStatus
 import app.stikling.edits.SheetCopy
 import app.stikling.edits.deletedElsewhere
 import kotlin.time.Instant
@@ -42,16 +49,33 @@ class PlantActionsTurnedTest {
     private fun rows(kind: String) = runBlocking { app.records.open().list(MainSpaces.collection, kind) }
 
     @Test
-    fun aLostOriginalKeepsTheDraftButCannotOverwriteANewerNote() {
+    fun aLostOriginalKeepsTheDraftButCannotOverwriteANewerNote() = reopenDraft(false)
+
+    @Test
+    fun aDeletedPlantLeavesTheDraftAvailableToCopy() = reopenDraft(true)
+
+    @Test
+    fun aDraftReferenceMustBelongToItsSheet() {
+        val copy = SheetCopy(app.noBackupFilesDir)
+        assertEquals(null, copy.readText("departure", "@other:digest"))
+    }
+
+    @Test
+    fun aViewerCanStillCopyTheirPlantDraft() = reopenDraft(false, loseAccess = true)
+
+    private fun reopenDraft(deleted: Boolean, loseAccess: Boolean = false) {
         val application = app
         fun note(words: String) = record("timeline", """{"id":"${id(40)}","subjectType":"Plant","subjectId":"${id(1)}",
             "kind":"Note","text":"$words","occurredAt":"2026-03-05T12:00:00Z"}""")
+        val editor = if (loseAccess) ActiveRecords(Login(id(7)), id(7), id(8), CollectionRole.Editor) else ActiveRecords()
+        val status = application.testStatus()
+        status.value = status.value.copy(active = editor)
         runBlocking {
-            application.records.open().saveLocal(listOf(
-                record("plants", """{"id":"${id(1)}","nickname":"Fern"}"""), note("x".repeat(17_000))))
+            val rows = listOf(record("plants", """{"id":"${id(1)}","nickname":"Fern"}"""), note("x".repeat(17_000)))
+            application.records.open().saveLocal(rows.map { RawRecord.read(editor.space, it.key.kind, it.json) })
         }
         val restart = Restart(ui)
-        restart.show(application, listOf("plant:${id(1)}"))
+        restart.show { OpenPages(application, CollectionView(editor.space), listOf("plant:${id(1)}"), R.string.back) {} }
         await(hasScrollToIndexAction())
         val menu = hasContentDescription("Note. More about this entry")
         ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(menu)
@@ -60,6 +84,21 @@ class PlantActionsTurnedTest {
         await(hasSetTextAction())
         ui.onNode(hasSetTextAction()).performTextReplacement("My draft")
         restart.stop()
+        if (loseAccess) {
+            status.value = status.value.copy(active = editor.copy(role = CollectionRole.Viewer))
+            restart.start()
+            await(hasText("My draft"))
+            ui.onAllNodes(hasText("Save") and isEnabled()).assertCountEquals(0)
+            return
+        }
+        if (deleted) {
+            runBlocking { application.records.open().saveLocal(listOf(record("plants",
+                """{"id":"${id(1)}","deletedAt":"2026-03-06T12:00:00Z"}"""))) }
+            restart.start()
+            await(hasText("My draft"))
+            ui.onAllNodes(hasText("Save") and isEnabled()).assertCountEquals(0)
+            return
+        }
         val copies = SheetCopy.folder(application.noBackupFilesDir, MainSpaces.person)
         val originals = copies.listFiles()!!.filter { it.name.endsWith(".shown") || it.name.endsWith(".shown.gz") }
         assertTrue(originals.isNotEmpty())

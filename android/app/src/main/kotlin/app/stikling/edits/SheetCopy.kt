@@ -115,7 +115,7 @@ internal class SheetCopy(private val root: File, val token: String = UUID.random
 
     fun readText(part: String, text: String): String? {
         if (text == "@$token") return runCatching { File(root, "$token.$part").readText() }.getOrNull()
-        if (!text.startsWith("@$token:")) return text
+        if (!text.startsWith("@$token:")) return text.takeUnless { it.startsWith("@") }
         val expected = text.substringAfter(':')
         val first = runCatching { File(root, "$token.$part").readText() }.getOrNull()
         if (first != null && digest(first) == expected) return first

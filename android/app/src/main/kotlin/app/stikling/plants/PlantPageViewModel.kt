@@ -33,7 +33,7 @@ import kotlinx.serialization.json.JsonObject
 /** Keeps one plant's page while the phone is turned. The work is in [PlantPageSession]. */
 internal class PlantPageViewModel(
     private val app: StiklingApplication,
-    private val plantId: String,
+    val plantId: String,
     private val active: ActiveRecords,
     private val language: String,
     val copy: SheetCopy, private val restoredSheet: String?,

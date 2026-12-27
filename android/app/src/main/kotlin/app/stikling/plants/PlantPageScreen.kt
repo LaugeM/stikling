@@ -97,11 +97,11 @@ internal class PlantLinks(
 }
 
 @Composable
-internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: ActiveRecords, revision: Long, links: PlantLinks) = key(plantId, active.sheetOwner) {
+internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: ActiveRecords, revision: Long, links: PlantLinks) = key(plantId, active.copy(role = null).sheetOwner) {
     val sheet = rememberSaveable { mutableStateOf<String?>(null) }
     var token by rememberSaveable { mutableStateOf(Uuid.random().toString()) }
     val language = stringResource(R.string.today_language)
-    // Another person, role or collection gets a page of its own, so nothing typed for one is saved in another
+    // A role change keeps the draft for the same person but gets a model with the new permissions.
     val position = LocalOpenForms.current?.top
     val model: PlantPageViewModel = viewModel(key = "plant-page|$position|$plantId|${active.space.id}|${active.hashCode()}|$language",
         factory = viewModelFactory { initializer { PlantPageViewModel(app, plantId, active, language,
@@ -130,6 +130,9 @@ internal fun PlantPageScreen(
     openSheet: MutableState<String?> = rememberSaveable { mutableStateOf<String?>(null) },
     addPhoto: @Composable (Modifier) -> Unit = {},
 ) {
+    // A refresh can remove the plant or change our access. The draft belongs to this visit.
+    val drafts = rememberDrafts((actions as? PlantPageViewModel)?.copy)
+    val opening = rememberSaveable { Uuid.random().toString() }
     val page = state.page
     val deleted = state.saved == JustSaved.Action(PlantAction.Delete)
     LaunchedEffect(deleted) { if (deleted) links.back() }
@@ -145,12 +148,32 @@ internal fun PlantPageScreen(
         // It was just deleted here, or is about to be known to be, and then the page is left
         page == null && (state.busy || deleted) -> Column(Modifier.fillMaxWidth()) { BackRow(null, links) }
         page == null -> {
-            // Deleted elsewhere, so what was typed for it can't be shown again and there is nothing to ask about
             val forms = LocalOpenForms.current
-            LaunchedEffect(forms) { forms?.run { close(top) } }
+            val id = openSheet.value?.takeIf { it.startsWith("correct:") }?.substringAfter(':')
             Message(R.string.plants_missing, links, null)
+            if (id != null && drafts.isCorrected(id) && actions is PlantPageViewModel) {
+                val close = {
+                    drafts.clear("correct:$id")
+                    openSheet.value = null
+                    actions.correcting(null)
+                }
+                GuardForm("plant-note|${actions.plantId}|$opening", space?.id.orEmpty(), makes = null,
+                    unsaved = true, photos = false, leave = close)
+                CopyCorrection(drafts.changes(id), SaveProblem.PlantGone, close)
+            } else LaunchedEffect(forms) { forms?.run { close(top) } }
         }
-        else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, openSheet, addPhoto)
+        else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, openSheet, drafts, opening, addPhoto)
+    }
+}
+
+@Composable
+private fun CopyCorrection(changes: JsonObject, problem: SaveProblem?, close: () -> Unit) {
+    Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save),
+        false, false, problem, close, {}, changed = true) {
+        if (problem == null) ProblemLine(stringResource(R.string.plant_page_missing_original))
+        (changes["text"] ?: changes["notes"])?.jsonPrimitive?.contentOrNull?.let { words ->
+            SelectionContainer { Text(words) }
+        }
     }
 }
 
@@ -168,7 +191,7 @@ private fun Message(message: Int, links: PlantLinks, retry: (() -> Unit)?) {
 @Composable
 private fun Ready(
     page: PlantPage, state: PlantPageState, canLog: Boolean, language: String, photos: PagePhotos, actions: PlantPageActions, leads: PlantLinks,
-    canMeasure: Boolean, space: RecordSpace?, openSheet: MutableState<String?>, addPhoto: @Composable (Modifier) -> Unit,
+    canMeasure: Boolean, space: RecordSpace?, openSheet: MutableState<String?>, drafts: Drafts, opening: String, addPhoto: @Composable (Modifier) -> Unit,
 ) {
     val resources = LocalResources.current
     val inches = LocalUnits.current.inches
@@ -182,12 +205,10 @@ private fun Ready(
     // The open sheet: "note", "care", or "correct" and "delete" with the id of the entry
     var sheet by openSheet
     var viewer by rememberSaveable { mutableStateOf<String?>(null) }
-    val drafts = rememberDrafts((actions as? PlantPageViewModel)?.copy)
     val acting = rememberActionDraft()
     val unsaved = rememberUnsaved()
     // A note and care stay when their sheet is closed, so it is the way back from the page that would lose them
     // The same plant can be open twice in a stack of pages, each with its own text
-    val opening = rememberSaveable { Uuid.random().toString() }
     val formId = "plant-note|${page.row.plant.id}|$opening"
     val typed = drafts.isUnsaved
     var sent by rememberSaveable { mutableStateOf<String?>(null) }
@@ -333,21 +354,20 @@ private fun Ready(
     // One that was deleted elsewhere stays while something is typed in it, and saving asks whether it is to come back
     val kept = state.correcting?.takeIf { here == null && id == corrected && it.entry.id == id && drafts.isCorrected(id) }
     // Wait for the original record before accepting edits that may need it after sync.
-    if (corrected != null && here != null && actions is PlantPageViewModel && state.correcting?.entry?.id != id) return
+    val refused = !canLog || here?.canChange == false || here is DiaryNote && !here.canCorrect
+    if (!refused && corrected != null && here != null && actions is PlantPageViewModel && state.correcting?.entry?.id != id) return
     val entry = here ?: kept?.entry
     // A small draft can survive in the activity after both files holding the original were lost.
     // Without that original, saving would treat a newer version as the one the person edited.
     val missingOriginal = corrected != null && !drafts.shown(id).keys.containsAll(drafts.changes(id).keys)
     when {
-        corrected != null && canLog && drafts.isCorrected(id) && actions is PlantPageViewModel && (missingOriginal || entry == null) -> {
-            Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save),
-                false, false, if (missingOriginal) null else SaveProblem.Gone, close, {}, changed = true) {
-                if (missingOriginal) ProblemLine(stringResource(R.string.plant_page_missing_original))
-                val changes = drafts.changes(id)
-                (changes["text"] ?: changes["notes"])?.jsonPrimitive?.contentOrNull?.let { words ->
-                    SelectionContainer { Text(words) }
-                }
-            }
+        corrected != null && drafts.isCorrected(id) && actions is PlantPageViewModel &&
+            (refused || missingOriginal || entry == null) -> {
+            CopyCorrection(drafts.changes(id), when {
+                refused -> SaveProblem.Refused
+                missingOriginal -> null
+                else -> SaveProblem.Gone
+            }, close)
         }
         which == "note" && canLog -> {
             // The entry's id is made with the sheet and kept with the text, so a note sent twice is saved once
@@ -374,7 +394,7 @@ private fun Ready(
                 }
             }
         }
-        which.startsWith("correct:") && entry is DiaryNote && entry.canCorrect -> {
+        which.startsWith("correct:") && canLog && entry is DiaryNote && entry.canCorrect -> {
             val stored = NoteDraft.of(entry, page.dayOf(entry) ?: kept?.day)
             val changes = drafts.changes(id)
             val note = changes.over(stored, NoteDraft.serializer())
@@ -404,7 +424,7 @@ private fun Ready(
                         !busy, ::save, close, goneNote = stringResource(R.string.newer_gone_photos).takeIf { entry.photos.isNotEmpty() })
                 }, asks = actions.question.question != null, submit = ::save)
         }
-        which.startsWith("correct:") && entry is DiaryCare && entry.canChange -> {
+        which.startsWith("correct:") && canLog && entry is DiaryCare && entry.canChange -> {
             // The numbers are read in the language the sheet opened with, also when the language changes
             val openedInDanish = rememberSaveable(id) { language == "da" }
             val stored = CareForm.of(entry, openedInDanish)

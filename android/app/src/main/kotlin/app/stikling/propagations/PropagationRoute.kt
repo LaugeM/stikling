@@ -125,7 +125,7 @@ internal fun PropagationRoute(
             DisposableEffect(activity) {
                 onDispose { if (activity?.isChangingConfigurations != true) actions.createdBatchOpened() }
             }
-            if (actions.visit == visit && actions.sheet?.batchId == selected) {
+            if (active != null && actions.visit == visit && actions.sheet?.owner == active && actions.sheet?.batchId == selected) {
                 PropagationSheets(actions, view, text, formId)
             }
             doing?.let { BatchMenuSheets(it) }
@@ -149,7 +149,7 @@ internal fun PropagationRoute(
                 }
                 if (list.isEmpty) {
                     // A sheet still has to say that its batch was deleted.
-                    LaunchedEffect(actions.sheet) { if (actions.sheet == null) selected = null }
+                    LaunchedEffect(actions.hasOpenSheet) { if (!actions.hasOpenSheet) selected = null }
                     // The last one was deleted on a page that is about to be left
                     if (doing?.isDeleting != true) empty(add)
                     return@Load

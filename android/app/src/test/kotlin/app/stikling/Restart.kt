@@ -74,6 +74,21 @@ internal class Restart(private val ui: AndroidComposeTestRule<ActivityScenarioRu
         ui.runOnIdle { owner?.viewModelStore?.clear() }
     }
 
+    /** Simulate a return to Today with the covered tabs and unsaved form still in saved state. */
+    fun returnToToday() {
+        var replaced = false
+        kept = kept.mapValues { (_, values) ->
+            values.map { state ->
+                val tab = (state as? androidx.compose.runtime.State<*>)?.value as? Enum<*>
+                if (tab?.name != "Propagate") state else {
+                    replaced = true
+                    mutableStateOf(checkNotNull(tab.javaClass.enumConstants).single { it.name == "Today" })
+                }
+            }
+        }
+        check(replaced)
+    }
+
     /** [prepare] gets the new view model owner before anything is drawn from it. */
     fun start(prepare: (ViewModelStoreOwner) -> Unit = {}) {
         ui.runOnIdle {
@@ -83,3 +98,7 @@ internal class Restart(private val ui: AndroidComposeTestRule<ActivityScenarioRu
         }
     }
 }
+
+/** Hold the collection at a particular step of startup or a change of access. */
+internal fun StiklingApplication.testStatus(): kotlinx.coroutines.flow.MutableStateFlow<SyncStatus> =
+    org.robolectric.util.ReflectionHelpers.getField(sync, "status")
