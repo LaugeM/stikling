@@ -13,6 +13,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.stikling.core.measurements.MeasureDraft
 import app.stikling.ActiveRecords
 import app.stikling.Restart
 import app.stikling.testStatus
@@ -696,7 +697,13 @@ class PropagationActionsTest {
     @Test
     fun aDraftCoveredByTodayCanBeOpenedAgain() = restoreDraft(false, today = true)
 
-    private fun restoreDraft(back: Boolean, deleted: Boolean = false, today: Boolean = false) {
+    @Test
+    fun aCoveredDraftCanBeOpenedAfterVisitingPlants() = restoreDraft(false, today = true, plants = true)
+
+    @Test
+    fun aDeletedBatchKeepsMeasurementsAvailableToCopy() = restoreDraft(false, deleted = true, measure = true)
+
+    private fun restoreDraft(back: Boolean, deleted: Boolean = false, today: Boolean = false, measure: Boolean = false, plants: Boolean = false) {
         val application = app
         save(batch())
         save(entry())
@@ -719,12 +726,17 @@ class PropagationActionsTest {
         entryMenu("Correct entry")
         ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         ui.onNode(hasSetTextAction()).performTextReplacement("Two roots")
+        if (measure) {
+            press("Measure")
+            ui.onNode(hasSetTextAction() and hasText("Height (cm)")).performScrollTo().performTextInput("12.5")
+        }
         if (today) {
             val saved = ui.runOnIdle { handle.savedStateProvider().saveState() }
             restart.stop()
             restart.returnToToday()
             handle = SavedStateHandle.createHandle(saved, null)
             restart.start(prepare)
+            if (plants) ui.onNodeWithText("Plants").performClick()
             ui.onNodeWithText("Propagate").performClick()
             waitFor("Two roots")
             return
@@ -747,6 +759,7 @@ class PropagationActionsTest {
         if (deleted) {
             waitFor("doesn't exist or was deleted")
             ui.onNodeWithText("Two roots").assertExists()
+            if (measure) ui.onNodeWithText("12.5", substring = true).assertExists()
             ui.onAllNodes(hasText("Save") and isEnabled()).assertCountEquals(0)
             return
         }
@@ -912,6 +925,58 @@ class PropagationActionsTest {
         assertEquals(ActionError.Refused, model.sheet!!.error)
         assertEquals("Keep this", model.sheet!!.correct.text)
         assertEquals(tombstone.json, runBlocking { store.find(tombstone.key)!!.json })
+    }
+
+    @Test
+    fun aNewPropagationNoteWithMeasurementsCannotBePartlySavedAsAHelper() {
+        val application = app
+        openProfile()
+        val status = application.testStatus()
+        val editor = ActiveRecords(Login(id), id, entryId, CollectionRole.Editor)
+        val handle = SavedStateHandle()
+        ui.runOnIdle {
+            application.collectionView.value = CollectionView(editor.space)
+            status.value = SyncStatus(active = editor)
+            val model = PropagationActionsViewModel(application, handle)
+            model.open(SheetKind.Note, id, editor.space)
+            model.sheet!!.note.measure = MeasureDraft(typed = mapOf("Height" to "12.5"))
+        }
+        val saved = ui.runOnIdle { handle.savedStateProvider().saveState() }
+        val restored = ui.runOnIdle {
+            status.value = SyncStatus(active = editor.copy(role = CollectionRole.Helper))
+            PropagationActionsViewModel(application, SavedStateHandle.createHandle(saved, null))
+        }
+        ui.runOnIdle {
+            assertEquals("12.5", restored.sheet!!.note.measure.typed["Height"])
+            assertTrue(restored.sheet!!.readOnly)
+        }
+    }
+
+    @Test
+    fun aRestoredBatchLetsTheCorrectionSaveAgain() {
+        openProfile()
+        save(entry())
+        val application = app
+        val model = ui.runOnIdle { PropagationActionsViewModel(application, SavedStateHandle()) }
+        fun waitUntil(ready: () -> Boolean) = ui.waitUntil(10_000) {
+            ui.onAllNodes(isRoot()).fetchSemanticsNodes()
+            ready()
+        }
+        ui.runOnIdle { model.open(SheetKind.Correct, id, main, entryId) }
+        waitUntil { model.sheet?.entry != null }
+        ui.runOnIdle { model.sheet!!.run { correct.change(entry!!, text = "Two roots") } }
+        save(batch(""","deletedAt":"2026-03-06T12:00:00Z""""))
+        ui.runOnIdle { model.reload() }
+        waitUntil { model.sheet?.error == ActionError.Gone }
+        save(batch())
+        ui.runOnIdle { model.reload() }
+        waitUntil { model.sheet?.data != null }
+        ui.runOnIdle {
+            assertNull(model.sheet!!.error)
+            model.correctEntry()
+        }
+        waitUntil { model.sheet == null }
+        assertEquals("Two roots", text(list("timeline").single()["text"]))
     }
 
     @Test

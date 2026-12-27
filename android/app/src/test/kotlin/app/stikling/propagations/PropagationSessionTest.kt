@@ -672,6 +672,17 @@ class PropagationSessionTest {
         assertEquals(listOf(id(72)), newer.stored.measurements.map { it.key.id })
     }
 
+    @Test
+    fun fullDeletionKeepsTheNewerPropagationDay() = runBlocking {
+        batch()
+        entry(70)
+        val opened = session().openedEntry(id(1), id(70))!!
+        entry(70, ""","deletedAt":"2026-12-10T12:00:00Z"""", on = "2026-12-08")
+        session().correctEntry(id(1), id(70), was = NoteShown("Words"), opened = opened,
+            answers = EditAnswers(bringBack = true)) { "Two roots" to it.day!! }
+        assertTrue(text(storedEntry(70).data["occurredAt"])!!.startsWith("2026-12-08"))
+    }
+
     private fun bringsBack(measured: Boolean) = runBlocking {
         batch()
         entry(70, ""","createdBy":"$person","unknown":{"number":1.00}""")
@@ -701,6 +712,26 @@ class PropagationSessionTest {
 
     @Test
     fun aNoteThatASyncDeletedComesBackWithItsMeasurement() = bringsBack(measured = true)
+
+    @Test
+    fun aLowercaseMeasurementRegeneratesItsHistory() = restoreMeasurement("measured")
+
+    @Test
+    fun aPaddedMeasurementRegeneratesItsHistory() = restoreMeasurement(" measured ")
+
+    private fun restoreMeasurement(event: String) = runBlocking {
+        batch()
+        entry(70, ""","event":"$event"""", kind = "Change")
+        val opened = session().openedEntry(id(1), id(70))!!
+        assertTrue(opened.entry.canCorrect && opened.entry.isMeasured)
+        store.deletedElsewhere(mapOf("timeline" to id(70)), by = person, at = Instant.parse("2026-12-22T12:01:00Z"))
+        session().correctEntry(id(1), id(70), MeasureDraft(typed = mapOf("Height" to "14")),
+            opened = opened, answers = EditAnswers(bringBack = true)) { null to it.day!! }
+        val saved = storedEntry(70).data
+        assertTrue(text(saved["text"])!!.contains("14"))
+        assertTrue(saved["lines"].toString().contains("14"))
+        assertEquals("14", text(list("measurements").single()["value"]))
+    }
 
     @Test
     fun aMeasurementRecognisedByTheEditorCannotClearTheFirstRoot() = runBlocking {

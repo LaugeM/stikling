@@ -119,6 +119,20 @@ internal fun MeasureFields(boxes: MeasureBoxes, space: RecordSpace?, enabled: Bo
     if (adding && space != null) NewMeasureKindSheet(space) { adding = false }
 }
 
+/** Keep the exact input, including a decimal separator or a value that was not valid yet. */
+@Composable
+internal fun DraftMeasurements(draft: MeasureDraft) {
+    if (!draft.isChanged) return
+    val fields = MeasurementForm.fields(emptyList(), emptyList(), draft).associateBy { it.key }
+    for ((key, value) in draft.typed) {
+        val field = fields[key]
+        val name = field?.let { fieldName(it) } ?: stringResource(R.string.measure_group)
+        val label = if (field?.length != true) name else stringResource(R.string.measure_with_unit, name,
+            if (draft.inches) stringResource(R.string.plant_form_unit_inch) else "cm")
+        Text("$label  $value")
+    }
+}
+
 @Composable
 private fun fieldName(field: MeasureField) = measureName(field, LocalResources.current)
 

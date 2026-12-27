@@ -105,7 +105,7 @@ class NoteCorrections(private val context: WriteContext, private val role: Colle
         val entries = MeasurementEntries(context, role, danish)
         val measurements = records.filter { it.key.kind == MEASUREMENTS }
         val data = row.dataAsRead()
-        val isMeasured = data["kind"].string.equals("Change", ignoreCase = true) && data["event"].string.equals("Measured", ignoreCase = true)
+        val isMeasured = data.isMeasuredEntry()
         val hasPhotos = log.hasPhotos(row, records)
 
         // Compared as the boxes show them, so a length in inches isn't another value for being rounded

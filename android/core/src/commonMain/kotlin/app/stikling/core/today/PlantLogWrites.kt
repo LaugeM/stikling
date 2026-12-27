@@ -138,7 +138,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         val data = entry.dataAsRead()
         checkEntry(plantId, entry, subjectType)
         fun says(name: String, value: String) = data[name].string.equals(value, ignoreCase = true)
-        val measured = says("kind", "Change") && says("event", "Measured")
+        val measured = data.isMeasuredEntry()
         require(!entry.set("deletedAt") && (measured || says("kind", "Note") || says("kind", "Photo")))
         val today = context.now.toLocalDateTime(context.zone).date
         require(day <= today)
@@ -310,3 +310,6 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         return RecordWrite.New(RawRecord.read(context.space, "timeline", body.toString()))
     }
 }
+
+internal fun JsonObject.isMeasuredEntry() = this["kind"].string?.trim().equals("Change", ignoreCase = true) &&
+    this["event"].string?.trim().equals("Measured", ignoreCase = true)

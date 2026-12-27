@@ -288,6 +288,51 @@ class BroughtBackEntryTest {
         assertEquals("Showered", (recovered.state.correcting!!.entry as app.stikling.core.plants.DiaryCare).currentName)
     }
 
+    @Test
+    fun fullDeletionKeepsNewerCareFields() = restoreCare(false)
+
+    @Test
+    fun fullDeletionAsksBeforeReplacingNewerCareNotes() = restoreCare(true)
+
+    private fun restoreCare(conflict: Boolean) = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern",$dates}""")
+        val log = """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"Old",$dates}"""
+        store.put("careLogs", log)
+        val page = page()
+        page.correcting(id(30))
+        val newer = log.replace(day(-2).toString(), day(-1).toString()).replace("Old", if (conflict) "New" else "Old")
+        store.put("careLogs", newer.dropLast(1) + ""","deletedAt":"2026-12-11T12:00:00Z"}""")
+        suspend fun save() = page.correctCare(id(30), was = { CareForm.of(it).copy(notes = "Old").entry(day(0)) }) {
+            CareForm.of(it).copy(notes = "Mine").entry(day(0))
+        }
+        assertFalse(save())
+        assertEquals(EditQuestion.Deleted, question.question)
+        question.bringBack()
+        if (conflict) {
+            assertFalse(save())
+            assertTrue(question.question is EditQuestion.Newer)
+            assertEquals("New", only("careLogs").text("notes"))
+        } else {
+            assertTrue(save())
+            assertEquals(day(-1).toString(), only("careLogs").text("occurredOn"))
+            assertEquals("Mine", only("careLogs").text("notes"))
+        }
+    }
+
+    @Test
+    fun fullDeletionKeepsTheNewerNoteDay() = runBlocking {
+        note()
+        val page = page()
+        page.correcting(id(40))
+        val newer = only("timeline").toString().replace("2026-12-10", "2026-12-09")
+        store.put("timeline", newer.dropLast(1) + ""","deletedAt":"2026-12-11T12:00:00Z"}""")
+        suspend fun save() = page.correctNote(id(40), was = NoteShown("New leaf")) { _, on -> "Two leaves" to on }
+        assertFalse(save())
+        question.bringBack()
+        assertTrue(save())
+        assertTrue(only("timeline").text("occurredAt")!!.startsWith("2026-12-09"))
+    }
+
     private suspend fun note() {
         store.put("plants", """{"id":"${id(1)}","nickname":"Fern",$dates}""")
         store.put("timeline", """{"id":"${id(40)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"New leaf",

@@ -352,7 +352,10 @@ internal class PlantPageSession(
             if (role == CollectionRole.Helper && row != null)
                 require(HelperSync.maySend(row.key.kind, row.json, active.personId.orEmpty(), role))
             val kept = keptWhenDeleted<DiaryCare>(logId)
-            (kept.entry as DiaryCare) to EditBase.of(row, kept.opened.row, question.answers, context)
+            val base = EditBase.of(row, kept.opened.row, question.answers, context)
+            // A local deletion can still hold newer fields. Merge against the row that will come back.
+            val entry = reader.correction(plantId, OpenedEntry(base.row), active.personId, role, language == "da")
+            (entry as? DiaryCare ?: throw RecordGoneException()) to base
         } else stored<DiaryCare>(logId).first to EditBase.of(row, row, question.answers, context)
         val newer = CareForm.of(now, language == "da").entry(today())
         val care = if (was == null) correct(now) else correctedCare(was(now), correct(now), newer, question.answers)
@@ -367,7 +370,16 @@ internal class PlantPageSession(
         val row = store.find(RecordKey(space, RecordKinds.timeline.name, entryId))
         val isGone = row == null || MeasurementForm.isDeleted(row)
         val kept = if (isGone) keptWhenDeleted<DiaryNote>(entryId) else null
-        val (now, on) = if (kept != null) (kept.entry as DiaryNote) to kept.day else stored<DiaryNote>(entryId)
+        val (now, on) = when {
+            kept == null -> stored<DiaryNote>(entryId)
+            !question.answers.bringBack || row == null -> (kept.entry as DiaryNote) to kept.day
+            else -> {
+                val base = EditBase.of(row, kept.opened.row, question.answers, context)
+                val entry = reader.correction(plantId, kept.opened.copy(row = base.row), active.personId, role, language == "da")
+                    as? DiaryNote ?: throw RecordGoneException()
+                entry to entry.at.toLocalDateTime(zone).date
+            }
+        }
         val (text, day) = correct(now, on)
         val writes = NoteCorrections(context, role, language == "da").correct(SubjectType.Plant, plantId, row, kept?.opened, text, day,
             bringBack(now), measures, was, photosAndMeasurements(), list(RecordKinds.ownMeasureKinds), question.answers)

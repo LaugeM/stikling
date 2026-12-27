@@ -462,8 +462,8 @@ internal fun StiklingApp(
     }
     fun selectTab(tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false) {
         // Picked in the menu, a tab starts over. One that is on screen keeps its page.
-        // Today can be visible before a saved propagation sheet is drawn. Reopen its page with the draft.
-        val resume = current == Tab.Today && tab == Tab.Propagate && !newPropagation &&
+        // The person may visit other tabs before returning to a saved propagation sheet.
+        val resume = tab == Tab.Propagate && !newPropagation &&
             unsaved.hasCoveredPropagation(collection.space.id)
         val startsOver = tab != current || searchOpen || problems != null
         unsaved.ask({ form, drawn ->

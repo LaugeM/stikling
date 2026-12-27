@@ -2,6 +2,7 @@ package app.stikling.propagations
 
 import app.stikling.ActiveRecords
 import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditBase
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.SubjectType
 import app.stikling.core.measurements.MeasureDraft
@@ -213,10 +214,20 @@ internal class PropagationSession(
             if (MeasurementForm.isDeleted(batch(batchId))) throw BatchGoneException()
             val row = timeline(entryId)
             val isGone = row == null || MeasurementForm.isDeleted(row)
-            val now = (if (isGone) opened?.entry else entry(batchId, entryId)) ?: throw EntryGoneException()
+            val context = context()
+            val now = when {
+                !isGone -> entry(batchId, entryId)
+                opened == null -> null
+                !answers.bringBack || row == null -> opened.entry
+                else -> {
+                    val base = EditBase.of(row, opened.stored.row, answers, context)
+                    PropagationLoader(store.showing(opened.stored.copy(row = base.row)), space, zone)
+                        .entry(batchId, entryId, language == "da", active.personId, role)
+                }
+            } ?: throw EntryGoneException()
             require(now.canCorrect)
             val (text, day) = correct(now)
-            val writes = NoteCorrections(context(), role, language == "da").correct(SubjectType.Propagation, batchId, row, opened?.stored,
+            val writes = NoteCorrections(context, role, language == "da").correct(SubjectType.Propagation, batchId, row, opened?.stored,
                 text, day, bringBack(now), measures, was, list(RecordKinds.photos.name) + list(RecordKinds.measurements.name),
                 list(RecordKinds.ownMeasureKinds.name), answers)
             (writes ?: throw EntryGoneException()) to Unit

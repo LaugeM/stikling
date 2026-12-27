@@ -37,6 +37,7 @@ import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.edits.NewerVersion
+import app.stikling.measures.DraftMeasurements
 import app.stikling.measures.MeasureFields
 import app.stikling.measures.measureLine
 import app.stikling.measures.rememberMeasureBoxes
@@ -96,13 +97,25 @@ private fun Forms(model: PropagationActionsViewModel, open: SheetState, text: Pr
                 SheetKind.Note -> if (open.readOnly || open.error == ActionError.Gone) {
                     Title(stringResource(R.string.act_note_title))
                     Problem(model, open)
-                    SelectionContainer { Text(open.note.text) }
+                    SelectionContainer {
+                        Column {
+                            Text(open.note.text)
+                            open.note.day?.let { Text(it.toString()) }
+                            DraftMeasurements(open.note.measure)
+                        }
+                    }
                 } else NoteSheet(model, open, text)
                 SheetKind.Correct -> {
                     Title(stringResource(R.string.plant_page_correct))
                     Problem(model, open)
-                    if (open.readOnly || open.error == ActionError.Gone || open.error == ActionError.EntryGone) open.correct.text?.let { words ->
-                        SelectionContainer { Text(words) }
+                    if (open.readOnly || open.error == ActionError.Gone || open.error == ActionError.EntryGone) {
+                        SelectionContainer {
+                            Column {
+                                open.correct.text?.let { Text(it) }
+                                open.correct.day?.let { Text(it.toString()) }
+                                DraftMeasurements(open.correct.measure)
+                            }
+                        }
                     }
                 }
                 SheetKind.Delete -> {

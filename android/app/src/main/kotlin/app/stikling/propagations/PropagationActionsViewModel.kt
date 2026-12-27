@@ -445,7 +445,8 @@ internal class PropagationActionsViewModel(
             }
         }
         sheet = opened
-        if (saved != null && (!owner.canLog || saved.owner != null && owner.sheetOwner != saved.owner)) opened.refuse()
+        if (saved != null && (!owner.canLog || !owner.canEdit && saved.measure.isChanged ||
+                saved.owner != null && owner.sheetOwner != saved.owner)) opened.refuse()
         else load(opened)
     }
 
@@ -472,6 +473,7 @@ internal class PropagationActionsViewModel(
                     open.entryId?.let { entryId ->
                         open.readingEntry.withLock { if (sheet === open) loadEntry(open, it, entryId) }
                     }
+                    if (open.error == ActionError.Gone) open.error = null
                     open.data = data
                 }
             } catch (cancelled: CancellationException) {
@@ -522,6 +524,7 @@ internal class PropagationActionsViewModel(
         if (entry == null && open.kind == SheetKind.Correct) {
             // Saving asks whether it is to come back with what was typed
             if (open.openedEntry == null || !open.correct.isChanged) entryGone(open)
+            else open.entry = open.openedEntry?.entry
         } else if (!allowed) {
             if (open.kind == SheetKind.Correct && open.isChanged) open.refuse() else sheet = null
         } else {
