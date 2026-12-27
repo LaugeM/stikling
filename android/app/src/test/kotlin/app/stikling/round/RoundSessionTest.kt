@@ -653,6 +653,32 @@ class RoundSessionTest {
     }
 
     @Test
+    fun restoringAfterSkippingKeepsTheCardAndTheDailyRoundIsFinishedOnlyOnce() = runBlocking {
+        fourInTheKitchen()
+        val request = RoundRequest.Room(id(kitchen), daily = true)
+        val first = loaded(request)
+        first.skip()
+        first.water()
+        val next = session(request)
+        next.load(keep = id(3), visit = RoundProgress(today.toString(), false, null))
+        assertEquals(2, next.snapshot.pos)
+        assertTrue(rawKind("putOffs").isEmpty())
+        next.skip()
+        next.skip()
+        assertTrue(next.snapshot.done)
+        val writes = made
+        val review = session(request)
+        review.load(keep = id(3), visit = RoundProgress(today.toString(), true, null))
+        assertEquals(listOf(0, 2, 3), review.snapshot.queue)
+        assertEquals(1, review.snapshot.pos)
+        review.skip()
+        review.skip()
+        assertTrue(review.snapshot.done)
+        assertEquals(writes, made)
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
     fun aDailyRoomRoundIsPutOffUntilTomorrowOnceAtTheEnd() = runBlocking {
         rooms()
         plant(2, "Beta", kitchen)
