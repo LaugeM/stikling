@@ -56,6 +56,10 @@ public partial class GoldenVectors
                         new { id=Id(6), nickname="Basil", pricePaid=0.004m, acquiredOn="2026" },
                         new { id=Id(5), nickname="Fern", status="Sold", soldPrice=22.50m, updatedAt="2026-01-01T00:01:00Z" }]
                 });
+                Add("A fast clock puts the last edit in the next local year " + culture, culture, 1, new()
+                {
+                    ["plants"] = [new { id=Id(7), nickname="Fern", status="Sold", soldPrice=20, updatedAt="2026-12-31T23:30:00Z" }]
+                });
                 Add("Culture sorts punctuation before breaking ties by id " + culture, culture, 0, new()
                 {
                     ["plants"] = new[] { "A_B", "A-B", "A.B", "A/B", "A B", "AB", "A'B", "A,B", "A:B", "A;B", "A!B", "A?B", "A(B", "A)B", "A[B", "A]B", "A{B", "A}B", "A@B", "A*B", "A&B", "A#B", "A%B", "A+B", "A=B", "A~B", "A$B", "A\\B", "A^B", "A|B", "A<B", "A>B", "A`B", "A\"B", "A", "Ål", "Aal", "Æble", "Øl", "Zebra", "Al", "Ál" }
@@ -119,7 +123,7 @@ public partial class GoldenVectors
                 var names = culture == "da-DK" ? new[] { "Sold", "Solgt" } : ["Sold"];
                 IReadOnlyList<MoneyYear> Calculate() => Stikling.Core.Spending.Money.ByYear(Rows<Plant>("plants"), Rows<Order>("orders"), Rows<OrderItem>("orderItems"),
                     Rows<SupplyEntry>("supplyEntries"), Rows<ShoppingItem>("shoppingItems"), Rows<TimelineEntry>("timeline"),
-                    Rows<Propagation>("propagations"), t => DateOnly.FromDateTime(t.ToOffset(TimeSpan.FromHours(offsetHours)).DateTime),
+                    Rows<Propagation>("propagations"), new DateOnly(2026, 1, 1), t => DateOnly.FromDateTime(t.ToOffset(TimeSpan.FromHours(offsetHours)).DateTime),
                     orderName:o => new SellerList(Rows<Seller>("sellers")).ShownName(o.SellerId,o.SellerName), soldLabels:names, promises:Rows<Promise>("promises"));
                 if (reject)
                 {

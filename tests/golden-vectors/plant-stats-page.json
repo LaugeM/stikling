@@ -67,6 +67,13 @@
             "status": "Active",
             "statusSince": null,
             "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000200",
+            "nickname": "Fern",
+            "acquiredOn": "2023",
+            "status": "Died",
+            "updatedAt": "2025-01-01T00:01:00Z"
           }
         ],
         "photos": [
@@ -170,7 +177,9 @@
         "medium": null,
         "most": null,
         "grown": null,
-        "dead": [],
+        "dead": [
+          "00000000-0000-0000-0000-000000000200"
+        ],
         "cards": [
           "title",
           "plants-added",
