@@ -1,6 +1,7 @@
 package app.stikling.core.pots
 
 import app.stikling.core.care.SubjectType
+import app.stikling.core.plants.PlantPicture
 import app.stikling.core.fields.FieldNames
 import app.stikling.core.measurements.*
 import app.stikling.core.model.*
@@ -18,6 +19,7 @@ import app.stikling.core.today.WriteContext
 data class LibraryRow(
     val potId: String, val pot: LibraryPot, val family: String, val inUse: Int, val gone: Int,
     val photos: List<String>, val coverId: String?, val onShoppingList: Boolean, val linkedPlants: Int, val linkedBatches: Int,
+    val pictures: Map<String, PlantPicture> = emptyMap(),
 ) {
     val here get() = (pot.owned - gone).coerceAtLeast(0)
     val free get() = (here - inUse).coerceAtLeast(0)
@@ -175,7 +177,11 @@ object PotsLibraryLoader {
             val wanted = raw.data.idAt("coverPhotoId")
             val cover = eligible.firstOrNull { it.key.id == wanted } ?: eligible.firstOrNull()
             LibraryRow(id,form,form.name?.let(DotNetText::trim)?.ifEmpty { null } ?: generatedName(form),
-                inUse,gone,own.map { it.key.id },cover?.key?.id,id in onList,linkedPlantsByPot[id] ?: 0,linkedBatchesByPot[id] ?: 0)
+                inUse,gone,eligible.map { it.key.id },cover?.key?.id,id in onList,linkedPlantsByPot[id] ?: 0,linkedBatchesByPot[id] ?: 0,
+                eligible.associate { photo ->
+                    val taken = photo.data.text("takenAt")?.let { photo.data.instant("takenAt", c) }
+                    photo.key.id to PlantPicture(photo.key.id, taken, photo.data.text("description"))
+                })
         }
         val order = PotNameOrder(rows.map { it.family },language.substringBefore('-').equals("da",true))
         val chips = LibraryKind.entries.associateWith { kind ->

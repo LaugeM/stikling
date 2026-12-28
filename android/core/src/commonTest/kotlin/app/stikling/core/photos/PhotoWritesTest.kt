@@ -89,7 +89,7 @@ class PhotoWritesTest {
             writes.add(subject(input, RecordSpace(RecordOwner.Collection, "other")), files(input))
         }
         assertFailsWith<IllegalArgumentException> {
-            writes.add(RawRecord.read(space, "pots", input.obj("subject").toString()), files(input))
+            writes.add(RawRecord.read(space, "shoppingItems", input.obj("subject").toString()), files(input))
         }
     }
 
@@ -112,6 +112,18 @@ class PhotoWritesTest {
     @Test
     fun wordsAreFoldedAsOnTheWeb() {
         assertEquals("aeblerod cafe a", folded("ÆBLERØD Café Å"))
+    }
+
+    @Test
+    fun potPhotosAreForEditorsAndHaveNoHistoryOrAutomaticCover() {
+        val input = case("One photo of a plant becomes its cover.")
+        val pot = RawRecord.read(space, "pots", """{"id":"abcdef00-1234-4567-89ab-000000000001"}""")
+        val write = PhotoWrites(context(input), CollectionRole.Editor).add(pot, files(input)).single() as RecordWrite.New
+        assertEquals("Pot", write.record.data["subjectType"]?.jsonPrimitive?.content)
+        assertEquals(pot.key.id, write.record.data["subjectId"]?.jsonPrimitive?.content)
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            kotlin.test.assertFailsWith<IllegalArgumentException> { PhotoWrites(context(input), role).add(pot, files(input)) }
+        }
     }
 
     @Test

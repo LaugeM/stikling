@@ -127,4 +127,8 @@
     <string name="pots_pot_deleted">Potten er slettet på en anden enhed, så den kan ikke gemmes.</string>
     <string name="pots_container_deleted">Beholderen er slettet på en anden enhed, så den kan ikke gemmes.</string>
     <string name="pots_gone">Potten findes ikke længere.</string>
+    <string name="photos_for_form_pot">Valgt til en potte der ikke blev gemt</string>
+    <string name="pots_cover">Profilbillede</string>
+    <string name="pots_use_cover">Brug som profilbillede</string>
+    <string name="pots_delete_photo">Slet dette billede?</string>
 </resources>

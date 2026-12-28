@@ -1,0 +1,84 @@
+package app.stikling.pots
+
+import androidx.activity.compose.setContent
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import app.stikling.MainActivity
+import app.stikling.StiklingTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class WickGuideTest {
+
+    @get:Rule val app = createAndroidComposeRule<MainActivity>()
+
+    private fun show() {
+        app.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme { WickGuideLink() }
+            }
+        }
+    }
+
+    private fun waitFor(text: String) {
+        app.waitUntil(10_000) {
+            app.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun waitForGone(text: String) {
+        app.waitUntil(10_000) {
+            app.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    @Test
+    fun theLinkOpensTheGuide() {
+        show()
+        waitFor("How wick watering works")
+        app.onNodeWithText("How wick watering works").performClick()
+
+        waitFor("Watering through a wick")
+        app.onNodeWithText("Watering through a wick").assertIsDisplayed()
+        app.onNodeWithText("Steps").assertExists()
+    }
+
+    @Test
+    fun theMethodSwitchChangesTheFields() {
+        show()
+        app.onNodeWithText("How wick watering works").performClick()
+        waitFor("Watering through a wick")
+
+        // Soil is the default method
+        waitFor("An ordinary potting mix stays too wet.")
+        app.onNodeWithText("An ordinary potting mix stays too wet.", substring = true).assertExists()
+
+        app.onNodeWithText("Semi-hydro").performScrollTo().performClick()
+
+        waitFor("LECA alone wicks poorly")
+        app.onNodeWithText("LECA alone wicks poorly", substring = true).assertExists()
+        app.onNodeWithText("An ordinary potting mix stays too wet.", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun dismissingTheSheetClosesIt() {
+        show()
+        app.onNodeWithText("How wick watering works").performClick()
+        waitFor("Watering through a wick")
+
+        app.onNodeWithText("Back").performClick()
+        waitForGone("Watering through a wick")
+        app.onNodeWithText("How wick watering works").assertIsDisplayed()
+    }
+}

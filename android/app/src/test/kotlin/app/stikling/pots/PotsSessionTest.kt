@@ -145,6 +145,28 @@ class PotsSessionTest {
     }
 
     @Test
+    fun aRemovalOnlyDeletesCurrentPotPhotosAndKeepsUnknownFields() = runBlocking {
+        val original = pot(1, """"name":"Jar","coverPhotoId":"${id(9)}","future":42""")
+        memory.saveLocal(listOf(
+            original,
+            photo(9, """"subjectType":"Pot","subjectId":"${id(1)}","extra":3"""),
+            photo(10, """"subjectType":"Pot","subjectId":"${id(2)}""""),
+            photo(11, """"subjectType":"Plant","subjectId":"${id(1)}""""),
+        ))
+        val form = session()
+        val removed = form.save(id(1), LibraryPot.from(original.data), original, setOf(id(9), id(10), id(11)))
+        assertEquals(listOf(id(9)), removed)
+        assertNull(pots().single().text("coverPhotoId"))
+        assertEquals("42", pots().single().text("future"))
+        val deleted = photos().single { it.text("deletedAt") != null }
+        assertEquals(id(9), deleted.text("id"))
+        assertEquals("3", deleted.text("extra"))
+        assertEquals(deleted.text("updatedAt"), deleted.text("deletedAt"))
+        assertTrue(runCatching { form.cover(id(1), id(10)) }.isFailure)
+        assertTrue(runCatching { form.removePhoto(id(1), id(11)) }.isFailure)
+    }
+
+    @Test
     fun anEditKeepsAnUnknownFieldAndTheCover() {
         runBlocking {
             memory.saveLocal(listOf(

@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="pot_fit_title">Does it fit?</string>
+    <string name="pot_fit_nursery">Nursery pot</string>
+    <string name="pot_fit_type_width">Type a width</string>
+    <string name="pot_fit_goes_in">Goes in</string>
+    <string name="pot_fit_hangs">Hangs on its rim</string>
+    <string name="pot_fit_too_narrow">Too narrow</string>
+    <string name="pot_fit_spare">%1$s to spare</string>
+    <string name="pot_fit_tight">A tight fit</string>
+    <string name="pot_fit_outside">Going by the outside width, since the rim isn\'t filled in.</string>
+    <string name="pot_fit_bottom_tighter">The bottom is the tight spot, so it may stop before reaching the floor.</string>
+    <string name="pot_fit_taller">Stands %1$s taller than the pot.</string>
+    <plurals name="pot_fit_no_size">
+        <item quantity="one">%1$d outer pot without a size isn\'t included.</item>
+        <item quantity="other">%1$d outer pots without a size aren\'t included.</item>
+    </plurals>
+    <string name="pot_fit_none_free">None of your outer pots are free.</string>
+</resources>

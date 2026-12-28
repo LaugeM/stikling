@@ -1,5 +1,7 @@
 package app.stikling.pots
 
+import android.app.Activity
+import android.net.Uri
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -33,18 +36,23 @@ import app.stikling.StiklingTheme
 import app.stikling.core.pots.LibraryPot
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.PhotoSize
+import app.stikling.photos.TestPhotos
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -106,6 +114,78 @@ class PotsScreenTest {
         waitFor("No nursery pots yet.")
         app.onNodeWithText("+ Add a nursery pot").performClick()
         waitFor("Add a pot")
+    }
+
+    @Test
+    fun aCameraPictureWaitsForTheNewPotAndIsSavedWithIt() {
+        openNew()
+        type("Name (optional)", "Blue")
+        val scenario = app.activityRule.scenario
+        scenario.onActivity { activity ->
+            activity.photoLaunchers.addressOf = { Uri.parse("content://camera.test/${it.name}") }
+        }
+        app.onNodeWithText("Add a photo").performScrollTo().performClick()
+        app.onNodeWithText("Take a photo").performClick()
+        scenario.onActivity { activity ->
+            val camera = shadowOf(activity).nextStartedActivityForResult
+            File(activity.filesDir, "photo-camera").listFiles()!!.single().writeBytes(TestPhotos.jpeg())
+            activity.activityResultRegistry.dispatchResult(camera.requestCode, Activity.RESULT_OK, null)
+        }
+        app.waitUntil(10_000) { application.photos.state.value.waiting?.size == 1 }
+        fun photos() = runBlocking { application.records.open().list(space, "photos") }
+        assertTrue(photos().isEmpty())
+        app.onNodeWithText("Cancel").performScrollTo().performClick()
+        waitFor("The photos you added here are removed too.")
+        app.onNodeWithText("Keep editing").performClick()
+        app.onNodeWithText("Add pot").performScrollTo().performClick()
+        waitForGone("Add a pot")
+        val photo = photos().single()
+        assertEquals("Pot", photo.data.text("subjectType"))
+        assertEquals(pots().single().text("id"), photo.data.text("subjectId"))
+        assertTrue(runBlocking { application.media.hasPhoto(space, photo.key.id, PhotoSize.Full) })
+        assertTrue(runBlocking { application.media.hasPhoto(space, photo.key.id, PhotoSize.Thumbnail) })
+    }
+
+    @Test
+    fun editingAPotLeavesThePhotoAloneUntilSave() {
+        show(
+            pot(1, """"name":"Blue","group":"Inner","topCm":"13","owned":1,"coverPhotoId":"${id(2)}""""),
+            RawRecord.read(space, "photos", """{"id":"${id(2)}","subjectType":"Pot","subjectId":"${id(1)}"}"""),
+        )
+        waitFor("13 cm")
+        app.onNodeWithText("13 cm", substring = true).performClick()
+        app.onNodeWithText("Edit").performClick()
+        waitFor("Edit pot")
+        app.onNodeWithContentDescription("Remove photo").performScrollTo().performClick()
+        fun deleted() = runBlocking { application.records.open().list(space, "photos").single().data.text("deletedAt") }
+        assertEquals(null, deleted())
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        waitForGone("Edit pot")
+        assertNotNull(deleted())
+        assertEquals(null, pots().single().text("coverPhotoId"))
+    }
+
+    @Test
+    fun openingTheCoverAndRemovingItRequiresConfirmation() {
+        show(
+            pot(1, """"name":"Blue","group":"Inner","topCm":"13","owned":1"""),
+            RawRecord.read(space, "photos", """{"id":"${id(2)}","subjectType":"Pot","subjectId":"${id(1)}",
+                "description":"Blue glaze","takenAt":"2024-01-03T12:00:00Z"}"""),
+        )
+        waitFor("13 cm")
+        app.onNodeWithText("13 cm", substring = true).performClick()
+        waitFor("Photos of")
+        app.onNodeWithText("Photos of", substring = true).performClick()
+        waitFor("Cover photo")
+        app.onNodeWithText("Blue glaze").assertExists()
+        app.onNodeWithText("1 of 1", substring = true).assertTextContains("2024", substring = true)
+        app.onNodeWithText("Remove photo").performScrollTo().performClick()
+        waitFor("Delete this photo?")
+        fun deleted() = runBlocking { application.records.open().list(space, "photos").single().data.text("deletedAt") }
+        assertEquals(null, deleted())
+        app.onNodeWithText("Delete").performClick()
+        app.waitUntil(10_000) { deleted() != null }
+        waitForGone("Cover photo")
     }
 
     @Test

@@ -541,7 +541,8 @@ private fun LazyListScope.photos(
 ) {
     if (lines != null) item { Column(Modifier.padding(bottom = 12.dp)) { lines() } }
     val (forms, own) = waiting.partition { it.draft != null }
-    val (wishForms, plantForms) = forms.partition { it.draftType == SubjectType.Wish }
+    val (potForms, rest) = forms.partition { it.draftType == SubjectType.Pot }
+    val (wishForms, plantForms) = rest.partition { it.draftType == SubjectType.Wish }
     val ids = ticked.mapTo(HashSet()) { it.id }
     fun tiles(photos: List<IndexedValue<WaitingPhoto>>) = items(photos.chunked(columns), key = { row -> "tiles-" + row.first().value.id }) { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
@@ -561,7 +562,7 @@ private fun LazyListScope.photos(
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    val numbered = (own + plantForms + wishForms).withIndex().toList()
+    val numbered = (own + plantForms + wishForms + potForms).withIndex().toList()
     if (own.isNotEmpty()) item { PartLabel(pluralStringResource(R.plurals.photos_waiting, own.size, own.size)) }
     tiles(numbered.take(own.size))
     var at = own.size
@@ -573,6 +574,10 @@ private fun LazyListScope.photos(
     if (wishForms.isNotEmpty()) {
         formLabel(R.string.photos_for_form_wish, R.string.photos_for_form_wish_note, at == 0)
         tiles(numbered.subList(at, at + wishForms.size))
+    }
+    if (potForms.isNotEmpty()) {
+        formLabel(R.string.photos_for_form_pot, R.string.photos_for_form_wish_note, numbered.size == potForms.size)
+        tiles(numbered.takeLast(potForms.size))
     }
     item {
         FlowRow(

@@ -127,4 +127,8 @@
     <string name="pots_pot_deleted">The pot was deleted on another device, so it can\'t be saved.</string>
     <string name="pots_container_deleted">The container was deleted on another device, so it can\'t be saved.</string>
     <string name="pots_gone">That pot isn\'t there any more.</string>
+    <string name="photos_for_form_pot">Chosen for a pot that wasn\'t saved</string>
+    <string name="pots_cover">Cover photo</string>
+    <string name="pots_use_cover">Set as cover</string>
+    <string name="pots_delete_photo">Delete this photo?</string>
 </resources>

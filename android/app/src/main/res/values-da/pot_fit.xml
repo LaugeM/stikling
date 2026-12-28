@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="pot_fit_title">Passer den?</string>
+    <string name="pot_fit_nursery">Inderpotte</string>
+    <string name="pot_fit_type_width">Skriv en bredde</string>
+    <string name="pot_fit_goes_in">Kan stå i</string>
+    <string name="pot_fit_hangs">Hænger på kanten</string>
+    <string name="pot_fit_too_narrow">For smal</string>
+    <string name="pot_fit_spare">%1$s til overs</string>
+    <string name="pot_fit_tight">Det er stramt</string>
+    <string name="pot_fit_outside">Ud fra bredden udvendigt, for kanten er ikke udfyldt.</string>
+    <string name="pot_fit_bottom_tighter">Bunden er det smalleste sted, så den stopper måske før den når bunden af yderpotten.</string>
+    <string name="pot_fit_taller">Står %1$s højere end potten.</string>
+    <plurals name="pot_fit_no_size">
+        <item quantity="one">%1$d yderpotte uden størrelse er ikke med.</item>
+        <item quantity="other">%1$d yderpotter uden størrelse er ikke med.</item>
+    </plurals>
+    <string name="pot_fit_none_free">Ingen af dine yderpotter er ledige.</string>
+</resources>
