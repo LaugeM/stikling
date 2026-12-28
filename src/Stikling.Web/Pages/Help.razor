@@ -380,7 +380,9 @@ else
     private void CancelWaits()
     {
         queryWait?.Cancel();
+        queryWait?.Dispose();
         statusWait?.Cancel();
+        statusWait?.Dispose();
         queryWait = statusWait = null;
     }
 

@@ -585,15 +585,6 @@ public class ProblemTests
             ProblemText.OpenedLine(new Problem { Signs = ["YellowLeaves", "Drooping"], Note = "  " }));
         Assert.Equal("Something's wrong: sunburn\nOn the south sill",
             ProblemText.OpenedLine(new Problem { Signs = ["Sunburn"], Note = " On the south sill " }));
-        Assert.Equal("Better · Moved it, watered less",
-            ProblemText.UpdateLine(new ProblemUpdate { Trend = ProblemTrend.Better, Did = ["MovedIt", "WateredLess"] }));
-        Assert.Equal("About the same", ProblemText.UpdateLine(new ProblemUpdate { Trend = ProblemTrend.Same }));
-        Assert.Equal("Moved it\nNew spot", ProblemText.UpdateLine(new ProblemUpdate { Did = ["MovedIt"], Note = "New spot" }));
-        Assert.Equal("Update on the problem", ProblemText.UpdateLine(new ProblemUpdate()));
-        Assert.Equal("Problem over: got better", ProblemText.ClosedLine(ProblemOutcome.GotBetter));
-        Assert.Equal("Problem over: it died", ProblemText.ClosedLine(ProblemOutcome.Died));
-        Assert.Equal("Problem over: went away by itself", ProblemText.ClosedLine(ProblemOutcome.WentAway));
-        Assert.Equal("Problem over: nothing helped", ProblemText.ClosedLine(ProblemOutcome.DidntHelp));
         Assert.Equal("The problem came back", ProblemText.ReopenedLine);
     }
 

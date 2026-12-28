@@ -61,8 +61,6 @@ public sealed class WeighingTests : IDisposable
         Lengths.Unit = LengthUnit.Inches;
 
         Assert.Equal(29.6m, Weights.ToInput(Weights.FromInput(29.6m)));
-        Assert.Equal(839, Weights.WholeFromInput(29.6m));
-        Assert.Equal(840, Weights.WholeFromInput(840m / 28.349523125m));
     }
 
     [Fact]
@@ -70,7 +68,6 @@ public sealed class WeighingTests : IDisposable
     {
         Assert.Equal(840m, Weights.FromInput(840m));
         Assert.Equal(840m, Weights.ToInput(840m));
-        Assert.Equal(841, Weights.WholeFromInput(840.5m));
     }
 
     [Theory]

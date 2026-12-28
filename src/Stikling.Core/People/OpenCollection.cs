@@ -17,9 +17,6 @@ public static class OpenCollection
     public static Guid? Parse(string? text) =>
         text is not null && Guid.TryParseExact(text, "D", out var id) && id.ToString("D") == text ? id : null;
 
-    public static string DatabaseName(Guid? collectionId) =>
-        collectionId is { } id ? $"{MainDatabase}-{id:D}" : MainDatabase;
-
     /// <summary>The key for something kept per database, like when it last synced. The main database keeps the plain key.</summary>
     public static string KeyFor(string key, Guid? collectionId) =>
         collectionId is { } id ? $"{key}-{id:D}" : key;

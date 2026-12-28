@@ -122,5 +122,4 @@ public static class OutsidePages
             .ToList();
     }
 
-    public static IReadOnlyList<OutsidePage> ForKind(OutsideKind kind) => All.Where(p => p.Kind == kind).ToList();
 }

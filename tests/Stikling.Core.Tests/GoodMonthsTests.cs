@@ -134,13 +134,4 @@ public class GoodMonthsTests
     public void Months_are_written_as_text_with_ranges(int[] months, string expected) =>
         Assert.Equal(expected, GoodMonthsText.Months(months));
 
-    [Fact]
-    public void MonthsOf_reads_the_months_of_one_plant()
-    {
-        var plant = Monstera();
-        GoodMonths.Set(plant, GoodMonthKind.Pruning, [4, 5, 6]);
-
-        Assert.Equal("Apr–Jun", GoodMonthsText.MonthsOf(plant, GoodMonthKind.Pruning));
-        Assert.Equal("", GoodMonthsText.MonthsOf(plant, GoodMonthKind.Dividing));
-    }
 }

@@ -505,10 +505,6 @@ public sealed class Plant : Entity
     /// Who a plant went to and what it went for, as one line: "Given to Anna · swapped for a Hoya carnosa"
     /// or "Sold to Anna for 150 kr". Only says what is filled in, and is null when nothing is.
     /// </summary>
-    /// <summary>DescribeDeparture in English, for the line saved into the plant's history.</summary>
-    public string? DescribeDepartureForHistory() =>
-        DepartureLine() is { } line ? Stikling.Core.Timeline.HistoryText.English(line, e => e.ToString()) : null;
-
     /// <summary>The same as <see cref="DescribeDeparture"/>, as a history line that can be shown in any language.</summary>
     public HistoryLine? DepartureLine()
     {

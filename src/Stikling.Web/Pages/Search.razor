@@ -24,6 +24,7 @@
     private async Task PushQueryAsync(string? typed)
     {
         pushDelay?.Cancel();
+        pushDelay?.Dispose();
         pushDelay = new CancellationTokenSource();
         try
         {
@@ -41,5 +42,9 @@
         Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("q", text.Length == 0 ? null : text), replace: true);
     }
 
-    public void Dispose() => pushDelay?.Cancel();
+    public void Dispose()
+    {
+        pushDelay?.Cancel();
+        pushDelay?.Dispose();
+    }
 }

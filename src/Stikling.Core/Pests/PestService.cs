@@ -291,14 +291,6 @@ public static class PestService
     public static PestTreatment StartPlantCheck(Plant plant, DateOnly today) =>
         new() { PlantId = plant.Id, OccurredOn = today, Kind = PestTreatmentKind.Checked };
 
-    /// <summary>A plant's own checks outside a case, newest first.</summary>
-    public static IReadOnlyList<PestTreatment> ChecksFor(Guid plantId, IEnumerable<PestTreatment> treatments) =>
-        treatments
-            .Where(t => !t.IsDeleted && t.PlantId == plantId && t.Kind == PestTreatmentKind.Checked)
-            .OrderByDescending(t => t.OccurredOn)
-            .ThenByDescending(t => t.CreatedAt)
-            .ToList();
-
     /// <summary>
     /// When the plant was last looked over for pests: its own checks, and checks and trap counts
     /// on any case that covers it now. Treatments don't count. Null when never.

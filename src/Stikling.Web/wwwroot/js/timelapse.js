@@ -538,10 +538,6 @@ export function canShare() {
     }
 }
 
-export function hasVideo() {
-    return made !== null;
-}
-
 // Drops the finished video, when something it was made from has changed
 export function discard() {
     made = null;

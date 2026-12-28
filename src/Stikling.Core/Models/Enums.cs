@@ -364,9 +364,6 @@ public enum NotifyDays
 
 public static class Weekdays
 {
-    public static DayOfWeek ToDayOfWeek(this Weekday day) =>
-        day == Weekday.Sunday ? DayOfWeek.Sunday : (DayOfWeek)((int)day + 1);
-
     public static Weekday ToWeekday(this DayOfWeek day) =>
         day == DayOfWeek.Sunday ? Weekday.Sunday : (Weekday)((int)day - 1);
 }

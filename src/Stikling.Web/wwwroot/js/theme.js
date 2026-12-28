@@ -91,7 +91,7 @@
     contrastMedia.addEventListener("change", applyLook);
     motionMedia.addEventListener("change", applyLook);
 
-    window.stiklingTheme = { getMode, setMode, current: () => resolve(getMode()), getLook, setLook, reducedMotion };
+    window.stiklingTheme = { getMode, setMode, getLook, setLook, reducedMotion };
     apply();
     applyLook();
 })();

@@ -517,7 +517,7 @@ const MARK_LABEL_GAP = 18;
 // Draws the marks of a photo that was placed by drawCover (placed), so each sits on the same spot of the
 // photo after the frame's crop and zoom. Clipped to the photo's box on the card. The lines are light on a dark
 // edge at half strength, and a label is a see-through dark pill, as in the viewer, only larger.
-export function paintMarks(ctx, marks, placed, box) {
+function paintMarks(ctx, marks, placed, box) {
     if (!marks?.length || !placed)
         return;
 

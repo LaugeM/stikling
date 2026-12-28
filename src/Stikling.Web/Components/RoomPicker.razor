@@ -62,13 +62,10 @@
     public string? Label { get; set; }
 
     [Parameter]
-    public string? RoomPlaceholder { get; set; }
-
-    [Parameter]
     public string? SpotPlaceholder { get; set; }
 
     private string LabelText => Label ?? Strings.Shared.RoomPickerLocation;
-    private string RoomPlaceholderText => RoomPlaceholder ?? Strings.Shared.RoomPickerRoomPlaceholder;
+    private string RoomPlaceholderText => Strings.Shared.RoomPickerRoomPlaceholder;
     private string SpotPlaceholderText => SpotPlaceholder ?? Strings.Shared.RoomPickerSpotPlaceholder;
 
     private bool typingRoom;

@@ -29,14 +29,6 @@ public static class CareSummary
             .ThenByDescending(l => l.CreatedAt)
             .ToList();
 
-    /// <summary>The last time each kind was done for a plant, newest first.</summary>
-    public static IReadOnlyList<LastCare> LastPerKind(IEnumerable<CareLog> logs, Guid plantId, DateOnly today) =>
-        For(logs, plantId)
-            .GroupBy(l => (l.Kind, l.OwnKindId))
-            .Select(g => Describe(g.First(), today))
-            .OrderByDescending(l => l.On)
-            .ToList();
-
     /// <summary>
     /// The last time one thing was done, or null if it never has been. An own kind counts as what it
     /// counts as, but never as Rotated, which is only what it is stored as when it counts as neither.

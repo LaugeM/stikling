@@ -114,13 +114,6 @@ public sealed class ShelfService(
         return [.. items.Select(i => i with { PlaceName = all.NameOf(i.Photo.SubjectId) })];
     }
 
-    /// <summary>How many shelf photos are of the place, counting its spots when it is a room.</summary>
-    public async Task<int> CountForPlaceAsync(Guid placeId)
-    {
-        var all = await places.GetPlacesAsync();
-        return (await photos.GetOfKindAsync(SubjectType.Place)).Count(p => all.IsIn(p.SubjectId, placeId));
-    }
-
     /// <summary>The shelf photos of the place, counting its spots when it is a room, newest first.</summary>
     public async Task<IReadOnlyList<Photo>> GetForPlaceAsync(Guid placeId)
     {

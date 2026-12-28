@@ -12,8 +12,6 @@ namespace Stikling.Web.Services;
 /// </summary>
 public sealed class LookService(IJSRuntime js, SettingsService settings)
 {
-    public async Task<TextSize> GetTextSizeAsync() => (await settings.GetAsync()).TextSize ?? TextSize.Normal;
-
     public async Task SetTextSizeAsync(TextSize size)
     {
         await settings.SetTextSizeAsync(size);

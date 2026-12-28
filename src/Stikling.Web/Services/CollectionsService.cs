@@ -215,12 +215,6 @@ public sealed partial class CollectionsService(
         return registry;
     }
 
-    public async Task<RegisteredCollection?> GetOpenAsync()
-    {
-        await LoadAsync();
-        return Open;
-    }
-
     /// <summary>
     /// What the person may do in the open collection. Everything while nobody is signed in and in their own
     /// collection. A shared one that is still open after the session ended keeps their role. A collection they were

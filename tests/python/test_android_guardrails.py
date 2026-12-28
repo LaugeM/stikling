@@ -11,14 +11,12 @@ APP_TEST = ANDROID / "app" / "src" / "test"
 CORE_MAIN = ANDROID / "core" / "src" / "commonMain" / "kotlin"
 GOLDEN = ROOT / "tests" / "golden-vectors"
 
-# The unkeyed viewModel(...) calls that exist on HEAD (2b9cee1e), as file: count, counted by
-# unkeyed_viewmodel_lines. SellersScreen.kt has one. A check fails when a file's count grows
+# The unkeyed viewModel(...) calls that exist on HEAD, as file: count, counted by
+# unkeyed_viewmodel_lines. None exist now. A check fails when a file's count grows
 # beyond its allowlisted count, so any new unkeyed call, here or elsewhere, fails the test.
-UNKEYED_VIEWMODELS = {
-    "android/app/src/main/kotlin/app/stikling/sellers/SellersScreen.kt": 1,
-}
+UNKEYED_VIEWMODELS = {}
 
-# The Thread.sleep(...) calls that exist on HEAD (2b9cee1e) in android/app/src/test, as
+# The Thread.sleep(...) calls that exist on HEAD in android/app/src/test, as
 # file: count, counted by thread_sleep_count on text with comments and strings stripped.
 THREAD_SLEEPS = {
     "android/app/src/test/kotlin/app/stikling/AppUpdatedTest.kt": 2,
@@ -37,13 +35,12 @@ THREAD_SLEEPS = {
 }
 
 # The case-sensitive .data["..."] reads of the stamp fields outside storage/ that exist on
-# HEAD (2b9cee1e), as file: count, counted by raw_field_reads.
+# HEAD, as file: count, counted by raw_field_reads.
 RAW_FIELD_READS = {
     "android/core/src/commonMain/kotlin/app/stikling/core/plantform/FullPlantFormWrites.kt": 2,
     "android/core/src/commonMain/kotlin/app/stikling/core/plantform/PottedTogetherWrites.kt": 1,
     "android/core/src/commonMain/kotlin/app/stikling/core/sync/DeletedMedia.kt": 1,
     "android/core/src/commonMain/kotlin/app/stikling/core/tidy/RecentlyRemoved.kt": 1,
-    "android/core/src/commonMain/kotlin/app/stikling/core/tidy/RemovedPageLoader.kt": 2,
 }
 
 STAMP_FIELDS = {"deletedAt", "DeletedAt", "updatedAt", "UpdatedAt", "subjectId", "SubjectId"}

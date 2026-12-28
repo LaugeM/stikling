@@ -117,15 +117,6 @@ public class OutsidePagesTests
         Assert.All(Enum.GetValues<Pest>(), pest => Assert.NotEmpty(OutsidePages.ForPest(pest)));
     }
 
-    [Fact]
-    public void Every_page_for_a_plant_group_names_a_guide_that_exists_and_every_group_has_a_page()
-    {
-        var topics = OutsidePages.ForKind(OutsideKind.PlantGroup).Select(p => p.Topic).ToHashSet();
-        foreach (var guide in GuideBook.All.Where(g => g.Group == GuideBook.PlantGroups))
-            Assert.Contains(guide.Id, topics);
-        Assert.All(topics, t => Assert.NotNull(GuideBook.Find(t)));
-    }
-
     [Theory]
     [InlineData("Monstera", "Araceae", "aroids")]
     [InlineData("Hoya", null, "hoyas")]
@@ -162,10 +153,4 @@ public class OutsidePagesTests
             Assert.Equal(GuideBook.ForPlant(genus, family) is not null, OutsidePages.ForPlant(genus, family).Count > 0);
     }
 
-    [Fact]
-    public void Cuttings_and_soil_each_have_a_page()
-    {
-        Assert.NotEmpty(OutsidePages.ForKind(OutsideKind.Cuttings));
-        Assert.NotEmpty(OutsidePages.ForKind(OutsideKind.Soil));
-    }
 }

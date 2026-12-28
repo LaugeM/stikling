@@ -2,7 +2,6 @@ package app.stikling.core.pots
 
 import app.stikling.core.stock.compareDecimal
 import app.stikling.core.stock.storedDecimal
-import app.stikling.core.sync.guid
 import kotlinx.serialization.json.JsonPrimitive
 
 enum class PotDeleteMessage { JustPot, PotAndPhotos, UsedByPlants, UsedByBatches }
@@ -21,14 +20,6 @@ fun LibraryRow.deletePrompt(): PotDeletePrompt {
         else -> PotDeleteMessage.JustPot
     }
     return PotDeletePrompt(message,linked,photos.size)
-}
-
-enum class PotPhotoRemoval { DeleteNewPhotoNow, DeleteOldPhotoAfterSave }
-
-/** A photo added in this form is removed immediately. An original photo survives cancellation. */
-fun potPhotoRemoval(photoId: String, addedIds: Collection<String>): PotPhotoRemoval {
-    val chosen = requireNotNull(guid(photoId))
-    return if (addedIds.any { guid(it) == chosen }) PotPhotoRemoval.DeleteNewPhotoNow else PotPhotoRemoval.DeleteOldPhotoAfterSave
 }
 
 /** Width across the clear opening, using the System.Decimal precision of both operands. */

@@ -30,9 +30,6 @@ public static class GoodMonthsText
         return char.ToLower(name[0], CultureInfo.CurrentCulture) + name[1..];
     }
 
-    /// <summary>The months picked for a plant and a kind of care as text, like "Mar–May". Empty when none are.</summary>
-    public static string MonthsOf(Plant plant, GoodMonthKind kind) => Months(GoodMonths.Of(plant, kind));
-
     /// <summary>
     /// Months as text, with short month names joined with ", ". Three or more in a row become a range
     /// like "Mar–May", also across New Year ("Nov–Feb"), and all twelve are "All year".
