@@ -35,3 +35,14 @@ test("a test person who signs out in one tab is signed out in the others, as wit
     stored("stikling-test-signed-in-at", null);
     assert.equal(told.length, 1);
 });
+
+test("settings sync cannot use another person's session token", async () => {
+    const clerk = await import("../../src/Stikling.Web/wwwroot/js/account.js");
+    window.Clerk = { user: { id: "second" }, session: { getToken: async () => "second-token" } };
+    assert.equal(await clerk.getToken("first"), null);
+    assert.equal(await clerk.getToken("second"), "second-token");
+    await account.load("anna", KEY, { invokeMethodAsync: async () => {} });
+    assert.equal(await account.getToken("test_other"), null);
+    assert.ok(await account.getToken("test_anna"));
+    account.forget();
+});

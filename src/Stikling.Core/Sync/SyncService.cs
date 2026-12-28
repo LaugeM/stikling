@@ -17,7 +17,8 @@ public sealed record SyncState(Guid CollectionId, long Cursor, string Kinds);
 /// <summary>A record changed on this device that the server hasn't had yet.</summary>
 /// <param name="Data">The record as it is now, or null if it is no longer on the device.</param>
 /// <param name="Mark">What the change list noted about it, so a record changed again during a sync stays on the list.</param>
-public sealed record PendingRecord(string Kind, Guid Id, JsonElement? Data, string Mark);
+/// <param name="FirstMark">The original settings change, kept through edits until the first merge finishes.</param>
+public sealed record PendingRecord(string Kind, Guid Id, JsonElement? Data, string Mark, string? FirstMark = null);
 
 /// <summary>A record from the server to save on the device.</summary>
 /// <param name="Replaces">
@@ -39,11 +40,12 @@ public interface ISyncStore
     /// Changes made here that haven't reached the server, of the given kinds, at most <paramref name="max"/>.
     /// Entries up to and including <paramref name="after"/> (a "kind/id" key) are skipped, so a caller can
     /// walk past records it already dealt with, e.g. ones the server keeps refusing.
+    /// Remember inherited settings in the batch so a lost reply can be recognised on the next pull.
     /// </summary>
     Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max, string? after = null);
 
     /// <summary>Takes the records off the change list, unless they changed again after they were read.</summary>
-    Task MarkSentAsync(IReadOnlyList<PendingRecord> sent);
+    Task MarkSentAsync(IReadOnlyList<PendingRecord> sent, string? attempt = null);
 
     /// <summary>Puts every record on the device on the change list.</summary>
     Task QueueAllAsync();
@@ -59,9 +61,27 @@ public interface ISyncStore
 
     /// <summary>
     /// Puts the person's settings from the server in place of those here, when those here are left from an account
-    /// that is deleted. False when they are the person's own, and then nothing is changed.
+    /// that is deleted. False for the person's own settings, including an inherited upload coming back.
     /// </summary>
     Task<bool> ReplaceInheritedSettingsAsync(JsonElement settings);
+
+    /// <summary>The settings change that an empty pull can start a merge for.</summary>
+    Task<string?> GetFirstSettingsMarkAsync();
+
+    /// <summary>Another tab is waiting to learn whether the first upload succeeded.</summary>
+    Task<bool> FirstSettingsInFlightAsync();
+
+    /// <summary>The unfinished merge on the pending settings change, if any.</summary>
+    Task<string[]?> GetFirstSettingsMergeAsync();
+
+    /// <summary>Reserve this first upload and protect the fields picked here before another tab can pull.</summary>
+    Task<bool> BeginFirstSettingsAsync(string[] changed, PendingRecord record, string attempt);
+
+    /// <summary>Release the upload, keeping the fields for a merge only after a 412.</summary>
+    Task EndFirstSettingsAsync(string attempt, bool merge);
+
+    /// <summary>Replace the expected settings and queue the merged copy in one step. False if either changed meanwhile.</summary>
+    Task<bool> ReplacePendingSettingsAsync(JsonElement expected, JsonElement merged);
 }
 
 /// <summary>The sync API, as the signed-in person.</summary>
@@ -72,7 +92,7 @@ public interface ISyncServer
     Task<PushResponse> PushAsync(Guid collectionId, IReadOnlyList<SyncRecord> records);
 
     /// <summary>The person's settings on the server, or null when none have been sent yet.</summary>
-    Task<JsonElement?> GetSettingsAsync();
+    Task<JsonElement?> GetSettingsAsync(string? subject = null);
 
     /// <summary>
     /// Sends the settings, and gets back whichever version the server kept, or null when the
@@ -82,7 +102,7 @@ public interface ISyncServer
     /// Only keep them if the person has no settings on the server yet. Otherwise this throws an
     /// <see cref="HttpRequestException"/> with status 412.
     /// </param>
-    Task<JsonElement?> PutSettingsAsync(JsonElement settings, bool first);
+    Task<JsonElement?> PutSettingsAsync(JsonElement settings, bool first, string? subject = null);
 }
 
 /// <param name="Received">Records saved here from the server, so the screen can be refreshed when it's more than 0.</param>
@@ -106,11 +126,10 @@ public sealed record SyncResult(int Received, int Sent, int Refused, int Blocked
 /// </summary>
 /// <param name="refusals">Hears which records were refused, so the photos and files synced after them can wait for those.</param>
 /// <param name="settingsReplaced">
-/// Run as soon as the person's settings have taken the place of those a deleted account left on this device. The
-/// device only knows it then, so it can't wait for the rest of the sync, which may fail.
+/// Apply newly merged or inherited settings as soon as they are saved here. The rest of the sync may fail.
 /// </param>
 public sealed class SyncService(
-    ISyncStore store, ISyncServer server, TimeProvider? time = null, RefusedUploads? refusals = null, Func<Task>? settingsReplaced = null)
+    ISyncStore store, ISyncServer server, TimeProvider? time = null, RefusedUploads? refusals = null, Func<Task>? settingsReplaced = null, string? subject = null)
 {
     /// <summary>How many times the first settings are merged again when they keep changing on this device meanwhile.</summary>
     private const int MaxRounds = 100;
@@ -167,22 +186,26 @@ public sealed class SyncService(
                 break;
         }
 
-        var settings = await server.GetSettingsAsync();
-        if (settings is { } pulled)
-            received += await TakeSettingsAsync(pulled);
+        // An empty reply only applies to the change we started with. Another tab may
+        // finish a merge before we get as far as reading the pending batch.
+        var firstMark = await store.GetFirstSettingsMarkAsync();
+        var settings = await server.GetSettingsAsync(subject);
+        JsonElement? retry = null;
+        var waiting = await store.FirstSettingsInFlightAsync();
+        if (!waiting && settings is { } pulled)
+        {
+            if (await ReplaceInheritedAsync(pulled))
+                received++;
+            else if (await store.GetFirstSettingsMergeAsync() is not null)
+                retry = pulled;
+            else
+                received += await SaveAsync([new SyncRecord(SyncKinds.Settings, pulled)]);
+        }
 
-        var (sent, newer, refused, blocked) = await SendAsync(collectionId, me, firstSettings: settings is null, cancellationToken);
+        var upload = waiting ? SettingsUpload.Wait : settings is null ? SettingsUpload.First : SettingsUpload.Update;
+        var (sent, newer, refused, blocked) = await SendAsync(collectionId, me, upload, firstMark, retry, cancellationToken);
         return new SyncResult(received + newer, sent, refused, blocked, moreToFetch);
     }
-
-    /// <summary>
-    /// Saves the person's settings from the server. The newest win, except over those a deleted account left here,
-    /// which always give way.
-    /// </summary>
-    private async Task<int> TakeSettingsAsync(JsonElement pulled) =>
-        await ReplaceInheritedAsync(pulled)
-            ? 1
-            : await SaveAsync([new SyncRecord(SyncKinds.Settings, pulled)]);
 
     private async Task<bool> ReplaceInheritedAsync(JsonElement theirs)
     {
@@ -203,8 +226,10 @@ public sealed class SyncService(
         return state;
     }
 
+    private enum SettingsUpload { Wait, First, Update }
+
     private async Task<(int Sent, int Newer, int Refused, int Blocked)> SendAsync(
-        Guid collectionId, MemberAccess me, bool firstSettings, CancellationToken cancellationToken)
+        Guid collectionId, MemberAccess me, SettingsUpload upload, string? firstMark, JsonElement? retry, CancellationToken cancellationToken)
     {
         int sent = 0, newer = 0;
 
@@ -246,10 +271,18 @@ public sealed class SyncService(
                     }
                     else if (record.Kind == SyncKinds.Settings)
                     {
-                        if (await SendSettingsAsync(record.Id, data, firstSettings, cancellationToken) is { } savedHere)
+                        if (upload == SettingsUpload.Wait ||
+                            upload == SettingsUpload.First && firstMark != (record.FirstMark ?? record.Mark))
+                            continue;
+                        // Another tab can start the first upload after our pull. Leave this change queued.
+                        if (upload == SettingsUpload.Update && retry is null && await SettingsBusyAsync())
+                            continue;
+                        var attempt = upload == SettingsUpload.First ? Guid.NewGuid().ToString() : null;
+                        if (attempt != null && !await store.BeginFirstSettingsAsync(ChangedSettings(data), record, attempt))
+                            continue;
+                        if (await SendSettingsAsync(record, data, attempt, retry, cancellationToken) is { } savedHere)
                         {
                             newer += savedHere;
-                            done.Add(record);
                             sent++;
                         }
                         else
@@ -309,60 +342,131 @@ public sealed class SyncService(
     }
 
     /// <summary>Sends the settings and saves what the server kept. Says how many were saved here, or null when it refused them.</summary>
-    private async Task<int?> SendSettingsAsync(Guid id, JsonElement data, bool first, CancellationToken cancellationToken)
+    private async Task<int?> SendSettingsAsync(
+        PendingRecord record, JsonElement data, string? attempt, JsonElement? retry, CancellationToken cancellationToken)
     {
+        if (retry is { } pulled)
+            return await MergeFirstSettingsAsync(data, pulled, cancellationToken);
+
+        if (attempt is null)
+        {
+            var saved = await UploadSettingsAsync(data);
+            if (saved is not null)
+                await store.MarkSentAsync([record]);
+            return saved;
+        }
+
         try
         {
-            return await server.PutSettingsAsync(data, first) is { } kept
-                ? await SaveAsync([new SyncRecord(SyncKinds.Settings, kept)])
-                : null;
+            // A conditional PUT either creates exactly this copy or returns 412.
+            if (await server.PutSettingsAsync(data, true, subject) is null)
+            {
+                await store.EndFirstSettingsAsync(attempt, merge: false);
+                return null;
+            }
+            await store.MarkSentAsync([record], attempt);
+            return 0;
         }
-        catch (HttpRequestException e) when (first && e.StatusCode == HttpStatusCode.PreconditionFailed)
+        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.PreconditionFailed)
         {
-            if (await server.GetSettingsAsync() is { } theirs && await ReplaceInheritedAsync(theirs))
+            await store.EndFirstSettingsAsync(attempt, merge: true);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (await server.GetSettingsAsync(subject) is not { } theirs)
+                return null;
+            if (await ReplaceInheritedAsync(theirs))
                 return 1;
-            return await MergeFirstSettingsAsync(id, data, cancellationToken);
+            return await MergeFirstSettingsAsync(data, theirs, cancellationToken);
+        }
+        catch
+        {
+            try
+            {
+                await store.EndFirstSettingsAsync(attempt, merge: false);
+            }
+            catch
+            {
+                // A change of account can prevent cleanup. The reservation expires on its own.
+                // Keep the original error so sign-out, cancellation and account deletion still work.
+            }
+            throw;
         }
     }
 
-    /// <summary>
-    /// Another device sent the person's first settings after this one asked for them. Both were made from
-    /// nothing, so what was changed here is put on top of the other device's instead of replacing them.
-    /// </summary>
-    private async Task<int?> MergeFirstSettingsAsync(Guid id, JsonElement local, CancellationToken cancellationToken)
+    private async Task<bool> SettingsBusyAsync() =>
+        await store.FirstSettingsInFlightAsync() || await store.GetFirstSettingsMergeAsync() is not null;
+
+    private async Task<int?> UploadSettingsAsync(JsonElement data)
     {
-        // Every field is saved, so only one that differs from the default was changed here
-        var before = JsonSerializer.SerializeToElement(new UserSettings(), JsonSerializerOptions.Web);
+        return await server.PutSettingsAsync(data, false, subject) is { } kept
+            ? await SaveAsync([new SyncRecord(SyncKinds.Settings, kept)])
+            : null;
+    }
+
+    /// <summary>
+    /// Both devices started without settings. Put what was chosen here on top of the other device's copy.
+    /// Once the result is pending here, a lost reply follows the usual rule that the newest copy wins.
+    /// </summary>
+    private async Task<int?> MergeFirstSettingsAsync(
+        JsonElement local, JsonElement theirs, CancellationToken cancellationToken)
+    {
+        var changed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var round = 0; round < MaxRounds; round++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (await server.GetSettingsAsync() is not { } theirs
-                || Merge(theirs, local, before) is not { } merged
-                || await server.PutSettingsAsync(merged, first: false) is not { } kept)
+            // Another tab may have finished, or the server returned our own inherited upload.
+            if (await store.GetFirstSettingsMergeAsync() is not { } pending)
+                return await SaveAsync([new SyncRecord(SyncKinds.Settings, theirs)]);
+            changed.UnionWith(pending);
+            changed.UnionWith(ChangedSettings(local));
+            if (Merge(theirs, local, changed) is not { } merged)
                 return null;
 
-            var replaces = UpdatedAt(local);
-            await store.SaveFromServerAsync(SyncKinds.Settings, [new ServerCopy(kept, replaces)]);
+            if (await store.ReplacePendingSettingsAsync(local, merged))
+            {
+                if (settingsReplaced is not null)
+                    await settingsReplaced();
+                cancellationToken.ThrowIfCancellationRequested();
+                if (await SettingsBusyAsync())
+                    return 1; // The merge was saved here. The other tab has taken over the upload.
+                return await UploadSettingsAsync(merged) is null ? null : 1;
+            }
 
-            // A change made here meanwhile wasn't saved over. It doesn't have the other device's settings,
-            // so it is merged too, and now everything that differs from what was just sent was changed
-            var here = (await store.GetAsync(SyncKinds.Settings, [id])).Select(r => (JsonElement?)r).FirstOrDefault();
-            if (here is not { } current || UpdatedAt(current) == replaces || UpdatedAt(current) == UpdatedAt(kept))
-                break;
-            before = local;
+            // Someone edited the settings before we could save. Try again with their latest choices.
+            var saved = await store.GetAsync(SyncKinds.Settings, [UserSettings.SettingsId]);
+            if (saved.Count == 0 || AsSendable(SyncKinds.Settings, saved[0]) is not { } current)
+                return null;
+            if (JsonElement.DeepEquals(current, local) && await store.GetFirstSettingsMergeAsync() is not null)
+                return null;
             local = current;
         }
 
-        return 1;
+        return null;
     }
 
-    /// <summary>
-    /// The settings from the server with the fields of <paramref name="local"/> that differ from
-    /// <paramref name="before"/>, dated after both. Null when either can't be read.
-    /// </summary>
-    private JsonElement? Merge(JsonElement theirs, JsonElement local, JsonElement before)
+    // The web saves every field. Only a value different from the default was chosen here.
+    private static readonly Dictionary<string, JsonElement> Defaults =
+        Fields(JsonSerializer.SerializeToElement(new UserSettings(), JsonSerializerOptions.Web));
+
+    private static string[] ChangedSettings(JsonElement local) =>
+        [.. Fields(local)
+            .Where(f => Defaults.TryGetValue(f.Key, out var old) && !JsonElement.DeepEquals(old, f.Value))
+            .Select(f => f.Key)];
+
+    // The pages read the last value when a field is spelled twice, also with different capitals.
+    private static Dictionary<string, JsonElement> Fields(JsonElement settings)
     {
-        if (!RecordStamp.TryRead(theirs, out var there) || !RecordStamp.TryRead(local, out var here))
+        var fields = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
+        foreach (var field in settings.EnumerateObject())
+            if (field.Name.ToLowerInvariant() is not ("createdat" or "updatedat" or "deletedat"))
+                fields[field.Name] = field.Value;
+        return fields;
+    }
+
+    /// <summary>The server's settings with the fields changed here, dated after both copies.</summary>
+    private JsonElement? Merge(JsonElement theirs, JsonElement local, HashSet<string> changed)
+    {
+        if (!RecordStamp.TryRead(theirs, out var there) || !RecordStamp.TryRead(local, out var here)
+            || there.Id != UserSettings.SettingsId || here.Id != UserSettings.SettingsId)
             return null;
 
         // One field at a time, since a parsed object can't hold the same name twice. Another spelling in
@@ -377,25 +481,12 @@ public sealed class SyncService(
             merged[name] = value;
         }
 
-        var defaults = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-        foreach (var field in before.EnumerateObject())
-            defaults[field.Name] = field.Value;
         foreach (var field in theirs.EnumerateObject())
             Set(field.Name, JsonNode.Parse(field.Value.GetRawText()));
-        // The same goes for a field spelled twice here, so its earlier value isn't taken for a change
-        var mine = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-        foreach (var field in local.EnumerateObject())
-            mine[field.Name] = field.Value;
-        foreach (var (name, value) in mine)
+        foreach (var (name, value) in Fields(local))
         {
-            if (name.ToLowerInvariant() is "createdat" or "updatedat" or "deletedat")
-                continue;
-
             // A field this version doesn't know has no default to compare with, so the server's is kept
-            var changed = defaults.TryGetValue(name, out var old)
-                ? !JsonElement.DeepEquals(old, value)
-                : !merged.ContainsKey(name);
-            if (changed)
+            if (changed.Contains(name) || (!Defaults.ContainsKey(name) && !merged.ContainsKey(name)))
                 Set(name, JsonNode.Parse(value.GetRawText()));
         }
 
@@ -405,8 +496,6 @@ public sealed class SyncService(
         Set("updatedAt", now > latest ? now : latest.ToUniversalTime().AddTicks(1));
         return JsonSerializer.SerializeToElement(merged);
     }
-
-    private static string? UpdatedAt(JsonElement record) => record.GetProperty("updatedAt").GetString();
 
     /// <summary>Saves the records that win over the copies here, and says how many there were.</summary>
     private async Task<int> SaveAsync(IReadOnlyList<SyncRecord> records)

@@ -692,6 +692,47 @@ public class SyncServiceTests
         Assert.Equal("Dark", (await server.GetSettingsAsync())!.Value.GetProperty("theme").GetString());
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_edit_after_an_interrupted_first_inherited_upload_survives_the_next_pull(bool lostReply)
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Dark, UpdatedAt = Monday });
+        phone.InheritedSettings = true;
+        phone.Save(Plants, Plant("Fern", Monday));
+        if (lostReply)
+            server.AfterPutSettings = () => throw new HttpRequestException("Lost the reply");
+        else
+            server.BeforePush = () => throw new HttpRequestException("Failed to send plants");
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => Sync(phone));
+        server.AfterPutSettings = null;
+        server.BeforePush = null;
+        phone.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Light, UpdatedAt = Monday.AddHours(1) });
+        await Sync(phone);
+
+        Assert.Equal("Light", (await server.GetSettingsAsync())!.Value.GetProperty("theme").GetString());
+        Assert.False(phone.InheritedSettings);
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task A_412_from_another_tabs_inherited_upload_does_not_acknowledge_the_edit_it_refused()
+    {
+        var original = new UserSettings { Theme = ThemeMode.Dark, UpdatedAt = Monday };
+        phone.Save(SyncKinds.Settings, original);
+        phone.InheritedSettings = true;
+        await phone.GetPendingAsync([SyncKinds.Settings], 1);
+        phone.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Light, UpdatedAt = Monday.AddHours(1) });
+        CreateSettingsBeforeTheFirstPut(original);
+
+        await Sync(phone);
+        await Sync(phone);
+
+        Assert.Equal("Light", (await server.GetSettingsAsync())!.Value.GetProperty("theme").GetString());
+        Assert.Empty(phone.Pending);
+    }
+
     [Fact]
     public async Task Settings_left_by_a_deleted_account_give_way_to_first_settings_from_another_device_in_the_meantime()
     {
@@ -750,6 +791,362 @@ public class SyncServiceTests
         Assert.Equal(Monday, kept.GetProperty("createdAt").GetDateTimeOffset());
         Assert.True(kept.GetProperty("updatedAt").GetDateTimeOffset() > server.Now);
         Assert.True(JsonElement.DeepEquals(kept, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task Retrying_an_interrupted_merge_of_first_settings_keeps_both_devices_choices()
+    {
+        computer.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        CreateSettingsBeforeTheFirstPut(new UserSettings { UpdatedAt = Monday.AddMinutes(1), HighContrast = true });
+        var otherDeviceWritesFirst = server.BeforePutSettings!;
+        server.BeforePutSettings = () =>
+        {
+            otherDeviceWritesFirst(); // The conditional PUT gets 412.
+            server.BeforePutSettings = () => throw new HttpRequestException("Connection lost during the merged PUT");
+        };
+
+        var interruption = await Assert.ThrowsAsync<HttpRequestException>(() => Sync(computer));
+        Assert.Null(interruption.StatusCode);
+        Assert.Single(computer.Pending);
+        server.BeforePutSettings = null;
+
+        await Sync(computer);
+
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.True(kept.GetProperty("highContrast").GetBoolean());
+        Assert.Equal("Dark", kept.GetProperty("theme").GetString());
+        Assert.True(JsonElement.DeepEquals(kept, computer.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(computer.Pending);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_first_fetch_after_a_412_can_fail_even_with_inherited_settings(bool inherited)
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday.AddHours(1), Theme = ThemeMode.Dark });
+        phone.InheritedSettings = inherited;
+        CreateSettingsBeforeTheFirstPut(new UserSettings { UpdatedAt = Monday, HighContrast = true });
+        var otherDeviceWritesFirst = server.BeforePutSettings!;
+        server.BeforePutSettings = () =>
+        {
+            otherDeviceWritesFirst();
+            server.BeforeGetSettings = () => throw new HttpRequestException("Connection lost after the 412");
+        };
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => Sync(phone));
+        Assert.Single(phone.Pending);
+        server.BeforeGetSettings = null;
+
+        var replacements = 0;
+        await Sync(phone, settingsReplaced: () =>
+        {
+            replacements++;
+            return Task.CompletedTask;
+        });
+
+        Assert.Equal(1, replacements);
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.True(kept.GetProperty("highContrast").GetBoolean());
+        Assert.Equal(inherited ? "System" : "Dark", kept.GetProperty("theme").GetString());
+        Assert.True(JsonElement.DeepEquals(kept, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task A_stale_empty_pull_cannot_reopen_a_merge_completed_before_reading_the_queue()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        server.AfterGetSettings = async () =>
+        {
+            server.AfterGetSettings = null;
+            CreateSettingsBeforeTheFirstPut(new UserSettings { UpdatedAt = Monday, HighContrast = true });
+            var first = server.BeforePutSettings!;
+            server.BeforePutSettings = () =>
+            {
+                first();
+                server.AfterPutSettings = () => throw new HttpRequestException("Lost the reply");
+            };
+            await Assert.ThrowsAsync<HttpRequestException>(() => Sync(phone));
+            server.AfterPutSettings = null;
+            await server.PutSettingsAsync(Json(new UserSettings { UpdatedAt = server.Now.AddMinutes(1), Theme = ThemeMode.Light }));
+        };
+
+        await Sync(phone);
+        await Sync(phone);
+
+        Assert.Equal("Light", (await server.GetSettingsAsync())!.Value.GetProperty("theme").GetString());
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task Losing_the_merged_reply_does_not_replay_choices_over_a_later_edit()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark, Language = "da" });
+        CreateSettingsBeforeTheFirstPut(new UserSettings { UpdatedAt = Monday, HighContrast = true });
+        var otherDeviceWritesFirst = server.BeforePutSettings!;
+        server.BeforePutSettings = () =>
+        {
+            otherDeviceWritesFirst();
+            server.AfterPutSettings = () => throw new HttpRequestException("Lost the reply");
+        };
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => Sync(phone));
+        server.AfterPutSettings = null;
+        var merged = (await server.GetSettingsAsync())!.Value;
+        Assert.True(merged.GetProperty("highContrast").GetBoolean());
+        Assert.Equal("Dark", merged.GetProperty("theme").GetString());
+        var later = Json(new UserSettings { UpdatedAt = server.Now.AddMinutes(1), Theme = ThemeMode.Light, Language = "en" });
+        await server.PutSettingsAsync(later);
+
+        var result = await Sync(phone);
+
+        Assert.Equal(0, result.Sent);
+        Assert.True(JsonElement.DeepEquals(later, (await server.GetSettingsAsync())!.Value));
+        Assert.True(JsonElement.DeepEquals(later, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task Turning_off_a_setting_just_received_in_the_merge_stays_off()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        CreateSettingsBeforeTheFirstPut(new UserSettings { UpdatedAt = Monday, HighContrast = true });
+        phone.AfterSavingFromServer = () =>
+        {
+            phone.AfterSavingFromServer = null;
+            var edit = phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!;
+            Assert.True(edit.HighContrast);
+            edit.HighContrast = false;
+            edit.UpdatedAt = server.Now.AddMinutes(1);
+            phone.Save(SyncKinds.Settings, edit);
+        };
+
+        await Sync(phone);
+        await Sync(phone);
+
+        Assert.False((await server.GetSettingsAsync())!.Value.GetProperty("highContrast").GetBoolean());
+        Assert.False(phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!.HighContrast);
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task A_newer_remote_edit_during_the_merged_upload_wins()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        CreateSettingsBeforeTheFirstPut(new UserSettings { UpdatedAt = Monday, HighContrast = true });
+        var later = Json(new UserSettings { UpdatedAt = server.Now.AddMinutes(1), HighContrast = true, LargeButtons = true });
+        var otherDeviceWritesFirst = server.BeforePutSettings!;
+        server.BeforePutSettings = () =>
+        {
+            otherDeviceWritesFirst();
+            server.BeforePutSettings = () =>
+            {
+                server.BeforePutSettings = null;
+                server.PutSettingsAsync(later).GetAwaiter().GetResult();
+            };
+        };
+
+        await Sync(phone);
+
+        Assert.True(JsonElement.DeepEquals(later, (await server.GetSettingsAsync())!.Value));
+        Assert.True(JsonElement.DeepEquals(later, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task An_interrupted_conditional_upload_without_a_412_keeps_the_newest_copy()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        server.BeforePutSettings = () => throw new HttpRequestException("Lost the first request");
+        await Assert.ThrowsAsync<HttpRequestException>(() => Sync(phone));
+        server.BeforePutSettings = null;
+        var later = Json(new UserSettings { UpdatedAt = Monday.AddMinutes(1), HighContrast = true });
+        await server.PutSettingsAsync(later);
+
+        await Sync(phone);
+
+        Assert.True(JsonElement.DeepEquals(later, (await server.GetSettingsAsync())!.Value));
+        Assert.True(JsonElement.DeepEquals(later, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task Retrying_a_merge_keeps_an_edit_back_to_the_default_and_fetches_later_changes()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark, Language = "da" });
+        CreateSettingsBeforeTheFirstPut(new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Light });
+        var otherDeviceWritesFirst = server.BeforePutSettings!;
+        server.BeforePutSettings = () =>
+        {
+            otherDeviceWritesFirst();
+            server.BeforeGetSettings = () =>
+            {
+                phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday.AddMinutes(1), Language = "da", LargeButtons = true });
+                throw new HttpRequestException("Connection lost fetching the other settings");
+            };
+        };
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => Sync(phone));
+        server.BeforeGetSettings = null;
+        await server.PutSettingsAsync(Json(new UserSettings { UpdatedAt = Monday.AddHours(1), Theme = ThemeMode.Light, HighContrast = true }));
+
+        await Sync(phone);
+
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.Equal("System", kept.GetProperty("theme").GetString());
+        Assert.Equal("da", kept.GetProperty("language").GetString());
+        Assert.True(kept.GetProperty("largeButtons").GetBoolean());
+        Assert.True(kept.GetProperty("highContrast").GetBoolean());
+        Assert.True(JsonElement.DeepEquals(kept, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(phone.Pending);
+
+        // A later ordinary edit can turn the other device's choice off again.
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = server.Now.AddMinutes(1), Language = "da" });
+        await Sync(phone);
+        Assert.False((await server.GetSettingsAsync())!.Value.GetProperty("highContrast").GetBoolean());
+    }
+
+    [Fact]
+    public async Task A_same_timestamp_edit_is_merged_locally_before_the_upload()
+    {
+        CreateSettingsBeforeTheFirstPut(new UserSettings { UpdatedAt = Monday, HighContrast = true, Theme = ThemeMode.Light });
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Language = "da", Theme = ThemeMode.Dark });
+        phone.BeforeSavingFromServer = () =>
+        {
+            phone.BeforeSavingFromServer = null;
+            phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Language = "da" });
+            server.BeforePutSettings = () => throw new HttpRequestException("Connection lost during the merged PUT");
+        };
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => Sync(phone));
+        var pending = Assert.Single(await phone.GetPendingAsync([SyncKinds.Settings], 1)).Data!.Value;
+        Assert.Equal("System", pending.GetProperty("theme").GetString());
+        Assert.Equal("da", pending.GetProperty("language").GetString());
+        Assert.True(pending.GetProperty("highContrast").GetBoolean());
+        Assert.Null(await phone.GetFirstSettingsMergeAsync());
+
+        server.BeforePutSettings = null;
+        await Sync(phone);
+
+        Assert.True(JsonElement.DeepEquals(pending, (await server.GetSettingsAsync())!.Value));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Theory]
+    [InlineData(System.Net.HttpStatusCode.Unauthorized)]
+    [InlineData(System.Net.HttpStatusCode.Gone)]
+    [InlineData(null)]
+    public async Task An_account_change_during_cleanup_keeps_the_original_upload_error(System.Net.HttpStatusCode? status)
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        Exception failure = status is null ? new OperationCanceledException() : new HttpRequestException(null, null, status);
+        server.BeforePutSettings = () => throw failure;
+        phone.BeforeEndingFirstSettings = () => throw new InvalidOperationException("The destination changed");
+
+        Assert.Same(failure, await Record.ExceptionAsync(() => Sync(phone)));
+        Assert.Single(phone.Pending);
+    }
+
+    [Fact]
+    public async Task An_empty_pull_from_before_a_lost_reply_cannot_replay_the_upload()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        var later = Json(new UserSettings { UpdatedAt = Monday.AddMinutes(1), Theme = ThemeMode.Light });
+        server.AfterGetSettings = async () =>
+        {
+            server.AfterGetSettings = null;
+            server.AfterPutSettings = () => throw new HttpRequestException("Lost the reply");
+            await Assert.ThrowsAsync<HttpRequestException>(() => Sync(phone));
+            server.AfterPutSettings = null;
+            await server.PutSettingsAsync(later);
+        };
+
+        await Sync(phone);
+        await Sync(phone);
+
+        Assert.Single(server.FirstSettingsPuts, first => first);
+        Assert.True(JsonElement.DeepEquals(later, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task A_tab_waiting_for_success_does_not_merge_over_a_later_remote_choice()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        var later = Json(new UserSettings { UpdatedAt = Monday.AddMinutes(1), Theme = ThemeMode.Light });
+        server.AfterPutSettings = () =>
+        {
+            server.AfterPutSettings = null;
+            server.PutSettingsAsync(later).GetAwaiter().GetResult();
+            Sync(phone).GetAwaiter().GetResult();
+        };
+
+        await Sync(phone);
+        await Sync(phone);
+
+        Assert.True(JsonElement.DeepEquals(later, (await server.GetSettingsAsync())!.Value));
+        Assert.True(JsonElement.DeepEquals(later, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task A_second_tab_pulling_before_the_412_keeps_both_choices()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        server.BeforePutSettings = () =>
+        {
+            server.BeforePutSettings = null;
+            server.PutSettingsAsync(Json(new UserSettings { UpdatedAt = Monday.AddMinutes(1), HighContrast = true }))
+                .GetAwaiter().GetResult();
+            Sync(phone).GetAwaiter().GetResult();
+        };
+
+        await Sync(phone);
+
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.Equal("Dark", kept.GetProperty("theme").GetString());
+        Assert.True(kept.GetProperty("highContrast").GetBoolean());
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task A_second_conditional_upload_cannot_reapply_a_choice_reset_during_the_first()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        server.BeforePutSettings = () =>
+        {
+            server.BeforePutSettings = null;
+            phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday.AddMinutes(1) });
+            Sync(phone).GetAwaiter().GetResult();
+        };
+
+        await Sync(phone);
+        await Sync(phone);
+
+        Assert.Single(server.FirstSettingsPuts, first => first);
+        Assert.Equal("System", (await server.GetSettingsAsync())!.Value.GetProperty("theme").GetString());
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task An_edit_while_the_conditional_upload_is_in_flight_still_belongs_to_the_merge()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        CreateSettingsBeforeTheFirstPut(new UserSettings { UpdatedAt = Monday, HighContrast = true, Theme = ThemeMode.Light });
+        var otherDeviceWritesFirst = server.BeforePutSettings!;
+        server.BeforePutSettings = () =>
+        {
+            otherDeviceWritesFirst();
+            phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday.AddMinutes(1) });
+        };
+
+        await Sync(phone);
+
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.Equal("System", kept.GetProperty("theme").GetString());
+        Assert.True(kept.GetProperty("highContrast").GetBoolean());
         Assert.Empty(phone.Pending);
     }
 
