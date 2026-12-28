@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Http.Metadata;
@@ -228,7 +229,7 @@ public static class SharePageEndpoints
             SubjectType.Propagation => await PropagationPageAsync(db, link, settings, zone, today, cancellationToken),
             _ => null,
         };
-        if (page is not var (subject, subjectLength, model, small))
+        if (page is not var (subject, subjectJson, model, small))
         {
             cache.Remove(key);
             return new Lookup(StatusCodes.Status404NotFound, null);
@@ -241,11 +242,18 @@ public static class SharePageEndpoints
         {
             // The cache holds 10,000 of these in all, so counted in kilobytes the pages can't fill the server's memory.
             // The plant or propagation is kept too, and can hold much more than its page says
-            Size = 1 + (content.Length + subjectLength) / 1024,
+            Size = CacheSize(content.Length, subjectJson, state.LeftOut, link.LeftOutPhotoIds.Count, thumbnails.Count),
             SlidingExpiration = TimeSpan.FromMinutes(5),
             AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30),
         });
         return new Lookup(null, made);
+    }
+
+    // The state keeps the joined ids as well as the link and thumbnail collections.
+    internal static long CacheSize(int contentBytes, string subjectJson, string leftOut, int omitted, int thumbnails)
+    {
+        long bytes = (long)contentBytes + Encoding.UTF8.GetByteCount(subjectJson) + Encoding.UTF8.GetByteCount(leftOut) + 16L * (omitted + thumbnails);
+        return Math.Max(1, (bytes + 1023) / 1024);
     }
 
     /// <summary>The small page for a link that isn't there (404) or was turned off (410).</summary>
@@ -259,10 +267,10 @@ public static class SharePageEndpoints
     internal static DateOnly DayIn(DateTimeOffset moment, TimeZoneInfo zone) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(moment, zone).DateTime);
 
-    private static async Task<(Entity Subject, int SubjectLength, SharePageModel Model, HashSet<Guid> Thumbnails)?> PlantPageAsync(
+    private static async Task<(Entity Subject, string SubjectJson, SharePageModel Model, HashSet<Guid> Thumbnails)?> PlantPageAsync(
         StiklingDbContext db, ShareLink link, ShareLinkSettings settings, TimeZoneInfo zone, DateOnly today, CancellationToken cancellationToken)
     {
-        var (plant, length) = await StoredAsync<Plant>(db, link.CollectionId, "plants", link.SubjectId, cancellationToken);
+        var (plant, json) = await StoredAsync<Plant>(db, link.CollectionId, "plants", link.SubjectId, cancellationToken);
         if (plant is null)
             return null;
 
@@ -278,20 +286,20 @@ public static class SharePageEndpoints
             propagations[from.Id] = from;
 
         var (shown, small) = await ImagesAsync(db, link.CollectionId, photos, cancellationToken);
-        return (plant, length, SharePage.ForPlant(plant, parent, from, taken, shown, entries, received, propagations, settings, zone, today), small);
+        return (plant, json, SharePage.ForPlant(plant, parent, from, taken, shown, entries, received, propagations, settings, zone, today), small);
     }
 
-    private static async Task<(Entity Subject, int SubjectLength, SharePageModel Model, HashSet<Guid> Thumbnails)?> PropagationPageAsync(
+    private static async Task<(Entity Subject, string SubjectJson, SharePageModel Model, HashSet<Guid> Thumbnails)?> PropagationPageAsync(
         StiklingDbContext db, ShareLink link, ShareLinkSettings settings, TimeZoneInfo zone, DateOnly today, CancellationToken cancellationToken)
     {
-        var (propagation, length) = await StoredAsync<Propagation>(db, link.CollectionId, "propagations", link.SubjectId, cancellationToken);
+        var (propagation, json) = await StoredAsync<Propagation>(db, link.CollectionId, "propagations", link.SubjectId, cancellationToken);
         if (propagation is null)
             return null;
 
         var parent = propagation.ParentPlantId is { } parentId ? await OneAsync<Plant>(db, link.CollectionId, "plants", parentId, cancellationToken) : null;
         var (photos, entries, received) = await AboutAsync(db, link.CollectionId, propagation.Id, null, cancellationToken);
         var (shown, small) = await ImagesAsync(db, link.CollectionId, photos, cancellationToken);
-        return (propagation, length, SharePage.ForPropagation(propagation, parent, shown, entries, received, settings, zone, today), small);
+        return (propagation, json, SharePage.ForPropagation(propagation, parent, shown, entries, received, settings, zone, today), small);
     }
 
     /// <summary>The photos, timeline entries and received histories of a subject, and of the propagation it came from, in one query.</summary>
@@ -344,15 +352,15 @@ public static class SharePageEndpoints
         StiklingDbContext db, Guid collectionId, string kind, Guid id, CancellationToken cancellationToken = default) where T : Entity =>
         (await StoredAsync<T>(db, collectionId, kind, id, cancellationToken)).Record;
 
-    // The record and how long its stored JSON is
-    private static async Task<(T? Record, int Length)> StoredAsync<T>(
+    // Keep the stored JSON so the cache can count its UTF-8 bytes without serializing the record again.
+    private static async Task<(T? Record, string Json)> StoredAsync<T>(
         StiklingDbContext db, Guid collectionId, string kind, Guid id, CancellationToken cancellationToken) where T : Entity
     {
         var data = await db.Records.AsNoTracking()
             .Where(r => r.CollectionId == collectionId && r.Kind == kind && r.Id == id && r.DeletedAt == null)
             .Select(r => r.Data)
             .SingleOrDefaultAsync(cancellationToken);
-        return data is null || SentRecord.Read<T>(data) is not { IsDeleted: false } record ? (null, 0) : (record, data.Length);
+        return data is null || SentRecord.Read<T>(data) is not { IsDeleted: false } record ? (null, "") : (record, data);
     }
 
     /// <summary>Finds live records by the indexed id of the record they point to.</summary>

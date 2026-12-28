@@ -2767,12 +2767,12 @@
             "kind": "growLights",
             "record": {
               "id": "ab4203ea-94ca-5ad7-9472-638520fc0991",
-              "name": "Grow light",
+              "name": "Old name",
               "placeId": "abcdef00-1234-4567-89ab-000000000001",
-              "hoursPerDay": null,
-              "watts": null,
-              "notes": null,
-              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "hoursPerDay": "7.50",
+              "watts": "100",
+              "notes": "keep",
+              "createdAt": "2026-12-16T07:15:42.1234567+00:00",
               "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
               "deletedAt": null,
               "unknown": {
@@ -2788,13 +2788,13 @@
               "subjectId": "abcdef00-1234-4567-89ab-000000000031",
               "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
               "kind": "Change",
-              "text": "Got a grow light: Grow light",
+              "text": "Got a grow light: Old name",
               "lines": [
                 {
                   "key": "GotGrowLight",
                   "args": [
                     {
-                      "text": "Grow light",
+                      "text": "Old name",
                       "enum": null,
                       "enums": null,
                       "number": null,
@@ -2830,13 +2830,13 @@
               "subjectId": "abcdef00-1234-4567-89ab-000000000032",
               "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
               "kind": "Change",
-              "text": "Got a grow light: Grow light",
+              "text": "Got a grow light: Old name",
               "lines": [
                 {
                   "key": "GotGrowLight",
                   "args": [
                     {
-                      "text": "Grow light",
+                      "text": "Old name",
                       "enum": null,
                       "enums": null,
                       "number": null,
@@ -2872,13 +2872,13 @@
               "subjectId": "abcdef00-1234-4567-89ab-000000000037",
               "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
               "kind": "Change",
-              "text": "Got a grow light: Grow light",
+              "text": "Got a grow light: Old name",
               "lines": [
                 {
                   "key": "GotGrowLight",
                   "args": [
                     {
-                      "text": "Grow light",
+                      "text": "Old name",
                       "enum": null,
                       "enums": null,
                       "number": null,
@@ -2914,13 +2914,13 @@
               "subjectId": "abcdef00-1234-4567-89ab-000000000041",
               "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
               "kind": "Change",
-              "text": "Got a grow light: Grow light",
+              "text": "Got a grow light: Old name",
               "lines": [
                 {
                   "key": "GotGrowLight",
                   "args": [
                     {
-                      "text": "Grow light",
+                      "text": "Old name",
                       "enum": null,
                       "enums": null,
                       "number": null,
@@ -7721,7 +7721,7 @@
       }
     },
     {
-      "name": "A future-skewed default lamp restarts with a fresh clock.",
+      "name": "Restoring a default lamp advances its clock even when it was ahead.",
       "input": {
         "action": "on",
         "id": "abcdef00-1234-4567-89ab-000000000001",
@@ -7825,13 +7825,13 @@
             "kind": "growLights",
             "record": {
               "id": "ab4203ea-94ca-5ad7-9472-638520fc0991",
-              "name": "Grow light",
+              "name": "Old name",
               "placeId": "abcdef00-1234-4567-89ab-000000000001",
-              "hoursPerDay": null,
-              "watts": null,
-              "notes": null,
-              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
-              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "hoursPerDay": "7.50",
+              "watts": "100",
+              "notes": "keep",
+              "createdAt": "2026-12-16T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T02:16:22.1234568-05:00",
               "deletedAt": null,
               "unknown": {
                 "preserve": true
@@ -7846,13 +7846,13 @@
               "subjectId": "abcdef00-1234-4567-89ab-000000000031",
               "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
               "kind": "Change",
-              "text": "Got a grow light: Grow light",
+              "text": "Got a grow light: Old name",
               "lines": [
                 {
                   "key": "GotGrowLight",
                   "args": [
                     {
-                      "text": "Grow light",
+                      "text": "Old name",
                       "enum": null,
                       "enums": null,
                       "number": null,
@@ -7888,13 +7888,13 @@
               "subjectId": "abcdef00-1234-4567-89ab-000000000032",
               "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
               "kind": "Change",
-              "text": "Got a grow light: Grow light",
+              "text": "Got a grow light: Old name",
               "lines": [
                 {
                   "key": "GotGrowLight",
                   "args": [
                     {
-                      "text": "Grow light",
+                      "text": "Old name",
                       "enum": null,
                       "enums": null,
                       "number": null,
@@ -7930,13 +7930,13 @@
               "subjectId": "abcdef00-1234-4567-89ab-000000000037",
               "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
               "kind": "Change",
-              "text": "Got a grow light: Grow light",
+              "text": "Got a grow light: Old name",
               "lines": [
                 {
                   "key": "GotGrowLight",
                   "args": [
                     {
-                      "text": "Grow light",
+                      "text": "Old name",
                       "enum": null,
                       "enums": null,
                       "number": null,
@@ -7972,13 +7972,13 @@
               "subjectId": "abcdef00-1234-4567-89ab-000000000041",
               "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
               "kind": "Change",
-              "text": "Got a grow light: Grow light",
+              "text": "Got a grow light: Old name",
               "lines": [
                 {
                   "key": "GotGrowLight",
                   "args": [
                     {
-                      "text": "Grow light",
+                      "text": "Old name",
                       "enum": null,
                       "enums": null,
                       "number": null,

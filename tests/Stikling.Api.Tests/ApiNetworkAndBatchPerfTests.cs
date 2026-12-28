@@ -21,6 +21,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Stikling.Api.Data;
 using Stikling.Api.Files;
 using Stikling.Api.Notifications;
+using Stikling.Api.Sharing;
 using Stikling.Api.People;
 using Stikling.Api.Photos;
 using Stikling.Core.Calendar;
@@ -240,6 +241,16 @@ public class ApiNetworkAndBatchPerfTests(ApiFactory api)
         return copy.ToArray();
     }
 
+    [Fact]
+    public void Share_cache_counts_utf8_bytes_and_both_photo_collections()
+    {
+        var subject = new string('ø', 480);
+        var omitted = Guid.Empty.ToString();
+        Assert.Equal(1, SharePageEndpoints.CacheSize(12, subject, omitted, 1, 0));
+        Assert.Equal(2, SharePageEndpoints.CacheSize(13, subject, omitted, 1, 0));
+        Assert.Equal(2, SharePageEndpoints.CacheSize(12, subject, omitted, 1, 1));
+    }
+
     // Notifications
 
     /// <summary>Counts the commands sent to the database.</summary>
@@ -319,6 +330,60 @@ public class ApiNetworkAndBatchPerfTests(ApiFactory api)
         var schedules = new Dictionary<Guid, NotificationSchedule>();
         await api.WithDbAsync(async db => schedules = await db.NotificationSchedules.AsNoTracking().ToDictionaryAsync(s => s.PersonId));
         return schedules;
+    }
+
+    [Fact]
+    public async Task A_spike_leaves_the_rest_due_for_the_next_run()
+    {
+        var due = await SeedDue(NotificationSender.MaxPeoplePerRun + 1, devices: 1);
+        var push = new FakePushSender();
+        await Send(api.Services, push, SendTime);
+        Assert.Equal(NotificationSender.MaxPeoplePerRun, push.Messages.Count);
+        Assert.Single((await Schedules()).Values, s => s.NextSendAt == SendTime);
+        await Send(api.Services, push, SendTime.AddMinutes(15));
+        Assert.All(due, id => Assert.Single(push.To(EndpointOf(id, 0))));
+    }
+
+    private sealed class StopAfterFirst(FakePushSender inner, CancellationTokenSource stop) : IPushSender
+    {
+        public Task<PushResult> SendAsync(PushTarget target, string payloadJson, TimeSpan ttl, CancellationToken cancellationToken)
+        {
+            stop.Cancel();
+            cancellationToken.ThrowIfCancellationRequested();
+            return inner.SendAsync(target, payloadJson, ttl, cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task Stopping_during_a_push_leaves_unsent_people_due_without_repeating_a_delivery()
+    {
+        var due = await SeedDue(NotificationSender.BatchSize * NotificationSender.Batches + 1, devices: 1);
+        using var stop = new CancellationTokenSource();
+        var push = new FakePushSender();
+        await new NotificationSender(api.Services.GetRequiredService<IServiceScopeFactory>(), new StopAfterFirst(push, stop),
+            new MovableClock(SendTime), NullLogger<NotificationSender>.Instance).RunAsync(stop.Token);
+
+        Assert.InRange(push.Messages.Count, 1, NotificationSender.Parallelism);
+        Assert.Equal(due.Count - push.Messages.Count, (await Schedules()).Values.Count(s => s.NextSendAt == SendTime));
+        await Send(api.Services, push, SendTime.AddMinutes(15));
+        Assert.All(due, id => Assert.Single(push.To(EndpointOf(id, 0))));
+    }
+
+    [Fact]
+    public async Task Stopping_during_a_push_finishes_all_devices_for_started_people()
+    {
+        var due = await SeedDue(NotificationSender.BatchSize * 2, devices: 2);
+        using var stop = new CancellationTokenSource();
+        var push = new FakePushSender();
+        await new NotificationSender(api.Services.GetRequiredService<IServiceScopeFactory>(), new StopAfterFirst(push, stop),
+            new MovableClock(SendTime), NullLogger<NotificationSender>.Instance).RunAsync(stop.Token);
+
+        await Send(api.Services, push, SendTime.AddMinutes(15));
+        Assert.All(due, id =>
+        {
+            Assert.Single(push.To(EndpointOf(id, 0)));
+            Assert.Single(push.To(EndpointOf(id, 1)));
+        });
     }
 
     [Fact]
