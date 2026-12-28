@@ -80,11 +80,17 @@ public class GrowLightTests
     public async Task Turning_a_place_on_again_brings_back_the_same_light()
     {
         await service.SetLitAsync(room.Id, true);
+        var original = Assert.Single(await service.GetAllAsync());
+        original.CreatedAt = DateTimeOffset.UnixEpoch;
+        original.Name = "Window lamp";
+        await service.SaveAsync(original);
         await service.SetLitAsync(room.Id, false);
         await service.SetLitAsync(room.Id, true);
 
         var light = Assert.Single(await service.GetAllAsync());
         Assert.Equal(GrowLightService.DefaultIdFor(room.Id), light.Id);
+        Assert.Equal(DateTimeOffset.UnixEpoch, light.CreatedAt);
+        Assert.Equal("Window lamp", light.Name);
         Assert.Single(repository.Lights);
     }
 

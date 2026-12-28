@@ -108,18 +108,12 @@ class GrowLampWrites(private val c: WriteContext, private val role: CollectionRo
         val previous = old?.let { lamp(it.data,false) }
         val live = old?.live(c) == true
         val before = if(live) previous?.idAt("placeId") else null
-        val values = lamp(draft(if(restoring) null else old,fields,lampFields),true)
+        val values = lamp(draft(old,fields,lampFields),true)
         val after = if(old == null || live || restoring) values.idAt("placeId") else null
         val edits = if(restoring) buildJsonObject {
-            put("deletedAt", JsonNull); put("createdAt",formStamp(c.now))
+            put("deletedAt", JsonNull)
         } else JsonObject(emptyMap())
-        var primary = storeForm("growLights",id,old,previous,values,c,edits)
-        // SetLit constructs a fresh entity on a tombstone; it doesn't inherit the old skewed clock.
-        if (restoring && primary is RecordWrite.Edit) {
-            val row = requireNotNull(old)
-            val actualKey = row.data.keys.lastOrNull { it.isWebField("updatedAt") } ?: "updatedAt"
-            primary = primary.copy(edits=primary.edits + JsonEdit.Set(listOf(JsonStep.Field(actualKey)),JsonPrimitive(formStamp(c.now))))
-        }
+        val primary = storeForm("growLights",id,old,previous,values,c,edits)
         val a = Affected(c,collection)
         if ((a.places.find(before)?.id ?: before) == (a.places.find(after)?.id ?: after)) return listOf(primary)
         val label = values.text("name").orEmpty()
@@ -147,7 +141,7 @@ class GrowLampWrites(private val c: WriteContext, private val role: CollectionRo
         val key = PutOffs.id("growlight:$place")
         val old = lights.find { it.key.id == key }
         val dead = old != null && !old.live(c)
-        val label = if(dead) null else old?.data?.text("name")
+        val label = old?.data?.text("name")
         val fields = buildJsonObject {
             put("placeId",place)
             if(formText(label)==null) put("name","Grow light")

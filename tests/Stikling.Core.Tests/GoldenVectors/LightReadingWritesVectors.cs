@@ -30,6 +30,7 @@ public partial class GoldenVectors
             public void Seed(JsonElement row) => rows.Add(row.GetProperty("id").GetGuid(), row);
             public Task<IReadOnlyList<T>> GetStoredAsync() => Task.FromResult<IReadOnlyList<T>>([.. rows.Values.Select(Read<T>)]);
             public async Task<IReadOnlyList<T>> GetAllAsync() => [.. (await GetStoredAsync()).Where(r => !r.IsDeleted)];
+            public Task<T?> GetWithDeletedAsync(Guid id) => Task.FromResult(rows.TryGetValue(id, out var raw) ? Read<T>(raw) : null);
             public Task<T?> GetAsync(Guid id) =>
                 Task.FromResult(rows.TryGetValue(id, out var raw) && Read<T>(raw) is { IsDeleted: false } row ? row : null);
 
@@ -203,7 +204,7 @@ public partial class GoldenVectors
             await Example("An unreadable quoted wattage must not be silently deleted.","deleteLight",rows:[Raw(Lamp(room),o=>o["watts"]="wrong")]);
             await Example("A fast clock on a removed lamp advances from its old offset.","deleteLight",
                 rows:[Raw(Lamp(null),o=>o["updatedAt"]=RoundNow.AddSeconds(40).ToOffset(TimeSpan.FromHours(-5)))]);
-            await Example("A future-skewed default lamp restarts with a fresh clock.","on",
+            await Example("Restoring a default lamp advances its clock even when it was ahead.","on",
                 rows:[Raw(Lamp(room,id:defaultLamp,dead:true),o=>o["updatedAt"]=RoundNow.AddSeconds(40).ToOffset(TimeSpan.FromHours(-5)))],id:room);
             await Example("A missing measurement with a bad date fails to save.","saveReading",new{placeId=room,day="2026-02-31",lux=1});
             await Example("An explicit null date is not a default date.","saveReading",new{placeId=room,day=(string?)null,lux=1});

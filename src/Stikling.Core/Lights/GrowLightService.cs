@@ -144,7 +144,7 @@ public sealed class GrowLightService(
             // The light gets an id from the place, so two devices lighting the same place make
             // one record. One turned off before is brought back rather than made again.
             var id = DefaultIdFor(placeId);
-            var light = await lights.GetAsync(id) ?? new GrowLight { Id = id, Name = DefaultName, PlaceId = placeId };
+            var light = await lights.GetWithDeletedAsync(id) ?? new GrowLight { Id = id, Name = DefaultName, PlaceId = placeId };
             light.DeletedAt = null;
             light.Name = string.IsNullOrWhiteSpace(light.Name) ? DefaultName : light.Name;
             light.PlaceId = placeId;

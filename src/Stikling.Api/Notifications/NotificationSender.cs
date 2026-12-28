@@ -24,6 +24,8 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
     /// <summary>How many messages are on their way at the same time, in all the batches together.</summary>
     public const int Parallelism = 32;
 
+    internal const int MaxPeoplePerRun = 1000;
+
     /// <summary>A person whose day is due: what the schedule said, and what it says once the day is claimed.</summary>
     private sealed record Turn(Guid PersonId, DateTimeOffset Due, DateOnly? Previous, DateOnly Day, DateTimeOffset? Next)
     {
@@ -36,13 +38,29 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
+        // Leave a minute of the five minute job for active pushes and database writes.
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(4), clock);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellationToken);
+        try
+        {
+            await SendDueAsync(stop.Token);
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+            // Unclaimed days and pushes that never started are due again next run.
+        }
+    }
+
+    private async Task SendDueAsync(CancellationToken cancellationToken)
+    {
         var now = clock.GetUtcNow();
         List<Guid> due;
         await using (var scope = scopes.CreateAsyncScope())
         {
             due = await scope.ServiceProvider.GetRequiredService<StiklingDbContext>().NotificationSchedules.AsNoTracking()
                 .Where(s => s.NextSendAt <= now)
-                .OrderBy(s => s.NextSendAt)
+                .OrderBy(s => s.NextSendAt).ThenBy(s => s.PersonId)
+                .Take(MaxPeoplePerRun)
                 .Select(s => s.PersonId)
                 .ToListAsync(cancellationToken);
         }
@@ -86,7 +104,9 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
 
         // The days are claimed before anything is pushed, so a run that overlaps this one (a slow job
         // still going when the next starts) finds the claims taken and leaves those people alone
-        var claimed = (await ClaimAsync(db, turns, cancellationToken)).ToHashSet();
+        // Once the update starts we need its result, even if the run stops.
+        cancellationToken.ThrowIfCancellationRequested();
+        var claimed = (await ClaimAsync(db, turns, CancellationToken.None)).ToHashSet();
         var mine = turns.Where(t => claimed.Contains(t.PersonId)).ToDictionary(t => t.PersonId);
 
         var outcomes = await Task.WhenAll(subscriptions
@@ -101,19 +121,19 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
             .Select(devices => mine[devices.Key])
             .ToList();
         if (failed.Count > 0)
-            await GiveBackAsync(db, failed, cancellationToken);
+            await GiveBackAsync(db, failed, CancellationToken.None);
 
         var sent = outcomes.Where(o => o.Result == PushResult.Sent).Select(o => o.SubscriptionId).ToList();
         if (sent.Count > 0)
         {
             await db.PushSubscriptions.Where(s => sent.Contains(s.Id))
-                .ExecuteUpdateAsync(set => set.SetProperty(s => s.LastSentAt, (DateTimeOffset?)now), cancellationToken);
+                .ExecuteUpdateAsync(set => set.SetProperty(s => s.LastSentAt, (DateTimeOffset?)now), CancellationToken.None);
         }
 
         // Deleted by id, so one that is already gone isn't an error
         var gone = outcomes.Where(o => o.Result == PushResult.Gone).Select(o => o.SubscriptionId).ToList();
         if (gone.Count > 0)
-            await db.PushSubscriptions.Where(s => gone.Contains(s.Id)).ExecuteDeleteAsync(cancellationToken);
+            await db.PushSubscriptions.Where(s => gone.Contains(s.Id)).ExecuteDeleteAsync(CancellationToken.None);
     }
 
     // Null for a schedule that can't be read, which is left as it is and doesn't stop the others in its batch
@@ -146,16 +166,20 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
 
     private async Task<Outcome> PushAsync(StoredPushSubscription subscription, string payload, SemaphoreSlim sending, CancellationToken cancellationToken)
     {
-        await sending.WaitAsync(cancellationToken);
+        await sending.WaitAsync(CancellationToken.None);
         try
         {
+            // A push that never started can safely be retried. Let active requests finish
+            // under the push client's own timeout, since their outcome matters for retries.
+            if (cancellationToken.IsCancellationRequested)
+                return new Outcome(subscription.PersonId, subscription.Id, PushResult.Failed);
             var target = new PushTarget(subscription.Endpoint, subscription.P256dh, subscription.Auth);
-            var result = await push.SendAsync(target, payload, NotificationRules.Ttl, cancellationToken);
+            var result = await push.SendAsync(target, payload, NotificationRules.Ttl, CancellationToken.None);
             if (result == PushResult.Failed)
                 logger.LogWarning("A push message was not delivered.");
             return new Outcome(subscription.PersonId, subscription.Id, result);
         }
-        catch (Exception e) when (e is not OperationCanceledException)
+        catch (Exception e)
         {
             logger.LogError("Sending a push message failed ({Error}).", e.GetType().Name);
             return new Outcome(subscription.PersonId, subscription.Id, null);
