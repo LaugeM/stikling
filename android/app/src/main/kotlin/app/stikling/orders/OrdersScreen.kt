@@ -34,6 +34,7 @@ import app.stikling.problems.OpenRow
 import app.stikling.problems.PrimaryButton
 import app.stikling.problems.Title
 import app.stikling.rememberKeptGridState
+import app.stikling.rooms.LinkButton
 import kotlinx.datetime.LocalDate
 
 /** The words about an order. */
@@ -83,9 +84,13 @@ internal fun orderText(): OrderText {
 internal fun OrdersScreen(collection: CollectionView, active: ActiveRecords, onBack: () -> Unit) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var spending by rememberSaveable(active.space.id) { mutableStateOf(false) }
     val place = rememberLazyGridState()
     GuardFormPlace(FormPlace.More)
-    if (pages.isEmpty()) {
+    if (pages.isEmpty() && spending) {
+        SpendingScreen(collection, active, open = { pages = listOf(it) }) { spending = false }
+    }
+    if (pages.isEmpty() && !spending) {
         val model = ordersModel(app, active, collection.revision)
         val text = orderText()
         val data = model.data
@@ -108,6 +113,7 @@ internal fun OrdersScreen(collection: CollectionView, active: ActiveRecords, onB
                     BackButton(stringResource(R.string.back), onBack)
                     Title(stringResource(R.string.orders_list_title))
                     Muted(stringResource(R.string.orders_list_intro), Modifier.padding(top = 4.dp))
+                    LinkButton(stringResource(R.string.orders_spending_link), { spending = true })
                 }
             }
             when {
@@ -124,5 +130,5 @@ internal fun OrdersScreen(collection: CollectionView, active: ActiveRecords, onB
             }
         }
     }
-    OpenPages(app, collection, pages, R.string.orders_list_title) { pages = it }
+    OpenPages(app, collection, pages, if (spending) R.string.money_title else R.string.orders_list_title) { pages = it }
 }

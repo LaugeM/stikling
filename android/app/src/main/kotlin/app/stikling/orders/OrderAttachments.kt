@@ -39,6 +39,7 @@ internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, canEdit: Bo
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var files by remember { mutableStateOf(emptyList<OrderFile>()) }
+    var previewRevision by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableIntStateOf(0) }
     var deleting by rememberSaveable(model.space.id, order.id) { mutableStateOf<String?>(null) }
@@ -103,10 +104,14 @@ internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, canEdit: Bo
                     if (copy == null) error = R.string.order_file_unavailable
                     else try {
                         check(model.current())
+                        previewRevision++
                         opened = copy.name
                         val uri = FileProvider.getUriForFile(context, PhotoInbox.authority(context), copy)
                         viewer.launch(Intent(Intent.ACTION_VIEW).setDataAndType(uri, context.contentResolver.getType(uri))
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                    } catch (e: CancellationException) {
+                        copy.delete()
+                        throw e
                     } catch (e: RuntimeException) {
                         copy.delete()
                         opened = null
@@ -115,7 +120,7 @@ internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, canEdit: Bo
                 }
             }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (file.contentType != ImageFormat.Pdf.contentType) Preview(model, file.id, order)
+                if (file.contentType != ImageFormat.Pdf.contentType) Preview(model, file.id, order, previewRevision)
                 Column {
                     Text(file.name)
                     val type = stringResource(if (file.contentType == ImageFormat.Pdf.contentType) R.string.order_file_pdf else R.string.order_file_image)
@@ -130,6 +135,7 @@ internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, canEdit: Bo
             picker.launch(arrayOf("application/pdf", "image/*"))
         })
     }
+    if (busy) app.stikling.Loading(Modifier.padding(8.dp))
     if (error != 0) ProblemLine(stringResource(error))
     if (canEdit) files.firstOrNull { it.id == deleting }?.let { file ->
         Confirm(file.name + "\n" + stringResource(R.string.order_file_ask), stringResource(R.string.problems_app_delete), {
@@ -156,13 +162,23 @@ private suspend fun addFile(context: Context, files: OrderFiles, order: String, 
 
 private fun viewerCopy(context: Context, bytes: ByteArray): File {
     val folder = File(context.cacheDir, "open-orders").apply { mkdirs() }
+    // The viewer may have outlived the activity that launched it.
+    val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+    folder.listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.delete() }
     val extension = requireNotNull(FileRules.formatOf(bytes)).extension
-    return File.createTempFile("order", ".$extension", folder).apply { writeBytes(bytes) }
+    val copy = File.createTempFile("order", ".$extension", folder)
+    try {
+        copy.writeBytes(bytes)
+        return copy
+    } catch (e: Exception) {
+        copy.delete()
+        throw e
+    }
 }
 
 @Composable
-private fun Preview(model: OrdersViewModel, id: String, order: Parcel) {
-    val image by produceState<android.graphics.Bitmap?>(null, order, id) {
+private fun Preview(model: OrdersViewModel, id: String, order: Parcel, revision: Int) {
+    val image by produceState<android.graphics.Bitmap?>(null, order, id, revision) {
         value = withContext(Dispatchers.IO) {
             try {
                 val bytes = model.media.file(model.space, id) ?: return@withContext null

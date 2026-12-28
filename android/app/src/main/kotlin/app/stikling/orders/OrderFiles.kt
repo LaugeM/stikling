@@ -73,8 +73,11 @@ internal class OrderFiles(
                 store.saveLocal(records)
                 // A failed cleanup is retried by DeletedMedia at startup.
                 if (records.single().data.isDeletedToAll()) try {
+                    store.forgetMediaOnlyHere(listOf(records.single().key))
                     media.removeFile(space, id)
-                } catch (_: java.io.IOException) {
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
                     // The deletion is already saved.
                 }
             }) {

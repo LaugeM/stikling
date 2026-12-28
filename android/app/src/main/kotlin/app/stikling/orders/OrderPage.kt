@@ -98,7 +98,7 @@ internal fun OrderPage(
         if (failed != null && unpacking == null) ProblemLine(stringResource(R.string.orders_unpack_failed))
         Announced { if (skipped > 0) Text(pluralStringResource(R.plurals.orders_unpack_skipped, skipped, skipped)) }
         for (line in order.lines) key(line.id) {
-            ItemRow(line, text, model, covers[line.plantId ?: line.propagationId]) { page ->
+            ItemRow(line, text, model, (line.plantId ?: line.propagationId)?.let(covers::get)) { page ->
                 skipped = 0
                 open(page)
             }
