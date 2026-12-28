@@ -1,0 +1,123 @@
+package app.stikling
+
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
+import app.stikling.today.TodayUi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class MoreStackTest {
+    @get:Rule val app = createAndroidComposeRule<MainActivity>()
+
+    private fun restore(stack: MoreStack): MoreStack = with(MoreStack.saver) {
+        val saved = checkNotNull(SaverScope { true }.save(stack))
+        checkNotNull(restore(saved))
+    }
+
+    @Test
+    fun backUnwindsRestoredPagesAndKeepsTheAwayRequest() {
+        val stack = MoreStack()
+        stack.push(MoreDestination.Supplies)
+        stack.push(MoreDestination.Supplies)
+        stack.push(MoreDestination.Sellers)
+        val restored = restore(stack)
+        assertEquals(MoreDestination.Sellers, restored.current)
+        restored.pop()
+        assertEquals(MoreDestination.Supplies, restored.current)
+        restored.pop()
+        assertNull(restored.current)
+        val away = MoreDestination.Away(fromToday = true, editId = "trip")
+        restored.push(away)
+        assertEquals(away, restore(restored).current)
+        restored.push(MoreDestination.Settings)
+        restored.closeCollectionPages()
+        assertEquals(MoreDestination.Settings, restored.current)
+    }
+
+    @Test
+    fun selectingATabChangingSpaceOrSigningOutClosesTheCollectionPage() {
+        val collection = mutableStateOf(CollectionView())
+        val sync = mutableStateOf(SyncStatus(signedIn = true, localLoaded = true, lastSuccess = 1L))
+        app.activityRule.scenario.onActivity { activity ->
+            val account = (activity.application as StiklingApplication).account
+            activity.setContent {
+                StiklingTheme {
+                    StiklingApp(
+                        account, TodayUi.Loading, sync.value, refresh = {}, collection = collection.value,
+                        plants = { _, _ -> }, onStartRound = {}, systemColours = false,
+                        systemColoursAvailable = false, onSystemColoursChanged = {},
+                    )
+                }
+            }
+        }
+        val unavailable = app.activity.getString(R.string.sync_no_collection)
+        fun openRooms() {
+            app.onNodeWithText("Rooms").performClick()
+            app.onNodeWithText(unavailable).assertExists()
+        }
+        app.onNodeWithText("More").performClick()
+        // Changing space while on the More menu must leave its rows working
+        collection.value = CollectionView(RecordSpace(RecordOwner.Collection, "first"))
+        openRooms()
+        app.onNodeWithText("Today").performClick()
+        app.onNodeWithText("More").performClick()
+        openRooms()
+        collection.value = CollectionView(RecordSpace(RecordOwner.Collection, "another"))
+        openRooms()
+        sync.value = sync.value.copy(signedIn = false)
+        app.onNodeWithText("Rooms").assertExists()
+        app.onNodeWithText(unavailable).assertDoesNotExist()
+        // Settings stays open when the collection changes
+        app.onNodeWithText("Settings").performClick()
+        app.onNodeWithText("Rooms").assertDoesNotExist()
+        collection.value = CollectionView(RecordSpace(RecordOwner.Collection, "third"))
+        app.onNodeWithText("Rooms").assertDoesNotExist()
+    }
+
+    @Test
+    fun restoringWithStartupDefaultsKeepsTheOpenCollectionPage() {
+        val accountSpace = RecordSpace(RecordOwner.Collection, "signed-in")
+        val collection = mutableStateOf(CollectionView(accountSpace))
+        val sync = mutableStateOf(SyncStatus(signedIn = true, localLoaded = true, lastSuccess = 1L))
+        app.activityRule.scenario.onActivity { activity ->
+            val account = (activity.application as StiklingApplication).account
+            activity.setContent {
+                StiklingTheme {
+                    StiklingApp(
+                        account, TodayUi.Loading, sync.value, refresh = {}, collection = collection.value,
+                        plants = { _, _ -> }, onStartRound = {}, systemColours = false,
+                        systemColoursAvailable = false, onSystemColoursChanged = {},
+                    )
+                }
+            }
+        }
+        val unavailable = app.activity.getString(R.string.sync_no_collection)
+        app.onNodeWithText("More").performClick()
+        app.onNodeWithText("Rooms").performClick()
+        app.onNodeWithText(unavailable).assertExists()
+
+        // Simulate startup defaults before the account's space finishes loading
+        sync.value = SyncStatus()
+        collection.value = CollectionView()
+        app.waitForIdle()
+        // Then the account's loaded state arrives
+        collection.value = CollectionView(accountSpace)
+        sync.value = SyncStatus(signedIn = true, localLoaded = true, lastSuccess = 1L)
+        app.onNodeWithText(unavailable).assertExists()
+    }
+}

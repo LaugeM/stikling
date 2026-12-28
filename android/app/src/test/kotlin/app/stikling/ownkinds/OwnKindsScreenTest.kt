@@ -730,9 +730,7 @@ class OwnKindsScreenTest {
                                 active = ActiveRecords(Login("synthetic"), id(98), id(97), role),
                             ),
                             refresh = {},
-                            onOpenRooms = {},
-                            onOpenSettings = {},
-                            onHelp = {},
+                            onOpen = {},
                         )
                     }
                 }

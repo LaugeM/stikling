@@ -50,15 +50,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 @Composable
 internal fun MorePage(
     account: AccountSession, signIn: SignIn, sync: SyncStatus, refresh: () -> Unit,
-    onOpenRooms: () -> Unit, onOpenSettings: () -> Unit, onHelp: (MoreHelp) -> Unit,
-    onOpenCareIntervals: () -> Unit = {},
-    onOpenWishlist: () -> Unit = {},
-    onOpenPots: () -> Unit = {},
-    onOpenCareKinds: () -> Unit = {},
-    onOpenMeasureKinds: () -> Unit = {},
-    onOpenOrders: () -> Unit = {},
-    onOpenAway: () -> Unit = {},
-    onOpenSupplies: () -> Unit = {},
+    onOpen: (MoreDestination) -> Unit,
     photos: @Composable () -> Unit = {},
     onOpenProblems: () -> Unit = {},
     removal: RemoveFromPhone? = null,
@@ -68,20 +60,20 @@ internal fun MorePage(
         Account(account, signIn, sync, removal)
         if (sync.signedIn) SyncSection(sync, refresh)
         HelpRow(R.string.problems_pests_title, onOpenProblems)
-        HelpRow(R.string.rooms_title, onOpenRooms)
-        HelpRow(R.string.wishes_wishlist_title, onOpenWishlist)
-        if (sync.active?.canEdit == true) HelpRow(R.string.pots_title, onOpenPots)
-        HelpRow(R.string.orders_list_title, onOpenOrders)
-        HelpRow(R.string.supplies_supplies_back_to_supplies, onOpenSupplies)
-        HelpRow(R.string.ci_title, onOpenCareIntervals)
+        HelpRow(R.string.rooms_title, { onOpen(MoreDestination.Rooms) })
+        HelpRow(R.string.wishes_wishlist_title, { onOpen(MoreDestination.Wishlist) })
+        if (sync.active?.canEdit == true) HelpRow(R.string.pots_title, { onOpen(MoreDestination.Pots) })
+        HelpRow(R.string.orders_list_title, { onOpen(MoreDestination.Orders) })
+        HelpRow(R.string.supplies_supplies_back_to_supplies, { onOpen(MoreDestination.Supplies) })
+        HelpRow(R.string.ci_title, { onOpen(MoreDestination.CareIntervals) })
         if (sync.active?.canEdit == true) {
-            HelpRow(R.string.own_kinds_care_title, onOpenCareKinds)
-            HelpRow(R.string.own_kinds_measure_title, onOpenMeasureKinds)
+            HelpRow(R.string.own_kinds_care_title, { onOpen(MoreDestination.CareKinds) })
+            HelpRow(R.string.own_kinds_measure_title, { onOpen(MoreDestination.MeasureKinds) })
         }
-        HelpRow(R.string.away_title, onOpenAway)
+        HelpRow(R.string.away_title, { onOpen(MoreDestination.Away()) })
         photos()
-        HelpRow(R.string.settings, onOpenSettings)
-        MoreHelpRows(onHelp, signedIn = sync.signedIn)
+        HelpRow(R.string.settings, { onOpen(MoreDestination.Settings) })
+        MoreHelpRows(onOpen, signedIn = sync.signedIn)
     }
 }
 

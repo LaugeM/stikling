@@ -170,7 +170,10 @@ class MainActivity : ComponentActivity() {
             val status by app.sync.state.collectAsStateWithLifecycle()
             val view by app.collectionView.collectAsStateWithLifecycle()
             // The two flows can arrive in different frames during an account change.
-            val sync = if (status.active?.space == view.space) status else status.copy(active = null)
+            val sync = if (status.active?.space == view.space) status else status.copy(
+                active = null,
+                localLoaded = status.active == null && status.localLoaded,
+            )
             val active = sync.active
             val scope = active?.space?.id
             var systemColours by remember { mutableStateOf(appearance.systemColours) }
@@ -413,25 +416,22 @@ internal fun StiklingApp(
     var addPlant by rememberSaveable { mutableStateOf(false) }
     var startPropagation by rememberSaveable { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
-    var roomsOpen by rememberSaveable { mutableStateOf(false) }
-    var careIntervalsOpen by rememberSaveable { mutableStateOf(false) }
-    var wishlistOpen by rememberSaveable { mutableStateOf(false) }
-    var potsOpen by rememberSaveable { mutableStateOf(false) }
-    var careKindsOpen by rememberSaveable { mutableStateOf(false) }
-    var measureKindsOpen by rememberSaveable { mutableStateOf(false) }
-    var ordersOpen by rememberSaveable { mutableStateOf(false) }
-    var awayOpen by rememberSaveable { mutableStateOf(false) }
-    var awayEditId by rememberSaveable { mutableStateOf<String?>(null) }
-    var awayReturnsToToday by rememberSaveable { mutableStateOf(false) }
+    val more = rememberMoreStack()
     // Goes up each time the away page is opened, so it can tell a fresh opening from a turn of the phone
     var awayNavId by rememberSaveable { mutableIntStateOf(0) }
-    var suppliesOpen by rememberSaveable { mutableStateOf(false) }
-    var sellersOpen by rememberSaveable { mutableStateOf(false) }
-    var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    var help by rememberSaveable { mutableStateOf<MoreHelp?>(null) }
-    var backupOpen by rememberSaveable { mutableStateOf(false) }
     // Pests and problems, over whichever tab it was opened from: "" for the list, else one of its pages.
     var problems by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastSpace by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastSignedIn by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(sync.localLoaded, collection.space.id, sync.signedIn) {
+        if (!sync.localLoaded) return@LaunchedEffect
+        if (lastSpace != null && (lastSpace != collection.space.id || lastSignedIn != sync.signedIn)) {
+            more.closeCollectionPages()
+            problems = null
+        }
+        lastSpace = collection.space.id
+        lastSignedIn = sync.signedIn
+    }
     // The pages opened from Today, and the collection they are in
     var todayPages by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var todayPagesIn by rememberSaveable { mutableStateOf("") }
@@ -446,19 +446,15 @@ internal fun StiklingApp(
     val unsaved = rememberUnsavedForms()
     UnsavedFormsDialog(unsaved)
     var seenToday by rememberSaveable { mutableIntStateOf(0) }
-    fun closeAway() {
-        val returnToToday = awayReturnsToToday
-        awayOpen = false
-        awayEditId = null
-        awayReturnsToToday = false
-        if (returnToToday) current = Tab.Today
+    fun openMore(page: MoreDestination) {
+        if (page is MoreDestination.Away) awayNavId++
+        more.push(page)
+        current = Tab.More
     }
-    fun openAway(fromToday: Boolean, editId: String? = null) {
-        awayReturnsToToday = fromToday
-        awayEditId = editId
-        awayNavId++
-        awayOpen = true
-        if (fromToday) current = Tab.More
+    fun closeMore() {
+        val page = more.current
+        more.pop()
+        if (page is MoreDestination.Away && page.fromToday) current = Tab.Today
     }
     fun selectTab(tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false) {
         // Picked in the menu, a tab starts over. One that is on screen keeps its page.
@@ -480,21 +476,7 @@ internal fun StiklingApp(
             if (newPlant) addPlant = true
             if (newPropagation) startPropagation = true
             searchOpen = false
-            help = null
-            roomsOpen = false
-            careIntervalsOpen = false
-            wishlistOpen = false
-            potsOpen = false
-            careKindsOpen = false
-            measureKindsOpen = false
-            ordersOpen = false
-            awayOpen = false
-            awayEditId = null
-            awayReturnsToToday = false
-            suppliesOpen = false
-            sellersOpen = false
-            backupOpen = false
-            settingsOpen = false
+            more.clear()
             problems = null
             todayPages = emptyList()
             current = tab
@@ -511,19 +493,7 @@ internal fun StiklingApp(
         when {
             searchOpen -> closeSearch()
             problems != null -> unsaved.ask({ form, _ -> form.place == FormPlace.Problems }) { problems = null }
-            help != null -> help = null
-            backupOpen -> backupOpen = false
-            roomsOpen -> roomsOpen = false
-            careIntervalsOpen -> careIntervalsOpen = false
-            wishlistOpen -> wishlistOpen = false
-            potsOpen -> potsOpen = false
-            careKindsOpen -> careKindsOpen = false
-            measureKindsOpen -> measureKindsOpen = false
-            ordersOpen -> ordersOpen = false
-            awayOpen -> closeAway()
-            sellersOpen -> sellersOpen = false
-            suppliesOpen -> suppliesOpen = false
-            settingsOpen -> settingsOpen = false
+            more.current != null -> closeMore()
             current == Tab.Propagate -> selectTab(Tab.Today)
             else -> current = Tab.Today
         }
@@ -642,7 +612,7 @@ internal fun StiklingApp(
                                             override val canEdit = owner.canEdit
                                             override val state = awayState
                                             override fun imBack() = imBack(owner)
-                                            override fun change(stretchId: String?) = openAway(true, stretchId)
+                                            override fun change(stretchId: String?) = openMore(MoreDestination.Away(fromToday = true, editId = stretchId))
                                         }
                                     }
                                 }
@@ -675,84 +645,77 @@ internal fun StiklingApp(
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                     canEdit = canEdit, onBackup = {
-                                    current = Tab.More
-                                    settingsOpen = true
-                                    backupOpen = true
+                                    openMore(MoreDestination.Settings)
+                                    openMore(MoreDestination.Backup)
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay,
                                     collection = sync.active?.space?.id, comingBack = comingBackActions)
                             }
-                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || potsOpen || careKindsOpen || measureKindsOpen || ordersOpen ||
-                                awayOpen || suppliesOpen || sellersOpen) -> CollectionUnavailable(sync)
+                            sync.active == null && (current != Tab.More || more.current is MoreDestination.CollectionPage) ->
+                                CollectionUnavailable(sync)
                             current == Tab.Plants -> plants(addPlant) { addPlant = false }
                             current == Tab.Propagate -> PropagationRoute(collection, startNew = startPropagation, onStarted = { startPropagation = false }) { add ->
                                 EmptyPage(Tab.Propagate, add)
                             }
                             current != Tab.More -> EmptyPage(current)
-                            roomsOpen -> key(sync.active?.space) { RoomsScreen(collection, onBack = { roomsOpen = false }) }
-                            careIntervalsOpen -> key(sync.active?.space) {
-                                CareIntervalsScreen(collection, checkNotNull(sync.active), onBack = { careIntervalsOpen = false })
-                            }
-                            wishlistOpen -> key(sync.active?.space) {
-                                WishlistScreen(collection, onBack = { wishlistOpen = false })
-                            }
-                            potsOpen -> key(sync.active?.space) {
-                                PotsScreen(collection, onBack = { potsOpen = false })
-                            }
-                            careKindsOpen -> key(sync.active?.space) {
-                                KindsOfCareScreen(collection, onBack = { careKindsOpen = false })
-                            }
-                            measureKindsOpen -> key(sync.active?.space) {
-                                MeasurementKindsScreen(collection, onBack = { measureKindsOpen = false })
-                            }
-                            ordersOpen -> key(sync.active?.space) {
-                                OrdersScreen(collection, checkNotNull(sync.active), onBack = { ordersOpen = false })
-                            }
-                            awayOpen -> key(sync.active?.space) {
-                                AwayScreen(
-                                    collection,
-                                    onBack = { closeAway() },
-                                    openEditId = awayEditId,
-                                    openedFromToday = awayReturnsToToday,
-                                    navId = awayNavId,
+                            else -> when (val destination = more.current) {
+                                null -> MorePage(
+                                    account, signIn, sync, refresh,
+                                    onOpen = ::openMore,
+                                    removal = removal,
+                                    photos = photos,
+                                    onOpenProblems = { problems = "" },
                                 )
+                                MoreDestination.Migration -> MigrationGuide(::closeMore)
+                                MoreDestination.Report -> ReportProblemPage(::closeMore)
+                                MoreDestination.Backup -> backup(::closeMore)
+                                MoreDestination.Settings -> AppearanceSettings(
+                                    systemColours,
+                                    systemColoursAvailable,
+                                    onSystemColoursChanged,
+                                    onBack = ::closeMore,
+                                    collections = { collections { more.push(MoreDestination.Backup) } },
+                                    personal = personalSettings,
+                                    notifications = notificationSettings,
+                                )
+                                is MoreDestination.CollectionPage -> key(collection.space) {
+                                    MoreCollectionPage(destination, collection, checkNotNull(sync.active), awayNavId, ::closeMore, ::openMore)
+                                }
                             }
-                            sellersOpen -> key(sync.active?.space) { SellersScreen(collection, onBack = { sellersOpen = false }) }
-                            suppliesOpen -> key(sync.active?.space) { SuppliesScreen(collection, onBack = { suppliesOpen = false }, onOpenSellers = { sellersOpen = true }) }
-                            help == MoreHelp.Migration -> MigrationGuide { help = null }
-                            help == MoreHelp.Report -> ReportProblemPage { help = null }
-                            backupOpen -> backup { backupOpen = false }
-                            settingsOpen -> AppearanceSettings(
-                                systemColours,
-                                systemColoursAvailable,
-                                onSystemColoursChanged,
-                                onBack = { settingsOpen = false },
-                                collections = { collections { backupOpen = true } },
-                                personal = personalSettings,
-                                notifications = notificationSettings,
-                            )
-                            else -> MorePage(
-                                account, signIn, sync, refresh,
-                                onOpenRooms = { roomsOpen = true },
-                                onOpenSettings = { settingsOpen = true },
-                                removal = removal,
-                                photos = photos,
-                                onHelp = { help = it },
-                                onOpenCareIntervals = { careIntervalsOpen = true },
-                                onOpenWishlist = { wishlistOpen = true },
-                                onOpenPots = { potsOpen = true },
-                                onOpenCareKinds = { careKindsOpen = true },
-                                onOpenMeasureKinds = { measureKindsOpen = true },
-                                onOpenOrders = { ordersOpen = true },
-                                onOpenAway = { openAway(false) },
-                                onOpenSupplies = { suppliesOpen = true },
-                                onOpenProblems = { problems = "" },
-                            )
                         }
                     } }
                 }
             } }
         }
+    }
+}
+
+@Composable
+private fun MoreCollectionPage(
+    page: MoreDestination.CollectionPage,
+    collection: CollectionView,
+    active: ActiveRecords,
+    awayNavId: Int,
+    back: () -> Unit,
+    open: (MoreDestination) -> Unit,
+) {
+    when (page) {
+        MoreDestination.Rooms -> RoomsScreen(collection, onBack = back)
+        MoreDestination.CareIntervals -> CareIntervalsScreen(collection, active, onBack = back)
+        MoreDestination.Wishlist -> WishlistScreen(collection, onBack = back)
+        MoreDestination.Pots -> PotsScreen(collection, onBack = back)
+        MoreDestination.CareKinds -> KindsOfCareScreen(collection, onBack = back)
+        MoreDestination.MeasureKinds -> MeasurementKindsScreen(collection, onBack = back)
+        MoreDestination.Orders -> OrdersScreen(collection, active, onBack = back)
+        is MoreDestination.Away -> AwayScreen(
+            collection,
+            onBack = back,
+            openEditId = page.editId,
+            openedFromToday = page.fromToday,
+            navId = awayNavId,
+        )
+        MoreDestination.Sellers -> SellersScreen(collection, onBack = back)
+        MoreDestination.Supplies -> SuppliesScreen(collection, onBack = back, onOpenSellers = { open(MoreDestination.Sellers) })
     }
 }
 
