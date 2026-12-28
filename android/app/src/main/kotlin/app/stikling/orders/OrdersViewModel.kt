@@ -17,6 +17,9 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.edits.AskFirst
 import app.stikling.core.names.NameSuggester
+import app.stikling.core.photos.covers
+import app.stikling.core.model.Plant
+import app.stikling.core.model.Propagation
 import app.stikling.core.orders.OpenOrder
 import app.stikling.core.orders.OrderPageData
 import app.stikling.core.orders.ParcelChoice
@@ -52,6 +55,18 @@ internal class OrdersViewModel(
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val open: suspend () -> RecordStore = { app.records.open() },
 ) : ViewModel() {
+    internal val media get() = app.media
+    internal fun current() = app.sync.state.value.active == active
+    internal suspend fun files() = OrderFiles(open(), media, active, ::current) { app.sync.localWrite(active) }
+    internal suspend fun fetchFile(id: String) = app.sync.fetchOrderFile(active, id)
+
+    internal suspend fun covers(order: app.stikling.core.orders.Parcel): Map<String, String> {
+        val subjects = order.lines.mapNotNull { line ->
+            line.plantId?.let { Plant(it) } ?: line.propagationId?.let { Propagation(it) }
+        }
+        return if (subjects.isEmpty()) emptyMap() else open().covers(space, subjects, zone(), ::log)
+    }
+
     val space get() = active.space
     var data by mutableStateOf<OrderPageData?>(null)
         private set

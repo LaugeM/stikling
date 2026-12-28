@@ -74,7 +74,7 @@ internal class PhotoInbox(
     /** The rounds of photos that aren't finished. Unlike the rest, these are safe to use from any thread. */
     val rounds = PhotoRounds(root, context.contentResolver, takeRight, ::save)
 
-    /** Where the camera app writes. FileProvider gives out this folder and nothing else. */
+    /** Where the camera app writes. FileProvider grants write access to individual camera files. */
     val camera = File(context.filesDir, "photo-camera")
 
     fun list(): List<WaitingPhoto> = waiting.listFiles().orEmpty().mapNotNull(::read)

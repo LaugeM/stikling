@@ -31,6 +31,8 @@ internal fun JsonElement.integerText(): String {
 
 enum class FileSubject { Plant, Propagation, Order }
 
+data class OrderFile(val id: String, val name: String, val contentType: String?, val size: Long)
+
 data class FileRename(val renamed: Boolean, val writes: List<RecordWrite>)
 
 /** Plans writes to attachment metadata only. File bytes do not enter these actions. */
@@ -39,6 +41,14 @@ class FileMetadataWrites(private val c: WriteContext, private val role: Collecti
         authorize(c, role, "files")
         return rows.scoped(c, "files")
     }
+
+    /** Reading a file does not require the right to edit it. */
+    fun forOrder(rows: List<RawRecord>, order: String): List<OrderFile> =
+        rows.scoped(c, "files").filter {
+            it.live(c) && it.data.idAt("subjectId") == id(order) && subject(it.data) == FileSubject.Order.ordinal
+        }.sortedByDescending { it.data.instant("addedAt", c) }.map {
+            OrderFile(it.key.id, it.data.text("name").orEmpty(), it.data.text("contentType"), size(it.data))
+        }
 
     private fun subject(d: JsonObject): Int {
         val raw = d.webField("subjectType") ?: return 0

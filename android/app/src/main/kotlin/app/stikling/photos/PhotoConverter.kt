@@ -40,7 +40,12 @@ internal object PhotoConverter {
     // Above the largest phone cameras. More than this is refused before any of it is unpacked.
     private const val MAX_PIXELS = 250_000_000L
 
-    fun convert(source: File): ConvertedPhoto {
+    fun convert(source: File): ConvertedPhoto = convert(source, FULL, 80)
+
+    /** Receipts use the larger size and higher quality of attachments.js so small print stays legible. */
+    fun attachment(source: File): ByteArray = convert(source, 2400, 85).full
+
+    private fun convert(source: File, side: Int, quality: Int): ConvertedPhoto {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(source.path, bounds)
         if (bounds.outMimeType == null && !looksLikeAnImage(source)) throw PhotoException(PhotoProblem.Unsupported)
@@ -49,12 +54,12 @@ internal object PhotoConverter {
         }
         try {
             val exif = exif(source)
-            val (full, original) = if (Build.VERSION.SDK_INT >= 28) decode(source) else decodeOld(source, bounds, exif)
+            val (full, original) = if (Build.VERSION.SDK_INT >= 28) decode(source, side) else decodeOld(source, bounds, exif, side)
             val (width, height) = original
             val (thumbWidth, thumbHeight) = fit(width, height, THUMBNAIL)
             val thumbnail = shrink(full, thumbWidth, thumbHeight)
             return ConvertedPhoto(
-                encode(full), encode(thumbnail), full.width, full.height,
+                encode(full, quality), encode(thumbnail, 80), full.width, full.height,
                 exif?.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) ?: exif?.getAttribute(ExifInterface.TAG_DATETIME),
             )
         } catch (e: IOException) {
@@ -75,11 +80,11 @@ internal object PhotoConverter {
 
     // The decoder shrinks while it reads, so a very large photo is never in memory whole.
     @RequiresApi(28)
-    private fun decode(source: File): Pair<Bitmap, Pair<Int, Int>> {
+    private fun decode(source: File, side: Int): Pair<Bitmap, Pair<Int, Int>> {
         var original = 0 to 0
         val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(source)) { decoder, info, _ ->
             original = info.size.width to info.size.height
-            val (width, height) = fit(info.size.width, info.size.height, FULL)
+            val (width, height) = fit(info.size.width, info.size.height, side)
             decoder.setTargetSize(width, height)
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
@@ -87,13 +92,13 @@ internal object PhotoConverter {
         return bitmap to original
     }
 
-    private fun decodeOld(source: File, bounds: BitmapFactory.Options, exif: ExifInterface?): Pair<Bitmap, Pair<Int, Int>> {
+    private fun decodeOld(source: File, bounds: BitmapFactory.Options, exif: ExifInterface?, side: Int): Pair<Bitmap, Pair<Int, Int>> {
         val orientation = exif?.getAttributeInt(ExifInterface.TAG_ORIENTATION, 1) ?: 1
         val turned = orientation >= ExifInterface.ORIENTATION_TRANSPOSE
         val original = if (turned) bounds.outHeight to bounds.outWidth else bounds.outWidth to bounds.outHeight
         val options = BitmapFactory.Options().apply {
             inSampleSize = 1
-            while (maxOf(bounds.outWidth, bounds.outHeight) / (inSampleSize * 2) >= FULL) inSampleSize *= 2
+            while (maxOf(bounds.outWidth, bounds.outHeight) / (inSampleSize * 2) >= side) inSampleSize *= 2
             inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
         }
         val read = BitmapFactory.decodeFile(source.path, options) ?: throw IOException("The image could not be decoded.")
@@ -108,7 +113,7 @@ internal object PhotoConverter {
                 ExifInterface.ORIENTATION_ROTATE_270 -> setRotate(-90f)
             }
         }
-        val (width, height) = fit(original.first, original.second, FULL)
+        val (width, height) = fit(original.first, original.second, side)
         val small = if (turned) shrink(read, height, width) else shrink(read, width, height)
         return Bitmap.createBitmap(small, 0, 0, small.width, small.height, upright, true) to original
     }
@@ -120,13 +125,13 @@ internal object PhotoConverter {
         return if (current.width == width && current.height == height) current else current.scale(width, height)
     }
 
-    private fun encode(image: Bitmap): ByteArray {
+    private fun encode(image: Bitmap, quality: Int): ByteArray {
         val bytes = ByteArrayOutputStream()
         @Suppress("DEPRECATION")
         val webp = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
-        if (image.compress(webp, 80, bytes) && bytes.size() > 0) return bytes.toByteArray()
+        if (image.compress(webp, quality, bytes) && bytes.size() > 0) return bytes.toByteArray()
         bytes.reset()
-        if (!image.compress(Bitmap.CompressFormat.JPEG, 82, bytes)) throw IOException("The image could not be written.")
+        if (!image.compress(Bitmap.CompressFormat.JPEG, maxOf(82, quality), bytes)) throw IOException("The image could not be written.")
         return bytes.toByteArray()
     }
 

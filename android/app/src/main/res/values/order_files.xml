@@ -1,0 +1,11 @@
+<resources>
+    <string name="order_file_heading">Files</string>
+    <string name="order_file_add">Add file</string>
+    <string name="order_file_open">Open %1$s</string>
+    <string name="order_file_ask">Delete this file? It goes from every device where you\'re signed in.</string>
+    <string name="order_file_pdf">PDF</string>
+    <string name="order_file_image">Image</string>
+    <string name="order_file_failed">Could not add the file. Choose an image or a PDF up to 10 MB.</string>
+    <string name="order_file_unavailable">Could not open the file. Check your connection and that you have an app for this file type.</string>
+    <string name="order_file_delete_failed">Could not delete the file. Try again.</string>
+</resources>

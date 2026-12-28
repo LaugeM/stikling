@@ -1,0 +1,11 @@
+<resources>
+    <string name="order_file_heading">Filer</string>
+    <string name="order_file_add">Tilføj fil</string>
+    <string name="order_file_open">Åbn %1$s</string>
+    <string name="order_file_ask">Slet filen? Den forsvinder fra alle enheder hvor du er logget ind.</string>
+    <string name="order_file_pdf">PDF</string>
+    <string name="order_file_image">Billede</string>
+    <string name="order_file_failed">Filen kunne ikke tilføjes. Vælg et billede eller en PDF på højst 10 MB.</string>
+    <string name="order_file_unavailable">Filen kunne ikke åbnes. Tjek din forbindelse, og om du har en app til filtypen.</string>
+    <string name="order_file_delete_failed">Filen kunne ikke slettes. Prøv igen.</string>
+</resources>

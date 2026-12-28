@@ -78,6 +78,9 @@ internal fun OrderPage(
         }
         return
     }
+    val covers by produceState(emptyMap<String, String>(), model, order) {
+        value = model.covers(order)
+    }
     val text = orderText()
     val failed = model.job?.takeIf { it.box == order.id && it.state == OrderWorkState.Failed }
     Page {
@@ -95,13 +98,14 @@ internal fun OrderPage(
         if (failed != null && unpacking == null) ProblemLine(stringResource(R.string.orders_unpack_failed))
         Announced { if (skipped > 0) Text(pluralStringResource(R.plurals.orders_unpack_skipped, skipped, skipped)) }
         for (line in order.lines) key(line.id) {
-            ItemRow(line, text) { page ->
+            ItemRow(line, text, model, covers[line.plantId ?: line.propagationId]) { page ->
                 skipped = 0
                 open(page)
             }
         }
         if (order.lines.isNotEmpty() && order.showTotals) Totals(order, text)
         order.notes?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        key(model, id) { OrderAttachments(model, order, data.canEdit) }
     }
     unpacking?.let { input ->
         UnpackSheet(model, data, order, input, text, change = { change -> unpacking = unpacking?.let(change) }) { left ->
@@ -113,7 +117,7 @@ internal fun OrderPage(
 }
 
 @Composable
-private fun ItemRow(line: OrderPageLine, text: OrderText, open: (String) -> Unit) {
+private fun ItemRow(line: OrderPageLine, text: OrderText, model: OrdersViewModel, cover: String?, open: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val page = when (line.state) {
         ParcelState.OwnPlant, ParcelState.NowPlant -> "plant:${line.plantId}"
@@ -136,6 +140,10 @@ private fun ItemRow(line: OrderPageLine, text: OrderText, open: (String) -> Unit
                 .heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (page != null) app.stikling.plants.LocalPhoto(
+                model.media, model.space, cover?.let { app.stikling.core.plants.PlantPicture(it, null, null) },
+                line.displayName.orEmpty(), Modifier.size(44.dp), inRow = true,
+            )
             Column(Modifier.weight(1f)) {
                 Text(line.displayName ?: stringResource(R.string.orders_order_item_unnamed), style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold, fontStyle = if (line.isBotanical) FontStyle.Italic else null)

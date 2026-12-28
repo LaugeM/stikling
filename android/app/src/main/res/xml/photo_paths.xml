@@ -1,3 +1,4 @@
 <paths>
     <files-path name="camera" path="photo-camera/" />
+    <cache-path name="orders" path="open-orders/" />
 </paths>
