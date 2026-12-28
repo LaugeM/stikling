@@ -242,6 +242,45 @@ public sealed class SyncAndMcpPerfTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Reading_care_and_checking_the_feed_use_the_plants_logs_including_pending_changes()
+    {
+        var me = await SignIn();
+        Guid plant = Guid.NewGuid(), other = Guid.NewGuid(), feed = Guid.NewGuid(), removed = Guid.NewGuid();
+        await Push(me,
+            Record("plants", new { id = plant, updatedAt = Monday, wateringFeedId = feed, wateringFeedEvery = 2 }),
+            Record("feeds", new { id = feed, updatedAt = Monday, products = new[] { new { name = "Silica", amount = 1, per = 1 } } }),
+            Record("careLogs", new { id = removed, updatedAt = Monday, plantId = plant, notes = "Removed" }),
+            Record("careLogs", new { id = Guid.NewGuid(), updatedAt = Monday, plantId = other, notes = "Other" }),
+            Record("careLogs", new { id = Guid.NewGuid(), updatedAt = Monday, plantId = plant.ToString().ToUpperInvariant(),
+                kind = "Fertilised", occurredOn = "2026-09-28", notes = "Feed" }),
+            new SyncRecord("careLogs", JsonElement.Parse($$"""
+                {"id":"{{Guid.NewGuid()}}","updatedAt":"{{Monday:O}}","PLANTID":"{{plant}}","notes":"Capitals"}
+                """)),
+            new SyncRecord("careLogs", JsonElement.Parse($$"""
+                {"id":"{{Guid.NewGuid()}}","updatedAt":"{{Monday:O}}","plantId":"{{other}}","PLANTID":"{{plant}}","notes":"Last"}
+                """)),
+            Record("careLogs", new { id = Guid.NewGuid(), updatedAt = Monday, plantId = (Guid?)null }));
+
+        await Write(me, async records =>
+        {
+            var care = new CareService(records.CareLogs, records.Timeline, records.Plants, records.Feeds, records.Products,
+                records.OwnCareKinds, records.Time);
+            Assert.Null(await care.FeedDueWithWateringAsync(plant));
+            Assert.Contains(queries.Sql, sql => sql.Contains("[PlantId] =") && sql.Contains("N'careLogs'"));
+
+            await records.CareLogs.DeleteAsync(removed);
+            await records.CareLogs.SaveAsync(new CareLog { PlantId = plant, OccurredOn = records.Time.Today(), Notes = "Added" });
+            queries.Sql.Clear();
+            var logs = await records.CareLogs.GetForPlantAsync(plant);
+            Assert.Equal(["Added", "Capitals", "Feed", "Last"], logs.Select(l => l.Notes).Order());
+            Assert.Contains("[PlantId] =", Assert.Single(queries.Sql));
+            Assert.NotNull(await care.FeedDueWithWateringAsync(plant));
+            Assert.Equal(5, (await records.CareLogs.GetAllAsync()).Count);
+            Assert.Equal("Other", Assert.Single(await records.CareLogs.GetForPlantAsync(other)).Notes);
+        });
+    }
+
+    [Fact]
     public async Task Logging_care_reads_rows_by_id_and_never_a_whole_kind()
     {
         var me = await SignIn();

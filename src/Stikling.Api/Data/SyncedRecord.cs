@@ -35,4 +35,9 @@ public class SyncedRecord
     /// reading every record's JSON. Null when the record has none. Never written from here.
     /// </summary>
     public Guid? SubjectId { get; private set; }
+
+    // SQL Server also reads these links from Data for care logs, plants and propagations.
+    public Guid? PlantId { get; private set; }
+    public Guid? FromPropagationId { get; private set; }
+    public Guid? ParentPlantId { get; private set; }
 }

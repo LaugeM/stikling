@@ -311,6 +311,24 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public static string NewClerkUserId() => $"user_{Guid.NewGuid():N}";
 
+    /// <summary>Runs the test in a database of its own on the same server, which is dropped afterwards.</summary>
+    public async Task InEmptyDatabaseAsync(Func<StiklingDbContext, Task> test)
+    {
+        var connection = new SqlConnectionStringBuilder(_sqlConnectionString)
+        {
+            InitialCatalog = $"migration_{Guid.NewGuid():N}",
+        };
+        await using var db = new StiklingDbContext(new DbContextOptionsBuilder<StiklingDbContext>().UseSqlServer(connection.ConnectionString).Options);
+        try
+        {
+            await test(db);
+        }
+        finally
+        {
+            await db.Database.EnsureDeletedAsync();
+        }
+    }
+
     public async Task WithDbAsync(Func<StiklingDbContext, Task> action)
     {
         await using var scope = Services.CreateAsyncScope();

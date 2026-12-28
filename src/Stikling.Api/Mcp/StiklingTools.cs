@@ -65,7 +65,7 @@ public sealed class StiklingTools
 
         var shown = Math.Clamp(days, 1, RecentCare.MaxDays);
         var ownKinds = CareLabels.Names(await records.OwnCareKinds.GetStoredAsync());
-        var result = RecentCare.For(await records.CareLogs.GetAllAsync(), plant.Id, caller.Time.Today(), shown, ownKinds);
+        var result = RecentCare.For(await records.CareLogs.GetForPlantAsync(plant.Id), plant.Id, caller.Time.Today(), shown, ownKinds);
         return new
         {
             plant = plant.DisplayName,

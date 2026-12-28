@@ -282,6 +282,9 @@ namespace Stikling.Api.Data.Migrations
                     b.HasIndex("TokenHash")
                         .IsUnique();
 
+                    b.HasIndex("UsedBy")
+                        .HasFilter("[UsedBy] IS NOT NULL");
+
                     b.HasIndex("CreatedBy", "CreatedAt");
 
                     b.ToTable("Invites");
@@ -765,6 +768,21 @@ namespace Stikling.Api.Data.Migrations
                     b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<Guid?>("FromPropagationId")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("uniqueidentifier")
+                        .HasComputedColumnSql("CASE WHEN [Kind] = N'plants' THEN TRY_CAST(JSON_VALUE([Data], '$.fromPropagationId') AS uniqueidentifier) END", true);
+
+                    b.Property<Guid?>("ParentPlantId")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("uniqueidentifier")
+                        .HasComputedColumnSql("CASE WHEN [Kind] = N'propagations' THEN TRY_CAST(JSON_VALUE([Data], '$.parentPlantId') AS uniqueidentifier) END", true);
+
+                    b.Property<Guid?>("PlantId")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("uniqueidentifier")
+                        .HasComputedColumnSql("CASE WHEN [Kind] = N'careLogs' AND [Data] COLLATE Latin1_General_100_CI_AS NOT LIKE N'%\"plantId\"%\"plantId\"%' AND [Data] NOT LIKE N'%\\u00[4567]%' THEN TRY_CAST(JSON_VALUE([Data], '$.plantId') AS uniqueidentifier) END", true);
+
                     b.Property<Guid?>("SubjectId")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("uniqueidentifier")
@@ -777,6 +795,24 @@ namespace Stikling.Api.Data.Migrations
                         .HasColumnType("bigint");
 
                     b.HasKey("CollectionId", "Kind", "Id");
+
+                    b.HasIndex("CollectionId", "CreatedBy")
+                        .HasFilter("[CreatedBy] IS NOT NULL");
+
+                    b.HasIndex("CollectionId", "FromPropagationId")
+                        .HasFilter("[Kind] = N'plants' AND [DeletedAt] IS NULL");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("CollectionId", "FromPropagationId"), new[] { "DeletedAt" });
+
+                    b.HasIndex("CollectionId", "ParentPlantId")
+                        .HasFilter("[Kind] = N'propagations' AND [DeletedAt] IS NULL");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("CollectionId", "ParentPlantId"), new[] { "DeletedAt" });
+
+                    b.HasIndex("CollectionId", "PlantId")
+                        .HasFilter("[Kind] = N'careLogs' AND [DeletedAt] IS NULL");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("CollectionId", "PlantId"), new[] { "DeletedAt" });
 
                     b.HasIndex("CollectionId", "Version")
                         .IsUnique();
