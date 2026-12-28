@@ -139,27 +139,51 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
         await (await Module).InvokeAsync<bool>("releaseUnclaimedMain");
 
     public async Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max, string? after = null) =>
-        await (await Module).InvokeAsync<List<PendingRecord>>("getPending", kinds, max, after);
+        await (await Module).InvokeAsync<List<PendingRecord>>("getPending", kinds, max, after, preparedFor?.Person);
 
     /// <summary>How many changes here haven't reached the server yet.</summary>
     public async Task<int> CountPendingAsync() =>
         await (await Module).InvokeAsync<int>("countPending");
 
-    public async Task MarkSentAsync(IReadOnlyList<PendingRecord> sent)
+    public async Task MarkSentAsync(IReadOnlyList<PendingRecord> sent, string? attempt = null)
     {
         if (sent.Count > 0)
-            await (await Module).InvokeVoidAsync("markSent", sent.Select(p => new { p.Kind, p.Id, p.Mark }));
+            await (await Module).InvokeVoidAsync("markSent", sent.Select(p => new { p.Kind, p.Id, p.Mark, p.FirstMark }), preparedFor?.Person, attempt);
     }
 
     public async Task QueueAllAsync() =>
         await (await Module).InvokeVoidAsync("queueAll", SyncKinds.All);
 
     public async Task<IReadOnlyList<JsonElement>> GetAsync(string kind, IReadOnlyCollection<Guid> ids) =>
-        ids.Count == 0 ? [] : await (await Module).InvokeAsync<List<JsonElement>>("getMany", kind, ids);
+        ids.Count == 0 ? [] : await (await Module).InvokeAsync<List<JsonElement>>("getMany", kind, ids, preparedFor?.Person);
+
+    public async Task<string?> GetFirstSettingsMarkAsync() =>
+        await (await Module).InvokeAsync<string?>("getFirstSettingsMark", preparedFor?.Person);
+
+    public async Task<bool> FirstSettingsInFlightAsync() =>
+        await (await Module).InvokeAsync<bool>("firstSettingsInFlight", preparedFor?.Person);
+
+    public async Task<string[]?> GetFirstSettingsMergeAsync() =>
+        await (await Module).InvokeAsync<string[]?>("getFirstSettingsMerge", preparedFor?.Person);
+
+    public async Task<bool> BeginFirstSettingsAsync(string[] changed, PendingRecord record, string attempt) =>
+        await (await Module).InvokeAsync<bool>("beginFirstSettings", changed, preparedFor?.Person, record.Mark, attempt, record.FirstMark ?? record.Mark);
+
+    public async Task EndFirstSettingsAsync(string attempt, bool merge) =>
+        await (await Module).InvokeVoidAsync("endFirstSettings", preparedFor?.Person, attempt, merge);
+
+    public async Task<bool> ReplacePendingSettingsAsync(JsonElement expected, JsonElement merged)
+    {
+        if (!await (await Module).InvokeAsync<bool>("replacePendingSettings", expected, merged, preparedFor?.Person))
+            return false;
+
+        Stored?.Invoke(SyncKinds.Settings);
+        return true;
+    }
 
     public async Task<bool> ReplaceInheritedSettingsAsync(JsonElement settings)
     {
-        if (!await (await Module).InvokeAsync<bool>("replaceInheritedSettings", settings))
+        if (!await (await Module).InvokeAsync<bool>("replaceInheritedSettings", settings, preparedFor?.Person))
             return false;
 
         Stored?.Invoke(SyncKinds.Settings);
@@ -170,7 +194,7 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     {
         try
         {
-            await (await Module).InvokeVoidAsync("saveFromServer", kind, records);
+            await (await Module).InvokeVoidAsync("saveFromServer", kind, records, preparedFor?.Person);
         }
         finally
         {

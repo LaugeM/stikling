@@ -89,8 +89,8 @@ export function deletePasskey(id) {
 }
 
 // A token shaped like Clerk's session tokens, and like them valid for a minute
-export async function getToken() {
-    if (!person) return null;
+export async function getToken(expectedSubject) {
+    if (!person || (expectedSubject && expectedSubject !== `test_${person.name}`)) return null;
 
     const now = Math.floor(Date.now() / 1000);
     const header = { alg: "HS256", typ: "JWT" };

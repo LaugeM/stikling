@@ -769,7 +769,7 @@ public sealed class SyncRunner(
             await collections.FollowSessionAsync();
 
             account.SyncVerified = false;
-            var me = await api.GetMeAsync();
+            var me = await api.GetMeAsync(session.Subject);
             AwaitingConfirmation = null;
             if (me.Collections.Count == 0)
                 return;
@@ -858,7 +858,7 @@ public sealed class SyncRunner(
                 await ApplySettingsAsync(orDefault: true);
             account.SyncVerified = true;
             var access = collection.AccessFor(me.PersonId);
-            var result = await new SyncService(store, api, time, refusals, () => ApplySettingsAsync(orDefault: true)).SyncAsync(collection.Id, access, token);
+            var result = await new SyncService(store, api, time, refusals, () => ApplySettingsAsync(orDefault: true), session.Subject).SyncAsync(collection.Id, access, token);
             Refused = result.Refused;
             Blocked = result.Blocked;
 
@@ -912,6 +912,11 @@ public sealed class SyncRunner(
         {
             // Cut short on purpose, which isn't a server that can't be reached
             throw;
+        }
+        catch (JSException e) when (e.Message.StartsWith("stikling-settings-changed", StringComparison.Ordinal))
+        {
+            // Another tab changed the destination or reserved the settings before the write.
+            Problem = Strings.Account.SyncNotFinished;
         }
         catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.Gone)
         {

@@ -135,9 +135,9 @@ public sealed class StiklingApi(AccountSettings settings, AccountService account
     /// and their own collection on the server.
     /// </summary>
     /// <exception cref="HttpRequestException">The API couldn't be reached or turned the request away.</exception>
-    public async Task<Me> GetMeAsync()
+    public async Task<Me> GetMeAsync(string? subject = null)
     {
-        using var request = await RequestAsync(HttpMethod.Get, "me");
+        using var request = await RequestAsync(HttpMethod.Get, "me", subject);
         return await SendAsync<Me>(request);
     }
 
@@ -295,9 +295,9 @@ public sealed class StiklingApi(AccountSettings settings, AccountService account
         return await SendAsync<PushResponse>(request);
     }
 
-    public async Task<JsonElement?> GetSettingsAsync()
+    public async Task<JsonElement?> GetSettingsAsync(string? subject = null)
     {
-        using var request = await RequestAsync(HttpMethod.Get, "me/settings");
+        using var request = await RequestAsync(HttpMethod.Get, "me/settings", subject);
         using var response = await http.SendAsync(request);
         response.EnsureSuccessStatusCode();
         return response.StatusCode == HttpStatusCode.NoContent
@@ -305,9 +305,9 @@ public sealed class StiklingApi(AccountSettings settings, AccountService account
             : await response.Content.ReadFromJsonAsync<JsonElement>();
     }
 
-    public async Task<JsonElement?> PutSettingsAsync(JsonElement settings, bool first)
+    public async Task<JsonElement?> PutSettingsAsync(JsonElement settings, bool first, string? subject = null)
     {
-        using var request = await RequestAsync(HttpMethod.Put, "me/settings");
+        using var request = await RequestAsync(HttpMethod.Put, "me/settings", subject);
         if (first)
             request.Headers.IfNoneMatch.Add(EntityTagHeaderValue.Any);
         request.Content = JsonContent.Create(settings);
@@ -782,15 +782,15 @@ public sealed class StiklingApi(AccountSettings settings, AccountService account
             ?? throw new HttpRequestException($"The API sent an empty answer to {request.RequestUri}.");
     }
 
-    private async Task<HttpRequestMessage> RequestAsync(HttpMethod method, string path)
+    private async Task<HttpRequestMessage> RequestAsync(HttpMethod method, string path, string? subject = null)
     {
         var request = new HttpRequestMessage(method, path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await TokenAsync());
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await TokenAsync(subject));
         return request;
     }
 
     // Answered like the API would answer a request without a sign-in
-    private async Task<string> TokenAsync() =>
-        await account.GetTokenAsync()
+    private async Task<string> TokenAsync(string? subject = null) =>
+        await account.GetTokenAsync(subject)
             ?? throw new HttpRequestException("Nobody is signed in.", null, HttpStatusCode.Unauthorized);
 }
