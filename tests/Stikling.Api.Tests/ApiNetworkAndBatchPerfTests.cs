@@ -370,6 +370,23 @@ public class ApiNetworkAndBatchPerfTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task Stopping_during_a_push_finishes_all_devices_for_started_people()
+    {
+        var due = await SeedDue(NotificationSender.BatchSize * 2, devices: 2);
+        using var stop = new CancellationTokenSource();
+        var push = new FakePushSender();
+        await new NotificationSender(api.Services.GetRequiredService<IServiceScopeFactory>(), new StopAfterFirst(push, stop),
+            new MovableClock(SendTime), NullLogger<NotificationSender>.Instance).RunAsync(stop.Token);
+
+        await Send(api.Services, push, SendTime.AddMinutes(15));
+        Assert.All(due, id =>
+        {
+            Assert.Single(push.To(EndpointOf(id, 0)));
+            Assert.Single(push.To(EndpointOf(id, 1)));
+        });
+    }
+
+    [Fact]
     public async Task Many_people_due_at_once_each_get_their_own_text_with_few_queries()
     {
         var due = await SeedDue(120, devices: 2);

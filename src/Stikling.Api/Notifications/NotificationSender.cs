@@ -48,6 +48,7 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
             // Unclaimed days and pushes that never started are due again next run.
+            logger.LogWarning("Notification run stopped early ({Reason}).", deadline.IsCancellationRequested ? "deadline" : "cancelled");
         }
     }
 
@@ -103,15 +104,23 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
             : await db.PushSubscriptions.AsNoTracking().Where(s => withText.Contains(s.PersonId)).ToListAsync(cancellationToken);
 
         // The days are claimed before anything is pushed, so a run that overlaps this one (a slow job
-        // still going when the next starts) finds the claims taken and leaves those people alone
+        // still going when the next starts) finds the claims taken and leaves those people alone.
         // Once the update starts we need its result, even if the run stops.
         cancellationToken.ThrowIfCancellationRequested();
         var claimed = (await ClaimAsync(db, turns, CancellationToken.None)).ToHashSet();
         var mine = turns.Where(t => claimed.Contains(t.PersonId)).ToDictionary(t => t.PersonId);
 
-        var outcomes = await Task.WhenAll(subscriptions
+        var devices = subscriptions
             .Where(s => mine.ContainsKey(s.PersonId))
-            .Select(s => PushAsync(s, mine[s.PersonId].Payload!, sending, cancellationToken)));
+            .OrderBy(s => s.PersonId)
+            .ToList();
+        var start = devices
+            .Select(s => s.PersonId)
+            .Distinct()
+            .ToDictionary(id => id, _ => new Lazy<bool>(() => !cancellationToken.IsCancellationRequested));
+
+        var outcomes = await Task.WhenAll(devices
+            .Select(s => PushAsync(s, mine[s.PersonId].Payload!, sending, start[s.PersonId])));
 
         // Nothing got through and a push service failed: give the day back, so the next run tries again.
         // The 2 hour rule bounds how long that goes on. This is saved first, since it is what someone would miss
@@ -164,14 +173,14 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
         }
     }
 
-    private async Task<Outcome> PushAsync(StoredPushSubscription subscription, string payload, SemaphoreSlim sending, CancellationToken cancellationToken)
+    private async Task<Outcome> PushAsync(StoredPushSubscription subscription, string payload, SemaphoreSlim sending, Lazy<bool> start)
     {
         await sending.WaitAsync(CancellationToken.None);
         try
         {
-            // A push that never started can safely be retried. Let active requests finish
-            // under the push client's own timeout, since their outcome matters for retries.
-            if (cancellationToken.IsCancellationRequested)
+            // Decide once per person when their first push gets a slot, so a stopped run either
+            // finishes every device for a started person or leaves the whole person for next run.
+            if (!start.Value)
                 return new Outcome(subscription.PersonId, subscription.Id, PushResult.Failed);
             var target = new PushTarget(subscription.Endpoint, subscription.P256dh, subscription.Auth);
             var result = await push.SendAsync(target, payload, NotificationRules.Ttl, CancellationToken.None);
