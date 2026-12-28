@@ -26,8 +26,10 @@ import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.StandardOpenOption.CREATE
 import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.nio.file.StandardOpenOption.READ
+import java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
 import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.UUID
@@ -36,6 +38,8 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -80,7 +84,7 @@ class FileMediaStore(
 
     // Staged files live beside the collection, outside tmp. The database receipt determines
     // whether a fresh process installs them or discards them before allowing sync to run.
-    private val restoring = mutableMapOf<Path, Path>()
+    private val restoring = mutableMapOf<Path, Staging>()
     private val committed = mutableMapOf<Path, Path>()
 
     suspend fun recoverRestores(store: RecordStore) {
@@ -108,15 +112,20 @@ class FileMediaStore(
         val dir = directory(space)
         val batch = RestoreBatch(space, UUID.randomUUID().toString())
         val staged = dir.resolve(RESTORE).resolve(batch.id)
+        val staging = Staging(staged)
         var saved = false
         try {
             try {
-                locked { restoring[dir] = staged }
+                locked { restoring[dir] = staging }
             } catch (e: RestoreCleanupException) {
                 // Nothing of this restore has started. The earlier one has to finish first.
                 throw EarlierRestoreUnfinishedException(e)
             }
-            return block(batch).also { saved = true }
+            return block(batch).also {
+                // A media-only caller has no SQLite commit to prepare for.
+                if (!staging.ready) flushRestore(space)
+                saved = true
+            }
         } finally {
             withContext(NonCancellable) {
                 mutex.withLock {
@@ -126,12 +135,63 @@ class FileMediaStore(
                             committed[dir] = staged
                             finishCommitted()
                         } else {
+                            staging.close()
                             // A leftover is discarded on the next start, as no receipt names it.
                             try { deleteTree(staged) } catch (_: IOException) { }
                         }
                     }
                 }
             }
+        }
+    }
+
+    override suspend fun flushRestore(space: RecordSpace) = locked {
+        checkNotNull(restoring[directory(space)]).finish()
+    }
+
+    // Only the receipt makes these private files visible. Keep the writing channels until
+    // they are synced so a delayed write error aborts the restore. Bound the number open and
+    // let the filesystem combine concurrent flushes. Each folder needs only one final sync.
+    private inner class Staging(val path: Path) {
+        private val channels = mutableListOf<FileChannel>()
+        private val folders = mutableSetOf<Path>()
+        var ready = false
+            private set
+
+        suspend fun write(target: Path, bytes: ByteArray) {
+            check(!ready)
+            if (folders.add(target.parent)) Files.createDirectories(target.parent)
+            val channel = FileChannel.open(target, CREATE, TRUNCATE_EXISTING, WRITE)
+            channels.add(channel)
+            val buffer = ByteBuffer.wrap(bytes)
+            while (buffer.hasRemaining()) channel.write(buffer)
+            if (channels.size == 16) flush()
+        }
+
+        private suspend fun flush() {
+            coroutineScope {
+                for (channel in channels) launch { channel.force(true) }
+            }
+            for (channel in channels) channel.close()
+            channels.clear()
+        }
+
+        suspend fun finish() {
+            flush()
+            for (folder in folders) syncDirectory(folder)
+            // Persist each link from the batch up through the collection and media root.
+            if (folders.isNotEmpty()) {
+                var directory: Path? = path
+                while (directory != null && directory.startsWith(root)) {
+                    syncDirectory(directory)
+                    directory = directory.parent
+                }
+            }
+            ready = true
+        }
+
+        fun close() {
+            for (channel in channels) try { channel.close() } catch (_: IOException) { }
         }
     }
 
@@ -254,7 +314,7 @@ class FileMediaStore(
     override suspend fun queuePhotoUpload(space: RecordSpace, id: String) {
         val directory = directory(space, id)
         locked {
-            val here = listOfNotNull(directory, restoring[directory])
+            val here = listOfNotNull(directory, restoring[directory]?.path)
             if (here.any { dir -> PhotoSize.entries.any { Files.exists(dir.photo(id, it)) } }) {
                 addEntry(directory.photoUpload(id))
             }
@@ -317,7 +377,7 @@ class FileMediaStore(
         locked {
             val staged = restoring[directory]
             if (staged != null) {
-                write(staged.resolve(DELETED).resolve(id), byteArrayOf())
+                staged.write(staged.path.resolve(DELETED).resolve(id), byteArrayOf())
             } else {
                 Files.deleteIfExists(directory.file(id))
                 Files.deleteIfExists(directory.fileUpload(id))
@@ -434,7 +494,7 @@ class FileMediaStore(
 
     private fun Path.fileUpload(id: String): Path = resolve(FILE_UPLOADS).resolve(id)
 
-    private suspend fun <T> locked(block: () -> T): T = mutex.withLock {
+    private suspend fun <T> locked(block: suspend () -> T): T = mutex.withLock {
         withContext(dispatcher) {
             finishCommitted()
             block()
@@ -456,15 +516,17 @@ class FileMediaStore(
         makeDirectories(tmp)
     }
 
-    /** Writes to a new file in `tmp`, then moves it over the target. Only called under the lock. */
-    private fun write(path: Path, bytes: ByteArray) {
-        prepareTmp()
+    /** Only restores can write directly into private staging. Other writes move atomically from `tmp`. */
+    private suspend fun write(path: Path, bytes: ByteArray) {
         // Create the destination directory now, so the commit only needs atomic moves.
         makeDirectories(path.parent)
         val staged = restoring[path.parent.parent]
-        val target = staged?.resolve(path.parent.fileName)?.resolve(path.fileName) ?: path
-        if (staged != null) makeDirectories(target.parent)
-        readable.remove(target)
+        if (staged != null) {
+            staged.write(staged.path.resolve(path.parent.fileName).resolve(path.fileName), bytes)
+            return
+        }
+        prepareTmp()
+        readable.remove(path)
         val temporary = tmp.resolve(UUID.randomUUID().toString())
         try {
             FileChannel.open(temporary, CREATE_NEW, WRITE).use { channel ->
@@ -475,12 +537,12 @@ class FileMediaStore(
             }
             // tmp is in the same directory tree, so the move is always atomic where the app runs.
             // Anywhere it isn't, the write fails rather than leave a half moved file.
-            Files.move(temporary, target, ATOMIC_MOVE, REPLACE_EXISTING)
+            Files.move(temporary, path, ATOMIC_MOVE, REPLACE_EXISTING)
         } finally {
             Files.deleteIfExists(temporary)
         }
-        forceDirectory(target.parent)
-        if (staged == null && target.parent.fileName?.toString() == PHOTOS) photoRevisionCounter.incrementAndGet()
+        forceDirectory(path.parent)
+        if (path.parent.fileName?.toString() == PHOTOS) photoRevisionCounter.incrementAndGet()
     }
 
     /**
@@ -499,15 +561,19 @@ class FileMediaStore(
      * Puts the move on disk too. Android and Linux allow forcing a directory; Windows refuses to open
      * one as a channel, and there it is skipped.
      */
+    private fun syncDirectory(directory: Path) {
+        if (directory.fileSystem.separator == "/") FileChannel.open(directory, READ).use { it.force(true) }
+    }
+
     private fun forceDirectory(directory: Path) {
         try {
-            FileChannel.open(directory, READ).use { it.force(true) }
+            syncDirectory(directory)
         } catch (_: IOException) {
         }
     }
 
     /** Adds an upload entry with a new mark, keeping the time of one that is already there. */
-    private fun addEntry(entry: Path) {
+    private suspend fun addEntry(entry: Path) {
         val queuedAt = if (Files.exists(entry)) queuedAt(entry) else now()
         write(entry, "${queuedAt.toEpochMilliseconds()} ${UUID.randomUUID()}".encodeToByteArray())
     }

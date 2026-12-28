@@ -1,15 +1,19 @@
 package app.stikling.storage.backup
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import app.stikling.core.media.MediaStore
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.sync.PhotoSize
 import app.stikling.storage.FileMediaStore
 import app.stikling.storage.SqlRecordStore
+import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.storage.db.RecordDatabase
 import java.io.File
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -19,6 +23,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 
 class RestoreRecoveryTest : TempFolders() {
+    @Test
+    fun aFailedFlushAbortsBeforeTheRecordsAndReceiptAreSaved() = runTest {
+        val source = Device()
+        source.photo(2, plant = 5)
+        source.images(2)
+        val out = folder()
+        val zip = File(out, export(source, out).fileNames.single())
+        val store = MemoryRecordStore()
+        val files = FileMediaStore(folder().toPath(), Dispatchers.IO)
+        val media = object : MediaStore by files {
+            override suspend fun flushRestore(space: RecordSpace) {
+                files.flushRestore(space)
+                throw IOException("Flush failed")
+            }
+        }
+        assertFailsWith<IOException> { restore(zip, Device(store, media)) }
+        assertNull(store.committedRestore(collection))
+        assertEquals(emptyList(), store.list(collection, "photos"))
+        assertNull(files.photo(collection, uuid(2), PhotoSize.Full))
+        assertEquals(emptyList(), files.photoUploads(collection, null, 10))
+    }
+
     @Test
     fun deathBeforeCommitLeavesOldAttachmentAndUploadIntact() = runTest { restart(false) }
 

@@ -16,6 +16,9 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.SelectiveStore
+import app.stikling.core.storage.forSubject
+import app.stikling.core.storage.mentioning
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.latestSettings
@@ -164,7 +167,14 @@ class GrowthCurveLoader(private val store: RecordStore, private val space: Recor
         val earlier = if (!plant) null else row.data.idAt("fromPropagationId")?.takeUnless { it == EMPTY }?.let {
             store.find(RecordKey(space, "propagations", it))?.takeIf { record -> record.alive() }?.key?.id
         }
-        val history = entries(store.list(space, "timeline"), setOfNotNull(current, earlier), zone)
+        val subjects = setOfNotNull(current, earlier)
+        // Keep repository order for tied timestamps across a plant and its propagation.
+        suspend fun rows(kind: String): List<RawRecord> = when {
+            subjects.size == 1 -> store.forSubject(space, kind, current)
+            store is SelectiveStore -> subjects.flatMap { store.forSubject(space, kind, it) }.sortedBy { it.key.id }
+            else -> store.list(space, kind)
+        }
+        val history = entries(rows("timeline"), subjects, zone)
         val until = earlier?.let {
             val creation = history.lastOrNull { it.subject == current && it.kind == TimelineKind.Created.ordinal &&
                 it.related == SubjectType.Propagation.ordinal }
@@ -173,8 +183,9 @@ class GrowthCurveLoader(private val store: RecordStore, private val space: Recor
         val prefs = SettingsReader(store.latestSettings(person, zone)?.data)
         return GrowthCurvePage(
             if (plant) null else row.data.day("startedOn"),
-            curves(current, earlier, until, history, store.list(space,"measurements"), store.list(space,"ownMeasureKinds"), zone, danish),
-            if (plant) markers(current, history, store.list(space,"careLogs"), store.list(space,"pestTreatments"), zone) else emptyList(),
+            curves(current, earlier, until, history, rows("measurements"), store.list(space, "ownMeasureKinds"), zone, danish),
+            if (plant) markers(current, history, store.mentioning(space, "careLogs", current),
+                store.mentioning(space, "pestTreatments", current), zone) else emptyList(),
             prefs.units.inches, danish, prefs.choice("dates", DateStyle.entries) ?: DateStyle.DayFirst,
         )
     }

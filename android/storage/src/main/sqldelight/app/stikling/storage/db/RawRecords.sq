@@ -4,8 +4,11 @@ CREATE TABLE raw_record (
     kind TEXT NOT NULL,
     record_id TEXT NOT NULL,
     body TEXT NOT NULL,
+    subject_id TEXT,
     PRIMARY KEY (owner_key, space_id, kind, record_id)
 );
+
+CREATE INDEX raw_record_subject ON raw_record(owner_key, space_id, kind, subject_id, record_id);
 
 CREATE TABLE record_change (
     owner_key TEXT NOT NULL,
@@ -82,9 +85,15 @@ FROM raw_record
 WHERE owner_key = :ownerKey AND space_id = :spaceId AND kind = :kind AND body LIKE '%' || :id || '%'
 ORDER BY record_id;
 
+selectSubject:
+SELECT record_id, body
+FROM raw_record
+WHERE owner_key = ? AND space_id = ? AND kind = ? AND subject_id = ?
+ORDER BY record_id;
+
 putRaw:
-INSERT OR REPLACE INTO raw_record(owner_key, space_id, kind, record_id, body)
-VALUES (?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO raw_record(owner_key, space_id, kind, record_id, body, subject_id)
+VALUES (?, ?, ?, ?, ?, ?);
 
 putMark:
 INSERT OR REPLACE INTO record_change(owner_key, space_id, kind, record_id, mark)

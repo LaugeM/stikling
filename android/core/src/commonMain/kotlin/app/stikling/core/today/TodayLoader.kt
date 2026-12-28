@@ -143,9 +143,13 @@ class TodayLoader(
     }
 
     private suspend inline fun <reified T> RecordReader.mustRead(
-        space: RecordSpace, kind: RecordKind, mentioning: String? = null, keepMerges: Boolean = false, needed: (RawRecord) -> Boolean = { true },
+        space: RecordSpace, kind: RecordKind, id: String? = null, keepMerges: Boolean = false, needed: (RawRecord) -> Boolean = { true },
     ) {
-        val stored = if (mentioning == null) store.list(space, kind.name) else store.mentioning(space, kind.name, mentioning)
+        val stored = when {
+            id == null -> store.list(space, kind.name)
+            kind == RecordKinds.timeline -> store.forSubject(space, kind.name, id)
+            else -> store.mentioning(space, kind.name, id)
+        }
         for (raw in stored) {
             if (needed(raw)) {
                 val _ = decode<T>(raw.data, keepMerges)

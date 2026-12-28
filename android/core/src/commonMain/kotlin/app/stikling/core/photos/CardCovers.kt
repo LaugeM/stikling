@@ -5,7 +5,7 @@ import app.stikling.core.model.Subject
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
-import app.stikling.core.storage.mentioning
+import app.stikling.core.storage.forSubject
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.guid
@@ -28,7 +28,7 @@ suspend fun RecordStore.covers(
 ): Map<String, String> = try {
     val wanted = subjects.map { it.id }.toSet()
     // One answer in a round only needs that plant's photos, not every photo there is
-    val stored = wanted.singleOrNull()?.let { mentioning(space, RecordKinds.photos.name, it) } ?: list(space, RecordKinds.photos.name)
+    val stored = wanted.singleOrNull()?.let { forSubject(space, RecordKinds.photos.name, it) } ?: list(space, RecordKinds.photos.name)
     val photos = stored.mapNotNull { record ->
         val data = record.data
         val owner = guid(data.text("subjectId"))

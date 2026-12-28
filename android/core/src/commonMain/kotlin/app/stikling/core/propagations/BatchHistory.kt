@@ -8,6 +8,7 @@ import app.stikling.core.plants.storedMentions
 import app.stikling.core.plants.writtenByApp
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.forSubject
 import app.stikling.core.storage.mentioning
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.measurements.EntryMeasure
@@ -64,7 +65,7 @@ suspend fun PropagationLoader.history(
     val photos = batch.photos.mapTo(mutableSetOf()) { it.id }
     val measures = MeasurementForm.byEntry(store.mentioning(space, RecordKinds.measurements.name, batch.id), zone, danish,
         MeasurementForm.kindNames(store.list(space, RecordKinds.ownMeasureKinds.name)))
-    val entries = store.mentioning(space, RecordKinds.timeline.name, batch.id).mapNotNull { raw ->
+    val entries = store.forSubject(space, RecordKinds.timeline.name, batch.id).mapNotNull { raw ->
         val entry = batchEntry(raw, batch.id, person, role) ?: return@mapNotNull null
         val ids = photoIds(raw)
         if (entry.text == null && entry.lines.isEmpty() && ids.isNotEmpty() && ids.none { it in photos } && raw.key.id !in measures) {

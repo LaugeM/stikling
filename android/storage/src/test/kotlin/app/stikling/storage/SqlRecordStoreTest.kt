@@ -37,6 +37,20 @@ class SqlRecordStoreTest : RecordStoreContract() {
     }
 
     @Test
+    fun aChangedOriginalInTheSecondRestoreBatchRollsBackTheFirst() = runBlocking {
+        val store = newStore()
+        val space = MainSpaces.collection
+        val rows = (1..501).map { plant(space, it) }
+        val originals = rows.associate { it.key to null }
+        store.saveLocal(listOf(rows.last()))
+        assertFails { store.saveRestore(rows, originals) {} }
+        assertEquals(listOf(rows.last()), store.list(space, "plants"))
+        assertEquals(listOf(rows.last().key), store.pending(space, setOf("plants"), 501, null).map { it.key })
+        store.saveRestore(rows, originals + (rows.last().key to rows.last())) {}
+        assertEquals(rows, store.list(space, "plants"))
+    }
+
+    @Test
     fun aSqliteFailureInTheSecondBatchRollsBackTheWholeMove() = runBlocking {
         val store = newStore()
         val source = MainSpaces.collection
@@ -73,14 +87,14 @@ class SqlRecordStoreTest : RecordStoreContract() {
         store.saveLocal(records)
         val queries = RecordDatabase(drivers.single()).rawRecordsQueries
         for (bad in listOf(records[0], records[260])) {
-            queries.putRaw("collection", source.id, "plants", bad.key.id, "unreadable")
+            queries.putRaw("collection", source.id, "plants", bad.key.id, "unreadable", null)
         }
 
         assertEquals(2, store.moveSignedOut(source, target, TimeZone.UTC))
         assertEquals(298, store.list(target, "plants").size)
         assertEquals(298, store.pending(target, setOf("plants"), 400, null).size)
-        queries.putRaw("collection", source.id, "plants", records[0].key.id, records[0].json)
-        queries.putRaw("collection", source.id, "plants", records[260].key.id, records[260].json)
+        queries.putRaw("collection", source.id, "plants", records[0].key.id, records[0].json, null)
+        queries.putRaw("collection", source.id, "plants", records[260].key.id, records[260].json, null)
         assertEquals(0, store.moveSignedOut(source, target, TimeZone.UTC))
         assertEquals(300, store.list(target, "plants").size)
     }

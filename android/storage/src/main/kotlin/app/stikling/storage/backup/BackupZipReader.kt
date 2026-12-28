@@ -136,6 +136,7 @@ object BackupZipReader {
                         media.removeFile(collection, record.key.id)
                     }
                 }
+                media.flushRestore(collection)
                 // Cancellation after a successful SQLite commit must never roll back just the media.
                 val caller = currentCoroutineContext()
                 caller.ensureActive()

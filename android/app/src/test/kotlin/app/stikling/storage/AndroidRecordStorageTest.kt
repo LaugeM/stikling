@@ -4,6 +4,8 @@ import app.stikling.StiklingApplication
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.forSubject
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -46,6 +48,32 @@ class AndroidRecordStorageTest {
         assertEquals(listOf(key), pending.map { it.key })
         assertTrue(store.list(MainSpaces.person, "settings").isEmpty())
         second.close()
+    }
+
+    @Test
+    fun openingVersionOneBackfillsSubjectsBeforeTheStoreIsUsed() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val name = "upgrade.db"
+        val file = context.getDatabasePath(name)
+        val storage = AndroidRecordStorage(context, name)
+        val subject = "01ef98bf-d649-4fa8-928d-4c060a3ca624"
+        val body = """{"id":"$id","SubjectId":"${subject.uppercase()}"}"""
+        try {
+            File("../storage/src/main/sqldelight/databases/1.db").copyTo(file, overwrite = true)
+            android.database.sqlite.SQLiteDatabase.openDatabase(file.path, null, 0).use { db ->
+                db.version = 1
+                db.execSQL("INSERT INTO raw_record VALUES ('collection', ?, 'timeline', ?, ?)",
+                    arrayOf(MainSpaces.collection.id, id, body))
+            }
+            repeat(2) {
+                val rows = storage.open().forSubject(MainSpaces.collection, "timeline", subject)
+                assertEquals(body, rows.single().json)
+                storage.close()
+            }
+        } finally {
+            storage.close()
+            context.deleteDatabase(name)
+        }
     }
 
     @Test

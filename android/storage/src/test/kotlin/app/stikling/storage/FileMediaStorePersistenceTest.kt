@@ -37,6 +37,25 @@ class FileMediaStorePersistenceTest {
     }
 
     @Test
+    fun stagedPhotosAndUploadsStayPrivateAcrossBatchesUntilCommit() = runBlocking {
+        val media = store()
+        val ids = (1..18).map { id.dropLast(2) + it.toString().padStart(2, '0') }
+        media.duringRestore(collection) {
+            for (photo in ids) media.putPhoto(collection, photo, photo.encodeToByteArray(), byteArrayOf(3))
+            media.flushRestore(collection)
+            assertFalse(media.hasPhoto(collection, ids.first(), PhotoSize.Full))
+            assertTrue(media.photoUploads(collection, null, 50).isEmpty())
+            assertFailsWith<IllegalStateException> { media.putFile(collection, id, byteArrayOf(1)) }
+        }
+        val reopened = store()
+        assertEquals(ids, reopened.photoUploads(collection, null, 50).map { it.id })
+        for (photo in ids) {
+            assertContentEquals(photo.encodeToByteArray(), reopened.photo(collection, photo, PhotoSize.Full))
+            assertContentEquals(byteArrayOf(3), reopened.photo(collection, photo, PhotoSize.Thumbnail))
+        }
+    }
+
+    @Test
     fun aNewStoreOnTheSameRootReadsWhatWasWritten() = runBlocking {
         val first = store()
         first.putPhoto(collection, id, byteArrayOf(1, 2), byteArrayOf(3))

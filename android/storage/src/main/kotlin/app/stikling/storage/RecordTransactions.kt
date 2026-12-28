@@ -8,6 +8,7 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.WaitingItem
+import app.stikling.core.storage.subjectId
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
 import app.stikling.storage.db.RecordDatabase
@@ -58,6 +59,8 @@ internal interface RecordReader {
 
     /** The space and kind only, including tombstones, in id order. With [mentioning], only rows with that id in them. */
     fun rows(space: RecordSpace, kind: String, mentioning: String?): List<StoredRow>
+
+    fun subjectRows(space: RecordSpace, kind: String, subject: String): List<StoredRow>
 
     fun rowsOf(space: RecordSpace, kind: String, ids: Collection<String>): List<StoredRow>
 
@@ -220,6 +223,10 @@ internal class RecordTransactions(
             return query.executeAsList()
         }
 
+        override fun subjectRows(space: RecordSpace, kind: String, subject: String) =
+            queries.selectSubject(space.owner.storedKey, space.id, kind, subject) { id, body -> StoredRow(kind, id, body) }
+                .executeAsList()
+
         override fun rowsOf(space: RecordSpace, kind: String, ids: Collection<String>): List<StoredRow> =
             ids.chunked(500).flatMap { batch ->
                 queries.selectMany(space.owner.storedKey, space.id, kind, batch) { id, body -> StoredRow(kind, id, body) }
@@ -331,7 +338,7 @@ internal class RecordTransactions(
 
         override fun put(record: RawRecord) {
             val (space, kind, id) = record.key
-            queries.putRaw(space.owner.storedKey, space.id, kind, id, record.json)
+            queries.putRaw(space.owner.storedKey, space.id, kind, id, record.json, record.data.subjectId())
             written.add(record.key)
         }
 

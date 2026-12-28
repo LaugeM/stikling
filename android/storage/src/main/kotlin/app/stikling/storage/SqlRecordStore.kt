@@ -20,6 +20,7 @@ import app.stikling.core.storage.personId
 import app.stikling.core.storage.storedUpdatedAt
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
+import app.stikling.core.sync.guid
 import app.stikling.storage.db.RecordDatabase
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineDispatcher
@@ -63,6 +64,11 @@ class SqlRecordStore(
 
     override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> =
         rows(space, kind, null).map { it.read(space) }
+
+    override suspend fun forSubject(space: RecordSpace, kind: String, id: String): List<RawRecord> {
+        val subject = guid(id) ?: return emptyList()
+        return transactions.read { subjectRows(space, kind, subject) }.map { it.read(space) }
+    }
 
     override suspend fun listReadable(space: RecordSpace, kind: String): List<RawRecord> =
         rows(space, kind, null).mapNotNull { it.readOrNull(space) }
@@ -157,10 +163,19 @@ class SqlRecordStore(
         records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
         batch: RestoreBatch?, checkActive: () -> Unit,
     ) = transactions.write {
-        for (record in records) {
-            check(find(record.key) == originals.getValue(record.key))
-            put(record)
-            putMark(record.key, newMark())
+        // Compare the exact stored text in batches inside the same transaction as the writes.
+        for ((group, changes) in records.groupBy { it.key.space to it.key.kind }) {
+            val (space, kind) = group
+            for (batchRows in changes.chunked(500)) {
+                val current = rowsOf(space, kind, batchRows.map { it.key.id }).associateTo(mutableMapOf()) { it.id to it.body }
+                for (record in batchRows) {
+                    val original = originals.getValue(record.key)
+                    check(original == null || original.key == record.key)
+                    check(current.put(record.key.id, record.json) == original?.json)
+                    put(record)
+                    putMark(record.key, newMark())
+                }
+            }
         }
         if (batch != null) putRestore(batch)
         checkActive()

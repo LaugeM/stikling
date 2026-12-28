@@ -10,6 +10,7 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.SelectiveStore
 import app.stikling.core.storage.countPending
+import app.stikling.core.storage.forSubject
 import app.stikling.core.today.TodayLoader
 import app.stikling.plants.PlantPagePhase
 import app.stikling.plants.PlantPageSession
@@ -55,6 +56,8 @@ class LongListsTest {
             note(kind)
             return store.list(space, kind)
         }
+
+        override suspend fun forSubject(space: RecordSpace, kind: String, id: String) = store.forSubject(space, kind, id)
 
         override suspend fun <T : Any> select(
             space: RecordSpace, kind: String, mentioning: String?, read: (RawRecord) -> T?,
