@@ -847,12 +847,19 @@ class PropagationActionsTest {
             PropagationLoader(application.records.open(), main, TimeZone.UTC)
                 .entry(id, entryId, false, null, CollectionRole.Editor)!!
         }
-        ui.runOnIdle {
+        val model = ui.runOnIdle {
             val model = PropagationActionsViewModel(application)
-            model.open(SheetKind.Correct, id, main, entryId, preview)
-            assertNull(model.sheet!!.openedEntry)
-            assertNull(model.sheet!!.entry)
+            model.open(SheetKind.Correct, id, main, entryId, preview.copy(text = "Old preview"))
+            // The read may already have finished when open returns.
+            val sheet = model.sheet!!
+            assertEquals(sheet.openedEntry?.entry, sheet.entry)
+            model
         }
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(isRoot()).fetchSemanticsNodes()
+            model.sheet?.openedEntry != null
+        }
+        ui.runOnIdle { assertEquals("Roots showing", model.sheet!!.entry!!.text) }
     }
 
     @Test
