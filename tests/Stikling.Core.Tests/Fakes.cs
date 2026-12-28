@@ -857,7 +857,7 @@ internal sealed class FakeSyncStore : ISyncStore
     private string[]? firstSettingsMerge;
 
     public Task<string?> GetFirstSettingsMarkAsync() =>
-        Task.FromResult(firstSettingsMark ?? Pending.GetValueOrDefault((SyncKinds.Settings, UserSettings.SettingsId)));
+        Task.FromResult(firstAttempt != null ? null : firstSettingsMark ?? Pending.GetValueOrDefault((SyncKinds.Settings, UserSettings.SettingsId)));
 
     public Task<bool> FirstSettingsInFlightAsync() => Task.FromResult(firstAttempt != null);
 
@@ -870,6 +870,7 @@ internal sealed class FakeSyncStore : ISyncStore
         if (firstAttempt != null || firstSettingsMerge != null || firstSettingsMark != record.FirstMark
             || Pending.GetValueOrDefault((SyncKinds.Settings, UserSettings.SettingsId)) != record.Mark)
             return Task.FromResult(false);
+        firstSettingsMark = attempt;
         firstAttempt = attempt;
         if (!InheritedSettings)
             firstSettingsMerge = changed;

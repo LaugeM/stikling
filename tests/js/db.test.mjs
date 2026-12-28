@@ -1722,3 +1722,31 @@ test("only the tab that reserved the first upload can finish it", async () => {
     assert.equal(await db.beginFirstSettings([], "person", reset.mark, "b", sent.mark), false);
     assert.equal((await db.get("settings", SETTINGS)).theme, "System");
 });
+
+test("an empty pull cannot be reused after a lost reply or an expired reservation", async () => {
+    install();
+    const db = await importFresh(DB, "settings-first-expiry");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+    await db.prepareSync(null, target, false);
+    await db.put("settings", { id: SETTINGS, theme: "Dark" });
+    const [sent] = await db.getPending(["settings"], 1);
+    assert.equal(await db.beginFirstSettings(["theme"], "person", sent.mark, "a"), true);
+    assert.equal(await db.getFirstSettingsMark(), null);
+    await db.endFirstSettings("person", "a", false);
+    assert.equal(await db.beginFirstSettings(["theme"], "person", sent.mark, "b", sent.mark), false);
+    const fresh = await db.getFirstSettingsMark();
+    assert.equal(await db.beginFirstSettings(["theme"], "person", sent.mark, "c", fresh), true);
+    const now = Date.now;
+    try {
+        Date.now = () => now() + 121_000;
+        assert.equal(await db.firstSettingsInFlight(), false);
+        assert.equal(await db.getFirstSettingsMerge(), null);
+        assert.equal(await db.beginFirstSettings(["theme"], "person", sent.mark, "d", fresh), false);
+        const retry = await db.getFirstSettingsMark();
+        assert.equal(await db.beginFirstSettings(["theme"], "person", sent.mark, "e", retry), true);
+        await db.endFirstSettings("person", "c", true);
+        assert.equal(await db.firstSettingsInFlight(), true);
+    } finally {
+        Date.now = now;
+    }
+});

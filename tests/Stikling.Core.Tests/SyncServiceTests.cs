@@ -1035,6 +1035,28 @@ public class SyncServiceTests
     }
 
     [Fact]
+    public async Task An_empty_pull_from_before_a_lost_reply_cannot_replay_the_upload()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        var later = Json(new UserSettings { UpdatedAt = Monday.AddMinutes(1), Theme = ThemeMode.Light });
+        server.AfterGetSettings = async () =>
+        {
+            server.AfterGetSettings = null;
+            server.AfterPutSettings = () => throw new HttpRequestException("Lost the reply");
+            await Assert.ThrowsAsync<HttpRequestException>(() => Sync(phone));
+            server.AfterPutSettings = null;
+            await server.PutSettingsAsync(later);
+        };
+
+        await Sync(phone);
+        await Sync(phone);
+
+        Assert.Single(server.FirstSettingsPuts, first => first);
+        Assert.True(JsonElement.DeepEquals(later, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
     public async Task A_tab_waiting_for_success_does_not_merge_over_a_later_remote_choice()
     {
         phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });

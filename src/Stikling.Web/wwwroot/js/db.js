@@ -900,7 +900,8 @@ function settingsChange(personId) {
 
 export async function getFirstSettingsMark(personId) {
     const entry = await settingsChange(personId);
-    return entry?.firstMark ?? entry?.mark ?? null;
+    // A GET started while another request is in flight cannot authorise a retry.
+    return uploadActive(entry) ? null : entry?.firstMark ?? entry?.mark ?? null;
 }
 
 function uploadActive(entry) {
@@ -934,6 +935,8 @@ export function beginFirstSettings(changed, personId, mark, attempt, firstMark =
             if (!entry || entry.mark !== mark || (entry.firstMark ?? entry.mark) !== firstMark) return;
             if (uploadActive(entry)) return;
             if (confirmedMerge(entry)) return;
+            // Invalidate every earlier empty GET, even if this reply never arrives.
+            entry.firstMark = attempt;
             entry.firstUpload = { attempt, started: Date.now() };
             if (!inherited.result)
                 entry.firstSettingsMerge = [...new Set([...(entry.firstSettingsMerge ?? []), ...changed])];
@@ -1190,7 +1193,7 @@ export async function markSent(sent, personId, attempt = null) {
                     // now has them, even if an edit made meanwhile must stay on the change list.
                     const entry = request.result;
                     if (!entry || (attempt ? entry.firstUpload?.attempt !== attempt : uploadActive(entry) || confirmedMerge(entry))) return;
-                    if ((entry.firstMark ?? entry.mark) !== (firstMark ?? mark)) return;
+                    if (!attempt && (entry.firstMark ?? entry.mark) !== (firstMark ?? mark)) return;
                     tx.objectStore("syncState").delete("inheritedSettings");
                     if (entry.mark !== mark) {
                         delete entry.firstMark;
