@@ -30,8 +30,8 @@ class PlantActionPlanTest {
         }, null)
     }
 
-    private fun plan(action: PlantAction, records: PlantFormRecords, role: CollectionRole = CollectionRole.Editor) =
-        PlantActionPlan.plan(action, id(1), records, role, WriteContext(space, now, TimeZone.UTC, null) { id(900 + ++made) }, danish = false) { "a pot" }
+    private fun plan(action: PlantAction, records: PlantFormRecords, role: CollectionRole = CollectionRole.Editor, danish: Boolean = false) =
+        PlantActionPlan.plan(action, id(1), records, role, WriteContext(space, now, TimeZone.UTC, null) { id(900 + ++made) }, danish) { "a pot" }
 
     /** Plant 1 as it is stored after the action, and the lines that went in the history. */
     private fun after(action: PlantAction, records: PlantFormRecords, plant: Int = 1): JsonObject {
@@ -184,6 +184,20 @@ class PlantActionPlanTest {
             assertEquals("Potted 2 up on their own: Aloe, Aloe", change.text("text"))
             val potted = change.historyLine("PottedUpOnTheirOwn")
             assertEquals(JsonPrimitive("Aloe, Aloe"), argument(potted, 1, "text"))
+        }
+    }
+
+    @Test
+    fun aSplitUsesTheLocalNameForAnUnknownPlantInBothHistories() {
+        val stored = records("""{"id":"${id(1)}","nameQualifier":"Unknown","count":2}""")
+        for ((danish, name) in listOf(false to "Name unknown", true to "Navn ukendt")) {
+            val result = plan(PlantAction.SplitOff(1, 2, null, today), stored, danish = danish)
+            val history = assertIs<PlantActionOutcome.Save>(result).writes.filterIsInstance<RecordWrite.New>()
+                .filter { it.record.key.kind == RecordKinds.timeline.name }.map { it.record.data }
+            val created = history.single { it.text("kind") == "Created" }
+            val change = history.single { it.text("kind") == "Change" }
+            assertEquals(JsonPrimitive(name), argument(created.historyLine("SplitOffFrom"), 0, "text"))
+            assertEquals(JsonPrimitive(name), argument(change.historyLine("PottedUpOnTheirOwn"), 1, "text"))
         }
     }
 

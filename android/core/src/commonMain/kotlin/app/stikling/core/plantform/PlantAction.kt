@@ -140,7 +140,7 @@ object PlantActionPlan {
             is PlantAction.GaveSome -> if (action.of != row.howMany || action.count >= row.howMany) changed
                 else save(PlantActionWrites.gaveSomeAway(plant, action.count, action.to, action.on, role, ctx))
             is PlantAction.SplitOff -> if (action.of != row.howMany || action.count >= row.howMany) changed
-                else save(PlantActionWrites.splitOff(plant, action.count, action.nickname, action.on, role, ctx))
+                else save(PlantActionWrites.splitOff(plant, action.count, action.nickname, action.on, role, ctx, danish))
             is PlantAction.PotTogether -> {
                 val into = plants.firstOrNull { it.key.id == action.into }?.takeUnless { it.data.hasValue("deletedAt") }
                 if (into == null || !PlantRow(into.data).inCollection) changed

@@ -420,7 +420,7 @@ object PlantActionWrites {
 
     /** PlantService.SplitOffAsync. Each new plant gets its own history and the original keeps at least one. */
     fun splitOff(record: RawRecord, count: Int, nickname: String?, date: LocalDate, role: CollectionRole,
-                 ctx: WriteContext): List<RecordWrite> {
+                 ctx: WriteContext, danish: Boolean): List<RecordWrite> {
         permit(role, ctx)
         val data = plant(record, ctx)
         val parent = PlantRow(data)
@@ -440,7 +440,7 @@ object PlantActionWrites {
         base["createdAt"] = stamp
         base["updatedAt"] = stamp
         val name = formText(nickname)
-        val parentName = PottedTogetherWrites.displayName(parent)
+        val parentName = PottedTogetherWrites.displayName(parent, danish)
         val from = PlantLine("SplitOffFrom", "Split off from $parentName", textArg(parentName))
         val at = momentOn(date, ctx)
         val names = mutableListOf<String>()
@@ -455,7 +455,7 @@ object PlantActionWrites {
                 PlantRecordRules.normalize(child, numberChanged = true)
                 val row = PlantRow(child)
                 require(PlantRecordRules.valid(row, id, today)) { "invalid" }
-                names += PottedTogetherWrites.displayName(row)
+                names += PottedTogetherWrites.displayName(row, danish)
                 add(RecordWrite.New(RawRecord.read(ctx.space, RecordKinds.plants.name, JsonObject(child).toString())))
                 add(FullPlantFormWrites.entry(id, at, "Created", listOf(from), ctx, relatedPlantId = record.key.id))
             }
