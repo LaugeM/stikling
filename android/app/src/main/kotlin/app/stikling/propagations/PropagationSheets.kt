@@ -25,10 +25,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
 import app.stikling.FormSheet
+import androidx.compose.foundation.text.selection.SelectionContainer
 import app.stikling.LeaveDialog
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.comingback.BringItBack
+import app.stikling.comingback.DraftReminder
 import app.stikling.comingback.staysNote
 import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
@@ -36,6 +38,7 @@ import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.edits.NewerVersion
+import app.stikling.measures.DraftMeasurements
 import app.stikling.measures.MeasureFields
 import app.stikling.measures.measureLine
 import app.stikling.measures.rememberMeasureBoxes
@@ -57,12 +60,12 @@ import kotlinx.datetime.toKotlinLocalDate
 
 /** The open sheet of a propagation. It sits outside the list, so a change from elsewhere doesn't close it. */
 @Composable
-internal fun PropagationSheets(model: PropagationActionsViewModel, view: CollectionView, text: PropagationText) {
+internal fun PropagationSheets(model: PropagationActionsViewModel, view: CollectionView, text: PropagationText, formId: String) {
     val open = model.sheet?.takeIf { it.owner.space == view.space } ?: return
     LaunchedEffect(open, view.revision) { model.reload() }
     key(open) {
         val typed = open.kind == SheetKind.Note || open.kind == SheetKind.Correct
-        GuardForm(if (open.kind == SheetKind.Correct) "propagation-entry|${open.entryId}" else "propagation-note|${open.batchId}",
+        GuardForm(formId,
             view.space.id, makes = null, unsaved = typed && open.isChanged, photos = false, leave = model::close, saving = model.busy)
         val entry = open.entry
         val cleared = open.cleared
@@ -92,10 +95,30 @@ private fun Forms(model: PropagationActionsViewModel, open: SheetState, text: Pr
         ) {
             val data = open.data
             when (open.kind) {
-                SheetKind.Note -> NoteSheet(model, open, text)
+                SheetKind.Note -> if (open.readOnly || open.error == ActionError.Gone) {
+                    Title(stringResource(R.string.act_note_title))
+                    Problem(model, open)
+                    SelectionContainer {
+                        Column {
+                            Text(open.note.text)
+                            open.note.day?.let { Text(it.toString()) }
+                            DraftMeasurements(open.note.measure)
+                        }
+                    }
+                } else NoteSheet(model, open, text)
                 SheetKind.Correct -> {
                     Title(stringResource(R.string.plant_page_correct))
                     Problem(model, open)
+                    if (open.readOnly || open.error == ActionError.Gone || open.error == ActionError.EntryGone) {
+                        SelectionContainer {
+                            Column {
+                                open.correct.text?.let { Text(it) }
+                                open.correct.day?.let { Text(it.toString()) }
+                                open.correct.bringBack?.let { DraftReminder(it) }
+                                DraftMeasurements(open.correct.measure)
+                            }
+                        }
+                    }
                 }
                 SheetKind.Delete -> {
                     Title(stringResource(R.string.plant_page_delete))

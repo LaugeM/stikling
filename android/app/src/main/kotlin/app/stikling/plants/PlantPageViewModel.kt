@@ -16,6 +16,7 @@ import app.stikling.core.plants.DiaryNote
 import app.stikling.core.today.NoteShown
 import app.stikling.core.today.PlantCareEntry
 import app.stikling.edits.FormQuestion
+import app.stikling.edits.SheetCopy
 import app.stikling.propagations.potName
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -32,9 +33,10 @@ import kotlinx.serialization.json.JsonObject
 /** Keeps one plant's page while the phone is turned. The work is in [PlantPageSession]. */
 internal class PlantPageViewModel(
     private val app: StiklingApplication,
-    private val plantId: String,
+    val plantId: String,
     private val active: ActiveRecords,
     private val language: String,
+    val copy: SheetCopy, private val restoredSheet: String?,
     private val clock: Clock = Clock.System,
 ) : ViewModel(), PlantPageActions {
     private val zone = TimeZone.currentSystemDefault()
@@ -65,6 +67,7 @@ internal class PlantPageViewModel(
         saved = { app.sync.localWrite(active) },
         changed = ::publish, failed = ::log,
         potName = { potName(it, inches = false, app.resources) }, question = question,
+        sheetCopy = copy, restoredSheet = restoredSheet,
     ).also { session = it }
 
     // Changes come from the thread that made them, so the newest state is set one at a time

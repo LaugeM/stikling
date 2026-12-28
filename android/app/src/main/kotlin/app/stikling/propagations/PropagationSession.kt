@@ -2,6 +2,7 @@ package app.stikling.propagations
 
 import app.stikling.ActiveRecords
 import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditBase
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.SubjectType
 import app.stikling.core.measurements.MeasureDraft
@@ -20,6 +21,9 @@ import app.stikling.core.today.OpenedEntry
 import app.stikling.core.today.PlantLogWrites
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import app.stikling.edits.forRecovery
+import app.stikling.edits.SheetCopy
+import app.stikling.edits.showing
 import app.stikling.storage.saveWrites
 import app.stikling.measures.noteOnce
 import kotlin.time.Clock
@@ -175,10 +179,26 @@ internal class PropagationSession(
         PropagationLoader(store, space, zone).entry(batchId, entryId, language == "da", active.personId, role)
 
     /** The same with what it is made from, for a sheet that has to be able to bring it back. */
-    suspend fun openedEntry(batchId: String, entryId: String): OpenedBatchEntry? {
-        val entry = entry(batchId, entryId) ?: return null
-        val row = timeline(entryId)?.takeUnless(MeasurementForm::isDeleted) ?: return null
-        return OpenedBatchEntry(entry, OpenedEntry.of(row, list(RecordKinds.measurements.name)))
+    suspend fun openedEntry(
+        batchId: String, entryId: String, copy: SheetCopy? = null, restoring: Boolean = false,
+        previous: OpenedEntry? = null,
+    ): OpenedBatchEntry? = store.withPullLock {
+        // Read the row, the entry the person sees and its measurements from the same pull.
+        val row = timeline(entryId)?.takeUnless(MeasurementForm::isDeleted)
+        if (row == null) {
+            if (!restoring) return@withPullLock null
+            val opened = copy?.read(active, batchId, entryId, setOf(RecordKinds.timeline.name)) ?: return@withPullLock null
+            val entry = PropagationLoader(store.showing(opened), space, zone)
+                .entry(batchId, entryId, language == "da", active.personId, role) ?: return@withPullLock null
+            val pictures = opened.row.data.webField("photoIds") as? kotlinx.serialization.json.JsonArray
+            return@withPullLock OpenedBatchEntry(entry.copy(hasPhotos = !pictures.isNullOrEmpty()), opened).takeIf { entry.canCorrect }
+        }
+        val entry = entry(batchId, entryId) ?: return@withPullLock null
+        val live = OpenedEntry.of(row, list(RecordKinds.measurements.name))
+        if (!entry.canCorrect || !isCurrent()) return@withPullLock OpenedBatchEntry(entry, live)
+        val opened = live.forRecovery(previous, copy, active, batchId)
+        copy?.keep(active, batchId, opened)
+        OpenedBatchEntry(entry, opened)
     }
 
     /**
@@ -194,10 +214,20 @@ internal class PropagationSession(
             if (MeasurementForm.isDeleted(batch(batchId))) throw BatchGoneException()
             val row = timeline(entryId)
             val isGone = row == null || MeasurementForm.isDeleted(row)
-            val now = (if (isGone) opened?.entry else entry(batchId, entryId)) ?: throw EntryGoneException()
+            val context = context()
+            val now = when {
+                !isGone -> entry(batchId, entryId)
+                opened == null -> null
+                !answers.bringBack || row == null -> opened.entry
+                else -> {
+                    val base = EditBase.of(row, opened.stored.row, answers, context)
+                    PropagationLoader(store.showing(opened.stored.copy(row = base.row)), space, zone)
+                        .entry(batchId, entryId, language == "da", active.personId, role)
+                }
+            } ?: throw EntryGoneException()
             require(now.canCorrect)
             val (text, day) = correct(now)
-            val writes = NoteCorrections(context(), role, language == "da").correct(SubjectType.Propagation, batchId, row, opened?.stored,
+            val writes = NoteCorrections(context, role, language == "da").correct(SubjectType.Propagation, batchId, row, opened?.stored,
                 text, day, bringBack(now), measures, was, list(RecordKinds.photos.name) + list(RecordKinds.measurements.name),
                 list(RecordKinds.ownMeasureKinds.name), answers)
             (writes ?: throw EntryGoneException()) to Unit

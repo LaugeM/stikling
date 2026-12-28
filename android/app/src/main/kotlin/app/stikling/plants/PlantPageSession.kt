@@ -25,12 +25,14 @@ import app.stikling.core.plants.DiaryNote
 import app.stikling.core.plants.PlantPage
 import app.stikling.core.plants.PlantReader
 import app.stikling.core.plants.page
+import app.stikling.core.plants.correction
 import app.stikling.core.propagations.PotChoice
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.mentioning
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.NoteCorrections
@@ -44,6 +46,9 @@ import app.stikling.core.today.WateringForms
 import app.stikling.core.today.WriteContext
 import app.stikling.core.today.correctedCare
 import app.stikling.edits.FormQuestion
+import app.stikling.edits.forRecovery
+import app.stikling.edits.SheetCopy
+import app.stikling.edits.showing
 import app.stikling.measures.noteOnce
 import app.stikling.round.RecordGoneException
 import kotlin.coroutines.cancellation.CancellationException
@@ -138,6 +143,8 @@ internal class PlantPageSession(
     private val potName: (PotChoice) -> String = { it.name.orEmpty() },
     /** What the open sheet asks before a correction is saved over something newer. */
     private val question: FormQuestion = FormQuestion(),
+    private val sheetCopy: SheetCopy? = null,
+    restoredSheet: String? = null,
 ) {
     @Volatile
     var state = PlantPageState(today = today(), signedIn = active.login != null)
@@ -151,7 +158,8 @@ internal class PlantPageSession(
     private val reading = Mutex()
 
     @Volatile
-    private var correctingId: String? = null
+    private var correctingId: String? = restoredSheet?.takeIf { it.startsWith("correct:") }?.substringAfter(':')
+    private var restoringDeparture = restoredSheet == "gone" && active.canEdit
 
     /** The plant as it was last read here, and as it was when the sheet for how it left opened, in case it is deleted meanwhile. */
     @Volatile
@@ -172,16 +180,9 @@ internal class PlantPageSession(
     suspend fun load() = reading.withLock {
         try {
             withContext(Dispatchers.Default) {
-                val page = reader.page(plantId, language, active.personId, role, today())
-                val stored = if (page == null) null else store.find(key)
-                if (stored != null) row = stored
-                // The page stays while the sheet is open, so saving can ask whether the plant comes back
-                if (page == null && leavingRow != null && state.page != null) return@withContext
-                val departure = stored?.let { PlantDeparture.read(plantAsRead(it).data) }
-                // The others in its pot name it
-                val standing = stored?.let { PlantStanding.read(it, store.mentioning(space, RecordKinds.plants.name, plantId), zone) }
-                val correcting = correctingId?.let { id -> page?.let { corrected(it, id) } ?: state.correcting?.takeIf { it.entry.id == id } }
-                update { it.copy(phase = if (page == null) PlantPagePhase.Gone else PlantPagePhase.Ready, page = page, today = today(), departure = departure, standing = standing, correcting = correcting) }
+                val correcting = correctingId
+                if (correcting != null || restoringDeparture || leavingRow != null) store.withPullLock { readPage(correcting) }
+                else readPage(null)
             }
             // An open sheet follows what a sync brought
             if (state.offers is OffersState.Ready) readOffers()
@@ -193,18 +194,74 @@ internal class PlantPageSession(
         }
     }
 
+    private suspend fun readPage(entryId: String?) {
+        val current = reader.page(plantId, language, active.personId, role, today())
+        if (restoringDeparture) {
+            leavingRow = sheetCopy?.read(active, plantId, plantId, setOf(key.kind))?.row
+            restoringDeparture = false
+        }
+        val page = current ?: leavingRow?.takeIf { state.page == null }?.let {
+            PlantReader(store.showing(OpenedEntry(it)), space, zone).page(plantId, language, active.personId, role, today())
+        }
+        val stored = if (current == null) leavingRow else store.find(key)?.takeUnless(MeasurementForm::isDeleted)
+        if (stored != null) row = stored
+        // Keep the latest live fields, while the form keeps its own original answers.
+        if (current != null && stored != null && leavingRow != null && isCurrent()) {
+            leavingRow = stored
+            sheetCopy?.keep(active, plantId, OpenedEntry(stored))
+        }
+        // The page stays while the sheet is open, so saving can ask whether the plant comes back
+        if (page == null && leavingRow != null && state.page != null) return
+        val departure = stored?.let { PlantDeparture.read(plantAsRead(it).data) }
+        // The others in its pot name it
+        val standing = stored?.let { PlantStanding.read(it, store.mentioning(space, RecordKinds.plants.name, plantId), zone) }
+        val correcting = entryId?.let { id ->
+            val previous = state.correcting?.takeIf { it.entry.id == id }
+            val live = page?.let { corrected(it, id) }
+            if (live != null && live.entry.canChange && isCurrent()) {
+                val source = live.opened.forRecovery(previous?.opened, sheetCopy, active, plantId)
+                sheetCopy?.keep(active, plantId, source)
+                return@let live.copy(opened = source)
+            }
+            live ?: if (previous != null) previous.takeIf {
+                store.find(it.opened.row.key)?.let(MeasurementForm::isDeleted) != false
+            } else page?.let { recover(id) }
+        }
+        update { it.copy(phase = if (page == null) PlantPagePhase.Gone else PlantPagePhase.Ready, page = page, today = today(), departure = departure, standing = standing, correcting = correcting) }
+    }
+
     /** The sheet that corrects this entry is open, or none is. The entry is kept as it was, in case it is deleted meanwhile. */
     suspend fun correcting(entryId: String?) {
-        if (entryId == correctingId) return
-        correctingId = entryId
-        if (entryId == null) update { it.copy(correcting = null) } else load()
+        reading.withLock {
+            if (entryId == correctingId) return
+            correctingId = entryId
+            if (entryId == null) {
+                // A refresh that started before the close must finish before we clear both copies.
+                update { it.copy(correcting = null) }
+                sheetCopy?.clear()
+                return
+            }
+        }
+        load()
     }
 
     /** The sheet for how the plant left is open, or it isn't. */
     suspend fun leaving(open: Boolean) {
-        if (open == (leavingRow != null)) return
-        leavingRow = if (open) row else null
+        reading.withLock {
+            if (open == (leavingRow != null)) return
+            leavingRow = if (open) row else null
+            if (open) {
+                leavingRow?.let { if (isCurrent()) sheetCopy?.keep(active, plantId, OpenedEntry(it)) }
+            } else sheetCopy?.clear()
+        }
         if (!open) load()
+    }
+
+    private suspend fun recover(id: String): CorrectedEntry? {
+        val opened = sheetCopy?.read(active, plantId, id, setOf(RecordKinds.careLogs.name, RecordKinds.timeline.name)) ?: return null
+        if (store.find(opened.row.key)?.let { !MeasurementForm.isDeleted(it) } == true) return null
+        val entry = reader.correction(plantId, opened, active.personId, role, language == "da") ?: return null
+        return CorrectedEntry(entry, entry.at.toLocalDateTime(zone).date, opened)
     }
 
     /** Null when the entry isn't there any more. */
@@ -297,8 +354,13 @@ internal class PlantPageSession(
     ) = write { context ->
         val row = store.find(RecordKey(space, RecordKinds.careLogs.name, logId))
         val (now, base) = if (row == null || MeasurementForm.isDeleted(row)) {
+            if (role == CollectionRole.Helper && row != null)
+                require(HelperSync.maySend(row.key.kind, row.json, active.personId.orEmpty(), role))
             val kept = keptWhenDeleted<DiaryCare>(logId)
-            (kept.entry as DiaryCare) to EditBase.of(row, kept.opened.row, question.answers, context)
+            val base = EditBase.of(row, kept.opened.row, question.answers, context)
+            // A local deletion can still hold newer fields. Merge against the row that will come back.
+            val entry = reader.correction(plantId, OpenedEntry(base.row), active.personId, role, language == "da")
+            (entry as? DiaryCare ?: throw RecordGoneException()) to base
         } else stored<DiaryCare>(logId).first to EditBase.of(row, row, question.answers, context)
         val newer = CareForm.of(now, language == "da").entry(today())
         val care = if (was == null) correct(now) else correctedCare(was(now), correct(now), newer, question.answers)
@@ -312,8 +374,19 @@ internal class PlantPageSession(
     ) = write { context ->
         val row = store.find(RecordKey(space, RecordKinds.timeline.name, entryId))
         val isGone = row == null || MeasurementForm.isDeleted(row)
+        if (isGone && role == CollectionRole.Helper && row != null)
+            require(HelperSync.maySend(row.key.kind, row.json, active.personId.orEmpty(), role))
         val kept = if (isGone) keptWhenDeleted<DiaryNote>(entryId) else null
-        val (now, on) = if (kept != null) (kept.entry as DiaryNote) to kept.day else stored<DiaryNote>(entryId)
+        val (now, on) = when {
+            kept == null -> stored<DiaryNote>(entryId)
+            !question.answers.bringBack || row == null -> (kept.entry as DiaryNote) to kept.day
+            else -> {
+                val base = EditBase.of(row, kept.opened.row, question.answers, context)
+                val entry = reader.correction(plantId, kept.opened.copy(row = base.row), active.personId, role, language == "da")
+                    as? DiaryNote ?: throw RecordGoneException()
+                entry to entry.at.toLocalDateTime(zone).date
+            }
+        }
         val (text, day) = correct(now, on)
         val writes = NoteCorrections(context, role, language == "da").correct(SubjectType.Plant, plantId, row, kept?.opened, text, day,
             bringBack(now), measures, was, photosAndMeasurements(), list(RecordKinds.ownMeasureKinds), question.answers)

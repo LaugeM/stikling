@@ -39,6 +39,9 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
 import app.stikling.photos.AddPhoto
 import app.stikling.photos.PhotoTarget
+import app.stikling.plantform.FormPlace
+import app.stikling.plantform.LocalFormPlace
+import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plants.ControlShape
 import app.stikling.plants.OpenPages
 import app.stikling.plants.newBatchPage
@@ -52,7 +55,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-internal fun propagationActionsViewModelKey(space: RecordSpace) = "propagation-actions|${space.owner.name}|${space.id}"
+internal fun propagationActionsViewModelKey(space: RecordSpace, place: FormPlace = FormPlace.Propagate) =
+    "propagation-actions|${space.owner.name}|${space.id}|$place"
 
 @Composable
 internal fun PropagationRoute(
@@ -78,12 +82,18 @@ internal fun PropagationRoute(
         var splitFrom by rememberSaveable { mutableStateOf<String?>(null) }
         val state = rememberLazyListState()
         val scope = rememberCoroutineScope()
-        val back = {
+        val visit = rememberSaveable { Uuid.random().toString() }
+        val guard = LocalUnsavedForms.current
+        val formId = "propagation-sheet|$visit"
+        val leave = {
             val from = splitFrom
             if (from != null) {
                 splitFrom = null
                 selected = from
             } else if (start == null) selected = null else onBack()
+        }
+        val back = {
+            if (guard == null) leave() else guard.ask({ form, _ -> form.id == formId }, leave)
         }
         BackHandler(enabled = selected != null, onBack = back)
         var refresh by remember { mutableIntStateOf(0) }
@@ -93,9 +103,10 @@ internal fun PropagationRoute(
         val inches = LocalUnits.current.inches
         val text = remember(resources, language, inches) { PropagationText(resources, inches) }
         val actions: PropagationActionsViewModel = viewModel(
-            key = propagationActionsViewModelKey(view.space),
+            key = propagationActionsViewModelKey(view.space, LocalFormPlace.current ?: FormPlace.Propagate),
             factory = PropagationActionsViewModel.Factory,
         )
+        SideEffect { actions.visit(visit, selected) }
         val status by app.sync.state.collectAsStateWithLifecycle()
         // The two can arrive in different frames while the account changes
         val active = status.active?.takeIf { it.space == view.space }
@@ -114,7 +125,9 @@ internal fun PropagationRoute(
             DisposableEffect(activity) {
                 onDispose { if (activity?.isChangingConfigurations != true) actions.createdBatchOpened() }
             }
-            PropagationSheets(actions, view, text)
+            if (active != null && actions.visit == visit && actions.sheet?.owner == active && actions.sheet?.batchId == selected) {
+                PropagationSheets(actions, view, text, formId)
+            }
             doing?.let { BatchMenuSheets(it) }
             val zone = remember { TimeZone.currentSystemDefault() }
             // What is on screen stays while it is read again, so a save doesn't lose the place
@@ -135,7 +148,8 @@ internal fun PropagationRoute(
                     }
                 }
                 if (list.isEmpty) {
-                    LaunchedEffect(Unit) { selected = null }
+                    // A sheet still has to say that its batch was deleted.
+                    LaunchedEffect(actions.hasOpenSheet) { if (!actions.hasOpenSheet) selected = null }
                     // The last one was deleted on a page that is about to be left
                     if (doing?.isDeleting != true) empty(add)
                     return@Load

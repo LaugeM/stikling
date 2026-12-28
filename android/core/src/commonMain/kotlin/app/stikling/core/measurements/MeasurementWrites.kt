@@ -43,7 +43,7 @@ class MeasurementWrites(private val c: WriteContext, private val role: Collectio
         val data = row.data
         val kind = data.webField("kind")?.let { requireNotNull(DotNetEnum.parse((it as? JsonPrimitive)?.content.orEmpty(), TimelineKind.entries, ignoreCase = true)) }
             ?: TimelineKind.Created
-        val event = data.webField("event").string?.let { DotNetEnum.parse(it, TimelineEvent.entries) }
+        val event = data.webField("event").string?.let { DotNetEnum.parse(it, TimelineEvent.entries, ignoreCase = true) }
         val date = data.text("occurredAt") ?: "0001-01-01T00:00:00+00:00"
         requireNotNull(timestamp(date, c.zone))
         return Entry(row.key.id, subject(data), data.idAt("subjectId") ?: EMPTY, date,

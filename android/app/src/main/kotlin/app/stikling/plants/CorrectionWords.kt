@@ -87,8 +87,9 @@ internal class CareWords(private val resources: Resources, private val text: Dia
 internal class LeavingWords(private val resources: Resources, private val danish: Boolean) : EditWords {
     override fun heading(unit: EditUnit): String = resources.getString(R.string.plant_form_gone_what_group)
 
-    override fun value(unit: EditUnit, values: JsonObject): String {
-        val form = PlantDeparture(values)
+    override fun value(unit: EditUnit, values: JsonObject): String = describe(PlantDeparture(values))
+
+    fun describe(form: PlantDeparture): String {
         val sold = form.status == PlantStatus.Sold
         // A question on the sheet is a name with a colon after it here
         fun part(label: Int, text: String) = text.ifBlank { null }?.let { "${resources.getString(label).trimEnd('?')}: $it" }

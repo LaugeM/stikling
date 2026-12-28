@@ -462,17 +462,21 @@ internal fun StiklingApp(
     }
     fun selectTab(tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false) {
         // Picked in the menu, a tab starts over. One that is on screen keeps its page.
+        // The person may visit other tabs before returning to a saved propagation sheet.
+        val resume = tab == Tab.Propagate && !newPropagation &&
+            unsaved.hasCoveredPropagation(collection.space.id)
         val startsOver = tab != current || searchOpen || problems != null
         unsaved.ask({ form, drawn ->
             startsOver && drawn || when (form.place) {
                 // Any tab closes these: the pages over the tabs, the ones on Today and what is open under More
                 FormPlace.Search, FormPlace.Problems, FormPlace.Today, FormPlace.More -> true
-                FormPlace.Propagate -> startsOver && tab == Tab.Propagate
+                FormPlace.Propagate -> startsOver && !resume && (tab == Tab.Propagate ||
+                    current == Tab.Propagate && form.id.startsWith("propagation-sheet|"))
                 // Plants keeps its pages for each collection, until a new plant takes their place
                 FormPlace.Plants -> newPlant && form.space == collection.space.id
             }
         }) {
-            if (startsOver) covered.removeState(tab.name)
+            if (startsOver && !resume) covered.removeState(tab.name)
             if (newPlant) addPlant = true
             if (newPropagation) startPropagation = true
             searchOpen = false
@@ -520,6 +524,7 @@ internal fun StiklingApp(
             sellersOpen -> sellersOpen = false
             suppliesOpen -> suppliesOpen = false
             settingsOpen -> settingsOpen = false
+            current == Tab.Propagate -> selectTab(Tab.Today)
             else -> current = Tab.Today
         }
     }

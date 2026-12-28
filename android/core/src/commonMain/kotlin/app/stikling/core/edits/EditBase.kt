@@ -48,9 +48,13 @@ class EditBase private constructor(val row: RawRecord, val comesBack: Boolean) {
             val whole = if (stored == null || stored.isStripped()) opened else stored
             val stamp = updatedToPass(*listOfNotNull(opened.data, stored?.data).toTypedArray(), now = context.now, zone = context.zone)
             val name = stored?.takeIf { whole === opened }?.data?.webField("name")?.takeIf { it != JsonNull }
+            // A pull can supply a creator that wasn't known when the correction opened.
+            val creator = stored?.takeIf { whole === opened && it.key.kind in setOf("timeline", "careLogs") }
+                ?.data?.webField("createdBy")?.takeUnless { it == JsonNull }
             val live = whole.edit(buildList {
                 addAll(whole.data.setEdits("deletedAt", JsonNull))
                 stamp?.let { addAll(whole.data.setEdits("updatedAt", JsonPrimitive(it))) }
+                creator?.let { addAll(whole.data.setEdits("createdBy", it)) }
                 name?.let { addAll(whole.data.setEdits("name", it)) }
             })
             return EditBase(live, comesBack = true)

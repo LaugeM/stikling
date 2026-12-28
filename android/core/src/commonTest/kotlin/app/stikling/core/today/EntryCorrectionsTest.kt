@@ -52,6 +52,18 @@ class EntryCorrectionsTest {
     ) = NoteCorrections(context, CollectionRole.Editor, danish = false)
         .correct(SubjectType.Plant, plant, stored, opened, text, on, bringBack, measures, was, records, emptyList(), answers)
 
+    @Test
+    fun aHelperCannotRestoreSomeoneElsesDeletionWithAnOlderCopy() {
+        val deleted = RawRecord.read(space, "timeline",
+            """{"id":"$entryId","createdBy":"$entryId","deletedAt":"2026-12-17T10:00:00Z"}""")
+        val opened = OpenedEntry(note("Before", ""","createdBy":"$plant""""))
+        assertFailsWith<IllegalArgumentException> {
+            NoteCorrections(context.copy(createdBy = plant), CollectionRole.Helper, false)
+                .correct(SubjectType.Plant, plant, deleted, opened, "After", day, null, MeasureDraft(),
+                    NoteShown("Before"), emptyList(), emptyList(), EditAnswers(bringBack = true))
+        }
+    }
+
     private fun asked(what: () -> Unit) = assertFailsWith<AskFirst> { what() }.question
     private fun applied(rows: List<RawRecord>, writes: List<RecordWrite>?): List<RawRecord> {
         val all = LinkedHashMap(rows.associateBy { it.key })

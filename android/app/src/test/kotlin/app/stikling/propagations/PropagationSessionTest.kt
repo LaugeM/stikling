@@ -25,6 +25,7 @@ import app.stikling.core.timeline.BringBack
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.today.NoteShown
 import app.stikling.edits.deletedElsewhere
+import app.stikling.edits.SheetCopy
 import app.stikling.storage.contract.MemoryRecordStore
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -592,6 +593,96 @@ class PropagationSessionTest {
         assertEquals(0, saves)
     }
 
+    @Test
+    fun theRecoveredCorrectionWarnsAboutDeletedPhotosAndNeverReplacesALiveEntry() = runBlocking {
+        val folder = java.nio.file.Files.createTempDirectory("correction").toFile()
+        try {
+            val copy = SheetCopy(folder)
+            batch()
+            entry(70, ""","photoIds":["${id(80)}"]""")
+            session().openedEntry(id(1), id(70), copy)
+            store.deletedElsewhere(mapOf("timeline" to id(70)), by = person, at = Instant.parse("2026-12-22T12:01:00Z"))
+            val reopened = SheetCopy(folder, copy.token)
+            val restored = session().openedEntry(id(1), id(70), reopened, restoring = true)!!
+            assertTrue(restored.entry.hasPhotos)
+            entry(70, on = "2026-12-09")
+            val live = session().openedEntry(id(1), id(70), reopened, restoring = true)!!
+            assertEquals(LocalDate(2026, 12, 9), live.entry.day)
+            assertFalse(live.entry.hasPhotos)
+            assertNull(session().openedEntry(id(2), id(70), reopened, restoring = true))
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aFullDiskStillLetsThePersonCorrectAnEntry() = runBlocking {
+        batch()
+        entry(70)
+        val file = java.io.File.createTempFile("full", null)
+        try {
+            val opened = session().openedEntry(id(1), id(70), SheetCopy(file))
+            assertEquals("Words", opened?.entry?.text)
+        } finally {
+            file.delete()
+        }
+        Unit
+    }
+
+    @Test
+    fun aMeasurementIsKeptBetweenTheTwoPartsOfAPull() = runBlocking {
+        batch()
+        entry(70, ""","event":"Measured"""", kind = "Change")
+        put("measurements", """{"id":"${id(71)}","entryId":"${id(70)}","subjectType":"Propagation","subjectId":"${id(1)}",
+            "kind":"Height","value":12,"measuredAt":"2026-12-05T12:00:00Z","updatedAt":"2026-12-05T12:00:00Z"}""")
+        val folder = java.nio.file.Files.createTempDirectory("measured").toFile()
+        try {
+            val copy = SheetCopy(folder)
+            val at = Instant.parse("2026-12-22T12:01:00Z")
+            val first = session().openedEntry(id(1), id(70), copy)!!
+            assertEquals(1, first.stored.measurements.size)
+            store.deletedElsewhere(mapOf("measurements" to id(71)), by = person, at = at)
+            val between = session().openedEntry(id(1), id(70), copy, restoring = true)!!
+            store.deletedElsewhere(mapOf("timeline" to id(70)), by = person, at = at)
+            val reopened = session().openedEntry(id(1), id(70), SheetCopy(folder, copy.token), restoring = true)!!
+            assertEquals(1, between.stored.measurements.size)
+            assertEquals(1, reopened.stored.measurements.size)
+        } finally {
+            folder.deleteRecursively()
+        }
+        Unit
+    }
+
+    @Test
+    fun aPartialPullKeepsTheMissingMeasurementOnlyForTheSameEntryVersion() = runBlocking {
+        batch()
+        entry(70)
+        suspend fun measure(number: Int, kind: String) = put("measurements",
+            """{"id":"${id(number)}","entryId":"${id(70)}","subjectType":"Propagation","subjectId":"${id(1)}",
+                "kind":"$kind","value":12,"measuredAt":"2026-12-05T12:00:00Z","updatedAt":"2026-12-05T12:00:00Z"}""")
+        measure(71, "Height")
+        measure(72, "Width")
+        val first = session().openedEntry(id(1), id(70))!!
+        store.deletedElsewhere(mapOf("measurements" to id(71)), by = person, at = Instant.parse("2026-12-22T12:01:00Z"))
+        val between = session().openedEntry(id(1), id(70), previous = first.stored)!!
+        assertEquals(2, between.stored.measurements.size)
+        assertEquals(1, between.entry.measures.size)
+        entry(70, on = "2026-12-09")
+        val newer = session().openedEntry(id(1), id(70), previous = between.stored)!!
+        assertEquals(listOf(id(72)), newer.stored.measurements.map { it.key.id })
+    }
+
+    @Test
+    fun fullDeletionKeepsTheNewerPropagationDay() = runBlocking {
+        batch()
+        entry(70)
+        val opened = session().openedEntry(id(1), id(70))!!
+        entry(70, ""","deletedAt":"2026-12-10T12:00:00Z"""", on = "2026-12-08")
+        session().correctEntry(id(1), id(70), was = NoteShown("Words"), opened = opened,
+            answers = EditAnswers(bringBack = true)) { "Two roots" to it.day!! }
+        assertTrue(text(storedEntry(70).data["occurredAt"])!!.startsWith("2026-12-08"))
+    }
+
     private fun bringsBack(measured: Boolean) = runBlocking {
         batch()
         entry(70, ""","createdBy":"$person","unknown":{"number":1.00}""")
@@ -607,8 +698,8 @@ class PropagationSessionTest {
         assertEquals(EditQuestion.Deleted, (asked as AskFirst).question)
         save(EditAnswers(bringBack = true))
 
-        // It is still by the one it was by when the sheet opened
-        assertEquals(listOf("Two roots", id(1), "Propagation", "Note", person, null),
+        // The creator from the server takes precedence over the local copy
+        assertEquals(listOf("Two roots", id(1), "Propagation", "Note", id(902), null),
             listOf("text", "subjectId", "subjectType", "kind", "createdBy", "deletedAt").map { text(storedEntry(70).data[it]) })
         assertTrue(text(storedEntry(70).data["occurredAt"])!!.startsWith("2026-12-05"))
         assertTrue(storedEntry(70).json.contains(""""unknown":{"number":1.00}"""))
@@ -621,6 +712,26 @@ class PropagationSessionTest {
 
     @Test
     fun aNoteThatASyncDeletedComesBackWithItsMeasurement() = bringsBack(measured = true)
+
+    @Test
+    fun aLowercaseMeasurementRegeneratesItsHistory() = restoreMeasurement("measured")
+
+    @Test
+    fun aPaddedMeasurementRegeneratesItsHistory() = restoreMeasurement(" measured ")
+
+    private fun restoreMeasurement(event: String) = runBlocking {
+        batch()
+        entry(70, ""","event":"$event"""", kind = "Change")
+        val opened = session().openedEntry(id(1), id(70))!!
+        assertTrue(opened.entry.canCorrect && opened.entry.isMeasured)
+        store.deletedElsewhere(mapOf("timeline" to id(70)), by = person, at = Instant.parse("2026-12-22T12:01:00Z"))
+        session().correctEntry(id(1), id(70), MeasureDraft(typed = mapOf("Height" to "14")),
+            opened = opened, answers = EditAnswers(bringBack = true)) { null to it.day!! }
+        val saved = storedEntry(70).data
+        assertTrue(text(saved["text"])!!.contains("14"))
+        assertTrue(saved["lines"].toString().contains("14"))
+        assertEquals("14", text(list("measurements").single()["value"]))
+    }
 
     @Test
     fun aMeasurementRecognisedByTheEditorCannotClearTheFirstRoot() = runBlocking {
