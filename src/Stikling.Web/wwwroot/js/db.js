@@ -881,7 +881,7 @@ async function settingsTransaction(personId, stores, mode, work, ordinarySave = 
         let read;
         (pending || owner).onsuccess = () => {
             if (personId && owner.result?.personId !== personId) return;
-            if (pending && pending.result?.firstSettingsMerge) return;
+            if (pending && (uploadActive(pending.result) || confirmedMerge(pending.result))) return;
             allowed = true;
             read = work(tx);
         };
@@ -903,9 +903,22 @@ export async function getFirstSettingsMark(personId) {
     return entry?.firstMark ?? entry?.mark ?? null;
 }
 
+function uploadActive(entry) {
+    return !!entry?.firstUpload && Math.abs(Date.now() - entry.firstUpload.started) < 120_000;
+}
+
+export async function firstSettingsInFlight(personId) {
+    return uploadActive(await settingsChange(personId));
+}
+
+// A lost reply can also mean the upload succeeded. Only a 412 confirms a conflict.
+function confirmedMerge(entry) {
+    return entry?.firstUpload ? null : entry?.firstSettingsMerge ?? null;
+}
+
 // A 412 tells us to merge the next settings we fetch, even if the connection drops before we get them.
 export async function getFirstSettingsMerge(personId) {
-    return (await settingsChange(personId))?.firstSettingsMerge ?? null;
+    return confirmedMerge(await settingsChange(personId));
 }
 
 // Reserve the conditional PUT before sending it. A tab can close without releasing
@@ -919,8 +932,8 @@ export function beginFirstSettings(changed, personId, mark, attempt, firstMark =
         request.onsuccess = () => {
             const entry = request.result;
             if (!entry || entry.mark !== mark || (entry.firstMark ?? entry.mark) !== firstMark) return;
-            if (entry.firstUpload && Math.abs(Date.now() - entry.firstUpload.started) < 120_000) return;
-            if (entry.firstSettingsMerge && !entry.firstUpload) return;
+            if (uploadActive(entry)) return;
+            if (confirmedMerge(entry)) return;
             entry.firstUpload = { attempt, started: Date.now() };
             if (!inherited.result)
                 entry.firstSettingsMerge = [...new Set([...(entry.firstSettingsMerge ?? []), ...changed])];
@@ -964,7 +977,7 @@ export function replacePendingSettings(expected, merged, personId) {
         const current = settings.get(expected.id);
         let saved = false;
         current.onsuccess = () => {
-            if (!pending.result?.firstSettingsMerge
+            if (!confirmedMerge(pending.result)
                 || pending.result.id !== expected.id || merged.id !== expected.id
                 || JSON.stringify(current.result) !== JSON.stringify(expected)) return;
             settings.put(merged);
@@ -1176,8 +1189,7 @@ export async function markSent(sent, personId, attempt = null) {
                     // A late reply cannot claim another person's settings. For this person the server
                     // now has them, even if an edit made meanwhile must stay on the change list.
                     const entry = request.result;
-                    if (!entry || (entry.firstUpload?.attempt ?? null) !== attempt) return;
-                    if (!attempt && entry.firstSettingsMerge) return;
+                    if (!entry || (attempt ? entry.firstUpload?.attempt !== attempt : uploadActive(entry) || confirmedMerge(entry))) return;
                     if ((entry.firstMark ?? entry.mark) !== (firstMark ?? mark)) return;
                     tx.objectStore("syncState").delete("inheritedSettings");
                     if (entry.mark !== mark) {

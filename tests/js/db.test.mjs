@@ -1713,7 +1713,9 @@ test("only the tab that reserved the first upload can finish it", async () => {
     const [reset] = await db.getPending(["settings"], 1);
     assert.equal(await db.beginFirstSettings([], "person", reset.mark, "b", sent.mark), false);
     await db.endFirstSettings("person", "b", false);
-    assert.deepEqual(await db.getFirstSettingsMerge(), ["theme"]);
+    assert.equal(await db.firstSettingsInFlight(), true);
+    assert.equal(await db.getFirstSettingsMerge(), null);
+    assert.equal(await db.replacePendingSettings(reset.data, local, "person"), false);
     await db.markSent([sent], "person", "a");
     assert.equal(await db.getFirstSettingsMerge(), null);
     assert.equal(await db.getFirstSettingsMark(), reset.mark);

@@ -160,6 +160,9 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task<string?> GetFirstSettingsMarkAsync() =>
         await (await Module).InvokeAsync<string?>("getFirstSettingsMark", preparedFor?.Person);
 
+    public async Task<bool> FirstSettingsInFlightAsync() =>
+        await (await Module).InvokeAsync<bool>("firstSettingsInFlight", preparedFor?.Person);
+
     public async Task<string[]?> GetFirstSettingsMergeAsync() =>
         await (await Module).InvokeAsync<string[]?>("getFirstSettingsMerge", preparedFor?.Person);
 

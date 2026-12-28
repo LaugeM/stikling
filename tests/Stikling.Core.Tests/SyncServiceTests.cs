@@ -1035,6 +1035,26 @@ public class SyncServiceTests
     }
 
     [Fact]
+    public async Task A_tab_waiting_for_success_does_not_merge_over_a_later_remote_choice()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        var later = Json(new UserSettings { UpdatedAt = Monday.AddMinutes(1), Theme = ThemeMode.Light });
+        server.AfterPutSettings = () =>
+        {
+            server.AfterPutSettings = null;
+            server.PutSettingsAsync(later).GetAwaiter().GetResult();
+            Sync(phone).GetAwaiter().GetResult();
+        };
+
+        await Sync(phone);
+        await Sync(phone);
+
+        Assert.True(JsonElement.DeepEquals(later, (await server.GetSettingsAsync())!.Value));
+        Assert.True(JsonElement.DeepEquals(later, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
     public async Task A_second_tab_pulling_before_the_412_keeps_both_choices()
     {
         phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });

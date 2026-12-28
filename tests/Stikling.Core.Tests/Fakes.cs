@@ -859,7 +859,9 @@ internal sealed class FakeSyncStore : ISyncStore
     public Task<string?> GetFirstSettingsMarkAsync() =>
         Task.FromResult(firstSettingsMark ?? Pending.GetValueOrDefault((SyncKinds.Settings, UserSettings.SettingsId)));
 
-    public Task<string[]?> GetFirstSettingsMergeAsync() => Task.FromResult(firstSettingsMerge);
+    public Task<bool> FirstSettingsInFlightAsync() => Task.FromResult(firstAttempt != null);
+
+    public Task<string[]?> GetFirstSettingsMergeAsync() => Task.FromResult(firstAttempt == null ? firstSettingsMerge : null);
 
     private string? firstAttempt;
 
@@ -889,7 +891,7 @@ internal sealed class FakeSyncStore : ISyncStore
     {
         BeforeSavingFromServer?.Invoke();
         var key = (SyncKinds.Settings, UserSettings.SettingsId);
-        if (firstSettingsMerge is null || !Records.TryGetValue(key, out var current) || !JsonElement.DeepEquals(current, expected))
+        if (firstAttempt != null || firstSettingsMerge is null || !Records.TryGetValue(key, out var current) || !JsonElement.DeepEquals(current, expected))
             return Task.FromResult(false);
 
         Records[key] = merged;

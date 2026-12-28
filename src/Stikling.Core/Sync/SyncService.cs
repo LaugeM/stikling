@@ -68,6 +68,9 @@ public interface ISyncStore
     /// <summary>The settings change that an empty pull can start a merge for.</summary>
     Task<string?> GetFirstSettingsMarkAsync();
 
+    /// <summary>Another tab is waiting to learn whether the first upload succeeded.</summary>
+    Task<bool> FirstSettingsInFlightAsync();
+
     /// <summary>The unfinished merge on the pending settings change, if any.</summary>
     Task<string[]?> GetFirstSettingsMergeAsync();
 
@@ -188,7 +191,8 @@ public sealed class SyncService(
         var firstMark = await store.GetFirstSettingsMarkAsync();
         var settings = await server.GetSettingsAsync(subject);
         JsonElement? retry = null;
-        if (settings is { } pulled)
+        var waiting = await store.FirstSettingsInFlightAsync();
+        if (!waiting && settings is { } pulled)
         {
             if (await ReplaceInheritedAsync(pulled))
                 received++;
@@ -198,7 +202,8 @@ public sealed class SyncService(
                 received += await SaveAsync([new SyncRecord(SyncKinds.Settings, pulled)]);
         }
 
-        var (sent, newer, refused, blocked) = await SendAsync(collectionId, me, settings is null, firstMark, retry, cancellationToken);
+        var upload = waiting ? SettingsUpload.Wait : settings is null ? SettingsUpload.First : SettingsUpload.Update;
+        var (sent, newer, refused, blocked) = await SendAsync(collectionId, me, upload, firstMark, retry, cancellationToken);
         return new SyncResult(received + newer, sent, refused, blocked, moreToFetch);
     }
 
@@ -221,8 +226,10 @@ public sealed class SyncService(
         return state;
     }
 
+    private enum SettingsUpload { Wait, First, Update }
+
     private async Task<(int Sent, int Newer, int Refused, int Blocked)> SendAsync(
-        Guid collectionId, MemberAccess me, bool firstSettings, string? firstMark, JsonElement? retry, CancellationToken cancellationToken)
+        Guid collectionId, MemberAccess me, SettingsUpload upload, string? firstMark, JsonElement? retry, CancellationToken cancellationToken)
     {
         int sent = 0, newer = 0;
 
@@ -264,9 +271,10 @@ public sealed class SyncService(
                     }
                     else if (record.Kind == SyncKinds.Settings)
                     {
-                        if (firstSettings && firstMark != (record.FirstMark ?? record.Mark))
+                        if (upload == SettingsUpload.Wait ||
+                            upload == SettingsUpload.First && firstMark != (record.FirstMark ?? record.Mark))
                             continue;
-                        var attempt = firstSettings ? Guid.NewGuid().ToString() : null;
+                        var attempt = upload == SettingsUpload.First ? Guid.NewGuid().ToString() : null;
                         if (attempt != null && !await store.BeginFirstSettingsAsync(ChangedSettings(data), record, attempt))
                             continue;
                         if (await SendSettingsAsync(record, data, attempt, retry, cancellationToken) is { } savedHere)
@@ -376,7 +384,7 @@ public sealed class SyncService(
     private async Task<int?> UploadSettingsAsync(JsonElement data)
     {
         // Recheck the destination and any 412 another tab recorded after the pull.
-        if (await store.GetFirstSettingsMergeAsync() is not null)
+        if (await store.FirstSettingsInFlightAsync() || await store.GetFirstSettingsMergeAsync() is not null)
             return null;
         return await server.PutSettingsAsync(data, false, subject) is { } kept
             ? await SaveAsync([new SyncRecord(SyncKinds.Settings, kept)])
