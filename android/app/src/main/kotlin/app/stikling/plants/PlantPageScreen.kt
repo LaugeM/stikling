@@ -278,11 +278,13 @@ private fun Ready(
             // One write goes at a time, so it is the last one that was put there
             unsaved.value.lastOrNull { it.sheet == sent }?.let { unsaved.value -= it }
             if (sheet == sent) sheet = null
-            if ((state.saved as? JustSaved.Action)?.action?.leadsToGone() == true) state.departure?.let { stored ->
+            val saved = state.saved as? JustSaved.Action
+            if (saved?.action?.leadsToGone() == true) state.departure?.let { stored ->
                 drafts.leaving(stored.to(PlantStatus.Died).pick("leftBecause", "Culled"))
                 sheet = "gone"
             }
             sent = null
+            if (sheet == null) saved?.singleChild?.let(links.plant)
         }
         writes = state.writes
     }

@@ -369,7 +369,7 @@ object PottedTogetherWrites {
     }
 
     /** Plant.DisplayName, including the two resource fallbacks used when no name is stored. */
-    private fun displayName(plant: PlantRow): String {
+    internal fun displayName(plant: PlantRow): String {
         formText(plant.text("nickname"))?.let { return it }
         val qualifier = plant.tolerant("nameQualifier", SurenessName.entries)
         val genus = formText(plant.text("genus"))?.let {

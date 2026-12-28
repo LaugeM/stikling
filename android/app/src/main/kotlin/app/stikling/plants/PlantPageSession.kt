@@ -82,7 +82,7 @@ internal sealed interface JustSaved {
     /** That it left, or that it is back. */
     data object Status : JustSaved
     /** Something from the menu with more about the plant. */
-    data class Action(val action: PlantAction) : JustSaved
+    data class Action(val action: PlantAction, val singleChild: String? = null) : JustSaved
 }
 
 /** [Changed] and [BatchChanged] are an action that no longer fits, because the plant or the propagation was changed after the person opened it. */
@@ -433,7 +433,12 @@ internal class PlantPageSession(
     suspend fun act(action: PlantAction) = write { context ->
         val now = PlantFormRecords.read(store, space, active.person, zone)
         when (val outcome = PlantActionPlan.plan(action, plantId, now, role, context, language == "da", potName)) {
-            is PlantActionOutcome.Save -> outcome.writes to JustSaved.Action(action)
+            is PlantActionOutcome.Save -> {
+                val child = if (action is PlantAction.SplitOff && action.count == 1)
+                    outcome.writes.filterIsInstance<RecordWrite.New>().single { it.record.key.kind == RecordKinds.plants.name }.record.key.id
+                else null
+                outcome.writes to JustSaved.Action(action, child)
+            }
             PlantActionOutcome.Changed -> throw PlantChangedException()
             PlantActionOutcome.Gone -> throw RecordGoneException()
         }

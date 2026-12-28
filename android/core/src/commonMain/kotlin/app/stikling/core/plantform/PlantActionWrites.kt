@@ -410,6 +410,62 @@ object PlantActionWrites {
         return listOf(checked(record, after, ctx), entry(record.key.id, momentOn(date, ctx), listOf(line), ctx))
     }
 
+    // Plant.Duplicate keeps the name and growing conditions. The new plants have their own pots and origin.
+    private val inherited = setOf(
+        "genus", "species", "cultivar", "nameQualifier", "nameNote", "placeId", "light", "likesLight",
+        "likesWater", "likesHumidity", "growingSeason", "restHow", "eatsIt", "lowestTemperature", "goodMonths",
+        "medium", "soilMixId", "soilBatchId", "wateringFeedId", "wateringFeedEvery", "waterBy", "waterType",
+        "tags", "needsAHand", "traits", "ownFields"
+    )
+
+    /** PlantService.SplitOffAsync. Each new plant gets its own history and the original keeps at least one. */
+    fun splitOff(record: RawRecord, count: Int, nickname: String?, date: LocalDate, role: CollectionRole,
+                 ctx: WriteContext): List<RecordWrite> {
+        permit(role, ctx)
+        val data = plant(record, ctx)
+        val parent = PlantRow(data)
+        val today = today(ctx)
+        require(parent.inCollection && date <= today && count in 1 until parent.howMany) { "invalid" }
+        val left = parent.howMany - count
+        val edit = checked(record, data.toMutableMap().apply {
+            put("count", if (left == 1) JsonNull else JsonPrimitive(left))
+        }, ctx)
+
+        val base = PlantRow.defaults.toMutableMap()
+        base.putAll(data.filterKeys { it in inherited })
+        base["parentPlantId"] = JsonPrimitive(record.key.id)
+        base["origin"] = JsonPrimitive("Propagated")
+        base["acquiredOn"] = JsonPrimitive(date.toString())
+        val stamp = JsonPrimitive(formStamp(ctx.now))
+        base["createdAt"] = stamp
+        base["updatedAt"] = stamp
+        val name = formText(nickname)
+        val parentName = PottedTogetherWrites.displayName(parent)
+        val from = PlantLine("SplitOffFrom", "Split off from $parentName", textArg(parentName))
+        val at = momentOn(date, ctx)
+        val names = mutableListOf<String>()
+        var onlyChild: String? = null
+        return buildList {
+            for (n in 1..count) {
+                val id = ctx.newId()
+                if (count == 1) onlyChild = id
+                val child = base.toMutableMap()
+                child["id"] = JsonPrimitive(id)
+                child["nickname"] = JsonPrimitive(if (name == null || count == 1) name else "$name $n")
+                PlantRecordRules.normalize(child, numberChanged = true)
+                val row = PlantRow(child)
+                require(PlantRecordRules.valid(row, id, today)) { "invalid" }
+                names += PottedTogetherWrites.displayName(row)
+                add(RecordWrite.New(RawRecord.read(ctx.space, RecordKinds.plants.name, JsonObject(child).toString())))
+                add(FullPlantFormWrites.entry(id, at, "Created", listOf(from), ctx, relatedPlantId = record.key.id))
+            }
+            add(edit)
+            val joined = names.joinToString(", ")
+            val line = PlantLine("PottedUpOnTheirOwn", "Potted $count up on their own: $joined", numberArg(count), textArg(joined))
+            add(FullPlantFormWrites.entry(record.key.id, at, "Change", listOf(line), ctx, relatedPlantId = onlyChild))
+        }
+    }
+
     // ---- the shared pieces ----
 
     private fun permit(role: CollectionRole, ctx: WriteContext) {
