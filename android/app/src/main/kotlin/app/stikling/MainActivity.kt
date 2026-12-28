@@ -170,7 +170,10 @@ class MainActivity : ComponentActivity() {
             val status by app.sync.state.collectAsStateWithLifecycle()
             val view by app.collectionView.collectAsStateWithLifecycle()
             // The two flows can arrive in different frames during an account change.
-            val sync = if (status.active?.space == view.space) status else status.copy(active = null)
+            val sync = if (status.active?.space == view.space) status else status.copy(
+                active = null,
+                localLoaded = status.active == null && status.localLoaded,
+            )
             val active = sync.active
             val scope = active?.space?.id
             var systemColours by remember { mutableStateOf(appearance.systemColours) }
@@ -418,15 +421,16 @@ internal fun StiklingApp(
     var awayNavId by rememberSaveable { mutableIntStateOf(0) }
     // Pests and problems, over whichever tab it was opened from: "" for the list, else one of its pages.
     var problems by rememberSaveable { mutableStateOf<String?>(null) }
-    var lastSpace by rememberSaveable { mutableStateOf(collection.space.id) }
-    var lastSignedIn by rememberSaveable { mutableStateOf(sync.signedIn) }
-    LaunchedEffect(collection.space.id, sync.signedIn) {
-        if (lastSpace != collection.space.id || lastSignedIn != sync.signedIn) {
+    var lastSpace by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastSignedIn by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(sync.localLoaded, collection.space.id, sync.signedIn) {
+        if (!sync.localLoaded) return@LaunchedEffect
+        if (lastSpace != null && (lastSpace != collection.space.id || lastSignedIn != sync.signedIn)) {
             more.closeCollectionPages()
             problems = null
-            lastSpace = collection.space.id
-            lastSignedIn = sync.signedIn
         }
+        lastSpace = collection.space.id
+        lastSignedIn = sync.signedIn
     }
     // The pages opened from Today, and the collection they are in
     var todayPages by rememberSaveable { mutableStateOf(emptyList<String>()) }

@@ -88,4 +88,36 @@ class MoreStackTest {
         collection.value = CollectionView(RecordSpace(RecordOwner.Collection, "third"))
         app.onNodeWithText("Rooms").assertDoesNotExist()
     }
+
+    @Test
+    fun restoringWithStartupDefaultsKeepsTheOpenCollectionPage() {
+        val accountSpace = RecordSpace(RecordOwner.Collection, "signed-in")
+        val collection = mutableStateOf(CollectionView(accountSpace))
+        val sync = mutableStateOf(SyncStatus(signedIn = true, localLoaded = true, lastSuccess = 1L))
+        app.activityRule.scenario.onActivity { activity ->
+            val account = (activity.application as StiklingApplication).account
+            activity.setContent {
+                StiklingTheme {
+                    StiklingApp(
+                        account, TodayUi.Loading, sync.value, refresh = {}, collection = collection.value,
+                        plants = { _, _ -> }, onStartRound = {}, systemColours = false,
+                        systemColoursAvailable = false, onSystemColoursChanged = {},
+                    )
+                }
+            }
+        }
+        val unavailable = app.activity.getString(R.string.sync_no_collection)
+        app.onNodeWithText("More").performClick()
+        app.onNodeWithText("Rooms").performClick()
+        app.onNodeWithText(unavailable).assertExists()
+
+        // Simulate startup defaults before the account's space finishes loading
+        sync.value = SyncStatus()
+        collection.value = CollectionView()
+        app.waitForIdle()
+        // Then the account's loaded state arrives
+        collection.value = CollectionView(accountSpace)
+        sync.value = SyncStatus(signedIn = true, localLoaded = true, lastSuccess = 1L)
+        app.onNodeWithText(unavailable).assertExists()
+    }
 }
