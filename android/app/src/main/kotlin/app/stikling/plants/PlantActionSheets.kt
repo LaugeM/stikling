@@ -45,7 +45,7 @@ internal fun PlantActionSheet(which: String, doing: PlantDoing) {
     val fits = standing != null && when (which) {
         "act:delete" -> true
         "act:takeout" -> standing.pottedWith != null && !standing.isGone
-        "act:died", "act:gave" -> standing.inCollection && standing.count > 1
+        "act:died", "act:gave", "act:split" -> standing.inCollection && standing.count > 1
         "act:step" -> standing.inCollection && standing.move != null && doing.draft.step != null
         else -> standing.inCollection
     }
@@ -69,7 +69,7 @@ internal fun PlantActionSheet(which: String, doing: PlantDoing) {
             { was, now, since -> PlantAction.Flag(was, now, since) }) { choose -> WithOffers(doing) { choose() } }
         "act:together" -> TogetherSheet(doing, standing)
         "act:takeout" -> TakeOutSheet(doing, standing)
-        "act:died", "act:gave" -> SomeSheet(doing, standing, which == "act:gave")
+        "act:died", "act:gave", "act:split" -> SomeSheet(doing, standing, which)
         "act:delete" -> DeleteQuestion(doing, PlantAction.Delete, R.string.plant_actions_delete_title, stringResource(R.string.plant_actions_delete_ask, doing.name),
             if (standing.pottedHere.isEmpty()) null else stringResource(R.string.plant_actions_delete_potted, standing.pottedHere.joinToString(", ") { doing.names.plant(it).text }))
         else -> LaunchedEffect(which) { doing.leave() }
@@ -382,19 +382,40 @@ private fun TakeOutSheet(doing: PlantDoing, standing: PlantStanding) {
 }
 
 @Composable
-private fun SomeSheet(doing: PlantDoing, standing: PlantStanding, given: Boolean) {
+private fun SomeSheet(doing: PlantDoing, standing: PlantStanding, which: String) {
     val typed = doing.draft.number ?: "1"
     // At least one is left. Otherwise the plant itself is gone, and that is said somewhere else.
     val most = standing.count - 1
     val count = number(typed, most)
     val of = doing.draft.wasCount ?: standing.count
-    ActionSheet(doing, if (given) R.string.plant_actions_some_given else R.string.plant_actions_some_died, R.string.plant_form_save, count != null, {
-        if (given) PlantAction.GaveSome(checkNotNull(count), of, doing.draft.text, doing.day) else PlantAction.SomeDied(checkNotNull(count), of, doing.day)
+    val given = which == "act:gave"
+    val split = which == "act:split"
+    val needsName = split && standing.splitNeedsNickname
+    val ready = count != null && (!needsName || doing.draft.text.isNotBlank())
+    ActionSheet(doing, when {
+        given -> R.string.plant_actions_some_given
+        split -> R.string.plant_actions_some_split
+        else -> R.string.plant_actions_some_died
+    }, R.string.plant_form_save, ready, {
+        when {
+            given -> PlantAction.GaveSome(checkNotNull(count), of, doing.draft.text, doing.day)
+            split -> PlantAction.SplitOff(checkNotNull(count), of, doing.draft.text, doing.day)
+            else -> PlantAction.SomeDied(checkNotNull(count), of, doing.day)
+        }
     }) {
+        if (split) Hint(stringResource(R.string.plant_actions_split_note))
         NumberBox(doing, stringResource(R.string.plant_actions_how_many, standing.count.toString()), typed, most)
         PastDay(doing, R.string.plant_actions_date)
         if (given) TextBox(doing.draft.text, { typedName -> doing.change { it.copy(text = typedName) } },
             stringResource(R.string.plant_form_optional, stringResource(R.string.plant_actions_who)), done = {})
+        if (split) {
+            TextBox(doing.draft.text, { typedName -> doing.change { it.copy(text = typedName) } },
+                if (needsName) stringResource(R.string.plant_form_nickname)
+                else stringResource(R.string.plant_form_optional, stringResource(R.string.plant_form_nickname)), done = {})
+            // Several are numbered so they can be told apart, as on the web
+            if (count != null && count > 1) Hint(stringResource(R.string.plant_actions_split_numbered,
+                doing.draft.text.trim().ifEmpty { stringResource(R.string.plant_actions_example_name) }))
+        }
     }
 }
 

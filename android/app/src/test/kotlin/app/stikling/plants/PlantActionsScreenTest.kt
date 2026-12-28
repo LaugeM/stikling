@@ -579,6 +579,46 @@ class PlantActionsScreenTest {
     }
 
     @Test
+    fun someArePottedUpOnTheirOwnWithNumberedNames() {
+        show(""","genus":"Aloe","count":4""")
+        menu("Pot", "Potted some up on their own")
+        // At least one stays in the pot, so the whole pot can't be split off
+        ui.onNode(hasSetTextAction() and hasText("1")).performTextReplacement("4")
+        shown("Write a number from 1 to 3.")
+        tappable("Save").assertIsNotEnabled()
+        ui.onNode(hasSetTextAction() and hasText("4")).performTextReplacement("2")
+        // Several are numbered so they can be told apart
+        ui.onNode(hasSetTextAction() and hasText("Nickname (optional)")).performTextInput("Baby")
+        shown("Numbered when there are several, e.g. \"Baby 1\".")
+        save()
+        assertEquals("2", plant().text("count"))
+        shown("It's saved.")
+        val children = runBlocking { memory.list(active.space, "plants") }.map { it.data }.filter { it.text("parentPlantId") == id(1) }
+        assertTrue(opened.isEmpty())
+        assertEquals(listOf("Baby 1", "Baby 2"), children.mapNotNull { it.text("nickname") }.sorted())
+    }
+
+    @Test
+    fun splittingOffOneIsNotNumberedAndTheRowHidesWhenOneIsLeft() {
+        show(""","count":2""")
+        menu("Pot", "Potted some up on their own")
+        // This plant has no genus, so the new plant needs a nickname.
+        tappable("Save").assertIsNotEnabled()
+        ui.onNode(hasSetTextAction() and hasText("Nickname")).performTextInput("Baby")
+        ui.onNodeWithText("Numbered when there are several", substring = true).assertDoesNotExist()
+        save()
+        assertEquals("1", plant().text("count") ?: "1")
+        val children = runBlocking { memory.list(active.space, "plants") }.map { it.data }.filter { it.text("parentPlantId") == id(1) }
+        assertEquals("Baby", children.single().text("nickname"))
+        assertEquals(listOf(children.single().text("id")), opened)
+        // With one left there is nothing to split off, like the other rows
+        menu("Pot")
+        tappable("Potted some up on their own").assertDoesNotExist()
+        tappable("Some died").assertDoesNotExist()
+        tappable("Gave some away").assertDoesNotExist()
+    }
+
+    @Test
     fun aLossThatWasLoggedElsewhereIsSaidAndNotCountedTwice() {
         show(""","count":5""")
         menu("Pot", "Some died")

@@ -91,6 +91,7 @@
     <string name="plant_actions_take_out_hint">It has its own pot again</string>
     <string name="plant_actions_some_died">Some died</string>
     <string name="plant_actions_some_given">Gave some away</string>
+    <string name="plant_actions_some_split">Potted some up on their own</string>
     <string name="plant_actions_swap_hint">Offer cuttings or the plant itself</string>
     <string name="plant_actions_swap_note">Shows on the Available for swap page on stikling.app. A plant that has left isn\'t listed there, and its mark is kept in case it comes back.</string>
     <string name="plant_actions_marks">Tags and marks</string>
@@ -147,6 +148,9 @@
     <string name="plant_actions_take_out_do">Take it out</string>
     <string name="plant_actions_how_many">How many (of %1$s)</string>
     <string name="plant_actions_who">Who to</string>
+    <string name="plant_actions_split_note">For a pot with several of the same plant. Some go into pots of their own and become plants of their own.</string>
+    <string name="plant_actions_example_name">Coleus</string>
+    <string name="plant_actions_split_numbered">Numbered when there are several, e.g. \"%1$s 1\".</string>
 
     <!-- Deleting it -->
     <string name="plant_actions_delete_ask">Delete %1$s? If it died or you gave it away, say so in the menu instead, so its history is kept. You can\'t put a deleted plant back.</string>
