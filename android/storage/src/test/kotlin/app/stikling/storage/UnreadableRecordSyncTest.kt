@@ -89,7 +89,7 @@ class UnreadableRecordSyncTest {
             synced()
             store.saveLocal(listOf(plant(1, "Edited here", 2)))
             if (!waiting) store.markSent(store.pending(home, plants, 10, null))
-            queries.putRaw("collection", home.id, "plants", id(1), body)
+            queries.putRaw("collection", home.id, "plants", id(1), body, null)
             val page = listOf(plant(1, "From the server", 1), plant(2, "New", 1))
             changes += page.map { SyncRecord("plants", it.json) }
 
@@ -115,7 +115,7 @@ class UnreadableRecordSyncTest {
                 RawRecord.read(home, "photos", """{"id":"${id(it)}","updatedAt":"2026-10-01T10:00:00Z","deletedAt":"2026-10-01T10:00:00Z"}""")
             })
             for (n in 1..2) media.putPhoto(home, id(n), byteArrayOf(1), byteArrayOf(2))
-            queries.putRaw("collection", home.id, "photos", id(1), body)
+            queries.putRaw("collection", home.id, "photos", id(1), body, null)
 
             DeletedMedia(store, media, TimeZone.UTC).freeDeleted(home, now)
 
@@ -131,7 +131,7 @@ class UnreadableRecordSyncTest {
             pushed.clear()
             synced()
             store.saveLocal(listOf(plant(1, "Only here", 1), plant(3, "Fine", 1)))
-            queries.putRaw("collection", home.id, "plants", id(1), body)
+            queries.putRaw("collection", home.id, "plants", id(1), body, null)
             changes += SyncRecord("plants", plant(2, "New", 1).json)
 
             syncHome()
@@ -157,7 +157,7 @@ class UnreadableRecordSyncTest {
             changes += SyncRecord("plants", plant(1, "Fern", 1).json)
             synced()
             settings = settings(1)
-            queries.putRaw("person", me.id, "settings", id(n), "{")
+            queries.putRaw("person", me.id, "settings", id(n), "{", null)
 
             syncHome()
 

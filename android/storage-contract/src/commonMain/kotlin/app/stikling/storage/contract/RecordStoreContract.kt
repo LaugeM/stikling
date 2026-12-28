@@ -22,6 +22,7 @@ import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.SignInStore
 import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.adoptSettings
+import app.stikling.core.storage.forSubject
 import app.stikling.core.storage.signedInCollection
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
@@ -76,6 +77,25 @@ abstract class RecordStoreContract {
 
     private fun set(field: String, value: String) =
         JsonEdit.Set(listOf(JsonStep.Field(field)), JsonPrimitive(value))
+
+    @Test
+    fun subjectReadsFollowChangesAndIgnoreOtherReferences() = runTest {
+        val store = newStore()
+        val kind = "timeline"
+        fun row(space: RecordSpace, id: String) = record(space, kind, id,
+            ""","subjectId":"$secondId","SubjectId":"${thirdId.uppercase()}"""")
+        val first = row(collection, firstId)
+        val second = row(collection, secondId)
+        val unrelated = record(collection, kind, thirdId, ""","pottedWithPlantId":"$thirdId"""")
+        store.saveAll(listOf(second, unrelated, first, row(person, firstId), row(otherCollection, firstId)))
+        assertEquals(listOf(first, second), store.forSubject(collection, kind, thirdId.uppercase()))
+        assertTrue(store.forSubject(collection, kind, secondId).isEmpty())
+        assertTrue(store.forSubject(collection, kind, "invalid").isEmpty())
+        val edited = store.edit(first.key, listOf(set("subjectId", secondId)))
+        assertEquals(listOf(edited), store.forSubject(collection, kind, secondId))
+        store.saveFromServer(listOf(ServerCopy(record(collection, kind, secondId), null)))
+        assertTrue(store.forSubject(collection, kind, thirdId).isEmpty())
+    }
 
     @Test
     fun requeuingPersonalSettingsKeepsTheCollectionsLocalMediaNotes() = runTest {

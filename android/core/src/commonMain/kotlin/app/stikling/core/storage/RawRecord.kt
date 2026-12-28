@@ -133,6 +133,10 @@ class RawRecord private constructor(val key: RecordKey, val json: String, privat
 fun JsonObject.webField(name: String): JsonElement? =
     entries.lastOrNull { it.key.isWebField(name) }?.value
 
+/** The same key for the on-disk index and for stores that filter in memory. */
+fun JsonObject.subjectId(): String? =
+    guid((webField("subjectId") as? JsonPrimitive)?.takeIf { it.isString }?.content)
+
 /** Whether the web reads this record as deleted. Freeing media requires [isDeletedToAll]. */
 fun RawRecord.isDeleted(): Boolean = data.webField("deletedAt")?.let { it != JsonNull } == true
 

@@ -43,7 +43,7 @@ class RecordTransactionsTest {
             val broken = record("550e8400-e29b-41d4-a716-446655440000")
             val valid = record("550e8400-e29b-41d4-a716-446655440001")
             store.saveLocal(listOf(broken, valid))
-            database.rawRecordsQueries.putRaw("collection", space.id, "plants", broken.key.id, "{")
+            database.rawRecordsQueries.putRaw("collection", space.id, "plants", broken.key.id, "{", null)
 
             val pending = store.pending(space, setOf("plants"), 10, null)
             assertEquals(broken.key, pending.first().key)
@@ -62,7 +62,7 @@ class RecordTransactionsTest {
             val valid = record("550e8400-e29b-41d4-a716-446655440001")
             store.saveLocal(listOf(broken, valid))
             val before = store.pending(space, setOf("plants"), 10, null)
-            database.rawRecordsQueries.putRaw("collection", space.id, "plants", broken.key.id, valid.json)
+            database.rawRecordsQueries.putRaw("collection", space.id, "plants", broken.key.id, valid.json, null)
 
             val after = store.pending(space, setOf("plants"), 10, null)
             assertEquals(before.first().copy(record = null, unreadable = true), after.first())

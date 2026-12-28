@@ -47,6 +47,9 @@ interface MediaStore {
     /** Under withSpaceLock and with sync paused. Undo the media and upload changes if the restore fails. */
     suspend fun <T> duringRestore(space: RecordSpace, block: suspend (RestoreBatch?) -> T): T
 
+    /** Finish staging inside [duringRestore] before committing the records and their receipt. */
+    suspend fun flushRestore(space: RecordSpace) {}
+
     /** Used to check actual ZIP sizes before writing. Disk stores can avoid loading the bytes. */
     suspend fun photoBytes(space: RecordSpace, id: String, size: PhotoSize): Long? =
         photo(space, id, size)?.size?.toLong()

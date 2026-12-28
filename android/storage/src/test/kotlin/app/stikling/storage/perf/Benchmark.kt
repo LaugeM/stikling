@@ -68,6 +68,8 @@ internal class CountingStore(private val store: SqlRecordStore) : RecordStore by
 
     override suspend fun list(space: RecordSpace, kind: String) = count(store.list(space, kind))
 
+    override suspend fun forSubject(space: RecordSpace, kind: String, id: String) = count(store.forSubject(space, kind, id))
+
     override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>) =
         count(store.findMany(space, kind, ids))
 

@@ -42,7 +42,7 @@ internal class AndroidRecordStorage(
                 schema = RecordDatabase.Schema,
                 context = context,
                 name = name,
-                callback = object : AndroidSqliteDriver.Callback(RecordDatabase.Schema) {
+                callback = object : AndroidSqliteDriver.Callback(RecordDatabase.Schema, backfillSubjects) {
                     override fun onConfigure(db: SupportSQLiteDatabase) {
                         super.onConfigure(db)
                         db.enableWriteAheadLogging()

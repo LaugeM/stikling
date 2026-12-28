@@ -86,7 +86,7 @@ object BackupRestore {
             val space = list.space(collection, person)
             val incoming = records.map { data ->
                 backupStamp(data, zone)
-                val record = RawRecord.read(space, list.kind.name, data.toString())
+                val record = RawRecord.read(space, list.kind.name, data.toString(), data)
                 if ("updatedAt" in data) record.textOnly() else withUpdatedAt(record, EARLIEST_TEXT)
             }
             val existing = store.select(space, list.kind.name) { it.textOnly() }.associateBy { it.key }

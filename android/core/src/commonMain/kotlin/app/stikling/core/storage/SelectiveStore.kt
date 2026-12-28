@@ -1,11 +1,16 @@
 package app.stikling.core.storage
 
+import app.stikling.core.sync.guid
+
 /**
  * What a store can do beyond [RecordStore] so a screen doesn't read a whole large collection again.
  * Use the functions on [RecordStore] below, which work with every store. A store that wraps another
  * one without being selective itself is always read through its own [RecordStore.list].
  */
 interface SelectiveStore {
+    /** The records with this subjectId, in id order. */
+    suspend fun forSubject(space: RecordSpace, kind: String, id: String): List<RawRecord>
+
     /**
      * What [read] makes of each record of the kind, tombstones included, in id order, without holding every
      * record at once. With [mentioning], a record id in lower case, only the ones with that id in their text.
@@ -35,6 +40,13 @@ suspend fun <T : Any> RecordStore.select(space: RecordSpace, kind: String, read:
  */
 suspend fun RecordStore.mentioning(space: RecordSpace, kind: String, id: String): List<RawRecord> =
     if (this is SelectiveStore) select(space, kind, id) { it } else list(space, kind)
+
+/** Only records whose subjectId matches. Other references to the id do not count. */
+suspend fun RecordStore.forSubject(space: RecordSpace, kind: String, id: String): List<RawRecord> {
+    if (this is SelectiveStore) return forSubject(space, kind, id)
+    val subject = guid(id) ?: return emptyList()
+    return list(space, kind).filter { it.data.subjectId() == subject }
+}
 
 suspend fun RecordStore.countPending(space: RecordSpace, kinds: Set<String>): Int {
     if (this is SelectiveStore) return countPending(space, kinds)

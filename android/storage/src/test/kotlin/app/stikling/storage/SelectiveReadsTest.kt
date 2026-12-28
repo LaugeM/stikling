@@ -2,6 +2,7 @@ package app.stikling.storage
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import app.stikling.core.care.CareLog
+import app.stikling.core.care.SitterSheetLoader
 import app.stikling.core.plants.PlantReader
 import app.stikling.core.plants.page
 import app.stikling.core.storage.JsonEdit
@@ -70,6 +71,36 @@ class SelectiveReadsTest {
     }
 
     private fun day(day: Int) = listOf(JsonEdit.Set(listOf(JsonStep.Field("occurredOn")), JsonPrimitive("2026-12-$day")))
+
+    @Test
+    fun theSitterSheetRereadsOnlyChangesAndMatchesAFreshLoad() = runBlocking {
+        val counting = CountingStore(store)
+        val loader = SitterSheetLoader(counting)
+        fun row(kind: String, fields: String) = RawRecord.read(home, kind, """{"id":"${id(500)}",$fields}""")
+        val plant = row("plants", """"Nickname":"Fern","future":1.50""")
+        val prop = row("propagations", """"nickname":"Cutting"""")
+        val photo = row("photos", """"deletedAt":"$OLD"""")
+        store.saveLocal(listOf(plant, prop, photo, log(1)))
+        val first = loader.load(home, CollectionRole.Editor, zone)
+        assertEquals(4, counting.records)
+        assertEquals(2, first.extra.size)
+        assertEquals(setOf(id(500)), first.hiddenCoverIds)
+        counting.records = 0
+        assertEquals(first.extra, loader.load(home, CollectionRole.Editor, zone).extra)
+        assertEquals(0, counting.records)
+        store.saveLocal(listOf(log(1, 21), row("plants", """"status":999"""), row("photos", """"isReference":false""")))
+        val next = loader.load(home, CollectionRole.Editor, zone)
+        assertEquals(3, counting.records)
+        val fresh = SitterSheetLoader(store).load(home, CollectionRole.Editor, zone)
+        assertEquals(fresh.collection.careLogs, next.collection.careLogs)
+        assertEquals(fresh.extra, next.extra)
+        assertTrue(next.collection.plants.isEmpty())
+        assertTrue(next.hiddenCoverIds.isEmpty())
+        store.saveLocal(listOf(row("plants", """"status":"Unknown"""")))
+        assertFails { loader.load(home, CollectionRole.Editor, zone) }
+        assertFails { SitterSheetLoader(store).load(home, CollectionRole.Editor, zone) }
+        assertTrue(loader.load(RecordSpace(RecordOwner.Collection, "away"), CollectionRole.Editor, zone).extra.isEmpty())
+    }
 
     @Test
     fun everyWayToWriteShowsInTheNextRead() = runBlocking {

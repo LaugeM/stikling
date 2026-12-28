@@ -10,7 +10,7 @@ import kotlinx.datetime.TimeZone
  * asks the store what has changed, so the answer is never older than the last write or sync. Another collection,
  * time zone or store starts from nothing. A store that can't tell what has changed is read in full every time.
  */
-class ReadRecords {
+class ReadRecords(private val skipUnreadable: Boolean = true) {
     private class Row(val id: String, val value: Any?, val unreadable: Boolean)
 
     private class Kind(val version: Long, val rows: List<Row>) {
@@ -36,14 +36,16 @@ class ReadRecords {
 
     /**
      * What [decode] makes of the kind's records in id order. It returns null for a record to leave out. One it fails
-     * on with an IllegalArgumentException is left out and counted. A kind must always be read with the same [decode].
+     * on with an IllegalArgumentException is left out and counted unless [skipUnreadable] is false.
+     * A kind must always be read with the same [decode].
      */
     internal suspend fun <T : Any> read(
         store: RecordStore, space: RecordSpace, zone: TimeZone, kind: String, decode: (RawRecord) -> T?,
     ): Result<T> {
         fun row(record: RawRecord) = try {
             Row(record.key.id, decode(record), false)
-        } catch (_: IllegalArgumentException) {
+        } catch (e: IllegalArgumentException) {
+            if (!skipUnreadable) throw e
             Row(record.key.id, null, true)
         }
         if (store !is SelectiveStore) return result(Kind(0, store.list(space, kind).map(::row)))

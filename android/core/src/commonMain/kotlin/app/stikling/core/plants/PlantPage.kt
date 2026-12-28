@@ -11,6 +11,7 @@ import app.stikling.core.propagations.PropagationLoader
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.forSubject
 import app.stikling.core.storage.mentioning
 import app.stikling.core.sync.*
 import app.stikling.core.today.*
@@ -296,7 +297,7 @@ private suspend fun PlantReader.diary(
     }
     val measures = MeasurementForm.byEntry(all.mentioning(space, RecordKinds.measurements.name, id), zone, danish,
         MeasurementForm.kindNames(all.list(space, RecordKinds.ownMeasureKinds.name)))
-    for (record in all.mentioning(space, RecordKinds.timeline.name, id)) {
+    for (record in all.forSubject(space, RecordKinds.timeline.name, id)) {
         val data = timelineFields(record.data)
         if (data.hasValue("deletedAt") || data.plantId() != id) continue
         val at = timestamp(data.text("occurredAt"), zone)
