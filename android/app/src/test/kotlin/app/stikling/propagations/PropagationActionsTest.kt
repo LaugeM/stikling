@@ -850,10 +850,13 @@ class PropagationActionsTest {
         }
         val model = ui.runOnIdle {
             val model = PropagationActionsViewModel(application)
-            model.open(SheetKind.Correct, id, main, entryId, preview.copy(text = "Old preview"))
-            // The read may already have finished when open returns.
-            val sheet = model.sheet!!
-            assertEquals(sheet.openedEntry?.entry, sheet.entry)
+            runBlocking {
+                application.records.open().withPullLock {
+                    model.open(SheetKind.Correct, id, main, entryId, preview.copy(text = "Old preview"))
+                    assertNull(model.sheet!!.openedEntry)
+                    assertNull(model.sheet!!.entry)
+                }
+            }
             model
         }
         ui.waitUntil(10_000) {

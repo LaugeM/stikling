@@ -232,12 +232,17 @@ internal class PlantPageSession(
 
     /** The sheet that corrects this entry is open, or none is. The entry is kept as it was, in case it is deleted meanwhile. */
     suspend fun correcting(entryId: String?) {
-        if (entryId == correctingId) return
-        correctingId = entryId
-        if (entryId == null) {
-            update { it.copy(correcting = null) }
-            reading.withLock { sheetCopy?.clear() }
-        } else load()
+        reading.withLock {
+            if (entryId == correctingId) return
+            correctingId = entryId
+            if (entryId == null) {
+                // A refresh that started before the close must finish before we clear both copies.
+                update { it.copy(correcting = null) }
+                sheetCopy?.clear()
+                return
+            }
+        }
+        load()
     }
 
     /** The sheet for how the plant left is open, or it isn't. */
@@ -369,6 +374,8 @@ internal class PlantPageSession(
     ) = write { context ->
         val row = store.find(RecordKey(space, RecordKinds.timeline.name, entryId))
         val isGone = row == null || MeasurementForm.isDeleted(row)
+        if (isGone && role == CollectionRole.Helper && row != null)
+            require(HelperSync.maySend(row.key.kind, row.json, active.personId.orEmpty(), role))
         val kept = if (isGone) keptWhenDeleted<DiaryNote>(entryId) else null
         val (now, on) = when {
             kept == null -> stored<DiaryNote>(entryId)

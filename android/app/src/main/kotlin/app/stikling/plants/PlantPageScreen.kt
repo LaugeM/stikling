@@ -291,7 +291,7 @@ private fun Ready(
     // Answered and sent again it still has its question until it is saved, also when the phone is turned meanwhile
     LaunchedEffect(actions.question.times, state.busy) { if (actions.question.question != null && !state.busy) sent = null }
     val corrected = sheet?.takeIf { it.startsWith("correct:") }?.substringAfter(':')
-    LaunchedEffect(corrected) { actions.correcting(corrected) }
+    LaunchedEffect(corrected, actions) { actions.correcting(corrected) }
     LaunchedEffect(sheet, actions) { actions.leaving(sheet == "gone" && links.edit != null) }
     fun open(name: String) {
         lost = false

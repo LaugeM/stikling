@@ -533,8 +533,8 @@ internal class PropagationActionsViewModel(
         } else {
             // One that was brought back
             if (open.error == ActionError.EntryGone) open.error = null
-            open.entry = entry
             open.openedEntry = opened
+            open.entry = entry
             if (open.kind == SheetKind.Delete) {
                 open.cleared = withContext(Dispatchers.Default) { session.undoneByDelete(open.batchId, entryId) }
             }
@@ -742,7 +742,8 @@ internal class PropagationActionsViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: BatchGoneException) {
-                open.error = ActionError.Gone
+                open.question.clear()
+                gone(open)
             } catch (_: EntryGoneException) {
                 entryGone(open)
             } catch (asked: AskFirst) {

@@ -171,6 +171,31 @@ class BroughtBackEntryTest {
     }
 
     @Test
+    fun closingDuringARefreshClearsTheEntryAndItsPrivateCopy() = runBlocking {
+        note()
+        val waiting = CompletableDeferred<Unit>()
+        val proceed = CompletableDeferred<Unit>()
+        val delayed = object : RecordStore by store {
+            override suspend fun <T> withPullLock(block: suspend () -> T): T {
+                waiting.complete(Unit)
+                proceed.await()
+                return store.withPullLock(block)
+            }
+        }
+        val copy = SheetCopy(files.root)
+        val session = PlantPageSession(delayed, clock, TimeZone.UTC, "en", id(1), ActiveRecords(),
+            isCurrent = { true }, saved = {}, sheetCopy = copy, restoredSheet = "correct:${id(40)}")
+        val refresh = launch { session.load() }
+        withTimeout(10_000) { waiting.await() }
+        val close = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { session.correcting(null) }
+        proceed.complete(Unit)
+        refresh.join()
+        close.join()
+        assertNull(session.state.correcting)
+        assertNull(copy.read(ActiveRecords(), id(1), id(40), setOf("timeline")))
+    }
+
+    @Test
     fun largeCorrectionsKeepTheExactSnapshotIfEitherFileIsLost() = runBlocking {
         val copy = SheetCopy(files.root)
         val original = "ø".repeat(300_000)
