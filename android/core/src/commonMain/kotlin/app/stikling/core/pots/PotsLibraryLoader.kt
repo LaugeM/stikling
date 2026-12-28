@@ -175,7 +175,7 @@ object PotsLibraryLoader {
             val wanted = raw.data.idAt("coverPhotoId")
             val cover = eligible.firstOrNull { it.key.id == wanted } ?: eligible.firstOrNull()
             LibraryRow(id,form,form.name?.let(DotNetText::trim)?.ifEmpty { null } ?: generatedName(form),
-                inUse,gone,own.map { it.key.id },cover?.key?.id,id in onList,linkedPlantsByPot[id] ?: 0,linkedBatchesByPot[id] ?: 0)
+                inUse,gone,eligible.map { it.key.id },cover?.key?.id,id in onList,linkedPlantsByPot[id] ?: 0,linkedBatchesByPot[id] ?: 0)
         }
         val order = PotNameOrder(rows.map { it.family },language.substringBefore('-').equals("da",true))
         val chips = LibraryKind.entries.associateWith { kind ->

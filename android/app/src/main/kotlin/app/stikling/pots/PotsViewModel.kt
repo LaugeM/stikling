@@ -196,7 +196,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
 
     fun save(view: CollectionView, language: String, potId: String, pot: LibraryPot,
              original: RawRecord?, removedPhotos: Set<String>,
-             generatedName: (LibraryPot) -> String, anotherSize: Boolean) {
+             generatedName: (LibraryPot) -> String, anotherSize: Boolean, target: app.stikling.photos.PhotoTarget? = null) {
         val session = session ?: return
         if (busy) return
         busy = true
@@ -204,7 +204,10 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         viewModelScope.launch {
             try {
                 val answers = question.answers
-                withContext(Dispatchers.Default) { session.save(potId, pot, original, removedPhotos, answers) }
+                val removed = withContext(Dispatchers.IO) {
+                    session.save(potId, pot, original, removedPhotos, answers, app.photos, target)
+                }
+                freeDeleted(view, removed)
                 question.clear()
                 savedForm = potId to anotherSize
                 load(view, language, generatedName)
@@ -226,6 +229,49 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    private suspend fun freeDeleted(view: CollectionView, photoIds: List<String>) {
+        if (photoIds.isEmpty()) return
+        // Free the photos only when their record, read again under the lock, is still
+        // deleted, so a restore can't lose its only copy. A failure here is only logged.
+        withContext(Dispatchers.IO) {
+            try {
+                val store = app.records.open()
+                app.media.withSpaceLock(view.space) {
+                    for (photoId in photoIds) {
+                        val record = store.findMany(view.space, "photos", listOf(photoId)).singleOrNull()
+                        if (record == null || record.data.isDeletedToAll()) {
+                            app.media.removePhoto(view.space, photoId)
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                log(error)
+            }
+        }
+    }
+
+    fun cover(view: CollectionView, language: String, id: String, photoId: String, generatedName: (LibraryPot) -> String) {
+        val session = session ?: return
+        if (busy) return
+        busy = true
+        clearError(view.space)
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.Default) { session.cover(id, photoId) }
+                load(view, language, generatedName)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                log(error)
+                fail(view.space)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     fun remove(view: CollectionView, language: String, id: String,
                generatedName: (LibraryPot) -> String) {
         val session = session ?: return
@@ -235,25 +281,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         viewModelScope.launch {
             try {
                 val photoIds = withContext(Dispatchers.Default) { session.remove(id) }
-                // Free the photos only when their record, read again under the lock, is still
-                // deleted, so a restore can't lose its only copy. A failure here is only logged.
-                withContext(Dispatchers.IO) {
-                    try {
-                        val store = app.records.open()
-                        app.media.withSpaceLock(view.space) {
-                            for (photoId in photoIds) {
-                                val record = store.findMany(view.space, "photos", listOf(photoId)).singleOrNull()
-                                if (record == null || record.data.isDeletedToAll()) {
-                                    app.media.removePhoto(view.space, photoId)
-                                }
-                            }
-                        }
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Exception) {
-                        log(error)
-                    }
-                }
+                freeDeleted(view, photoIds)
                 removedId = id
                 load(view, language, generatedName)
             } catch (cancelled: CancellationException) {

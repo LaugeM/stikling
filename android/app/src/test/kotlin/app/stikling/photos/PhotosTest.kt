@@ -109,6 +109,33 @@ class PhotosTest {
         assertTrue(photos.state.value.busy.isEmpty())
     }
 
+    @Test
+    fun potPhotosWaitForSaveAndDirectCameraShotsUseTheSameQueue() = runBlocking {
+        val pot = target.copy(type = SubjectType.Pot)
+        val form = pot.copy(id = id(2), draft = true)
+        val photos = photos()
+        val session = app.stikling.pots.PotsSession(records, active!!, clock, TimeZone.UTC, { true }, {})
+        photos.add(listOf(photo("pot", date = null)), form)!!.join()
+        assertTrue(all("photos").isEmpty())
+        assertTrue(uploads().isEmpty())
+        assertEquals(0, photos.state.value.button!!.undated)
+        session.save(pot.id, app.stikling.core.pots.LibraryPot(name = "Jar"), null, emptySet(),
+            photos = photos, target = form)
+        val first = all("photos").single()
+        assertEquals("Pot", first.text("subjectType"))
+        assertEquals(pot.id, first.text("subjectId"))
+        assertTrue(photos.state.value.waiting!!.isEmpty())
+        photos.taken(photos.newCameraFile().apply { writeBytes(TestPhotos.jpeg()) }, pot).join()
+        val ids = all("photos").map { it.key.id }.toSet()
+        assertEquals(2, ids.size)
+        assertEquals(ids, uploads().toSet())
+        assertEquals(ids, images().toSet())
+        assertTrue(all("timeline").isEmpty())
+        for (id in ids) assertNotNull(images.photo(pot.space, id, PhotoSize.Full))
+        session.cover(pot.id, first.key.id)
+        assertEquals(first.key.id, all("pots").single().text("coverPhotoId"))
+    }
+
     private val draft = target.copy(draft = true)
     private val whole: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord> = { _, taken ->
         listOf(RawRecord.read(draft.space, "plants", """{"id":"${id(1)}","nickname":"Fern"}""")) +

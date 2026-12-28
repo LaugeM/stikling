@@ -54,6 +54,26 @@ class BackupZipRoundTripTest : TempFolders() {
         return device
     }
 
+    @Test
+    fun potCoverAndPhotoSurviveRestoreAndQueueForSync() = runTest {
+        val source = Device()
+        source.save("pots", uuid(1)) { put("coverPhotoId", uuid(2)) }
+        source.save("photos", uuid(2)) {
+            put("subjectType", "Pot")
+            put("subjectId", uuid(1))
+            put("future", "keep")
+        }
+        source.images(2)
+        val into = folder()
+        val backup = export(source, into)
+        val destination = Device()
+        restore(File(into, backup.fileNames.single()), destination)
+        assertSameRecords(source.store, destination.store)
+        assertSameImages(source.media, destination.media, uuid(2))
+        assertEquals(listOf(uuid(2)), destination.uploadedPhotos())
+        assertEquals(2, destination.store.pending(collection, setOf("pots", "photos"), 10, null).size)
+    }
+
     private suspend fun roundTrip(destination: Device) {
         val source = seeded()
         val into = folder()

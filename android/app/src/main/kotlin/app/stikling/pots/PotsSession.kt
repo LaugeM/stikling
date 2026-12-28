@@ -2,6 +2,13 @@ package app.stikling.pots
 
 import app.stikling.core.storage.isDeleted
 import app.stikling.ActiveRecords
+import app.stikling.core.care.SubjectType
+import app.stikling.core.photos.PhotoWrites
+import app.stikling.core.photos.StoredPhoto
+import app.stikling.core.pots.PotWrites
+import app.stikling.photos.PhotoTarget
+import app.stikling.photos.Photos
+import app.stikling.storage.recordsForWrites
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.pots.LibraryPot
 import app.stikling.core.pots.PotGoneException
@@ -59,21 +66,53 @@ internal class PotsSession(
      * stored cover wins unless it is one of them.
      */
     suspend fun save(potId: String, pot: LibraryPot, original: RawRecord?, removedPhotos: Set<String>,
-                     answers: EditAnswers = EditAnswers()) {
-        write {
+                     answers: EditAnswers = EditAnswers(), photos: Photos? = null,
+                     target: PhotoTarget? = null): List<String> {
+        suspend fun plan(waiting: List<StoredPhoto>): Pair<List<RecordWrite>, List<String>> {
+            check(isCurrent())
+            val ctx = context()
             val latest = store.find(RecordKey(space, RecordKinds.pots.name, potId))
-            val save = PotsLibraryForm.save(potId, pot, original, latest, removedPhotos, context(), role,
-                attempted[potId].orEmpty(), answers)
-            if (original == null) {
-                val record = when (save) {
-                    is RecordWrite.New -> save.record
-                    is RecordWrite.Edit -> checkNotNull(latest).editToSave(save.edits)
-                }
-                attempted[potId] = attempted[potId].orEmpty() + record
+            // A photo can have moved to another subject since the form was opened.
+            val removing = removedPhotos.mapNotNull { id ->
+                store.find(RecordKey(space, RecordKinds.photos.name, id))?.takeIf { PotWrites.belongsToPot(it, potId) }
             }
-            // An unchanged creation retry is already saved, including its current upload mark.
-            val writes = if (save is RecordWrite.Edit && save.edits.isEmpty()) emptyList() else listOf(save)
-            writes to Unit
+            val deletion = PotWrites.delete(potId, null, removing, ctx, role)
+            val save = PotsLibraryForm.save(potId, pot, original, latest, deletion.photoIds.toSet(), ctx, role,
+                attempted[potId].orEmpty(), answers)
+            val record = when (save) {
+                is RecordWrite.New -> save.record
+                is RecordWrite.Edit -> checkNotNull(latest).editToSave(save.edits)
+            }
+            if (original == null) attempted[potId] = attempted[potId].orEmpty() + record
+            val writes = buildList {
+                // A creation retry keeps its existing upload mark.
+                if (save !is RecordWrite.Edit || save.edits.isNotEmpty()) add(save)
+                addAll(deletion.writes)
+                if (waiting.isNotEmpty()) addAll(PhotoWrites(ctx, role).add(record, waiting))
+            }
+            return writes to deletion.photoIds
+        }
+        if (target == null) return write { plan(emptyList()) }.second
+        require(target.type == SubjectType.Pot)
+        var removed = emptyList<String>()
+        var changed = false
+        requireNotNull(photos).saveWith(target, active, savedAs = potId) { locked, waiting ->
+            check(locked === store)
+            val (writes, ids) = plan(waiting)
+            removed = ids
+            changed = writes.isNotEmpty()
+            locked.recordsForWrites(writes, ::PotGoneException)
+        }
+        if (changed) saved()
+        return removed
+    }
+
+    suspend fun cover(id: String, photoId: String) {
+        write {
+            val pot = getPot(id) ?: throw PotGoneException()
+            val photo = store.find(RecordKey(space, RecordKinds.photos.name, photoId))
+                ?.takeIf { !it.isDeleted() && PotWrites.belongsToPot(it, id) } ?: throw PotGoneException()
+            listOf(PotsLibraryForm.setCover(pot, photo, context(), role)) to Unit
         }
     }
 

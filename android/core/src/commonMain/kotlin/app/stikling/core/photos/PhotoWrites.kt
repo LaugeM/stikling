@@ -35,7 +35,7 @@ data class StoredPhoto(
  * The records the web saves for photos added to a plant, a propagation or a wish: `PhotoService.RecordAsync`,
  * `TimelineService.AddPhotosAsync` and the cover. The first photo of a plant or propagation becomes its cover, which
  * only an editor can change. A helper's photos go on notes, since that is the only history entry a helper can send.
- * A wish gets only the photo records, as `PhotoService.RecordSavedAsync` writes them: no history entry and no cover.
+ * Pots and wishes get only the photo records, as `PhotoService.RecordSavedAsync` writes them: no history entry and no cover.
  * One that comes after its wish was marked as got goes to what the wish became, as `WishService.MarkGotAsync` moves them.
  */
 class PhotoWrites(private val context: WriteContext, private val role: CollectionRole) {
@@ -53,10 +53,11 @@ class PhotoWrites(private val context: WriteContext, private val role: Collectio
             RecordKinds.plants.name -> SubjectType.Plant
             RecordKinds.propagations.name -> SubjectType.Propagation
             RecordKinds.wishes.name -> SubjectType.Wish
-            else -> throw IllegalArgumentException("Photos are added to a plant, a propagation or a wish.")
+            RecordKinds.pots.name -> SubjectType.Pot.also { require(role == CollectionRole.Editor) }
+            else -> throw IllegalArgumentException("Photos are added to a plant, propagation, pot or wish.")
         }
         val data = subject.data
-        require(data.webField("deletedAt").let { it == null || it == JsonNull }) { "The plant, propagation or wish is deleted." }
+        require(data.webField("deletedAt").let { it == null || it == JsonNull }) { "The subject is deleted." }
         require(day == null || day <= context.now.toLocalDateTime(context.zone).date) { "A photo can't be from a day to come." }
         val owner = became ?: subject
         val ownerType = if (became == null) type else {
@@ -99,7 +100,7 @@ class PhotoWrites(private val context: WriteContext, private val role: Collectio
             RecordWrite.New(RawRecord.read(context.space, RecordKinds.photos.name, body.toString()))
         }
         // A wish gets only the photo records, as Photos.RecordSavedAsync does on the web
-        if (type == SubjectType.Wish) return records
+        if (type == SubjectType.Wish || type == SubjectType.Pot) return records
         val entries = PlantLogWrites(context, role).addPhotos(subject.key.id, dated, note, subjectType = type)
         val chosen = data.webField("coverPhotoId")
         val cover = if (role != CollectionRole.Editor || (chosen != null && chosen != JsonNull)) null else {

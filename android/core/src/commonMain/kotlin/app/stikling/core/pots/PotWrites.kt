@@ -1,5 +1,7 @@
 package app.stikling.core.pots
 
+import app.stikling.core.care.SubjectType
+
 import app.stikling.core.sync.updatedToPass
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
@@ -177,6 +179,10 @@ object PotWrites {
             else -> UtcOffset.parse(if (offset.length == 3) offset + ":00" else offset)
         })
     }
+
+    fun belongsToPot(photo: RawRecord, potId: String): Boolean =
+        photo.data.option<SubjectType>("subjectType") == SubjectType.Pot &&
+            photo.data.id("subjectId") == potId
 
     /** Set the cover selected by the caller. The service does not check the photo's subject. */
     fun setCover(pot: RawRecord, photo: RawRecord, context: WriteContext, role: CollectionRole): RecordWrite.Edit {
