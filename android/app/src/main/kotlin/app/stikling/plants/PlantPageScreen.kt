@@ -42,6 +42,7 @@ import app.stikling.ActiveRecords
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.comingback.DraftReminder
 import app.stikling.comingback.staysNote
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.SubjectType
@@ -202,6 +203,7 @@ private fun CorrectionValues(changes: JsonObject) {
     fun value(key: String) = changes[key]?.jsonPrimitive?.contentOrNull
     (value("text") ?: value("notes"))?.let { Text(it) }
     value("day")?.let { Text(it) }
+    changes["bringBack"]?.let { DraftReminder(Json.decodeFromJsonElement<BringBackChoice>(it)) }
     DraftMeasurements(changes.measureDraft())
     val labels = mapOf(
         "moisture" to R.string.plant_page_moisture, "level" to R.string.plant_page_how_full,

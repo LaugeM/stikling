@@ -30,6 +30,7 @@ import app.stikling.LeaveDialog
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.comingback.BringItBack
+import app.stikling.comingback.DraftReminder
 import app.stikling.comingback.staysNote
 import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
@@ -113,6 +114,7 @@ private fun Forms(model: PropagationActionsViewModel, open: SheetState, text: Pr
                             Column {
                                 open.correct.text?.let { Text(it) }
                                 open.correct.day?.let { Text(it.toString()) }
+                                open.correct.bringBack?.let { DraftReminder(it) }
                                 DraftMeasurements(open.correct.measure)
                             }
                         }

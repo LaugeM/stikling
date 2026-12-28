@@ -27,6 +27,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
+import app.stikling.edits.SheetCopy
 import app.stikling.StiklingTheme
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.edits.EditQuestion
@@ -984,6 +985,40 @@ class PropagationActionsTest {
         }
         waitUntil { model.sheet == null }
         assertEquals("Two roots", text(list("timeline").single()["text"]))
+    }
+
+    @Test
+    fun aShortCorrectionCanStillBeCopiedWhenTheLargeOriginalDoesNotFit() {
+        openProfile()
+        save(RawRecord.read(main, "timeline", entry().json.replace("Roots showing", "x".repeat(40_000))))
+        val handle = SavedStateHandle()
+        val application = app
+        val first = ui.runOnIdle { PropagationActionsViewModel(application, handle) }
+        ui.runOnIdle { first.open(SheetKind.Correct, id, main, entryId) }
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(isRoot()).fetchSemanticsNodes()
+            first.sheet?.entry != null
+        }
+        val saved = ui.runOnIdle {
+            val sheet = first.sheet!!
+            sheet.correct.change(sheet.entry!!, text = "Short correction")
+            val folder = SheetCopy.folder(application.noBackupFilesDir, sheet.owner.person)
+            val blocked = java.io.File(folder, "${sheet.copy!!.token}.draft")
+            assertTrue(blocked.mkdirs())
+            try {
+                handle.savedStateProvider().saveState()
+            } finally {
+                blocked.delete()
+            }
+        }
+        val restored = ui.runOnIdle {
+            PropagationActionsViewModel(application, SavedStateHandle.createHandle(saved, null))
+        }
+        ui.runOnIdle {
+            assertEquals("Short correction", restored.sheet!!.correct.text)
+            assertTrue(restored.sheet!!.readOnly)
+            assertNull(restored.sheet!!.session)
+        }
     }
 
     @Test

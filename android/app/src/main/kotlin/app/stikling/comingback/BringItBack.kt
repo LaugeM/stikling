@@ -71,3 +71,15 @@ internal fun BringItBack(
         if (!choice.isValid(noteDay, today, stored)) ProblemLine(stringResource(R.string.coming_back_pick))
     }
 }
+
+@Composable
+internal fun DraftReminder(choice: BringBackChoice) {
+    when (choice.mode) {
+        BringBack.No -> Text(stringResource(R.string.coming_back_no))
+        BringBack.SameDayNextYear -> Text(stringResource(R.string.coming_back_same_day))
+        BringBack.OnADay -> {
+            Text(stringResource(R.string.coming_back_on_a_day))
+            choice.picked?.let { Text(it.toString()) }
+        }
+    }
+}

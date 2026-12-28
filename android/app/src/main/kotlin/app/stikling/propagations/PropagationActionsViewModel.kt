@@ -129,7 +129,7 @@ private data class SavedInput(
     val entryId: String? = null,
     val bringBack: BringBackChoice? = null,
     val shown: NoteShown = NoteShown(),
-    val copyToken: String? = null, val owner: String? = null,
+    val copyToken: String? = null, val owner: String? = null, val copyOnly: Boolean = false,
 )
 
 internal class StageInput {
@@ -334,7 +334,7 @@ internal class PropagationActionsViewModel(
                 bringBack = it.note.bringBack)
             SheetKind.Correct -> SavedInput(it.batchId, space, person, it.correct.text, day = it.correct.day,
                 measure = it.correct.measure, entryId = it.entryId, bringBack = it.correct.bringBack, shown = it.correct.shown,
-                copyToken = it.copy?.token, owner = it.owner.sheetOwner)
+                copyToken = it.copy?.token, owner = it.owner.sheetOwner, copyOnly = it.readOnly)
             else -> null
         }
     }
@@ -369,7 +369,10 @@ internal class PropagationActionsViewModel(
                         input.person ?: MainSpaces.person.id)
                     val copy = input.copyToken?.let { SheetCopy(SheetCopy.folder(app.noBackupFilesDir, owner), it) }
                     putString("person", owner.id)
-                    putString(NOTE, if (copy == null) text else copy.saveText("draft", text))
+                    // A long original can crowd out a short edit when storage is full.
+                    // Without the comparison values the edit can only be copied.
+                    putString(NOTE, if (copy == null) text else copy.saveText("draft", text)
+                        ?: copy.saveText("draft", Json.encodeToString(input.copy(shown = NoteShown(), copyOnly = true))))
                 }
             }
         }
@@ -445,7 +448,7 @@ internal class PropagationActionsViewModel(
             }
         }
         sheet = opened
-        if (saved != null && (!owner.canLog || !owner.canEdit && saved.measure.isChanged ||
+        if (saved != null && (saved.copyOnly || !owner.canLog || !owner.canEdit && saved.measure.isChanged ||
                 saved.owner != null && owner.sheetOwner != saved.owner)) opened.refuse()
         else load(opened)
     }
