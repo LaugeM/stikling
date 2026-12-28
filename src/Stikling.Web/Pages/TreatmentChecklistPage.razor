@@ -1,7 +1,6 @@
 @page "/pests/{CaseId:guid}/round"
 @page "/pests/{CaseId:guid}/treatments/{TreatmentId:guid}"
 @layout WideLayout
-@implements IDisposable
 @inject IPestCaseRepository Cases
 @inject IPestTreatmentRepository Treatments
 @inject ITreatmentRecipeRepository RecipeRepository
@@ -500,6 +499,4 @@ else
         notes = e.Value?.ToString();
         return SaveDetailsAsync(t => t.Notes = Clean(notes));
     }
-
-    public void Dispose() => saving.Dispose();
 }

@@ -502,10 +502,9 @@ public sealed class Plant : Entity
         !string.IsNullOrWhiteSpace(Nickname) ? Nickname.Trim() : BotanicalName ?? (NameQualifier == Models.NameQualifier.Unknown ? Strings.Plants.NameUnknown : Strings.Plants.NameNone);
 
     /// <summary>
-    /// Who a plant went to and what it went for, as one line: "Given to Anna · swapped for a Hoya carnosa"
-    /// or "Sold to Anna for 150 kr". Only says what is filled in, and is null when nothing is.
+    /// Who a plant went to and what it went for, as a history line that can be shown in any language.
+    /// Only says what is filled in, and is null when nothing is.
     /// </summary>
-    /// <summary>The same as <see cref="DescribeDeparture"/>, as a history line that can be shown in any language.</summary>
     public HistoryLine? DepartureLine()
     {
         var to = LeftTo?.Trim();
