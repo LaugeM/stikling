@@ -35,7 +35,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -245,7 +246,7 @@ internal fun PotsScreen(
     val target = PhotoTarget(collection.space, SubjectType.Pot, formId, draft = true)
     LaunchedEffect(draft?.id) { if (draft != null) app.photos.load() }
     val waiting = photoState.waiting.orEmpty().filter { it.draft == formId }
-    val hasPhotos = waiting.isNotEmpty() || target in photoState.busy ||
+    val hasPhotos = waiting.isNotEmpty() || target in photoState.busy || target in photoState.later ||
         (photoState.waiting == null && LocalUnsavedForms.current?.hasPhotos(formId) == true)
     var viewerId by rememberSaveable { mutableStateOf<String?>(null) }
     var fitOpen by rememberSaveable { mutableStateOf(false) }
@@ -497,7 +498,10 @@ internal fun PotsScreen(
                         showErrors(errs)
                     } else {
                         formErrors = emptyList()
-                        model.save(collection, language, d.id, d.values, original, removedPhotos.toSet(), generatedName, again, target)
+                        // Only a form with incoming pictures needs the inbox and its media lock.
+                        val pending = target.takeIf { hasPhotos || photoState.waiting == null || photoState.readFailed }
+                        model.save(collection, language, d.id, d.values, original, removedPhotos.toSet(),
+                            generatedName, again, pending)
                     }
                 },
                 onCancel = ::tryBack,
@@ -718,7 +722,7 @@ private fun PotActionSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onClose,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())

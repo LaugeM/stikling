@@ -1,6 +1,12 @@
 package app.stikling.pots
 
+import android.app.Activity
+import android.net.Uri
 import androidx.activity.compose.setContent
+import app.stikling.core.sync.PhotoSize
+import app.stikling.photos.TestPhotos
+import java.io.File
+import org.robolectric.Shadows.shadowOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -108,6 +114,33 @@ class PotsScreenTest {
         waitFor("No nursery pots yet.")
         app.onNodeWithText("+ Add a nursery pot").performClick()
         waitFor("Add a pot")
+    }
+
+    @Test
+    fun aCameraPictureWaitsForTheNewPotAndIsSavedWithIt() {
+        openNew()
+        type("Name (optional)", "Blue")
+        val scenario = app.activityRule.scenario
+        scenario.onActivity { activity ->
+            activity.photoLaunchers.addressOf = { Uri.parse("content://camera.test/${it.name}") }
+        }
+        app.onNodeWithText("Add a photo").performScrollTo().performClick()
+        app.onNodeWithText("Take a photo").performClick()
+        scenario.onActivity { activity ->
+            val camera = shadowOf(activity).nextStartedActivityForResult
+            File(activity.filesDir, "photo-camera").listFiles()!!.single().writeBytes(TestPhotos.jpeg())
+            activity.activityResultRegistry.dispatchResult(camera.requestCode, Activity.RESULT_OK, null)
+        }
+        app.waitUntil(10_000) { application.photos.state.value.waiting?.size == 1 }
+        fun photos() = runBlocking { application.records.open().list(space, "photos") }
+        assertTrue(photos().isEmpty())
+        app.onNodeWithText("Add pot").performScrollTo().performClick()
+        waitForGone("Add a pot")
+        val photo = photos().single()
+        assertEquals("Pot", photo.data.text("subjectType"))
+        assertEquals(pots().single().text("id"), photo.data.text("subjectId"))
+        assertTrue(runBlocking { application.media.hasPhoto(space, photo.key.id, PhotoSize.Full) })
+        assertTrue(runBlocking { application.media.hasPhoto(space, photo.key.id, PhotoSize.Thumbnail) })
     }
 
     @Test

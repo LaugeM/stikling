@@ -74,7 +74,7 @@ internal fun PotPhotoViewer(
     val scope = rememberCoroutineScope()
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     val current = row.photos.getOrNull(pager.currentPage)
-    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(onDismissRequest = close, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.pots_photos_of, row.family), style = MaterialTheme.typography.titleLarge)
