@@ -35,8 +35,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 
-internal enum class MoreHelp { Migration, Report }
-
 private const val WebAppUrl = "https://stikling.app"
 private const val DeletionPage = "https://stikling.app/deletion"
 private const val SupportEmail = "support@stikling.app"
@@ -67,7 +65,7 @@ private fun Context.tryToOpen(intent: Intent): Boolean = try {
 }
 
 @Composable
-internal fun MoreHelpRows(onHelp: (MoreHelp) -> Unit, signedIn: Boolean = false) {
+internal fun MoreHelpRows(onOpen: (MoreDestination) -> Unit, signedIn: Boolean = false) {
     val context = LocalContext.current
     var noWebBrowser by rememberSaveable { mutableStateOf(false) }
     var noBrowser by rememberSaveable { mutableStateOf(false) }
@@ -76,8 +74,8 @@ internal fun MoreHelpRows(onHelp: (MoreHelp) -> Unit, signedIn: Boolean = false)
         HelpRow(R.string.more_web_app, { noWebBrowser = !context.tryToOpen(browserLink(WebAppUrl)) }, R.string.more_web_app_hint)
         if (noWebBrowser) HelpMessage(stringResource(R.string.more_no_browser, WebAppUrl))
     }
-    HelpRow(R.string.more_migrate, { onHelp(MoreHelp.Migration) })
-    HelpRow(R.string.more_report, { onHelp(MoreHelp.Report) })
+    HelpRow(R.string.more_migrate, { onOpen(MoreDestination.Migration) })
+    HelpRow(R.string.more_report, { onOpen(MoreDestination.Report) })
     HelpRow(R.string.more_delete, { noBrowser = !context.tryToOpen(deletionInstructions()) }, R.string.more_delete_hint)
     if (noBrowser) HelpMessage(stringResource(R.string.more_no_browser, DeletionPage))
 }

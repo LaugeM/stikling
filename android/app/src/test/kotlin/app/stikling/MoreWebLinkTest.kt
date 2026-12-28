@@ -41,9 +41,7 @@ class MoreWebLinkTest {
                         signIn = SignIn(busy = false, failed = false, start = {}),
                         sync = SyncStatus(signedIn = signedIn),
                         refresh = {},
-                        onOpenRooms = {},
-                        onOpenSettings = {},
-                        onHelp = {},
+                        onOpen = {},
                     )
                 }
             }
