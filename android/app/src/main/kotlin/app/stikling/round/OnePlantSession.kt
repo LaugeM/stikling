@@ -3,16 +3,18 @@ package app.stikling.round
 import app.stikling.ActiveRecords
 import app.stikling.core.care.TimelineActivity
 import app.stikling.core.care.WateringForm
-import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.model.Plant
 import app.stikling.core.photos.covers
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.ReadRecords
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isDeleted
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.care.AwayTime
+import app.stikling.core.sync.timestamp
 import app.stikling.core.today.GoingRound
 import app.stikling.core.today.OnePlant
 import app.stikling.core.today.PlantLogWrites
@@ -21,14 +23,13 @@ import app.stikling.core.today.RoundWrites
 import app.stikling.core.today.TodayData
 import app.stikling.core.today.TodayLoader
 import app.stikling.core.today.WateringForms
-import app.stikling.core.today.dataAsRead
 import app.stikling.core.today.WriteContext
 import app.stikling.plants.SaveProblem
+import app.stikling.storage.saveWrites
 import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
-import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -152,31 +153,27 @@ internal class OnePlantSession(
     suspend fun oneMore() = alone { readAndPick() }
 
     /** Looked over. It can't be taken back here, and the plant stays on screen. */
-    suspend fun lookedOver() = onPlant { plant ->
+    suspend fun lookedOver() = onPlant({ it.copy(lookedOver = true) }) { plant ->
         check(active.canRound)
-        if (snapshot.lookedOver) return@onPlant
+        if (snapshot.lookedOver) return@onPlant emptyList()
         if (isDeleted(RecordKinds.timeline.name, answers.lookedOver)) answers = answers.copy(lookedOver = newId())
-        if (!isStored(RecordKinds.timeline.name, answers.lookedOver)) {
-            write(listOf(RoundWrites.lookedOver(plant, context().copy(newId = { answers.lookedOver }))))
-        }
-        update { it.copy(lookedOver = true) }
+        if (isStored(RecordKinds.timeline.name, answers.lookedOver)) emptyList()
+        else listOf(RoundWrites.lookedOver(plant, context().copy(newId = { answers.lookedOver })))
     }
 
     /** The watering the plant's own way of watering logs, as the web's Today does. */
-    suspend fun water() = onPlant { plant ->
-        if (snapshot.watered) return@onPlant
+    suspend fun water() = onPlant({ it.copy(watered = true) }) { plant ->
+        if (snapshot.watered) return@onPlant emptyList()
         val form = checkNotNull(snapshot.form)
         loader.checkWatering(space, plant, zone)
         val products = store.list(space, RecordKinds.products.name)
         // The feed is due or not by the care logs now, not by the ones read when the page opened
         val now = data.copy(careLogs = loader.careLogs(space, zone))
         if (isDeleted(RecordKinds.careLogs.name, answers.watered)) answers = answers.copy(watered = newId())
-        if (!isStored(RecordKinds.careLogs.name, answers.watered)) {
-            // The watering is the first record, and a feed along with it gets an id of its own
-            val ids = generateSequence(answers.watered) { newId() }.iterator()
-            write(RoundWrites.water(plant, form, today(), now, products, context().copy(newId = ids::next)))
-        }
-        update { it.copy(watered = true) }
+        if (isStored(RecordKinds.careLogs.name, answers.watered)) return@onPlant emptyList()
+        // The watering is the first record, and a feed along with it gets an id of its own.
+        val ids = generateSequence(answers.watered) { newId() }.iterator()
+        RoundWrites.water(plant, form, today(), now, products, context().copy(newId = ids::next))
     }
 
     private suspend fun isStored(kind: String, id: String) = store.find(RecordKey(space, kind, id))?.isDeleted() == false
@@ -198,7 +195,8 @@ internal class OnePlantSession(
     }
 
     private suspend fun saveNote(note: OnePlantNote) {
-        store.withPullLock {
+        require(active.canLog)
+        store.saveWrites(isCurrent, saved, ::RecordGoneException) {
             val plant = store.find(RecordKey(space, RecordKinds.plants.name, note.plantId))
             if (plant == null || plant.isDeleted()) throw PlantGoneException()
             val day = note.day ?: today()
@@ -212,21 +210,23 @@ internal class OnePlantSession(
             }
             val writes = entry(context().copy(newId = { note.id }))
             val before = store.find(RecordKey(space, RecordKinds.timeline.name, note.id))
-            when {
-                before == null -> write(writes)
+            val planned = when {
+                before == null -> writes
                 // Changed after it was saved and before the app was stopped, so it is a note of its own. The id comes
                 // from what it says, so that one is also only saved once.
                 // No day means today, and one written as today keeps being that after midnight
-                before.dataAsRead()["text"] != (writes.single() as RecordWrite.New).record.data["text"] ||
+                before.data.webField("text") != (writes.single() as RecordWrite.New).record.data["text"] ||
                     before.day("occurredAt") != (note.day ?: before.day("createdAt")) ||
-                    (before.dataAsRead()["comesBackOn"] as? JsonPrimitive)?.contentOrNull != before.day("createdAt")?.let { made ->
+                    (before.data.webField("comesBackOn") as? JsonPrimitive)?.contentOrNull != before.day("createdAt")?.let { made ->
                         note.bringBack.resolve(note.day ?: made, made)?.toString()
                     } -> {
                     val typed = "${note.id}|${note.day}|${note.text}" + back?.let { "|${note.bringBack.typed}" }.orEmpty()
                     val own = UUID.nameUUIDFromBytes(typed.encodeToByteArray()).toString()
-                    if (!isStored(RecordKinds.timeline.name, own)) write(entry(context().copy(newId = { own })))
+                    if (isStored(RecordKinds.timeline.name, own)) emptyList() else entry(context().copy(newId = { own }))
                 }
+                else -> emptyList()
             }
+            planned to Unit
         }
         update { it.copy(noted = it.plant?.id == note.plantId) }
     }
@@ -283,21 +283,25 @@ internal class OnePlantSession(
      * Runs one answer for the plant on screen, under the lock the pulls take, after reading the plant again. A plant a
      * pull has changed is shown as it is now and the tap is not applied. One that has gone is replaced by another.
      */
-    private suspend fun onPlant(block: suspend (Plant) -> Unit) {
+    private suspend fun onPlant(
+        done: (OnePlantSnapshot) -> OnePlantSnapshot, build: suspend (Plant) -> List<RecordWrite>,
+    ) {
         val plant = snapshot.plant ?: return
         alone {
-            store.withPullLock {
+            val applied = store.saveWrites({ active.canLog && isCurrent() }, saved, ::RecordGoneException) {
                 val current = loader.currentSubject(space, plant, zone)
                 // The first photo on a plant sets its cover, which changes nothing the page shows but the photo
                 if (current is Plant && current.copy(updatedAt = plant.updatedAt, createdAt = plant.createdAt) == plant) {
-                    block(current)
+                    build(current) to true
                 } else {
                     data = loader.load(space, today(), zone)
                     // What was logged here is still logged, so it isn't offered again
                     if (current is Plant && GoingRound.stillHere(current)) show(current, snapshot.lookedOver, snapshot.watered)
                     else pick()
+                    emptyList<RecordWrite>() to false
                 }
-            }
+            }.second
+            if (applied) update(done)
         }
     }
 
@@ -322,24 +326,8 @@ internal class OnePlantSession(
         else -> SaveProblem.Failed
     }
 
-    private fun RawRecord.day(field: String) = (dataAsRead()[field] as? JsonPrimitive)?.contentOrNull
-        ?.let { Instant.parseOrNull(it) }?.toLocalDateTime(zone)?.date
-
-    private fun RawRecord.isDeleted() = MeasurementForm.isDeleted(this)
-
-    private suspend fun write(writes: List<RecordWrite>) {
-        val created = writes.filterIsInstance<RecordWrite.New>().map { it.record }
-        check(active.canLog && isCurrent())
-        if (created.isNotEmpty()) {
-            store.saveLocal(created)
-            saved()
-        }
-        for (edit in writes.filterIsInstance<RecordWrite.Edit>()) {
-            check(isCurrent())
-            store.edit(edit.key, edit.edits) ?: throw RecordGoneException()
-            saved()
-        }
-    }
+    private fun RawRecord.day(field: String) =
+        timestamp((data.webField(field) as? JsonPrimitive)?.contentOrNull, zone)?.toLocalDateTime(zone)?.date
 
     private fun context() = WriteContext(space, clock.now(), zone, createdBy = active.personId, newId = newId)
 }

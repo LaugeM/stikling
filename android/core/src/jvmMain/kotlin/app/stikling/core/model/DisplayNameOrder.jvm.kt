@@ -1,4 +1,4 @@
-package app.stikling.core.feeds
+package app.stikling.core.model
 
 import java.text.Collator
 import java.text.RuleBasedCollator
@@ -14,7 +14,7 @@ private val legacyPairAliases = Regex("""(?:\s*,\s*(?:AA|Aa|aA|aa))+(?=\s*&|\s*$
 // Android's ICU already gives spaces and punctuation primary weight. The desktop JDK
 // instead treats spaces and hyphens as ignorable/secondary. Tailor its *collator*,
 // not individual name fragments: every primary weight must precede any accent tie-break.
-private fun feedOrder(locale: Locale): Comparator<String> {
+private fun nameCollator(locale: Locale): Comparator<String> {
     val native = Collator.getInstance(locale).apply { strength = Collator.SECONDARY }
     if (native.compare("a-b", "ab") < 0 && native.compare("a b", "a-b") < 0)
         return Comparator(native::compare)
@@ -43,7 +43,7 @@ private fun feedOrder(locale: Locale): Comparator<String> {
 }
 
 // Collator is mutable and not thread-safe. Reuse its parsed table on this thread only.
-private val englishSoilOrder = ThreadLocal.withInitial { feedOrder(Locale.US) }
-private val danishSoilOrder = ThreadLocal.withInitial { feedOrder(da) }
-internal actual fun soilNameOrder(danish: Boolean): Comparator<String> =
-    if (danish) danishSoilOrder.get() else englishSoilOrder.get()
+private val englishOrder = ThreadLocal.withInitial { nameCollator(Locale.US) }
+private val danishOrder = ThreadLocal.withInitial { nameCollator(da) }
+internal actual fun displayNameOrder(danish: Boolean): Comparator<String> =
+    if (danish) danishOrder.get() else englishOrder.get()

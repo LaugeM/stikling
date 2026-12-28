@@ -13,6 +13,7 @@ import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.isDeleted
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
@@ -82,7 +83,7 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
     }
 
     private fun RawRecord.deleted(): Boolean {
-        if ((data.webField("deletedAt") ?: JsonNull) == JsonNull) return false
+        if (!isDeleted()) return false
         instant(data, "deletedAt")
         return true
     }

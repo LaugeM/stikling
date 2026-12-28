@@ -2,6 +2,7 @@ package app.stikling.core.problems
 
 import app.stikling.core.feeds.*
 import app.stikling.core.measurements.EMPTY
+import app.stikling.core.model.displayNameOrder
 import app.stikling.core.storage.webField
 import app.stikling.core.measurements.idAt
 import app.stikling.core.measurements.text
@@ -14,8 +15,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.WriteContext
 import kotlinx.serialization.json.*
 
-internal expect fun treatmentNameOrder(danish: Boolean): Comparator<String>
-internal fun treatmentOrder(language: String) = treatmentNameOrder(language.substringBefore('-').equals("da", true))
+internal fun treatmentOrder(language: String) = displayNameOrder(language.substringBefore('-').equals("da", true))
 internal fun JsonObject.planInt(name: String): Int? = webField(name)?.takeUnless { it == JsonNull }?.let {
     requireNotNull(it.integerText().toIntOrNull()) { "Cannot read $name." }
 }

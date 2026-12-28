@@ -3,6 +3,7 @@ package app.stikling.core.shelves
 import app.stikling.core.care.SubjectType
 import app.stikling.core.measurements.*
 import app.stikling.core.model.*
+import app.stikling.core.model.displayNameOrder
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -17,7 +18,6 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.minus
 import kotlinx.serialization.json.*
 
-internal expect fun stocktakeNameOrder(danish: Boolean): Comparator<String>
 
 /** The card keeps the original row for the existing departure writer. */
 data class StocktakeCard(val raw: RawRecord, val plant: Plant, val name: String, val number: String?,
@@ -97,7 +97,7 @@ class StocktakePageLoader(private val store: RecordStore, private val space: Rec
                 StocktakeCard(row, p, display, f.text("collectionNumber"), f.idAt("coverPhotoId")?.takeUnless(notCovers::contains),
                     place?.name?.takeIf { place.roomId != null }, places.nameOf(p.placeId), answers[p.id])
             }
-            val names = stocktakeNameOrder(language.substringBefore('-').equals("da",true))
+            val names = displayNameOrder(language.substringBefore('-').equals("da",true))
             val nullable = nullsFirst(names)
             val walkOrder = compareBy<StocktakeCard,String?>(nullable) { it.spot }.thenBy(names) { it.name }
             val grouped = cards.groupBy { places.roomOf(it.plant.placeId)?.id }

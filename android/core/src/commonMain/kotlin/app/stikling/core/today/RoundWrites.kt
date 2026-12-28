@@ -1,6 +1,6 @@
 package app.stikling.core.today
 
-import app.stikling.core.measurements.MeasurementForm
+import app.stikling.core.sync.guid
 import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.care.*
 import app.stikling.core.model.*
@@ -143,7 +143,7 @@ object RoundWrites {
      * `TimelineService.RemoveAsync` only the entry is deleted.
      */
     fun delete(record: RawRecord, context: WriteContext): List<RecordWrite> {
-        if (record.dataAsRead()["deletedAt"].let { it != null && it !is JsonNull }) return emptyList()
+        if (record.isDeleted()) return emptyList()
         val stamp = JsonPrimitive(nextUpdatedAt(record, context.now, context.zone))
         return listOf(RecordWrite.Edit(record.key,
             record.data.setEdits("updatedAt", stamp) + record.data.setEdits("deletedAt", stamp)))
@@ -152,7 +152,7 @@ object RoundWrites {
     /** PutOffService.PutOffAsync. existing is the stored put-off with PutOffs.id(key), or null. */
     fun putOff(key: String, until: LocalDate, existing: RawRecord?, context: WriteContext): RecordWrite {
         // A deleted put-off is not found by the web repository, so a new record takes its place
-        if (existing != null && !MeasurementForm.isDeleted(existing)) {
+        if (existing != null && !existing.isDeleted()) {
             return RecordWrite.Edit(existing.key, listOf(
                 JsonEdit.Set(field("until"), JsonPrimitive(until.toString())),
                 JsonEdit.Set(field("updatedAt"), JsonPrimitive(nextUpdatedAt(existing, context.now, context.zone))),
@@ -183,9 +183,9 @@ object RoundWrites {
         val data = record.dataAsRead()
         fun text(name: String) = (data[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
         val kind = text("kind")?.let { DotNetEnum.parse(it, CareKind.entries, ignoreCase = true) }
-        return data["deletedAt"].let { it == null || it is JsonNull } &&
+        return !record.isDeleted() &&
             kind == CareKind.MoistureReading &&
-            text("plantId")?.lowercase() == plantId.lowercase()
+            guid(text("plantId"))?.let { it == guid(plantId) } == true
     }
 
     // Entity.TouchUpdatedAt: one tick past the stored text when the clock is behind it, the clock when it is more than a day ahead

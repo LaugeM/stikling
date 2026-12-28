@@ -4,6 +4,7 @@ import app.stikling.core.fields.FieldNames
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.isDeleted
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
@@ -84,7 +85,7 @@ object MeasurementForm {
     /** The order in which the first of two values of a kind is the one that counts. */
     fun newestFirst(rows: List<RawRecord>, zone: TimeZone) = rows.sortedByDescending { it.updated(zone) ?: Instant.DISTANT_PAST }
 
-    fun isDeleted(row: RawRecord) = row.data.webField("deletedAt").let { it != null && it != JsonNull }
+    fun isDeleted(row: RawRecord) = row.isDeleted()
 
     /** The rows a correction may change. One whose value can't be read is left alone. */
     fun readable(rows: List<RawRecord>) = rows.filter { read(it) != null }

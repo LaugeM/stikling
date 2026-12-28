@@ -1,6 +1,6 @@
 package app.stikling.core.moving
 
-import app.stikling.core.feeds.feedNameOrder
+import app.stikling.core.model.displayNameOrder
 import app.stikling.core.plantform.formPlace
 import app.stikling.core.plantform.formTextKey
 import app.stikling.core.storage.RecordOwner
@@ -24,7 +24,7 @@ data class MovingDayForm(val space: RecordSpace, val day: LocalDate, val answers
         return copy(answers = answers.map { if (it.roomId == roomId) it.copy(newRoom = name) else it })
     }
     fun namesMade(roomId: String, language: String): List<String> {
-        val order = feedNameOrder(language.substringBefore('-').equals("da", true))
+        val order = displayNameOrder(language.substringBefore('-').equals("da", true))
         return buildList {
             for (p in answers) {
                 val name = formPlace(p.newRoom) ?: continue

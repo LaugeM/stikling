@@ -3,6 +3,7 @@ package app.stikling.core.tags
 import app.stikling.core.care.CareIntervalWrites
 import app.stikling.core.measurements.*
 import app.stikling.core.model.*
+import app.stikling.core.model.displayNameOrder
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
@@ -22,12 +23,11 @@ data class TagsPage(val tags: List<UsedTag>, val activePlants: List<TagPlant>, v
         val query = DotNetText.trim(typed)
         if (query.isEmpty()) return activePlants
         val da = danish(language)
-        val comparer = tagNameOrder(da)
+        val comparer = displayNameOrder(da)
         return activePlants.filter { containsName(it.name, query, comparer, da) }
     }
 }
 
-internal expect fun tagNameOrder(danish: Boolean): Comparator<String>
 private fun danish(language: String) = language.substringBefore('-').equals("da", true)
 
 // A comparison is allowed to match a contraction or a canonically equivalent spelling,
@@ -109,7 +109,7 @@ class TagsPageLoader(private val store: RecordStore, private val space: RecordSp
                     cultivar = word("cultivar"), nameQualifier = qual, nameNote = word("nameNote"))
                 choices += TagPlant(row.key.id, plant.nickname ?: plant.displayName(language))
             }
-            val order = tagNameOrder(danish(language))
+            val order = displayNameOrder(danish(language))
             return TagsPage(names.values.sortedWith { a,b -> order.compare(a.name,b.name) },
                 choices.sortedWith { a,b -> order.compare(a.name,b.name) }, language)
         }
