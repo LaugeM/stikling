@@ -77,11 +77,6 @@ public static class ProblemText
     /// <summary>The history line for a problem being opened.</summary>
     public static string OpenedLine(Problem problem) => English(OpenedLines(problem));
 
-    /// <summary>The history line for an update.</summary>
-    public static string UpdateLine(ProblemUpdate update) => English(UpdateLines(update));
-
-    public static string ClosedLine(ProblemOutcome outcome) => English(ClosedLines(outcome));
-
     public static string ReopenedLine => English(ReopenedLines);
 
     public static IReadOnlyList<HistoryLine> OpenedLines(Problem problem) =>

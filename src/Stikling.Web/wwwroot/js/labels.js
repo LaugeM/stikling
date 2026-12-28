@@ -30,7 +30,7 @@ const LINE = 1.25;
 // ---- Drawing ----
 
 // Draws the label on the canvas at the given dots per millimetre
-export function drawLabel(canvas, label, parts, shape, dotsPerMm) {
+function drawLabel(canvas, label, parts, shape, dotsPerMm) {
     const mm = dotsPerMm;
     const width = Math.round(shape.widthMm * mm);
     const height = Math.round(shape.heightMm * mm);

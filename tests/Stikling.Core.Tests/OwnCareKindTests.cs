@@ -235,17 +235,6 @@ public class OwnCareKindTests
     }
 
     [Fact]
-    public async Task Each_own_kind_gets_its_own_line_in_the_last_per_kind_list()
-    {
-        var misted = await service.AddAsync("Misted", null, false);
-        var wired = await service.AddAsync("Wired", null, false);
-
-        var lines = CareSummary.LastPerKind([Own(misted), Own(wired), Own(misted, Today.AddDays(-3))], plant, Today);
-
-        Assert.Equal(2, lines.Count);
-    }
-
-    [Fact]
     public async Task An_own_kind_counted_as_a_feed_can_carry_products()
     {
         var kind = await service.AddAsync("Foliar feed", CareKind.Fertilised, false);

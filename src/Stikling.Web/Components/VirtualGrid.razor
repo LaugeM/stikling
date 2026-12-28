@@ -27,10 +27,6 @@
     [Parameter, EditorRequired]
     public float RowSize { get; set; }
 
-    /// <summary>The least width of a column in rem.</summary>
-    [Parameter]
-    public double MinColumnWidth { get; set; } = 20;
-
     private ElementReference element;
     private DotNetObjectReference<VirtualGrid<TItem>>? self;
     private IJSObjectReference? module;
@@ -71,7 +67,7 @@
                 await module.DisposeAsync();
                 return;
             }
-            await module.InvokeVoidAsync("observe", element, self, MinColumnWidth);
+            await module.InvokeVoidAsync("observe", element, self, 20);
             observing = true;
         }
         catch (JSDisconnectedException)

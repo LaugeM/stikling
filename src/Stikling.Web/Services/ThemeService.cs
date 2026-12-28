@@ -20,9 +20,6 @@ public sealed class ThemeService(IJSRuntime js, SettingsService settings)
         return Enum.TryParse<ThemeMode>(mode, ignoreCase: true, out var parsed) ? parsed : ThemeMode.System;
     }
 
-    /// <summary>True when the dark theme is showing right now (including "System" on a dark OS).</summary>
-    public async Task<bool> IsDarkAsync() => await js.InvokeAsync<string>("stiklingTheme.current") == "dark";
-
     public async Task SetModeAsync(ThemeMode mode)
     {
         await settings.SetThemeAsync(mode);

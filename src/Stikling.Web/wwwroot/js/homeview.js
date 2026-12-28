@@ -109,7 +109,7 @@ function heightsOf(spot) {
 }
 
 // The points that have to be inside the drawing to show the whole home
-export function homePoints(home) {
+function homePoints(home) {
     const points = [];
     for (const room of home.rooms) {
         for (const [[ax, ay]] of edgesOf(room))

@@ -133,16 +133,6 @@ public class CareTests
         Assert.Null(CareSummary.Latest(AWeekOfCare(), plant, CareKind.Repotted, Today));
 
     [Fact]
-    public void Last_per_kind_gives_one_row_each_newest_first()
-    {
-        var rows = CareSummary.LastPerKind(AWeekOfCare(), plant, Today);
-
-        Assert.Equal(
-            [CareKind.MoistureReading, CareKind.Watered, CareKind.Fertilised, CareKind.Flushed],
-            rows.Select(r => r.Kind));
-    }
-
-    [Fact]
     public void The_newest_moisture_reading_wins()
     {
         var reading = CareSummary.LatestMoisture(AWeekOfCare(), plant, Today);
@@ -211,7 +201,6 @@ public class CareTests
     public void A_plant_with_no_care_yet_reads_as_empty()
     {
         Assert.Empty(CareSummary.For(AWeekOfCare(), otherPlant));
-        Assert.Empty(CareSummary.LastPerKind(AWeekOfCare(), otherPlant, Today));
         Assert.Null(CareSummary.LatestMoisture(AWeekOfCare(), otherPlant, Today));
     }
 

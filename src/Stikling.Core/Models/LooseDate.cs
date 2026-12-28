@@ -79,14 +79,6 @@ public sealed record LooseDate
         _ => Stikling.Core.Text.TextCulture.Date(Start, Strings.Plants.LooseDayFormat)
     };
 
-    /// <summary>The same as <see cref="Text"/>, always in English. For text that is saved with a record.</summary>
-    public string StoredText() => Precision switch
-    {
-        DatePrecision.Year => Year.ToString("D4", CultureInfo.InvariantCulture),
-        DatePrecision.Month => Start.ToString("MMMM yyyy", CultureInfo.InvariantCulture),
-        _ => Start.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
-    };
-
     /// <summary>How it's stored.</summary>
     public override string ToString() => Precision switch
     {

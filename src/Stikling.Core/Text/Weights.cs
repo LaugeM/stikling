@@ -32,9 +32,6 @@ public static class Weights
     /// <summary>The grams to store for a number typed in an input box. Ounces are rounded to a tenth of a gram.</summary>
     public static decimal FromInput(decimal typed) => Lengths.IsInches ? Math.Round(typed * GramsPerOunce, 1) : typed;
 
-    /// <summary>The whole grams to store for a number typed in an input box, for a weight kept as a whole number.</summary>
-    public static int WholeFromInput(decimal typed) => (int)Math.Round(FromInput(typed), MidpointRounding.AwayFromZero);
-
     /// <summary>
     /// Reads what was typed in an input box, with a point or a comma as the decimal sign. Null for an
     /// empty box, and false for text that isn't a number.

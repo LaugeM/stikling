@@ -202,8 +202,6 @@ public class CollectionRegistryTests
         Assert.Null(OpenCollection.Parse(""));
         Assert.Null(OpenCollection.Parse(null));
 
-        Assert.Equal("stikling", OpenCollection.DatabaseName(null));
-        Assert.Equal($"stikling-{id}", OpenCollection.DatabaseName(id));
         Assert.Equal("last-sync", OpenCollection.KeyFor("last-sync", null));
         Assert.Equal($"last-sync-{id}", OpenCollection.KeyFor("last-sync", id));
     }

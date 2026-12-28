@@ -105,6 +105,9 @@
     // True when the text opened something, which stops the reading
     private async Task<bool> OnReadAsync(string text)
     {
+        if (disposed)
+            return false;
+
         if (LabelLinks.AppPath(text, Navigation.BaseUri) is { } path)
         {
             await StopAsync();
@@ -119,6 +122,7 @@
             lastRejected = text;
             notice = true;
             noticeTimer?.Cancel();
+            noticeTimer?.Dispose();
             noticeTimer = new CancellationTokenSource();
             _ = HideNoticeAsync(noticeTimer.Token);
             StateHasChanged();
@@ -173,6 +177,7 @@
     {
         disposed = true;
         noticeTimer?.Cancel();
+        noticeTimer?.Dispose();
         try
         {
             await StopAsync();

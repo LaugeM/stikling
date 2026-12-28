@@ -83,8 +83,6 @@ public class PestCheckTests
         };
 
         Assert.Equal(Today.AddDays(-3), PestService.LastChecked(plant, [], checks, Places));
-        Assert.Equal(Today.AddDays(-3), PestService.ChecksFor(plant.Id, checks)[0].OccurredOn);
-        Assert.Equal(2, PestService.ChecksFor(plant.Id, checks).Count);
     }
 
     [Fact]

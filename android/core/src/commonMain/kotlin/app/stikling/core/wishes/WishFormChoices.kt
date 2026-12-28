@@ -15,7 +15,4 @@ fun WishEditData.choices(saving: Boolean = false, pickingPhotos: Boolean = false
         listOf(null,"Cf","Aff","Sp","Unknown"),WishScreenRules.priorities,WishScreenRules.priority(form),
         !isNew,!isNew && got,displayedPhotoCount > 0,!saving && !pickingPhotos)
 
-/** Removing a staged image frees only its temporary bytes. Removing an existing one waits for Save. */
-enum class WishPhotoRemoval { DiscardTemporaryBytes, DeleteOnSave }
-fun wishPhotoRemoval(id: String, newlyAdded: Collection<String>) =
-    if (id in newlyAdded) WishPhotoRemoval.DiscardTemporaryBytes else WishPhotoRemoval.DeleteOnSave
+

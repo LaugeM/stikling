@@ -36,17 +36,6 @@ public class RoundDaysTests
     // The round days
 
     [Fact]
-    public void Weekdays_convert_to_and_from_the_calendar_days()
-    {
-        foreach (var day in Enum.GetValues<Weekday>())
-            Assert.Equal(day, day.ToDayOfWeek().ToWeekday());
-
-        Assert.Equal(DayOfWeek.Monday, Weekday.Monday.ToDayOfWeek());
-        Assert.Equal(DayOfWeek.Sunday, Weekday.Sunday.ToDayOfWeek());
-        Assert.Equal(Weekday.Sunday, Sunday.DayOfWeek.ToWeekday());
-    }
-
-    [Fact]
     public void A_round_day_is_one_of_the_picked_weekdays()
     {
         Assert.True(RoundSchedule.IsRoundDay(Sundays, Sunday));

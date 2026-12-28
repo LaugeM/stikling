@@ -181,8 +181,6 @@ class WishFormChoicesTest {
         assertFalse(choices.showSpecies); assertTrue(choices.expandUncertainty)
         assertTrue(choices.showDelete); assertTrue(choices.deleteIncludesGotNote); assertTrue(choices.offerMorePhotos)
         assertFalse(choices.maySaveOrPickPhotos)
-        assertEquals(WishPhotoRemoval.DiscardTemporaryBytes,wishPhotoRemoval("new",listOf("new")))
-        assertEquals(WishPhotoRemoval.DeleteOnSave,wishPhotoRemoval("existing",listOf("new")))
     }
 }
 

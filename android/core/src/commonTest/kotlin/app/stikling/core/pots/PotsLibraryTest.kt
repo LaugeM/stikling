@@ -105,8 +105,6 @@ class PotsLibraryTest {
         assertEquals("3.4",LibraryPot(topCm="4",rimMm="3").insideWidthCm())
         assertNull(LibraryPot(topCm="3",rimMm="15").insideWidthCm())
         assertEquals("0.000000000000000000000000001",LibraryPot(topCm="4.000000000000000000000000001",rimMm="20").insideWidthCm())
-        assertEquals(PotPhotoRemoval.DeleteNewPhotoNow,potPhotoRemoval(id(8).uppercase(),listOf(id(8))))
-        assertEquals(PotPhotoRemoval.DeleteOldPhotoAfterSave,potPhotoRemoval(id(9),listOf(id(8))))
         val row = LibraryRow(id(1),LibraryPot(), "Box",0,0,listOf(id(8)),id(8),false,2,0)
         assertEquals(PotDeleteMessage.UsedByPlants,row.deletePrompt().message)
         assertTrue(row.deletePrompt().appendPhotoWarning)

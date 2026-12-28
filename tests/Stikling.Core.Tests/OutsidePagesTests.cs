@@ -120,7 +120,7 @@ public class OutsidePagesTests
     [Fact]
     public void Every_page_for_a_plant_group_names_a_guide_that_exists_and_every_group_has_a_page()
     {
-        var topics = OutsidePages.ForKind(OutsideKind.PlantGroup).Select(p => p.Topic).ToHashSet();
+        var topics = OutsidePages.All.Where(p => p.Kind == OutsideKind.PlantGroup).Select(p => p.Topic).ToHashSet();
         foreach (var guide in GuideBook.All.Where(g => g.Group == GuideBook.PlantGroups))
             Assert.Contains(guide.Id, topics);
         Assert.All(topics, t => Assert.NotNull(GuideBook.Find(t)));
@@ -165,7 +165,7 @@ public class OutsidePagesTests
     [Fact]
     public void Cuttings_and_soil_each_have_a_page()
     {
-        Assert.NotEmpty(OutsidePages.ForKind(OutsideKind.Cuttings));
-        Assert.NotEmpty(OutsidePages.ForKind(OutsideKind.Soil));
+        Assert.Contains(OutsidePages.All, p => p.Kind == OutsideKind.Cuttings);
+        Assert.Contains(OutsidePages.All, p => p.Kind == OutsideKind.Soil);
     }
 }

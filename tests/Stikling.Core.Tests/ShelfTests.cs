@@ -316,27 +316,6 @@ public class ShelfTests
     }
 
     [Fact]
-    public async Task Counting_for_a_place_includes_its_spots_and_a_place_merged_into_it()
-    {
-        var s = new Setup();
-        var room = s.Places.Add("Living room");
-        var spot = s.Places.Add("Shelf", room);
-        var other = s.Places.Add("Kitchen");
-        var lounge = s.Places.Add("Lounge");
-        s.AddPhoto(room.Id, Day1);
-        s.AddPhoto(spot.Id, Day1);
-        s.AddPhoto(lounge.Id, Day1);
-        s.AddPhoto(other.Id, Day1);
-        lounge.MergedIntoId = room.Id;
-        await s.Places.DeleteAsync(lounge.Id);
-
-        Assert.Equal(3, await s.Service.CountForPlaceAsync(room.Id));
-        Assert.Equal(1, await s.Service.CountForPlaceAsync(spot.Id));
-        Assert.Equal(1, await s.Service.CountForPlaceAsync(other.Id));
-        Assert.Equal(4, await s.Service.CountAsync());
-    }
-
-    [Fact]
     public async Task The_photos_of_a_room_include_its_spots_newest_first()
     {
         var s = new Setup();

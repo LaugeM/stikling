@@ -275,8 +275,8 @@ public sealed class ReceivingService(
         var done = new HashSet<Guid>();
         var failed = 0;
         var finished = 0;
-        var gate = new SemaphoreSlim(1);
-        var slots = new SemaphoreSlim(PhotosAtATime);
+        using var gate = new SemaphoreSlim(1);
+        using var slots = new SemaphoreSlim(PhotosAtATime);
 
         progress?.Report(new ReceiveProgress(0, wanted.Count));
         // Each fetch is started from this loop, so they begin in the order of the list.
