@@ -3,10 +3,6 @@ package app.stikling.pots
 import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.setContent
-import app.stikling.core.sync.PhotoSize
-import app.stikling.photos.TestPhotos
-import java.io.File
-import org.robolectric.Shadows.shadowOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,19 +36,23 @@ import app.stikling.StiklingTheme
 import app.stikling.core.pots.LibraryPot
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.PhotoSize
+import app.stikling.photos.TestPhotos
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -134,6 +134,9 @@ class PotsScreenTest {
         app.waitUntil(10_000) { application.photos.state.value.waiting?.size == 1 }
         fun photos() = runBlocking { application.records.open().list(space, "photos") }
         assertTrue(photos().isEmpty())
+        app.onNodeWithText("Cancel").performScrollTo().performClick()
+        waitFor("The photos you added here are removed too.")
+        app.onNodeWithText("Keep editing").performClick()
         app.onNodeWithText("Add pot").performScrollTo().performClick()
         waitForGone("Add a pot")
         val photo = photos().single()
@@ -166,13 +169,16 @@ class PotsScreenTest {
     fun openingTheCoverAndRemovingItRequiresConfirmation() {
         show(
             pot(1, """"name":"Blue","group":"Inner","topCm":"13","owned":1"""),
-            RawRecord.read(space, "photos", """{"id":"${id(2)}","subjectType":"Pot","subjectId":"${id(1)}"}"""),
+            RawRecord.read(space, "photos", """{"id":"${id(2)}","subjectType":"Pot","subjectId":"${id(1)}",
+                "description":"Blue glaze","takenAt":"2024-01-03T12:00:00Z"}"""),
         )
         waitFor("13 cm")
         app.onNodeWithText("13 cm", substring = true).performClick()
         waitFor("Photos of")
         app.onNodeWithText("Photos of", substring = true).performClick()
         waitFor("Cover photo")
+        app.onNodeWithText("Blue glaze").assertExists()
+        app.onNodeWithText("1 of 1", substring = true).assertTextContains("2024", substring = true)
         app.onNodeWithText("Remove photo").performScrollTo().performClick()
         waitFor("Delete this photo?")
         fun deleted() = runBlocking { application.records.open().list(space, "photos").single().data.text("deletedAt") }

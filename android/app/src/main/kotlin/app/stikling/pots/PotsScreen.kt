@@ -1,14 +1,15 @@
 package app.stikling.pots
 
-import androidx.activity.compose.BackHandler
 import android.animation.ValueAnimator
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,10 +33,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -48,13 +49,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -62,43 +63,42 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
-import app.stikling.core.storage.RecordSpace
 import app.stikling.FirstRunCard
 import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.core.care.SubjectType
+import app.stikling.core.plants.PlantPicture
 import app.stikling.core.pots.LibraryColour
 import app.stikling.core.pots.LibraryKind
 import app.stikling.core.pots.LibraryMaterial
 import app.stikling.core.pots.LibraryPot
 import app.stikling.core.pots.LibraryRow
 import app.stikling.core.pots.LibraryWatering
-import app.stikling.core.pots.PotsLibraryForm
 import app.stikling.core.pots.PotFormDraft
 import app.stikling.core.pots.PotFormIssue
+import app.stikling.core.pots.PotsLibraryForm
 import app.stikling.core.pots.deletePrompt
-import app.stikling.core.plants.PlantPicture
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
 import app.stikling.edits.FormQuestion
 import app.stikling.edits.NewerVersion
-import androidx.compose.foundation.clickable
-import app.stikling.core.care.SubjectType
-import app.stikling.photos.PhotoTarget
 import app.stikling.photos.AddPhoto
-import app.stikling.plantform.LocalUnsavedForms
-import app.stikling.plants.LocalPhoto
-import app.stikling.plants.Meta
-import app.stikling.plants.Retry
+import app.stikling.photos.PhotoTarget
 import app.stikling.plantform.ChipLabel
 import app.stikling.plantform.Chips
 import app.stikling.plantform.FoldCard
 import app.stikling.plantform.FoldRow
 import app.stikling.plantform.GuardForm
+import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plantform.TextBox
 import app.stikling.plantform.Tick
+import app.stikling.plants.LocalPhoto
+import app.stikling.plants.Meta
+import app.stikling.plants.Retry
 import app.stikling.rememberKeptListState
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
@@ -658,7 +658,7 @@ internal fun PotsScreen(
     }
 
     // Ask before leaving a form with something changed
-    if (askingLeave) LeaveDialog(stay = { askingLeave = false }) {
+    if (askingLeave) LeaveDialog(photos = hasPhotos, stay = { askingLeave = false }) {
         askingLeave = false
         closeForm()
     }

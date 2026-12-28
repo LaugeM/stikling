@@ -84,9 +84,8 @@ private fun WickGuideSheet(method: String, onMethod: (String) -> Unit, onClose: 
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val wide = maxWidth >= 720.dp
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 8.dp)
-                    .widthIn(max = if (wide) 1240.dp else 660.dp),
+                Modifier.widthIn(max = if (wide) 1240.dp else 660.dp).fillMaxWidth()
+                    .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 LinkButton(stringResource(R.string.back), onClick = onClose)

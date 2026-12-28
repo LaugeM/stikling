@@ -1,5 +1,6 @@
 package app.stikling.pots
 
+import android.text.format.DateFormat
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -11,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -28,8 +30,10 @@ import app.stikling.plantform.ChipLabel
 import app.stikling.plantform.PhotoTile
 import app.stikling.plantform.WaitingPhotoTile
 import app.stikling.plants.LocalPhoto
+import app.stikling.plants.Meta
 import app.stikling.rooms.Hint
 import app.stikling.rooms.Message
+import java.util.Date
 import kotlinx.coroutines.launch
 
 @Composable
@@ -74,14 +78,23 @@ internal fun PotPhotoViewer(
     val scope = rememberCoroutineScope()
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     val current = row.photos.getOrNull(pager.currentPage)
+    val context = LocalContext.current
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.pots_photos_of, row.family), style = MaterialTheme.typography.titleLarge)
             HorizontalPager(pager, Modifier.fillMaxWidth().height(320.dp), key = { row.photos[it] }) { index ->
-                LocalPhoto(app.media, collection.space, PlantPicture(row.photos[index], null, null), row.family,
+                LocalPhoto(app.media, collection.space, row.pictures[row.photos[index]], row.family,
                     Modifier.fillMaxSize(), large = true, revision = collection.revision,
                     fetchFull = { app.sync.fetchFullPhoto(collection.space, it) })
+            }
+            if (current != null) {
+                val picture = row.pictures[current]
+                val count = stringResource(R.string.plant_page_photo_count,
+                    (pager.currentPage + 1).toString(), row.photos.size.toString())
+                val date = picture?.takenAt?.let { DateFormat.getMediumDateFormat(context).format(Date(it.toEpochMilliseconds())) }
+                Meta(listOfNotNull(count, date).joinToString(" · "))
+                picture?.description?.takeIf { it.isNotBlank() }?.let { Text(it) }
             }
             if (failed) Message(stringResource(R.string.act_save_failed), error = true)
             Row(verticalAlignment = Alignment.CenterVertically) {
