@@ -33,6 +33,15 @@ class PhotoConverterTest {
     private fun isWebp(bytes: ByteArray) = bytes.copyOfRange(8, 12).toString(Charsets.US_ASCII) == "WEBP"
 
     @Test
+    fun receiptsRetainMoreDetailThanPlantPhotos() {
+        val source = folder.newFile().apply { writeBytes(TestPhotos.jpeg(3000, 1500)) }
+        val converted = PhotoConverter.attachment(source)
+        assertTrue(isWebp(converted))
+        val receipt = bitmap(converted)
+        assertEquals(2400 to 1200, receipt.width to receipt.height)
+    }
+
+    @Test
     fun aLargePhotoGetsTheSizesAndTheFormatOfTheWeb() {
         val made = convert(TestPhotos.jpeg(3001, 2000))
 

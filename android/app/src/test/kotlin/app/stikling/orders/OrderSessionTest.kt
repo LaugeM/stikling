@@ -59,6 +59,24 @@ class OrderSessionTest {
     }
 
     @Test
+    fun viewersCanFetchButCannotRemoveReceipts() = runBlocking<Unit> {
+        parcel()
+        files().add(id(1), "Receipt.pdf", pdf)
+        val reader = files(ActiveRecords(login = Login("synthetic"), role = CollectionRole.Viewer))
+        val receipt = reader.list(id(1)).single()
+        media.removeFile(space, receipt.id)
+        val fetched = reader.read(id(1), receipt.id) {
+            media.putFetchedFile(space, receipt.id, pdf)
+            true
+        }
+        assertTrue(fetched!!.contentEquals(pdf))
+        assertTrue(media.fileUploads(space, null, 10).isEmpty())
+        assertTrue(runCatching { reader.delete(id(1), receipt.id) }.isFailure)
+        assertTrue(media.hasFile(space, receipt.id))
+        assertEquals(receipt, reader.list(id(1)).single())
+    }
+
+    @Test
     fun aFailedOrUnauthorizedAttachmentLeavesNoUpload() = runBlocking<Unit> {
         parcel()
         val reader = ActiveRecords(login = Login("synthetic"), role = CollectionRole.Viewer)
