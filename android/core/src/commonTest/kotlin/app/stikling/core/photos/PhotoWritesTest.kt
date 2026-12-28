@@ -89,7 +89,7 @@ class PhotoWritesTest {
             writes.add(subject(input, RecordSpace(RecordOwner.Collection, "other")), files(input))
         }
         assertFailsWith<IllegalArgumentException> {
-            writes.add(RawRecord.read(space, "pots", input.obj("subject").toString()), files(input))
+            writes.add(RawRecord.read(space, "shoppingItems", input.obj("subject").toString()), files(input))
         }
     }
 

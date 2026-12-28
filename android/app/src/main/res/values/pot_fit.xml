@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="pot_fit_link">Does it fit?</string>
     <string name="pot_fit_title">Does it fit?</string>
     <string name="pot_fit_nursery">Nursery pot</string>
     <string name="pot_fit_type_width">Type a width</string>

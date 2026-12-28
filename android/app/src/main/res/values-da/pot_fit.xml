@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="pot_fit_link">Passer den?</string>
     <string name="pot_fit_title">Passer den?</string>
     <string name="pot_fit_nursery">Inderpotte</string>
     <string name="pot_fit_type_width">Skriv en bredde</string>

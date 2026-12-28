@@ -28,28 +28,7 @@ fun LibraryPot.insideWidthCm(): String? {
     val top = canonical(topCm) ?: return null
     val rim = canonical(rimMm) ?: return null
     if (top.startsWith('-') || rim.startsWith('-')) return null
-    // A millimetre on each side subtracts one fifth of a centimetre from the outside width.
-    val pieces = rim.split('.')
-    val fracSize = pieces.getOrNull(1).orEmpty().length + 1
-    var carry = 0
-    val doubled = buildString {
-        for (c in pieces.joinToString("").reversed()) {
-            val n = 2 * c.digitToInt() + carry
-            append(n % 10); carry = n / 10
-        }
-        if (carry != 0) append(carry)
-    }.reversed().padStart(fracSize + 1,'0')
-    val wall = canonical(doubled.dropLast(fracSize) + "." + doubled.takeLast(fracSize))!!
-    if (compareDecimal(top,wall) <= 0) return null
-    val scale = maxOf(top.substringAfter('.',"").length,wall.substringAfter('.',"").length)
-    fun digits(n: String) = n.substringBefore('.') + n.substringAfter('.',"").padEnd(scale,'0')
-    val a = digits(top); val b = digits(wall).padStart(a.length,'0')
-    var borrow = 0
-    val difference = buildString {
-        for (i in a.indices.reversed()) {
-            val d = a[i].digitToInt() - b[i].digitToInt() - borrow
-            append(if (d < 0) d + 10 else d); borrow = if (d < 0) 1 else 0
-        }
-    }.reversed()
-    return canonical(if (scale == 0) difference else difference.dropLast(scale) + "." + difference.takeLast(scale))
+    val wall = rimWidthCm(rim)
+    if (compareDecimal(top, wall) <= 0) return null
+    return canonical(potWidthDifference(top, wall))
 }
