@@ -1253,6 +1253,12 @@ test("settings somebody else never sent are asked about when they are all there 
     assert.equal(await db.get("settings", SETTINGS) ?? null, null);
 });
 
+async function recordConflict(db, fields, person, mark) {
+    const [pending] = await db.getPending(["settings"], 1);
+    if (await db.beginFirstSettings(fields, person, mark ?? pending?.mark, "attempt"))
+        await db.endFirstSettings(person, "attempt", true);
+}
+
 test("a first settings merge follows the pending change through edits and a reload", async () => {
     install();
     const db = await importFresh(DB, "settings-merge");
@@ -1262,7 +1268,7 @@ test("a first settings merge follows the pending change through edits and a relo
     await db.put("settings", { id: SETTINGS, theme: "Dark", updatedAt: "one" });
     const first = await db.getPending(["settings"], 1);
     assert.equal(await db.getFirstSettingsMerge(), null);
-    await db.rememberFirstSettingsMerge(merge, target.personId);
+    await recordConflict(db, merge, target.personId);
     await db.put("settings", { id: SETTINGS, theme: "System", updatedAt: "two" });
     await db.markSent(first, target.personId);
 
@@ -1277,7 +1283,7 @@ test("a first settings merge follows the pending change through edits and a relo
     assert.equal(await reopened.replacePendingSettings(current.data, kept, target.personId), true);
     await reopened.saveFromServer("settings", [{ data: kept, replaces: "three" }], target.personId);
     assert.equal(await reopened.getFirstSettingsMerge(), null);
-    await reopened.rememberFirstSettingsMerge(merge, target.personId);
+    await recordConflict(reopened, merge, target.personId);
     assert.equal(await reopened.isPending("settings", SETTINGS), false);
     assert.deepEqual(await reopened.get("settings", SETTINGS), kept);
 });
@@ -1289,7 +1295,7 @@ test("the merged settings replace only the expected copy and get a new pending m
     await db.prepareSync(null, target, false);
     const first = { id: SETTINGS, theme: "Dark", updatedAt: "one" };
     await db.put("settings", first);
-    await db.rememberFirstSettingsMerge(["theme"], target.personId);
+    await recordConflict(db, ["theme"], target.personId);
     const edited = { ...first, theme: "System" };
     await db.put("settings", edited);
     const previous = await db.getPending(["settings"], 1);
@@ -1317,7 +1323,7 @@ test("the first settings merge ends when a deleted account gives up the database
     const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
     await db.prepareSync(null, target, false);
     await db.put("settings", { id: SETTINGS, theme: "Dark" });
-    await db.rememberFirstSettingsMerge(["theme"], target.personId);
+    await recordConflict(db, ["theme"], target.personId);
     assert.deepEqual(await db.getFirstSettingsMerge(), ["theme"]);
     const sent = await db.getPending(["settings"], 1);
     await db.releaseMainForSubject("first");
@@ -1326,7 +1332,7 @@ test("the first settings merge ends when a deleted account gives up the database
 
     await db.prepareSync(null, { ...target, subject: "second", personId: "other" }, true);
     assert.equal(await db.getFirstSettingsMerge(), null);
-    await assert.rejects(db.rememberFirstSettingsMerge(["theme"], target.personId));
+    await assert.rejects(recordConflict(db, ["theme"], target.personId));
     assert.equal(await db.getFirstSettingsMerge(), null);
     assert.equal((await db.get("settings", SETTINGS)).theme, "Dark");
 
@@ -1383,7 +1389,7 @@ test("an edit while the new person sends inherited settings stays theirs and pen
     const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
     await db.prepareSync(null, target, false);
     await db.put("settings", { id: SETTINGS, theme: "Dark" });
-    await db.rememberFirstSettingsMerge(["theme"], target.personId);
+    await recordConflict(db, ["theme"], target.personId);
     await db.releaseMainForSubject("first");
     await db.prepareSync(null, { ...target, subject: "second", personId: "other" }, true);
     const sent = await db.getPending(["settings"], 1);
@@ -1564,13 +1570,13 @@ test("a late 412 from another tab cannot reopen a finished settings merge", asyn
     const firstMark = await db.getFirstSettingsMark(target.personId);
     const [sent] = await db.getPending(["settings"], 1);
     assert.equal(firstMark, sent.mark);
-    await db.rememberFirstSettingsMerge(["theme"], target.personId, sent.mark);
+    await recordConflict(db, ["theme"], target.personId, sent.mark);
     const merged = { ...local, highContrast: true, updatedAt: "two" };
     assert.equal(await db.replacePendingSettings(local, merged, target.personId), true);
 
     assert.notEqual(await db.getFirstSettingsMark(target.personId), firstMark);
     // The first tab lost the reply to its upload. The second gets its original 412 only now.
-    await db.rememberFirstSettingsMerge(["theme"], target.personId, sent.mark);
+    await recordConflict(db, ["theme"], target.personId, sent.mark);
     assert.equal(await db.getFirstSettingsMerge(), null);
     assert.deepEqual((await db.getPending(["settings"], 1))[0].data, merged);
 });
@@ -1599,8 +1605,9 @@ test("edits while waiting for a 412 and its retry include resets to defaults", a
     await db.prepareSync(null, target, false);
     await db.put("settings", { id: SETTINGS, theme: "Dark", largeButtons: false });
     const [sent] = await db.getPending(["settings"], 1);
+    assert.equal(await db.beginFirstSettings(["theme"], target.personId, sent.mark, "first"), true);
     await db.put("settings", { id: SETTINGS, theme: "System", largeButtons: false });
-    await db.rememberFirstSettingsMerge(["theme"], target.personId, sent.mark);
+    await db.endFirstSettings(target.personId, "first", true);
     assert.deepEqual(await db.getFirstSettingsMerge(), ["theme"]);
     await db.put("settings", { id: SETTINGS, theme: "System", largeButtons: true });
     await db.put("settings", { id: SETTINGS, theme: "System", largeButtons: false });
@@ -1633,7 +1640,7 @@ test("two tabs can send different inherited copies before the first reply arrive
     const [first] = await db.getPending(["settings"], 1);
     await db.put("settings", { ...first.data, theme: "Light", updatedAt: "two" });
     const [second] = await db.getPending(["settings"], 1);
-    await db.rememberFirstSettingsMerge(["theme"], "other", second.firstMark ?? second.mark);
+    await recordConflict(db, ["theme"], "other", second.firstMark ?? second.mark);
     assert.equal(await db.getFirstSettingsMerge(), null);
     assert.equal(await db.replaceInheritedSettings(first.data), false);
     assert.deepEqual(await db.get("settings", SETTINGS), second.data);
@@ -1647,7 +1654,7 @@ test("an ordinary pull cannot erase a first merge recorded after the comparison"
     const local = { id: SETTINGS, theme: "Dark", updatedAt: "one" };
     await db.put("settings", local);
     assert.equal(await db.getFirstSettingsMerge(target.personId), null);
-    await db.rememberFirstSettingsMerge(["theme"], target.personId);
+    await recordConflict(db, ["theme"], target.personId);
     const remote = { id: SETTINGS, highContrast: true, updatedAt: "two" };
     await assert.rejects(db.saveFromServer("settings", [{ data: remote, replaces: "one" }], target.personId));
     assert.deepEqual(await db.get("settings", SETTINGS), local);
@@ -1674,4 +1681,42 @@ for (const [operation, run] of Object.entries({
     assert.deepEqual(await db.get("settings", SETTINGS), local);
     assert.equal(await db.isPending("settings", SETTINGS), true);
     assert.equal(await db.replaceInheritedSettings({ ...local, theme: "System" }, "second"), true);
+});
+
+test("a successful first upload retires its mark even when a reset is pending", async () => {
+    install();
+    const db = await importFresh(DB, "settings-first-success");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+    await db.prepareSync(null, target, false);
+    await db.put("settings", { id: SETTINGS, theme: "Dark" });
+    const [sent] = await db.getPending(["settings"], 1);
+    await db.put("settings", { id: SETTINGS, theme: "System" });
+    await db.markSent([sent], target.personId);
+    const [reset] = await db.getPending(["settings"], 1);
+    assert.equal(await db.getFirstSettingsMark(), reset.mark);
+    await recordConflict(db, ["theme"], target.personId, sent.mark);
+    assert.equal(await db.getFirstSettingsMerge(), null);
+    assert.equal(reset.data.theme, "System");
+});
+
+test("only the tab that reserved the first upload can finish it", async () => {
+    install();
+    const db = await importFresh(DB, "settings-first-reservation");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+    await db.prepareSync(null, target, false);
+    const local = { id: SETTINGS, theme: "Dark", updatedAt: "one" };
+    await db.put("settings", local);
+    const [sent] = await db.getPending(["settings"], 1);
+    assert.equal(await db.beginFirstSettings(["theme"], "person", sent.mark, "a"), true);
+    await assert.rejects(db.saveFromServer("settings", [{ data: { ...local, theme: "Light" }, replaces: "one" }], "person"));
+    await db.put("settings", { ...local, theme: "System", updatedAt: "two" });
+    const [reset] = await db.getPending(["settings"], 1);
+    assert.equal(await db.beginFirstSettings([], "person", reset.mark, "b", sent.mark), false);
+    await db.endFirstSettings("person", "b", false);
+    assert.deepEqual(await db.getFirstSettingsMerge(), ["theme"]);
+    await db.markSent([sent], "person", "a");
+    assert.equal(await db.getFirstSettingsMerge(), null);
+    assert.equal(await db.getFirstSettingsMark(), reset.mark);
+    assert.equal(await db.beginFirstSettings([], "person", reset.mark, "b", sent.mark), false);
+    assert.equal((await db.get("settings", SETTINGS)).theme, "System");
 });

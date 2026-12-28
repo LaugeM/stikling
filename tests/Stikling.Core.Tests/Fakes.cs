@@ -801,12 +801,19 @@ internal sealed class FakeSyncStore : ISyncStore
         return Task.FromResult<IReadOnlyList<PendingRecord>>(batch);
     }
 
-    public Task MarkSentAsync(IReadOnlyList<PendingRecord> sent)
+    public Task MarkSentAsync(IReadOnlyList<PendingRecord> sent, string? attempt = null)
     {
         foreach (var record in sent)
         {
             if (record.Kind == SyncKinds.Settings)
+            {
+                if (attempt != firstAttempt || attempt == null && firstSettingsMerge != null)
+                    continue;
                 InheritedSettings = false;
+                firstAttempt = null;
+                firstSettingsMerge = null;
+                firstSettingsMark = null;
+            }
             if (Pending.TryGetValue((record.Kind, record.Id), out var mark) && mark == record.Mark)
                 RemoveChange((record.Kind, record.Id));
         }
@@ -854,11 +861,27 @@ internal sealed class FakeSyncStore : ISyncStore
 
     public Task<string[]?> GetFirstSettingsMergeAsync() => Task.FromResult(firstSettingsMerge);
 
-    public Task RememberFirstSettingsMergeAsync(string[] changed, string firstMark)
+    private string? firstAttempt;
+
+    public Task<bool> BeginFirstSettingsAsync(string[] changed, PendingRecord record, string attempt)
     {
-        if (!InheritedSettings && Pending.TryGetValue((SyncKinds.Settings, UserSettings.SettingsId), out var mark)
-            && (firstSettingsMark ?? mark) == firstMark)
-            firstSettingsMerge = [.. (firstSettingsMerge ?? []).Union(changed)];
+        if (firstAttempt != null || firstSettingsMerge != null || firstSettingsMark != record.FirstMark
+            || Pending.GetValueOrDefault((SyncKinds.Settings, UserSettings.SettingsId)) != record.Mark)
+            return Task.FromResult(false);
+        firstAttempt = attempt;
+        if (!InheritedSettings)
+            firstSettingsMerge = changed;
+        return Task.FromResult(true);
+    }
+
+    public Task EndFirstSettingsAsync(string attempt, bool merge)
+    {
+        if (firstAttempt == attempt)
+        {
+            firstAttempt = null;
+            if (!merge)
+                firstSettingsMerge = null;
+        }
         return Task.CompletedTask;
     }
 
@@ -871,6 +894,7 @@ internal sealed class FakeSyncStore : ISyncStore
 
         Records[key] = merged;
         Pending[key] = Guid.NewGuid().ToString();
+        firstAttempt = null;
         firstSettingsMark = null;
         firstSettingsMerge = null;
         AfterSavingFromServer?.Invoke();
@@ -882,6 +906,7 @@ internal sealed class FakeSyncStore : ISyncStore
         Pending.Remove(key);
         if (key == (SyncKinds.Settings, UserSettings.SettingsId))
         {
+            firstAttempt = null;
             firstSettingsMark = null;
             firstSettingsMerge = null;
         }

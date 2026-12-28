@@ -342,6 +342,7 @@ function noteChange(tx, kind, id, before, after) {
             const prior = previous.result;
             // Keep the first mark through local edits. A completed merge starts a new change.
             if (prior) entry.firstMark = prior.firstMark ?? prior.mark;
+            if (prior?.firstUpload) entry.firstUpload = prior.firstUpload;
             if (prior?.firstSettingsMerge) {
                 const fields = new Set(prior.firstSettingsMerge);
                 if (before && after) {
@@ -907,16 +908,39 @@ export async function getFirstSettingsMerge(personId) {
     return (await settingsChange(personId))?.firstSettingsMerge ?? null;
 }
 
-export function rememberFirstSettingsMerge(changed, personId, firstMark) {
+// Reserve the conditional PUT before sending it. A tab can close without releasing
+// the reservation. After two minutes an empty pull can try again with a new token.
+export function beginFirstSettings(changed, personId, mark, attempt, firstMark = mark) {
     return settingsTransaction(personId, ["syncState", "changes"], "readwrite", tx => {
         const inherited = tx.objectStore("syncState").get("inheritedSettings");
         const changes = tx.objectStore("changes");
         const request = changes.get(SETTINGS_CHANGE);
+        let started = false;
         request.onsuccess = () => {
             const entry = request.result;
-            if (inherited.result || !entry
-                || (firstMark && firstMark !== (entry.firstMark ?? entry.mark))) return;
-            changes.put({ ...entry, firstSettingsMerge: [...new Set([...(entry.firstSettingsMerge ?? []), ...changed])] });
+            if (!entry || entry.mark !== mark || (entry.firstMark ?? entry.mark) !== firstMark) return;
+            if (entry.firstUpload && Math.abs(Date.now() - entry.firstUpload.started) < 120_000) return;
+            if (entry.firstSettingsMerge && !entry.firstUpload) return;
+            entry.firstUpload = { attempt, started: Date.now() };
+            if (!inherited.result)
+                entry.firstSettingsMerge = [...new Set([...(entry.firstSettingsMerge ?? []), ...changed])];
+            changes.put(entry);
+            started = true;
+        };
+        return () => started;
+    });
+}
+
+export function endFirstSettings(personId, attempt, merge) {
+    return settingsTransaction(personId, ["changes"], "readwrite", tx => {
+        const changes = tx.objectStore("changes");
+        const request = changes.get(SETTINGS_CHANGE);
+        request.onsuccess = () => {
+            const entry = request.result;
+            if (entry?.firstUpload?.attempt !== attempt) return;
+            delete entry.firstUpload;
+            if (!merge) delete entry.firstSettingsMerge;
+            changes.put(entry);
         };
     });
 }
@@ -925,8 +949,8 @@ export function rememberFirstSettingsMerge(changed, personId, firstMark) {
 function forgetFirstSettingsMerge(changes) {
     const request = changes.get(SETTINGS_CHANGE);
     request.onsuccess = () => {
-        if (!request.result?.firstSettingsMerge) return;
-        const { firstSettingsMerge, ...entry } = request.result;
+        if (!request.result) return;
+        const { firstSettingsMerge, firstUpload, firstMark, ...entry } = request.result;
         changes.put(entry);
     };
 }
@@ -1140,19 +1164,28 @@ export async function isPending(kind, id) {
 }
 
 // Takes sent records off the change list, unless they changed again since they were read
-export async function markSent(sent, personId) {
+export async function markSent(sent, personId, attempt = null) {
     const settings = sent.some(({ kind }) => kind === "settings");
     await settingsTransaction(settings ? personId : null, settings ? ["changes", "syncState"] : ["changes"], "readwrite", tx => {
         const changes = tx.objectStore("changes");
-        for (const { kind, id, mark } of sent) {
+        for (const { kind, id, mark, firstMark } of sent) {
             const key = `${kind}/${id}`;
             const request = changes.get(key);
             request.onsuccess = () => {
                 if (kind === "settings") {
                     // A late reply cannot claim another person's settings. For this person the server
                     // now has them, even if an edit made meanwhile must stay on the change list.
-                    if (request.result?.firstSettingsMerge) return;
+                    const entry = request.result;
+                    if (!entry || (entry.firstUpload?.attempt ?? null) !== attempt) return;
+                    if (!attempt && entry.firstSettingsMerge) return;
+                    if ((entry.firstMark ?? entry.mark) !== (firstMark ?? mark)) return;
                     tx.objectStore("syncState").delete("inheritedSettings");
+                    if (entry.mark !== mark) {
+                        delete entry.firstMark;
+                        delete entry.firstSettingsMerge;
+                        delete entry.firstUpload;
+                        changes.put(entry);
+                    }
                 }
                 if (request.result?.mark === mark) changes.delete(key);
             };

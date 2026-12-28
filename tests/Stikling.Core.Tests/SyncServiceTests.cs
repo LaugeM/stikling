@@ -1035,6 +1035,45 @@ public class SyncServiceTests
     }
 
     [Fact]
+    public async Task A_second_tab_pulling_before_the_412_keeps_both_choices()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        server.BeforePutSettings = () =>
+        {
+            server.BeforePutSettings = null;
+            server.PutSettingsAsync(Json(new UserSettings { UpdatedAt = Monday.AddMinutes(1), HighContrast = true }))
+                .GetAwaiter().GetResult();
+            Sync(phone).GetAwaiter().GetResult();
+        };
+
+        await Sync(phone);
+
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.Equal("Dark", kept.GetProperty("theme").GetString());
+        Assert.True(kept.GetProperty("highContrast").GetBoolean());
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task A_second_conditional_upload_cannot_reapply_a_choice_reset_during_the_first()
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        server.BeforePutSettings = () =>
+        {
+            server.BeforePutSettings = null;
+            phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday.AddMinutes(1) });
+            Sync(phone).GetAwaiter().GetResult();
+        };
+
+        await Sync(phone);
+        await Sync(phone);
+
+        Assert.Single(server.FirstSettingsPuts, first => first);
+        Assert.Equal("System", (await server.GetSettingsAsync())!.Value.GetProperty("theme").GetString());
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
     public async Task An_edit_while_the_conditional_upload_is_in_flight_still_belongs_to_the_merge()
     {
         phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });

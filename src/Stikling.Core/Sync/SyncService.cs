@@ -45,7 +45,7 @@ public interface ISyncStore
     Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max, string? after = null);
 
     /// <summary>Takes the records off the change list, unless they changed again after they were read.</summary>
-    Task MarkSentAsync(IReadOnlyList<PendingRecord> sent);
+    Task MarkSentAsync(IReadOnlyList<PendingRecord> sent, string? attempt = null);
 
     /// <summary>Puts every record on the device on the change list.</summary>
     Task QueueAllAsync();
@@ -71,8 +71,11 @@ public interface ISyncStore
     /// <summary>The unfinished merge on the pending settings change, if any.</summary>
     Task<string[]?> GetFirstSettingsMergeAsync();
 
-    /// <summary>Remember the fields picked here while fetching the first settings from another device.</summary>
-    Task RememberFirstSettingsMergeAsync(string[] changed, string firstMark);
+    /// <summary>Reserve this first upload and protect the fields picked here before another tab can pull.</summary>
+    Task<bool> BeginFirstSettingsAsync(string[] changed, PendingRecord record, string attempt);
+
+    /// <summary>Release the upload, keeping the fields for a merge only after a 412.</summary>
+    Task EndFirstSettingsAsync(string attempt, bool merge);
 
     /// <summary>Replace the expected settings and queue the merged copy in one step. False if either changed meanwhile.</summary>
     Task<bool> ReplacePendingSettingsAsync(JsonElement expected, JsonElement merged);
@@ -263,7 +266,10 @@ public sealed class SyncService(
                     {
                         if (firstSettings && firstMark != (record.FirstMark ?? record.Mark))
                             continue;
-                        if (await SendSettingsAsync(record, data, firstSettings, retry, cancellationToken) is { } savedHere)
+                        var attempt = firstSettings ? Guid.NewGuid().ToString() : null;
+                        if (attempt != null && !await store.BeginFirstSettingsAsync(ChangedSettings(data), record, attempt))
+                            continue;
+                        if (await SendSettingsAsync(record, data, attempt, retry, cancellationToken) is { } savedHere)
                         {
                             newer += savedHere;
                             sent++;
@@ -326,24 +332,33 @@ public sealed class SyncService(
 
     /// <summary>Sends the settings and saves what the server kept. Says how many were saved here, or null when it refused them.</summary>
     private async Task<int?> SendSettingsAsync(
-        PendingRecord record, JsonElement data, bool first, JsonElement? retry, CancellationToken cancellationToken)
+        PendingRecord record, JsonElement data, string? attempt, JsonElement? retry, CancellationToken cancellationToken)
     {
         if (retry is { } pulled)
             return await MergeFirstSettingsAsync(data, pulled, cancellationToken);
 
-        try
+        if (attempt is null)
         {
-            var saved = await UploadSettingsAsync(data, first);
-            // Only a successful PUT acknowledges this mark. A 412 can return another tab's
-            // earlier upload, and the collection push that follows can fail independently.
+            var saved = await UploadSettingsAsync(data);
             if (saved is not null)
                 await store.MarkSentAsync([record]);
             return saved;
         }
-        catch (HttpRequestException e) when (first && e.StatusCode == HttpStatusCode.PreconditionFailed)
+
+        try
         {
-            // Even the next GET can fail. A field chosen here still counts if it is reset while we wait.
-            await store.RememberFirstSettingsMergeAsync(ChangedSettings(data), record.FirstMark ?? record.Mark);
+            // A conditional PUT either creates exactly this copy or returns 412.
+            if (await server.PutSettingsAsync(data, true, subject) is null)
+            {
+                await store.EndFirstSettingsAsync(attempt, merge: false);
+                return null;
+            }
+            await store.MarkSentAsync([record], attempt);
+            return 0;
+        }
+        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.PreconditionFailed)
+        {
+            await store.EndFirstSettingsAsync(attempt, merge: true);
             cancellationToken.ThrowIfCancellationRequested();
             if (await server.GetSettingsAsync(subject) is not { } theirs)
                 return null;
@@ -351,14 +366,19 @@ public sealed class SyncService(
                 return 1;
             return await MergeFirstSettingsAsync(data, theirs, cancellationToken);
         }
+        catch
+        {
+            await store.EndFirstSettingsAsync(attempt, merge: false);
+            throw;
+        }
     }
 
-    private async Task<int?> UploadSettingsAsync(JsonElement data, bool first)
+    private async Task<int?> UploadSettingsAsync(JsonElement data)
     {
         // Recheck the destination and any 412 another tab recorded after the pull.
         if (await store.GetFirstSettingsMergeAsync() is not null)
             return null;
-        return await server.PutSettingsAsync(data, first, subject) is { } kept
+        return await server.PutSettingsAsync(data, false, subject) is { } kept
             ? await SaveAsync([new SyncRecord(SyncKinds.Settings, kept)])
             : null;
     }
@@ -387,7 +407,7 @@ public sealed class SyncService(
                 if (settingsReplaced is not null)
                     await settingsReplaced();
                 cancellationToken.ThrowIfCancellationRequested();
-                return await UploadSettingsAsync(merged, first: false) is null ? null : 1;
+                return await UploadSettingsAsync(merged) is null ? null : 1;
             }
 
             // Someone edited the settings before we could save. Try again with their latest choices.

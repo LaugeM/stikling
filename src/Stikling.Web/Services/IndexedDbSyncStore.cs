@@ -145,10 +145,10 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task<int> CountPendingAsync() =>
         await (await Module).InvokeAsync<int>("countPending");
 
-    public async Task MarkSentAsync(IReadOnlyList<PendingRecord> sent)
+    public async Task MarkSentAsync(IReadOnlyList<PendingRecord> sent, string? attempt = null)
     {
         if (sent.Count > 0)
-            await (await Module).InvokeVoidAsync("markSent", sent.Select(p => new { p.Kind, p.Id, p.Mark }), preparedFor?.Person);
+            await (await Module).InvokeVoidAsync("markSent", sent.Select(p => new { p.Kind, p.Id, p.Mark, p.FirstMark }), preparedFor?.Person, attempt);
     }
 
     public async Task QueueAllAsync() =>
@@ -163,8 +163,11 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task<string[]?> GetFirstSettingsMergeAsync() =>
         await (await Module).InvokeAsync<string[]?>("getFirstSettingsMerge", preparedFor?.Person);
 
-    public async Task RememberFirstSettingsMergeAsync(string[] changed, string firstMark) =>
-        await (await Module).InvokeVoidAsync("rememberFirstSettingsMerge", changed, preparedFor?.Person, firstMark);
+    public async Task<bool> BeginFirstSettingsAsync(string[] changed, PendingRecord record, string attempt) =>
+        await (await Module).InvokeAsync<bool>("beginFirstSettings", changed, preparedFor?.Person, record.Mark, attempt, record.FirstMark ?? record.Mark);
+
+    public async Task EndFirstSettingsAsync(string attempt, bool merge) =>
+        await (await Module).InvokeVoidAsync("endFirstSettings", preparedFor?.Person, attempt, merge);
 
     public async Task<bool> ReplacePendingSettingsAsync(JsonElement expected, JsonElement merged)
     {
