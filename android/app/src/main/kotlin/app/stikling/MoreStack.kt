@@ -2,12 +2,10 @@ package app.stikling
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import app.stikling.core.storage.RecordSpace
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -37,11 +35,15 @@ internal class MoreStack(initial: List<MoreDestination> = emptyList()) {
     val current get() = pages.lastOrNull()
 
     fun push(page: MoreDestination) {
-        pages = pages + page
+        if (pages.lastOrNull() != page) pages = pages + page
     }
 
     fun pop() {
         pages = pages.dropLast(1)
+    }
+
+    fun closeCollectionPages() {
+        pages = pages.filterNot { it is MoreDestination.CollectionPage }
     }
 
     fun clear() {
@@ -57,6 +59,4 @@ internal class MoreStack(initial: List<MoreDestination> = emptyList()) {
 }
 
 @Composable
-internal fun rememberMoreStack(space: RecordSpace, signedIn: Boolean) = key(space, signedIn) {
-    rememberSaveable(space.id, signedIn, saver = MoreStack.saver) { MoreStack() }
-}
+internal fun rememberMoreStack() = rememberSaveable(saver = MoreStack.saver) { MoreStack() }

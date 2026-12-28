@@ -33,6 +33,7 @@ class MoreStackTest {
     fun backUnwindsRestoredPagesAndKeepsTheAwayRequest() {
         val stack = MoreStack()
         stack.push(MoreDestination.Supplies)
+        stack.push(MoreDestination.Supplies)
         stack.push(MoreDestination.Sellers)
         val restored = restore(stack)
         assertEquals(MoreDestination.Sellers, restored.current)
@@ -43,6 +44,9 @@ class MoreStackTest {
         val away = MoreDestination.Away(fromToday = true, editId = "trip")
         restored.push(away)
         assertEquals(away, restore(restored).current)
+        restored.push(MoreDestination.Settings)
+        restored.closeCollectionPages()
+        assertEquals(MoreDestination.Settings, restored.current)
     }
 
     @Test
@@ -67,6 +71,8 @@ class MoreStackTest {
             app.onNodeWithText(unavailable).assertExists()
         }
         app.onNodeWithText("More").performClick()
+        // Changing space while on the More menu must leave its rows working
+        collection.value = CollectionView(RecordSpace(RecordOwner.Collection, "first"))
         openRooms()
         app.onNodeWithText("Today").performClick()
         app.onNodeWithText("More").performClick()
@@ -76,5 +82,10 @@ class MoreStackTest {
         sync.value = sync.value.copy(signedIn = false)
         app.onNodeWithText("Rooms").assertExists()
         app.onNodeWithText(unavailable).assertDoesNotExist()
+        // Settings stays open when the collection changes
+        app.onNodeWithText("Settings").performClick()
+        app.onNodeWithText("Rooms").assertDoesNotExist()
+        collection.value = CollectionView(RecordSpace(RecordOwner.Collection, "third"))
+        app.onNodeWithText("Rooms").assertDoesNotExist()
     }
 }

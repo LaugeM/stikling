@@ -413,12 +413,20 @@ internal fun StiklingApp(
     var addPlant by rememberSaveable { mutableStateOf(false) }
     var startPropagation by rememberSaveable { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
-    val more = rememberMoreStack(collection.space, sync.signedIn)
+    val more = rememberMoreStack()
     // Goes up each time the away page is opened, so it can tell a fresh opening from a turn of the phone
     var awayNavId by rememberSaveable { mutableIntStateOf(0) }
     // Pests and problems, over whichever tab it was opened from: "" for the list, else one of its pages.
-    var problems by key(collection.space, sync.signedIn) {
-        rememberSaveable(collection.space.id, sync.signedIn) { mutableStateOf<String?>(null) }
+    var problems by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastSpace by rememberSaveable { mutableStateOf(collection.space.id) }
+    var lastSignedIn by rememberSaveable { mutableStateOf(sync.signedIn) }
+    LaunchedEffect(collection.space.id, sync.signedIn) {
+        if (lastSpace != collection.space.id || lastSignedIn != sync.signedIn) {
+            more.closeCollectionPages()
+            problems = null
+            lastSpace = collection.space.id
+            lastSignedIn = sync.signedIn
+        }
     }
     // The pages opened from Today, and the collection they are in
     var todayPages by rememberSaveable { mutableStateOf(emptyList<String>()) }
