@@ -33,6 +33,27 @@ class OrderSessionTest {
         OrderFiles(store, media, active, { current }, { sent++ })
 
     @Test
+    fun startingFromAWishQueuesTheLinkAndLeavesTheWishOpenUntilUnpacking() = runBlocking<Unit> {
+        store.put("wishes", """{"id":"${id(4)}","genus":"Hoya","species":"carnosa","future":42}""")
+        val session = session()
+        var next = 10
+        val form = OrderPageRules.form(session.load(), TodayRecords.today, null, { id(next++) }, wish = id(4))!!
+        session.save(form.copy(draft = form.draft.copy(seller = "Leaf")))
+        val line = rows("orderItems").single()
+        assertTrue(memory.isPending(line.key))
+        assertTrue(memory.isPending(rows("orders").single().key))
+        assertEquals(id(4), line.data.getValue("wishId").jsonPrimitive.content)
+        assertEquals("carnosa", line.data.getValue("species").jsonPrimitive.content)
+        assertTrue(!rows("wishes").single().data.containsKey("gotOn"))
+        val order = session.load().parcel(form.draft.id)!!
+        session.unpack(order.id, OrderPageRules.startingChoices(order), TodayRecords.today, null)
+        val got = rows("wishes").single()
+        assertEquals("42", got.data.getValue("future").jsonPrimitive.content)
+        assertEquals(TodayRecords.today.toString(), got.data.getValue("gotOn").jsonPrimitive.content)
+        assertTrue(memory.isPending(got.key))
+    }
+
+    @Test
     fun aReceiptIsQueuedAndItsMetadataSurvivesBackupAndDeletion() = runBlocking<Unit> {
         parcel()
         val files = files()

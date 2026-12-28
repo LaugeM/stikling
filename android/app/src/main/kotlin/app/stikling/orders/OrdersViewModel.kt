@@ -60,10 +60,8 @@ internal class OrdersViewModel(
     internal suspend fun files() = OrderFiles(open(), media, active, ::current) { app.sync.localWrite(active) }
     internal suspend fun fetchFile(id: String) = app.sync.fetchOrderFile(active, id)
 
-    internal suspend fun covers(order: app.stikling.core.orders.Parcel): Map<String, String> {
-        val subjects = order.lines.mapNotNull { line ->
-            line.plantId?.let { Plant(it) } ?: line.propagationId?.let { Propagation(it) }
-        }
+    internal suspend fun covers(plants: List<String>, cuttings: List<String> = emptyList()): Map<String, String> {
+        val subjects = plants.map { Plant(it) } + cuttings.map { Propagation(it) }
         return if (subjects.isEmpty()) emptyMap() else open().covers(space, subjects, zone(), ::log)
     }
 

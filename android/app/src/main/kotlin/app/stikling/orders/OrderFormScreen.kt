@@ -80,21 +80,22 @@ internal val OrderProblem.message get() = when (this) {
 }
 
 /**
- * The form for an order, or for a new one when [orderId] is null. A new one can start with the [seller] that has this id. [formId] is new each time a form is opened. What is typed is
+ * The form for an order, or for a new one when [orderId] is null. A new one can start with the [seller] that has this id and
+ * with the open [wish] put on it. [formId] is new each time a form is opened. What is typed is
  * kept with the screen, and a sync changes nothing in it.
  */
 @Composable
 internal fun OrderForm(
     model: OrdersViewModel, orderId: String?, formId: String, backLabel: Int, leave: () -> Unit, saved: (String) -> Unit, deleted: () -> Unit,
-    seller: String? = null,
+    seller: String? = null, wish: String? = null,
 ) {
     val data = model.data
     var form by rememberSaveable(stateSaver = formSaver) { mutableStateOf(null) }
     LaunchedEffect(data) {
         if (form != null || data == null || !data.canEdit) return@LaunchedEffect
-        // The seller may have been renamed since the orders were read, and the old name would make a seller of its own
-        val from = if (seller == null) data else model.latest() ?: return@LaunchedEffect
-        form = OrderPageRules.form(from, model.today, orderId, { Uuid.random().toString() }, seller = seller)
+        // The list can still have the old seller name or lack the line just added from the wishlist.
+        val from = if (orderId == null && seller == null && wish == null) data else model.latest() ?: return@LaunchedEffect
+        form = OrderPageRules.form(from, model.today, orderId, { Uuid.random().toString() }, seller = seller, wish = wish)
     }
     LaunchedEffect(formId) { model.opened(formId) }
     val job = model.job?.takeIf { it.from == formId }
@@ -226,9 +227,11 @@ private fun Items(
     var added by remember { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val language = stringResource(R.string.today_language)
+    val plants = draft.lines.filter { it.state == OrderLineIs.Plant }.mapNotNull { it.plantId }
+    val covers by produceState(emptyMap<String, String>(), data, plants) { value = model.covers(plants) }
     Group(R.string.orders_form_items) {
         for (line in draft.lines) key(line.id) {
-            Item(line, data, model.names, line.id == added, errorIn(line.id), { change -> update { it.line(line.id, change) } }) { update { it.remove(line.id) } }
+            Item(line, data, model, line.plantId?.let(covers::get), line.id == added, errorIn(line.id), { change -> update { it.line(line.id, change) } }) { update { it.remove(line.id) } }
             HorizontalDivider()
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -251,14 +254,18 @@ private fun Items(
 
 @Composable
 private fun Item(
-    line: OrderLineDraft, data: OrderPageData, names: NameSuggester?, focused: Boolean, error: String?,
+    line: OrderLineDraft, data: OrderPageData, model: OrdersViewModel, cover: String?, focused: Boolean, error: String?,
     change: ((OrderLineDraft) -> OrderLineDraft) -> Unit, remove: () -> Unit,
 ) {
     val name = data.plantName(line.plantId) ?: line.shown.trim().ifEmpty { stringResource(R.string.orders_order_item_unnamed) }
     val label = stringResource(R.string.orders_form_remove_item, name)
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (cover != null) app.stikling.plants.LocalPhoto(
+            model.media, model.space, app.stikling.core.plants.PlantPicture(cover, null, null),
+            name, Modifier.size(44.dp), inRow = true,
+        )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (line.state == OrderLineIs.Waiting) ItemName(line, names, focused, change)
+            if (line.state == OrderLineIs.Waiting) ItemName(line, model.names, focused, change)
             else Column(Modifier.semantics(mergeDescendants = true) {}) {
                 Text(name, style = MaterialTheme.typography.bodyLarge, fontStyle = if (line.botanical == name) FontStyle.Italic else null)
                 Hint(stringResource(when (line.state) {

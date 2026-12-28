@@ -16,6 +16,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -140,6 +141,98 @@ class WishSessionTest {
         }
         runBlocking { session().putBack(id(1)) }
 
+        assertEquals(0, store.saves.get())
+        assertEquals(0, sent)
+    }
+
+    @Test
+    fun aWishIsPutOnAnOrderAndIsNotMarkedGot() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                wish(1, """"genus":"Monstera","isGot":false"""),
+                record("orders", """{"id":"${id(2)}","sellerName":"Leaf shop","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00Z"}"""),
+            ))
+        }
+        val onOrder = runBlocking { session().addToOrder(id(1), id(2)) }
+
+        assertTrue(onOrder)
+        val items = runBlocking { memory.list(space, "orderItems") }
+        assertEquals(1, items.size)
+        assertEquals(id(2), items.single().data.text("orderId"))
+        assertEquals(id(1), items.single().data.text("wishId"))
+        assertEquals("Monstera", items.single().data.text("genus"))
+        // The wish is not marked got, which waits for the unpacking
+        assertNull(wishes().single().text("gotOn"))
+        assertEquals(1, store.saves.get())
+        assertEquals(1, sent)
+    }
+
+    @Test
+    fun aWishIsNotPutOnTheSameOrderTwice() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                wish(1, """"genus":"Monstera","isGot":false"""),
+                record("orders", """{"id":"${id(2)}","sellerName":"Leaf shop","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00Z"}"""),
+            ))
+        }
+        assertTrue(runBlocking { session().addToOrder(id(1), id(2)) })
+        // The second call reads the records again and finds the item the first one made
+        assertTrue(runBlocking { session().addToOrder(id(1), id(2)) })
+
+        assertEquals(1, runBlocking { memory.list(space, "orderItems") }.size)
+        assertEquals(1, store.saves.get())
+        assertEquals(1, sent)
+    }
+
+    @Test
+    fun aViewerCannotPutAWishOnAnOrder() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                wish(1, """"genus":"Monstera","isGot":false"""),
+                record("orders", """{"id":"${id(2)}","sellerName":"Leaf shop","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00Z"}"""),
+            ))
+        }
+        val refused = runCatching {
+            runBlocking {
+                session(role = CollectionRole.Viewer, login = Login("synthetic")).addToOrder(id(1), id(2))
+            }
+        }
+
+        assertTrue(refused.isFailure)
+        assertEquals(0, store.saves.get())
+        assertEquals(0, sent)
+        assertEquals(0, runBlocking { memory.list(space, "orderItems") }.size)
+    }
+
+    @Test
+    fun nothingIsSavedForAnOrderWhenTheCollectionWasSwitched() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                wish(1, """"genus":"Monstera","isGot":false"""),
+                record("orders", """{"id":"${id(2)}","sellerName":"Leaf shop","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00Z"}"""),
+            ))
+        }
+        current = false
+        val refused = runCatching {
+            runBlocking { session().addToOrder(id(1), id(2)) }
+        }
+
+        assertTrue(refused.isFailure)
+        assertEquals(0, store.saves.get())
+        assertEquals(0, sent)
+        assertEquals(0, runBlocking { memory.list(space, "orderItems") }.size)
+    }
+
+    @Test
+    fun anOrderThatIsNotThereGivesNoWrites() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                wish(1, """"genus":"Monstera","isGot":false"""),
+            ))
+        }
+        val onOrder = runBlocking { session().addToOrder(id(1), id(2)) }
+
+        assertFalse(onOrder)
         assertEquals(0, store.saves.get())
         assertEquals(0, sent)
     }

@@ -1,6 +1,7 @@
 package app.stikling.wishes
 
 import app.stikling.ActiveRecords
+import app.stikling.core.orders.OrderPageLoader
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
@@ -50,6 +51,17 @@ internal class WishSession(
             WishScreenActions.putBack(wish, context(), role) to Unit
         }
     }
+
+    /**
+     * Put an open wish on an order on the way, as one item of it. The records are read again inside
+     * the pull lock. True when the wish is on the order, also when it was on it already. The wish
+     * itself is not marked got, which waits for the unpacking.
+     */
+    suspend fun addToOrder(wishId: String, orderId: String): Boolean = write {
+        val ctx = context()
+        val link = WishScreenActions.addToOrder(wishId, orderId, OrderPageLoader(store, ctx).records().rows, ctx, role)
+        link.writes to (link.itemId != null)
+    }.second
 
     private suspend fun <T> write(build: suspend () -> Pair<List<RecordWrite>, T>) =
         store.saveWrites(isCurrent, saved, ::WishGoneException, build)

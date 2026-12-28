@@ -79,7 +79,7 @@ internal fun OrderPage(
         return
     }
     val covers by produceState(emptyMap<String, String>(), model, order) {
-        value = model.covers(order)
+        value = model.covers(order.lines.mapNotNull { it.plantId }, order.lines.mapNotNull { it.propagationId })
     }
     val text = orderText()
     val failed = model.job?.takeIf { it.box == order.id && it.state == OrderWorkState.Failed }
