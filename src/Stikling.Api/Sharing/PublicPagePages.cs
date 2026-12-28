@@ -273,13 +273,10 @@ public static class PublicPagePages
     // What the pages of one collection are made from
     private sealed record Records(List<Plant> Plants, List<Propagation> Propagations, List<Wish> Wishes, List<Promise> Promises);
 
-    private static Task<List<T>> AllAsync<T>(StiklingDbContext db, Guid collectionId, string kind, CancellationToken cancellationToken) where T : Entity =>
-        LiveAsync<T>(db.Records.Where(r => r.CollectionId == collectionId && r.Kind == kind), cancellationToken);
-
-    private static async Task<List<T>> LiveAsync<T>(IQueryable<SyncedRecord> records, CancellationToken cancellationToken) where T : Entity
+    private static async Task<List<T>> AllAsync<T>(StiklingDbContext db, Guid collectionId, string kind, CancellationToken cancellationToken) where T : Entity
     {
-        var rows = await records.AsNoTracking()
-            .Where(r => r.DeletedAt == null)
+        var rows = await db.Records.AsNoTracking()
+            .Where(r => r.CollectionId == collectionId && r.Kind == kind && r.DeletedAt == null)
             .Select(r => r.Data)
             .ToListAsync(cancellationToken);
         return rows.Select(SentRecord.Read<T>).OfType<T>().Where(r => !r.IsDeleted).ToList();
@@ -450,8 +447,7 @@ public static class PublicPagePages
 
             var parent = plant.ParentPlantId is { } parentId ? await SharePageEndpoints.OneAsync<Plant>(db, collectionId, "plants", parentId, http.RequestAborted) : null;
             var from = plant.FromPropagationId is { } fromId ? await SharePageEndpoints.OneAsync<Propagation>(db, collectionId, "propagations", fromId, http.RequestAborted) : null;
-            var taken = await LiveAsync<Propagation>(db.Records.Where(r =>
-                r.CollectionId == collectionId && r.Kind == "propagations" && r.ParentPlantId == plant.Id), http.RequestAborted);
+            var taken = await SharePageEndpoints.ByPropertyAsync<Propagation>(db, collectionId, "propagations", "parentPlantId", plant.Id, http.RequestAborted);
             var (photos, entries, received) = await HistoryOfAsync(db, collectionId, plant.Id, from?.Id, http.RequestAborted);
 
             story = PublicCollectionPage.PlantStory(settings, plant, parent, from, taken, photos, entries, received, live.Zone, today);
@@ -577,8 +573,7 @@ public static class PublicPagePages
 
         // The rooting a plant with a story was potted up from
         return propagation is not null && live.Settings.Effective.ShowStories
-            && Serves([], await LiveAsync<Plant>(db.Records.Where(r =>
-                r.CollectionId == live.Page.CollectionId && r.Kind == "plants" && r.FromPropagationId == propagation.Id), cancellationToken));
+            && Serves([], await SharePageEndpoints.ByPropertyAsync<Plant>(db, live.Page.CollectionId, "plants", "fromPropagationId", propagation.Id, cancellationToken));
     }
 
     // The sitemap: the pages that asked to be listed, with their parts and, with stories on, every story

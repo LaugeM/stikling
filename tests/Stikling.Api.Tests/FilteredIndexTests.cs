@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Stikling.Api.Collections;
 using Stikling.Api.Data;
+using Stikling.Api.Sync;
 
 namespace Stikling.Api.Tests;
 
@@ -39,6 +40,29 @@ public class FilteredIndexTests(ApiFactory api)
                 AND name IN ('PlantId', 'FromPropagationId', 'ParentPlantId')
             """).ToListAsync();
         Assert.Equal(3, columns.Count);
+    });
+
+    [Fact]
+    public Task An_escaped_plant_id_key_can_override_the_first_spelling() => api.WithDbAsync(async db =>
+    {
+        var collection = new Collection { Name = "Plants" };
+        var first = Guid.NewGuid();
+        var last = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        // Store the escapes as written, since serializing the keys again would remove them.
+        var log = new SyncedRecord
+        {
+            CollectionId = collection.Id, Kind = "careLogs", Id = id, Version = ++collection.LastVersion,
+            Data = $$"""{"id":"{{id}}","plantId":"{{first}}","\u0070lantId":"{{last}}"}""",
+        };
+        db.Collections.Add(collection);
+        db.Records.Add(log);
+        await db.SaveChangesAsync();
+
+        Assert.Null(log.PlantId);
+        var records = new ServerRecords(db, collection, Guid.NewGuid(), TimeProvider.System, canWrite: false);
+        Assert.Equal(id, Assert.Single(await records.CareLogs.GetForPlantAsync(last)).Id);
+        Assert.Empty(await records.CareLogs.GetForPlantAsync(first));
     });
 
     [Fact]
