@@ -8,4 +8,5 @@
     <string name="order_file_failed">Could not add the file. Choose an image or a PDF up to 10 MB.</string>
     <string name="order_file_unavailable">Could not open the file. Check your connection and that you have an app for this file type.</string>
     <string name="order_file_delete_failed">Could not delete the file. Try again.</string>
+    <string name="order_file_full">An order can have up to 20 files. Remove a file to add another.</string>
 </resources>

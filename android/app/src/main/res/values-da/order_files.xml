@@ -8,4 +8,5 @@
     <string name="order_file_failed">Filen kunne ikke tilføjes. Vælg et billede eller en PDF på højst 10 MB.</string>
     <string name="order_file_unavailable">Filen kunne ikke åbnes. Tjek din forbindelse, og om du har en app til filtypen.</string>
     <string name="order_file_delete_failed">Filen kunne ikke slettes. Prøv igen.</string>
+    <string name="order_file_full">Der er plads til 20 filer på en ordre. Slet en fil for at tilføje en ny.</string>
 </resources>

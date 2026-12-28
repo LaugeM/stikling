@@ -31,7 +31,7 @@ internal fun JsonElement.integerText(): String {
 
 enum class FileSubject { Plant, Propagation, Order }
 
-data class OrderFile(val id: String, val name: String, val contentType: String?, val size: Long)
+data class OrderFile(val id: String, val name: String, val contentType: String?, val size: Long, val addedAt: kotlin.time.Instant?)
 
 data class FileRename(val renamed: Boolean, val writes: List<RecordWrite>)
 
@@ -47,7 +47,8 @@ class FileMetadataWrites(private val c: WriteContext, private val role: Collecti
         rows.scoped(c, "files").filter {
             it.live(c) && it.data.idAt("subjectId") == id(order) && subject(it.data) == FileSubject.Order.ordinal
         }.sortedByDescending { it.data.instant("addedAt", c) }.map {
-            OrderFile(it.key.id, it.data.text("name").orEmpty(), it.data.text("contentType"), size(it.data))
+            OrderFile(it.key.id, it.data.text("name").orEmpty(), it.data.text("contentType"), size(it.data),
+                it.data.text("addedAt")?.let { stamp -> app.stikling.core.sync.timestamp(stamp, c.zone) })
         }
 
     private fun subject(d: JsonObject): Int {

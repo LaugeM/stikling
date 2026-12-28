@@ -156,6 +156,7 @@ internal class AppSync(
     private val adoptFailed: (Exception) -> Unit = {
         Log.w("AppSync", "Seller or container adoption failed: ${it.javaClass.name}")
     },
+    private val clearViewerCopies: () -> Unit = {},
 ) {
     private val status = MutableStateFlow(SyncStatus())
     val state = status.asStateFlow()
@@ -467,6 +468,7 @@ internal class AppSync(
         if (previous != next.active) {
             if (previous != null) {
                 clearNotification()
+                clearViewerCopies()
                 refreshWidgets(true)
             }
             bump(next.active)

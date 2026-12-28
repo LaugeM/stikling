@@ -78,7 +78,7 @@ internal fun OrderPage(
         }
         return
     }
-    val covers by produceState(emptyMap<String, String>(), model, order) {
+    val covers by produceState(emptyMap<String, String>(), model, data, order.id) {
         value = model.covers(order.lines.mapNotNull { it.plantId }, order.lines.mapNotNull { it.propagationId })
     }
     val text = orderText()
@@ -105,7 +105,7 @@ internal fun OrderPage(
         }
         if (order.lines.isNotEmpty() && order.showTotals) Totals(order, text)
         order.notes?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-        key(model, id) { OrderAttachments(model, order, data.canEdit) }
+        key(model.space.id, id) { OrderAttachments(model, order, data) }
     }
     unpacking?.let { input ->
         UnpackSheet(model, data, order, input, text, change = { change -> unpacking = unpacking?.let(change) }) { left ->
@@ -142,7 +142,7 @@ private fun ItemRow(line: OrderPageLine, text: OrderText, model: OrdersViewModel
         ) {
             if (page != null) app.stikling.plants.LocalPhoto(
                 model.media, model.space, cover?.let { app.stikling.core.plants.PlantPicture(it, null, null) },
-                line.displayName.orEmpty(), Modifier.size(44.dp), inRow = true,
+                line.displayName.orEmpty(), Modifier.size(44.dp), inRow = true, revision = model.revision,
             )
             Column(Modifier.weight(1f)) {
                 Text(line.displayName ?: stringResource(R.string.orders_order_item_unnamed), style = MaterialTheme.typography.bodyLarge,

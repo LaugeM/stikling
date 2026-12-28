@@ -262,7 +262,7 @@ private fun Item(
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         if (cover != null) app.stikling.plants.LocalPhoto(
             model.media, model.space, app.stikling.core.plants.PlantPicture(cover, null, null),
-            name, Modifier.size(44.dp), inRow = true,
+            name, Modifier.size(44.dp), inRow = true, revision = model.revision,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (line.state == OrderLineIs.Waiting) ItemName(line, model.names, focused, change)
