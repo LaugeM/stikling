@@ -212,7 +212,8 @@ object OrderPageRules {
         }
         val repriced = mutableSetOf<String>()
         val lines = kept(form).mapNotNull { line ->
-            val was = opened.lines.firstOrNull { it.id == line.id }
+            // A wish can be in the form from the start without having a stored order item yet.
+            val was = if (draft.isNew) null else opened.lines.firstOrNull { it.id == line.id }
             val fields = buildJsonObject {
                 if (was == null) {
                     put("wishId", line.wishId)

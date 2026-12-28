@@ -83,6 +83,23 @@ class OrderPageTest {
         assertFailsWith<IllegalArgumentException> { OrderPageRules.form(read(rows,CollectionRole.Helper),today,null,{ id(20) }) }
     }
 
+    @Test
+    fun aPrefilledWishIsSavedWithItsNamesAndLinkEvenWhenOnlyThePriceChanges() {
+        val wish = raw("wishes", 15, "genus" to JsonPrimitive("Hoya"), "species" to JsonPrimitive("carnosa"))
+        val rows = OrderRows(wishes = listOf(wish))
+        var next = 80
+        val form = OrderPageRules.form(read(rows), today, null, { id(next++) }, wish = id(15))!!
+        for (price in listOf("", "35")) {
+            val draft = form.draft.copy(seller = "Leaf", lines = listOf(form.draft.lines.single().copy(price = price)))
+            val item = save(form.copy(draft = draft), rows).filterIsInstance<RecordWrite.New>()
+                .single { it.record.key.kind == "orderItems" }.record.data
+            assertEquals(JsonPrimitive(id(15)), item["wishId"])
+            assertEquals(JsonPrimitive("Hoya"), item["genus"])
+            assertEquals(JsonPrimitive("carnosa"), item["species"])
+            assertEquals(if (price.isEmpty()) JsonNull else JsonPrimitive(35), item["price"])
+        }
+    }
+
     private fun open(draft: OrderDraft) = OpenOrder(OrderDraft(draft.id, true, orderedOn = draft.orderedOn), draft)
     private fun order(vararg f: Pair<String,JsonElement>) = raw("orders",1,"sellerName" to JsonPrimitive("Leaf"),
         "orderedOn" to JsonPrimitive("2026-12-01"),"createdAt" to JsonPrimitive("2026-12-01T00:00:00Z"),"updatedAt" to JsonPrimitive("2026-12-02T00:00:00Z"),*f)
