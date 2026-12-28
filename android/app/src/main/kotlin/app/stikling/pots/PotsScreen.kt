@@ -83,6 +83,11 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
 import app.stikling.edits.FormQuestion
 import app.stikling.edits.NewerVersion
+import androidx.compose.foundation.clickable
+import app.stikling.core.care.SubjectType
+import app.stikling.photos.PhotoTarget
+import app.stikling.photos.AddPhoto
+import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plants.LocalPhoto
 import app.stikling.plants.Meta
 import app.stikling.plants.Retry
@@ -234,7 +239,23 @@ internal fun PotsScreen(
     var detailsOpen by rememberSaveable { mutableStateOf(false) }
     var materialPicked by rememberSaveable { mutableStateOf(false) }
     var formErrors by rememberSaveable(stateSaver = potErrorSaver) { mutableStateOf<List<PotFormIssue>>(emptyList()) }
-    var removedPhotos by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
+    var removedPhotos by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    val photoState by app.photos.state.collectAsStateWithLifecycle()
+    val formId = rememberSaveable(draft?.id) { java.util.UUID.randomUUID().toString() }
+    val target = PhotoTarget(collection.space, SubjectType.Pot, formId, draft = true)
+    LaunchedEffect(draft?.id) { if (draft != null) app.photos.load() }
+    val waiting = photoState.waiting.orEmpty().filter { it.draft == formId }
+    val hasPhotos = waiting.isNotEmpty() || target in photoState.busy ||
+        (photoState.waiting == null && LocalUnsavedForms.current?.hasPhotos(formId) == true)
+    var viewerId by rememberSaveable { mutableStateOf<String?>(null) }
+    var fitOpen by rememberSaveable { mutableStateOf(false) }
+    var fitStart by rememberSaveable { mutableStateOf<String?>(null) }
+    fun rowFor(id: String?): LibraryRow? {
+        if (id == null) return null
+        return data?.families?.values?.firstNotNullOfOrNull { families ->
+            families.firstNotNullOfOrNull { family -> family.rows.firstOrNull { it.potId == id } }
+        }
+    }
     var hadPhotos by rememberSaveable { mutableStateOf(false) }
     // The row whose sheet is open, and whether delete is being confirmed
     var sheetId by rememberSaveable(collection.space.id) { mutableStateOf<String?>(null) }
@@ -264,12 +285,13 @@ internal fun PotsScreen(
     }
 
     fun startNew() {
+        hadPhotos = false
         model.clearError()
         originalJson = null
         formErrors = emptyList()
         detailsOpen = false
         materialPicked = false
-        removedPhotos = emptySet()
+        removedPhotos = emptyList()
         draft = PotFormDraft.new(java.util.UUID.randomUUID().toString(), PotsLibraryForm.newPot(shownTab))
     }
 
@@ -278,18 +300,23 @@ internal fun PotsScreen(
         model.readPot(collection, row.potId)
     }
 
-    fun closeForm() {
+    fun resetForm() {
         model.clearError()
         model.question.clear()
         draft = null
         originalJson = null
         formErrors = emptyList()
-        removedPhotos = emptySet()
+        removedPhotos = emptyList()
+    }
+
+    fun closeForm() {
+        if (draft != null) app.photos.drop(target)
+        resetForm()
     }
 
     fun formChanged(): Boolean {
         val d = draft ?: return false
-        return d.values != d.opened || d.typed.isNotEmpty()
+        return d.values != d.opened || d.typed.isNotEmpty() || removedPhotos.isNotEmpty() || hasPhotos
     }
 
     fun tryBack() {
@@ -307,7 +334,7 @@ internal fun PotsScreen(
     draft?.let { d ->
         // A form whose save has ended is not unsaved, though it closes only a moment later
         val unsaved = model.savedForm?.first != d.id && (formChanged() || model.busy)
-        GuardForm("pot|${d.id}|$opening", collection.space.id, makes = null, unsaved = unsaved, photos = false, leave = ::closeForm,
+        GuardForm(formId, collection.space.id, makes = SubjectType.Pot, unsaved = unsaved, photos = hasPhotos, leave = ::closeForm,
             saving = model.busy)
     }
     BackHandler(enabled = draft != null || model.busy, onBack = ::tryBack)
@@ -330,14 +357,15 @@ internal fun PotsScreen(
             tabName = d.kind.name
             model.saveTab(d.kind.name)
             if (saved.second) {
+                hadPhotos = false
                 originalJson = null
                 formErrors = emptyList()
-                removedPhotos = emptySet()
+                removedPhotos = emptyList()
                 // The material carries over, so picking another kind leaves it, as on the web
                 materialPicked = true
                 draft = d.anotherSize(java.util.UUID.randomUUID().toString())
             } else {
-                closeForm()
+                resetForm()
             }
         }
     }
@@ -366,7 +394,7 @@ internal fun PotsScreen(
                     formErrors = emptyList()
                     detailsOpen = opened.hasDetails
                     materialPicked = true
-                    removedPhotos = emptySet()
+                    removedPhotos = emptyList()
                     hadPhotos = data?.families?.values.orEmpty().flatten().any { family -> family.rows.any { it.potId == id && it.photos.isNotEmpty() } }
                     draft = PotFormDraft.edit(id, opened)
                 } catch (error: Exception) {
@@ -454,6 +482,10 @@ internal fun PotsScreen(
                 text = text,
                 busy = model.busy,
                 failure = formFailure,
+                photos = {
+                    PotFormPhotos(app, collection, target, rowFor(draft?.id)?.photos.orEmpty() - removedPhotos.toSet(),
+                        waiting, model.busy, remove = { removedPhotos = removedPhotos + it })
+                },
                 onDraft = { draft = it },
                 onDetailsOpen = { detailsOpen = it },
                 onMaterialPicked = { materialPicked = it },
@@ -465,7 +497,7 @@ internal fun PotsScreen(
                         showErrors(errs)
                     } else {
                         formErrors = emptyList()
-                        model.save(collection, language, d.id, d.values, original, removedPhotos, generatedName, again)
+                        model.save(collection, language, d.id, d.values, original, removedPhotos.toSet(), generatedName, again, target)
                     }
                 },
                 onCancel = ::tryBack,
@@ -490,6 +522,9 @@ internal fun PotsScreen(
                                 LibraryKind.Standalone -> stringResource(R.string.pots_add_standalone)
                             }
                             LinkButton(addText, onClick = ::startNew)
+                            if (data?.offersFit == true) {
+                                LinkButton(stringResource(R.string.pots_pot_fit_link), onClick = { fitStart = null; fitOpen = true })
+                            }
                         }
                     }
                 }
@@ -554,7 +589,7 @@ internal fun PotsScreen(
                                     style = MaterialTheme.typography.titleLarge)
                             }
                             items(family.rows, key = { it.potId }) { row ->
-                                PotRow(app, collection, row, text, glow.takeIf { row.potId == shownId }) {
+                                PotRow(app, collection, row, text, glow.takeIf { row.potId == shownId }, { viewerId = row.potId }) {
                                     model.clearError()
                                     sheetId = row.potId
                                     confirmingDelete = false
@@ -567,6 +602,17 @@ internal fun PotsScreen(
         }
     }
 
+    if (fitOpen && data != null) PotFitSheet(data, fitStart) { fitOpen = false }
+    val viewing = rowFor(viewerId)
+    if (viewing != null && viewing.photos.isNotEmpty()) {
+        PotPhotoViewer(app, collection, viewing, model.busy, saveFailed,
+            cover = { model.changePhoto(collection, language, viewing.potId, it, generatedName, remove = false) },
+            remove = { model.changePhoto(collection, language, viewing.potId, it, generatedName, remove = true) },
+            close = { viewerId = null; model.clearError() })
+    } else if (viewerId != null && data != null) {
+        LaunchedEffect(viewerId) { viewerId = null }
+    }
+
     // The sheet for one row
     if (sheetRow != null && sheetId != null) {
         PotActionSheet(
@@ -576,6 +622,19 @@ internal fun PotsScreen(
             busy = model.busy,
             failed = saveFailed,
             confirming = confirmingDelete,
+            photoActions = {
+                if (sheetRow.photos.isNotEmpty()) {
+                    TextButton(onClick = { sheetId = null; viewerId = sheetRow.potId }) {
+                        Text(stringResource(R.string.pots_photos_of, text.displayName(sheetRow)))
+                    }
+                }
+                AddPhoto(PhotoTarget(collection.space, SubjectType.Pot, sheetRow.potId))
+                if (sheetRow.offersFit) {
+                    TextButton(onClick = { fitStart = sheetRow.potId; sheetId = null; fitOpen = true }) {
+                        Text(stringResource(R.string.pots_pot_fit_link))
+                    }
+                }
+            },
             onConfirmDelete = { confirmingDelete = true },
             onCancelDelete = { confirmingDelete = false },
             onAddToShopping = {
@@ -610,6 +669,7 @@ private fun PotRow(
     text: PotsText,
     /** How strongly it is filled, for the pot a search hit led here for. */
     glow: Animatable<Float, AnimationVector1D>?,
+    viewPhotos: () -> Unit,
     onClick: () -> Unit,
 ) {
     val coverId = row.coverId
@@ -625,7 +685,9 @@ private fun PotRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (coverId != null) {
                 LocalPhoto(app.media, collection.space, PlantPicture(coverId, null, null),
-                    row.family, Modifier.size(64.dp), inRow = true)
+                    row.family, Modifier.size(64.dp).clickable(
+                        onClickLabel = stringResource(R.string.pots_photos_of, text.displayName(row)), onClick = viewPhotos),
+                    revision = collection.revision)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(text.sizeText(row.pot), style = MaterialTheme.typography.titleMedium)
@@ -646,6 +708,7 @@ private fun PotActionSheet(
     busy: Boolean,
     failed: Boolean,
     confirming: Boolean,
+    photoActions: @Composable () -> Unit,
     onConfirmDelete: () -> Unit,
     onCancelDelete: () -> Unit,
     onAddToShopping: () -> Unit,
@@ -680,6 +743,7 @@ private fun PotActionSheet(
                     }
                 }
             } else {
+                photoActions()
                 if (row.onShoppingList) {
                     Text(stringResource(R.string.pots_pot_on_list),
                         Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.bodyLarge)
@@ -719,6 +783,7 @@ private fun PotForm(
     text: PotsText,
     busy: Boolean,
     failure: String?,
+    photos: @Composable () -> Unit,
     onDraft: (PotFormDraft) -> Unit,
     onDetailsOpen: (Boolean) -> Unit,
     onMaterialPicked: (Boolean) -> Unit,
@@ -787,6 +852,7 @@ private fun PotForm(
             enabled = !busy,
         )
 
+        photos()
         ChipLabel(stringResource(R.string.pots_made_of))
         Box(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = materialGroupLabel }) {
             Chips {
@@ -892,6 +958,7 @@ private fun PotForm(
                             }
                         }
                         Hint(stringResource(R.string.pots_watering_hint))
+                        WickGuideLink()
                     }
                 }
 

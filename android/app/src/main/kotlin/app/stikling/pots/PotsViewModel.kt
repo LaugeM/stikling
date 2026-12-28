@@ -252,14 +252,18 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    fun cover(view: CollectionView, language: String, id: String, photoId: String, generatedName: (LibraryPot) -> String) {
+    fun changePhoto(view: CollectionView, language: String, id: String, photoId: String,
+                    generatedName: (LibraryPot) -> String, remove: Boolean) {
         val session = session ?: return
         if (busy) return
         busy = true
         clearError(view.space)
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.Default) { session.cover(id, photoId) }
+                withContext(Dispatchers.IO) {
+                    if (remove) freeDeleted(view, session.removePhoto(id, photoId))
+                    else session.cover(id, photoId)
+                }
                 load(view, language, generatedName)
             } catch (cancelled: CancellationException) {
                 throw cancelled

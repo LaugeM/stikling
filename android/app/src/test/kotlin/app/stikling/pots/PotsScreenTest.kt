@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -40,6 +41,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -106,6 +108,45 @@ class PotsScreenTest {
         waitFor("No nursery pots yet.")
         app.onNodeWithText("+ Add a nursery pot").performClick()
         waitFor("Add a pot")
+    }
+
+    @Test
+    fun editingAPotLeavesThePhotoAloneUntilSave() {
+        show(
+            pot(1, """"name":"Blue","group":"Inner","topCm":"13","owned":1,"coverPhotoId":"${id(2)}""""),
+            RawRecord.read(space, "photos", """{"id":"${id(2)}","subjectType":"Pot","subjectId":"${id(1)}"}"""),
+        )
+        waitFor("13 cm")
+        app.onNodeWithText("13 cm", substring = true).performClick()
+        app.onNodeWithText("Edit").performClick()
+        waitFor("Edit pot")
+        app.onNodeWithContentDescription("Remove photo").performScrollTo().performClick()
+        fun deleted() = runBlocking { application.records.open().list(space, "photos").single().data.text("deletedAt") }
+        assertEquals(null, deleted())
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        waitForGone("Edit pot")
+        assertNotNull(deleted())
+        assertEquals(null, pots().single().text("coverPhotoId"))
+    }
+
+    @Test
+    fun openingTheCoverAndRemovingItRequiresConfirmation() {
+        show(
+            pot(1, """"name":"Blue","group":"Inner","topCm":"13","owned":1"""),
+            RawRecord.read(space, "photos", """{"id":"${id(2)}","subjectType":"Pot","subjectId":"${id(1)}"}"""),
+        )
+        waitFor("13 cm")
+        app.onNodeWithText("13 cm", substring = true).performClick()
+        waitFor("Photos of")
+        app.onNodeWithText("Photos of", substring = true).performClick()
+        waitFor("Cover photo")
+        app.onNodeWithText("Remove photo").performScrollTo().performClick()
+        waitFor("Delete this photo?")
+        fun deleted() = runBlocking { application.records.open().list(space, "photos").single().data.text("deletedAt") }
+        assertEquals(null, deleted())
+        app.onNodeWithText("Delete").performClick()
+        app.waitUntil(10_000) { deleted() != null }
+        waitForGone("Cover photo")
     }
 
     @Test

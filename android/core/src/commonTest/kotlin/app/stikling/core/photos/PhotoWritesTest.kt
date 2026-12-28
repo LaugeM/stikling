@@ -115,6 +115,18 @@ class PhotoWritesTest {
     }
 
     @Test
+    fun potPhotosAreForEditorsAndHaveNoHistoryOrAutomaticCover() {
+        val input = case("One photo of a plant becomes its cover.")
+        val pot = RawRecord.read(space, "pots", """{"id":"abcdef00-1234-4567-89ab-000000000001"}""")
+        val write = PhotoWrites(context(input), CollectionRole.Editor).add(pot, files(input)).single() as RecordWrite.New
+        assertEquals("Pot", write.record.data["subjectType"]?.jsonPrimitive?.content)
+        assertEquals(pot.key.id, write.record.data["subjectId"]?.jsonPrimitive?.content)
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            kotlin.test.assertFailsWith<IllegalArgumentException> { PhotoWrites(context(input), role).add(pot, files(input)) }
+        }
+    }
+
+    @Test
     fun aWishGetsOnlyPhotoRecordsNoHistoryAndNoCover() {
         val wish = RawRecord.read(space, "wishes", """{"id":"abcdef00-1234-4567-89ab-000000000001","genus":"Monstera","deletedAt":null}""")
         val context = WriteContext(space, Instant.parse("2026-12-17T12:00:00Z"), vectorZone, null) { "abcdef00-1234-4567-89ab-000000000099" }

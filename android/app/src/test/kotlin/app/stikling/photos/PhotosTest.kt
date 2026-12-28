@@ -110,6 +110,20 @@ class PhotosTest {
     }
 
     @Test
+    fun leavingAPotFormOnlyDropsItsOwnPictures() = runBlocking {
+        val form = PhotoTarget(MainSpaces.collection, SubjectType.Pot, id(2), draft = true)
+        val other = form.copy(id = id(3))
+        assertEquals(form, readTarget(saveTarget(form)))
+        val photos = photos()
+        photos.add(listOf(photo("first")), form)!!.join()
+        photos.add(listOf(photo("second")), other)!!.join()
+        photos.drop(form).join()
+        assertEquals(other.id, photos.state.value.waiting!!.single().draft)
+        assertTrue(all("photos").isEmpty())
+        assertTrue(uploads().isEmpty())
+    }
+
+    @Test
     fun potPhotosWaitForSaveAndDirectCameraShotsUseTheSameQueue() = runBlocking {
         val pot = target.copy(type = SubjectType.Pot)
         val form = pot.copy(id = id(2), draft = true)

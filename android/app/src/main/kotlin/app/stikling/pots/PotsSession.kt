@@ -107,6 +107,13 @@ internal class PotsSession(
         return removed
     }
 
+    suspend fun removePhoto(id: String, photoId: String): List<String> = write {
+        val photo = store.find(RecordKey(space, RecordKinds.photos.name, photoId))
+            ?.takeIf { PotWrites.belongsToPot(it, id) } ?: throw PotGoneException()
+        val deletion = PotWrites.delete(id, null, listOf(photo), context(), role)
+        deletion.writes to deletion.photoIds
+    }.second
+
     suspend fun cover(id: String, photoId: String) {
         write {
             val pot = getPot(id) ?: throw PotGoneException()
