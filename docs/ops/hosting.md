@@ -189,7 +189,7 @@ An Entra group as the admin, with the API as a user in the database, lets a pers
    `az ad group member add --group sql-stikling-admins --member-id "$(az ad signed-in-user show --query id -o tsv)"`
    `az ad group member add --group sql-stikling-admins --member-id "$(az identity show -g rg-stikling -n id-stikling-api --query principalId -o tsv)"`
 3. Set `sqlAdminGroupName = 'sql-stikling-admins'` and `sqlAdminGroupId` to the group's id in `infra/main.bicepparam`, commit it and deploy the Bicep. The API is still an admin through the group, so it keeps working.
-4. Sign in to the database as yourself (the server name is the `sqlServerName` output), for example with the query editor in the portal or `sqlcmd -S <server>.database.windows.net -d stikling -G`, and give the API and the notification job users of their own. The SID is the client id of each identity (the `apiIdentityClientId` and `notifyIdentityClientId` outputs), so SQL doesn't need to look them up in Entra:
+4. Sign in to the database as yourself (the server name is the `sqlServerName` output), for example with the query editor in the portal or the ODBC version of `sqlcmd -S <server>.database.windows.net -d stikling -G -I`, and give the API and the notification job users of their own. The SID is the client id of each identity (the `apiIdentityClientId` and `notifyIdentityClientId` outputs), so SQL doesn't need to look them up in Entra:
 
    ```sql
    DECLARE @api nvarchar(100) = CONVERT(nvarchar(100), CAST(CAST('<apiIdentityClientId>' AS uniqueidentifier) AS varbinary(16)), 1);

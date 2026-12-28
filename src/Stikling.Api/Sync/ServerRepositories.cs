@@ -16,6 +16,8 @@ namespace Stikling.Api.Sync;
 /// </summary>
 public abstract class ServerEntityRepository<T>(ServerRecords records, RecordKind<T> kind) : IRepository<T> where T : Entity
 {
+    protected ServerRecords Records => records;
+
     /// <summary>For subclasses whose validation depends on the date.</summary>
     protected DateOnly Today => records.Time.Today();
 
@@ -83,6 +85,8 @@ public sealed class ServerPlaceRepository(ServerRecords records)
 public sealed class ServerCareLogRepository(ServerRecords records)
     : ServerEntityRepository<CareLog>(records, RecordKinds.CareLogs), ICareLogRepository
 {
+    public Task<IReadOnlyList<CareLog>> GetForPlantAsync(Guid plantId) => Records.CareForAsync(plantId);
+
     protected override IReadOnlyList<string> Validate(CareLog entry) => entry.Validate(Today);
 }
 

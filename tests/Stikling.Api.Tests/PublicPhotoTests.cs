@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
@@ -193,16 +194,50 @@ public class PublicPhotoTests(ApiFactory api)
 
     // The queries
 
-    private sealed class Counter : DbCommandInterceptor
+    private sealed class Queries : DbCommandInterceptor
     {
-        public int Count;
+        public ConcurrentQueue<string> Sql { get; } = new();
 
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
         {
-            Interlocked.Increment(ref Count);
+            Sql.Enqueue(command.CommandText);
             return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
         }
+    }
+
+    [Fact]
+    public async Task Share_links_and_public_pages_find_cuttings_and_potted_plants_by_the_indexed_columns()
+    {
+        var me = await SignIn();
+        var rooting = Guid.NewGuid();
+        var plant = Guid.NewGuid();
+        await Cutting(me, rooting, stage: "Done");
+        await Plant(me, plant, from: rooting);
+        var photo = await Uploaded(me, rooting, daysAgo: 20, type: SubjectType.Propagation);
+        var token = await TurnOn(me, stories: true);
+        var response = await me.Client.PostAsJsonAsync($"/collections/{me.CollectionId}/shares",
+            new CreateShareLinkRequest(SubjectType.Plant, plant, "Europe/Copenhagen"), ApiFactory.Json);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var share = await response.Content.ReadFromJsonAsync<ShareLinkInfo>(ApiFactory.Json);
+
+        var queries = new Queries();
+        await using var watched = api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.ConfigureDbContext<StiklingDbContext>(options => options.AddInterceptors(queries))));
+        using var client = watched.CreateClient();
+
+        async Task ReadsBy(string path, string kind, string column)
+        {
+            queries.Sql.Clear();
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path)).StatusCode);
+            Assert.DoesNotContain(queries.Sql, sql => sql.Contains("JSON_VALUE"));
+            Assert.Contains(queries.Sql, sql => sql.Contains($"[Kind] = N'{kind}'")
+                && sql.Contains("[DeletedAt] IS NULL") && sql.Contains($"[{column}] ="));
+        }
+
+        await ReadsBy("/s" + new Uri(share!.Url).AbsolutePath, "propagations", "ParentPlantId");
+        await ReadsBy($"/s/{token}/plants/{plant}", "propagations", "ParentPlantId");
+        await ReadsBy($"/s/{token}/photos/{photo}/thumb", "plants", "FromPropagationId");
     }
 
     [Fact]
@@ -222,16 +257,16 @@ public class PublicPhotoTests(ApiFactory api)
         var rooted = await Uploaded(me, rooting, daysAgo: 20, type: SubjectType.Propagation);
         var token = await TurnOn(me);
 
-        var counter = new Counter();
+        var counter = new Queries();
         await using var counting = api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             services.ConfigureDbContext<StiklingDbContext>(options => options.AddInterceptors(counter))));
         var client = counting.CreateClient();
 
         async Task Takes(int queries, HttpStatusCode answer, Guid photo)
         {
-            counter.Count = 0;
+            counter.Sql.Clear();
             Assert.Equal(answer, await Ask(token, photo, client: client));
-            Assert.Equal(queries, counter.Count);
+            Assert.Equal(queries, counter.Sql.Count);
         }
 
         // Two find the page, by the share links and then the public pages, and one finds the photo and all it is decided by

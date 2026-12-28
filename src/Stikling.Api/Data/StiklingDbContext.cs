@@ -91,6 +91,7 @@ public class StiklingDbContext(DbContextOptions<StiklingDbContext> options) : Db
             invite.Property(i => i.Role).HasConversion<string>().HasMaxLength(20);
             invite.Property(i => i.ForName).HasMaxLength(60);
             invite.HasIndex(i => new { i.CreatedBy, i.CreatedAt });
+            invite.HasIndex(i => i.UsedBy).HasFilter("[UsedBy] IS NOT NULL");
             invite.HasIndex(i => i.CollectionId);
 
             invite.HasOne<Collection>().WithMany().HasForeignKey(i => i.CollectionId).OnDelete(DeleteBehavior.Cascade);
@@ -121,6 +122,7 @@ public class StiklingDbContext(DbContextOptions<StiklingDbContext> options) : Db
             record.HasKey(r => new { r.CollectionId, r.Kind, r.Id });
             record.Property(r => r.Kind).HasMaxLength(30);
             record.HasIndex(r => new { r.CollectionId, r.Version }).IsUnique();
+            record.HasIndex(r => new { r.CollectionId, r.CreatedBy }).HasFilter("[CreatedBy] IS NOT NULL");
             record.HasOne<Collection>().WithMany().HasForeignKey(r => r.CollectionId);
 
             // Photos, timeline entries and received histories point at their plant or propagation by
@@ -129,6 +131,28 @@ public class StiklingDbContext(DbContextOptions<StiklingDbContext> options) : Db
             record.Property(r => r.SubjectId)
                 .HasComputedColumnSql("TRY_CAST(JSON_VALUE([Data], '$.subjectId') AS uniqueidentifier)", stored: true);
             record.HasIndex(r => new { r.CollectionId, r.Kind, r.SubjectId });
+
+            // SQL Server allows computed columns in the keys but only ordinary columns in the filters.
+            // Include DeletedAt so the optimizer can use the IS NULL filters.
+            // JSON_VALUE takes the first exact spelling. Leave ambiguous care logs for the case-insensitive
+            // reader, which takes the last spelling, including keys with escaped ASCII letters.
+            record.Property(r => r.PlantId).HasComputedColumnSql(
+                "CASE WHEN [Kind] = N'careLogs' "
+                + """AND [Data] COLLATE Latin1_General_100_CI_AS NOT LIKE N'%"plantId"%"plantId"%' """
+                + @"AND [Data] NOT LIKE N'%\u00[4567]%' "
+                + "THEN TRY_CAST(JSON_VALUE([Data], '$.plantId') AS uniqueidentifier) END", stored: true);
+            record.HasIndex(r => new { r.CollectionId, r.PlantId })
+                .HasFilter("[Kind] = N'careLogs' AND [DeletedAt] IS NULL").IncludeProperties(r => r.DeletedAt);
+
+            record.Property(r => r.FromPropagationId).HasComputedColumnSql(
+                "CASE WHEN [Kind] = N'plants' THEN TRY_CAST(JSON_VALUE([Data], '$.fromPropagationId') AS uniqueidentifier) END", stored: true);
+            record.HasIndex(r => new { r.CollectionId, r.FromPropagationId })
+                .HasFilter("[Kind] = N'plants' AND [DeletedAt] IS NULL").IncludeProperties(r => r.DeletedAt);
+
+            record.Property(r => r.ParentPlantId).HasComputedColumnSql(
+                "CASE WHEN [Kind] = N'propagations' THEN TRY_CAST(JSON_VALUE([Data], '$.parentPlantId') AS uniqueidentifier) END", stored: true);
+            record.HasIndex(r => new { r.CollectionId, r.ParentPlantId })
+                .HasFilter("[Kind] = N'propagations' AND [DeletedAt] IS NULL").IncludeProperties(r => r.DeletedAt);
         });
 
         model.Entity<PersonSettings>(settings =>

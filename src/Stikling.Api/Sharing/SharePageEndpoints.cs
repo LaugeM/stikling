@@ -355,31 +355,21 @@ public static class SharePageEndpoints
         return data is null || SentRecord.Read<T>(data) is not { IsDeleted: false } record ? (null, 0) : (record, data.Length);
     }
 
-    /// <summary>
-    /// The records of one kind whose JSON has this property set to this id, found in SQL so a page
-    /// view doesn't read the whole collection. The names are camelCase, as the app stores them.
-    /// </summary>
+    /// <summary>Finds live records by the indexed id of the record they point to.</summary>
     internal static async Task<List<T>> ByPropertyAsync<T>(
         StiklingDbContext db, Guid collectionId, string kind, string property, Guid value, CancellationToken cancellationToken)
         where T : Entity
     {
-        // The one most pages look up has a column of its own with an index, so its JSON isn't read
-        if (property == "subjectId")
+        var records = db.Records.AsNoTracking().Where(r => r.CollectionId == collectionId && r.DeletedAt == null);
+        // SQL Server needs the literal kind to match the filtered indexes.
+        var matching = (kind, property) switch
         {
-            var subject = await db.Records.AsNoTracking()
-                .Where(r => r.CollectionId == collectionId && r.Kind == kind && r.DeletedAt == null && r.SubjectId == value)
-                .Select(r => r.Data)
-                .ToListAsync(cancellationToken);
-            return subject.Select(SentRecord.Read<T>).OfType<T>().Where(r => !r.IsDeleted).ToList();
-        }
-
-        var path = $"$.{property}";
-        var wanted = value.ToString();
-        var rows = await db.Records
-            .FromSql($"SELECT * FROM [Records] WHERE [CollectionId] = {collectionId} AND [Kind] = {kind} AND [DeletedAt] IS NULL AND JSON_VALUE([Data], {path}) = {wanted}")
-            .AsNoTracking()
-            .Select(r => r.Data)
-            .ToListAsync(cancellationToken);
+            (_, "subjectId") => records.Where(r => r.Kind == kind && r.SubjectId == value),
+            ("propagations", "parentPlantId") => records.Where(r => r.Kind == "propagations" && r.ParentPlantId == value),
+            ("plants", "fromPropagationId") => records.Where(r => r.Kind == "plants" && r.FromPropagationId == value),
+            _ => throw new ArgumentException($"No indexed lookup for {kind}.{property}.", nameof(property)),
+        };
+        var rows = await matching.Select(r => r.Data).ToListAsync(cancellationToken);
         return rows.Select(SentRecord.Read<T>).OfType<T>().Where(r => !r.IsDeleted).ToList();
     }
 }

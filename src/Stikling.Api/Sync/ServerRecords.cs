@@ -112,6 +112,22 @@ public sealed class ServerRecords
         return known.ById.GetValueOrDefault(id);
     }
 
+    /// <summary>The live care entries for one plant, including any changes waiting to be saved.</summary>
+    internal async Task<IReadOnlyList<CareLog>> CareForAsync(Guid plantId)
+    {
+        var known = Known(RecordKinds.CareLogs);
+        // The literal kind lets SQL Server use the filtered index. Read nulls too, since an older
+        // client can spell plantId differently. The typed record decides which plant it belongs to.
+        var rows = known.Loaded == Loaded.Nothing
+            ? Merged(known, await db.Records.AsNoTracking()
+                .Where(r => r.CollectionId == collection.Id && r.Kind == "careLogs" && r.DeletedAt == null
+                    && (r.PlantId == plantId || r.PlantId == null))
+                .Select(r => new StoredRow(r.Id, r.Data))
+                .ToListAsync())
+            : known.Rows;
+        return rows.Where(e => !e.IsDeleted && e.PlantId == plantId).ToList();
+    }
+
     /// <summary>The timeline entries of one plant or propagation, deleted ones too, by the indexed SubjectId column.</summary>
     internal async Task<IReadOnlyList<TimelineEntry>> TimelineForAsync(Guid subjectId)
     {

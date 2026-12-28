@@ -47,7 +47,7 @@ public sealed class CareService(
     public async Task LogAsync(CareLog entry, Func<Enum, string> label)
     {
         // The watering is what was done, so a feed entry that doesn't pass is left out rather than stopping it
-        var extra = await PlanFeedAsync(entry, null);
+        var extra = await PlanFeedAsync(entry);
         if (extra is not null && extra.Validate(Today).Count > 0)
             extra = null;
 
@@ -140,7 +140,7 @@ public sealed class CareService(
         {
             foreach (var entry in entries)
             {
-                if (await PlanFeedAsync(entry, null, productsOnce, batchContext) is { } extra && extra.Validate(Today).Count == 0)
+                if (await PlanFeedAsync(entry, productsOnce, batchContext) is { } extra && extra.Validate(Today).Count == 0)
                 {
                     extras.Add(extra);
                     extraByPlant ??= [];
@@ -322,14 +322,13 @@ public sealed class CareService(
 
     private async Task<CareLog?> PlanFeedAsync(
         CareLog entry,
-        IReadOnlyList<CareLog>? all,
         Lazy<Task<IReadOnlyList<Product>>>? productsOnce = null,
         BatchFeedContext? batch = null)
     {
         if (!IsWatering(entry.Kind))
             return null;
 
-        if (await FeedDueForAsync(entry, all, batch) is not { } due)
+        if (await FeedDueForAsync(entry, logs.GetAllAsync, batch) is not { } due)
             return null;
         var feed = due.Feed;
 
@@ -365,14 +364,15 @@ public sealed class CareService(
     public async Task<Feed?> FeedDueWithWateringAsync(Guid plantId)
     {
         var entry = Start(plantId, CareKind.Watered);
-        return (await FeedDueForAsync(entry, null))?.Feed;
+        return (await FeedDueForAsync(entry, () => logs.GetForPlantAsync(plantId)))?.Feed;
     }
 
     /// <summary>
     /// The plant and its watering feed when this entry is a new watering that would bring the feed
     /// with it: the plant has a feed, the feed is live and has products, and the feed is due.
     /// </summary>
-    private async Task<(Plant Plant, Feed Feed)?> FeedDueForAsync(CareLog entry, IReadOnlyList<CareLog>? all, BatchFeedContext? batch = null)
+    private async Task<(Plant Plant, Feed Feed)?> FeedDueForAsync(
+        CareLog entry, Func<Task<IReadOnlyList<CareLog>>> readLogs, BatchFeedContext? batch = null)
     {
         if (batch is not null)
             return await batch.FeedDueForAsync(entry);
@@ -382,7 +382,7 @@ public sealed class CareService(
         if (await feeds.GetAsync(feedId) is not { IsDeleted: false } feed || feed.Products.Count == 0)
             return null;
 
-        all ??= await logs.GetAllAsync();
+        var all = await readLogs();
 
         // Saving an entry that was already logged isn't a new watering
         if (all.Any(l => l.Id == entry.Id))

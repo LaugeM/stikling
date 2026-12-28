@@ -646,7 +646,7 @@ public class InviteTests(ApiFactory api)
     }
 
     [Fact]
-    public Task Invites_stored_in_plain_text_keep_their_links_after_the_migration() => InEmptyDatabaseAsync(async db =>
+    public Task Invites_stored_in_plain_text_keep_their_links_after_the_migration() => api.InEmptyDatabaseAsync(async db =>
     {
         await db.GetService<IMigrator>().MigrateAsync("AddStoredFiles");
 
@@ -681,7 +681,7 @@ public class InviteTests(ApiFactory api)
     });
 
     [Fact]
-    public Task The_plain_column_is_not_dropped_while_a_token_in_it_is_not_encrypted() => InEmptyDatabaseAsync(async db =>
+    public Task The_plain_column_is_not_dropped_while_a_token_in_it_is_not_encrypted() => api.InEmptyDatabaseAsync(async db =>
     {
         await db.GetService<IMigrator>().MigrateAsync("AddStoredFiles");
         await db.Database.ExecuteSqlRawAsync("ALTER TABLE Invites NOCHECK CONSTRAINT ALL");
@@ -707,24 +707,6 @@ public class InviteTests(ApiFactory api)
         db.Database
             .SqlQuery<int>($"SELECT COUNT(*) AS Value FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Invites' AND COLUMN_NAME = 'Token'")
             .SingleAsync();
-
-    /// <summary>Runs the test in a database of its own on the same server, which is dropped afterwards.</summary>
-    private async Task InEmptyDatabaseAsync(Func<StiklingDbContext, Task> test)
-    {
-        var connection = new SqlConnectionStringBuilder(api.Services.GetRequiredService<IConfiguration>().GetConnectionString("Stikling"))
-        {
-            InitialCatalog = $"migration_{Guid.NewGuid():N}",
-        };
-        await using var db = new StiklingDbContext(new DbContextOptionsBuilder<StiklingDbContext>().UseSqlServer(connection.ConnectionString).Options);
-        try
-        {
-            await test(db);
-        }
-        finally
-        {
-            await db.Database.EnsureDeletedAsync();
-        }
-    }
 
     private static Task InsertPlainInviteAsync(StiklingDbContext db, Guid id, string token, DateTimeOffset expiresAt, DateTimeOffset? usedAt) =>
         db.Database.ExecuteSqlAsync($"""
