@@ -15,6 +15,7 @@ import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -36,6 +37,7 @@ internal data class PersonalSettingsUi(
     /** What is stored, and never a choice that is still being saved. Null until it is read. */
     val page: SyncedSettingsPage? = null,
     val unreadable: Boolean = false,
+    val savingEasyDay: Boolean = false,
     /** Kept until the same setting is saved, whatever else is saved in the meantime. */
     val troubles: Map<PersonalSetting, SettingTrouble> = emptyMap(),
     /** Goes up each time a setting is saved, so its box knows that it can let go of what was typed. */
@@ -71,6 +73,17 @@ internal class PersonalSettingsSession(
 
     /** Saves what [change] picks. It gets the day of the tap. */
     suspend fun choose(setting: PersonalSetting, typed: String? = null, change: SettingsWrites.(LocalDate) -> RecordWrite) {
+        if (setting != PersonalSetting.EasyDay) return save(setting, typed, change)
+        // A second tap before Today changes must not queue another save.
+        if (mutableState.getAndUpdate { it.copy(savingEasyDay = true) }.savingEasyDay) return
+        try {
+            save(setting, typed, change)
+        } finally {
+            mutableState.update { it.copy(savingEasyDay = false) }
+        }
+    }
+
+    private suspend fun save(setting: PersonalSetting, typed: String?, change: SettingsWrites.(LocalDate) -> RecordWrite) {
         val context = context()
         val today = context.now.toLocalDateTime(context.zone).date
         changes.withLock {

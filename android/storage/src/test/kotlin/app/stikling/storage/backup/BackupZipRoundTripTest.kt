@@ -42,7 +42,11 @@ class BackupZipRoundTripTest : TempFolders() {
         device.file(7, plant = 1)
         device.save("careLogs", uuid(8)) { put("plantId", uuid(1)) }
         device.save("timeline", uuid(9)) { put("subjectId", uuid(1)) }
-        device.save("settings", uuid(10)) { put("theme", "Dark") }
+        device.save("settings", uuid(10)) {
+            put("theme", "Dark")
+            put("easyDay", "2026-12-01")
+            put("future", buildJsonObject { put("keep", true) })
+        }
         device.images(4)
         device.images(5)
         device.media.putPhoto(collection, uuid(6), jpeg("full 6"), jpeg("small 6"), queue = false)

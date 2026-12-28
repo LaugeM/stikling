@@ -24,6 +24,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -182,6 +183,29 @@ class PersonalSettingsSessionTest {
         session().choose(PersonalSetting.DailyRound) { setDailyRound(true) }
         assertEquals(0, settings().size)
         assertEquals(0, saved.size)
+    }
+
+    @Test
+    fun aViewerCanRetryAnEasyDayButCannotQueueAnotherTapWhileSaving() = runBlocking {
+        val active = signedIn(CollectionRole.Viewer)
+        pulled(active, null)
+        val session = session(active)
+        recheck = {
+            assertTrue(session.state.value.savingEasyDay)
+            session.choose(PersonalSetting.EasyDay) { error("Repeated tap") }
+            throw SettingsUnavailableException(IOException("Offline"))
+        }
+        session.choose(PersonalSetting.EasyDay) { setEasyDay(it) }
+        assertFalse(session.state.value.savingEasyDay)
+        assertEquals(SettingTrouble(needsSync = true), session.state.value.troubles[PersonalSetting.EasyDay])
+        assertTrue(settings(active).isEmpty())
+
+        recheck = {}
+        session.choose(PersonalSetting.EasyDay) { setEasyDay(it) }
+        assertFalse(session.state.value.savingEasyDay)
+        assertTrue(session.state.value.troubles.isEmpty())
+        assertEquals(JsonPrimitive("2026-12-17"), settings(active).single()["easyDay"])
+        assertEquals(listOf(PersonalSetting.EasyDay), saved)
     }
 
     @Test

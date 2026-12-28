@@ -37,10 +37,15 @@ import app.stikling.core.settings.TemperatureUnit
 import app.stikling.core.storage.MainSpaces
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
+import kotlin.time.Clock
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -285,17 +290,26 @@ class PersonalSettingsScreenTest {
         app.onNodeWithText("Daily round").assertDoesNotExist()
     }
 
+    private fun localToday() = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+
     @Test
     fun anEasyDayIsTurnedOnAndOffFromToday() {
+        val message = "Nothing today that can't wait."
         runBlocking { store.open().put("plants", """{"id":"${id(1)}","nickname":"Fern"}""") }
         app.activityRule.scenario.recreate()
         waitFor("Easy day")
+        val before = localToday()
         app.onNodeWithText("Easy day").performClick()
         waitFor("Show everything")
+        app.onNodeWithText(message).assertExists()
+        val saved = stored("easyDay")
+        val after = localToday()
+        assertTrue(saved == JsonPrimitive(before.toString()) || saved == JsonPrimitive(after.toString()))
         app.onNodeWithText("Easy day").assertDoesNotExist()
         app.onNodeWithText("Just one plant").assertExists()
         app.onNodeWithText("Show everything").performClick()
         waitFor("Easy day")
+        app.onNodeWithText(message).assertDoesNotExist()
         assertEquals(JsonNull, stored("easyDay"))
     }
 }

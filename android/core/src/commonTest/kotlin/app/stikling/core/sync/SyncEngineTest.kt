@@ -804,6 +804,19 @@ class SyncEngineTest {
     }
 
     @Test
+    fun firstSyncKeepsAnExplicitEasyDayChoiceAndIgnoresAWebDefault() = runTest {
+        val remote = """{"id":"$SETTINGS_ID","createdAt":"2026-10-01T10:00:00Z","updatedAt":"$now",
+            "theme":"Dark","easyDay":"2026-11-30","future":{"items":[1,{"x":true}]}}"""
+        val original = remote.recordObject()!! - "updatedAt"
+        val local = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","easyDay":"""
+        for (choice in listOf(JsonPrimitive("2026-12-02"), JsonNull)) {
+            assertEquals(original + ("easyDay" to choice), afterFirstRace("$local$choice}", remote) - "updatedAt")
+        }
+        val fromWeb = """${local}null,"deletedAt":null}"""
+        assertEquals(original, afterFirstRace(fromWeb, remote) - "updatedAt")
+    }
+
+    @Test
     fun everySettingHasItsDefault() {
         val untouched = cases("first-settings").first { it["name"].string == "only defaults here" }
         val local = untouched.getValue("input").jsonObject.getValue("local").jsonObject
@@ -849,6 +862,8 @@ class SyncEngineTest {
             it
         }
         SyncEngine(device, api, zone) { now }.syncSettings(person)
+        assertTrue(device.marks.isEmpty())
+        assertEquals(api.settings, device.list(personal, SyncKinds.SETTINGS).single().json)
         return api.settings!!.recordObject()!!
     }
 

@@ -15,7 +15,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
@@ -117,6 +119,31 @@ class RoundTripTest : LiveTest() {
         assertEquals(parse(edited), first.fields(key))
         assertEquals(emptyList(), first.pendingIds(space))
         assertEquals(emptyList(), second.pendingIds(space))
+    }
+
+    @Test
+    fun `an easy day goes to another device and can be cleared there without losing other settings`() = runBlocking<Unit> {
+        val person = person()
+        val space = personSpace(person.personId())
+        val first = device(person)
+        val second = device(person)
+        val key = first.create(space, "settings", """{"id":"5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51","createdAt":"${minute(0)}",
+            "updatedAt":"${minute(0)}","deletedAt":null,"theme":"Dark","future":{"keep":true}}""")
+        first.sync()
+        second.sync()
+        val original = first.fields(key) - "updatedAt"
+        fun context() = WriteContext(space, Clock.System.now(), TimeZone.UTC, space.id) { error("Settings have an id already.") }
+        val day = LocalDate(2026, 12, 17)
+        assertTrue(first.store.saveSetting(context(), null) { setEasyDay(day) })
+        first.sync()
+        second.sync()
+        assertEquals(original + ("easyDay" to JsonPrimitive(day.toString())), second.fields(key) - "updatedAt")
+
+        assertTrue(second.store.saveSetting(context(), null) { setEasyDay(null) })
+        second.sync()
+        first.sync()
+        assertEquals(original + ("easyDay" to JsonNull), first.fields(key) - "updatedAt")
+        for (device in listOf(first, second)) assertEquals(emptyList(), device.pendingIds(space))
     }
 
     @Test
