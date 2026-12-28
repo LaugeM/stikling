@@ -284,7 +284,7 @@ private fun LazyListScope.ready(
                 Text(line, style = metaStyle(), textAlign = TextAlign.Center)
                 if (easyDay != null) {
                     OutlineButton(stringResource(R.string.synced_settings_today_show_everything), { easyDay.set(false) },
-                        Modifier.padding(top = 8.dp))
+                        Modifier.padding(top = 8.dp), enabled = !easyDay.saving)
                     SettingNotSaved(easyDay.trouble)
                 }
             }
@@ -383,7 +383,7 @@ private fun ComingBackCard(
 
 /** Turns an easy day on or off. [trouble] is set when that couldn't be saved. */
 @Immutable
-internal class EasyDay(val trouble: SettingTrouble?, val set: (Boolean) -> Unit)
+internal class EasyDay(val trouble: SettingTrouble?, val saving: Boolean, val set: (Boolean) -> Unit)
 
 /** Two quiet ways out for a day with little energy: a shorter list, or one plant to look at and no list. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -392,18 +392,19 @@ private fun LowDay(easyDay: EasyDay?, onOnePlant: (() -> Unit)?) {
     Column(Modifier.padding(bottom = 16.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (easyDay != null) {
-                WayOut(R.string.synced_settings_today_easy_day, R.string.synced_settings_today_easy_day_hint) { easyDay.set(true) }
+                WayOut(R.string.synced_settings_today_easy_day, R.string.synced_settings_today_easy_day_hint,
+                    enabled = !easyDay.saving) { easyDay.set(true) }
             }
-            if (onOnePlant != null) WayOut(R.string.round_one, R.string.one_plant_hint, onOnePlant)
+            if (onOnePlant != null) WayOut(R.string.round_one, R.string.one_plant_hint, onClick = onOnePlant)
         }
         if (easyDay != null) SettingNotSaved(easyDay.trouble)
     }
 }
 
 @Composable
-private fun WayOut(label: Int, hint: Int, onClick: () -> Unit) {
+private fun WayOut(label: Int, hint: Int, enabled: Boolean = true, onClick: () -> Unit) {
     Column {
-        TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(label)) }
+        TextButton(onClick = onClick, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(label)) }
         Text(stringResource(hint), style = metaStyle())
     }
 }

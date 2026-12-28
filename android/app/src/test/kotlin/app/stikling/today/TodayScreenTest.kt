@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
@@ -67,6 +69,20 @@ class TodayScreenTest {
         app.activityRule.scenario.onActivity {
             it.setContent { StiklingTheme { TodayScreen(ui, onStartRound = null, onOnePlant = one) } }
         }
+    }
+
+    @Test
+    fun savingAnEasyDayDisablesOnlyItsOwnButton() {
+        val data = careData(1)
+        var ui by mutableStateOf(data.ready())
+        val saving = EasyDay(null, saving = true) { error("Already saving") }
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { TodayScreen(ui, onStartRound = null, onOnePlant = {}, easyDay = saving) } }
+        }
+        app.onNodeWithText("Easy day").assertIsNotEnabled()
+        app.onNodeWithText("Just one plant").assertIsEnabled()
+        app.runOnIdle { ui = data.copy(settings = data.settings.copy(easyDay = day(0))).ready() }
+        app.onNodeWithText("Show everything").assertIsNotEnabled()
     }
 
     @Test

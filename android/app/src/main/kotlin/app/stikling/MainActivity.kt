@@ -629,7 +629,7 @@ internal fun StiklingApp(
                                     }
                                 }
                                 val easyDay = personalSettings?.let { settings ->
-                                    EasyDay(settings.ui.troubles[PersonalSetting.EasyDay]) { on ->
+                                    EasyDay(settings.ui.troubles[PersonalSetting.EasyDay], settings.ui.savingEasyDay) { on ->
                                         settings.choose(PersonalSetting.EasyDay) { today -> setEasyDay(today.takeIf { on }) }
                                     }
                                 }
