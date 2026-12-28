@@ -877,8 +877,11 @@ internal sealed class FakeSyncStore : ISyncStore
         return Task.FromResult(true);
     }
 
+    public Action? BeforeEndingFirstSettings { get; set; }
+
     public Task EndFirstSettingsAsync(string attempt, bool merge)
     {
+        BeforeEndingFirstSettings?.Invoke();
         if (firstAttempt == attempt)
         {
             firstAttempt = null;

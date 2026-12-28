@@ -274,6 +274,9 @@ public sealed class SyncService(
                         if (upload == SettingsUpload.Wait ||
                             upload == SettingsUpload.First && firstMark != (record.FirstMark ?? record.Mark))
                             continue;
+                        // Another tab can start the first upload after our pull. Leave this change queued.
+                        if (upload == SettingsUpload.Update && retry is null && await SettingsBusyAsync())
+                            continue;
                         var attempt = upload == SettingsUpload.First ? Guid.NewGuid().ToString() : null;
                         if (attempt != null && !await store.BeginFirstSettingsAsync(ChangedSettings(data), record, attempt))
                             continue;
@@ -376,16 +379,24 @@ public sealed class SyncService(
         }
         catch
         {
-            await store.EndFirstSettingsAsync(attempt, merge: false);
+            try
+            {
+                await store.EndFirstSettingsAsync(attempt, merge: false);
+            }
+            catch
+            {
+                // A change of account can prevent cleanup. The reservation expires on its own.
+                // Keep the original error so sign-out, cancellation and account deletion still work.
+            }
             throw;
         }
     }
 
+    private async Task<bool> SettingsBusyAsync() =>
+        await store.FirstSettingsInFlightAsync() || await store.GetFirstSettingsMergeAsync() is not null;
+
     private async Task<int?> UploadSettingsAsync(JsonElement data)
     {
-        // Recheck the destination and any 412 another tab recorded after the pull.
-        if (await store.FirstSettingsInFlightAsync() || await store.GetFirstSettingsMergeAsync() is not null)
-            return null;
         return await server.PutSettingsAsync(data, false, subject) is { } kept
             ? await SaveAsync([new SyncRecord(SyncKinds.Settings, kept)])
             : null;
@@ -415,13 +426,16 @@ public sealed class SyncService(
                 if (settingsReplaced is not null)
                     await settingsReplaced();
                 cancellationToken.ThrowIfCancellationRequested();
+                if (await SettingsBusyAsync())
+                    return 1; // The merge was saved here. The other tab has taken over the upload.
                 return await UploadSettingsAsync(merged) is null ? null : 1;
             }
 
             // Someone edited the settings before we could save. Try again with their latest choices.
             var saved = await store.GetAsync(SyncKinds.Settings, [UserSettings.SettingsId]);
-            if (saved.Count == 0 || AsSendable(SyncKinds.Settings, saved[0]) is not { } current
-                || JsonElement.DeepEquals(current, local))
+            if (saved.Count == 0 || AsSendable(SyncKinds.Settings, saved[0]) is not { } current)
+                return null;
+            if (JsonElement.DeepEquals(current, local) && await store.GetFirstSettingsMergeAsync() is not null)
                 return null;
             local = current;
         }

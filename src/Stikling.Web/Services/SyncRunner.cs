@@ -913,6 +913,11 @@ public sealed class SyncRunner(
             // Cut short on purpose, which isn't a server that can't be reached
             throw;
         }
+        catch (JSException e) when (e.Message.StartsWith("stikling-settings-changed", StringComparison.Ordinal))
+        {
+            // Another tab changed the destination or reserved the settings before the write.
+            Problem = Strings.Account.SyncNotFinished;
+        }
         catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.Gone)
         {
             // Deleted on another device, which ends this sign-in within a minute or so

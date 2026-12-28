@@ -1034,6 +1034,21 @@ public class SyncServiceTests
         Assert.Empty(phone.Pending);
     }
 
+    [Theory]
+    [InlineData(System.Net.HttpStatusCode.Unauthorized)]
+    [InlineData(System.Net.HttpStatusCode.Gone)]
+    [InlineData(null)]
+    public async Task An_account_change_during_cleanup_keeps_the_original_upload_error(System.Net.HttpStatusCode? status)
+    {
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Dark });
+        Exception failure = status is null ? new OperationCanceledException() : new HttpRequestException(null, null, status);
+        server.BeforePutSettings = () => throw failure;
+        phone.BeforeEndingFirstSettings = () => throw new InvalidOperationException("The destination changed");
+
+        Assert.Same(failure, await Record.ExceptionAsync(() => Sync(phone)));
+        Assert.Single(phone.Pending);
+    }
+
     [Fact]
     public async Task An_empty_pull_from_before_a_lost_reply_cannot_replay_the_upload()
     {

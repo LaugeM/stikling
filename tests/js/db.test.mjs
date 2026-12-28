@@ -1656,7 +1656,7 @@ test("an ordinary pull cannot erase a first merge recorded after the comparison"
     assert.equal(await db.getFirstSettingsMerge(target.personId), null);
     await recordConflict(db, ["theme"], target.personId);
     const remote = { id: SETTINGS, highContrast: true, updatedAt: "two" };
-    await assert.rejects(db.saveFromServer("settings", [{ data: remote, replaces: "one" }], target.personId));
+    await assert.rejects(db.saveFromServer("settings", [{ data: remote, replaces: "one" }], target.personId), /stikling-settings-changed/);
     assert.deepEqual(await db.get("settings", SETTINGS), local);
     assert.deepEqual(await db.getFirstSettingsMerge(target.personId), ["theme"]);
 });

@@ -887,7 +887,7 @@ async function settingsTransaction(personId, stores, mode, work, ordinarySave = 
         };
         return () => read?.();
     });
-    if (!allowed) throw new Error("The settings changed during sync");
+    if (!allowed) throw new Error("stikling-settings-changed");
     return result;
 }
 
