@@ -156,6 +156,7 @@ internal class AppSync(
     private val adoptFailed: (Exception) -> Unit = {
         Log.w("AppSync", "Seller or container adoption failed: ${it.javaClass.name}")
     },
+    private val clearViewerCopies: () -> Unit = {},
 ) {
     private val status = MutableStateFlow(SyncStatus())
     val state = status.asStateFlow()
@@ -467,6 +468,7 @@ internal class AppSync(
         if (previous != next.active) {
             if (previous != null) {
                 clearNotification()
+                clearViewerCopies()
                 refreshWidgets(true)
             }
             bump(next.active)
@@ -671,6 +673,14 @@ internal class AppSync(
         } catch (_: Exception) {
             false
         }
+    }
+
+    suspend fun fetchOrderFile(active: ActiveRecords, id: String): Boolean = fetches.withLock {
+        val expected = active.login ?: return@withLock false
+        val collection = active.collectionId ?: return@withLock false
+        if (active != state.value.active) return@withLock false
+        MediaSync(open(), media(), api(expected), TimeZone.currentSystemDefault(), { active.space }, now = Clock.System::now)
+            .fetchFile(collection, id)
     }
 
     /** What each person has on this phone from a sign-in, whoever is signed in now. */

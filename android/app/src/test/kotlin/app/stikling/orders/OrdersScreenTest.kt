@@ -124,6 +124,25 @@ class OrdersScreenTest {
     }
 
     @Test
+    fun aReceiptArrivesWhileTheOrderIsOpenAndDeletionAsksBeforeFreeingItsBytes() {
+        parcel()
+        openOrders()
+        tap("Leaf shop")
+        await(hasText("Add file"))
+        put("files" to """{"id":"${id(7)}","subjectType":"Order","subjectId":"${id(1)}","name":"Receipt.pdf","contentType":"application/pdf","size":8}""")
+        runBlocking { app.media.putFile(MainSpaces.collection, id(7), "%PDF-1.7".encodeToByteArray()) }
+        app.sync.localWrite(checkNotNull(app.sync.state.value.active))
+        await(hasText("Receipt.pdf"))
+        tap("Delete")
+        await(hasText("Delete this file?", substring = true))
+        assertEquals(1, live("files").size)
+        ui.onAllNodes(button("Delete")).onLast().performClick()
+        awaitGone(hasText("Receipt.pdf"))
+        assertTrue(live("files").isEmpty())
+        assertTrue(runBlocking { !app.media.hasFile(MainSpaces.collection, id(7)) })
+    }
+
+    @Test
     fun anOrderIsWrittenDownTurnedAndSaved() {
         openOrders()
         tap("New order")

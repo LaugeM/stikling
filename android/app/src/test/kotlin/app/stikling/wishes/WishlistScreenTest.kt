@@ -74,6 +74,12 @@ class WishlistScreenTest {
     private fun plant(n: Int, json: String) =
         RawRecord.read(space, "plants", """{"id":"${id(n)}",$json}""")
 
+    private fun order(n: Int, json: String) =
+        RawRecord.read(space, "orders", """{"id":"${id(n)}",$json}""")
+
+    private fun item(n: Int, order: Int, json: String) =
+        RawRecord.read(space, "orderItems", """{"id":"${id(n)}","orderId":"${id(order)}",$json}""")
+
     private fun show(vararg records: RawRecord, viewer: Boolean = false) {
         runBlocking { application.records.open().saveLocal(records.toList()) }
         application.collectionView.value = CollectionView(space, revision = System.nanoTime())
@@ -99,6 +105,9 @@ class WishlistScreenTest {
 
     private fun wishes(): List<JsonObject> =
         runBlocking { application.records.open().list(space, "wishes") }.map { it.data }
+
+    private fun items(): List<JsonObject> =
+        runBlocking { application.records.open().list(space, "orderItems") }.map { it.data }
 
     private fun JsonObject.text(field: String) = this[field]?.jsonPrimitive?.contentOrNull
 
@@ -311,5 +320,65 @@ class WishlistScreenTest {
         gate.complete(Unit)
 
         app.assertKept(far)
+    }
+
+    @Test
+    fun aWishIsPutOnAnExistingOrderFromTheCard() {
+        show(
+            wish(1, """"genus":"Monstera","createdAt":"2024-01-01T00:00:00Z""""),
+            order(2, """"sellerName":"Leaf shop","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00Z""""),
+            item(3, 2, """"name":"Fern","createdAt":"2026-12-01T00:00:00Z""""),
+        )
+        waitFor("Monstera")
+        app.onNodeWithText("Got it").performScrollTo().performClick()
+        waitFor("On an order")
+        app.onNodeWithText("On an order").performScrollTo().performClick()
+        waitFor("Order from Leaf shop")
+        app.onNodeWithText("Order from Leaf shop").performScrollTo().performClick()
+        // The editor opens with the wish on it, ready for a price.
+        waitFor("Edit order")
+        app.waitUntil(10_000) {
+            app.onAllNodes(hasSetTextAction() and hasText("Monstera", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(1, items().count { it.text("wishId") == id(1) })
+        assertNull(wishes().single().text("gotOn"))
+    }
+
+    @Test
+    fun aWishStartsANewOrderWhenNoOrderIsOnTheWay() {
+        show(wish(1, """"genus":"Monstera","createdAt":"2024-01-01T00:00:00Z""""))
+        waitFor("Monstera")
+        app.onNodeWithText("Got it").performScrollTo().performClick()
+        waitFor("On an order")
+        app.onNodeWithText("On an order").performScrollTo().performClick()
+        // With no order on the way the new order form opens with the wish as its first item
+        waitFor("New order")
+        app.waitUntil(10_000) {
+            app.onAllNodes(hasSetTextAction() and hasText("Monstera", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun aViewerSeesNoWayToPutAWishOnAnOrder() {
+        show(
+            wish(1, """"genus":"Monstera","createdAt":"2024-01-01T00:00:00Z""""),
+            order(2, """"sellerName":"Leaf shop","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00Z""""),
+            item(3, 2, """"name":"Fern","createdAt":"2026-12-01T00:00:00Z""""),
+            viewer = true,
+        )
+        waitFor("Monstera")
+        app.onNodeWithText("Got it").assertDoesNotExist()
+        app.onNodeWithText("On an order").assertDoesNotExist()
+    }
+
+    @Test
+    fun aWishAlreadyOnAnOrderShowsTheOrderInsteadOfGotIt() {
+        show(
+            wish(1, """"genus":"Monstera","createdAt":"2024-01-01T00:00:00Z""""),
+            order(2, """"sellerName":"Leaf shop","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00Z""""),
+            item(3, 2, """"genus":"Monstera","wishId":"${id(1)}","createdAt":"2026-12-01T00:00:00Z""""),
+        )
+        waitFor("On order from Leaf shop")
+        app.onNodeWithText("Got it").assertDoesNotExist()
     }
 }

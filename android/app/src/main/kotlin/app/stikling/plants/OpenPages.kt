@@ -40,8 +40,9 @@ import kotlin.uuid.Uuid
 /** The page for adding a plant. */
 internal fun newPlantPage() = "new:|${Uuid.random()}"
 
-/** The page for adding an order, with [seller] filled in when it is given. */
-internal fun newOrderPage(seller: String? = null) = "neworder:${seller.orEmpty()}|${Uuid.random()}"
+/** The page for adding an order, with [seller] filled in and [wish] put on it when they are given. */
+internal fun newOrderPage(seller: String? = null, wish: String? = null) =
+    "neworder:${seller.orEmpty()}|${wish?.let { "$it|" }.orEmpty()}${Uuid.random()}"
 
 /** The page for starting a propagation. */
 internal fun newBatchPage() = "newbatch:|${Uuid.random()}"
@@ -62,8 +63,8 @@ internal fun OpenPages(
     val current = remember { mutableStateOf(pages) }
     current.value = pages
     val forms = rememberOpenForms(
-        // A tag can have a "|" of its own, which starts no form
-        current.value.filterNot { it.startsWith("tag:") }.map { it.substringAfter('|', "") }.filter { it.isNotEmpty() },
+        // A tag can have a "|" of its own, which starts no form. The form is the last part, after any seller or wish.
+        current.value.filterNot { it.startsWith("tag:") }.map { it.substringAfterLast('|', "") }.filter { it.isNotEmpty() },
         top = "${current.value.size}|${current.value.lastOrNull()}",
     )
     fun showNow(next: List<String>) {
@@ -127,21 +128,24 @@ internal fun OpenPages(
                 else OrderPage(ordersModel(app, active, view.revision), orderId, id.endsWith("|unpack"), label, back, open) { form("editorder", orderId) }
             }
             "editorder", "neworder" -> {
-                val (about, formId) = id.split('|', limit = 2)
+                val parts = id.split('|')
+                val about = parts.first()
+                val formId = parts.last()
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
                 if (active == null) Loading(Modifier.padding(32.dp))
                 else {
-                    // For a new order it is the seller that "neworder" starts with, else the order
+                    // A new order can have a seller and an optional wish before the form id.
                     val isNew = page.startsWith("neworder:")
                     val given = about.ifEmpty { null }
+                    val wish = if (isNew && parts.size > 2) parts[1].ifEmpty { null } else null
                     OrderForm(ordersModel(app, active, view.revision), given.takeUnless { isNew }, formId, label, leave = back, saved = { saved ->
                         close(if (isNew) "order:$saved" else null)
                     }, deleted = {
                         close()
                         // The page of the deleted order goes too
                         if (current.value.lastOrNull()?.startsWith("order:$about") == true) close()
-                    }, seller = given.takeIf { isNew })
+                    }, seller = given.takeIf { isNew }, wish = wish)
                 }
             }
             // The same for a propagation

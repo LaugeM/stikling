@@ -42,6 +42,9 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
         private set
     var busy by mutableStateOf(false)
         private set
+    /** The order a wish was put on, until the screen has opened it with [orderOpened]. */
+    var addedOrder by mutableStateOf<String?>(null)
+        private set
     private var named by mutableStateOf<Pair<String, WishNames>?>(null)
     private var notSaved by mutableStateOf<Pair<RecordSpace, String>?>(null)
     private var broughtIntoView = false
@@ -99,6 +102,33 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
                 log(error)
                 // What was read before stays, since the next revision reads the records again anyway
                 failed = data(view.space) == null
+            }
+        }
+    }
+
+    fun orderOpened() {
+        addedOrder = null
+    }
+
+    fun addToOrder(wishId: String, orderId: String, view: CollectionView, language: String, fallbacks: WishFallbacks) {
+        val session = session ?: return
+        if (busy) return
+        busy = true
+        notSaved = null
+        viewModelScope.launch {
+            try {
+                val onOrder = withContext(Dispatchers.Default) { session.addToOrder(wishId, orderId) }
+                load(view, language, fallbacks)
+                if (onOrder) addedOrder = orderId
+                else notSaved = view.space to wishId
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                log(error)
+                broughtIntoView = false
+                notSaved = view.space to wishId
+            } finally {
+                busy = false
             }
         }
     }

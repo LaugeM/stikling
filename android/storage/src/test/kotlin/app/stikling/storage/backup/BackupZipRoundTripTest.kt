@@ -22,6 +22,39 @@ import kotlinx.serialization.json.put
 
 class BackupZipRoundTripTest : TempFolders() {
 
+    @Test
+    fun aWishOnAnOrderAndItsReceiptAreRestoredAndQueuedTogether() = runTest {
+        val source = Device()
+        val receipt = pdf("Order receipt")
+        source.save("wishes", uuid(1)) { put("genus", "Hoya") }
+        source.save("orders", uuid(2)) { put("sellerName", "Leaf") }
+        source.save("orderItems", uuid(3)) {
+            put("orderId", uuid(2))
+            put("wishId", uuid(1))
+            put("genus", "Hoya")
+            put("future", true)
+        }
+        source.save("files", uuid(4)) {
+            put("subjectType", "Order")
+            put("subjectId", uuid(2))
+            put("name", "receipt.pdf")
+            put("contentType", "application/pdf")
+            put("size", receipt.size)
+            put("future", true)
+        }
+        source.media.putFile(collection, uuid(4), receipt)
+        val into = folder()
+        val archive = export(source, into)
+        val restored = Device()
+        restore(File(into, archive.fileNames.single()), restored)
+        assertSameRecords(source.store, restored.store)
+        assertContentEquals(receipt, restored.media.file(collection, uuid(4)))
+        assertEquals(listOf(uuid(4)), restored.uploadedFiles())
+        for (kind in listOf("orders", "orderItems", "wishes", "files")) {
+            assertEquals(1, restored.store.pending(collection, setOf(kind), 10, null).size)
+        }
+    }
+
     private suspend fun seeded(): Device {
         val device = Device()
         device.save("plants", uuid(1)) {

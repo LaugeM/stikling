@@ -55,11 +55,13 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.wishes.WishCard
 import app.stikling.core.wishes.WishFallbacks
 import app.stikling.core.wishes.WishNotice
+import app.stikling.core.wishes.WishOrderChoice
 import app.stikling.core.wishes.WishPriority
 import app.stikling.plants.LocalPhoto
 import app.stikling.plants.Meta
 import app.stikling.plants.OpenPages
 import app.stikling.plants.Retry
+import app.stikling.plants.newOrderPage
 import app.stikling.rememberKeptGridState
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
@@ -114,6 +116,17 @@ internal fun WishlistScreen(
     var level by rememberSaveable { mutableStateOf<WishPriority?>(null) }
     var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var shareOpen by rememberSaveable { mutableStateOf(false) }
+    // The wish whose "Got it" choices are open, and the one whose orders are picked between
+    var choosing by rememberSaveable(collection.space.id, active?.canEdit) { mutableStateOf<String?>(null) }
+    var pickingOrder by rememberSaveable(collection.space.id, active?.canEdit) { mutableStateOf<String?>(null) }
+    // Open the editor after the save so the price can be entered straight away.
+    LaunchedEffect(model.addedOrder) {
+        val order = model.addedOrder ?: return@LaunchedEffect
+        model.orderOpened()
+        choosing = null
+        pickingOrder = null
+        pages = listOf("order:$order", "editorder:$order|${Uuid.random()}")
+    }
     val role = if (active?.canEdit == true) CollectionRole.Editor else active?.role ?: CollectionRole.Viewer
     val data = model.data(collection.space)
     LaunchedEffect(model, language) { model.loadNames(language) }
@@ -222,10 +235,34 @@ internal fun WishlistScreen(
                         item(key = "open:${card.wish.id}") {
                             OpenWishCard(app, collection, card, resources,
                                 mayEdit = listing.mayEdit,
+                                choosing = listing.mayEdit && card.onOrder == null && choosing == card.wish.id,
+                                pickingOrder = pickingOrder == card.wish.id,
+                                orderChoices = listing.orderChoices,
+                                busy = model.busy,
+                                failed = model.saveFailed(collection.space, card.wish.id),
+                                shouldBringIntoView = model::shouldBringIntoView,
                                 onOpen = {
                                     pages = listOf("wish-edit:${card.wish.id}|${Uuid.random()}")
                                 },
-                                onOpenOrder = { pages = listOf("order:$it") })
+                                onOpenOrder = { pages = listOf("order:$it") },
+                                onGotIt = { choosing = card.wish.id },
+                                onCancel = { choosing = null; pickingOrder = null },
+                                onOrderChoice = {
+                                    if (listing.orderChoices.isEmpty()) {
+                                        choosing = null
+                                        pages = listOf(newOrderPage(wish = card.wish.id))
+                                    } else {
+                                        pickingOrder = if (pickingOrder == card.wish.id) null else card.wish.id
+                                    }
+                                },
+                                onPickOrder = { orderId ->
+                                    model.addToOrder(card.wish.id, orderId, collection, language, fallbacks)
+                                },
+                                onNewOrder = {
+                                    choosing = null
+                                    pickingOrder = null
+                                    pages = listOf(newOrderPage(wish = card.wish.id))
+                                })
                         }
                     }
                     if (listing.got.isNotEmpty()) {
@@ -299,8 +336,19 @@ private fun OpenWishCard(
     card: WishCard,
     resources: android.content.res.Resources,
     mayEdit: Boolean,
+    choosing: Boolean,
+    pickingOrder: Boolean,
+    orderChoices: List<WishOrderChoice>,
+    busy: Boolean,
+    failed: Boolean,
+    shouldBringIntoView: () -> Boolean,
     onOpen: () -> Unit,
     onOpenOrder: (String) -> Unit,
+    onGotIt: () -> Unit,
+    onCancel: () -> Unit,
+    onOrderChoice: () -> Unit,
+    onPickOrder: (String) -> Unit,
+    onNewOrder: () -> Unit,
 ) {
     val shape = MaterialTheme.shapes.medium
     val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -334,8 +382,28 @@ private fun OpenWishCard(
                     else -> null
                 }
                 if (have != null) Meta(have)
-                card.onOrder?.let { order ->
-                    order.seller?.let { LinkButton(stringResource(R.string.wishes_wish_on_order_from, it), { onOpenOrder(order.id) }) }
+                val onOrder = card.onOrder
+                when {
+                    choosing -> GotItChoice(pickingOrder, orderChoices, busy,
+                        onOrderChoice, onCancel, onPickOrder, onNewOrder)
+                    onOrder != null -> LinkButton(
+                        onOrder.seller?.let { stringResource(R.string.wishes_wish_on_order_from, it) }
+                            ?: stringResource(R.string.wishes_wish_on_an_order),
+                        { onOpenOrder(onOrder.id) },
+                    )
+                    mayEdit -> LinkButton(stringResource(R.string.wishes_wishlist_got_it), onGotIt,
+                        enabled = !busy,
+                        modifier = Modifier.semantics {
+                            contentDescription = resources.getString(
+                                R.string.wishes_wishlist_got_it_label, card.wish.title)
+                        })
+                }
+                if (mayEdit && failed) {
+                    // The message makes the card taller, which can put it below the edge of the screen
+                    val requester = remember { BringIntoViewRequester() }
+                    Message(stringResource(R.string.act_save_failed), error = true,
+                        modifier = Modifier.bringIntoViewRequester(requester))
+                    LaunchedEffect(requester) { if (shouldBringIntoView()) requester.bringIntoView() }
                 }
             }
         }
@@ -344,6 +412,42 @@ private fun OpenWishCard(
         Surface(onClick = onOpen, shape = shape, border = border) { body() }
     } else {
         Surface(shape = shape, border = border) { body() }
+    }
+}
+
+/** The ways an open wish is got, and the orders on the way it can be put on when one is chosen. */
+@Composable
+private fun GotItChoice(
+    pickingOrder: Boolean,
+    orderChoices: List<WishOrderChoice>,
+    busy: Boolean,
+    onOrderChoice: () -> Unit,
+    onCancel: () -> Unit,
+    onPickOrder: (String) -> Unit,
+    onNewOrder: () -> Unit,
+) {
+    val label = stringResource(R.string.wishes_wishlist_got_it_as)
+    Column(Modifier.selectableGroup().semantics { contentDescription = label },
+        verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Meta(label)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            LinkButton(stringResource(R.string.wishes_wish_on_an_order), onOrderChoice, enabled = !busy)
+            LinkButton(stringResource(R.string.cancel), onCancel, enabled = !busy)
+        }
+        if (pickingOrder) {
+            val picker = stringResource(R.string.wishes_wish_on_an_order)
+            FlowRow(Modifier.selectableGroup().semantics { contentDescription = picker },
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically) {
+                for (order in orderChoices) {
+                    val text = order.seller?.let { stringResource(R.string.wishes_wish_order_from, it) }
+                        ?: stringResource(R.string.wishes_wish_on_an_order)
+                    LinkButton(text, { onPickOrder(order.id) }, enabled = !busy)
+                }
+                LinkButton(stringResource(R.string.wishes_list_new), onNewOrder, enabled = !busy)
+            }
+        }
     }
 }
 

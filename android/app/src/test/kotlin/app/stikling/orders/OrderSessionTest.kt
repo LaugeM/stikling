@@ -26,6 +26,93 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OrderSessionTest {
+    private val media = app.stikling.storage.contract.MemoryMediaStore { TodayRecords.now }
+    private val space = MainSpaces.collection
+    private val pdf = "%PDF-1.7".encodeToByteArray()
+    private fun files(active: ActiveRecords = ActiveRecords()) =
+        OrderFiles(store, media, active, { current }, { sent++ })
+
+    @Test
+    fun startingFromAWishQueuesTheLinkAndLeavesTheWishOpenUntilUnpacking() = runBlocking<Unit> {
+        store.put("wishes", """{"id":"${id(4)}","genus":"Hoya","species":"carnosa","future":42}""")
+        val session = session()
+        var next = 10
+        val form = OrderPageRules.form(session.load(), TodayRecords.today, null, { id(next++) }, wish = id(4))!!
+        session.save(form.copy(draft = form.draft.copy(seller = "Leaf")))
+        val line = rows("orderItems").single()
+        assertTrue(memory.isPending(line.key))
+        assertTrue(memory.isPending(rows("orders").single().key))
+        assertEquals(id(4), line.data.getValue("wishId").jsonPrimitive.content)
+        assertEquals("carnosa", line.data.getValue("species").jsonPrimitive.content)
+        assertTrue(!rows("wishes").single().data.containsKey("gotOn"))
+        val order = session.load().parcel(form.draft.id)!!
+        session.unpack(order.id, OrderPageRules.startingChoices(order), TodayRecords.today, null)
+        val got = rows("wishes").single()
+        assertEquals("42", got.data.getValue("future").jsonPrimitive.content)
+        assertEquals(TodayRecords.today.toString(), got.data.getValue("gotOn").jsonPrimitive.content)
+        assertTrue(memory.isPending(got.key))
+    }
+
+    @Test
+    fun aReceiptIsQueuedAndItsMetadataSurvivesBackupAndDeletion() = runBlocking<Unit> {
+        parcel()
+        val files = files()
+        files.add(id(1), "Receipt.pdf", pdf)
+        val receipt = files.list(id(1)).single()
+        assertTrue(files.read(id(1), receipt.id) { error("Already here") }!!.contentEquals(pdf))
+        assertEquals(receipt.id, media.fileUploads(space, null, 10).single().id)
+        val record = rows("files").single()
+        val backup = app.stikling.core.backup.BackupFile(exportedAt = TodayRecords.now, lists = mapOf("files" to listOf(record.data)))
+        assertEquals(record.data, app.stikling.core.backup.BackupFile.read(backup.json(), TimeZone.UTC).records("files").single())
+        store.put("files", record.json.dropLast(1) + ""","future":{"field":12}}""")
+        fails = true
+        assertTrue(runCatching { files.delete(id(1), receipt.id) }.isFailure)
+        assertTrue(media.hasFile(space, receipt.id))
+        fails = false
+        files.delete(id(1), receipt.id)
+        assertTrue(files.list(id(1)).isEmpty())
+        assertTrue(!media.hasFile(space, receipt.id))
+        assertTrue(media.fileUploads(space, null, 10).isEmpty())
+        val deleted = rows("files").single()
+        assertTrue(deleted.data.containsKey("future"))
+        assertTrue(app.stikling.core.sync.RecordStamp.read(deleted.json, TimeZone.UTC)?.deletedAt != null)
+        assertEquals(2, sent)
+    }
+
+    @Test
+    fun viewersCanFetchButCannotRemoveReceipts() = runBlocking<Unit> {
+        parcel()
+        files().add(id(1), "Receipt.pdf", pdf)
+        val reader = files(ActiveRecords(login = Login("synthetic"), role = CollectionRole.Viewer))
+        val receipt = reader.list(id(1)).single()
+        media.removeFile(space, receipt.id)
+        val fetched = reader.read(id(1), receipt.id) {
+            media.putFetchedFile(space, receipt.id, pdf)
+            true
+        }
+        assertTrue(fetched!!.contentEquals(pdf))
+        assertTrue(media.fileUploads(space, null, 10).isEmpty())
+        assertTrue(runCatching { reader.delete(id(1), receipt.id) }.isFailure)
+        assertTrue(media.hasFile(space, receipt.id))
+        assertEquals(receipt, reader.list(id(1)).single())
+    }
+
+    @Test
+    fun aFailedOrUnauthorizedAttachmentLeavesNoUpload() = runBlocking<Unit> {
+        parcel()
+        val reader = ActiveRecords(login = Login("synthetic"), role = CollectionRole.Viewer)
+        assertTrue(runCatching { files(reader).add(id(1), null, pdf) }.isFailure)
+        assertTrue(runCatching { files().add(id(1), null, byteArrayOf(1)) }.isFailure)
+        current = false
+        assertTrue(runCatching { files().add(id(1), null, pdf) }.isFailure)
+        current = true
+        fails = true
+        assertTrue(runCatching { files().add(id(1), null, pdf) }.isFailure)
+        assertTrue(rows("files").isEmpty())
+        assertTrue(media.fileUploads(space, null, 10).isEmpty())
+        assertEquals(0, sent)
+    }
+
     private val memory = MemoryRecordStore()
     private var fails = false
     private var current = true

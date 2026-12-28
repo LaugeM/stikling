@@ -17,6 +17,10 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.edits.AskFirst
 import app.stikling.core.names.NameSuggester
+import app.stikling.core.photos.covers
+import app.stikling.core.sync.FileRules
+import app.stikling.core.model.Plant
+import app.stikling.core.model.Propagation
 import app.stikling.core.orders.OpenOrder
 import app.stikling.core.orders.OrderPageData
 import app.stikling.core.orders.ParcelChoice
@@ -52,6 +56,57 @@ internal class OrdersViewModel(
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val open: suspend () -> RecordStore = { app.records.open() },
 ) : ViewModel() {
+    internal val media get() = app.media
+    internal fun current() = app.sync.state.value.active == active
+    internal suspend fun files() = OrderFiles(open(), media, active, ::current) { app.sync.localWrite(active) }
+    internal suspend fun fetchFile(id: String) = app.sync.fetchOrderFile(active, id)
+
+    internal suspend fun covers(plants: List<String>, cuttings: List<String> = emptyList()): Map<String, String> {
+        val subjects = plants.map { Plant(it) } + cuttings.map { Propagation(it) }
+        return if (subjects.isEmpty()) emptyMap() else open().covers(space, subjects, zone(), ::log)
+    }
+
+    var revision by mutableStateOf(0L)
+        private set
+    var addingTo by mutableStateOf<String?>(null)
+        private set
+    var addError by mutableStateOf<Pair<String, Int>?>(null)
+        private set
+
+    /** The picker can return several files. Keep the whole selection through a rotation. */
+    fun addFiles(order: String, chosen: List<android.net.Uri>) {
+        if (addingTo != null || chosen.isEmpty() || !active.canEdit || !current()) return
+        addingTo = order
+        addError = null
+        viewModelScope.launch {
+            try {
+                for (uri in chosen.distinct()) {
+                    if (!current()) break
+                    try {
+                        val full = withContext(Dispatchers.IO) {
+                            val files = files()
+                            val noRoom = files.list(order).size >= FileRules.MAX_FILES_PER_RECORD
+                            if (!noRoom) addFile(app, files, order, uri)
+                            noRoom
+                        }
+                        if (full) {
+                            addError = order to R.string.order_file_full
+                            break
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        addError = order to R.string.order_file_failed
+                    }
+                }
+            } finally {
+                addingTo = null
+            }
+        }
+    }
+
+    fun clearAddError() { addError = null }
+
     val space get() = active.space
     var data by mutableStateOf<OrderPageData?>(null)
         private set
@@ -161,6 +216,7 @@ internal class OrdersViewModel(
         val read = withContext(Dispatchers.Default) { session.load() }
         today = clock.now().toLocalDateTime(zone()).date
         data = read
+        revision++
         failed = false
         if (!read.canEdit) return
         viewModelScope.launch {

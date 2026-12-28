@@ -14,6 +14,20 @@ import kotlin.test.*
 import kotlin.time.Instant
 
 class MovingAndFilesTest {
+    @Test
+    fun readersSeeOnlyLiveAttachmentsOfThisOrder() {
+        val owner = "abcdef00-1234-4567-89ab-000000000002"
+        val now = Instant.parse("2026-03-03T10:00:00Z")
+        val context = WriteContext(space, now, TimeZone.UTC, null) { error("Unexpected id.") }
+        val rules = FileMetadataWrites(context, CollectionRole.Viewer)
+        fun row(n: Int, type: String, deleted: String = "null") = RawRecord.read(space, "files",
+            """{"id":"abcdef00-1234-4567-89ab-00000000000$n","SubjectId":"$owner","subjectType":$type,
+                "name":"File $n","deletedAt":$deleted,"size":12,"contentType":"application/pdf"}""")
+        val rows = listOf(row(1, "2"), row(2, "0"), row(3, "\"Order\"", "\"$now\""), row(4, "\"Order\""))
+        assertEquals(listOf("File 1", "File 4"), rules.forOrder(rows, owner).map { it.name })
+        assertTrue(rules.forOrder(rows, rows.first().key.id).isEmpty())
+    }
+
     private val space = RecordSpace(RecordOwner.Collection,"synthetic")
     private fun JsonObject.s(k: String) = this[k]?.jsonPrimitive?.contentOrNull
 
