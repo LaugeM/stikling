@@ -49,6 +49,7 @@ sealed interface PlantAction {
     /** [of] is how many the plant stood for when the sheet opened, so a loss logged elsewhere in the meantime isn't counted twice. */
     data class SomeDied(val count: Int, val of: Int, val on: LocalDate) : PlantAction
     data class GaveSome(val count: Int, val of: Int, val to: String?, val on: LocalDate) : PlantAction
+    data class SplitOff(val count: Int, val of: Int, val nickname: String?, val on: LocalDate) : PlantAction
     data class PotTogether(val into: String, val on: LocalDate) : PlantAction
     /** Takes it out of the pot of [from]. */
     data class TakeOut(val from: String?, val on: LocalDate, val innerPotId: String?) : PlantAction
@@ -138,6 +139,8 @@ object PlantActionPlan {
                 else save(PlantActionWrites.someDied(plant, action.count, action.on, role, ctx))
             is PlantAction.GaveSome -> if (action.of != row.howMany || action.count >= row.howMany) changed
                 else save(PlantActionWrites.gaveSomeAway(plant, action.count, action.to, action.on, role, ctx))
+            is PlantAction.SplitOff -> if (action.of != row.howMany || action.count >= row.howMany) changed
+                else save(PlantActionWrites.splitOff(plant, action.count, action.nickname, action.on, role, ctx, danish))
             is PlantAction.PotTogether -> {
                 val into = plants.firstOrNull { it.key.id == action.into }?.takeUnless { it.data.hasValue("deletedAt") }
                 if (into == null || !PlantRow(into.data).inCollection) changed

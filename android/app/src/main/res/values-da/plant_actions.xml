@@ -85,6 +85,7 @@
     <string name="plant_actions_take_out_hint">Den har sin egen potte igen</string>
     <string name="plant_actions_some_died">Nogle døde</string>
     <string name="plant_actions_some_given">Gav nogle væk</string>
+    <string name="plant_actions_some_split">Pottede nogle op hver for sig</string>
     <string name="plant_actions_swap_hint">Tilbyd stiklinger eller selve planten</string>
     <string name="plant_actions_swap_note">Vises på siden \"Tilgængelig til bytte\" på stikling.app. En plante der er væk, står ikke der, men markeringen bliver gemt i tilfælde af at den kommer tilbage.</string>
     <string name="plant_actions_marks">Tags og mærker</string>
@@ -140,6 +141,9 @@
     <string name="plant_actions_take_out_do">Tag den ud</string>
     <string name="plant_actions_how_many">Hvor mange (af %1$s)</string>
     <string name="plant_actions_who">Til hvem</string>
+    <string name="plant_actions_split_note">Til en potte med flere af samme plante. Nogle kommer i deres egne potter og bliver til planter for sig.</string>
+    <string name="plant_actions_example_name">Coleus</string>
+    <string name="plant_actions_split_numbered">Nummereres når der er flere, fx \"%1$s 1\".</string>
 
     <string name="plant_actions_delete_ask">Slet %1$s? Er den død eller givet væk, så skriv det i stedet i menuen. Så bliver historikken gemt. Du kan ikke få en slettet plante tilbage.</string>
     <string name="plant_actions_delete_title">Slet planten?</string>

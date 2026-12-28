@@ -30,8 +30,8 @@ class PlantActionPlanTest {
         }, null)
     }
 
-    private fun plan(action: PlantAction, records: PlantFormRecords, role: CollectionRole = CollectionRole.Editor) =
-        PlantActionPlan.plan(action, id(1), records, role, WriteContext(space, now, TimeZone.UTC, null) { id(900 + ++made) }, danish = false) { "a pot" }
+    private fun plan(action: PlantAction, records: PlantFormRecords, role: CollectionRole = CollectionRole.Editor, danish: Boolean = false) =
+        PlantActionPlan.plan(action, id(1), records, role, WriteContext(space, now, TimeZone.UTC, null) { id(900 + ++made) }, danish) { "a pot" }
 
     /** Plant 1 as it is stored after the action, and the lines that went in the history. */
     private fun after(action: PlantAction, records: PlantFormRecords, plant: Int = 1): JsonObject {
@@ -43,6 +43,190 @@ class PlantActionPlanTest {
                 else -> row
             }
         }.data
+    }
+
+    /** Every record after the action, so the new plants and history can be read as well as the edited original. */
+    private fun applied(action: PlantAction, records: PlantFormRecords): List<RawRecord> {
+        val writes = assertIs<PlantActionOutcome.Save>(plan(action, records)).writes
+        val state = records.raw(RecordKinds.plants).associateBy { it.key }.toMutableMap()
+        for (write in writes) when (write) {
+            is RecordWrite.New -> state[write.record.key] = write.record
+            is RecordWrite.Edit -> state[write.key] = state.getValue(write.key).edit(write.edits)
+        }
+        return state.values.toList()
+    }
+
+    private fun JsonObject.historyLine(key: String) =
+        getValue("lines").jsonArray.map { it.jsonObject }.single { it.text("key") == key }
+
+    private fun argument(line: JsonObject, index: Int, kind: String) =
+        line.getValue("args").jsonArray[index].jsonObject.getValue(kind)
+
+    @Test
+    fun splittingOffOneCopiesGrowingConditionsAndLinksBothHistories() {
+        val on = LocalDate(2026, 12, 16)
+        val stored = records(fern(""","count":2,"collectionNumber":"12a","genus":"Nephrolepis","species":"exaltata",
+            "cultivar":"Bostoniensis","nameQualifier":"Cf","nameNote":"AB 100","placeId":"${id(20)}","light":"BrightIndirect",
+            "likesLight":"Medium","likesWater":"EvenlyMoist","likesHumidity":"High","growingSeason":"Summer","restHow":"Cooler",
+            "eatsIt":true,"lowestTemperature":5.5,"goodMonths":{"water":[5,6,7]},"medium":"Leca","soilMixId":"${id(21)}",
+            "soilBatchId":"${id(22)}","wateringFeedId":"${id(23)}","wateringFeedEvery":2,"waterBy":"Bottom","waterType":"Rain",
+            "tags":["Rare"],"needsAHand":["High up"],"traits":["Variegated"],"ownFields":{"${id(24)}":"Keep"},
+            "origin":"Purchased","raisedAs":"TissueCulture","acquiredOn":"2020-01-02","source":"Nursery",
+            "sellerId":"${id(25)}","pricePaid":150,"parentPlantId":"${id(26)}","parentIsGuess":true,
+            "innerPotId":"${id(40)}","outerPotId":"${id(41)}","waterInOuterPot":true,"outerPotWatering":"Wick",
+            "reservoirFillCm":4,"coverPhotoId":"${id(42)}","notes":"Parent note","quarantinedSince":"2026-12-01",
+            "quarantineDays":14,"dormantSince":"2026-11-01","transitionSince":"2026-11-01","transitionTo":"Pon",
+            "transitionCheckWeeks":8,"spare":"UpForSwap","favourite":true,"hiddenFromPublicPage":true,
+            "attention":{"reason":"Repot","since":"2026-12-01"},"fromPropagationId":"${id(43)}""""),
+            places = listOf("""{"id":"${id(20)}","name":"Kitchen"}"""))
+
+        val rows = applied(PlantAction.SplitOff(1, 2, " Pup ", on), stored)
+        val plants = rows.filter { it.key.kind == RecordKinds.plants.name }
+        assertEquals(2, plants.size)
+        val parent = plants.single { it.key.id == id(1) }.data
+        val child = plants.single { it.key.id != id(1) }.data
+        val childId = requireNotNull(child.text("id"))
+
+        assertEquals(JsonNull, parent["count"])
+        assertOnlyChanged(stored, parent, "count")
+        assertEquals("Pup", child.text("nickname"))
+        assertEquals(on.toString(), child.text("acquiredOn"))
+        assertEquals("Propagated", child.text("origin"))
+        assertEquals(id(1), child.text("parentPlantId"))
+        assertEquals(JsonPrimitive(false), child["parentIsGuess"])
+        assertEquals(JsonNull, child["count"])
+        for (key in listOf("genus", "species", "cultivar", "nameQualifier", "nameNote", "placeId", "light", "likesLight",
+            "likesWater", "likesHumidity", "growingSeason", "restHow", "eatsIt", "lowestTemperature", "goodMonths",
+            "medium", "soilMixId", "soilBatchId", "wateringFeedId", "wateringFeedEvery", "waterBy", "waterType",
+            "tags", "needsAHand", "traits", "ownFields"))
+            assertEquals(parent[key] ?: PlantRow.defaults[key], child[key], key)
+        for (key in listOf("collectionNumber", "raisedAs", "source", "sellerId", "pricePaid", "status", "pottedWithPlantId",
+            "pottedWithSince", "livesElsewhere", "statusSince", "innerPotId", "outerPotId", "waterInOuterPot",
+            "outerPotWatering", "reservoirFillCm", "potsTaken", "notes", "quarantinedSince", "quarantineDays",
+            "dormantSince", "transitionSince", "transitionTo", "transitionCheckWeeks", "spare", "favourite",
+            "hiddenFromPublicPage", "attention", "attentionLater", "coverPhotoId", "fromPropagationId"))
+            assertEquals(PlantRow.defaults[key], child[key], key)
+        assertNull(child["future"])
+
+        val entries = rows.filter { it.key.kind == RecordKinds.timeline.name }.map { it.data }
+        assertEquals(2, entries.size)
+        val created = entries.single { it.text("subjectId") == childId }
+        val change = entries.single { it.text("subjectId") == id(1) }
+        assertEquals("Created", created.text("kind"))
+        assertEquals("Plant", created.text("subjectType"))
+        assertEquals("2026-12-16T12:00:00+00:00", created.text("occurredAt"))
+        assertEquals("Plant", created.text("relatedType"))
+        assertEquals(id(1), created.text("relatedId"))
+        assertEquals("Split off from Fern", created.text("text"))
+        assertEquals(1, created.getValue("lines").jsonArray.size)
+        val from = created.historyLine("SplitOffFrom")
+        assertEquals(1, from.getValue("args").jsonArray.size)
+        assertEquals(JsonPrimitive("Fern"), argument(from, 0, "text"))
+
+        assertEquals("Change", change.text("kind"))
+        assertEquals("2026-12-16T12:00:00+00:00", change.text("occurredAt"))
+        assertEquals("Plant", change.text("relatedType"))
+        assertEquals(childId, change.text("relatedId"))
+        assertEquals("Potted 1 up on their own: Pup", change.text("text"))
+        assertEquals(1, change.getValue("lines").jsonArray.size)
+        val potted = change.historyLine("PottedUpOnTheirOwn")
+        assertEquals(2, potted.getValue("args").jsonArray.size)
+        assertEquals(JsonPrimitive(1), argument(potted, 0, "number"))
+        assertEquals(JsonPrimitive("Pup"), argument(potted, 1, "text"))
+    }
+
+    @Test
+    fun splittingOffSeveralNumbersTheNamesAndLeavesTheSourceHistoryUnlinked() {
+        val stored = records(fern(""","count":4,"genus":"Aloe""""))
+
+        val rows = applied(PlantAction.SplitOff(2, 4, " Pup ", today), stored)
+        val plants = rows.filter { it.key.kind == RecordKinds.plants.name }.map { it.data }
+        val parent = plants.single { it.text("id") == id(1) }
+        val children = plants.filter { it.text("id") != id(1) }
+        assertEquals("2", parent.text("count"))
+        assertEquals(listOf("Pup 1", "Pup 2"), children.mapNotNull { it.text("nickname") }.sorted())
+
+        val entries = rows.filter { it.key.kind == RecordKinds.timeline.name }.map { it.data }
+        assertEquals(3, entries.size)
+        val created = entries.filter { it.text("kind") == "Created" }
+        assertEquals(children.map { it.text("id") }.toSet(), created.map { it.text("subjectId") }.toSet())
+        for (entry in created) {
+            assertEquals(id(1), entry.text("relatedId"))
+            assertEquals("Plant", entry.text("relatedType"))
+            assertEquals("2026-12-17T09:00:00+00:00", entry.text("occurredAt"))
+            assertEquals("Split off from Fern", entry.text("text"))
+        }
+        val change = entries.single { it.text("subjectId") == id(1) }
+        assertEquals(JsonNull, change["relatedType"])
+        assertEquals(JsonNull, change["relatedId"])
+        assertEquals("2026-12-17T09:00:00+00:00", change.text("occurredAt"))
+        assertEquals("Potted 2 up on their own: Pup 1, Pup 2", change.text("text"))
+        val potted = change.historyLine("PottedUpOnTheirOwn")
+        assertEquals(JsonPrimitive(2), argument(potted, 0, "number"))
+        assertEquals(JsonPrimitive("Pup 1, Pup 2"), argument(potted, 1, "text"))
+    }
+
+    @Test
+    fun splittingOffBlankNamesLeavesThemEmptyAndUsesTheBotanicalNameInHistory() {
+        for (nickname in listOf(null, " \t ")) {
+            val stored = records(fern(""","count":4,"genus":"Aloe""""))
+
+            val rows = applied(PlantAction.SplitOff(2, 4, nickname, today), stored)
+            val plants = rows.filter { it.key.kind == RecordKinds.plants.name }.map { it.data }
+            val children = plants.filter { it.text("id") != id(1) }
+            assertEquals(2, children.size)
+            for (child in children) assertEquals(JsonNull, child["nickname"])
+            assertEquals(JsonPrimitive(2), plants.single { it.text("id") == id(1) }["count"])
+
+            val change = rows.filter { it.key.kind == RecordKinds.timeline.name }.map { it.data }
+                .single { it.text("subjectId") == id(1) }
+            assertEquals(JsonNull, change["relatedId"])
+            assertEquals("Potted 2 up on their own: Aloe, Aloe", change.text("text"))
+            val potted = change.historyLine("PottedUpOnTheirOwn")
+            assertEquals(JsonPrimitive("Aloe, Aloe"), argument(potted, 1, "text"))
+        }
+    }
+
+    @Test
+    fun aSplitUsesTheLocalNameForAnUnknownPlantInBothHistories() {
+        val stored = records("""{"id":"${id(1)}","nameQualifier":"Unknown","count":2}""")
+        for ((danish, name) in listOf(false to "Name unknown", true to "Navn ukendt")) {
+            val result = plan(PlantAction.SplitOff(1, 2, null, today), stored, danish = danish)
+            val history = assertIs<PlantActionOutcome.Save>(result).writes.filterIsInstance<RecordWrite.New>()
+                .filter { it.record.key.kind == RecordKinds.timeline.name }.map { it.record.data }
+            val created = history.single { it.text("kind") == "Created" }
+            val change = history.single { it.text("kind") == "Change" }
+            assertEquals(JsonPrimitive(name), argument(created.historyLine("SplitOffFrom"), 0, "text"))
+            assertEquals(JsonPrimitive(name), argument(change.historyLine("PottedUpOnTheirOwn"), 1, "text"))
+        }
+    }
+
+    @Test
+    fun splittingOffRefusesStaleCountsBadInputAndPlantsOutsideTheCollection() {
+        val three = records(fern(""","count":3,"genus":"Aloe""""))
+        val idsBefore = made
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.SplitOff(1, 2, null, today), three))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.SplitOff(3, 3, null, today), three))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.SplitOff(4, 3, null, today), three))
+        for (count in listOf(0, -1))
+            assertFailsWith<IllegalArgumentException> { plan(PlantAction.SplitOff(count, 3, null, today), three) }
+        assertFailsWith<IllegalArgumentException> {
+            plan(PlantAction.SplitOff(1, 3, null, LocalDate(2026, 12, 18)), three)
+        }
+        for (row in listOf(fern(""","count":2,"status":"Died""""), fern(""","count":2,"pottedWithPlantId":"${id(2)}""""),
+            fern(""","count":2,"livesElsewhere":true""")))
+            assertEquals(PlantActionOutcome.Changed, plan(PlantAction.SplitOff(1, 2, null, today), records(row)))
+        assertEquals(PlantActionOutcome.Gone, plan(PlantAction.SplitOff(1, 2, null, today), records()))
+        assertEquals(PlantActionOutcome.Gone, plan(PlantAction.SplitOff(1, 2, null, today),
+            records(fern(""","deletedAt":"2026-12-16T09:00:00Z""""))))
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer))
+            assertFailsWith<IllegalArgumentException> { plan(PlantAction.SplitOff(1, 3, null, today), three, role) }
+        assertEquals(idsBefore, made)
+
+        // The source's nickname is not inherited, so a blank new name still needs a botanical one.
+        assertFailsWith<IllegalArgumentException> {
+            plan(PlantAction.SplitOff(1, 2, " ", today), records(fern(""","count":2""")))
+        }
     }
 
     private fun fern(more: String = "") = """{"id":"${id(1)}","nickname":"Fern","future":{"kept":[1,null]}$more}"""

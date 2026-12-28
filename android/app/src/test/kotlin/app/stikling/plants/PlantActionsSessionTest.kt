@@ -116,6 +116,54 @@ class PlantActionsSessionTest {
     }
 
     @Test
+    fun splittingOffUsesTheLatestPlantAndSavesOneBatch() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","count":4,"placeId":"${id(20)}","light":"Low","tags":["Old"],"notes":"Old note","future":{"kept":true}}""")
+        store.put("places", """{"id":"${id(20)}","name":"Old"}""", """{"id":"${id(21)}","name":"New"}""")
+        val batches = mutableListOf<List<RawRecord>>()
+        val capturing = object : RecordStore by store {
+            override suspend fun saveLocal(records: List<RawRecord>) {
+                batches += records.toList()
+                store.saveLocal(records)
+            }
+        }
+        val page = page(capturing)
+        assertEquals(4, page.state.standing!!.count)
+        // The page was read at four, but the action plans from the five now stored under the pull lock.
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","count":5,"placeId":"${id(21)}","light":"DirectSun","likesWater":"EvenlyMoist","tags":["New"],"notes":"New note","future":{"kept":true},"another":7}""")
+        assertFalse(page.act(PlantAction.SplitOff(2, 4, " Pup ", day(0))))
+        assertTrue(batches.isEmpty())
+        assertEquals(0, told)
+        val action = PlantAction.SplitOff(2, 5, " Pup ", day(0))
+
+        assertTrue(page.act(action))
+
+        assertEquals(1, batches.size)
+        val batch = batches.single()
+        assertEquals(6, batch.size)
+        val plants = batch.filter { it.key.kind == "plants" }.map { it.data }
+        assertEquals(3, plants.size)
+        val source = plants.single { it.text("id") == id(1) }
+        val children = plants.filter { it.text("id") != id(1) }
+        assertEquals("3", source.text("count"))
+        assertEquals("New note", source.text("notes"))
+        assertEquals("true", source["future"]!!.jsonObject.text("kept"))
+        assertEquals("7", source.text("another"))
+        assertEquals(listOf("Pup 1", "Pup 2"), children.mapNotNull { it.text("nickname") }.sorted())
+        for (child in children) {
+            assertEquals(id(21), child.text("placeId"))
+            assertEquals("DirectSun", child.text("light"))
+            assertEquals("EvenlyMoist", child.text("likesWater"))
+            assertEquals(listOf("New"), child["tags"]!!.jsonArray.map { it.jsonPrimitive.content })
+            assertEquals(JsonNull, child["notes"])
+            assertNull(child["future"])
+            assertNull(child["another"])
+        }
+        assertEquals(3, batch.count { it.key.kind == "timeline" })
+        assertEquals(1, told)
+        assertEquals(JustSaved.Action(action), page.state.saved)
+    }
+
+    @Test
     fun aSecondTapWhileTheFirstIsSavedDoesNothing() = runBlocking {
         store.put("plants", """{"id":"${id(1)}","nickname":"Fern","count":5}""")
         val gate = CompletableDeferred<Unit>()

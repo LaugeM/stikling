@@ -224,7 +224,7 @@ object FullPlantFormWrites {
     }
 
     internal fun entry(plantId: String, at: PlantLogMoment, kind: String, lines: List<PlantLine>?, ctx: WriteContext,
-                      photoIds: List<String> = emptyList(), event: String? = null): RecordWrite.New {
+                      photoIds: List<String> = emptyList(), event: String? = null, relatedPlantId: String? = null): RecordWrite.New {
         val stamp = formStamp(ctx.now)
         val row = buildJsonObject {
             put("createdBy", JsonPrimitive(ctx.createdBy)); put("subjectType", "Plant"); put("subjectId", plantId)
@@ -234,7 +234,9 @@ object FullPlantFormWrites {
             put("event", JsonPrimitive(event))
             listOf("failReason", "count", "price").forEach { put(it, JsonNull) }
             put("photoIds", JsonArray(photoIds.map(::JsonPrimitive)))
-            listOf("relatedType", "relatedId", "pestCaseId", "pestTreatmentId", "comesBackOn", "cameBackDoneOn", "mentions")
+            put("relatedType", if (relatedPlantId == null) JsonNull else JsonPrimitive("Plant"))
+            put("relatedId", JsonPrimitive(relatedPlantId))
+            listOf("pestCaseId", "pestTreatmentId", "comesBackOn", "cameBackDoneOn", "mentions")
                 .forEach { put(it, JsonNull) }
             put("edits", JsonArray(emptyList())); put("id", ctx.newId()); put("createdAt", stamp)
             put("updatedAt", stamp); put("deletedAt", JsonNull)

@@ -49,6 +49,8 @@ class PlantStanding private constructor(row: PlantRow, data: JsonObject, /** The
     /** "CuttingsToSpare", "UpForSwap" or null. */
     val spare = row.text("spare")
     val count = row.howMany
+    val splitNeedsNickname = PlantRecordRules.blank(row.text("genus")) &&
+        row.tolerant("nameQualifier", SurenessName.entries) != SurenessName.Unknown
     val tags = row.texts("tags")
     val hands = row.texts("needsAHand")
     val quarantinedSince = row.day("quarantinedSince")

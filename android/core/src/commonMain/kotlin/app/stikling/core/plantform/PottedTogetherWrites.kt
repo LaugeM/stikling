@@ -13,6 +13,7 @@ import app.stikling.core.sync.guid
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.PlantLogMoment
 import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.TodayStrings
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atTime
@@ -369,7 +370,7 @@ object PottedTogetherWrites {
     }
 
     /** Plant.DisplayName, including the two resource fallbacks used when no name is stored. */
-    private fun displayName(plant: PlantRow): String {
+    internal fun displayName(plant: PlantRow, danish: Boolean = false): String {
         formText(plant.text("nickname"))?.let { return it }
         val qualifier = plant.tolerant("nameQualifier", SurenessName.entries)
         val genus = formText(plant.text("genus"))?.let {
@@ -387,6 +388,7 @@ object PottedTogetherWrites {
         cultivar?.let { parts += "'$it'" }
         formText(plant.text("nameNote"))?.let(parts::add)
         if (parts.isNotEmpty()) return parts.joinToString(" ")
-        return if (qualifier == SurenessName.Unknown) "Name unknown" else "Unnamed plant"
+        val key = if (qualifier == SurenessName.Unknown) "Plants.NameUnknown" else "NameNone"
+        return TodayStrings.format(if (danish) "da" else "en", key)
     }
 }
