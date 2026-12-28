@@ -611,10 +611,25 @@ class OnePlantSessionTest {
     }
 
     @Test
+    fun aNoteWithALocalTimestampIsNotSavedTwice() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val one = opened()
+        val sent = note(day = day(-1))
+        assertTrue(one.addNote(sent))
+        val data = rawKind("timeline").single()
+        val local = JsonObject(data + ("occurredAt" to JsonPrimitive("${day(-1)}T12:30:00")))
+        store.saveLocal(listOf(RawRecord.read(space, "timeline", local.toString())))
+
+        assertTrue(one.addNote(sent))
+        assertEquals(1, rawKind("timeline").size)
+        assertEquals(1, queued)
+    }
+
+    @Test
     fun aPlantDeletedUnderAnotherSpellingTakesNoNote() = runBlocking {
         store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
         val one = opened()
-        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","DeletedAt":"$stamp"}""")
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","deletedAt":null,"DeletedAt":"$stamp"}""")
 
         assertFalse(one.addNote(note()))
 

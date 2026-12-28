@@ -248,6 +248,8 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
                                 }
                             }
                         }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (error: Exception) {
                         log(error)
                     }

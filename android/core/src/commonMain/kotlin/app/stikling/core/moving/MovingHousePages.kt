@@ -3,9 +3,9 @@ package app.stikling.core.moving
 import app.stikling.core.care.SubjectType
 import app.stikling.core.care.enumNumber
 import app.stikling.core.care.tolerantValue
-import app.stikling.core.feeds.feedNameOrder
 import app.stikling.core.measurements.*
 import app.stikling.core.model.*
+import app.stikling.core.model.displayNameOrder
 import app.stikling.core.rooms.Room
 import app.stikling.core.plantform.formText
 import app.stikling.core.storage.*
@@ -59,7 +59,7 @@ class MovingHousePageLoader(private val list: suspend (RecordSpace, String) -> L
         val rows = MoveRows(read("places"), read("plants"), read("propagations"))
         val roomRows = rows.rooms.map(::asWebRow).scoped(c, "places")
         val dir = roomDirectory(c, roomRows)
-        val order = feedNameOrder(language.substringBefore('-').equals("da", true))
+        val order = displayNameOrder(language.substringBefore('-').equals("da", true))
         val former = dir.rooms.filter { it.leftOn != null }.associateBy { it.id }
         val countedPlants = mutableListOf<Plant>()
         val countedCuttings = mutableListOf<Propagation>()

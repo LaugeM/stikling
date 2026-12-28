@@ -436,6 +436,48 @@ class CareIntervalControllerTest {
     )
 
     @Test
+    fun undoingAGroupSavesEveryDeletionTogetherOrLeavesTheWholeGroupDone() = runBlocking {
+        val backing = MemoryRecordStore()
+        backing.put("plants", """{"id":"$plant1","nickname":"Fern"}""")
+        backing.put("plants", """{"id":"$plant2","nickname":"Fig"}""")
+        var full = false
+        var notifications = 0
+        val batches = mutableListOf<List<String>>()
+        val store = object : RecordStore by backing {
+            override suspend fun saveLocal(records: List<RawRecord>) {
+                batches.add(records.map { it.key.kind }.sorted())
+                if (full) error("Disk full")
+                backing.saveLocal(records)
+            }
+        }
+        val session = TodayCareSession({ store }, clock, zone, newId = idSeq())
+        val first = careGroup(CareKind.Pruned, plant1, "Fern")
+        val items = first.items + careGroup(CareKind.Pruned, plant2, "Fig").items
+        val group = first.copy(items = items, rows = items.map { it.row })
+        val active = ActiveRecords()
+        assertTrue(session.log(active, group, items, true, { true }, { notifications++ }) {})
+        assertEquals(listOf("careLogs", "careLogs", "timeline", "timeline"), batches.single())
+        val action = session.snapshot().done.values.first()
+        val before = backing.list(space, "careLogs")
+        assertEquals(2, before.size)
+
+        full = true
+        assertFalse(session.undo(active, action, { true }, { notifications++ }) {})
+        assertEquals(listOf("careLogs", "careLogs"), batches[1])
+        assertEquals(before, backing.list(space, "careLogs"))
+        assertEquals(2, session.snapshot().done.size)
+        assertEquals(1, notifications)
+
+        full = false
+        assertTrue(session.undo(active, action, { true }, { notifications++ }) {})
+        assertEquals(3, batches.size)
+        assertEquals(batches[1], batches[2])
+        assertTrue(backing.list(space, "careLogs").all { it.data.hasValue("deletedAt") })
+        assertTrue(session.snapshot().done.isEmpty())
+        assertEquals(2, notifications)
+    }
+
+    @Test
     fun aReloadKeepsACardThatIsDoneWithWhereItStood() = runBlocking {
         val store = MemoryRecordStore()
         store.put("plants", """{"id":"$plant1","nickname":"Fern"}""")

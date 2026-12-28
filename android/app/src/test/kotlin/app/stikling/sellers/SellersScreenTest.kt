@@ -139,7 +139,7 @@ class SellersScreenTest {
         done()
     }
 
-    private fun model() = ViewModelProvider(app.activity, SellersViewModel.Factory)[SellersViewModel::class.java]
+    private fun model() = ViewModelProvider(app.activity, SellersViewModel.Factory)[sellersViewModelKey(space), SellersViewModel::class.java]
 
     /** Has the pages read and write through a store the test can count and hold back. Call before [show]. */
     private fun heldStore(): HeldStore {
@@ -437,20 +437,28 @@ class SellersScreenTest {
     }
 
     @Test
+    fun eachCollectionGetsItsOwnSellerModel() {
+        val provider = ViewModelProvider(app.activity, SellersViewModel.Factory)
+        val other = RecordSpace(RecordOwner.Collection, "other")
+        val first = model()
+        assertTrue(first === model())
+        assertTrue(first !== provider[sellersViewModelKey(other), SellersViewModel::class.java])
+    }
+
+    @Test
     fun aDoubleTapSavesOnce() {
         val store = heldStore()
         show(seller(1, "Plant shop"))
         openSeller("Plant shop")
         field("Name").performTextReplacement("Garden centre")
         val model = model()
-        val view = application.collectionView.value
         // The first save is held, so it still runs when the second comes. Without that a quick save
         // can be over before the call that started it returns, and the second is then a new save
         store.gate = CompletableDeferred()
         app.runOnUiThread {
-            model.save(view, id(1), "Garden centre", SellerKind.Shop, null,
+            model.save(id(1), "Garden centre", SellerKind.Shop, null,
                 OpenedSeller("Plant shop", SellerKind.Shop, null))
-            model.save(view, id(1), "Garden centre", SellerKind.Shop, null,
+            model.save(id(1), "Garden centre", SellerKind.Shop, null,
                 OpenedSeller("Plant shop", SellerKind.Shop, null))
         }
         release(store)
@@ -707,7 +715,7 @@ class SellersScreenTest {
                 override val defaultViewModelProviderFactory get() = app.activity.defaultViewModelProviderFactory
                 override val defaultViewModelCreationExtras get() = app.activity.defaultViewModelCreationExtras
             }
-            ViewModelProvider(fresh, SellersViewModel.Factory)[SellersViewModel::class.java].openStore = { store }
+            ViewModelProvider(fresh, SellersViewModel.Factory)[sellersViewModelKey(space), SellersViewModel::class.java].openStore = { store }
             owner = fresh
             registry = SaveableStateRegistry(saved) { true }
             alive = true

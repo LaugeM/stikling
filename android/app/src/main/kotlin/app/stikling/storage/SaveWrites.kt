@@ -11,23 +11,39 @@ import app.stikling.core.today.RecordWrite
  * another one by then, and with [gone] when a record to change is no longer stored.
  */
 internal suspend fun <T> RecordStore.saveWrites(
-    isCurrent: () -> Boolean, saved: () -> Unit, gone: () -> Exception, build: suspend () -> Pair<List<RecordWrite>, T>,
+    isCurrent: () -> Boolean, saved: () -> Unit, gone: () -> Exception = ::IllegalStateException,
+    build: suspend () -> Pair<List<RecordWrite>, T>,
 ): Pair<List<RecordWrite>, T> {
-    val result = withPullLock {
-        check(isCurrent()) { "The collection was closed." }
-        val result = build()
-        val changed = linkedMapOf<RecordKey, RawRecord>()
-        for (write in result.first) when (write) {
-            is RecordWrite.New -> changed[write.record.key] = write.record
-            is RecordWrite.Edit -> {
-                val base = changed[write.key] ?: find(write.key) ?: throw gone()
-                changed[write.key] = base.editToSave(write.edits)
-            }
-        }
-        check(isCurrent()) { "The collection was closed." }
-        if (changed.isNotEmpty()) saveLocal(changed.values.toList())
-        result
-    }
+    val result = saveWrites(
+        checkCurrent = { check(isCurrent()) { "The collection was closed." } },
+        gone = gone, persist = ::saveLocal, build = build,
+    )
     if (result.first.isNotEmpty()) saved()
     return result
+}
+
+/** Photos place their images before the same transaction and notify sync after releasing the media lock. */
+internal suspend fun <T> RecordStore.saveWrites(
+    checkCurrent: () -> Unit, gone: () -> Exception, persist: suspend (List<RawRecord>) -> Unit,
+    build: suspend () -> Pair<List<RecordWrite>, T>,
+): Pair<List<RecordWrite>, T> = withPullLock {
+    checkCurrent()
+    val result = build()
+    val changed = recordsForWrites(result.first, gone)
+    checkCurrent()
+    if (changed.isNotEmpty()) persist(changed)
+    result
+}
+
+/** Photo saves also use this step under the pull lock, before placing images and saving the records together. */
+internal suspend fun RecordStore.recordsForWrites(writes: List<RecordWrite>, gone: () -> Exception): List<RawRecord> {
+    val changed = linkedMapOf<RecordKey, RawRecord>()
+    for (write in writes) when (write) {
+        is RecordWrite.New -> changed[write.record.key] = write.record
+        is RecordWrite.Edit -> {
+            val base = changed[write.key] ?: find(write.key) ?: throw gone()
+            changed[write.key] = base.editToSave(write.edits)
+        }
+    }
+    return changed.values.toList()
 }

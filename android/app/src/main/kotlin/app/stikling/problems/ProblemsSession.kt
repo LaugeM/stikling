@@ -3,13 +3,13 @@ package app.stikling.problems
 import app.stikling.ActiveRecords
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditBase
-import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemReader
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isDeleted
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
@@ -25,6 +25,7 @@ import app.stikling.core.today.UpdateAction
 import app.stikling.core.today.UpdateTrend
 import app.stikling.core.today.WriteContext
 import app.stikling.core.model.ProblemSign
+import app.stikling.storage.saveWrites
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
@@ -197,35 +198,16 @@ internal class ProblemsSession(
     private suspend fun all(kind: RecordKind) = store.list(space, kind.name)
 
     private suspend fun knownPlants() = all(RecordKinds.plants)
-        .filterNot(MeasurementForm::isDeleted)
+        .filterNot(RawRecord::isDeleted)
         .map { it.key.id }.toSet()
 
-    /**
-     * Works the records out from what is stored now and saves them, with no pull in between.
-     */
-    private suspend fun write(build: suspend (WriteContext) -> List<RecordWrite>): List<RecordWrite> {
-        allowed()
-        return store.withPullLock {
-            val writes = build(WriteContext(space, clock.now(), zone, active.personId, newId))
-            allowed()
-            // In one go, so a case is never left half changed
-            val changed = LinkedHashMap<RecordKey, RawRecord>()
-            for (write in writes) when (write) {
-                is RecordWrite.New -> changed[write.record.key] = write.record
-                is RecordWrite.Edit -> {
-                    val base = changed[write.key] ?: store.find(write.key) ?: throw ProblemGoneException()
-                    changed[write.key] = base.editToSave(write.edits)
-                }
-            }
-            if (changed.isNotEmpty()) {
-                store.saveLocal(changed.values.toList())
-                saved()
-            }
-            writes
-        }
-    }
+    private suspend fun write(build: suspend (WriteContext) -> List<RecordWrite>): List<RecordWrite> =
+        store.saveWrites(::allowed, saved, ::ProblemGoneException) {
+            build(WriteContext(space, clock.now(), zone, active.personId, newId)) to Unit
+        }.first
 
-    private fun allowed() {
+    private fun allowed(): Boolean {
         if (!active.canEdit || !isCurrent()) throw NotAllowedException()
+        return true
     }
 }

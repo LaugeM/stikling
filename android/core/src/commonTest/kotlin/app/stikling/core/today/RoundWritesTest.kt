@@ -38,7 +38,7 @@ class RoundWritesTest {
 
     @Test
     fun aReadingStoredByNumberCanBeCorrected() {
-        val record = stored("careLogs", "PlantId" to JsonPrimitive(plantId),
+        val record = stored("careLogs", "PlantId" to JsonPrimitive(plantId.uppercase()),
             "Kind" to JsonPrimitive(CareKind.MoistureReading.ordinal), "Moisture" to JsonPrimitive(2))
         val write = assertIs<RecordWrite.Edit>(RoundWrites.reading(plantId, 7, record, day, context))
         val saved = record.editToSave(write.edits).data

@@ -2,6 +2,7 @@ package app.stikling.core.fields
 
 import app.stikling.core.measurements.bool
 import app.stikling.core.measurements.text
+import app.stikling.core.model.displayNameOrder
 import app.stikling.core.storage.webField
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
@@ -105,7 +106,7 @@ class OwnFieldsPageLoader(private val store: RecordStore, private val space: Rec
                     data.bool("severalPicks") ?: false, c.uses, c.multiple, c.notNumber, c.notDate)
             }
             // sortedWith is stable: equal names retain repository order, as in LINQ OrderBy.
-            val order = ownFieldNameOrder(danish)
+            val order = displayNameOrder(danish)
             return rows.sortedWith { a, b -> order.compare(a.name, b.name) }
         }
 
@@ -117,6 +118,3 @@ class OwnFieldsPageLoader(private val store: RecordStore, private val space: Rec
         private data class Counts(var uses: Int = 0, var multiple: Int = 0, var notNumber: Int = 0, var notDate: Int = 0)
     }
 }
-
-/** CurrentCultureIgnoreCase for the field-list display; not the equality rule for writes. */
-internal expect fun ownFieldNameOrder(danish: Boolean): Comparator<String>

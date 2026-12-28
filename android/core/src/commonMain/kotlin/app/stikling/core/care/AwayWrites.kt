@@ -1,5 +1,6 @@
 package app.stikling.core.care
 
+import app.stikling.core.storage.isDeleted
 import app.stikling.core.storage.isWebField
 import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.storage.webField
@@ -36,11 +37,6 @@ import kotlin.time.Instant
  */
 object AwayWrites {
     private val kind = RecordKinds.awayStretches.name
-
-    private fun JsonObject.isDeleted() = webField("deletedAt")?.let { it != JsonNull } == true
-
-    /** Whether a stored stretch is deleted, also when it can't be read otherwise. */
-    fun isDeleted(stored: RawRecord): Boolean = stored.data.isDeleted()
 
     // The pages read the last spelling and sync the exact name, so a stretch that is shown and written
     // must not be left deleted in another spelling. Nothing is written when none says so.
@@ -98,7 +94,7 @@ object AwayWrites {
     ): RecordWrite.Edit {
         require(stored.key.space == context.space && stored.key.kind == AwayWrites.kind)
         checkRole(context, role, stored.json)
-        require(!stored.data.isDeleted()) { "A deleted stretch cannot be changed." }
+        require(!stored.isDeleted()) { "A deleted stretch cannot be changed." }
         require(until > from) { "The day back must be after the first day." }
         val data = stored.data
         val edits = mutableListOf<JsonEdit>()
@@ -120,7 +116,7 @@ object AwayWrites {
     fun delete(stored: RawRecord, context: WriteContext, role: CollectionRole): List<RecordWrite> {
         require(stored.key.space == context.space && stored.key.kind == kind)
         checkRole(context, role, stored.json)
-        if (stored.data.isDeleted()) return emptyList()
+        if (stored.isDeleted()) return emptyList()
         val stamp = nextUpdatedAt(stored, context.now, context.zone)
         return listOf(RecordWrite.Edit(
             stored.key, stored.data.setEdits("updatedAt", stamp) + stored.data.setEdits("deletedAt", stamp),

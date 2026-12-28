@@ -4,6 +4,7 @@ import app.stikling.core.care.enumCode
 import app.stikling.core.care.flag
 import app.stikling.core.measurements.*
 import app.stikling.core.model.*
+import app.stikling.core.model.displayNameOrder
 import app.stikling.core.stock.*
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
@@ -16,7 +17,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 
-internal expect fun soilNameOrder(danish: Boolean): Comparator<String>
 
 data class SoilSupply(val id: String, val name: String?, val kind: StockKind?, val unit: StockUnit?)
 data class SoilPlant(val id: String, val name: String)
@@ -98,7 +98,7 @@ object SoilMixPageLoader {
     internal fun read(rows: Map<String,List<RawRecord>>, role: CollectionRole, language: String, zone: TimeZone,
                       commonIngredients: List<String>): SoilMixPage {
         require(role == CollectionRole.Editor)
-        val order = soilNameOrder(language.substringBefore('-').equals("da", true))
+        val order = displayNameOrder(language.substringBefore('-').equals("da", true))
         fun live(k: String) = rows[k].orEmpty().filter {
             if (k in setOf("soilMixes", "soilBatches", "batchMixings")) it.checkSoilInput(zone)
             it.data.text("deletedAt") == null

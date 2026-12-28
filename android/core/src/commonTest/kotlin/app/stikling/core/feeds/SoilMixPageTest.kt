@@ -1,6 +1,7 @@
 package app.stikling.core.feeds
 
 import app.stikling.core.goldenVectors
+import app.stikling.core.model.displayNameOrder
 import app.stikling.core.storage.webField
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
@@ -97,7 +98,7 @@ class SoilMixPageTest {
             {"name":"Sand","supplyId":"abcdef00-1234-4567-89ab-000000000002"}]}"""))
         val page = SoilMixPage(emptyList(),emptyList(),listOf(
             named.copy(id="abcdef00-1234-4567-89ab-000000000001"),
-            unnamed.copy(id="abcdef00-1234-4567-89ab-000000000002")),soilNameOrder(false))
+            unnamed.copy(id="abcdef00-1234-4567-89ab-000000000002")),displayNameOrder(false))
         assertEquals(listOf(" Bark "),page.supplies.map { it.name })
         val check = page.stockCheck(draft,"1")
         assertEquals(listOf("Bark",""),check.map { it.supply.name })

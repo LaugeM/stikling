@@ -6,7 +6,6 @@ import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditBase
 import app.stikling.core.edits.EditQuestion
 import app.stikling.core.edits.EditsDontFit
-import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.names.NameInUse
 import app.stikling.core.names.NameSearchIndex
 import app.stikling.core.names.NameSuggester
@@ -16,9 +15,11 @@ import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isDeleted
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.guid
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import app.stikling.core.wishes.WishEditData
@@ -31,6 +32,8 @@ import app.stikling.core.wishes.WishScreenLoader
 import app.stikling.core.wishes.WishScreenRules
 import app.stikling.core.wishes.WishSubject
 import app.stikling.core.wishes.WishWrites
+import app.stikling.storage.recordsForWrites
+import app.stikling.storage.saveWrites
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -229,20 +232,12 @@ internal class WishFormSession(
                             val photo = store.find(RecordKey(space, RecordKinds.photos.name, id))
                             // Another device may have moved the photo to a plant since the form opened, so only one
                             // that still belongs to this wish is deleted
-                            if (photo != null && !photo.isDeleted() && photo.text("subjectId") == subject.id) {
+                            if (photo != null && !photo.isDeleted() && guid(photo.text("subjectId")) == subject.id) {
                                 writes.add(WishWrites.removePhoto(photo, context, role))
                             }
                         }
                         check(isCurrent()) { "The collection was closed." }
-                        val changed = linkedMapOf<RecordKey, RawRecord>()
-                        for (write in base?.writes(writes, context) ?: writes) when (write) {
-                            is RecordWrite.New -> changed[write.record.key] = write.record
-                            is RecordWrite.Edit -> {
-                                val now = changed[write.key] ?: store.find(write.key) ?: throw WishGoneException()
-                                changed[write.key] = now.editToSave(write.edits)
-                            }
-                        }
-                        changed.values.toList()
+                        store.recordsForWrites(base?.writes(writes, context) ?: writes, ::WishGoneException)
                     }
                     if (trouble == null && errors.isEmpty()) saved()
                 }
@@ -279,30 +274,14 @@ internal class WishFormSession(
         try {
             if (!active.canEdit) trouble = WishFormTrouble.NotAllowed
             else withContext(Dispatchers.Default) {
-                var wrote = false
-                store.withPullLock {
-                    check(isCurrent()) { "The collection was closed." }
+                store.saveWrites(isCurrent, saved, ::WishGoneException) {
                     val wish = store.find(RecordKey(space, RecordKinds.wishes.name, subject.id))
-                    if (wish == null) return@withPullLock
+                    if (wish == null) return@saveWrites emptyList<RecordWrite>() to Unit
                     // Another device can have deleted the wish already. Its photos that are left are still deleted.
                     val photos = store.list(space, RecordKinds.photos.name)
-                        .filter { it.text("subjectId") == subject.id && !it.isDeleted() }
-                    val result = WishScreenActions.delete(wish, photos, context(), role)
-                    val changed = linkedMapOf<RecordKey, RawRecord>()
-                    for (write in result.writes) when (write) {
-                        is RecordWrite.New -> changed[write.record.key] = write.record
-                        is RecordWrite.Edit -> {
-                            val base = changed[write.key] ?: store.find(write.key) ?: throw WishGoneException()
-                            changed[write.key] = base.editToSave(write.edits)
-                        }
-                    }
-                    check(isCurrent()) { "The collection was closed." }
-                    if (changed.isNotEmpty()) {
-                        store.saveLocal(changed.values.toList())
-                        wrote = true
-                    }
+                        .filter { guid(it.text("subjectId")) == subject.id && !it.isDeleted() }
+                    WishScreenActions.delete(wish, photos, context(), role).writes to Unit
                 }
-                if (wrote) saved()
                 // The records are deleted; a failure to drop the waiting photos is only logged
                 try {
                     dropPhotos()
@@ -328,8 +307,6 @@ internal class WishFormSession(
         }
     }
 }
-
-private fun RawRecord.isDeleted(): Boolean = MeasurementForm.isDeleted(this)
 
 private fun JsonObject.has(key: String) = webField(key).let { it != null && it != JsonNull }
 

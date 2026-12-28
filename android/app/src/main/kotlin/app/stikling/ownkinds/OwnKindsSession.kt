@@ -1,5 +1,6 @@
 package app.stikling.ownkinds
 
+import app.stikling.core.storage.isDeleted
 import app.stikling.core.storage.webField
 import app.stikling.ActiveRecords
 import app.stikling.core.care.CareKind
@@ -12,12 +13,12 @@ import app.stikling.core.measurements.OwnMeasureKinds
 import app.stikling.core.measurements.isBuiltInMeasureName
 import app.stikling.core.measurements.sameMeasureName
 import app.stikling.core.storage.RawRecord
-import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import app.stikling.storage.saveWrites
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.TimeZone
@@ -99,11 +100,6 @@ private fun JsonObject.idOrNull(name: String): String? {
     }
 }
 
-private fun RawRecord.isLive(): Boolean {
-    val deleted = data.webField("deletedAt")
-    return deleted == null || deleted == JsonNull
-}
-
 /** The raw ordinal of a CareKind field, as the web's enum converter reads it. */
 private fun JsonObject.careKindCode(name: String): Int? {
     val value = webField(name) ?: return null
@@ -160,7 +156,7 @@ internal class OwnKindsSession(
         val measurements = store.list(space, RecordKinds.measurements.name)
 
         val careKinds = careKindRows
-            .filter { it.isLive() }
+            .filter { !it.isDeleted() }
             .map { row ->
                 val code = row.data.careKindCode("countsAs")
                 OwnCareKindRow(
@@ -173,20 +169,20 @@ internal class OwnKindsSession(
                     },
                     countsAsCode = code,
                     onHistory = row.data.boolOrNull("onHistory") ?: false,
-                    entryCount = careLogs.count { it.isLive() && it.data.idOrNull("ownKindId") == row.key.id },
+                    entryCount = careLogs.count { !it.isDeleted() && it.data.idOrNull("ownKindId") == row.key.id },
                     record = stored[row.key],
                 )
             }
             .sortedWith { a, b -> names.compare(a.name, b.name) }
 
         val measureKinds = measureKindRows
-            .filter { it.isLive() }
+            .filter { !it.isDeleted() }
             .map { row ->
                 OwnMeasureKindRow(
                     id = row.key.id,
                     name = row.data.textOrNull("name") ?: "",
                     isLength = row.data.boolOrNull("isLength") ?: false,
-                    useCount = measurements.count { it.isLive() && it.data.idOrNull("ownKindId") == row.key.id },
+                    useCount = measurements.count { !it.isDeleted() && it.data.idOrNull("ownKindId") == row.key.id },
                     record = row,
                 )
             }
@@ -237,7 +233,7 @@ internal class OwnKindsSession(
 
         val base = opened?.let { EditBase.of(store.find(it.key), it, answers, ctx) }
         val row = base?.row?.withReadableCountsAs() ?: careKinds.find { it.key.id.equals(id, ignoreCase = true) }
-        if (row == null || !row.isLive()) throw KindGoneException()
+        if (row == null || row.isDeleted()) throw KindGoneException()
         if (base?.comesBack == true) {
             careKinds.removeAll { it.key == row.key }
             careKinds.add(row)
@@ -249,7 +245,7 @@ internal class OwnKindsSession(
         val planner = OwnCareKindWrites(ctx, role, danish)
         val allWrites = mutableListOf<RecordWrite>()
         var changedEntries = 0
-        val entryCount = careLogs.count { it.isLive() && it.data.idOrNull("ownKindId") == row.key.id }
+        val entryCount = careLogs.count { !it.isDeleted() && it.data.idOrNull("ownKindId") == row.key.id }
 
         fun parts(name: String, countsAs: Int?, onHistory: Boolean) = JsonObject(mapOf(
             "name" to JsonPrimitive(name), "countsAs" to JsonPrimitive(countsAs), "onHistory" to JsonPrimitive(onHistory),
@@ -266,7 +262,7 @@ internal class OwnKindsSession(
 
         if (newName != storedName) {
             val taken = careKinds.firstOrNull {
-                it.key.id != row.key.id && it.isLive() && names.equal(it.data.textOrNull("name") ?: "", newName)
+                it.key.id != row.key.id && !it.isDeleted() && names.equal(it.data.textOrNull("name") ?: "", newName)
             }
             if (taken != null) throw KindNameTakenException(taken.data.textOrNull("name") ?: newName)
             val writes = planner.rename(careKinds, id, newName)
@@ -319,7 +315,7 @@ internal class OwnKindsSession(
         val ctx = context()
         val base = opened?.let { EditBase.of(store.find(it.key), it, answers, ctx) }
         val row = base?.row ?: stored.find { it.key.id.equals(id, ignoreCase = true) }
-        if (row == null || !row.isLive()) throw KindGoneException()
+        if (row == null || row.isDeleted()) throw KindGoneException()
         val measureKinds = stored.filter { it.key != row.key } + row
         val storedName = row.data.textOrNull("name") ?: ""
         fun part(name: String) = JsonObject(mapOf("name" to JsonPrimitive(name)))
@@ -327,7 +323,7 @@ internal class OwnKindsSession(
         if (newName == storedName) return@write base?.writes(emptyList(), ctx).orEmpty() to Unit
         if (isBuiltInMeasureName(newName, danish)) throw KindBuiltInException(newName.trim())
         val taken = measureKinds.firstOrNull {
-            it.key.id != row.key.id && it.isLive() && sameMeasureName(it.data.textOrNull("name"), newName, danish)
+            it.key.id != row.key.id && !it.isDeleted() && sameMeasureName(it.data.textOrNull("name"), newName, danish)
         }
         if (taken != null) throw KindNameTakenException(taken.data.textOrNull("name") ?: newName)
         val writes = OwnMeasureKinds(ctx, role, danish).rename(measureKinds, id, newName)
@@ -351,27 +347,6 @@ internal class OwnKindsSession(
         }
     }
 
-    /**
-     * Builds the writes from what is stored now and saves them in one transaction, so a failure
-     * leaves nothing half done and the screen can simply be tried again.
-     */
-    private suspend fun <T> write(build: suspend () -> Pair<List<RecordWrite>, T>): T {
-        val (writes, value) = store.withPullLock {
-            check(isCurrent()) { "The collection was closed." }
-            val (writes, value) = build()
-            val changed = linkedMapOf<RecordKey, RawRecord>()
-            for (write in writes) when (write) {
-                is RecordWrite.New -> changed[write.record.key] = write.record
-                is RecordWrite.Edit -> {
-                    val base = changed[write.key] ?: store.find(write.key) ?: throw KindGoneException()
-                    changed[write.key] = base.editToSave(write.edits)
-                }
-            }
-            check(isCurrent()) { "The collection was closed." }
-            if (changed.isNotEmpty()) store.saveLocal(changed.values.toList())
-            writes to value
-        }
-        if (writes.isNotEmpty()) saved()
-        return value
-    }
+    private suspend fun <T> write(build: suspend () -> Pair<List<RecordWrite>, T>): T =
+        store.saveWrites(isCurrent, saved, ::KindGoneException, build).second
 }

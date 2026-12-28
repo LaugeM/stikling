@@ -14,12 +14,14 @@ import app.stikling.core.settings.saveSetting
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isDeleted
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.latestSettings
 import app.stikling.core.sync.settingsReady
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import app.stikling.storage.saveWrites
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.DateTimeUnit
@@ -128,7 +130,7 @@ internal class AwaySession(
             if (found == null && id == null) return@write listOf(AwayWrites.create(from, until, kind, context { key }, role))
             val base = row?.takeIf { id != null }?.let { EditBase.of(found, it, answers, context()) }
             val stored = base?.row ?: found
-            if (stored == null || AwayWrites.isDeleted(stored)) throw AwayGoneException()
+            if (stored == null || stored.isDeleted()) throw AwayGoneException()
             val now = try {
                 reader.decode<AwayStretch>(stored.data)
             } catch (_: IllegalArgumentException) {
@@ -175,29 +177,8 @@ internal class AwaySession(
         if (changed) saved()
     }
 
-    /**
-     * Builds the writes from what is stored now and saves them in one transaction, so a failure
-     * leaves nothing half done and the screen can simply be tried again.
-     */
-    private suspend fun write(build: suspend () -> List<RecordWrite>): List<RecordWrite> {
-        val writes = store.withPullLock {
-            check(isCurrent()) { "The collection was closed." }
-            val writes = build()
-            val changed = linkedMapOf<RecordKey, RawRecord>()
-            for (write in writes) when (write) {
-                is RecordWrite.New -> changed[write.record.key] = write.record
-                is RecordWrite.Edit -> {
-                    val base = changed[write.key] ?: store.find(write.key) ?: throw AwayGoneException()
-                    changed[write.key] = base.editToSave(write.edits)
-                }
-            }
-            check(isCurrent()) { "The collection was closed." }
-            if (changed.isNotEmpty()) store.saveLocal(changed.values.toList())
-            writes
-        }
-        if (writes.isNotEmpty()) saved()
-        return writes
-    }
+    private suspend fun write(build: suspend () -> List<RecordWrite>): List<RecordWrite> =
+        store.saveWrites(isCurrent, saved, ::AwayGoneException) { build() to Unit }.first
 
     /** The back list's length, read as Today reads it: a deleted settings record has its default. */
     private fun backLength(settings: RawRecord?): Int {

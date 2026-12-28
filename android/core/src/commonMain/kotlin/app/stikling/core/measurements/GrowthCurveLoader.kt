@@ -4,10 +4,10 @@ import app.stikling.core.care.CareKind
 import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.care.enumCode
-import app.stikling.core.feeds.feedNameOrder
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.PestTreatmentKind
+import app.stikling.core.model.displayNameOrder
 import app.stikling.core.plantform.formEpoch
 import app.stikling.core.settings.DateStyle
 import app.stikling.core.settings.SettingsReader
@@ -107,7 +107,7 @@ private fun curves(
     val winners = readings.sortedBy { it.earlier }.groupBy { it.entry to it.group }.values.map { group ->
         group.maxBy { it.updated } // A tied update keeps the first in repository order.
     }
-    val names = feedNameOrder(danish)
+    val names = displayNameOrder(danish)
     return winners.groupBy { it.group }.mapNotNull { (k, rows) ->
         if (rows.size < 3) return@mapNotNull null
         val latestSnapshot = rows.maxBy { it.at }

@@ -27,10 +27,10 @@ import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
-import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isDeleted
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -84,6 +84,6 @@ internal suspend fun List<MissingPhotos>.pageIn(store: RecordStore, space: Recor
     if (any { it.failure != null || it.again || it.target?.type == SubjectType.Wish }) return@withContext null
     val (kind, id) = map { one -> one.target?.key?.let { it.kind to it.id } }.distinct().singleOrNull() ?: return@withContext null
     val record = store.find(RecordKey(space, kind, id)) ?: return@withContext null
-    if (MeasurementForm.isDeleted(record)) null
+    if (record.isDeleted()) null
     else if (first().target?.type == SubjectType.Propagation) "propagation:$id" else "plant:$id"
 }
