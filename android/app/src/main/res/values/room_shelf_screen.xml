@@ -1,4 +1,5 @@
 <resources>
+    <string name="room_tools_readings">Readings</string>
     <string name="r7_lampsheading">Grow lights</string>
     <string name="r7_lampsintro">Grow lights in this room or spot.</string>
     <string name="r7_lampsnone">No grow light here.</string>

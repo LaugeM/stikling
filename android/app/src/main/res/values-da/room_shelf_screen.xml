@@ -1,4 +1,5 @@
 <resources>
+    <string name="room_tools_readings">Målinger</string>
     <string name="r7_lampsheading">Vækstlys</string>
     <string name="r7_lampsintro">Vækstlys i dette rum eller på denne plads.</string>
     <string name="r7_lampsnone">Intet vækstlys her.</string>

@@ -50,6 +50,7 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Collection, R.string.plant_form_tags, TagsPage, editorOnly = true),
     MoreEntry(MoreGroup.Collection, R.string.recently_removed_removed_title, RecentlyRemovedPage, editorOnly = true),
     MoreEntry(MoreGroup.Rooms, R.string.rooms_title, MoreDestination.Rooms),
+    MoreEntry(MoreGroup.Rooms, R.string.shelf_photos_list_title, ShelfPhotosDestination),
     MoreEntry(MoreGroup.Supplies, R.string.more_all_supplies, MoreDestination.Supplies),
     MoreEntry(MoreGroup.Supplies, R.string.orders_list_title, MoreDestination.Orders),
     MoreEntry(MoreGroup.Supplies, R.string.promises_sellers_supplies_sellers_title, MoreDestination.Sellers),
@@ -118,7 +119,7 @@ internal sealed interface MoreDestination {
 
     @Serializable data object Rooms : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            RoomsScreen(collection, onBack = back)
+            RoomsScreen(collection, onBack = back, openPage = { open(RoomToolDestination(it)) })
         }
     }
 
