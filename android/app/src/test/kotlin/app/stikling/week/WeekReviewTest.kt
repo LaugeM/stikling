@@ -47,8 +47,9 @@ class WeekReviewTest {
     private fun await(label: String) = ui.waitUntil(15_000) { seen(label) }
     private fun click(label: String) {
         ui.waitUntil(15_000) { ui.onAllNodes(hasText(label) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
-        val node = ui.onNodeWithText(label)
-        if (label == "More") node.performClick() else node.performScrollTo().performClick()
+        // The way back on the page has the same name as the tab, which is last
+        if (label == "More") ui.onAllNodesWithText(label).onLast().performClick()
+        else ui.onNodeWithText(label).performScrollTo().performClick()
     }
     private fun enterWeek() {
         ui.waitUntil(15_000) { app.sync.state.value.active != null }

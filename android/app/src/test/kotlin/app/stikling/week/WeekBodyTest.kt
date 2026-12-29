@@ -65,7 +65,8 @@ class WeekBodyTest {
         waitForPage("Nothing is due over the next week.")
         ui.activityRule.scenario.recreate()
         waitForPage("Nothing is due over the next week.")
-        ui.onNodeWithText("More").performClick()
+        // The way back on the page has the same name as the tab, which is last
+        ui.onAllNodesWithText("More").onLast().performClick()
         ui.onNodeWithText("Flowering").performScrollTo().performClick()
         waitForPage("Nothing has flowered yet")
     }
