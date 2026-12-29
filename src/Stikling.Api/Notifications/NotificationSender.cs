@@ -38,8 +38,9 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        // Leave a minute of the five minute job for active pushes and database writes.
-        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(4), clock);
+        // Leave two minutes of the five minute job for what has to finish: active pushes, and a claim and
+        // giving it back, which can each be tried again for over half a minute when the database is away.
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(3), clock);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellationToken);
         try
         {
