@@ -52,13 +52,17 @@ internal class RemovedSession(
                         val b = shown.item
                         val nowOwner = a.owner
                         val shownOwner = b.owner
-                        // A live owner needs no restoring. If it is gone now, only undo exactly
-                        // the removal shown with the old row, never a later removal of its owner.
+                        // A live owner needs no restoring only when sync has no hidden deletion.
+                        // Otherwise require consent to the same visible removal of the owner;
+                        // a fresh tap cannot restore just the child into a still-deleted owner.
+                        val ownerFullyBack = nowOwner?.isRemoved != true && it.ownerRemovalSpellings?.sync == null
+                        val ownerRemovalShown = nowOwner?.isRemoved == true && shownOwner?.isRemoved == true &&
+                            nowOwner.removedAt != null && nowOwner.removedAt == shownOwner.removedAt &&
+                            it.ownerRemovalSpellings == shown.ownerRemovalSpellings
                         a.kind == b.kind && a.id == b.id && a.removedAt == b.removedAt &&
+                            it.removalSpellings == shown.removalSpellings &&
                             nowOwner?.id == shownOwner?.id && nowOwner?.type == shownOwner?.type &&
-                            (nowOwner?.isRemoved != true ||
-                                (shownOwner?.isRemoved == true && nowOwner.removedAt != null &&
-                                    nowOwner.removedAt == shownOwner.removedAt))
+                            (ownerFullyBack || ownerRemovalShown)
                     } ?: return@withPullLock null
                 val result = loader.preparePutBack(row.item, CollectionRole.Editor, active.personId, now, zone)
                 if (!result.putBack || result.writes.isEmpty()) return@withPullLock null

@@ -13,7 +13,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.lifecycle.compose.LifecycleStartEffect
 import app.stikling.today.OnTimePassing
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
@@ -29,6 +28,7 @@ import app.stikling.R
 import app.stikling.careintervals.CareIntervalTexts
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.plus
+import app.stikling.core.settings.DateStyle
 import app.stikling.core.model.LooseDate
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.today.*
@@ -44,10 +44,8 @@ import app.stikling.round.RoundUiBuilder
 import app.stikling.round.RoundRequest
 import app.stikling.today.SubjectNames
 import app.stikling.today.TodayUiBuilder
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.toJavaLocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -83,7 +81,7 @@ internal fun WeekRoute(view: CollectionView, active: ActiveRecords, flowers: Boo
         onStopOrDispose { }
     }
     OnTimePassing(active) {
-        if (model.read?.today != model.now.now().toLocalDateTime(TimeZone.currentSystemDefault()).date) reload()
+        if (model.read?.needsReload(model.now.now(), TimeZone.currentSystemDefault()) != false) reload()
     }
     var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
@@ -114,6 +112,8 @@ internal fun WeekBody(read: WeekRead?, flowers: Boolean, lang: String, editor: B
     val names = remember(res, lang) { SubjectNames(res) }
     val watering = remember(res, lang) { RoundUiBuilder(res, lang, RoundRequest.Due) }
     val water = stringResource(R.string.week_flowering_week_check_water)
+    fun longDay(day: LocalDate) = weekDate(day, WeekDateKind.LongDay, read?.dateStyle ?: DateStyle.DayFirst,
+        res.getString(R.string.today_format_long_day), lang)
     fun choices(day: WeekDay): List<TickChoice> {
         val actions = day.actions()
         return buildList {
@@ -141,7 +141,7 @@ internal fun WeekBody(read: WeekRead?, flowers: Boolean, lang: String, editor: B
                 val day = LocalDate.parse(form.day)
                 val label = when (day) { current -> stringResource(R.string.plant_actions_ago_today)
                     current?.plus(1, DateTimeUnit.DAY) -> stringResource(R.string.today_tomorrow)
-                    else -> text.date(day) }
+                    else -> longDay(day) }
                 Heading(stringResource(R.string.week_flowering_week_mark_title, label))
                 Text(if (day == current) stringResource(R.string.week_flowering_week_mark_today)
                     else stringResource(R.string.week_flowering_week_mark_later, label))
@@ -196,7 +196,7 @@ internal fun WeekBody(read: WeekRead?, flowers: Boolean, lang: String, editor: B
             OutlineButton(stringResource(R.string.ci_try_again), retry)
         }
         if (read == null) { if (!readError) Loading(); return@SettingsPage }
-        if (flowers) { read.flowers?.let { FlowerRows(it, read.today, lang, names, plant) }; return@SettingsPage }
+        if (flowers) { read.flowers?.let { FlowerRows(it, read.today, lang, read.dateStyle, names, plant) }; return@SettingsPage }
         val week = read.week ?: return@SettingsPage
         if (editor && week.offersGoingAway) OutlineButton(stringResource(R.string.week_flowering_going_away), away, enabled = !busy)
         val count = read.receipt.count
@@ -218,7 +218,7 @@ internal fun WeekBody(read: WeekRead?, flowers: Boolean, lang: String, editor: B
             val label = when (day.day) {
                 today -> stringResource(R.string.plant_page_today)
                 today.plus(1, DateTimeUnit.DAY) -> stringResource(R.string.week_flowering_week_tomorrow)
-                else -> text.date(day.day)
+                else -> longDay(day.day)
             }
             Panel {
                 Heading(label)
@@ -291,15 +291,18 @@ private fun PlantLine(name: String, meta: String, click: () -> Unit, desc: Strin
 }
 
 @Composable
-private fun FlowerRows(rows: FloweringCalendarRows, today: LocalDate, lang: String, names: SubjectNames, open: (String) -> Unit) {
+private fun FlowerRows(rows: FloweringCalendarRows, today: LocalDate, lang: String, style: DateStyle, names: SubjectNames, open: (String) -> Unit) {
     val locale = CareIntervalTexts.locale(lang)
     val res = LocalResources.current
     fun month(n: Int) = CareIntervalTexts.monthName(n, locale)
     fun date(d: LooseDate): String {
         if (d.text.trim().length == 4) return d.text.trim()
-        val key = if (d.text.trim().length == 7) R.string.week_screen_month_year
-            else if (d.start.year == today.year) R.string.week_screen_short_day else R.string.week_screen_day_year
-        return d.start.toJavaLocalDate().format(DateTimeFormatter.ofPattern(res.getString(key), locale))
+        val (kind, key) = when {
+            d.text.trim().length == 7 -> WeekDateKind.MonthYear to R.string.week_screen_month_year
+            d.start.year == today.year -> WeekDateKind.ShortDay to R.string.week_screen_short_day
+            else -> WeekDateKind.DayYear to R.string.week_screen_day_year
+        }
+        return weekDate(d.start, kind, style, res.getString(key), lang)
     }
     @Composable fun historic(row: FloweringMonthRow) {
         val years = row.years
