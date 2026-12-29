@@ -54,7 +54,8 @@ internal fun OwnFieldsScreen(collection: CollectionView, onBack: () -> Unit) {
         return
     }
     RecordsPage(owner) {
-        val model: OwnFieldsViewModel = viewModel(factory = OwnFieldsViewModel.Factory)
+        // Each collection has its own, so a save still running in one doesn't hold up another.
+        val model: OwnFieldsViewModel = viewModel(key = "own-fields|${owner.sheetOwner}", factory = OwnFieldsViewModel.Factory)
         OwnFieldsPage(model, collection, owner, stringResource(R.string.today_language) == "da", onBack)
     }
 }
