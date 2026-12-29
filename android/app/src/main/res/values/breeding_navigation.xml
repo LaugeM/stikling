@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="breeding_nav_book">Crosses and seeds</string>
+    <string name="breeding_nav_plant_menu">Crossing and swapping</string>
+    <string name="breeding_nav_plant_hint">Record a cross with this plant, or collect its pollen</string>
+    <string name="breeding_nav_pod">Record a cross, as pod parent</string>
+    <string name="breeding_nav_pod_hint">This plant carries the pod</string>
+    <string name="breeding_nav_collect">Collect pollen</string>
+    <string name="breeding_nav_collect_hint">Keep it for a later cross</string>
+    <string name="breeding_nav_donor">Record a cross, as pollen parent</string>
+    <string name="breeding_nav_donor_hint">This plant gives the pollen</string>
+    <string name="breeding_nav_from_cross">From the cross %1$s</string>
+    <string name="breeding_nav_section">Crosses</string>
+    <string name="breeding_nav_record">Record a cross</string>
+    <string name="breeding_nav_no_lots">Seed lots</string>
+    <string name="breeding_nav_all_one">All %1$s cross</string>
+    <string name="breeding_nav_all_other">All %1$s crosses</string>
+    <string name="breeding_nav_lots_one">%1$s seed lot</string>
+    <string name="breeding_nav_lots_other">%1$s seed lots</string>
+    <string name="breeding_nav_pollen_one">%1$s pollen kept</string>
+    <string name="breeding_nav_pollen_other">%1$s pollen kept</string>
+    <string name="breeding_nav_plant_crosses">Crosses (%1$s)</string>
+    <string name="breeding_nav_seed_lot">Seed lot</string>
+</resources>

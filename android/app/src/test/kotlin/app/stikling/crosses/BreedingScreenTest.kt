@@ -11,11 +11,18 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.account.Login
+import app.stikling.account.SignIn
+import app.stikling.MoreDestination
+import app.stikling.MorePage
+import app.stikling.SyncStatus
+import app.stikling.CrossBookPage
 import app.stikling.MainActivity
 import app.stikling.Restart
 import androidx.test.core.app.ApplicationProvider
 import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
+import app.stikling.core.compare.CrossComparison
 import app.stikling.core.crosses.*
 import app.stikling.core.edits.*
 import app.stikling.core.storage.RawRecord
@@ -63,6 +70,39 @@ class BreedingScreenTest {
         ui.onNodeWithText(page.t("LotsEmpty")).assertExists()
         ui.onNodeWithText(page.t("AddLot")).assertDoesNotExist()
     }
+    @Test fun viewerAndHelperSeeTheCollectionMenuEntryButCannotOpenAWriteRouteDirectly() {
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            val reader = ActiveRecords(login = Login("synthetic"), role = role)
+            var seen: MoreDestination? = null
+            render { MaterialTheme {
+                MorePage(app.account, SignIn(false, false) {}, SyncStatus(
+                    active = reader, signedIn = true, localLoaded = true), {}, { seen = it })
+            } }
+            ui.onNodeWithText("Crosses and seeds").performScrollTo().performClick()
+            assertEquals(CrossBookPage, seen)
+            render { MaterialTheme { BreedingPage(app, reader, 0, BreedingRoute("pollenEdit", pod = "00000000-0000-0000-0000-000000000001"), {}, {}) } }
+            ui.onNodeWithText(app.getString(R.string.r7_cross_read_only)).assertExists()
+            ui.onNodeWithText(app.getString(R.string.r7_cross_save)).assertDoesNotExist()
+        }
+    }
+
+    @Test fun bothReadOnlyRolesCanOpenEveryTabButNotItsWriteActions() {
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            var current by mutableStateOf("crosses")
+            render { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) {
+                BreedingLists(fixture(current, role) { current = checkNotNull(breedingPagePath(it)).name })
+            } } }
+            ui.onNodeWithText(app.getString(R.string.r7_cross_log_empty)).assertExists()
+            ui.onNodeWithText(app.getString(R.string.r7_cross_record_cross)).assertDoesNotExist()
+            ui.onNodeWithText("Seed lots (0)").performScrollTo().performClick()
+            ui.onNodeWithText(app.getString(R.string.r7_cross_lots_empty)).assertExists()
+            ui.onNodeWithText(app.getString(R.string.r7_cross_add_lot)).assertDoesNotExist()
+            ui.onNodeWithText("Pollen (0)").performScrollTo().performClick()
+            ui.onNodeWithText(app.getString(R.string.r7_cross_pollen_empty)).assertExists()
+            ui.onNodeWithText(app.getString(R.string.r7_cross_add_pollen)).assertDoesNotExist()
+        }
+    }
+
     @Test fun savedBreedingDraftAndExpandedFoldSurviveInstanceRestoration(){
         val page=fixture("crossEdit")
         val restart=Restart(ui)
@@ -91,6 +131,48 @@ class BreedingScreenTest {
         record("germinationTests",4,"seedLotId" to JsonPrimitive(id(2)),"testedOn" to JsonPrimitive("2026-12-12"),"sown" to JsonPrimitive(10),"cameUp" to JsonPrimitive(8)),
         record("germinationTests",5,"seedLotId" to JsonPrimitive(id(2)),"testedOn" to JsonPrimitive("2026-12-11"),"sown" to JsonPrimitive(4),"cameUp" to JsonPrimitive(2)),
     )
+    @Test fun theStaleCompareButtonFollowsTheReturnRouteWithoutLeavingAnotherComparisonOnTheStack() {
+        val crossId = id(1)
+        val route = "crosses/$crossId/compare?ids=${id(3)},${id(8)}"
+        val rows = syntheticRows().filter { it.key.kind in CrossComparison.base }
+        val model = CrossComparison(MainSpaces.collection, rows, TimeZone.UTC,
+            "en", CollectionRole.Editor)
+        val page = page(checkNotNull(breedingPagePath(route)), rows)
+        val crossPage = "breeding:crosses/$crossId"
+        val pages = mutableListOf("breeding:crosses", crossPage, "breeding:$route")
+        val stale = BreedingUi(page.app, page.session, page.route, page.p, model, page.w,
+            { href -> followBreedingLink(route, href, { error("not a form") }, { pages.add(it) },
+                { replacement -> pages.removeAt(pages.lastIndex); if (replacement != null) pages.add(replacement) },
+                pages.getOrNull(pages.lastIndex - 1)) },
+            {}, page.job, page.run)
+        render { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { Comparisons(stale) } } }
+        ui.onNodeWithText(stale.t("CompareNeedTwo")).assertExists()
+        ui.onNodeWithText(stale.t("CompareBack")).performScrollTo().performClick()
+        ui.runOnIdle {
+            assertEquals(listOf("breeding:crosses", crossPage), pages)
+            pages.removeAt(pages.lastIndex)
+            assertEquals(listOf("breeding:crosses"), pages)
+        }
+    }
+
+    @Test fun aCrossOpenedByAReaderFromAFamilyShowsThatFamilyAsItsReturnDestination() {
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            val rows = listOf(record("plants", 31, "nickname" to JsonPrimitive("North window")))
+            val book = BreedingPages(MainSpaces.collection, rows, TimeZone.UTC, "en", role)
+            val words = BreedingWords(app, "en")
+            val family = "family:${id(31)}?Earlier%20Plant"
+            val pages = mutableListOf(family, "breeding:crosses/${id(1)}")
+            render { MaterialTheme {
+                CompositionLocalProvider(LocalBreedingParentRecord provides pages.first()) {
+                    BreedingBack(BreedingRoute("cross", id(1)), words, book, true) { pages.removeAt(pages.lastIndex) }
+                }
+            } }
+            val label = app.getString(R.string.plant_story_family_title_of, "North window")
+            ui.onNode(hasText(label) and hasClickAction()).performClick()
+            ui.runOnIdle { assertEquals(listOf(family), pages) }
+        }
+    }
+
     @Test fun listCardsDescribeSowingsTestsAndCrossCountsInBothLanguages(){
         for(lang in listOf("da","en")){
             val rows=syntheticRows()

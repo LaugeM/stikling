@@ -136,7 +136,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
             } else null,
             away = away?.let { away(it, day, SitterVisits.forDay(data, day)) },
             back = back(data, sections),
-            todo = if (away == null) todo(data, sections, fahrenheit) else emptyList(),
+            todo = if (away == null) todo(data, sections, fahrenheit, role) else emptyList(),
             worthALook = if (reminders && !sections.holding) worthALook(sections, active) else null,
             onePlant = away == null,
             easyEnd = if (sections.isEasyDay && away == null) easyEnd(sections) else null,
@@ -242,7 +242,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         )
     }
 
-    private fun todo(data: TodayData, sections: TodaySections, fahrenheit: Boolean): List<SectionUi> {
+    private fun todo(data: TodayData, sections: TodaySections, fahrenheit: Boolean, role: CollectionRole): List<SectionUi> {
         val day = sections.day
         val result = mutableListOf<SectionUi>()
         fun add(key: String, heading: String, rows: List<RowUi>, lead: String? = null) {
@@ -347,7 +347,10 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
                     plantRow(
                         match.plant, day, meta = text(stage),
                         details = match.pollen.map { PollenText.todayLine(it, day, language) },
-                    )
+                    ).copy(open = "plant:" + match.plant.id,
+                        recordCross = if (role == CollectionRole.Editor) match.pollen.firstOrNull()?.let {
+                            "breeding:crosses/new?pod=" + match.plant.id + "&stored=" + it.pollen.id
+                        } else null)
                 },
             )
         }

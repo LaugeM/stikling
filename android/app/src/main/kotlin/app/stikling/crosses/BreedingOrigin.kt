@@ -54,3 +54,15 @@ internal fun breedingPreferredParent(
         }
     } ?: plantLabel
 }
+
+/** The actual previous record determines the label; a family route may carry its own older parent. */
+internal fun breedingRecordParentTitle(
+    previousPage: String?, pages: BreedingPages?, plantLabel: String, familyLabel: String,
+    formatFamily: (String) -> String,
+): String? {
+    val kind = previousPage?.substringBefore(':') ?: return null
+    if (kind !in setOf("plant", "family")) return null
+    val plantId = guid(previousPage.substringAfter(':').substringBefore('?'))
+    val name = pages?.let { book -> book.plantOptions.firstOrNull { it.key.id == plantId }?.let(book::plantName) }
+    return if (kind == "family") name?.let(formatFamily) ?: familyLabel else name ?: plantLabel
+}

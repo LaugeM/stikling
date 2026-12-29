@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -22,6 +23,7 @@ import app.stikling.problems.SecondaryButton
 
 /** The host can provide the actual parent's localized title, e.g. when a plant or another breeding tab opened the page. */
 internal val LocalBreedingParentTitle = staticCompositionLocalOf<String?> { null }
+internal val LocalBreedingParentRecord = staticCompositionLocalOf<String?> { null }
 
 internal fun BreedingRoute.pageTitle(p: BreedingPages, w: BreedingWords): String = when (name) {
     "crosses" -> w.t("LogTitle")
@@ -41,8 +43,13 @@ internal fun BreedingBack(
     route: BreedingRoute, words: BreedingWords, pages: BreedingPages?, enabled: Boolean,
     returningToDraftOwner: String? = null, onBack: () -> Unit,
 ) {
+    val resources = LocalResources.current
+    val recordTitle = breedingRecordParentTitle(
+        LocalBreedingParentRecord.current, pages, words.t("CompareKindPlant"),
+        stringResource(R.string.plant_story_family_title),
+    ) { name -> resources.getString(R.string.plant_story_family_title_of, name) }
     val destination = returningToDraftOwner ?: breedingPreferredParent(
-        LocalBreedingParentTitle.current, route.name, route.id, route.pod, route.donor,
+        recordTitle ?: LocalBreedingParentTitle.current, route.name, route.id, route.pod, route.donor,
         pages, words.t("CompareKindPlant"),
     ) ?: when (route.name) {
         "crosses", "lots", "pollen" -> stringResource(R.string.more)

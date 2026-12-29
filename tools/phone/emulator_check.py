@@ -41,6 +41,7 @@ MORE = [
     ("away", "away_title", "away_empty"),
     ("sitter", "sitter_sheet_away_sitter_sheet", "sitter_sheet_intro"),
     ("wishlist", "wishes_wishlist_title", WISH),
+    ("crosses", "breeding_nav_book", "r7_cross_log_title"),
     ("flowering", "prop_tl_kind_flowering", "week_flowering_flowering_empty_title"),
     ("tags", "plant_form_tags", "tags_rooms_tags_hint"),
     ("recently-removed", "recently_removed_removed_title", "recently_removed_removed_empty"),

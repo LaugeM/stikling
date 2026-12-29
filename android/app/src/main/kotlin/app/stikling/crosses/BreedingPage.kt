@@ -133,8 +133,14 @@ private fun BreedingContent(
             if(failed) Command(w.t("TryAgain")){tick++}
         } else {
             if(failed){Text(w.t("ReadError"));Command(w.t("TryAgain")){tick++}}
+            val titleBeforeForm = LocalBreedingParentTitle.current
             val open: (String) -> Unit = { path ->
-                origin.note(path, route.pageTitle(read.second, w))
+                // The host replaces a completed new form with its detail. Back skips the now-closed form.
+                val source = if (route.id == null && route.name in setOf("crossEdit", "lotEdit"))
+                    titleBeforeForm ?: w.t(if (route.name == "lotEdit") "LotsTitle" else "LogTitle")
+                else route.pageTitle(read.second, w)
+                // Returning to an existing cross must preserve that page's own parent title.
+                if (!returningToComparedCross(breedingLocalPath(route.name, route.id), path)) origin.note(path, source)
                 onOpen(path)
             }
             val ui=BreedingUi(app,read.first,route,read.second,comp,w,open,onBack,job,run)

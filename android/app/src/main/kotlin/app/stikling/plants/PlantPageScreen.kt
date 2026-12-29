@@ -96,9 +96,11 @@ internal class PlantLinks(
     val propagate: (() -> Unit)? = null,
     /** Makes a label for it. */
     val labels: (() -> Unit)? = null,
+    /** Local cross-book path; editors get the three actions, everyone can read a related cross. */
+    val breeding: ((String) -> Unit)? = null,
 ) {
     /** The same with another way [back]. */
-    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels)
+    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding)
 }
 
 @Composable
@@ -996,6 +998,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     if (row.plant.tags.isNotEmpty()) Fact(R.string.plants_tags, row.plant.tags.joinToString(", "))
                 }
                 Family(page, names, links)
+                links.breeding?.let { open -> app.stikling.crosses.PlantCrossLinks(row.plant.id, open) }
             }
         }
     }

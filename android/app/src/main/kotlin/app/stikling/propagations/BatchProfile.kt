@@ -51,6 +51,7 @@ internal class ProfileActions(
     /** Behind the three dots on an entry of the history that the person may change. */
     val correct: (BatchEntry) -> Unit = {},
     val delete: (BatchEntry) -> Unit = {},
+    val breeding: @Composable () -> Unit = {},
 )
 
 @Composable
@@ -101,6 +102,7 @@ internal fun BatchProfile(
             }
         }
         item { Section(R.string.prop_det_details) }
+        item(key = "breeding") { actions.breeding() }
         items(details) { (label, value) ->
             Column {
                 Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)

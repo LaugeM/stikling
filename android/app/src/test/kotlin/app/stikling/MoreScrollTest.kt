@@ -85,6 +85,31 @@ class MoreScrollTest {
     }
 
     @Test
+    fun crossesOpensFromMoreAndRestoresItsStackAndTheMenuOffset() {
+        waitForLoaded()
+        app.onNodeWithText("More").performClick()
+        waitForMenu()
+        val entry = app.onNodeWithText("Crosses and seeds")
+        entry.performScrollTo()
+        app.settle()
+        val offset = menuScrollPosition()
+        entry.performClick()
+        waitForText(app.activity.getString(R.string.r7_cross_log_empty))
+        app.onNodeWithText("Seed lots (0)").performScrollTo().performClick()
+        waitForText(app.activity.getString(R.string.r7_cross_lots_empty))
+        app.onNodeWithText("Pollen (0)").performScrollTo().performClick()
+        waitForText(app.activity.getString(R.string.r7_cross_pollen_empty))
+        app.activityRule.scenario.recreate()
+        waitForText(app.activity.getString(R.string.r7_cross_pollen_empty))
+        app.runOnUiThread { app.activity.onBackPressedDispatcher.onBackPressed() }
+        waitForText(app.activity.getString(R.string.r7_cross_lots_empty))
+        app.onNodeWithText("Cross log").performScrollTo().performClick()
+        waitForText(app.activity.getString(R.string.r7_cross_log_empty))
+        pressBack()
+        assertMenuScrollPosition(offset)
+    }
+
+    @Test
     fun backFromALowPageKeepsTheExactMoreScrollPosition() {
         val position = openLowPage()
 

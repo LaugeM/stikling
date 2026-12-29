@@ -15,9 +15,6 @@ import kotlinx.serialization.json.*
 
 internal fun JsonObject.word(name: String): String? = (webField(name) as? JsonPrimitive)?.contentOrNull
 internal class RowGone: Exception()
-internal data class BreedingRoute(val name: String, val id: String? = null, val pod: String? = null,
-    val donor: String? = null, val stored: String? = null, val cross: String? = null,
-    val another: Boolean = false, val ids: String? = null)
 
 /** Real reads and atomic writes for one collection; never opens a network connection. */
 internal class BreedingSession(

@@ -16,6 +16,8 @@ The debug app opens on Today, which shows what needs doing from the records on t
 
 From More or Away and quiet time, editors can print a plant-sitter sheet, save a PDF or share text. Instructions typed on the sheet stay in private storage on this phone, outside sync and backups. Away dates, sheet options and plant watering methods belong to the collection.
 
+Crosses and seeds under More opens the cross log, seed lots and stored pollen. The same book opens from Propagate. A plant can show the crosses it came from or was a parent in. Editors can start a cross with it as either parent or collect its pollen; Today can preselect matching stored pollen. Viewers and helpers can read the book but cannot change it.
+
 Select plants or propagations for labels, or print one from its page. Android can share PNGs with a label maker or print tape and sheets, including partially used sticker sheets. QR codes open the web app.
 
 More keeps your place when you go back from a page. The week ahead shows seven days of care and watering checks. You can tick what you did, log it for today and undo the entries from this visit. Watering checks for later days start unticked. Flowering shows plants in bud or in flower, what usually flowers next month and past blooms by month and year.
