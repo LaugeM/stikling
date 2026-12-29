@@ -113,6 +113,8 @@ val testForks = providers.gradleProperty("stikling.testForks").map(String::toInt
 
 tasks.withType<Test>().configureEach {
     maxParallelForks = testForks
+    // Gradle gives 512 MB, which the whole suite in one fork no longer fits in.
+    maxHeapSize = "1g"
     inputs.dir(goldenVectors)
         .withPropertyName("goldenVectors")
         .withPathSensitivity(PathSensitivity.RELATIVE)

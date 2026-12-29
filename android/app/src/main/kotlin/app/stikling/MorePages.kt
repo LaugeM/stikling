@@ -46,6 +46,7 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Care, R.string.away_title, MoreDestination.Away()),
     MoreEntry(MoreGroup.Care, R.string.sitter_sheet_away_sitter_sheet, MoreDestination.Sitter, editorOnly = true),
     MoreEntry(MoreGroup.Collection, R.string.wishes_wishlist_title, MoreDestination.Wishlist),
+    MoreEntry(MoreGroup.Collection, R.string.breeding_nav_book, CrossBookPage),
     MoreEntry(MoreGroup.Collection, R.string.more_propagation_results, PropagationResultsDestination),
     MoreEntry(MoreGroup.Collection, R.string.photos_title),
     MoreEntry(MoreGroup.Collection, R.string.prop_tl_kind_flowering, FloweringPage),

@@ -540,6 +540,12 @@ private fun LazyListScope.section(
 private fun LazyListScope.rows(prefix: String, rows: List<RowUi>, onStartRound: ((RoundRequest) -> Unit)?, onStocktake: (() -> Unit)? = null) {
     items(rows, key = { "$prefix:${it.key}" }, contentType = { "row" }) { row ->
         RowCard(row, onStartRound, Modifier.padding(bottom = RowGap), onStocktake)
+        val open = LocalOpenProblem.current
+        row.recordCross?.let { route ->
+            if (open != null) OutlineButton(onClick = { open(route) }, Modifier.fillMaxWidth().padding(bottom = RowGap).heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.breeding_nav_record))
+            }
+        }
     }
 }
 

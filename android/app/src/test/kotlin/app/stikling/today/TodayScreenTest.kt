@@ -4,6 +4,11 @@ import app.stikling.Restart
 import app.stikling.scrollFar
 import app.stikling.assertKept
 import app.stikling.settle
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.unit.dp
+import app.stikling.problems.LocalOpenProblem
+import app.stikling.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -20,6 +25,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
 import app.stikling.MainActivity
 import app.stikling.StiklingTheme
@@ -49,6 +55,27 @@ class TodayScreenTest {
         app.activityRule.scenario.onActivity {
             it.setContent { StiklingTheme { TodayScreen(ui, onStartRound = start) } }
         }
+    }
+
+    @Test fun recordCrossHasTheSameGapBelowItAsTheOtherFlowerRows() {
+        val flowers = SectionUi("flowers", "Flowers", rows = listOf(
+            RowUi("a", "One", thumb = Thumb(ThumbKind.Plant), description = "First flowering plant",
+                open = "plant:a", recordCross = "breeding:crosses/new?pod=a"),
+            RowUi("b", "Two", thumb = Thumb(ThumbKind.Plant), description = "Second flowering plant", open = "plant:b")))
+        val state = TodayUi.Ready("Monday", "2 plants", null, null, null, listOf(flowers), null)
+        var route = ""
+        app.activityRule.scenario.onActivity { it.setContent {
+            StiklingTheme { CompositionLocalProvider(LocalOpenProblem provides { route = it }) {
+                TodayScreen(state, onStartRound = null)
+            } }
+        } }
+        app.onNode(hasScrollToIndexAction()).performScrollToKey("flowers:a")
+        val button = app.onNodeWithText(app.activity.getString(R.string.breeding_nav_record))
+        val next = app.onNode(hasContentDescription("Second flowering plant"))
+        val gap = next.getUnclippedBoundsInRoot().top - button.getUnclippedBoundsInRoot().bottom
+        org.junit.Assert.assertTrue("Gap below Record a cross: " + gap, gap >= 9.dp)
+        button.performClick()
+        org.junit.Assert.assertEquals("breeding:crosses/new?pod=a", route)
     }
 
     private fun returned() = TodayData(

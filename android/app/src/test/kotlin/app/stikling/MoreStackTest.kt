@@ -138,7 +138,7 @@ class MoreStackTest {
         app.onNodeWithText("Rooms").assertExists()
         app.onNodeWithText(unavailable).assertDoesNotExist()
         // Settings stays open when the collection changes
-        app.onNodeWithText("Settings").performClick()
+        app.onNodeWithText("Settings").performScrollTo().performClick()
         app.onNodeWithText("Rooms").assertDoesNotExist()
         collection.value = CollectionView(RecordSpace(RecordOwner.Collection, "third"))
         app.onNodeWithText("Rooms").assertDoesNotExist()

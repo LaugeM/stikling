@@ -53,24 +53,22 @@ internal class ProfileActions(
     /** Behind the three dots on an entry of the history that the person may change. */
     val correct: (BatchEntry) -> Unit = {},
     val delete: (BatchEntry) -> Unit = {},
+    val breeding: @Composable () -> Unit = {},
     val onMap: ((String) -> Unit)? = null,
 )
 
 @Composable
 internal fun BatchProfile(
     batch: Batch, history: BatchHistory, text: PropagationText, photos: LocalPhotos, actions: ProfileActions,
-    growth: (@Composable ((String) -> Unit) -> Unit)? = null,
+    list: LazyListState = rememberLazyListState(), growth: (@Composable ((String) -> Unit) -> Unit)? = null,
 ) = Column(Modifier.fillMaxSize()) {
     val latest = remember(history) { history.entries.firstOrNull { it.kind == TimelineKind.Note && it.text != null } }
     val otherEntries = remember(history) { history.entries.filterNot { it == latest } }
     val details = remember(batch, text) { text.details(batch) }
-    val list = rememberLazyListState()
     // The curve keeps its place while it is read again, so a saved scroll position still points at the same day
     var hadGrowth by rememberSaveable(batch.id) { mutableStateOf(false) }
     LaunchedEffect(growth != null) { if (growth != null) hadGrowth = true }
     val (selectedEntry, historyJump) = rememberHistoryJump(batch.id)
-    // The line about what was just done is at the top, so it is brought into view
-    LaunchedEffect(actions.notice) { if (actions.notice != null) list.scrollToItem(0) }
     // Outside the list, so a sheet stays when the card scrolls away
     val promises = rememberPromises(PromiseOf.Propagation, batch.id, asksCount = true, showWhenEmpty = true)
     PromisesSheets(promises)
@@ -116,6 +114,7 @@ internal fun BatchProfile(
             }
         }
         item { Section(R.string.prop_det_details) }
+        item(key = "breeding") { actions.breeding() }
         val placeId = batch.propagation.placeId
         if (batch.propagation.isActive && batch.place != null && placeId != null && actions.onMap != null) {
             item(key = "room-map") {

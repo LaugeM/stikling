@@ -98,12 +98,14 @@ internal class PlantLinks(
     val propagate: (() -> Unit)? = null,
     /** Makes a label for it. */
     val labels: (() -> Unit)? = null,
+    /** Local cross-book path; editors get the three actions, everyone can read a related cross. */
+    val breeding: ((String) -> Unit)? = null,
     val story: (() -> Unit)? = null,
     val family: (() -> Unit)? = null,
     val roomMap: ((String) -> Unit)? = null,
 ) {
     /** The same with another way [back]. */
-    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, story, family, roomMap)
+    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding, story, family, roomMap)
 }
 
 @Composable
@@ -1037,6 +1039,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     app.stikling.story.StoryLink(stringResource(R.string.story_see_family_tree), it)
                 }
                 Family(page, names, links)
+                links.breeding?.let { open -> app.stikling.crosses.PlantCrossLinks(row.plant.id, open) }
             }
         }
     }

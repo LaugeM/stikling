@@ -123,7 +123,7 @@ class PlantActionsScreenTest {
     private fun put(kind: String, vararg rows: String) = runBlocking { memory.saveLocal(rows.map { record(kind, it, active.space) }) }
 
     /** The page of plant 1, a fern with [more] fields. */
-    private fun show(more: String = "") {
+    private fun show(more: String = "", breeding: ((String) -> Unit)? = null) {
         put("plants", """{"id":"${id(1)}","nickname":"Fern","future":{"kept":true}$more}""")
         start()
         val photos = PagePhotos(app.media, MainSpaces.collection) { false }
@@ -133,13 +133,24 @@ class PlantActionsScreenTest {
                     CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
                         StiklingTheme {
                             PlantPageScreen(state, active.canLog, "en", photos, actions, PlantLinks({ left++ }, R.string.plants_back, { opened += it }, {}, {},
-                                edit = {}.takeIf { active.canEdit }, young = { opened += "young"; Unit }.takeIf { active.canEdit }))
+                                edit = {}.takeIf { active.canEdit }, young = { opened += "young"; Unit }.takeIf { active.canEdit }, breeding = breeding))
                         }
                     }
                 }
             }
         }
         ui.waitForIdle()
+    }
+
+    @Test
+    fun eachCrossingActionPassesTheActualPlantOnTheRightSide() {
+        val routes = mutableListOf<String>()
+        show(breeding = { routes += it })
+        menu("Crossing and swapping", "Record a cross, as pod parent")
+        menu("Crossing and swapping", "Collect pollen")
+        menu("Crossing and swapping", "Record a cross, as pollen parent")
+        assertEquals(listOf("crosses/new?pod=" + id(1), "pollen/new?plant=" + id(1), "crosses/new?pollen=" + id(1)), routes)
+        assertTrue(history().isEmpty())
     }
 
     private fun start() {

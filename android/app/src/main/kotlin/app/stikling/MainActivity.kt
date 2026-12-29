@@ -554,7 +554,7 @@ internal fun StiklingApp(
             // A plant's page can also be open from the search, which would otherwise stay on top
             // An order on Today opens on top of it. Another page is a case or a problem.
             fun openProblems(page: String) {
-                if (page.startsWith("order:")) {
+                if (page.startsWith("order:") || page.startsWith("plant:") || page.startsWith("breeding:")) {
                     todayPagesIn = collection.space.id
                     todayPages = listOf(page)
                     return

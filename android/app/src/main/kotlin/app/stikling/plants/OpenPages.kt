@@ -15,6 +15,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.stikling.crosses.BreedingPage
+import app.stikling.crosses.LocalBreedingView
+import app.stikling.crosses.LocalBreedingParentRecord
+import app.stikling.crosses.LocalBreedingParentTitle
+import app.stikling.crosses.followBreedingLink
+import app.stikling.crosses.breedingPagePath
+import app.stikling.crosses.pagesOfRemoved
+import app.stikling.sellers.SellersScreen
 import app.stikling.CollectionView
 import app.stikling.LeaveDialog
 import app.stikling.Loading
@@ -115,7 +123,7 @@ internal fun OpenPages(
     val id = page.substringAfter(':')
     val caller = current.value.getOrNull(current.value.lastIndex - 1)
     val mapCaller = caller?.takeIf { it.startsWith("map:") }?.let { MapPageRoute.read(it).kind }
-    CompositionLocalProvider(LocalOpenForms provides forms) { holder.KeepPage(top) {
+    CompositionLocalProvider(LocalOpenForms provides forms, LocalBreedingView provides view, LocalOpenCross provides { crossId -> open("breeding:crosses/$crossId") }) { holder.KeepPage(top) {
         when (page.substringBefore(':')) {
             "stocktake" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
@@ -135,6 +143,7 @@ internal fun OpenPages(
                         edit = { form("edit", id) }.takeIf { active.canEdit }, young = { form("new", id) }.takeIf { active.canEdit },
                         propagate = { form("newbatch", id) }.takeIf { active.canEdit },
                         labels = { open(labelsPage(plants = id)) },
+                        breeding = { open("breeding:$it") },
                         story = { open("story:$id") }, family = { open("family:$id") },
                         roomMap = { room -> open(MapPageRoute.forSubject(room, id)) }))
             }
@@ -193,16 +202,42 @@ internal fun OpenPages(
                 }
             }
             // The same for a propagation
-            "editbatch", "newbatch" -> {
+            "editbatch", "newbatch", "sow" -> {
                 val (about, formId) = id.split('|', limit = 2)
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
-                val isNew = page.startsWith("newbatch:")
-                val subject = if (isNew) PlantFormSubject(formId, true, about.ifEmpty { null }) else PlantFormSubject(about, false)
+                val isNew = !page.startsWith("editbatch:")
+                val subject = when {
+                    page.startsWith("sow:") -> PlantFormSubject(formId, true, lotId = about)
+                    isNew -> PlantFormSubject(formId, true, about.ifEmpty { null })
+                    else -> PlantFormSubject(about, false)
+                }
                 if (active == null) Loading(Modifier.padding(32.dp))
                 else BatchFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = {
                     close(if (isNew) "propagation:$formId" else null)
                 }, addPlant = { parent -> form("new", parent.orEmpty()) })
+            }
+            "breedingSeller" -> SellersScreen(view, back, fromSupplies = false, initialSeller = id)
+            "breeding" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                val route = breedingPagePath(id)
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else if (route != null) {
+                    // More, Propagate and a plant each keep their own origin and scroll position.
+                    val rootTitle = if (current.value.size == 1) LocalBreedingParentTitle.current ?:
+                        backLabel.takeUnless { it == R.string.back }?.let { stringResource(it) } else null
+                    val previousPage = current.value.dropLast(1).lastOrNull()
+                    CompositionLocalProvider(LocalBreedingParentTitle provides rootTitle, LocalBreedingParentRecord provides previousPage) {
+                        BreedingPage(app, active, view.revision, route, onOpen = { href ->
+                            if (current.value.lastOrNull() == page)
+                                followBreedingLink(id, href, { Uuid.random().toString() }, open, { close(it) }, previousPage)
+                        }, onBack = back, onRemoved = {
+                            // Its own page would only say that it is gone
+                            repeat(pagesOfRemoved(current.value, id)) { close() }
+                        })
+                    }
+                }
             }
             "tag" -> TaggedPlants(app, view, id, label, back) { open("plant:$it") }
             "map", "mapcase" -> {
