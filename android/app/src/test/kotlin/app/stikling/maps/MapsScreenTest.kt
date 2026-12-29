@@ -228,7 +228,7 @@ class MapsScreenTest {
     private fun showRoom(s: MapsSession, initial: MapBook, subject: String? = null) {
         app.activityRule.scenario.onActivity { activity -> activity.setContent {
             StiklingTheme {
-                var book by remember { mutableStateOf(initial) }
+                var book by remember(initial) { mutableStateOf(initial) }
                 RoomView(s, book, book.room(mid(1))!!, mid(1), subject, null, {}, {}, {
                     book = runBlocking { s.book() }
                 })
