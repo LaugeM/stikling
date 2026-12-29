@@ -11,7 +11,6 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
-import app.stikling.core.sync.guid
 import app.stikling.core.sync.timestamp
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
@@ -74,16 +73,7 @@ class OwnFieldsPageLoader(private val store: RecordStore, private val space: Rec
             val counts = mutableMapOf<String, Counts>()
             val ids = defs.mapTo(mutableSetOf()) { it.key.id }
             for (plant in live(plants, "plants")) {
-                val table = plant.data.webField("ownFields") ?: continue
-                require(table is JsonObject)
-                val values = mutableMapOf<String,String>()
-                for ((rawId, rawValue) in table) {
-                    val id = requireNotNull(guid(rawId))
-                    if (id !in ids) continue
-                    require(rawValue is JsonPrimitive && rawValue.isString)
-                    values[id] = rawValue.content
-                }
-                for ((id,value) in values) {
+                for ((id,value) in plant.data.storedFieldValues(ids)) {
                     if (value.isEmpty()) continue
                     val count = counts.getOrPut(id) { Counts() }
                     count.uses++
@@ -97,10 +87,7 @@ class OwnFieldsPageLoader(private val store: RecordStore, private val space: Rec
                 val rawKind = data.webField("kind") as? JsonPrimitive
                 val kind = rawKind?.takeIf { it.isString }?.let { DotNetEnum.parse(it.content, FieldKind.entries) }
                     ?: FieldKind.Text
-                val choices = data.webField("choices")?.let { list ->
-                    require(list is JsonArray)
-                    list.map { require(it is JsonPrimitive && it.isString); it.content }
-                }.orEmpty()
+                val choices = data.storedChoices()
                 val c = counts[raw.key.id] ?: Counts()
                 OwnFieldsPageRow(raw.key.id, data.text("name").orEmpty(), kind, choices, data.bool("isLink") ?: false,
                     data.bool("severalPicks") ?: false, c.uses, c.multiple, c.notNumber, c.notDate)
