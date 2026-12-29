@@ -173,12 +173,15 @@ object FeedScreenRules {
         val shift=if(unitOf(dose,"perUnit")=="Millilitres")3 else 0
         return FeedScreenNumbers.ratio(amount,water,per,shift+unitShift,places)
     }
+    /** Opening and confirming an offer must interpret a numeric enum spelling the same way. */
+    fun stockUnit(supply: JsonObject): String? = supply.enumOrNull<StockUnit>("unit")?.name
+
     fun takeoff(doses: List<JsonObject>,litres: JsonPrimitive,supplies: List<JsonObject>): List<FeedTakeoffChoice> {
         val byProduct=supplies.filter { it.text("deletedAt")==null }.sortedBy { it.recordId() }.groupBy { it.idAt("productId") }
         return doses.mapNotNull { d ->
             val p=d.idAt("productId") ?: return@mapNotNull null
             val s=byProduct[p]?.firstOrNull() ?: return@mapNotNull null
-            val unit=(s.webField("unit") as? JsonPrimitive)?.takeIf { it.isString }?.let { DotNetEnum.parse(it.content,StockUnit.entries)?.name };val shift=when (unitOf(d,"unit") to unit) {
+            val unit=stockUnit(s);val shift=when (unitOf(d,"unit") to unit) {
                 "Millilitres" to "Millilitres","Grams" to "Grams" -> 0
                 "Millilitres" to "Litres","Grams" to "Kilograms" -> -3
                 else -> null }
@@ -212,10 +215,32 @@ class FeedScreenActions(context: WriteContext,role: CollectionRole) {
     fun saveFeed(form: JsonObject,prior: RawRecord?,products: List<RawRecord>)=feed.save(FeedCatalogue.Feed,form,prior,products)
     fun saveRecipe(form: JsonObject,prior: RawRecord?)=feed.save(FeedCatalogue.TreatmentRecipe,form,prior)
     fun saveProduct(form: JsonObject,nutrients: FeedNutrients,prior: RawRecord?): app.stikling.core.today.RecordWrite {
-        if(nutrients.listed.all { it in FeedScreenRules.nutrients }) return feed.saveProduct(form,nutrients.fields(),prior)
-        val allowed=prior?.let { FeedScreenRules.productNutrients(it.data).existingNumbers }.orEmpty()
-        val rows=FeedScreenRules.enteredRows(nutrients.fields(),allowed)
-        return feed.save(FeedCatalogue.Product,JsonObject(form.except(setOf("nutrients"))+("nutrients" to rows)),prior)
+        if (prior == null) return feed.saveProduct(form,nutrients.fields(),null)
+        val fields=JsonObject(form.except(setOf("nutrients")))
+        val shown=FeedScreenRules.productNutrients(prior.data)
+        // Display precision is not storage precision. A note-only edit leaves the entire column alone.
+        if (shown.fields() == nutrients.fields()) return feed.save(FeedCatalogue.Product,fields,prior)
+
+        val raw=prior.data.screenRows("nutrients")
+        val byName=shown.listed.zip(raw).toMap()
+        val rows=JsonArray(nutrients.fields().mapNotNull { (name,text) ->
+            val old=byName[name]
+            if (old!=null && shown.text[name]==text) return@mapNotNull old
+            val parsed=FeedScreenRules.enteredRows(listOf(name to text),shown.existingNumbers).singleOrNull()?.jsonObject
+                ?: return@mapNotNull null
+            if (old==null) return@mapNotNull parsed
+            val value=parsed.getValue("percent")
+            val oldNames=old.keys.filter { it.equals("percent",true) }
+            JsonObject(old + (oldNames.ifEmpty { listOf("percent") }.associateWith { value }))
+        })
+        val write=feed.save(FeedCatalogue.Product,JsonObject(fields+("nutrients" to rows)),prior)
+            as app.stikling.core.today.RecordWrite.Edit
+        // The normal validator compares the typed projection. Restore each untouched raw row in
+        // a genuinely changed array as well, including newer fields and quoted decimal spelling.
+        return write.copy(edits=write.edits.map { e ->
+            val f=e.path.singleOrNull() as? app.stikling.core.storage.JsonStep.Field
+            if (e is app.stikling.core.storage.JsonEdit.Set && f?.name.equals("nutrients",true)) e.copy(value=rows) else e
+        })
     }
     fun delete(catalogue: FeedCatalogue,prior: RawRecord?)=feed.delete(catalogue,prior)
     fun newCan(row: RawRecord,litres: JsonPrimitive,day: LocalDate,products: List<RawRecord>)=feed.mix(row,litres,day,products)

@@ -11,6 +11,10 @@ import app.stikling.core.model.PropagationCareKind
  */
 internal object SearchStrings {
     private val texts = mapOf(
+        "SearchUnnamedMix" to ("Unnamed mix" to "Blanding uden navn"),
+        "SearchUnnamedFeed" to ("Unnamed feed" to "Gødning uden navn"),
+        "SearchUnnamedProduct" to ("Unnamed product" to "Produkt uden navn"),
+        "SearchUnnamedRecipe" to ("Unnamed recipe" to "Blanding uden navn"),
         "SearchInNotes" to ("in the notes" to "i noterne"),
         "SearchTag" to ("tag {0}" to "tag {0}"),
         "SearchTagPlants_One" to ("{0} plant" to "{0} plante"),

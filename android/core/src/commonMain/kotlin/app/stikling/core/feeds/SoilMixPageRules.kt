@@ -5,7 +5,6 @@ import app.stikling.core.measurements.*
 import app.stikling.core.model.DotNetText
 import app.stikling.core.stock.*
 import app.stikling.core.storage.RawRecord
-import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.wireJson
@@ -41,7 +40,7 @@ object SoilMixPageRules {
         return editRows(draft, rows)
     }
     fun remove(draft: JsonObject, index: Int): JsonObject = editRows(draft,rows(draft).toMutableList().apply { removeAt(index) })
-    internal fun rows(draft: JsonObject) = draft.webField("ingredients")?.jsonArray ?: JsonArray(emptyList())
+    internal fun rows(draft: JsonObject) = draft.screenRows("ingredients")
     internal fun replace(d: JsonObject, field: String, value: JsonElement): JsonObject {
         val keys = d.keys.filter { it.isWebField(field) }
         return JsonObject(d.filterKeys { it !in keys.dropLast(1) } + ((keys.lastOrNull() ?: field) to value))
@@ -79,8 +78,8 @@ class SoilMixPageActions(private val context: WriteContext, role: CollectionRole
         val rows = SoilMixPageRules.rows(mix.data).mapIndexed { i,r ->
             if (i >= selected.size) r else {
                 val wanted = selected[i]?.let { requireNotNull(guid(it)) }
-                if (r.jsonObject.idAt("supplyId") == wanted) r
-                else SoilMixPageRules.replace(r.jsonObject, "supplyId", wanted.j())
+                if (r.idAt("supplyId") == wanted) r
+                else SoilMixPageRules.replace(r, "supplyId", wanted.j())
             }
         }
         return edit(mix,buildJsonObject { put("ingredients",JsonArray(rows)) },context)
