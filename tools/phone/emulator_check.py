@@ -53,7 +53,8 @@ TABS = ("today", "plants", "propagate", "more")
 FAILED = ("today_failed", "plants_failed", "plant_page_failed", "plant_form_failed", "prop_error", "rooms_failed",
           "ci_load_failed", "problems_app_read_failed", "synced_settings_unreadable",
           "supplies_failed", "away_failed")
-OTHER_TEXTS = ("account", "plant_form_add", "plant_form_genus", "plants_back", "back")
+OTHER_TEXTS = ("account", "plant_form_add", "plant_form_genus", "plants_back", "back",
+               "sitter_sheet_away_sitter_sheet", "sitter_sheet_intro")
 
 
 class CheckFailed(Exception):
@@ -346,10 +347,11 @@ class Walk:
                 found = self.phone.find(self.text[row], whole=True, wait=0)
             scrolled = self.phone.scrolled
             self.phone.tap(found)
-            self.seen(page, self.text.get(expected, expected))
             if page == "away":
                 self.phone.tap(self.phone.find(self.text["sitter_sheet_away_sitter_sheet"], whole=True))
                 self.seen("sitter", self.text["sitter_sheet_intro"])
+                self.phone.shell("input keyevent KEYCODE_BACK")
+            self.seen(page, self.text.get(expected, expected))
 
     def form(self):
         """A half typed plant survives a turn of the phone and a stop by Android, and then it is saved."""

@@ -189,6 +189,7 @@ class EmulatorCheckTests(unittest.TestCase):
         walk.tab = walk.seen = lambda *args: None
         walk.pages()
         self.assertEqual(rows, [row for row in opened if row in rows])
+        self.assertIn(walk.text["sitter_sheet_away_sitter_sheet"], opened)
 
     def test_the_import_is_started_once_more_but_not_when_the_app_failed(self):
         def prepare(first, crash=""):
