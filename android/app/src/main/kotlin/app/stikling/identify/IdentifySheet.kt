@@ -221,7 +221,7 @@ internal fun IdentificationResults(
         return
     }
     Status(R.string.identify_results)
-    if (canKeep) Row(Modifier.fillMaxWidth().toggleable(keep, enabled, Role.Checkbox, setKeep),
+    if (canKeep) Row(Modifier.fillMaxWidth().toggleable(keep, enabled = enabled, role = Role.Checkbox, onValueChange = setKeep),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         Checkbox(keep, null)
         Text(stringResource(R.string.identify_keep))

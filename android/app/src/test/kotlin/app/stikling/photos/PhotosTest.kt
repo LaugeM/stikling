@@ -3,6 +3,10 @@ package app.stikling.photos
 import android.content.Context
 import android.net.Uri
 import app.stikling.ActiveRecords
+import app.stikling.StiklingApplication
+import app.stikling.identify.cameraFile
+import app.stikling.identify.cleanIdentificationFiles
+import app.stikling.identify.galleryJpeg
 import app.stikling.account.Login
 import app.stikling.core.care.SubjectType
 import app.stikling.core.media.MediaStore
@@ -78,6 +82,27 @@ class PhotosTest {
     private fun RawRecord.text(name: String) = data.getValue(name).toString().trim('"')
     private fun uploads() = runBlocking { images.photoUploads(MainSpaces.collection, null, 100).map { it.id } }
     private fun images() = runBlocking { images.photosWithThumbnail(MainSpaces.collection) }
+
+    @Test
+    fun identificationNeverEntersCameraRecoveryOrTheUploadQueue() = runBlocking {
+        val camera = cameraFile(context.cacheDir)
+        camera.writeBytes(TestPhotos.jpeg())
+        val photos = photos()
+        photos.recoverCamera().join()
+        val jpeg = (context as StiklingApplication).galleryJpeg(photo("for-identification"))
+        assertTrue(jpeg.isNotEmpty())
+        assertTrue(camera.exists())
+        assertTrue(inbox.list().isEmpty())
+        assertTrue(uploads().isEmpty())
+        assertTrue(all("photos").isEmpty())
+        cleanIdentificationFiles(context.cacheDir, Long.MAX_VALUE)
+        assertFalse(camera.exists())
+
+        photos.keepIdentification(jpeg, target.copy(draft = true)).join()
+        assertEquals(target.id, inbox.list().single().draft)
+        assertTrue(uploads().isEmpty())
+        assertTrue(all("photos").isEmpty())
+    }
 
     @Test
     fun aPhotoFromTheGalleryIsSavedWithItsRecordHistoryCoverAndUpload() = runBlocking {
