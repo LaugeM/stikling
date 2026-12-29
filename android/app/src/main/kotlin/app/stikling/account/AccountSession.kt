@@ -337,7 +337,7 @@ internal object Accounts {
         ).also { instance = it }
     }
 
-    private val client by lazy {
+    internal val client by lazy {
         HttpClient(Android) {
             engine {
                 connectTimeout = 15_000
