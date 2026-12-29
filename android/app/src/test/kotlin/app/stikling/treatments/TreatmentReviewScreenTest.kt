@@ -123,4 +123,22 @@ class TreatmentReviewScreenTest {
         showCase(false)
         app.onNodeWithText("Continue today's treatment").assertExists()
     }
+
+    @Test fun aTickThatFindsANewerNoteCanBeSavedWithThatNote() {
+        fun treatment(note: String) = raw("pestTreatments", 11,
+            """"caseId":"${tid(1)}","kind":"Treated","occurredOn":"2026-12-17","treatedPlantIds":[],"notes":"$note"""")
+        runBlocking {
+            seedRound(memory)
+            memory.saveLocal(listOf(treatment("Before")))
+        }
+        round()
+        app.onNode(hasText("Notes") and hasSetTextAction()).performTextReplacement("Mine")
+        runBlocking { memory.saveLocal(listOf(treatment("Elsewhere"))) }
+        tap("Fern")
+        waitFor("There is a newer version")
+        tap("The newer one")
+        tap("Save changes")
+        waitFor("1 of 2 plants")
+        assertEquals("Elsewhere", currentRound().data.field("notes")!!.jsonPrimitive.content)
+    }
 }

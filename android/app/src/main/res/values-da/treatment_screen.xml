@@ -9,4 +9,9 @@
         <item quantity="other">Behandlet %1$d af %2$d planter</item>
     </plurals>
     <string name="treatment_screen_plan_too_long">Forkort planen: Dagene mellem trinene giver tilsammen mere, end appen kan vise.</string>
+    <string name="treatment_screen_hint">Kryds planterne af på en tjekliste, mens du behandler dem.</string>
+    <plurals name="treatment_screen_today">
+        <item quantity="one">%1$d af %2$d plante krydset af i dag.</item>
+        <item quantity="other">%1$d af %2$d planter krydset af i dag.</item>
+    </plurals>
 </resources>

@@ -64,6 +64,7 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
     var plans by remember { mutableStateOf<TreatmentPlanPage?>(null) }
     var checklist by remember { mutableStateOf<TreatmentChecklistPage?>(null) }
     var loaded by remember { mutableStateOf(false) }
+    var refreshing by rememberSaveable { mutableStateOf(false) }
     var readError by remember { mutableStateOf(false) }
     var saveError by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -101,7 +102,8 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
                 checklist = page
                 if (page != null) {
                     if (page.entry.original != null) knownId = page.entry.id
-                    if (roundBox == null) setRound(RoundBox.from(page))
+                    if (roundBox == null || refreshing) setRound(RoundBox.from(page))
+                    refreshing = false
                 }
             }
             readError = false
@@ -122,6 +124,7 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
             } catch (e: AskFirst) {
                 question.ask(e.question)
             } catch (e: CancellationException) { throw e } catch (_: Exception) {
+                pendingTick = null
                 saveError = true
             } finally { busy = false }
         }
@@ -138,7 +141,7 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
             if (exit) close()
             else {
                 // Keep buttons disabled while a successful write is being re-read.
-                checklist = null; loaded = false; setRound(null); attempt++
+                refreshing = true; attempt++
             }
         })
     }
@@ -151,8 +154,8 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
             !loaded -> CircularProgressIndicator()
             catalogue -> plans?.let { PlansBody(it, !busy, path.substringAfter(':', ""), ::open) }
             checklist == null -> Muted(stringResource(R.string.treatment_plans_tick_gone))
-            roundBox != null -> RoundBody(checkNotNull(checklist), roundBox, !busy, question, close, { updated ->
-                if (!busy) setRound(updated)
+            roundBox != null -> RoundBody(checkNotNull(checklist), roundBox, !busy && !refreshing, question, close, { updated ->
+                if (!busy && !refreshing) setRound(updated)
             }, { updated, tick -> persist(updated, tick ?: pendingTick?.let { Json.decodeFromString<TickChange>(it) }) }, {
                 if (roundBox.dirty && checklist?.entry?.original != null) persist(roundBox, pendingTick?.let { Json.decodeFromString<TickChange>(it) }, true)
                 else leave()

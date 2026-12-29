@@ -44,9 +44,12 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
                 it.treatment.kind == PestTreatmentKind.Treated && it.treatment.occurredOn == book.today && it.treatedPlantIds != null }
                 .maxWithOrNull(compareBy({ it.treatment.createdAt }, { it.treatment.updatedAt }))
             val ticked = latest?.treatedPlantIds?.toSet().orEmpty()
-            val started = latest != null && view.plants.any { it.id.lowercase() !in ticked }
+            val count = view.plants.count { it.id.lowercase() in ticked }
+            val started = latest != null && count < view.plants.size
             PrimaryButton(words.text(if (started) R.string.treatment_screen_continue else R.string.treatment_screen_start),
                 nav.enabled, { nav.open("round:${case.id}") }, Modifier.fillMaxWidth())
+            Muted(if (started) androidx.compose.ui.res.pluralStringResource(R.plurals.treatment_screen_today,
+                view.plants.size, count, view.plants.size) else words.text(R.string.treatment_screen_hint))
             SecondaryButton(words.text(R.string.treatment_screen_other), nav.enabled, { nav.open("treat:${case.id}") })
         } else if (open) {
             PrimaryButton(
