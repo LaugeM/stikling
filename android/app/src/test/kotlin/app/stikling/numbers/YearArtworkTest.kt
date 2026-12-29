@@ -1,7 +1,5 @@
 package app.stikling.numbers
 
-import java.nio.ByteBuffer
-import kotlin.coroutines.cancellation.CancellationException
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.content.Context
@@ -11,7 +9,9 @@ import app.stikling.StiklingApplication
 import app.stikling.core.stats.*
 import app.stikling.core.sync.PhotoSize
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
 import java.util.zip.ZipFile
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
