@@ -47,7 +47,11 @@ class TransferScreensTest {
     private fun waitFor(label:String){
         app.waitUntil(15000){app.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
     }
-    private fun click(label:String){waitFor(label);app.onNodeWithText(label).performScrollTo().performClick()}
+    private fun click(label:String){
+        // A button is off while the rows are worked out again, and a press on it then does nothing
+        app.waitUntil(15000){app.onAllNodes(hasText(label) and isEnabled()).fetchSemanticsNodes().isNotEmpty()}
+        app.onNodeWithText(label).performScrollTo().performClick()
+    }
     private fun assertLabelFits(label: String) {
         val layouts = mutableListOf<TextLayoutResult>()
         app.onNodeWithText(label, useUnmergedTree = true)
