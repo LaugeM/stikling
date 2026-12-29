@@ -55,7 +55,7 @@ class WeekReviewTest {
         click("More")
         click("The week ahead")
     }
-    private fun askToday() {
+    private fun askFirstDay() {
         await("Mark day as done")
         ui.onAllNodesWithText("Mark day as done").onFirst().performScrollTo().performClick()
     }
@@ -66,17 +66,17 @@ class WeekReviewTest {
 
     @Test fun aRestoredVisitKeepsBothReceiptsButANewVisitCannotUndoOldLogs() {
         seedPlant(1, "Fern"); seedPlant(2, "Basil"); interval("Rotated")
-        enterWeek(); askToday()
+        enterWeek(); askFirstDay()
         ui.onNode(isToggleable() and hasText("Basil")).performClick()
         click("Log 1"); await("Logged 1 for today.")
-        askToday(); click("Log 1"); await("Logged 2 for today.")
+        askFirstDay(); click("Log 1"); await("Logged 2 for today.")
         val kept = liveLogs().map { it.key.id }.toSet()
         assertEquals(2, kept.size)
         ui.activityRule.scenario.recreate()
         await("Logged 2 for today.")
         click("More")
         seedPlant(3, "Ivy")
-        click("The week ahead"); askToday(); click("Log 1")
+        click("The week ahead"); askFirstDay(); click("Log 1")
         ui.waitUntil(15_000) { seen("Logged 1 for today.") || seen("Logged 3 for today.") }
         click("Undo")
         ui.waitUntil(15_000) { !seen("Undo") }
@@ -84,7 +84,7 @@ class WeekReviewTest {
     }
 
     private fun verifyChangedChoice(change: () -> Unit) {
-        enterWeek(); askToday(); await("Log 1")
+        enterWeek(); askFirstDay(); await("Log 1")
         val kept = liveLogs().map { it.key.id }.toSet()
         change()
         click("Log 1")
@@ -137,7 +137,7 @@ class WeekReviewTest {
             WeekBody(read, false, "en", true, "guest", false, false, false, null,
                 {}, {}, {}, {}, {}, clear = {}, mark = {}, undo = {})
         } } }
-        askToday()
+        askFirstDay()
         ui.onNode(isToggleable() and hasText("Fern")).assertIsOff()
         ui.onNodeWithText("Log 0").assertIsNotEnabled()
         ui.onNodeWithText("only if you have checked it", substring = true).assertExists()
@@ -153,7 +153,7 @@ class WeekReviewTest {
         ui.activityRule.scenario.onActivity { activity -> activity.setContent { StiklingTheme {
             WeekBody(read,false,"en",true,"guest",false,false,false,null,{},{},{},{},{},clear={},mark={},undo={})
         } } }
-        askToday()
+        askFirstDay()
         for ((name,_,action) in pairs) {
             ui.onNode(isToggleable() and hasText(name) and hasText(action)).performScrollTo().assertIsDisplayed()
             ui.onNodeWithText(action, useUnmergedTree = true).assertExists()

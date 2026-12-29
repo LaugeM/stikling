@@ -65,17 +65,17 @@ internal fun MorePage(
         }.groupBy { it.group }
         for (group in MoreGroup.entries) {
             val rows = groups[group].orEmpty()
-            if (rows.isEmpty() && group != MoreGroup.Care) continue
+            if (rows.isEmpty()) continue
             Text(
                 stringResource(group.heading).uppercase(),
                 Modifier.semantics { heading() },
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            for (row in rows) {
-                if (row.title == R.string.away_title) HelpRow(R.string.problems_pests_title, onOpenProblems)
-                if (row.title == R.string.prop_tl_kind_flowering) photos()
-                HelpRow(row.title, { onOpen(row.page()) })
+            for (row in rows) when (row.title) {
+                R.string.problems_pests_title -> HelpRow(row.title, onOpenProblems)
+                R.string.photos_title -> photos()
+                else -> HelpRow(row.title, { onOpen(checkNotNull(row.page)()) })
             }
         }
         MoreHelpRows(onOpen, signedIn = sync.signedIn)
