@@ -82,9 +82,9 @@ internal fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScop
 }
 
 @Composable
-internal fun BackButton(label: String, onClick: () -> Unit) {
+internal fun BackButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
     // Moved out so the arrow lines up with the text below
-    TextButton(onClick, Modifier.offset(x = (-12).dp).heightIn(min = 48.dp), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+    TextButton(onClick, Modifier.offset(x = (-12).dp).heightIn(min = 48.dp), enabled = enabled, contentPadding = ButtonDefaults.TextButtonContentPadding) {
         Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = null, Modifier.size(18.dp))
         Spacer(Modifier.width(4.dp))
         Text(label)

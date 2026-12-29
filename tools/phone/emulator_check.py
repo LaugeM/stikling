@@ -40,6 +40,8 @@ MORE = [
     ("away", "away_title", "away_empty"),
     ("sitter", "sitter_sheet_away_sitter_sheet", "sitter_sheet_intro"),
     ("wishlist", "wishes_wishlist_title", WISH),
+    ("tags", "plant_form_tags", "tags_rooms_tags_hint"),
+    ("recently-removed", "recently_removed_removed_title", "recently_removed_removed_empty"),
     ("rooms", "rooms_title", ROOM),
     ("supplies", "more_all_supplies", "supplies_stock_stock_none"),
     ("orders", "orders_list_title", "orders_list_intro"),
@@ -54,7 +56,7 @@ TABS = ("today", "plants", "propagate", "more")
 # A page that says one of these has not opened, also when nothing crashed
 FAILED = ("today_failed", "plants_failed", "plant_page_failed", "plant_form_failed", "prop_error", "rooms_failed",
           "ci_load_failed", "problems_app_read_failed", "synced_settings_unreadable",
-          "supplies_failed", "away_failed")
+          "supplies_failed", "away_failed", "tags_read_failed")
 OTHER_TEXTS = ("account", "plant_form_add", "plant_form_genus", "plants_back", "back")
 
 
