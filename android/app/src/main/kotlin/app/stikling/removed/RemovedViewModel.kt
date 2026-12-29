@@ -1,12 +1,12 @@
 package app.stikling.removed
 
-import android.app.Application
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.stikling.ActiveRecords
 import app.stikling.PhotoRestoreBusy
 import app.stikling.StiklingApplication
+import app.stikling.core.storage.RecordStore
 import app.stikling.core.tidy.*
 import app.stikling.storage.EarlierRestoreUnfinishedException
 import kotlin.time.Clock
@@ -19,6 +19,15 @@ internal sealed interface RemovedNotice {
     data object PhotoBusy : RemovedNotice
     data object Gone : RemovedNotice
     data object Failed : RemovedNotice
+}
+
+/** True when what was put back, or the plant or propagation it opens, has been removed once more. */
+private fun RemovedPageRow.removedAgainIn(page: RemovedPage): Boolean = page.sections.any { section ->
+    section.rows.any { row ->
+        row.item.kind == item.kind && row.item.id == item.id ||
+            // A plant and a propagation can have the same id, so the link is compared and not only the id
+            (row.item.kind == RemovedKind.Plant || row.item.kind == RemovedKind.Propagation) && row.openLink == openLink
+    }
 }
 
 internal class RemovedScreenState(
@@ -61,7 +70,11 @@ internal class RemovedScreenState(
                 session = opened
                 owner = active
                 val result = loadPage(opened, labels)
-                if (generation == turn && current() == active) { page = active to result; problem = null }
+                if (generation == turn && current() == active) {
+                    page = active to result
+                    problem = null
+                    if ((message?.second as? RemovedNotice.Done)?.row?.removedAgainIn(result) == true) message = null
+                }
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { if (generation == turn && current() == active) problem = active }
         }
@@ -102,12 +115,14 @@ internal class RemovedScreenState(
     }
 }
 
-internal class RemovedViewModel(application: Application) : AndroidViewModel(application) {
-    private val app = application as StiklingApplication
+internal class RemovedViewModel(
+    private val app: StiklingApplication,
+    openStore: suspend () -> RecordStore = { app.records.open() },
+) : AndroidViewModel(app) {
     val screen = RemovedScreenState(viewModelScope,
         current = { app.sync.state.value.active },
         open = { owner ->
-            val store = app.records.open()
+            val store = openStore()
             RemovedSession(store, app.media, owner, { app.sync.state.value.active }, Clock.System,
                 TimeZone.currentSystemDefault())
         },

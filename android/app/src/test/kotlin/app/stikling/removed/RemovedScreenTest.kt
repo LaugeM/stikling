@@ -1,7 +1,9 @@
 package app.stikling.removed
 
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -92,6 +94,43 @@ class RemovedScreenTest {
         ui.onNodeWithText("Fern is back.").assertExists()
         ui.onNodeWithText("Open").performClick()
         assertEquals(2, count); assertEquals("plants/abc", opened)
+    }
+
+    @Test fun aSeenNoticeLeavesTheListWhereItWasWhenThePageComesBack() {
+        val many = RemovedPage(listOf(RemovedSection(RemovedKind.Plant, (1..40).map {
+            row.copy(item = row.item.copy(id = "plant$it"), title = "Fern $it")
+        })), 0)
+        val list = LazyListState()
+        var notice by mutableStateOf<RemovedNotice?>(null)
+        var covered by mutableStateOf(false)
+        show {
+            val pages = rememberSaveableStateHolder()
+            if (!covered) pages.SaveableStateProvider("removed") {
+                RemovedContent(true, many, false, notice, false, {}, {}, {}, {}, list = list)
+            }
+        }
+        fun scrollFar() {
+            ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Fern 30"))
+            ui.waitForIdle()
+            assertTrue(list.firstVisibleItemIndex > 10)
+        }
+        scrollFar()
+        ui.runOnIdle { notice = RemovedNotice.Failed }
+        ui.waitForIdle()
+        assertEquals(0, list.firstVisibleItemIndex)
+
+        scrollFar()
+        val place = list.firstVisibleItemIndex
+        ui.runOnIdle { covered = true }
+        ui.waitForIdle()
+        ui.runOnIdle { covered = false }
+        ui.waitForIdle()
+        assertEquals(place, list.firstVisibleItemIndex)
+
+        // The next result is brought into view again
+        ui.runOnIdle { notice = RemovedNotice.Done(row) }
+        ui.waitForIdle()
+        assertEquals(0, list.firstVisibleItemIndex)
     }
 
     @Test fun helpersAndViewersNeverSeeTheCachedPage() {

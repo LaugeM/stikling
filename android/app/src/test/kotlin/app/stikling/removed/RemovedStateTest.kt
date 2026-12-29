@@ -59,6 +59,33 @@ class RemovedStateTest {
         assertTrue(reopened.page(owner)!!.empty); assertNull(reopened.notice(owner)); assertFalse(reopened.busy(owner))
     }
 
+    @Test fun theNoticeGoesWhenThePlantIsRemovedOnceMore() = runBlocking {
+        store.saveLocal(listOf(raw))
+        val s = state(this)
+        s.load(owner, labels); yield()
+        val row = s.page(owner)!!.sections.single().rows.single()
+        s.restore(owner, row, labels); yield(); yield()
+        assertEquals(RemovedNotice.Done(row), s.notice(owner))
+        s.load(owner, labels); yield()
+        assertEquals(RemovedNotice.Done(row), s.notice(owner))
+        store.saveLocal(listOf(raw))
+        s.load(owner, labels); yield()
+        assertNull(s.notice(owner))
+        assertFalse(s.page(owner)!!.empty)
+    }
+
+    @Test fun aRemovedPropagationWithTheSameIdLeavesTheNoticeOfThePlant() = runBlocking {
+        val cutting = RawRecord.read(owner.space, "propagations",
+            """{"id":"${raw.key.id}","nickname":"Cutting","updatedAt":"2026-01-14T09:00:00Z","deletedAt":"2026-01-14T09:00:00Z"}""")
+        store.saveLocal(listOf(raw, cutting))
+        val s = state(this)
+        s.load(owner, labels); yield()
+        val row = s.page(owner)!!.sections.flatMap { it.rows }.single { it.item.kind == RemovedKind.Plant }
+        s.restore(owner, row, labels); yield(); yield()
+        assertEquals(RemovedNotice.Done(row), s.notice(owner))
+        assertEquals(RemovedKind.Propagation, s.page(owner)!!.sections.single().rows.single().item.kind)
+    }
+
     @Test fun aCollectionChangeWhileOpeningDoesNotExposeRows() = runBlocking {
         val gate = CompletableDeferred<Unit>()
         val s = state(this, open = { gate.await(); session() })

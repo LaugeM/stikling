@@ -15,12 +15,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.ActiveRecords
+import app.stikling.assertKept
+import app.stikling.scrollFar
 import app.stikling.Restart
 import app.stikling.testStatus
 import app.stikling.R
 import app.stikling.plants.OpenPages
 import app.stikling.StiklingApp
 import app.stikling.SyncStatus
+import app.stikling.today.TodayRecords
 import app.stikling.today.TodayUi
 import app.stikling.account.Login
 import app.stikling.core.sync.CollectionRole
@@ -106,6 +109,55 @@ class PropagationActionsTest {
         assertNotNull(text(saved["firstRootOn"]))
         ui.onNodeWithText("Close").performClick()
         ui.onNodeWithText("First root, day", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aSeenRootNoticeDoesNotPullTheDiaryBackToTheTopAfterLabels() {
+        runBlocking {
+            app.records.open().saveLocal((1..25).map { day -> RawRecord.read(main, "timeline",
+                """{"id":"${TodayRecords.id(day)}","subjectId":"$id","subjectType":"Propagation","kind":"Note",
+                    "occurredAt":"2026-03-${day.toString().padStart(2, '0')}T12:00:00Z","text":"Diary $day"}""") })
+        }
+        openProfile()
+        ui.scrollFar(hasText("Diary 1"))
+        // A newly saved first root must still bring its notice into view, even from the far row.
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("How far along")
+        ui.onNode(hasText("Rooting") and isSelectable()).performClick()
+        waitFor("First root, day")
+        ui.onNodeWithText("First root, day", substring = true).assertIsDisplayed()
+        assertNotNull(text(list("propagations").single()["firstRootOn"]))
+
+        // Leave the notice open, scroll away from it, and cover the profile with a label page.
+        val far = ui.scrollFar(hasText("Diary 1"))
+        fun labelAndBack(turned: Boolean) {
+            ui.onNodeWithContentDescription("More for this propagation").performClick()
+            press("Print a label")
+            waitFor("Leave out Basil")
+            if (turned) {
+                ui.activityRule.scenario.recreate()
+                waitFor("Leave out Basil")
+            }
+            ui.onNodeWithText("Back").performClick()
+            ui.assertKept(far)
+        }
+        labelAndBack(turned = false)
+        labelAndBack(turned = true)
+        // The notice is still there; only the automatic jump is consumed.
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("First root, day", substring = true))
+        ui.onNodeWithText("First root, day", substring = true).assertIsDisplayed()
+        ui.scrollFar(hasText("Diary 1"))
+
+        // Consuming the old notice must not suppress the next actual action's notice.
+        ui.onNodeWithText("Rooted?").performClick()
+        waitFor("Mark failed")
+        press("Mark failed")
+        waitFor("It stays in the history")
+        ui.onNode(hasSetTextAction() and hasText("How many (3 left)")).performScrollTo().performTextReplacement("2")
+        press("Mark 2 as failed")
+        waitFor("Marked 2 as failed")
+        ui.onNodeWithText("Marked 2 as failed.").assertIsDisplayed()
+        assertEquals("2", text(list("propagations").single()["failedCount"]))
     }
 
     @Test
@@ -463,6 +515,34 @@ class PropagationActionsTest {
         app.collectionView.value = CollectionView(revision = 2)
         ui.waitUntil(10_000) { ui.onAllNodesWithText("It stays in the history").fetchSemanticsNodes().isEmpty() }
         ui.onNodeWithText("How far along").assertDoesNotExist()
+    }
+
+    @Test
+    fun twoSplitsReturnThroughBothBatchesAfterRecreation() {
+        openProfile(batch(",\"notes\":\"Original batch history\""))
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Move some to a new batch")
+        press("Move some to a new batch")
+        waitFor("One or more got ahead")
+        ui.onNode(hasSetTextAction() and hasText("How many (up to 2)")).performScrollTo().performTextReplacement("2")
+        press("Split off 2")
+        waitFor("Rooted?")
+        ui.onNodeWithText("Rooted?").performClick()
+        waitFor("Move some to a new batch")
+        press("Move some to a new batch")
+        waitFor("One or more got ahead")
+        press("Split off")
+        waitFor("Pot up")
+        ui.activityRule.scenario.recreate()
+        waitFor("Pot up")
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Rooted?")
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Original batch history")
+        ui.onNodeWithText("Rooting?").assertIsDisplayed()
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Search propagations")
+        assertEquals(3, list("propagations").size)
     }
 
     @Test
