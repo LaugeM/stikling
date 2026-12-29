@@ -157,8 +157,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
     fun load(view: CollectionView, language: String, generatedName: (LibraryPot) -> String) {
         // A save that ends after a change of collection must not stop the read of the new one
         val active = app.sync.state.value.active?.takeIf { it.space == view.space } ?: return
-        // An older read that ends late would put back what a newer one has replaced
-        loading?.cancel()
+        val older = loading
         loading = viewModelScope.launch {
             try {
                 val current = if (owner != active) {
@@ -192,18 +191,37 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
                 failed = data(view.space) == null
             }
         }
+        // An older read that ends late would put back what a newer one has replaced. It is stopped after
+        // the newer one is known, since a save that waits for it looks for the newer one at once.
+        older?.cancel()
+    }
+
+    /** The session, after the read that opens it has ended. Null when the store could not be opened. */
+    private suspend fun openedSession(): PotsSession? {
+        while (session == null) {
+            val reading = loading ?: return null
+            reading.join()
+            // A newer read can have taken its place
+            if (reading === loading) break
+        }
+        return session
     }
 
     fun save(view: CollectionView, language: String, potId: String, pot: LibraryPot,
              original: RawRecord?, removedPhotos: Set<String>,
              generatedName: (LibraryPot) -> String, anotherSize: Boolean, target: app.stikling.photos.PhotoTarget? = null) {
-        val session = session ?: return
         if (busy) return
         busy = true
         clearError(view.space)
         viewModelScope.launch {
             try {
                 val answers = question.answers
+                // A new pot can be typed and saved before the library has been read for the first time
+                val session = openedSession()
+                if (session == null) {
+                    fail(view.space)
+                    return@launch
+                }
                 val removed = withContext(Dispatchers.IO) {
                     session.save(potId, pot, original, removedPhotos, answers, app.photos, target)
                 }
