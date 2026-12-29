@@ -158,9 +158,9 @@ internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: 
                 Page {
                     val destination = stringResource(if (form == null) backLabel else pageTitle)
                     if (busy) OutlineButton(destination, {}, enabled = false)
-                    else BackButton(destination) {
+                    else BackButton(destination, {
                         if (form == null) back() else if (dirty) leavingUnloaded = true else closeForm()
-                    }
+                    })
                     Title(stringResource(pageTitle))
                     Muted(stringResource(introduction))
                     if (trouble==Trouble.Read) {
