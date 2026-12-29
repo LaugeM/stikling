@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="numbers_year_size">Størrelse</string>
+  <string name="numbers_year_left_out">Udeladt</string>
+  <string name="numbers_year_swap">Skift dette billede</string>
+  <string name="numbers_year_swap_hint">Brug knapperne under collagen til at skifte billederne.</string>
+  <string name="numbers_year_missing">Nogle billeder på dette kort er ikke på denne enhed endnu.</string>
+  <string name="numbers_year_put_back">Læg tilbage</string>
+  <string name="numbers_year_leave_out">Udelad</string>
+  <string name="numbers_year_share_all">Del alle %1$d</string>
+  <string name="numbers_year_save_all">Gem alle %1$d</string>
+  <string name="numbers_year_make_video">Lav en video</string>
+  <string name="numbers_year_making_video">Videoen bliver lavet på denne enhed. Det tager lidt tid.</string>
+  <string name="numbers_year_video_failed">Videoen kunne ikke laves. Prøv igen, eller fjern nogle kort.</string>
+  <string name="numbers_year_export_failed">Billedet kunne ikke laves. Prøv igen.</string>
+  <string name="numbers_year_share">Del</string>
+  <string name="numbers_year_save">Gem</string>
+  <string name="numbers_year_cancel">Annuller</string>
+  <string name="numbers_year_save_video">Gem video</string>
+  <string name="numbers_year_share_video">Del video</string>
+  <string name="numbers_year_video_unsupported">Denne enhed kan ikke lave videoer. Du kan stadig dele kortene som billeder.</string>
+  <string name="numbers_year_saved">Gemt på det valgte sted.</string>
+  <string name="numbers_year_save_archive">Gem valgte billeder i en ZIP-fil.</string>
+  <string name="numbers_year_swap_number">Skift billede %1$d</string>
+  <string name="numbers_year_save_failed">Filen blev ikke gemt. Filvælgeren kan have oprettet en tom fil. Prøv igen.</string>
+</resources>

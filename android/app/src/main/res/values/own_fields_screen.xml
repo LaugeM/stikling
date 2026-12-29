@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="own_fields_screen_changed">This was changed somewhere else while it was being saved. Nothing was saved. Try again.</string>
+    <string name="own_fields_screen_load_failed">Couldn\'t load this right now.</string>
+</resources>

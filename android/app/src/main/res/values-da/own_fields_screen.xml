@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="own_fields_screen_changed">Den her blev ændret et andet sted mens den blev gemt. Intet blev gemt. Prøv igen.</string>
+    <string name="own_fields_screen_load_failed">Kunne ikke hente det lige nu.</string>
+</resources>

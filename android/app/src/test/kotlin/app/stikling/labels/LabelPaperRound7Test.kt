@@ -60,6 +60,37 @@ class LabelPaperRound7Test {
     }
 
     @Test
+    fun aLongNameKeepsItsProportionsAndStaysInsideTheLabel() {
+        val name = "Alocasia lauterbachiana"
+        val long = LabelItem(id, true, null, name, null, null, LabelRoutes.forId(id))
+        for (tape in listOf(9, 12, 24)) {
+            val p = LabelPrint(listOf(long), LabelChoices(tab = LabelTab.Tape, tapeMm = tape), 1)
+            val scale = 20
+            val bmp =
+                android.graphics.Bitmap.createBitmap(
+                    (p.width * scale).toInt(),
+                    (p.height * scale).toInt(),
+                    android.graphics.Bitmap.Config.ARGB_8888,
+                )
+            p.paint(android.graphics.Canvas(bmp).apply { scale(scale.toFloat(), scale.toFloat()) }, long)
+            val ink =
+                (0 until bmp.width).filter { x -> (0 until bmp.height).any { y -> bmp.getPixel(x, y) != 0 } }
+            val rows =
+                (0 until bmp.height).filter { y -> ink.any { x -> bmp.getPixel(x, y) != 0 } }
+            assertTrue("$tape", ink.last() <= (p.width - p.shape.paddingMm) * scale + 1)
+            // The same name drawn large, where rounding does not matter
+            val large =
+                android.graphics.Paint().apply {
+                    textSize = 400f
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                }
+            val bounds = android.graphics.Rect().also { large.getTextBounds(name, 0, name.length, it) }
+            val drawn = (ink.last() - ink.first()).toDouble() / (rows.last() - rows.first())
+            assertEquals("$tape", bounds.width().toDouble() / bounds.height(), drawn, .6)
+        }
+    }
+
+    @Test
     fun pdfContainsOnlyRequestedPages() {
         val print =
             LabelPrint(
@@ -82,6 +113,7 @@ class LabelPaperRound7Test {
 
     @Test
     fun sharesOnlyReadAccessToPrivatePicturesAndCleansUp() {
+        app.stikling.photos.forgetFileProviderFolders()
         val context = org.robolectric.RuntimeEnvironment.getApplication()
         val parent = java.io.File(context.cacheDir, "label-pictures")
         val print = LabelPrint(listOf(item, item), LabelChoices(tab = LabelTab.App), 1)
