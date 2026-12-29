@@ -57,6 +57,17 @@ class BreedingSaveScreenTest {
         }
     }
 
+    @Test fun aRefusedSaveShowsItsReasonEachTime() {
+        open("pollen/new")
+        repeat(2) {
+            click(w.t("Save"))
+            ui.waitUntil(10_000) { ui.onAllNodesWithText(w.t("ErrPollenNeedsPlant")).fetchSemanticsNodes().isNotEmpty() }
+            ui.waitForIdle()
+            ui.onNodeWithText(w.t("ErrPollenNeedsPlant")).assertIsDisplayed()
+        }
+        assertNull(arrived)
+    }
+
     @Test fun saveCrossReportsTheBadAmountAtItsFieldThenWritesTheCorrection() {
         val cross = RawRecord.read(space, "crosses", """{"id":"$id","podParentName":"Alfa","pollenParentName":"Alfa","pollinatedOn":"2026-01-03","seedAmount":3,"future":{"x":7}}""")
         runBlocking { app.records.open().saveLocal(listOf(cross)) }

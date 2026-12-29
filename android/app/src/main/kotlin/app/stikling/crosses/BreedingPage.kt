@@ -1,6 +1,8 @@
 package app.stikling.crosses
 
 import androidx.compose.material3.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -51,7 +53,16 @@ internal class BreedingUi(val app: StiklingApplication, val session: BreedingSes
 }
 internal class BreedingJob(val question: FormQuestion = FormQuestion()) {
     var busy by mutableStateOf(false)
-    var error by mutableStateOf<String?>(null)
+    private var message by mutableStateOf<String?>(null)
+    /** Counts the errors, so the same one twice in a row is shown again. */
+    var errors by mutableIntStateOf(0)
+        private set
+    var error: String?
+        get() = message
+        set(value) {
+            message = value
+            if (value != null) errors++
+        }
     var amountError by mutableStateOf<String?>(null)
     var nextDelete by mutableStateOf<RawRecord?>(null)
 }
@@ -165,7 +176,7 @@ private fun BreedingContent(
             }
             val ui=BreedingUi(app,read.first,route,read.second,comp,w,open,onBack,job,run)
             if(!route.name.endsWith("Edit") && route.name!="lot") ui.PageBack(!job.busy)
-            job.error?.let { Text(it,Modifier.semantics { liveRegion=LiveRegionMode.Polite },color=MaterialTheme.colorScheme.error) }
+            job.error?.let { JobError(it,job.errors) }
             when(route.name){
                 "crosses","lots","pollen" -> BreedingLists(ui)
                 "cross" -> CrossDetails(ui)
@@ -175,6 +186,13 @@ private fun BreedingContent(
             }
         }
     }
+}
+
+/** Stands at the top of the page, while the button that was pressed is often at the bottom of a long form. */
+@Composable private fun JobError(text: String, count: Int) {
+    val show = remember { BringIntoViewRequester() }
+    LaunchedEffect(count) { show.bringIntoView() }
+    Text(text, Modifier.bringIntoViewRequester(show).semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
 }
 
 @Composable internal fun Fact(label:String,value:String?){if(!value.isNullOrBlank()) Text(label + ": " +value)}
