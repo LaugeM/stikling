@@ -59,11 +59,14 @@ internal class GardenUi(
     val source get() = form?.get("source") as? JsonObject ?: emptyForm
     val draft get() = form?.get("draft") as? JsonObject ?: emptyForm
     val start get() = form?.get("start") as? JsonObject ?: emptyForm
-    fun open(op: String, src: JsonObject = emptyForm, values: JsonObject = emptyForm) {
+    fun open(op: String, src: JsonObject = emptyForm, values: JsonObject = emptyForm, shownMixings: JsonArray? = null) {
         if (!saving) {
             model.clear(owner)
             val actual=if(op=="measure"||op=="soilMeasure") JsonObject(values+measurement) else values
-            val next = formFor(op,src,actual)
+            val form = formFor(op,src,actual)
+            // A batch can hold years of top-ups. Keep the immutable deletion snapshot once,
+            // outside both copies of the editable fields, in the existing file-backed envelope.
+            val next = if (shownMixings == null) form else form.with("shownMixings",shownMixings)
             model.question.opened(next.txt("request")); show(next)
         }
     }
@@ -164,7 +167,7 @@ internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: 
             // A pull can win after composition but before Save acquires its lock. Read again
             // so the still-open measuring sheet can offer the new version without a new draft.
             LaunchedEffect(form?.txt("request"),trouble) {
-                if (form?.txt("op") == "measure" && trouble in listOf(Trouble.Changed,Trouble.Gone)) tryRead++
+                if (form?.txt("op") in listOf("measure","removeBatch") && trouble in listOf(Trouble.Changed,Trouble.Gone)) tryRead++
             }
             var plantPages by rememberSaveable(scopeKey) { mutableStateOf(emptyList<String>()) }
             var leavingUnloaded by rememberSaveable(scopeKey) { mutableStateOf(false) }
@@ -218,6 +221,8 @@ internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: 
                                             Feedback(stringResource(when(trouble) {
                                                 Trouble.Gone -> R.string.garden_gone
                                                 Trouble.Changed -> R.string.garden_changed
+                                                Trouble.StockRecorded -> R.string.garden_stock_recorded
+                                                Trouble.StockUncertain -> R.string.garden_stock_uncertain
                                                 Trouble.LegacyIngredientRows -> R.string.garden_legacy_ingredient_rows
                                                 else -> R.string.garden_save_failed
                                             }))

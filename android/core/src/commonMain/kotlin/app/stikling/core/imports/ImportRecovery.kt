@@ -18,6 +18,14 @@ fun ImportChanges.undoTargetIds(): Set<String> = buildSet {
     }
 }
 
+/** Old imports could reactivate a field that was deleted to just one reader. Such
+ * a field, like a newly created one, may have gained unimported plant values. */
+internal fun ImportChanges.removesFieldOnUndo(row: RawRecord): Boolean {
+    if (row.key.kind != "ownFields" || row.isDeleted() || row.data.isDeletedToOne() || row.key !in originals) return false
+    val before = originals[row.key]
+    return before == null || before.isDeleted() || before.data.isDeletedToOne()
+}
+
 // A later entry may refer to a subject or place through a list or map in a newer client.
 fun JsonElement.referencesUndoTarget(ids: Set<String>): Boolean = when (this) {
     is JsonObject -> any { (key, value) -> guid(key) in ids || value.referencesUndoTarget(ids) }
@@ -103,11 +111,7 @@ class ImportJournal(
             // Undo removes newly created and reactivated field definitions. The
             // after-images alone do not prove that an unrelated plant has not
             // acquired a value in one of those definitions since the import.
-            val removedFields = receipt.records.filter { row ->
-                val before = receipt.originals[row.key]
-                row.key.kind == "ownFields" && receipt.originals.containsKey(row.key) &&
-                    (before == null || before.isDeleted()) && !row.isDeleted()
-            }.mapTo(mutableSetOf()) { it.key.id }
+            val removedFields = receipt.records.filter(receipt::removesFieldOnUndo).mapTo(mutableSetOf()) { it.key.id }
             if (removedFields.isNotEmpty()) {
                 val importedPlants = receipt.records.filter {
                     it.key.kind == "plants" && receipt.originals.containsKey(it.key) &&

@@ -23,9 +23,9 @@ internal fun TransferSession.planImport(
     val sheet = readPhoneSheet(source, headings)
     val today = context().let { it.now.toLocalDateTime(it.zone).date }
     val matches = if (custom.isEmpty()) ImportColumns.suggest(data.kind, sheet, data.definitions, order, today, data.danish)
-        else Json.parseToJsonElement(custom).jsonArray.map(::decodeMatch)
+        else ImportColumns.currentTargets(Json.parseToJsonElement(custom).jsonArray.map(::decodeMatch), data.definitions, data.danish)
     require(matches.size == sheet.headings.size)
-    val dates = ImportReview.dateChoice(sheet, matches, order)
+    val dates = ImportReview.dateChoice(sheet, matches, order, today)
     val rows = if (review) preview(data, sheet, matches, dates.order) else emptyList()
     return ImportPlan(sheet, matches, dates, rows, reviewStamp(rows, matches))
 }

@@ -31,6 +31,18 @@ data class PrintablePlantStory(val plant: StoryIdentity,val about: String?,val o
     val hasLegend get() = !showsNothingYet || about != null || !origin.isEmpty || hasOffspringSection
     fun firstChoice() = StorySelection(photos=storySpread(photos,6).mapTo(linkedSetOf()) { it.id },
         notes=storySpread(notes,5).mapTo(linkedSetOf()) { it.pickId })
+    /** Keep the words and choices the owner reviewed when a changed print asks for another look.
+     * A received note's key is its list position; it can now refer to different text. */
+    fun keepReviewedChoices(choice: StorySelection, current: PrintablePlantStory): StorySelection {
+        val oldNotes = notes.associateBy { it.pickId }
+        return choice.copy(
+            photos = current.photos.mapNotNullTo(mutableSetOf()) { it.id.takeIf(choice.photos::contains) },
+            notes = current.notes.mapNotNullTo(mutableSetOf()) {
+                it.pickId.takeIf { key -> key in choice.notes && oldNotes[key] == it }
+            },
+        )
+    }
+
     fun choosePhotos(selection: StorySelection, all: Boolean) =
         selection.copy(photos=if (all) photos.mapTo(linkedSetOf()) { it.id } else emptySet())
     fun chooseNotes(selection: StorySelection, all: Boolean) =
@@ -51,6 +63,7 @@ data class StorySelection(val photos: Set<String>,val notes: Set<String>,val wor
 data class StoryPaper(val plant: StoryIdentity,val words: String?,val origin: StoryOrigin?,val about: String?,
                       val photos: List<StoryPhoto>,val notes: List<StoryNote>,val given: StoryGiven?,val children: List<StoryIdentity>) {
     val photoColumns get() = when (photos.size) { 0 -> 0; 1 -> 1; 2,4 -> 2; else -> 3 }
+    val photoBlocks: List<List<StoryPhoto>> get() = if (photos.isEmpty()) emptyList() else photos.chunked(photoColumns)
 }
 
 internal fun <T> storySpread(items: List<T>, count: Int): List<T> = when {
@@ -83,7 +96,8 @@ internal fun PlantHistorySnapshot.story(id: String): PrintablePlantStory? {
             moment to StoryNote(e.storyId,moment.day(zone),it)
         } }
     val received = live("receivedHistories").filter { it.storyId("subjectId") == p.storyId }.maxByOrNull { it.storyTime("updatedAt",zone) }
-    val receivedNotes = (received?.get("items") as? JsonArray).orEmpty().mapIndexedNotNull { i,item ->
+    // StoredJson.WithoutNulls removes null list items before PlantStory indexes the notes.
+    val receivedNotes = (received?.get("items") as? JsonArray).orEmpty().filterNot { it == JsonNull }.mapIndexedNotNull { i,item ->
         val n=historyFields(item.jsonObject)
         if (n.storyEnum<ReceivedKind>("kind","Photos") != "Note") null else n.storyString("text").storyClean()?.let {
             MIN_INSTANT to StoryNote(received!!.storyId+":"+i,n.storyDay("day") ?: MIN_DAY,it)
@@ -105,5 +119,7 @@ internal fun PlantHistorySnapshot.story(id: String): PrintablePlantStory? {
         it.storyCount("pottedUpCount") + if (it.stage()=="Rooted") maxOf(0,it.remaining()) else 0
     },children.count { it.storyEnum<PlantStatus>("status","Active")=="GivenAway" },
         children.count { it.storyEnum<PlantStatus>("status","Active")=="Sold" },descendants(children,p.storyId))
-    return PrintablePlantStory(identity(p),p.storyString("notes").storyClean(),origin,given,children.map(::identity),photos,ordered,until)
+    // The title and offspring on paper have no cover; only the owner's selected photos go on it.
+    return PrintablePlantStory(identity(p, withCover=false),p.storyString("notes").storyClean(),origin,given,
+        children.map { identity(it, withCover=false) },photos,ordered,until)
 }

@@ -3,6 +3,7 @@ package app.stikling.catalogue
 import app.stikling.ActiveRecords
 import app.stikling.core.feeds.*
 import app.stikling.core.edits.EditAnswers
+import app.stikling.core.storage.isLiveForLinks
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.latestSettings
@@ -50,7 +51,9 @@ internal fun requestId(request: String, index: Int = 0): String =
 internal data class GardenSave(val nextSheet: JsonObject? = null, val mixNotice: JsonObject? = null)
 
 internal class GardenGone : IllegalStateException()
-internal class GardenChanged : IllegalStateException()
+internal open class GardenChanged : IllegalStateException()
+internal class GardenStockRecorded : GardenChanged()
+internal class GardenStockUncertain : GardenChanged()
 
 internal class GardenSession(
     val owner: ActiveRecords, private val store: RecordStore, private val clock: Clock,
@@ -88,7 +91,7 @@ internal class GardenSession(
             val fresh = (write as RecordWrite.New).record
             require(fresh.key.space == owner.space && fresh.key.kind == page.kind)
             val previous = store.find(fresh.key) ?: return listOf(write)
-            if (previous.data.value("deletedAt").let { it != null && it != JsonNull }) throw GardenGone()
+            if (!previous.isLiveForLinks()) throw GardenGone()
             if (CatalogueFormEdits.fields(page,previous.data) != CatalogueFormEdits.fields(page,fresh.data))
                 throw GardenChanged()
             return emptyList()
@@ -105,7 +108,7 @@ internal class GardenSession(
             }
         }
         suspend fun live(kind: String, id: String) =
-            find(kind,id)?.takeIf { it.data.value("deletedAt").let { d -> d == null || d == JsonNull } } ?: throw GardenGone()
+            find(kind,id)?.takeIf { it.isLiveForLinks() } ?: throw GardenGone()
         suspend fun list(kind: String) = store.list(owner.space,kind)
         suspend fun unchanged(kind: String, displayed: JsonObject): RawRecord {
             val row = live(kind,displayed.txt("id"))
@@ -127,7 +130,8 @@ internal class GardenSession(
         return n
     }
 
-    suspend fun saveCan(request: String, source: JsonObject, litres: JsonPrimitive, day: LocalDate, recipe: Boolean): GardenSave {
+    suspend fun saveCan(request: String, source: JsonObject, litres: JsonPrimitive, day: LocalDate, recipe: Boolean,
+                        stableStock: Boolean = false): GardenSave {
         val sourceKind = if (recipe) "treatmentRecipes" else "feeds"
         val created = commit(request,"feedMixings") {
             val row=unchanged(sourceKind,source)
@@ -146,11 +150,12 @@ internal class GardenSession(
                     saved.value("doses")?.let { put("doses",it) }
                 }
             }
-            val stock = if (recipe) null else {
+            val canTraceStock = created || stableStock
+            val stock = if (recipe || !canOfferStock(list("supplyEntries"),requestId(request),canTraceStock)) null else {
                 val lines = FeedScreenRules.takeoff(saved.rows("doses"),n,list("supplies").map { it.data }).map {
                     stockLine(it.supplyId,it.supplyName,it.doseName,it.amount,it.unit)
                 }
-                stockOffer("feedMixings",saved,lines)
+                stockOffer("feedMixings",saved,lines,canTraceStock)
             }
             GardenSave(nextSheet=stock,mixNotice=notice)
         }
@@ -159,7 +164,7 @@ internal class GardenSession(
     suspend fun removeShownMix(request: String, shown: JsonObject, recipe: Boolean, language: String) {
         commit(request) {
             val row = find("feedMixings",shown.txt("id")) ?: return@commit emptyList()
-            if (row.data.value("deletedAt").let { it != null && it != JsonNull }) return@commit emptyList()
+            if (!row.isLiveForLinks()) return@commit emptyList()
             if (row.data != shown) throw GardenChanged()
             // The recipe action promises to undo the LAST bottle; feed history also allows
             // an older can to be removed. Recheck the promised record under the write lock.
@@ -174,11 +179,28 @@ internal class GardenSession(
         }
     }
 
+    /** Delete the batch and return its stock in the same transaction. */
+    suspend fun removeShownBatch(request: String, shown: JsonObject, shownMixings: List<JsonObject>?) {
+        commit(request) {
+            val b = unchanged("soilBatches",shown)
+            val all = list("batchMixings")
+            // A top-up is an independent record: it need not touch the parent or its timestamp.
+            // No snapshot in a legacy sheet is not evidence that the batch had no mixings.
+            val snapshot = shownMixings ?: throw GardenChanged()
+            val expected = snapshot.associateBy { guid(it.txt("id")) ?: throw GardenChanged() }
+            if (expected.size != snapshot.size) throw GardenChanged()
+            val actual = all.filter { it.isLiveForLinks() && guid(it.data.txt("batchId")) == b.key.id }
+            if (actual.size != expected.size || actual.any { expected[it.key.id]?.toString() != it.data.toString() })
+                throw GardenChanged()
+            soil.batch.deleteBatch(b.key.id,b,all,list("supplyEntries"))
+        }
+    }
+
     suspend fun saveSoilMixing(request: String, source: JsonObject, batch: JsonObject?, litres: JsonPrimitive,
-                               day: LocalDate, language: String): JsonObject? {
+                               day: LocalDate, language: String, stableStock: Boolean = false): JsonObject? {
         val mixId=source.txt("id")
         val batchId=batch?.txt("id") ?: requestId(request)
-        commit(request,if (batch==null) "soilBatches" else "batchMixings") {
+        val created = commit(request,if (batch==null) "soilBatches" else "batchMixings") {
             val row=unchanged("soilMixes",source)
             if (batch==null) soil.batch.mix(row,litres,day)
             else {
@@ -193,29 +215,70 @@ internal class GardenSession(
             if (!saved.txt("batchId").equals(b.key.id,true) || !b.data.txt("soilMixId").equals(mixId,true) ||
                 saved.txt("mixedOn")!=day.toString()) throw GardenChanged()
             val n=savedVolume(saved,litres)
+            val canTraceStock = created || stableStock
+            if (!canOfferStock(list("supplyEntries"),requireNotNull(guid(saved.txt("id"))),canTraceStock)) return@readSaved null
             // Unlike a feed can, a soil mixing stores no ingredients. Never substitute a later recipe.
             val recipe=unchanged("soilMixes",source)
             val page=SoilMixPageLoader.load(store,owner.space,role,language,zone,emptyList())
             val lines=page.stockCheck(SoilMixDraft(recipe.data),n.content).map {
                 stockLine(it.supply.id,it.supply.name.orEmpty(),it.what,it.amount,it.supply.unit?.name)
             }
-            stockOffer("batchMixings",saved,lines)
+            stockOffer("batchMixings",saved,lines,canTraceStock)
         }
     }
 
+    /** A known deduction (including an undone one) makes this a replay, not an offer to replace it.
+     * The stable first ID also recognises a stripped tombstone. Old forms can have a random request. */
+    private fun stockClaims(entries: List<RawRecord>, mixingId: String, request: String? = null): List<RawRecord> {
+        val first = stockRequest(mixingId)
+        return entries.filter { guid(it.data.txt("usedForId")) == mixingId || it.key.id == first || it.key.id == request }
+    }
+
+    /** A pre-upgrade measuring sheet might have had a deduction with an unrelated, random ID.
+     * A stripped cancellation no longer says which mixing it belonged to. Never guess; this
+     * only suppresses an ambiguous replay, not an offer for a new mixing or a modern form.
+     * An entry that still says what it was, such as a purchase, was never a deduction. */
+    private fun List<RawRecord>.hasUnidentifiedUndo() = any {
+        !it.isLiveForLinks() && guid(it.data.txt("usedForId")) == null &&
+            it.data.txt("kind").isEmpty()
+    }
+
+    private fun canOfferStock(entries: List<RawRecord>, mixingId: String, traceable: Boolean) =
+        stockClaims(entries,mixingId).isEmpty() && (traceable || !entries.hasUnidentifiedUndo())
+
+    private fun sameDeduction(stored: JsonObject, wanted: JsonObject): Boolean =
+        listOf("usedForId", "supplyId").all { guid(stored.txt(it)) == guid(wanted.txt(it)) } &&
+            stored.txt("kind") == wanted.txt("kind") &&
+            stored.txt("amount").toBigDecimalOrNull()?.compareTo(wanted.txt("amount").toBigDecimal()) == 0
+
     suspend fun acceptStock(request: String, source: JsonObject, chosen: List<JsonObject>) {
-        val nonzero=chosen.any { (it.txt("amount").replace(',','.').toBigDecimalOrNull()?.signum() ?: 0)>0 }
-        commit(request,if(nonzero) "supplyEntries" else null) {
-            val id=source.txt("id")
-            val mixing=live(source.txt("kind"),id)
+        commit(request) {
+            val kind = source.txt("kind")
+            require(kind == "feedMixings" || kind == "batchMixings")
+            val mixing = live(kind,source.txt("id"))
+            if (kind == "batchMixings") live("soilBatches",mixing.data.txt("batchId"))
             // Old forms carried only an id and may contain a quote from a different draft quantity.
-            if (source.value("mixing")!=mixing.data) throw GardenChanged()
-            val lines=chosen.map { line ->
-                val supply=live("supplies",line.txt("id"))
-                if (line.txt("unit")!=FeedScreenRules.stockUnit(supply.data).orEmpty()) throw GardenChanged()
-                SupplyTakeoff(supply.key.id,numeric(line.txt("amount")).takeUnless { it==JsonNull }?.jsonPrimitive)
+            if (source.value("mixing") != mixing.data) throw GardenChanged()
+            val lines = chosen.map { line ->
+                val supply = live("supplies",line.txt("id"))
+                if (line.txt("unit") != FeedScreenRules.stockUnit(supply.data).orEmpty()) throw GardenChanged()
+                SupplyTakeoff(supply.key.id,numeric(line.txt("amount")).takeUnless { it == JsonNull }?.jsonPrimitive)
             }
-            feed.acceptTakeoff(mixing.key.id,lines,list("supplyEntries"),LocalDate.parse(mixing.data.txt("mixedOn")))
+            // The catalogue offers a first takeoff, not an editor for a previous one. In particular
+            // a restored form with no checked lines is not permission to return the recorded stock.
+            val wanted = feed.acceptTakeoff(mixing.key.id,lines,emptyList(),LocalDate.parse(mixing.data.txt("mixedOn")))
+            val entries = list("supplyEntries")
+            val claims = stockClaims(entries,mixing.key.id,requestId(request))
+            if (claims.isEmpty()) {
+                // A pull can deliver the anonymous undo after the replay sheet was shown.
+                if (!source.hasStableStockRequest() && entries.hasUnidentifiedUndo()) throw GardenStockUncertain()
+                return@commit wanted
+            }
+            val live = claims.filter { it.isLiveForLinks() }.associateBy { it.key }
+            if (wanted.isNotEmpty() && wanted.size == live.size && wanted.all { write ->
+                val next = (write as RecordWrite.New).record
+                live[next.key]?.let { sameDeduction(it.data,next.data) } == true
+            }) emptyList() else throw GardenStockRecorded()
         }
     }
 

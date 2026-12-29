@@ -55,11 +55,13 @@ internal suspend fun TransferSession.undo(receipt:ImportChanges,keep:(ImportChan
 internal fun encodeMatch(m:ColumnMatch)=buildJsonObject {
     put("field",m.field.name);m.own?.let { o-> put("name",o.name);put("kind",o.kind.name)
         o.existingId?.let { put("id",it) };put("choices",JsonArray(o.choices.map(::JsonPrimitive)))
+        o.restoring?.let { put("restore",it.id);put("restoreVersion",it.version) }
         put("link",o.link);put("several",o.several) }
 }
 internal fun decodeMatch(el:JsonElement):ColumnMatch {
     val o=el.jsonObject;return ColumnMatch(Column.valueOf(o.getValue("field").jsonPrimitive.content),
         o["name"]?.let { OwnTarget(it.jsonPrimitive.content,app.stikling.core.fields.FieldKind.valueOf(o.getValue("kind").jsonPrimitive.content),
             o["id"]?.jsonPrimitive?.content,o.getValue("choices").jsonArray.map{value->value.jsonPrimitive.content},
-            o.getValue("link").jsonPrimitive.boolean,o.getValue("several").jsonPrimitive.boolean) })
+            o.getValue("link").jsonPrimitive.boolean,o.getValue("several").jsonPrimitive.boolean,
+            o["restore"]?.let { id -> FieldReactivation(id.jsonPrimitive.content,o.getValue("restoreVersion").jsonPrimitive.content) }) })
 }

@@ -28,6 +28,12 @@ data class ForThem(val id: String, val name: CompareName, val display: String, v
 }
 data class FriendComparison(val forYou: List<ForYou>, val forThem: List<ForThem>, val more: List<TheirPlant>) {
     val nothingMatches get() = forYou.isEmpty() && forThem.isEmpty()
+
+    /** A friend can list a wish twice. Either row authorises only the same local plant
+     * for the same wish; never switch to a new match or mark it twice after a pull. */
+    fun markablePlantFor(tapped: ForThem): ForThem? = forThem.firstOrNull {
+        it.id == tapped.id && it.mayMark && !it.spare && it.wish == tapped.wish
+    }
 }
 
 /** Injects translated phrases from the Android resources. Plurals use the quantity given by the caller. */

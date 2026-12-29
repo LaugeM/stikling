@@ -10,6 +10,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isDeletedByNameOnly
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.displayName
@@ -101,7 +102,7 @@ object SoilMixPageLoader {
         val order = displayNameOrder(language.substringBefore('-').equals("da", true))
         fun live(k: String) = rows[k].orEmpty().filter {
             if (k in setOf("soilMixes", "soilBatches", "batchMixings")) it.checkSoilInput(zone)
-            it.data.text("deletedAt") == null
+            it.data.text("deletedAt") == null && !it.data.isDeletedByNameOnly()
         }
         fun day(d: JsonObject) = d.text("mixedOn")?.let(LocalDate::parse) ?: MIN_DAY
         val mixRows = live("soilMixes").map { it to SoilMixDraft(it.data) }

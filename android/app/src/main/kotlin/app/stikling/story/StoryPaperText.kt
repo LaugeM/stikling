@@ -7,6 +7,7 @@ import app.stikling.core.plants.*
 internal sealed interface PaperLine {
     data class Heading(val text: String) : PaperLine
     data class Words(val text: String) : PaperLine
+    /** Exactly one grid row so the lazy preview needn't load later photos. */
     data class Pictures(val photos: List<StoryPhoto>, val columns: Int) : PaperLine
 }
 
@@ -64,7 +65,10 @@ internal fun StoryPaper.lines(r: Resources, dates: StoryDates): List<PaperLine> 
             r.getString(R.string.plant_story_fact_generation, ordinal(g.number,dates.language.startsWith("da"))), g.oldest)) }
     }
     about?.let { heading(R.string.st_history_about_it); words(it) }
-    if (photos.isNotEmpty()) { heading(R.string.st_history_photos); add(PaperLine.Pictures(photos,photoColumns)) }
+    if (photos.isNotEmpty()) {
+        heading(R.string.st_history_photos)
+        photoBlocks.forEach { add(PaperLine.Pictures(it, photoColumns)) }
+    }
     if (notes.isNotEmpty()) {
         heading(R.string.st_history_notes)
         notes.forEach { words(dates.day(it.day)); words(it.text) }

@@ -132,6 +132,18 @@ class CatalogueFormEditsTest {
         assertEquals(JsonPrimitive("My note"),result["notes"])
     }
 
+    @Test fun aRecordOnlyTheServerHasAsDeletedAsksBeforeItComesBack() {
+        val page = FeedCatalogue.Product
+        val opened = raw(page,""" "name":"First","notes":"before" """)
+        val gone = raw(page,""" "name":"First","notes":"before","future":42,"updatedAt":"2026-12-28T10:00:00Z","deletedAt":"2026-12-28T10:00:00Z","DeletedAt":null """)
+        val change = obj("""{"name":"Local"}""")
+        assertEquals(EditQuestion.Deleted,assertFailsWith<AskFirst>{ save(page,opened,gone,change) }.question)
+        val back = (save(page,opened,gone,change,EditAnswers(bringBack=true)).single() as RecordWrite.New).record
+        assertTrue(back.isLiveForLinks())
+        assertEquals("Local",(back.data.webField("name") as JsonPrimitive).content)
+        assertEquals(JsonPrimitive(42),back.data["future"])
+    }
+
     @Test fun tombstoneAsksBeforeRestoringAndKeepsExtensionsAndNewerClock() {
         val page=FeedCatalogue.Product
         val old=raw(page,""" "name":"Can","future":42 """)
