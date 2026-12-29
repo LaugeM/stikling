@@ -26,13 +26,19 @@ internal enum class MoreGroup(@StringRes val heading: Int) {
 internal data class MoreEntry(
     val group: MoreGroup,
     @StringRes val title: Int,
-    val page: MoreDestination.CollectionPage,
     val editorOnly: Boolean = false,
-)
+    val logOnly: Boolean = false,
+    val page: () -> MoreDestination.CollectionPage,
+) {
+    constructor(group: MoreGroup, @StringRes title: Int, page: MoreDestination.CollectionPage, editorOnly: Boolean = false) :
+        this(group, title, editorOnly, page = { page })
+}
 
 internal val moreEntries = listOf(
+    MoreEntry(MoreGroup.Care, R.string.week_flowering_week_title, logOnly = true) { WeekPage(kotlin.uuid.Uuid.random().toString()) },
     MoreEntry(MoreGroup.Care, R.string.away_title, MoreDestination.Away()),
     MoreEntry(MoreGroup.Collection, R.string.wishes_wishlist_title, MoreDestination.Wishlist),
+    MoreEntry(MoreGroup.Collection, R.string.prop_tl_kind_flowering, FloweringPage),
     MoreEntry(MoreGroup.Rooms, R.string.rooms_title, MoreDestination.Rooms),
     MoreEntry(MoreGroup.Supplies, R.string.more_all_supplies, MoreDestination.Supplies),
     MoreEntry(MoreGroup.Supplies, R.string.orders_list_title, MoreDestination.Orders),

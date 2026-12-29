@@ -60,7 +60,9 @@ internal fun MorePage(
         Account(account, signIn, sync, removal)
         if (sync.signedIn) SyncSection(sync, refresh)
         HelpRow(R.string.settings, { onOpen(MoreDestination.Settings) })
-        val groups = moreEntries.filter { !it.editorOnly || sync.active?.canEdit == true }.groupBy { it.group }
+        val groups = moreEntries.filter {
+            (!it.editorOnly || sync.active?.canEdit == true) && (!it.logOnly || sync.active?.canLog == true)
+        }.groupBy { it.group }
         for (group in MoreGroup.entries) {
             val rows = groups[group].orEmpty()
             if (rows.isEmpty() && group != MoreGroup.Care) continue
@@ -70,9 +72,11 @@ internal fun MorePage(
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (group == MoreGroup.Care) HelpRow(R.string.problems_pests_title, onOpenProblems)
-            for (row in rows) HelpRow(row.title, { onOpen(row.page) })
-            if (group == MoreGroup.Collection) photos()
+            for (row in rows) {
+                if (row.title == R.string.away_title) HelpRow(R.string.problems_pests_title, onOpenProblems)
+                if (row.title == R.string.prop_tl_kind_flowering) photos()
+                HelpRow(row.title, { onOpen(row.page()) })
+            }
         }
         MoreHelpRows(onOpen, signedIn = sync.signedIn)
     }

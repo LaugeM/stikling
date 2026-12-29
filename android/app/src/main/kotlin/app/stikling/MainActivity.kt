@@ -408,6 +408,13 @@ internal fun StiklingApp(
     var startPropagation by rememberSaveable { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     val more = rememberMoreStack()
+    val context = LocalContext.current.applicationContext
+    var lastWeekVisit by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(more.weekVisit) {
+        val visit = more.weekVisit
+        lastWeekVisit?.takeIf { it != visit }?.let { app.stikling.week.WeekModel.leave(context, it) }
+        lastWeekVisit = visit
+    }
     // Goes up each time the away page is opened, so it can tell a fresh opening from a turn of the phone
     var awayNavId by rememberSaveable { mutableIntStateOf(0) }
     // Pests and problems, over whichever tab it was opened from: "" for the list, else one of its pages.

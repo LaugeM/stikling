@@ -188,7 +188,7 @@ internal class RoundUiBuilder(
     // Floored at 0, so an entry dated today never reads as negative
     private fun daysBetween(then: LocalDate, today: LocalDate) = then.daysUntil(today).coerceAtLeast(0)
 
-    private fun doneLabel(form: WateringForm) = text(
+    internal fun doneLabel(form: WateringForm) = text(
         when (form) {
             WateringForm.TopWatered -> R.string.round_done_watered
             WateringForm.Reservoir -> R.string.round_done_refilled

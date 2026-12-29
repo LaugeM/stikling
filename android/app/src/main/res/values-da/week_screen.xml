@@ -1,0 +1,7 @@
+<resources>
+    <string name="week_screen_short_day">d. MMM</string>
+    <string name="week_screen_month_year">MMMM yyyy</string>
+    <string name="week_screen_day_year">d. MMM yyyy</string>
+    <string name="week_screen_changed">En eller flere plejehandlinger er ændret. Tjek de aktuelle valg, før du registrerer dem.</string>
+    <string name="week_screen_review">Gennemse de ændrede valg</string>
+</resources>
