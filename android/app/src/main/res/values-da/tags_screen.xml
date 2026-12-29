@@ -1,0 +1,7 @@
+<resources>
+    <string name="tags_read_failed">Dine tags kunne ikke læses. Prøv igen.</string>
+    <string name="tags_loading">Henter tags…</string>
+    <string name="tags_selection_gone">En plante eller et tag i formularen er ikke længere tilgængeligt. Dette forsøg ændrede ikke mere.</string>
+    <string name="tags_unselect_missing">Fjern utilgængelige planter fra valget</string>
+    <string name="tags_public_note">Dette ændrer dine planters tags. Hvis du har offentlige sider filtreret efter tagget, så omdøb det i webappen i stedet, så siderne følger det nye navn.</string>
+</resources>

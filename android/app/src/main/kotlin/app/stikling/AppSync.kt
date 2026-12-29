@@ -598,6 +598,12 @@ internal class AppSync(
         result to day
     }
 
+    /** A local Put back stages its photo-upload receipt while no sync can consume that queue. */
+    suspend fun <T> whilePuttingBack(active: ActiveRecords, action: suspend () -> T): T = operations.withLock {
+        check(active.canEdit && active == state.value.active)
+        action()
+    }
+
     suspend fun restore(active: ActiveRecords, parts: List<File>) = operations.withLock {
         fun checkAccess() {
             check(active.canEdit && active == state.value.active)

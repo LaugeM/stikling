@@ -8,9 +8,11 @@ import app.stikling.orders.OrdersScreen
 import app.stikling.ownkinds.KindsOfCareScreen
 import app.stikling.ownkinds.MeasurementKindsScreen
 import app.stikling.pots.PotsScreen
+import app.stikling.removed.RemovedScreen
 import app.stikling.rooms.RoomsScreen
 import app.stikling.sellers.SellersScreen
 import app.stikling.supplies.SuppliesScreen
+import app.stikling.tags.TagsScreen
 import app.stikling.wishes.WishlistScreen
 import kotlinx.serialization.Serializable
 
@@ -33,6 +35,8 @@ internal data class MoreEntry(
 internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Care, R.string.away_title, MoreDestination.Away()),
     MoreEntry(MoreGroup.Collection, R.string.wishes_wishlist_title, MoreDestination.Wishlist),
+    MoreEntry(MoreGroup.Collection, R.string.plant_form_tags, MoreDestination.Tags, editorOnly = true),
+    MoreEntry(MoreGroup.Collection, R.string.recently_removed_removed_title, MoreDestination.Removed, editorOnly = true),
     MoreEntry(MoreGroup.Rooms, R.string.rooms_title, MoreDestination.Rooms),
     MoreEntry(MoreGroup.Supplies, R.string.more_all_supplies, MoreDestination.Supplies),
     MoreEntry(MoreGroup.Supplies, R.string.orders_list_title, MoreDestination.Orders),
@@ -74,6 +78,18 @@ internal sealed interface MoreDestination {
     @Serializable data object Wishlist : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
             WishlistScreen(collection, onBack = back)
+        }
+    }
+
+    @Serializable data object Tags : CollectionPage {
+        @Composable override fun Content(context: MorePageContext) = with(context) {
+            RecordsPage(active) { TagsScreen(collection, active, onBack = back) }
+        }
+    }
+
+    @Serializable data object Removed : CollectionPage {
+        @Composable override fun Content(context: MorePageContext) = with(context) {
+            RemovedScreen(collection, back)
         }
     }
 

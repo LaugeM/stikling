@@ -18,6 +18,9 @@
     <string name="recently_removed_put_back_open">Åbn</string>
     <string name="recently_removed_put_back_failed">Det kunne ikke sættes tilbage, fordi det ikke længere er her i sin helhed.</string>
     <string name="recently_removed_removed_older">Ting der er fjernet for mere end 30 dage siden, vises ikke længere, men de gemmes stadig, så en gendannelse af en sikkerhedskopi kan se at de er fjernet.</string>
+    <!-- Android only: media receipt recovery after or before a local Put back commit. -->
+    <string name="recently_removed_put_back_finish">Åbn Stikling igen for at gøre klargøringen af billeduploaden færdig.</string>
+    <string name="recently_removed_put_back_unfinished">En tidligere gendannelse mangler stadig at gemme billeder eller filer. Åbn Stikling igen, og prøv igen. Intet blev sat tilbage denne gang.</string>
     <plurals name="recently_removed_elsewhere">
         <item quantity="one">%1$d ting er fjernet på en anden enhed og kan kun sættes tilbage der.</item>
         <item quantity="other">%1$d ting er fjernet på en anden enhed og kan kun sættes tilbage der.</item>

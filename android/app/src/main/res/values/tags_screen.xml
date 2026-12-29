@@ -1,0 +1,7 @@
+<resources>
+    <string name="tags_read_failed">Your tags couldn’t be read. Try again.</string>
+    <string name="tags_loading">Loading tags…</string>
+    <string name="tags_selection_gone">A plant or tag in this form is no longer available. This attempt made no further changes.</string>
+    <string name="tags_unselect_missing">Remove unavailable plants from the selection</string>
+    <string name="tags_public_note">This changes the tags on your plants. If you have public pages filtered by this tag, rename it in the web app instead so those pages follow the new name.</string>
+</resources>

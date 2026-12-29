@@ -32,8 +32,10 @@ import kotlin.time.Instant
 
 enum class RemovedKind { Plant, Propagation, Photo, Note }
 
-/** What a removed photo or note belonged to. isRemoved says it is gone too, so putting it back puts this back as well. */
-data class RemovedOwner(val id: String, val type: SubjectType, val name: String?, val isRemoved: Boolean)
+/** What a removed photo or note belonged to. [removedAt] identifies the actual removal
+ * that the screen offers to undo, not just whether the owner is gone. */
+data class RemovedOwner(val id: String, val type: SubjectType, val name: String?, val isRemoved: Boolean,
+    val removedAt: Instant? = null)
 
 /**
  * One thing removed in the last 30 days that still has its content. name is a plant's or a
@@ -109,17 +111,23 @@ object RecentlyRemoved {
         now: Instant,
         zone: TimeZone,
     ): RemovedReport {
-        // What a photo or a note can belong to, by id. An owner that is itself a stripped copy can't
-        // be named, so what belongs to it isn't offered.
-        val owners = LinkedHashMap<String, RemovedOwner>()
+        // A plant and a propagation live in different stores and may share an id. Show the
+        // same typed owner that putBackOwner would restore, never an unrelated subject's removal.
+        val owners = mutableMapOf<Pair<SubjectType, String>, RemovedOwner>()
         for (record in plants) {
             val plant = plantOf(record)
-            if (isFull(plant)) owners[plant.id] = RemovedOwner(plant.id, SubjectType.Plant, shownName(plant), isDeleted(record, zone))
+            if (isFull(plant)) {
+                val at = deletedAt(record, zone)
+                owners[SubjectType.Plant to plant.id] = RemovedOwner(plant.id, SubjectType.Plant, shownName(plant), at != null, at)
+            }
         }
         for (record in propagations) {
             val propagation = propagationOf(record)
-            if (isFull(propagation)) owners[propagation.id] =
-                RemovedOwner(propagation.id, SubjectType.Propagation, shownName(propagation), isDeleted(record, zone))
+            if (isFull(propagation)) {
+                val at = deletedAt(record, zone)
+                owners[SubjectType.Propagation to propagation.id] =
+                    RemovedOwner(propagation.id, SubjectType.Propagation, shownName(propagation), at != null, at)
+            }
         }
 
         val items = mutableListOf<RemovedItem>()
@@ -142,21 +150,26 @@ object RecentlyRemoved {
         for (record in photos) {
             val at = recentRemoval(record, now, zone) ?: continue
             if (record.key.id in examplePhotos) continue
-            if (subjectId(record) == EMPTY_ID) {
+            val id = subjectId(record)
+            if (id == EMPTY_ID) {
                 stripped++
                 continue
             }
-            // Photos of pots, wishes and places aren't listed, since none of those is in the owners
-            val owner = owners[subjectId(record)] ?: continue
-            if (record.key.id in photosWithImages) items += RemovedItem(RemovedKind.Photo, record.key.id, at, null, null, record.key.id, owner)
-            else stripped++
+            val owner = owners[subjectTypeOf(record) to id]
+            if (record.key.id !in photosWithImages) {
+                // Older photos sometimes omit subjectType even when their id names a cutting.
+                // Keep the unavailable-image count, but never offer a link or restore by id alone.
+                if (owner != null || ("subjectType" !in record.data && (SubjectType.Propagation to id) in owners)) stripped++
+            } else if (owner != null) {
+                items += RemovedItem(RemovedKind.Photo, record.key.id, at, null, null, record.key.id, owner)
+            }
         }
         for (record in entries) {
             val at = recentRemoval(record, now, zone) ?: continue
             if (!isNote(record)) continue
             if (subjectId(record) == EMPTY_ID) continue
             if (record.key.id in exampleEntries) continue
-            val owner = owners[subjectId(record)] ?: continue
+            val owner = owners[subjectTypeOf(record) to subjectId(record)] ?: continue
             items += RemovedItem(RemovedKind.Note, record.key.id, at, null,
                 firstLine(textOf(record.data, "text")), photoIdsOf(record).firstOrNull(), owner)
         }
@@ -235,6 +248,8 @@ object RecentlyRemoved {
                         if (!blank(textOf(entry.data, "text"))) continue
                         if (photo.key.id !in photoIdsOf(entry)) continue
                         if ((at - removedAt).absoluteValue > sameStep) continue
+                        // A shared id and a photo reference do not change who the entry belongs to.
+                        if (subjectTypeOf(entry) != subjectTypeOf(photo)) continue
                         restore(entry)
                     }
                     true
