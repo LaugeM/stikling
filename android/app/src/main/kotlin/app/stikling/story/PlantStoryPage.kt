@@ -61,7 +61,13 @@ internal fun PlantStoryPage(collection: CollectionView, plantId: String, onBack:
                     try {
                         val printable = withContext(Dispatchers.IO) {
                             paper.printablePhotos(
-                                decode = { id -> localStoryBitmap(app.media, owner.space, id) },
+                                decode = { id ->
+                                    if (!canPrint()) throw CancellationException()
+                                    localStoryBitmap(app.media,owner.space,id) { chosen ->
+                                        if (!canPrint()) throw CancellationException()
+                                        app.sync.fetchFullPhoto(owner.space,chosen)
+                                    }
+                                },
                                 release = { it.recycle() },
                             )
                         }

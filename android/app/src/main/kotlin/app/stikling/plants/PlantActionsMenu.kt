@@ -58,11 +58,11 @@ internal fun PlantActionsMenu(part: String, doing: PlantDoing, leaving: PlantLea
             else -> Top(doing, standing)
         }
         if (part == "menu") {
-            // The editor's web menu for a plant living with somebody else offers the label, not its story.
-            // Active plants get their story in Share and print, dead and potted-in plants get it here.
-            if (standing?.inCollection == true || standing?.livesElsewhere == true || doing.page.row.plant.livesElsewhere) {
-                PlantPrintLabelRow(doing)
-            } else PlantReaderMenuRows(doing)
+            // PlantDetail's editor menu has no print action for somebody else's plant.
+            // A dead or potted-in plant still gets its print actions here.
+            if (standing?.livesElsewhere != true && !doing.page.row.plant.livesElsewhere) {
+                if (standing?.inCollection == true) PlantPrintLabelRow(doing) else PlantReaderMenuRows(doing)
+            }
         }
     }
 }

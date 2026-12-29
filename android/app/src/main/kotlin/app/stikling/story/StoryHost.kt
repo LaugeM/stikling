@@ -18,7 +18,6 @@ import app.stikling.problems.BackButton
 import app.stikling.problems.Muted
 import app.stikling.problems.PrimaryButton
 import app.stikling.core.storage.RecordStore
-import app.stikling.core.settings.DateStyle
 import app.stikling.core.sync.latestSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +36,7 @@ private sealed interface Read<out T> {
 @Composable
 internal fun <T : Any> StoryHost(
     collection: CollectionView, id: String, missing: Int, onBack: (() -> Unit)?,
-    pinned: Boolean = false, inline: Boolean = false,
+    pinned: Boolean = false,
     read: suspend (StorySource) -> T?, content: @Composable (T, ActiveRecords, StiklingApplication, StoryDates) -> Unit,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
@@ -45,7 +44,7 @@ internal fun <T : Any> StoryHost(
     val owner = sync.active?.takeIf { it.space == collection.space }
     val language = stringResource(R.string.today_language)
     if (owner == null) {
-        if (!inline) StoryNotice(stringResource(R.string.st_history_loading), onBack)
+        StoryNotice(stringResource(R.string.st_history_loading), onBack)
         return
     }
     key(owner.space.owner.name, owner.space.id, owner.person.id, id) {
@@ -59,9 +58,7 @@ internal fun <T : Any> StoryHost(
                     if (app.sync.state.value.active?.let { it.space == owner.space && it.person == owner.person } != true) return@withContext null
                     val zone = TimeZone.currentSystemDefault()
                     val data = scopeRead(StorySource(store, owner, language, zone)) ?: return@withContext null
-                    // GrowthCurveLoader already reads the same setting as part of the plotted series.
-                    val dates = if (inline) StoryDates(language, DateStyle.DayFirst) else
-                        StoryDates.fromSettings(language, store.latestSettings(owner.person, zone)?.data)
+                    val dates = StoryDates.fromSettings(language, store.latestSettings(owner.person, zone)?.data)
                     Read.Data(data, dates)
                 }
                 state = value ?: Read.Missing
@@ -72,8 +69,8 @@ internal fun <T : Any> StoryHost(
             }
         }
         when (val s = state) {
-            Read.Loading -> if (!inline) StoryNotice(stringResource(R.string.st_history_loading), onBack)
-            Read.Missing -> if (!inline) StoryNotice(stringResource(missing), onBack)
+            Read.Loading -> StoryNotice(stringResource(R.string.st_history_loading), onBack)
+            Read.Missing -> StoryNotice(stringResource(missing), onBack)
             Read.Failed -> Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 if (onBack != null) BackButton(stringResource(R.string.back), onBack)
                 Muted(stringResource(R.string.st_history_load_failed))

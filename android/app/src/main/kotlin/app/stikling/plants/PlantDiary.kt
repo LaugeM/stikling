@@ -35,7 +35,7 @@ import kotlinx.datetime.LocalDate
 /** What an entry in the diary can ask for. */
 internal class DiaryActions(
     val openPhoto: (String) -> Unit, val correct: (DiaryEntry) -> Unit, val delete: (DiaryEntry) -> Unit,
-    val selected: String? = null,
+    val selected: HistoryHit? = null,
 )
 
 /** The diary, newest day first. Only the days on screen are laid out, so years of it cost nothing to open. */
@@ -71,12 +71,12 @@ private fun Day(
 ) {
     val entries: @Composable () -> Unit = {
         for (entry in day.entries) key(entry.id) {
-            HistoryTarget(entry.id == actions.selected) { Entry(entry, page, today, text, name, photos, actions) }
+            HistoryTarget(entry.id, actions.selected) { Entry(entry, page, today, text, name, photos, actions) }
         }
         if (day.lines.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // Reading an old line back takes a while, so it isn't done again for every draw. [text] is for one language.
             for (line in day.lines) remember(line, text) { text.body(line) }?.let { body ->
-                HistoryTarget(line.id == actions.selected) { Meta(body) }
+                HistoryTarget(line.id, actions.selected) { Meta(body) }
             }
         }
     }
@@ -227,10 +227,19 @@ internal fun historyEntryOffset(days: List<DiaryDay>, unreadable: Boolean, today
 }
 
 @Composable
-internal fun HistoryTarget(isTarget: Boolean, content: @Composable () -> Unit) {
-    if (!isTarget) { content(); return }
+internal fun rememberHistoryJump(key: String): Pair<HistoryHit?, HistoryJump> {
+    val scope = rememberCoroutineScope()
+    var selected by remember(key) { mutableStateOf<HistoryHit?>(null) }
+    val jump = remember(scope, key) { HistoryJump(scope) { selected = it } }
+    DisposableEffect(jump) { onDispose { jump.cancel() } }
+    return selected to jump
+}
+
+@Composable
+internal fun HistoryTarget(id: String, hit: HistoryHit?, content: @Composable () -> Unit) {
+    if (hit == null || hit.id != id) { content(); return }
     val bring = remember { BringIntoViewRequester() }
-    LaunchedEffect(bring) { bring.bringIntoView() }
+    LaunchedEffect(hit) { if (hit.takeScroll()) bring.bringIntoView() }
     Surface(Modifier.fillMaxWidth().bringIntoViewRequester(bring).semantics { selected = true },
         color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.small) {
         Column(Modifier.padding(6.dp)) { content() }

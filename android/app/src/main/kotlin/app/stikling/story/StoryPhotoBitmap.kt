@@ -9,7 +9,8 @@ import app.stikling.core.storage.RecordSpace
 import java.nio.ByteBuffer
 import kotlinx.coroutines.CancellationException
 
-internal suspend fun localStoryBitmap(media: MediaStore, space: RecordSpace, id: String): Bitmap? =
+internal suspend fun localStoryBitmap(media: MediaStore, space: RecordSpace, id: String,
+                                      fetchFull: (suspend (String) -> Boolean)? = null): Bitmap? =
     printablePhoto(id, load = { photo, size ->
         try {
             media.photo(space, photo, size)
@@ -18,7 +19,7 @@ internal suspend fun localStoryBitmap(media: MediaStore, space: RecordSpace, id:
         } catch (_: java.io.IOException) {
             null
         }
-    }, decode = ::decodeStoryBitmap)
+    }, fetchFull = fetchFull, decode = ::decodeStoryBitmap)
 
 private fun sampleFor(width: Int, height: Int): Int {
     var sample = 1

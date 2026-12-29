@@ -44,6 +44,34 @@ class StoryLogicTest {
         it.toByteArray()
     }
 
+    @Test fun printingFetchesAndDecodesTheFullPictureBeforeUsingAThumbnail() = runBlocking {
+        var fetched = false
+        val order = mutableListOf<String>()
+        val jpeg = jpeg()
+        val result = printablePhoto("chosen", load = { _, size ->
+            order += size.name
+            jpeg.takeIf { size == PhotoSize.Thumbnail || fetched }
+        }, fetchFull = { id -> order += id; fetched = true; true }, decode = { "decoded" })
+        assertEquals("decoded", result)
+        assertEquals(listOf("Full", "chosen", "Full"), order)
+    }
+
+    @Test fun unavailableOriginalFallsBackAndALocalFullImageMakesNoRequest() = runBlocking {
+        val jpeg = jpeg()
+        var requests = 0
+        suspend fun which(hasFull: Boolean): String? {
+            var used = ""
+            return printablePhoto("chosen", load = { _, size ->
+                used = size.name
+                jpeg.takeIf { size == PhotoSize.Thumbnail || hasFull }
+            }, fetchFull = { requests++; false }, decode = { used })
+        }
+        assertEquals("Full", which(true))
+        assertEquals(0, requests)
+        assertEquals("Thumbnail", which(false))
+        assertEquals(1, requests)
+    }
+
     @Test fun onlyActuallyDecodedPhotosDetermineMissingCountAndGrid() = runBlocking {
         val good = jpeg()
         val truncated = good.copyOf(good.size / 2)

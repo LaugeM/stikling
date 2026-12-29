@@ -70,16 +70,20 @@ internal fun StoryPaper.lines(r: Resources, dates: StoryDates): List<PaperLine> 
         notes.forEach { words(dates.day(it.day)); words(it.text) }
     }
     if (given != null || children.isNotEmpty()) heading(R.string.plant_story_come_from_it)
+    fun joined(parts: List<String>): String = if (parts.size < 2) parts.firstOrNull().orEmpty() else
+        r.getString(R.string.st_history_list_and, parts.dropLast(1).joinToString(", "), parts.last())
     given?.let { g ->
         if (g.showsTaken) {
-            val text = g.taken.filter { it.second > 0 }.joinToString(", ") { (kind,n) ->
+            val text = joined(g.taken.filter { it.second > 0 }.map { (kind,n) ->
                 val res = taken[kind] ?: if (kind == "Seed") R.plurals.st_history_taken_seed else R.plurals.st_history_taken_cutting
                 r.getQuantityString(res,n,n)
-            }
+            })
             words(r.getQuantityString(R.plurals.plant_story_given_taken,g.rooted,text,g.rooted))
         }
-        if (g.givenAway > 0) words(r.getString(R.string.st_history_given_away,g.givenAway))
-        if (g.sold > 0) words(r.getString(R.string.st_history_sold_count,g.sold))
+        words(joined(buildList {
+            if (g.givenAway > 0) add(r.getString(R.string.st_history_given_away,g.givenAway.toString()))
+            if (g.sold > 0) add(r.getString(R.string.st_history_sold_count,g.sold.toString()))
+        }))
         if (g.further > 0) words(r.getQuantityString(R.plurals.plant_story_grown_in_turn,g.further,g.further))
     }
     children.forEach { val status = it.statusLabel(r); words(listOfNotNull(it.name,status).joinToString(" · ")) }

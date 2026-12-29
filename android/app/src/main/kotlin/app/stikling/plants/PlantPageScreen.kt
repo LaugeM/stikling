@@ -10,8 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import app.stikling.CollectionView
-import app.stikling.story.PlantGrowthCurve
-import kotlinx.coroutines.launch
+import app.stikling.story.rememberGrowthRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -125,9 +124,12 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     DisposableEffect(model) { onDispose(model::left) }
     val state by model.state.collectAsStateWithLifecycle()
     val photos = remember(active) { PagePhotos(app.media, active.space) { app.sync.fetchFullPhoto(active.space, it) } }
-    PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet, growth = { select ->
-        PlantGrowthCurve(CollectionView(active.space, revision), plantId, select)
-    }) {
+    val days = state.page?.diary
+    val growth = if (days == null) null else {
+        val entries = remember(days) { days.flatMap { day -> day.entries.map { it.id } + day.lines.map { it.id } }.toSet() }
+        rememberGrowthRow(CollectionView(active.space, revision), plantId, SubjectType.Plant, entries)
+    }
+    PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet, growth = growth) {
         AddPhoto(PhotoTarget(active.space, SubjectType.Plant, plantId), it)
     }
 }
@@ -332,8 +334,7 @@ private fun Ready(
         close = close, leave = { sheet = null })
 
     val historyList = rememberLazyListState()
-    val historyScope = rememberCoroutineScope()
-    var selectedEntry by rememberSaveable { mutableStateOf<String?>(null) }
+    val (selectedEntry, historyJump) = rememberHistoryJump(page.row.plant.id)
     val diaryActions = DiaryActions({ viewer = it }, correct = { open("correct:${it.id}") }, delete = { open("delete:${it.id}") }, selected = selectedEntry)
     // One that is potted with another, or lives elsewhere, can't leave the collection from here
     val canMark = page.row.active || page.row.status.let { it != null && it != PlantStatus.Active }
@@ -371,11 +372,7 @@ private fun Ready(
                 // The curve immediately precedes the diary heading in both layouts.
                 val base = historyList.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "growth-curve" }?.index
                 val offset = historyEntryOffset(page.diary, page.unreadable > 0, today, id)
-                if (base != null && offset != null) historyScope.launch {
-                    selectedEntry = null
-                    historyList.scrollToItem(base + offset)
-                    selectedEntry = id
-                }
+                if (base != null && offset != null) historyJump.to(id) { historyList.scrollToItem(base + offset) }
             }
         }
     }

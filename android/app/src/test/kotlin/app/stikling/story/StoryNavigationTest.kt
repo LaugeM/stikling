@@ -4,6 +4,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -78,7 +79,7 @@ class StoryNavigationTest {
     }
 
     private fun waitFor(matcher: SemanticsMatcher) {
-        ui.waitUntil(15_000) { ui.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil("Shows ${matcher.description}", 15_000) { ui.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun click(label: String) {
@@ -111,6 +112,7 @@ class StoryNavigationTest {
         click("Print its story")
         waitFor(hasSetTextAction())
         assertEquals("story:${id(101)}", current.last())
+        checkPrivateStoryPaper(app,active.space,id(101))
         ui.onAllNodesWithText("Private recipient", substring = true).assertCountEquals(0)
         ui.onAllNodesWithText("987654", substring = true).assertCountEquals(0)
         click(child)
@@ -155,6 +157,49 @@ class StoryNavigationTest {
         ui.onNode(point).performScrollTo().performClick()
         waitFor(isSelected() and hasAnyDescendant(hasText("Middle reading")))
         ui.onAllNodes(isSelected() and hasAnyDescendant(hasText("Newest note"))).assertCountEquals(0)
+        ui.mainClock.advanceTimeBy(2_000)
+        ui.onAllNodes(isSelected() and hasAnyDescendant(hasText("Middle reading"))).assertCountEquals(0)
+    }
+
+    @Test @Config(application = PotViewerApplication::class)
+    fun scrollingPastThePlantCurveDoesNotReloadItFromZeroUntilTheRevisionChanges() {
+        val active = seed(CollectionRole.Viewer)
+        val store = runBlocking { app.records.open() }
+        fun record(kind: String, n: Int, fields: String) = RawRecord.read(active.space, kind,
+            """{"id":"${id(n)}","createdAt":"2026-03-01T10:00:00Z",$fields}""")
+        fun point(n: Int, value: Int) = record("measurements", 400+n,
+            """"subjectId":"${id(101)}","entryId":"${id(300+n)}","kind":"Height","value":$value,"measuredAt":"2026-03-0${n}T12:00:00Z"""")
+        runBlocking {
+            store.saveLocal(buildList {
+                for (n in 1..25) {
+                    val day = n.toString().padStart(2,'0')
+                    add(record("timeline",300+n,""""subjectType":"Plant","subjectId":"${id(101)}","kind":"Note","occurredAt":"2026-03-${day}T12:00:00Z","text":"Day $n""""))
+                    if (n <= 3) add(point(n,60+n))
+                }
+            })
+        }
+        var rev by mutableLongStateOf(1)
+        show { OpenPages(app,CollectionView(active.space,rev),listOf("plant:${id(101)}"),R.string.plants_back) {} }
+        waitFor(hasContentDescription("More about this plant"))
+        val list = ui.onNode(hasScrollToIndexAction())
+        val old = hasText("63 cm,",substring=true) and hasClickAction()
+        val replaced = hasText("93 cm,",substring=true) and hasClickAction()
+        fun reveal(matcher: SemanticsMatcher) {
+            ui.waitUntil("Shows point on the growth chart",15_000) {
+                runCatching { list.performScrollToKey("growth-curve") }.isSuccess &&
+                    ui.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+        reveal(old)
+        list.performScrollToKey("day-2026-03-01")
+        ui.onAllNodes(old).assertCountEquals(0)
+        // Change just the backing row; do not notify the profile yet. Recreating the lazy
+        // item must not run a new read behind the still-displayed profile revision.
+        runBlocking { store.saveLocal(listOf(point(3,93))) }
+        reveal(old)
+        ui.onAllNodes(replaced).assertCountEquals(0)
+        ui.runOnIdle { rev++ }
+        reveal(replaced)
     }
 
     @Test @Config(application = StoryEditorApplication::class)
@@ -187,8 +232,14 @@ class StoryNavigationTest {
         val menu = hasContentDescription("More about this plant")
         waitFor(menu)
         ui.onNode(menu).performClick()
-        waitFor(hasText("Print a label") and hasClickAction())
-        ui.onNodeWithText("Print a label").assertHasClickAction()
+        if (hasStory) {
+            waitFor(hasText("Print a label") and hasClickAction())
+            ui.onNodeWithText("Print a label").assertHasClickAction()
+        } else {
+            // The editor's web sheet for someone else's plant offers neither print action.
+            waitFor(hasText("Delete plant") and hasClickAction())
+            ui.onNodeWithText("Print a label").assertDoesNotExist()
+        }
         // None of these away/potted-in plants uses the active editor's nested Share and print.
         ui.onAllNodesWithText("Share and print").assertCountEquals(0)
         if (hasStory) {
@@ -199,8 +250,14 @@ class StoryNavigationTest {
             waitFor(menu)
         } else {
             ui.onAllNodesWithText("Print its story").assertCountEquals(0)
-            back()
+            // Back from a modal belongs to its dialog, not the underlying activity's navigation stack.
+            val dismissSheet = SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.Dismiss)
+            ui.onNode(dismissSheet).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.Dismiss)
+            ui.waitUntil("The plant menu has closed",15_000) {
+                ui.onAllNodes(hasText("Delete plant")).fetchSemanticsNodes().isEmpty()
+            }
             waitFor(menu)
+            ui.onNodeWithText("Delete plant").assertDoesNotExist()
         }
     }
 
