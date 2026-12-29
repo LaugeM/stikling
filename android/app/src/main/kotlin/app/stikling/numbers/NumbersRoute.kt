@@ -92,7 +92,8 @@ internal fun NumbersRoute(view: CollectionView, first: NumbersPage, exit: (Numbe
     val owner = sync.active?.takeIf { it.space == view.space }
     val saveController=rememberYearSaveController(owner?.let(::yearOwnerIdentity), view.revision)
     Column {
-        YearSaveMessage(saveController)
+        // It stands above the page, so it needs the page's own margin.
+        YearSaveMessage(saveController, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         if (owner == null) {
             SideEffect { saveController.publish(null) }
             Loading(Modifier.padding(24.dp))

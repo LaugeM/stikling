@@ -128,6 +128,6 @@ internal fun rememberYearSaveController(owner: String?, revision: Long? = null):
 }
 
 @Composable
-internal fun YearSaveMessage(controller: YearSaveController) {
-    controller.message?.let { Text(stringResource(it),Modifier.semantics { liveRegion=LiveRegionMode.Polite }) }
+internal fun YearSaveMessage(controller: YearSaveController, modifier: Modifier = Modifier) {
+    controller.message?.let { Text(stringResource(it),modifier.semantics { liveRegion=LiveRegionMode.Polite }) }
 }
