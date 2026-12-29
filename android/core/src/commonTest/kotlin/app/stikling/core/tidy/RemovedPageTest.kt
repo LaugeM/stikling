@@ -53,6 +53,61 @@ class RemovedPageTest {
     }
 
     @Test
+    fun childrenUseTheTypeAndIdOfTheirOwnerForTheNameRemovalAndLink() = runTest {
+        val plant = raw("plants", 1, """"nickname":"Fern","deletedAt":"$at"""")
+        val cutting = raw("propagations", 1, """"nickname":"Cutting","deletedAt":null""")
+        val kinds = listOf(SubjectType.Plant, SubjectType.Propagation, SubjectType.Pot, SubjectType.Wish, SubjectType.Place)
+        val children = kinds.flatMapIndexed { i, type ->
+            val owner = """"subjectId":"${id(1)}","subjectType":"${type.name}","deletedAt":"$at""""
+            listOf(raw("photos", 2 + i * 2, owner), raw("timeline", 3 + i * 2, """$owner,"kind":"Note""""))
+        }
+        val records = listOf(plant, cutting) + children
+        val loader = RemovedPageLoader(space, { kind -> records.filter { it.key.kind == kind } }, { true })
+        val groups = loader.load(CollectionRole.Editor, now, zone, labels).sections
+        val photos = groups.single { it.kind == RemovedKind.Photo }.rows
+        val notes = groups.single { it.kind == RemovedKind.Note }.rows
+        assertEquals(listOf(id(2), id(4)), photos.map { it.item.id })
+        assertEquals(listOf(id(3), id(5)), notes.map { it.item.id })
+        for (pair in listOf(photos, notes)) {
+            assertEquals(listOf("Fern", "Cutting"), pair.map { it.ownerName })
+            assertEquals(listOf(Instant.parse(at), null), pair.map { it.item.owner?.removedAt })
+            assertEquals(listOf("Fern", null), pair.map { it.alsoPutsBack })
+            assertEquals(listOf("plants/" + id(1), "propagations/" + id(1)), pair.map { it.openLink })
+        }
+    }
+
+    @Test
+    fun anUntypedPhotoCanCountAsMissingWithoutOfferingTheWrongOwner() = runTest {
+        val cutting = raw("propagations", 1, """"nickname":"Cutting","deletedAt":null""")
+        val photo = raw("photos", 2, """"subjectId":"${id(1)}","deletedAt":"$at"""")
+        val records = listOf(cutting, photo)
+        for (hasImage in listOf(false, true)) {
+            val loader = RemovedPageLoader(space, { kind -> records.filter { it.key.kind == kind } }, { hasImage })
+            val page = loader.load(CollectionRole.Editor, now, zone, labels)
+            assertTrue(page.sections.isEmpty(), "An absent type does not identify this cutting")
+            assertEquals(if (hasImage) 0 else 1, page.stripped)
+        }
+    }
+
+    @Test
+    fun puttingBackAPhotoLeavesAnotherSubjectsEmptyEntryRemoved() = runTest {
+        val plant = raw("plants", 1, """"nickname":"Fern","deletedAt":"$at"""")
+        val cutting = raw("propagations", 1, """"nickname":"Cutting","deletedAt":"$at"""")
+        val plantChild = """"subjectId":"${id(1)}","subjectType":"Plant","deletedAt":"$at""""
+        val cuttingChild = """"subjectId":"${id(1)}","subjectType":"Propagation","deletedAt":"$at""""
+        val photo = raw("photos", 2, plantChild)
+        val fields = """"kind":"Photo","photoIds":["${id(2)}"]"""
+        val linked = raw("timeline", 3, """$plantChild,$fields""")
+        val other = raw("timeline", 4, """$cuttingChild,$fields""")
+        val records = listOf(plant, cutting, photo, linked, other)
+        val loader = RemovedPageLoader(space, { kind -> records.filter { it.key.kind == kind } }, { true })
+        val shown = loader.load(CollectionRole.Editor, now, zone, labels).sections.single { it.kind == RemovedKind.Photo }.rows.single()
+        val result = loader.preparePutBack(shown.item, CollectionRole.Editor, null, now, zone)
+        assertEquals(listOf(plant.key, photo.key, linked.key), result.writes.map { (it as RecordWrite.Edit).key })
+        assertEquals(listOf(id(2)), result.queueUpload)
+    }
+
+    @Test
     fun loadingChecksTheRoleBeforeReadingAnything() = runTest {
         var reads = 0
         val loader = RemovedPageLoader(space, { reads++; emptyList() }, { reads++; false })
@@ -104,7 +159,8 @@ class RemovedPageTest {
         val edits = result.writes.map { it as RecordWrite.Edit }
         assertEquals(listOf(owner.key, photo.key, bundled.key), edits.map { it.key })
         val after = photo.edit(edits[1].edits).data
-        assertFalse("deletedAt" in after)
+        assertEquals(JsonNull, after["deletedAt"])
+        assertEquals(after["updatedAT"], after["updatedAt"])
         assertEquals(JsonNull, after["DELETEDAT"])
         assertNotEquals(photo.data["updatedAT"], after["updatedAT"])
         assertEquals(JsonPrimitive(123), after["future"])

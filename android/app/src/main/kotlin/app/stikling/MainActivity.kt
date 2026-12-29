@@ -53,6 +53,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import kotlinx.serialization.json.Json
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -76,11 +77,8 @@ import app.stikling.account.AccountSession
 import app.stikling.account.AccountState
 import app.stikling.account.RemoveFromPhone
 import app.stikling.account.rememberSignIn
-import app.stikling.away.AwayScreen
-import app.stikling.careintervals.CareIntervalsScreen
 import app.stikling.careintervals.DoneCareAction
 import app.stikling.careintervals.TodayCareActions
-import app.stikling.orders.OrdersScreen
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.photos.AddPhotosRoute
 import app.stikling.photos.AddPhotosRow
@@ -90,7 +88,6 @@ import app.stikling.photos.ShareActivity
 import app.stikling.plants.ControlShape
 import app.stikling.plants.OpenPages
 import app.stikling.plants.PlantsScreen
-import app.stikling.pots.PotsScreen
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalFormPlace
@@ -102,7 +99,6 @@ import app.stikling.problems.LocalReportProblem
 import app.stikling.problems.ProblemsRoute
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
-import app.stikling.rooms.RoomsScreen
 import app.stikling.round.OnePlantRoute
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundRoute
@@ -124,12 +120,7 @@ import app.stikling.today.TodayComingBackState
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
-import app.stikling.ownkinds.KindsOfCareScreen
-import app.stikling.ownkinds.MeasurementKindsScreen
-import app.stikling.supplies.SuppliesScreen
-import app.stikling.sellers.SellersScreen
 import app.stikling.today.rowPhotos
-import app.stikling.wishes.WishlistScreen
 
 class MainActivity : ComponentActivity() {
     // Counts taps on the daily notification or widget, so each one brings Today to the front.
@@ -417,6 +408,13 @@ internal fun StiklingApp(
     var startPropagation by rememberSaveable { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     val more = rememberMoreStack()
+    val context = LocalContext.current.applicationContext
+    var lastWeekVisit by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(more.weekVisit) {
+        val visit = more.weekVisit
+        lastWeekVisit?.takeIf { it != visit }?.let { app.stikling.week.WeekModel.leave(context, it) }
+        lastWeekVisit = visit
+    }
     // Goes up each time the away page is opened, so it can tell a fresh opening from a turn of the phone
     var awayNavId by rememberSaveable { mutableIntStateOf(0) }
     // Pests and problems, over whichever tab it was opened from: "" for the list, else one of its pages.
@@ -447,6 +445,7 @@ internal fun StiklingApp(
     UnsavedFormsDialog(unsaved)
     var seenToday by rememberSaveable { mutableIntStateOf(0) }
     fun openMore(page: MoreDestination) {
+        if (current != Tab.More) covered.removeState(Tab.More.name)
         if (page is MoreDestination.Away) awayNavId++
         more.push(page)
         current = Tab.More
@@ -592,6 +591,9 @@ internal fun StiklingApp(
                         }
                     }
                     else -> covered.KeepPage(current.name) { CompositionLocalProvider(LocalFormPlace provides current.forms) {
+                        // Keep the menu while a page covers it. Entering More from another tab
+                        // starts a fresh tab, including this holder and the menu's scroll position.
+                        val menu = rememberSaveableStateHolder()
                         when {
                             current == Tab.Today && pagesOnToday.isNotEmpty() -> OpenPages(
                                 LocalContext.current.applicationContext as StiklingApplication, collection, pagesOnToday, R.string.round_back_today_button,
@@ -659,13 +661,15 @@ internal fun StiklingApp(
                             }
                             current != Tab.More -> EmptyPage(current)
                             else -> when (val destination = more.current) {
-                                null -> MorePage(
-                                    account, signIn, sync, refresh,
-                                    onOpen = ::openMore,
-                                    removal = removal,
-                                    photos = photos,
-                                    onOpenProblems = { problems = "" },
-                                )
+                                null -> menu.SaveableStateProvider("menu") {
+                                    MorePage(
+                                        account, signIn, sync, refresh,
+                                        onOpen = ::openMore,
+                                        removal = removal,
+                                        photos = photos,
+                                        onOpenProblems = { problems = "" },
+                                    )
+                                }
                                 MoreDestination.Migration -> MigrationGuide(::closeMore)
                                 MoreDestination.Report -> ReportProblemPage(::closeMore)
                                 MoreDestination.Backup -> backup(::closeMore)
@@ -678,8 +682,16 @@ internal fun StiklingApp(
                                     personal = personalSettings,
                                     notifications = notificationSettings,
                                 )
-                                is MoreDestination.CollectionPage -> key(collection.space) {
-                                    MoreCollectionPage(destination, collection, checkNotNull(sync.active), awayNavId, ::closeMore, ::openMore)
+                                is MoreDestination.CollectionPage -> {
+                                    // Keep drafts across role changes. The keys must also match after a process restart.
+                                    val route = remember(destination) { Json.encodeToString(MoreDestination.serializer(), destination) }
+                                    key(collection.space.owner.name, collection.space.id, route) {
+                                        destination.Content(MorePageContext(
+                                            collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
+                                            addPlant = { selectTab(Tab.Plants, newPlant = true) },
+                                            addBatch = { selectTab(Tab.Propagate, newPropagation = true) },
+                                        ))
+                                    }
                                 }
                             }
                         }
@@ -687,35 +699,6 @@ internal fun StiklingApp(
                 }
             } }
         }
-    }
-}
-
-@Composable
-private fun MoreCollectionPage(
-    page: MoreDestination.CollectionPage,
-    collection: CollectionView,
-    active: ActiveRecords,
-    awayNavId: Int,
-    back: () -> Unit,
-    open: (MoreDestination) -> Unit,
-) {
-    when (page) {
-        MoreDestination.Rooms -> RoomsScreen(collection, onBack = back)
-        MoreDestination.CareIntervals -> CareIntervalsScreen(collection, active, onBack = back)
-        MoreDestination.Wishlist -> WishlistScreen(collection, onBack = back)
-        MoreDestination.Pots -> PotsScreen(collection, onBack = back)
-        MoreDestination.CareKinds -> KindsOfCareScreen(collection, onBack = back)
-        MoreDestination.MeasureKinds -> MeasurementKindsScreen(collection, onBack = back)
-        MoreDestination.Orders -> OrdersScreen(collection, active, onBack = back)
-        is MoreDestination.Away -> AwayScreen(
-            collection,
-            onBack = back,
-            openEditId = page.editId,
-            openedFromToday = page.fromToday,
-            navId = awayNavId,
-        )
-        MoreDestination.Sellers -> SellersScreen(collection, onBack = back)
-        MoreDestination.Supplies -> SuppliesScreen(collection, onBack = back, onOpenSellers = { open(MoreDestination.Sellers) })
     }
 }
 

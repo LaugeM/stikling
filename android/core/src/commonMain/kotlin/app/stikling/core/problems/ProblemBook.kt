@@ -25,6 +25,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.time.Instant
 
 /** One ingredient of a recipe, or of the copy a treatment keeps. The units are the stored names. */
@@ -42,6 +43,7 @@ data class PlanRead(val id: String, val name: String, val steps: List<PlanStepRe
 data class TreatmentRead(
     val treatment: PestTreatment, val what: String?, val notes: String?, val recipeId: String?,
     val ingredients: List<IngredientRead>, val isRelease: Boolean, val newTrap: Boolean, val photos: Int,
+    val treatedPlantIds: List<String>? = null,
 )
 
 data class CaseRead(
@@ -136,6 +138,7 @@ class ProblemReader(
                         treatment, row.string("what"), row.string("notes"), row.string("recipeId"),
                         row.objects("ingredients").map(::ingredient), row.flag("isRelease"), row.flag("newTrap"),
                         linePhotos[treatment.id]?.size ?: 0,
+                        (row.webField("treatedPlantIds") as? JsonArray)?.map { it.jsonPrimitive.content.lowercase() },
                     )
                 },
                 casePhotos[view.case.id]?.size ?: 0,
