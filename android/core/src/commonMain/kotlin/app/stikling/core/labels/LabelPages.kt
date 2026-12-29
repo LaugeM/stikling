@@ -181,11 +181,6 @@ sealed interface LabelDestination {
 }
 data class LabelAccess(val accountAvailable: Boolean, val wasSignedIn: Boolean, val syncing: Boolean,
                        val hasSynced: Boolean, val syncFailed: Boolean, val elapsedMs: Long) {
-    /** The account may not have supplied a local collection yet. Use the same missing-link decision,
-     * including the first sync deadline and retryable failures, rather than inventing a permanent wait. */
-    fun withoutCollection(code: String?): LabelDestination =
-        LabelRoutes.parseCode(code)?.let { missing(it, deleted = false) } ?: LabelDestination.Bad
-
     internal fun missing(id: String, deleted: Boolean): LabelDestination = when {
         deleted -> LabelDestination.Deleted
         !accountAvailable || !wasSignedIn -> LabelDestination.SignedOut(

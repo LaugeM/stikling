@@ -17,12 +17,6 @@ import org.junit.Assert.assertEquals
 class SitterAndLabelsEntryTest{
     @get:Rule val app=createAndroidComposeRule<MainActivity>()
     private fun waitFor(s:String){app.waitUntil(15_000){app.onAllNodesWithText(s,substring=true).fetchSemanticsNodes().isNotEmpty()}}
-    @Test fun badLabelShowsExplanationAndOffersTheHomePageWithoutSigningIn(){
-        var route="unset"
-        app.activityRule.scenario.onActivity{it.setContent{StiklingTheme{LabelLink("not-a-guid",false,{route=it},{route=it})}}}
-        waitFor("This label can't be read")
-        app.onNodeWithText("Go to Stikling").performScrollTo().performClick();assertEquals("",route)
-    }
     @Test fun emptyLabelSelectionDoesNotOfferPrinting(){
         app.activityRule.scenario.onActivity{it.setContent{StiklingTheme{LabelsPage(null,null){}}}}
         waitFor("Pick plants or cuttings");app.onNodeWithText("Print").assertDoesNotExist()

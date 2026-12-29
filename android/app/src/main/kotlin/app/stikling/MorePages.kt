@@ -9,6 +9,7 @@ import app.stikling.ownkinds.KindsOfCareScreen
 import app.stikling.ownkinds.MeasurementKindsScreen
 import app.stikling.pots.PotsScreen
 import app.stikling.rooms.RoomsScreen
+import app.stikling.sitter.SitterSheet
 import app.stikling.sellers.SellersScreen
 import app.stikling.supplies.SuppliesScreen
 import app.stikling.wishes.WishlistScreen
@@ -67,7 +68,16 @@ internal sealed interface MoreDestination {
 
     @Serializable data class Away(val fromToday: Boolean = false, val editId: String? = null) : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            AwayScreen(collection, onBack = back, openEditId = editId, openedFromToday = fromToday, navId = awayNavId)
+            AwayScreen(collection, onBack = back, openEditId = editId, openedFromToday = fromToday,
+                navId = awayNavId, onSitter = { open(Sitter) }, returnToSheet = previous == Sitter)
+        }
+    }
+
+    @Serializable data object Sitter : CollectionPage {
+        @Composable override fun Content(context: MorePageContext) = with(context) {
+            SitterSheet(onNavigate = { route ->
+                if (route == "away") back() else open(Away(editId = route.removePrefix("away/")))
+            }, onBack = back)
         }
     }
 

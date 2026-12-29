@@ -347,6 +347,9 @@ class Walk:
             scrolled = self.phone.scrolled
             self.phone.tap(found)
             self.seen(page, self.text.get(expected, expected))
+            if page == "away":
+                self.phone.tap(self.phone.find(self.text["sitter_sheet_away_sitter_sheet"], whole=True))
+                self.seen("sitter", self.text["sitter_sheet_intro"])
 
     def form(self):
         """A half typed plant survives a turn of the phone and a stop by Android, and then it is saved."""
