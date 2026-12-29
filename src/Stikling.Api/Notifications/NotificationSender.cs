@@ -217,11 +217,13 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
             """).ToListAsync(cancellationToken);
     }
 
-    /// <summary>Undoes the claim for these people, except where the schedule has changed since.</summary>
+    /// <summary>Undoes the claim for these people, except where the schedule has changed since.
+    /// EF Core doesn't try raw SQL again on its own, and batches that give back at the same moment can deadlock.
+    /// Without another try a whole batch would miss the day. A second run of it changes nothing.</summary>
     private static Task GiveBackAsync(StiklingDbContext db, List<Turn> turns, CancellationToken cancellationToken)
     {
         var json = Json(turns);
-        return db.Database.ExecuteSqlAsync($"""
+        return db.RetryingAsync(() => db.Database.ExecuteSqlAsync($"""
             UPDATE s
             SET s.[LastSentOn] = t.[Previous], s.[NextSendAt] = t.[Due]
             FROM [NotificationSchedules] AS s
@@ -229,7 +231,7 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
                 ON s.[PersonId] = t.[PersonId]
             WHERE s.[LastSentOn] = t.[Day]
                 AND (s.[NextSendAt] = t.[Next] OR (s.[NextSendAt] IS NULL AND t.[Next] IS NULL))
-            """, cancellationToken);
+            """, cancellationToken));
     }
 
     // Without the message, which the database has no use for
