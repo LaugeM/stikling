@@ -1,6 +1,9 @@
 package app.stikling.sitter
 
 import android.content.Intent
+import androidx.activity.compose.BackHandler
+import app.stikling.plantform.FormPlace
+import app.stikling.plantform.GuardFormPlace
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -58,7 +61,7 @@ import kotlin.time.Clock
             try {
                 val store=app.records.open()
                 if(app.sync.state.value.active!=active)return@LaunchedEffect
-                val s=SitterSession(store,active,{app.sync.state.value.active==active},{app.sync.localWrite(active)},zone)
+                val s=SitterSession(store,active,{app.sync.state.value.active==active},{app.sync.localWrite(active)},SitterNotes(app.noBackupFilesDir, active.space),zone)
                 val d=s.load()
                 if(app.sync.state.value.active==active){session=s;data=d}
             }catch(e:CancellationException){throw e}catch(_:Exception){loadFailed=true;session=null;data=null}
@@ -84,12 +87,24 @@ import kotlin.time.Clock
             if(busy || field!=null || session==null)return
             q.opened(k);field=k;opened=row;before=old;draft=v;editingText=text;if(!text)save()
         }
-        GuardForm(id="sitter-sheet",space=active.space.id,makes=null,unsaved=field!=null && draft!=before,photos=false,leave={close();onBack()},saving=busy)
+        var asking by rememberSaveable { mutableStateOf(false) }
+        GuardFormPlace(FormPlace.More)
+        BackHandler(enabled = field != null) {
+            if (!busy) {
+                if (draft != before) asking = true else close()
+            }
+        }
+        if (asking) LeaveDialog(stay = { asking = false }) {
+            asking = false
+            close()
+        }
+        GuardForm(id="sitter-sheet",space=active.space.id,makes=null,unsaved=field!=null && draft!=before,photos=false,leave={close()},saving=busy)
 
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             TextButton(onClick=onBack,enabled=!busy && field==null){Text(stringResource(R.string.back))}
             Text(stringResource(R.string.sitter_sheet_page_title),style=MaterialTheme.typography.headlineMedium)
             Text(stringResource(R.string.sitter_sheet_intro))
+            Text(stringResource(R.string.sitter_private_notes))
             if(loadFailed){Text(stringResource(R.string.ci_load_failed));Button(onClick={seq++}){Text(stringResource(R.string.plants_retry))}}
             val d=data?:run{if(!loadFailed)Text(stringResource(R.string.loading));return@Column}
             val p=remember(d,today,words){SitterPageRules.build(d,today,zone,words)};val choices=p.choices
@@ -152,7 +167,7 @@ import kotlin.time.Clock
                     }catch(e:CancellationException){throw e}catch(_:Exception){printFailed=true}finally{printing=false}
                 }}
             }){Text(stringResource(R.string.sitter_sheet_print))}
-            TextButton(onClick={try{context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,p.shareText(words)),null))}catch(_:Exception){printFailed=true}}){Text(stringResource(R.string.wishes_wishlist_share_as_text))}
+            TextButton(onClick={try{check(app.sync.state.value.active == active);context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,p.shareText(words)),null))}catch(_:Exception){printFailed=true}}){Text(stringResource(R.string.wishes_wishlist_share_as_text))}
             if(printFailed)Text(stringResource(R.string.sitter_sheet_share_failed))
             Text(p.title,style=MaterialTheme.typography.headlineSmall);Text(p.header);p.generalNote?.let{Text(it)}
             p.box.check.forEach{Text(it)};p.box.steps.forEach{(n,s)->Text(listOfNotNull(n,s).joinToString(": "))};p.box.topUp?.let{Text(it)}

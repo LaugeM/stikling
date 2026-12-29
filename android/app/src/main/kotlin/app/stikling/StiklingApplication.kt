@@ -86,6 +86,9 @@ open class StiklingApplication : Application() {
         photoCache.evictAll()
         backupDays.forget(space)
         app.stikling.orders.cleanOrderCopies(cacheDir, Long.MAX_VALUE)
+        if (space.owner == RecordOwner.Collection) {
+            check(app.stikling.sitter.SitterNotes.folder(noBackupFilesDir, space).deleteRecursively())
+        }
         if (space.owner == RecordOwner.Person) {
             check(SheetCopy.folder(noBackupFilesDir, space).deleteRecursively())
             times.edit(commit = true) { remove(space.id) }

@@ -10,6 +10,8 @@ import app.stikling.core.sync.*
 import app.stikling.core.today.*
 import app.stikling.storage.saveWrites
 import kotlinx.datetime.TimeZone
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.*
 import kotlin.time.Clock
 import java.util.UUID
@@ -34,11 +36,14 @@ internal fun SitterChoices.withField(k:String,v:String?):SitterChoices=when(k){
 
 internal class SitterSession(private val store:RecordStore,private val active:ActiveRecords,
     private val isCurrent:()->Boolean,private val changed:()->Unit,
-    private val zone:TimeZone=TimeZone.currentSystemDefault(),private val clock:Clock=Clock.System) {
+    private val notes: SitterNotes, private val zone:TimeZone=TimeZone.currentSystemDefault(),private val clock:Clock=Clock.System) {
     private val role=CollectionRole.Editor
     suspend fun load():SitterData {
         check(active.canEdit && isCurrent())
-        return SitterSheetLoader(store).load(active.space,role,zone).also{check(isCurrent())}
+        val data = SitterSheetLoader(store).load(active.space,role,zone)
+        val choices = withContext(Dispatchers.IO) { notes.applyTo(data.choices) }
+        check(isCurrent())
+        return data.copy(choices = choices)
     }
     suspend fun save(field:String,openedJson:String?,original:String?,typed:String?,answers:EditAnswers=EditAnswers()) {
         require(active.canEdit); val plant=field.startsWith("water:");val id=if(plant)field.removePrefix("water:")else SITTER_SHEET_ID
@@ -51,7 +56,16 @@ internal class SitterSession(private val store:RecordStore,private val active:Ac
             val base=opened?.let{EditBase.of(latest,it,answers,ctx)} ?: latest?.let{EditBase.of(latest,it,answers,ctx)}
             val fresh=base?.row
             fun scalar(v:String?)=buildJsonObject{put("value",v)}
-            if(plant){
+            if (field in SitterNotes.fields) {
+                val choices = fresh?.let { SitterChoices.read(it.data) } ?: SitterChoices()
+                withContext(Dispatchers.IO) {
+                    val now = notes.applyTo(choices).field(field)
+                    val result = EditShape().merge(scalar(original), scalar(typed), scalar(now), answers)["value"]?.jsonPrimitive?.contentOrNull
+                    check(isCurrent())
+                    if (result != now) notes.save(field, result.orEmpty())
+                }
+                emptyList<RecordWrite>() to Unit
+            } else if(plant){
                 val row=checkNotNull(fresh)
                 val now=row.data.webField("waterBy")?.takeUnless{it==JsonNull}?.jsonPrimitive?.content
                 val result=EditShape().merge(scalar(original),scalar(typed),scalar(now),answers)["value"]?.jsonPrimitive?.contentOrNull

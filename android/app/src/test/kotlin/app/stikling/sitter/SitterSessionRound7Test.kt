@@ -12,20 +12,35 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 
 class SitterSessionRound7Test {
     private val store=MemoryRecordStore(); private val owner=ActiveRecords()
     private val kind=RecordKinds.sitterSheets.name; private val key=RecordKey(owner.space,kind,SITTER_SHEET_ID)
     private var current=true; private var changes=0
-    private val session=SitterSession(store,owner,{current},{changes++})
+    @get:Rule val temp = TemporaryFolder()
+    private val notes by lazy { SitterNotes(temp.root, owner.space) }
+    private val session by lazy { SitterSession(store,owner,{current},{changes++},notes) }
     private fun row(note:String)="""{"id":"$SITTER_SHEET_ID","generalNote":"$note","hiddenFuture":{"nested":17},"updatedAt":"2026-01-10T12:00:00Z"}"""
     @Test fun changingOnlyTheNotePreservesUnknownsAndDuplicateSaveIsANoop()=runBlocking{
         val start=row("old");store.saveLocal(listOf(RawRecord.read(owner.space,kind,start)))
         session.save("generalNote",start,"old","mine");session.save("generalNote",start,"old","mine")
         val d=store.find(key)!!.data
-        assertEquals("mine",d.webField("generalNote")?.jsonPrimitive?.content)
+        assertEquals("old",d.webField("generalNote")?.jsonPrimitive?.content)
         assertEquals(17,d["hiddenFuture"]?.jsonObject?.get("nested")?.jsonPrimitive?.int)
-        assertEquals(1,changes)
+        assertEquals("mine", session.load().choices.generalNote)
+        assertEquals(0,changes)
+    }
+    @Test fun privateTextNeverEntersTheCollectionEvenAfterChangingLayout() = runBlocking {
+        for (field in SitterNotes.fields) session.save(field, null, null, "private $field")
+        assertNull(store.find(key))
+        assertEquals(0, changes)
+        session.save("layout", null, "Labels", "Chart")
+        assertFalse(store.find(key)!!.json.contains("private"))
+        val reopened = SitterSession(store, owner, {true}, {}, SitterNotes(temp.root, owner.space))
+        for (field in SitterNotes.fields) assertEquals("private $field", reopened.load().choices.field(field))
+        assertTrue(runCatching { reopened.save("generalNote", null, null, "other") }.exceptionOrNull() is AskFirst)
     }
     @Test fun aConcurrentFirstSheetCannotSilentlyOverwriteAUserNote()=runBlocking{
         store.saveLocal(listOf(RawRecord.read(owner.space,kind,row("other"))))
@@ -48,7 +63,7 @@ class SitterSessionRound7Test {
     @Test fun signedInViewerAndHelperCannotReadOrWriteTheSitterEditor()=runBlocking{
         for(role in listOf(CollectionRole.Helper,CollectionRole.Viewer)){
             val subject=ActiveRecords(login=Login("synthetic"),role=role)
-            val readOnly=SitterSession(store,subject,{true},{error("must not write")})
+            val readOnly=SitterSession(store,subject,{true},{error("must not write")},notes)
             assertTrue(runCatching{readOnly.load()}.isFailure)
             assertTrue(runCatching{readOnly.save("generalNote",null,null,"no")}.isFailure)
             assertNull(store.find(key))
