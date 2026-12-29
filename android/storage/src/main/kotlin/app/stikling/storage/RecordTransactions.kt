@@ -295,12 +295,14 @@ internal class RecordTransactions(
             }.executeAsList().partition { it.second }
             val refused = listed(space.refusedKey, space).toSet()
             val (turnedAway, changes) = readable.map { it.first }.partition { it in refused }
+            val blocked = queries.changedRecords(space.droppedKey, space.id, owner) { kind, id, mark, _ ->
+                WaitingItem(RecordKey(space, kind, id), mark)
+            }.executeAsList()
             return OnlyHere(
                 changes = changes,
                 unreadable = unreadable.map { it.first },
-                turnedAway = turnedAway + queries.changedRecords(space.droppedKey, space.id, owner) { kind, id, mark, _ ->
-                    WaitingItem(RecordKey(space, kind, id), mark)
-                }.executeAsList(),
+                turnedAway = turnedAway + blocked,
+                blocked = blocked.toSet(),
                 media = if (space.owner == RecordOwner.Collection) listed(MEDIA_NOTES, space) else emptyList(),
                 refusedUploads = if (space.owner == RecordOwner.Collection) listed(REFUSED_UPLOADS, space).toSet() else emptySet(),
             )

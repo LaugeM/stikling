@@ -970,6 +970,7 @@ abstract class RecordStoreContract {
         val blocked = store.pending(home, kinds, 10, null).single()
         assertTrue(blocked.blocked)
         assertEquals(blocked.mark, store.turnedAwayMark(plant.key))
+        assertEquals(setOf(WaitingItem(plant.key, blocked.mark)), store.onlyHere(home).blocked)
         assertEquals(0, store.countPending(home, kinds))
         assertFalse(store.removePerson("sam", emptySet()))
 

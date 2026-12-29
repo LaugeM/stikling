@@ -255,6 +255,7 @@ class MemoryRecordStore : SignInStore {
     private fun onlyHereLocked(space: RecordSpace) = OnlyHere(
         changes = items(marks, space).filter { it !in refused },
         turnedAway = items(marks, space).filter { it in refused } + items(dropped, space),
+        blocked = items(dropped, space).toSet(),
         refusedUploads = refusedUploads.filter { it.key.space == space }.toSet(),
         media = mediaNotes.filter { it.space == space }.sortedWith(compareBy({ it.kind }, { it.id })).map { WaitingItem(it, "") },
     )
