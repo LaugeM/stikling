@@ -31,6 +31,25 @@ class MoreWebLinkTest {
 
     private val launches get() = shadowOf(app.activity.application)
 
+    @Test fun nativeHintsNameTheMatchingMoreEntryInBothLanguages() {
+        val hints = mapOf(
+            R.string.plant_form_pots_none to R.string.pots_title,
+            R.string.plant_form_fields_empty to R.string.plant_form_fields,
+            R.string.plant_form_fields_help to R.string.plant_form_fields,
+            R.string.plant_page_no_products to R.string.feeds_products_title,
+            R.string.act_potup_no_mixes to R.string.soil_mixes_mixes_title,
+        )
+        for (language in listOf("en", "da")) {
+            val config = android.content.res.Configuration(app.activity.resources.configuration)
+            config.setLocale(java.util.Locale.forLanguageTag(language))
+            val context = app.activity.createConfigurationContext(config)
+            for ((hint, destination) in hints) {
+                val text = context.getString(hint)
+                assertTrue(text, text.contains(context.getString(destination)) && !text.contains("stikling.app"))
+            }
+        }
+    }
+
     private fun showMore(signedIn: Boolean) {
         val application = app.activity.application as StiklingApplication
         app.activityRule.scenario.onActivity {
