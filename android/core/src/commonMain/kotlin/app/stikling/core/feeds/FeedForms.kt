@@ -39,7 +39,7 @@ internal fun nutrientRows(fields: List<Pair<String,String>>, stored: JsonObject?
     }
     require(Regex("""[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)""").matches(decimal))
     val known = buildJsonObject { put("nutrient",nutrient); put("percent",number(JsonPrimitive(decimal))) }
-    val before = stored?.objects("nutrients",true)?.firstOrNull { it.enumValue("nutrient",nutrients) == JsonPrimitive(nutrient) }
+    val before = stored?.objects("nutrients")?.firstOrNull { it.enumValue("nutrient",nutrients) == JsonPrimitive(nutrient) }
     JsonObject(known + before?.except(known.keys).orEmpty())
 })
 
@@ -88,16 +88,9 @@ internal fun sameTyped(a: JsonElement?, b: JsonElement?): Boolean = when {
 }
 /** StoredJson.WithoutNulls restores a missing/null list to its default and skips only null entries.
  * A non-null value of the wrong shape must still be rejected. */
-internal fun JsonObject.storedObjectList(key: String): List<JsonObject> =
-    webField(key)?.takeUnless { it == JsonNull }?.jsonArray?.mapNotNull {
-        if (it == JsonNull) null else it.jsonObject
-    }.orEmpty()
+internal fun JsonObject.storedObjectList(key: String): List<JsonObject> = screenRows(key)
 
-private fun JsonObject.objects(key: String, nullAsEmpty: Boolean = false): List<JsonObject> {
-    val a = webField(key) ?: return emptyList()
-    if (a == JsonNull && nullAsEmpty) return emptyList()
-    return requireNotNull(a as? JsonArray).map { requireNotNull(it as? JsonObject) }
-}
+private fun JsonObject.objects(key: String): List<JsonObject> = screenRows(key)
 private fun String?.clean() = formText(this)
 
 private fun dose(row: JsonObject, product: Boolean, rename: Map<String,String>, trim: Boolean): JsonObject {
@@ -143,7 +136,7 @@ internal fun feedForm(kind: String, row: JsonObject, rename: Map<String,String>,
             if (save) require(amount.dec()?.startsWith('-') != true && positive(per))
             put("defaultDose",amount); put("unit",row.enumValue("unit",doseUnits)); put("per",per)
             put("perUnit",row.enumValue("perUnit",waterUnits)); put("notes",notes("notes"))
-            val rows = row.objects("nutrients",true).map {
+            val rows = row.objects("nutrients").map {
                 val key = it.enumValue("nutrient",nutrients)
                 val pct = number(it.webField("percent"),0)
                 val v = requireNotNull(pct.dec())

@@ -307,8 +307,8 @@ private fun SearchBody(
                                 space = space,
                                 zone = zone,
                                 dateFormatter = dateFormatter,
-                                // As on the web, only someone who can edit opens the pots
-                                onClick = { onOpen(item) }.takeIf { item.kind != SearchKind.Pot || canEdit },
+                                // Read-only roles can see the same search hits, but cannot open editor-only catalogues.
+                                onClick = { onOpen(item) }.takeIf { canEdit || !item.kind.editorCatalogue },
                             )
                         }
                         if (allItems.size > PreviewLimit) {
@@ -351,13 +351,20 @@ private fun problemPage(item: SearchItem): String? {
     }
 }
 
+private val SearchKind.editorCatalogue: Boolean
+    get() = this == SearchKind.Pot || this == SearchKind.Mix || this == SearchKind.Product
+
 private fun targetFor(item: SearchItem, canEdit: Boolean): String? = when (item.kind) {
     SearchKind.Plant -> "plant:${item.id}"
     SearchKind.Propagation -> "propagation:${item.id}"
     SearchKind.Place -> "room:${item.id}"
     // As on the wishlist, only someone who can edit opens a wish's form
     SearchKind.Wish -> if (canEdit) "wish-edit:${item.id}|${Uuid.random()}" else "wishlist:"
-    SearchKind.Pot -> "pot:${item.id}"
+    SearchKind.Pot -> "pot:${item.id}".takeIf { canEdit }
+    SearchKind.Mix -> "soil-mixes:${item.id}".takeIf { canEdit }
+    SearchKind.Feed -> "feeds:${item.id}"
+    SearchKind.Product -> "products:${item.id}".takeIf { canEdit }
+    SearchKind.TreatmentRecipe -> "treatment-recipes:${item.id}"
     SearchKind.Tag -> tagPage(item.id)
     SearchKind.Note -> {
         val note = item.note
@@ -379,6 +386,10 @@ private fun GroupHeading(kind: SearchKind, count: Int) {
             SearchKind.Note -> R.string.search_group_notes
             SearchKind.Wish -> R.string.search_group_wishes
             SearchKind.Pot -> R.string.search_group_pots
+            SearchKind.Mix -> R.string.catalog_nav_search_mixes
+            SearchKind.Feed -> R.string.catalog_nav_search_feeds
+            SearchKind.Product -> R.string.catalog_nav_search_products
+            SearchKind.TreatmentRecipe -> R.string.catalog_nav_search_recipes
             SearchKind.Tag -> R.string.search_group_tags
         },
     )
@@ -462,7 +473,7 @@ private fun ResultRow(
                 PlantOrPropThumb(null, media, space, item.title, isPlant = true)
                 SubjectText(item, badgeRes = R.string.search_badge_got, badgeTinted = false, Modifier.weight(1f))
             }
-            SearchKind.Pot, SearchKind.Tag -> Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            SearchKind.Pot, SearchKind.Mix, SearchKind.Feed, SearchKind.Product, SearchKind.TreatmentRecipe, SearchKind.Tag -> Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // The size stands last, so a long name isn't cut off
                 Text(item.title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
                 item.meta?.let {

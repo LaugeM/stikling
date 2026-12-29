@@ -124,7 +124,7 @@ class SearchScreenTest {
         await("Search everything")
         ui.onNodeWithText("Search").assert(heading)
         ui.onNode(hasSetTextAction()).assertIsFocused()
-        ui.onNodeWithText("Search your plants, propagations, notes, wishes, pots, tags, rooms and spots.").assertIsDisplayed()
+        ui.onNodeWithText("Names, notes, pots, mixes, feeds, products and more.").assertIsDisplayed()
 
         // Search plants and open one, then go back and keep the query.
         ui.onNode(hasSetTextAction()).performTextInput("monstera")
@@ -285,7 +285,7 @@ class SearchScreenTest {
 
         current = CollectionView(spaceB, 2)
         ui.waitUntil(5_000) { ui.onAllNodesWithText("Aloe").fetchSemanticsNodes().isEmpty() }
-        ui.onNodeWithText("Search your plants, propagations, notes, wishes, pots, tags, rooms and spots.").assertExists()
+        ui.onNodeWithText("Names, notes, pots, mixes, feeds, products and more.").assertExists()
         ui.onNode(hasSetTextAction()).performTextInput("basil")
         await("Basil")
     }

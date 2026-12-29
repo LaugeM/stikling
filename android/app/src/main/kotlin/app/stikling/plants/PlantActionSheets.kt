@@ -1,5 +1,6 @@
 package app.stikling.plants
 
+import app.stikling.core.model.displayNameOrder
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -338,7 +339,7 @@ private fun TogetherSheet(doing: PlantDoing, standing: PlantStanding) {
     val plants = remember(offers, language) {
         offers?.choices?.plants.orEmpty().map { it.plant }.filter { it.inCollection && it.id != row.plant.id }
             .map { Triple(it.genus.equals(row.plant.genus, ignoreCase = true) && !it.genus.isNullOrBlank(), it.id, doing.names.plant(it).text) }
-            .sortedWith(compareByDescending<Triple<Boolean, String, String>> { it.first }.thenBy(java.text.Collator.getInstance(java.util.Locale.forLanguageTag(language))) { it.third })
+            .sortedWith(compareByDescending<Triple<Boolean, String, String>> { it.first }.thenBy(displayNameOrder(language)) { it.third })
             .map { it.second to it.third }
     }
     val into = plants.firstOrNull { it.first == doing.draft.pick }
@@ -364,7 +365,9 @@ private fun TakeOutSheet(doing: PlantDoing, standing: PlantStanding) {
     val resources = LocalResources.current
     val offers = doing.offers
     val pots = remember(offers, resources) {
-        offers?.let { it.choices.potsFor(false, null).map { pot -> pot.id to PlantFormText(resources, doing.danish, it.choices.settings.units).pot(pot) } }.orEmpty()
+        offers?.let {
+            PlantFormText(resources, doing.danish, it.choices.settings.units).pots(it.choices.potsFor(false, null))
+        }.orEmpty()
     }
     val pot = pots.firstOrNull { it.first == doing.draft.pick }
     val none = stringResource(R.string.act_potup_no_pot)

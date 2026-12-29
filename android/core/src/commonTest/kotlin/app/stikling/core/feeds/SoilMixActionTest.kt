@@ -1,6 +1,7 @@
 package app.stikling.core.feeds
 
 import app.stikling.core.measurements.text
+import app.stikling.core.edits.EditAnswers
 import app.stikling.core.storage.webField
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
@@ -60,5 +61,42 @@ class SoilMixActionTest {
         assertTrue(actions.confirmStock(id,day,listOf(other to null,other to "0"), emptyList()).isEmpty())
         assertFailsWith<IllegalArgumentException> { SoilMixPageActions(ctx,CollectionRole.Helper) }
         assertFailsWith<IllegalArgumentException> { SoilMixPageActions(ctx,CollectionRole.Viewer) }
+    }
+
+    @Test
+    fun legacyNullIngredientRowDoesNotShiftStockLinksOrChangeUntouchedValues() {
+        val third = "abcdef00-1234-4567-89ab-000000000003"
+        val before = RawRecord.read(space,"soilMixes",
+            """{"id":"$id","Name":"Synthetic","Unit":"Parts","Ingredients":[{"name":" Bark ","Amount":"2.00","suPplyId":null,"later":true},null,{"Name":"Perlite","amount":3.125,"supplyId":null,"later":{"x":7}}],"future":"keep","notes":"Opened"}""")
+        val two = SoilMixDraft(before.data)
+        assertEquals(listOf(" Bark ","Perlite"),two.ingredients.map { it.name })
+        val raw = before.data.webField("ingredients")!!.jsonArray
+        val expected = JsonArray(listOf(JsonObject(raw[0].jsonObject+("suPplyId" to JsonPrimitive(other))),
+            JsonObject(raw[2].jsonObject+("supplyId" to JsonPrimitive(third)))))
+        val direct = before.editToSave(actions.saveLinks(before,listOf(other,third)).edits).data
+        assertEquals(expected,direct.webField("ingredients")!!.jsonArray)
+        assertEquals("keep",direct.text("future"))
+        // The actual app also runs the write through the conflict-aware edit adaptor. A remote
+        // note may be accepted, but no other ingredient fields may be replaced by display values.
+        val latest = RawRecord.read(space,"soilMixes",JsonObject(before.data+
+            ("notes" to JsonPrimitive("Newer note"))).toString())
+        val writes = CatalogueFormEdits.save(FeedCatalogue.SoilMix,before,latest,EditAnswers(),ctx,
+            CollectionRole.Editor,tidy=false) { opened -> actions.saveLinks(opened,listOf(other,third)) }
+        val result = latest.editToSave(assertIs<RecordWrite.Edit>(writes.single()).edits).data
+        assertEquals(expected,result.webField("ingredients")!!.jsonArray)
+        assertEquals("Newer note",result.text("notes"))
+        assertEquals("keep",result.text("future"))
+        assertEquals(listOf(other,third),SoilMixDraft(result).ingredients.map { it.supplyId })
+        assertEquals(two.ingredients.map { it.amount },SoilMixDraft(result).ingredients.map { it.amount })
+        assertEquals(JsonNull,raw[1],"Reading and projecting an old record must not rewrite it")
+    }
+
+    @Test
+    fun linkingDoesNotTreatAnInvalidNonNullIngredientAsMissing() {
+        for (invalid in listOf("7","[null,7]","\"data\"")) {
+            val row=RawRecord.read(space,"soilMixes",
+                """{"id":"$id","name":"Synthetic","unit":"Parts","ingredients":$invalid}""")
+            assertFailsWith<IllegalArgumentException>{actions.saveLinks(row,listOf(other))}
+        }
     }
 }

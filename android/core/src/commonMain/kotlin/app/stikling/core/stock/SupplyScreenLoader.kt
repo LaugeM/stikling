@@ -1,5 +1,6 @@
 package app.stikling.core.stock
 
+import app.stikling.core.today.sortName
 import app.stikling.core.measurements.*
 import app.stikling.core.storage.*
 import app.stikling.core.storage.RecordOwner
@@ -14,7 +15,7 @@ data class StockPageData(val shelf: ShelfView, val sellers: StockSellers, val pr
     fun suggestions(kind: StockKind, editing: String? = null): List<String> {
         val existing = shelf.supplies.filterNot { it.raw.key.id == guid(editing) }.map { DotNetText.trim(it.name) }
         return when (kind) { StockKind.Mixing -> mixing; StockKind.Pests -> pests; else -> emptyList() }
-            .filter { name -> existing.none { it.shelfOrder(language).compareTo(DotNetText.trim(name).shelfOrder(language)) == 0 } }
+            .filter { name -> existing.none { it.sortName(language).compareTo(DotNetText.trim(name).sortName(language)) == 0 } }
     }
 }
 data class StockSellers(val choices: List<String>, private val names: Map<String, String?>, private val targets: MergeTargets) {
@@ -49,7 +50,7 @@ class SupplyScreenLoader(private val store: RecordStore, private val space: Reco
                 isInferredByCreatedAt(createdAt))
         }
         val names = all.associate { it.key.id to it.data.text("name") }
-        return StockSellers(all.filter { it.liveOnShelf() }.map { it.data.text("name").orEmpty() }.sortedBy { it.shelfOrder(language) }, names, MergeTargets(links))
+        return StockSellers(all.filter { it.liveOnShelf() }.map { it.data.text("name").orEmpty() }.sortedBy { it.sortName(language) }, names, MergeTargets(links))
     }
     suspend fun shopping(role: CollectionRole): ShoppingPageData {
         val rows = read(listOf("sellers"))
@@ -59,13 +60,13 @@ class SupplyScreenLoader(private val store: RecordStore, private val space: Reco
         val rows = read(listOf("sellers","soilMixes","treatmentRecipes"))
         val shelf = shelf(rows)
         val offered = rows.live("products").filter { p -> shelf.supplies.none { it.form.productId == p.key.id } }
-            .sortedBy { it.data.text("name").orEmpty().shelfOrder(language) }
+            .sortedBy { it.data.text("name").orEmpty().sortName(language) }
         fun ingredients(kind: String) = rows.live(kind).flatMap {
             it.data.webField("ingredients")?.jsonArray.orEmpty().mapNotNull { part -> part.jsonObject.text("name")?.let(DotNetText::trim)?.takeIf(String::isNotEmpty) }
         }
         val mixing = (words.mixing + ingredients("soilMixes")).distinctBy { app.stikling.core.model.DotNetText.ignoreCaseKey(it) }
         val pests = (words.pests + ingredients("treatmentRecipes")).fold(mutableListOf<String>()) { names, name ->
-            if (names.none { it.shelfOrder(language).compareTo(name.shelfOrder(language)) == 0 }) names.add(name)
+            if (names.none { it.sortName(language).compareTo(name.sortName(language)) == 0 }) names.add(name)
             names
         }
         return StockPageData(shelf, sellers(rows.getValue("sellers")), offered, mixing, pests, language, role == CollectionRole.Editor)
@@ -149,7 +150,7 @@ internal fun dueStock(shelf: ShelfView, feeds: List<RawRecord>, recipes: List<Ra
         val last = if (k == DueKind.Recipe) lastRecipeMixing[r.key.id] else lastFeedMixing[r.key.id]
         addDue(k,r.key.id,DotNetText.trim(r.data.text("name").orEmpty()),useBy(last,r.data.intOrNull("keepsMonths")))
     }
-}.sortedWith(compareBy<DueStock>({ !it.isPast }, { it.day }, { it.name.shelfOrder(language) }, { it.id }))
+}.sortedWith(compareBy<DueStock>({ !it.isPast }, { it.day }, { it.name.sortName(language) }, { it.id }))
 
 
 // The standard C# enum reader accepts names without case, quoted numbers and JSON integers.

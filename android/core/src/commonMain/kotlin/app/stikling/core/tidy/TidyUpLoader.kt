@@ -9,7 +9,6 @@ import app.stikling.core.measurements.text
 import app.stikling.core.storage.webField
 import app.stikling.core.model.*
 import app.stikling.core.names.clean
-import app.stikling.core.stock.shelfOrder
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.timestamp
@@ -75,7 +74,7 @@ class TidyUpLoader(private val store: RecordStore, private val space: RecordSpac
                 (enumCode<PlantStatus>("status", false) ?: 0) == PlantStatus.Active.ordinal &&
                     idAt("pottedWithPlantId") == null && !flag("livesElsewhere")
             } }.map { row -> PlantLine(row, row.item(language, false), places.roomOf(row.data.idAt("placeId"))) }
-                .sortedBy { it.item.name.shelfOrder(language) }
+                .sortedBy { it.item.name.sortName(language) }
 
             val withPhoto = live("photos").filter {
                 (it.data.enumCode<SubjectType>("subjectType", false) ?: 0) == SubjectType.Plant.ordinal
@@ -84,7 +83,7 @@ class TidyUpLoader(private val store: RecordStore, private val space: RecordSpac
                 val stage = it.data.enumCode<PropagationStage>("stage", false) ?: 0
                 stage != PropagationStage.Done.ordinal && stage != PropagationStage.Failed.ordinal &&
                     it.data.idAt("parentPlantId")?.let { parent -> parent !in plantIds } == true
-            }.map { it.item(language, true) }.sortedBy { it.name.shelfOrder(language) }
+            }.map { it.item(language, true) }.sortedBy { it.name.sortName(language) }
 
             val dismissed = live("putOffs").filter { row ->
                 row.data.text("until")?.let { LocalDate.parse(it) } == LocalDate(9999, 12, 31)
@@ -95,7 +94,7 @@ class TidyUpLoader(private val store: RecordStore, private val space: RecordSpac
             val savedTags = tidyReferencedTags(live("savedViews",references = true), live("careIntervals",references = true))
             val spareTags = if (savedTags == null) emptyList() else plants.flatMap(::tags).distinctBy(DotNetText::ignoreCaseKey)
                 .filterNot { DotNetText.ignoreCaseKey(it) in usedTags || DotNetText.ignoreCaseKey(it) in savedTags }
-                .sortedBy { it.shelfOrder(language) }
+                .sortedBy { it.sortName(language) }
 
             val usedProducts = mutableSetOf<String>()
             for (kind in listOf("careLogs", "propagationCareLogs", "feeds", "feedMixings"))
@@ -107,7 +106,7 @@ class TidyUpLoader(private val store: RecordStore, private val space: RecordSpac
             // The web binds the entire typed catalogue, including tombstones, before filtering it.
             fun unused(kind: String, used: Set<String>) = rows[kind].orEmpty().onEach { it.checkTidyCatalogue(zone) }
                 .filter { it.data.text("deletedAt") == null && it.key.id !in used }
-                .sortedBy { it.data.text("name")?.shelfOrder(language) }
+                .sortedBy { it.data.text("name")?.sortName(language) }
                 .map { TidyItem(it.key.id, it.data.text("name").orEmpty()) }
             return TidyReport(
                 mine.filter { clean(it.raw.data.text("genus")) == null }.map { it.item },
@@ -171,5 +170,5 @@ private fun pairs(plants: List<PlantLine>, dismissed: Set<String>, language: Str
                 if ("tidy:same:${a.item.id}:${b.item.id}" !in dismissed) add(TidyPair(a.item, b.item, a.room?.name))
             }
         }
-    }.sortedWith(compareBy<TidyPair> { it.first.name.shelfOrder(language) }.thenBy { it.second.name.shelfOrder(language) })
+    }.sortedWith(compareBy<TidyPair> { it.first.name.sortName(language) }.thenBy { it.second.name.sortName(language) })
 }
