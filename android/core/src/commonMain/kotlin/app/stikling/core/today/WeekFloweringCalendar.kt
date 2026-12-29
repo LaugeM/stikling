@@ -2,7 +2,10 @@ package app.stikling.core.today
 
 import app.stikling.core.storage.webField
 import app.stikling.core.sellers.sellerPlantEnumView
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonObject
+import app.stikling.core.model.DotNetText
+import app.stikling.core.model.displayNameOrder
 import app.stikling.core.model.FloweringMark
 import app.stikling.core.model.FloweringStage
 import app.stikling.core.model.LooseDate
@@ -40,7 +43,14 @@ class FloweringCalendarLoader(private val store: RecordStore, private val zone: 
     private val markFields = listOf("id", "plantId", "stage", "on", "createdAt", "deletedAt")
     private fun calendarFields(data: JsonObject, names: List<String>, plant: Boolean): JsonObject =
         JsonObject(buildMap {
-            for (name in names) data.webField(name)?.let { put(name, if (plant) sellerPlantEnumView(name, it) else it) }
+            for (name in names) data.webField(name)?.let { value ->
+                put(name, when {
+                    plant -> sellerPlantEnumView(name, value)
+                    // LooseDate.TryParse trims .NET whitespace, including U+0085, on import.
+                    name == "on" && value is JsonPrimitive && value.isString -> JsonPrimitive(DotNetText.trim(value.content))
+                    else -> value
+                })
+            }
         })
 
     suspend fun load(space: RecordSpace, today: LocalDate, language: String): FloweringCalendarRows {
@@ -63,7 +73,10 @@ object FloweringCalendarRules {
         val nextMonth = (today.month.ordinal + 1) % 12 + 1
         val nextYear = today.year + if (nextMonth == 1) 1 else 0
         val byPlant = marks.filterNot { it.isDeleted }.groupBy { it.plantId }
-        for (plant in plants.filter { !it.isDeleted && it.inCollection }.sortedBy { it.sortName(language) }) {
+        val order = displayNameOrder(language.substringBefore('-').equals("da", ignoreCase = true))
+        val active = plants.filter { !it.isDeleted && it.inCollection }
+            .sortedWith(compareBy(order) { it.displayName(language) })
+        for (plant in active) {
             val periods = Flowerings.of(byPlant[plant.id].orEmpty(), plant.id, today)
             val showing = FloweringNow.of(periods, today)?.takeUnless { it.stale }
             if (showing != null) {
