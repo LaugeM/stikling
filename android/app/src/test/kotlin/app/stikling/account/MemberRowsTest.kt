@@ -1,7 +1,7 @@
 package app.stikling.account
 
 import androidx.activity.compose.setContent
-import androidx.compose.material3.Surface
+import app.stikling.problems.Page
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import app.stikling.MainActivity
@@ -54,7 +55,7 @@ class MemberRowsTest {
     private val bo = PersonRow(id = "bo", name = "Bo", role = CollectionRole.Helper, manages = false, owner = false)
 
     private fun show(content: @Composable () -> Unit) {
-        app.activityRule.scenario.onActivity { it.setContent { StiklingTheme { Surface { content() } } } }
+        app.activityRule.scenario.onActivity { it.setContent { StiklingTheme { Page { content() } } } }
     }
 
     private fun showMembers(me: PersonRow, members: List<PersonRow>, busy: Boolean = false) = show {
@@ -68,7 +69,7 @@ class MemberRowsTest {
 
     private fun SemanticsNodeInteraction.layout(): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
-        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results)
+        check(fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results))
         return results.single()
     }
 
@@ -251,8 +252,8 @@ class MemberRowsTest {
         )
         showMembers(sam, listOf(sam, longName))
 
-        app.onNodeWithText("Remove").assertHeightIsAtLeast(48.dp)
-        app.onNodeWithContentDescription("Role for Bo Margrethe Hansen").assertHeightIsAtLeast(48.dp)
+        app.onNodeWithText("Remove").performScrollTo().assertHeightIsAtLeast(48.dp)
+        app.onNodeWithContentDescription("Role for Bo Margrethe Hansen").performScrollTo().assertHeightIsAtLeast(48.dp)
         assertFalse(app.onNodeWithText("Bo Margrethe Hansen", useUnmergedTree = true).layout().hasVisualOverflow)
     }
 }
