@@ -72,7 +72,15 @@ data class TreatmentRoundEntry(val caseId: String, val id: String, val original:
         }
         require(original.key == RecordKey(context.space,"pestTreatments",id) && original.live(context))
         val changes = if (tick) setOf("treatedPlantIds") else setOf("recipeId","what","ingredients","method","daysBeforeEating","notes")
-        return edit(original,JsonObject(fields.filterKeys { it in changes }),context)
+        // The last case-insensitive spelling is the actual value. Never send a shadowed spelling
+        // or rewrite aliases of fields that the person's action did not change.
+        val changed = buildJsonObject {
+            for (name in changes) {
+                val value = fields.webField(name) ?: continue
+                if (value != (original.data.webField(name) ?: JsonNull)) put(name, value)
+            }
+        }
+        return if (changed.isEmpty()) null else edit(original, changed, context)
     }
 }
 data class TreatmentChecklistPage(val entry: TreatmentRoundEntry, val round: Boolean, val canEdit: Boolean, val groups: List<TreatmentTickGroup>,
@@ -87,7 +95,7 @@ class TreatmentChecklistLoader(private val store: RecordStore, private val conte
     private val space get() = context.space
 
     /** Missing, deleted, non-treatment, or wrong-case deep links return no page. An existing treatment can belong to a closed case. */
-    suspend fun load(caseId: String, treatmentId: String?, today: LocalDate, language: String, role: CollectionRole): TreatmentChecklistPage? {
+    suspend fun load(caseId: String, treatmentId: String?, today: LocalDate, language: String, role: CollectionRole, restored: RawRecord? = null, startNew: Boolean = false): TreatmentChecklistPage? {
         val caseKey = id(caseId)
         val caseRow = store.find(RecordKey(space,"pestCases",caseKey))?.takeIf { it.live(context) } ?: return null
         val c = caseRow.data
@@ -101,7 +109,11 @@ class TreatmentChecklistLoader(private val store: RecordStore, private val conte
             planStartedOn=c.date("planStartedOn"),planStoppedOn=c.date("planStoppedOn"),planRepeatAfterDays=c.planInt("planRepeatAfterDays"))
         if (treatmentId == null && !parent.isOpen) return null
         val recipes = TreatmentPlanLoader(store,space).recipes(language)
-        val rows = if (treatmentId == null) store.list(space,"pestTreatments") else listOfNotNull(store.find(RecordKey(space,"pestTreatments",id(treatmentId))))
+        val rows = if (treatmentId == null) store.list(space,"pestTreatments") else {
+            val key = RecordKey(space,"pestTreatments",id(treatmentId))
+            require(restored == null || restored.key == key)
+            listOfNotNull(restored ?: store.find(key))
+        }
         val treatments = rows.filter { it.live(context) && it.data.idAt("caseId") == caseKey }.map { row ->
             val r = row.data
             val ordinal = r.ordinal("kind",kinds,0)
@@ -111,7 +123,7 @@ class TreatmentChecklistLoader(private val store: RecordStore, private val conte
             typed to row
         }.sortedWith(compareByDescending<Pair<PestTreatment,RawRecord>> { it.first.occurredOn }.thenByDescending { it.first.createdAt })
         val existing = if (treatmentId != null) treatments.singleOrNull { it.first.kind == PestTreatmentKind.Treated }?.second ?: return null
-            else treatments.filter { (t,r) -> t.kind == PestTreatmentKind.Treated && !t.skipped && r.data.bool("isRelease") != true &&
+            else if (startNew) null else treatments.filter { (t,r) -> t.kind == PestTreatmentKind.Treated && !t.skipped && r.data.bool("isRelease") != true &&
                 t.occurredOn == today && r.data.ids("treatedPlantIds") != null }
                 .maxWithOrNull(compareBy<Pair<PestTreatment,RawRecord>> { it.first.createdAt }.thenBy { it.first.updatedAt })?.second
         val entry = if (existing != null) TreatmentRoundEntry(caseKey,existing.key.id,existing,existing.data) else {
