@@ -1,0 +1,68 @@
+package app.stikling.receiving
+
+import app.stikling.account.AccountConfig
+import app.stikling.core.receiving.ShareCopy
+import app.stikling.core.sync.PhotoRules
+import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.UUID
+import kotlinx.coroutines.*
+
+private val tokenPattern = Regex("[A-Za-z0-9_-]{22}")
+private const val prefix = "https://stikling.app/received/"
+
+internal fun receivedToken(link: String): String? =
+    link.takeIf { it.startsWith(prefix) }?.substring(prefix.length)?.takeIf(tokenPattern::matches)
+
+internal enum class LinkError { Gone, NotFound, Offline, Invalid, Save }
+internal class LinkFailure(val problem: LinkError) : Exception()
+
+/** Public GETs use no account session. Neither the paste nor the response can supply an address. */
+internal class SharedCopies(
+    private val connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
+) {
+    suspend fun copy(token: String) = withContext(Dispatchers.IO) {
+        ShareCopy.read(get(token, null, 8 * 1024 * 1024).decodeToString(throwOnInvalidSequence = true))
+    }
+
+    suspend fun photo(token: String, id: String) = withContext(Dispatchers.IO) {
+        get(token, id, PhotoRules.MAX_IMAGE_BYTES).also { require(PhotoRules.reads(it)) }
+    }
+
+    private suspend fun get(token: String, photo: String?, limit: Int): ByteArray {
+        require(tokenPattern.matches(token))
+        val path = if (photo == null) "copy" else {
+            require(UUID.fromString(photo).toString() == photo)
+            "photos/$photo/full"
+        }
+        val url = URL("${AccountConfig.API_BASE}/s/$token/$path")
+        val http = connect(url)
+        try {
+            http.instanceFollowRedirects = false
+            http.useCaches = false
+            http.connectTimeout = 10_000
+            http.readTimeout = 20_000
+            when (http.responseCode) {
+                404 -> throw LinkFailure(LinkError.NotFound)
+                410 -> throw LinkFailure(LinkError.Gone)
+                200 -> Unit
+                else -> throw LinkFailure(LinkError.Offline)
+            }
+            return http.inputStream.use { input ->
+                val result = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    require(result.size() + count <= limit)
+                    result.write(buffer, 0, count)
+                }
+                result.toByteArray()
+            }
+        } finally {
+            http.disconnect()
+        }
+    }
+}
