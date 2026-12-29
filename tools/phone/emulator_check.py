@@ -47,6 +47,7 @@ MORE = [
     ("tags", "plant_form_tags", "tags_rooms_tags_hint"),
     ("recently-removed", "recently_removed_removed_title", "recently_removed_removed_empty"),
     ("rooms", "rooms_title", ROOM),
+    ("shelf-photos", "shelf_photos_list_title", "shelf_photos_empty_all"),
     ("supplies", "more_all_supplies", "supplies_stock_stock_none"),
     ("orders", "orders_list_title", "orders_list_intro"),
     ("sellers", "promises_sellers_supplies_sellers_title", "promises_sellers_supplies_sellers_intro"),

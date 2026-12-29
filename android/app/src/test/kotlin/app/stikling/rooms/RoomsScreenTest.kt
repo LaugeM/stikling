@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingTheme
@@ -46,11 +47,13 @@ class RoomsScreenTest {
         return store
     }
 
-    private fun show(store: MemoryRecordStore, language: String, onBack: () -> Unit = {}) {
+    private fun show(store: MemoryRecordStore, language: String, openPage: ((String) -> Unit)? = null,
+        access: RoomsAccess? = null, onBack: () -> Unit = {}) {
         app.activityRule.scenario.onActivity {
             it.setContent {
                 StiklingTheme {
-                    RoomsScreen(CollectionView(space), openStore = { store }, language = language, onBack = onBack)
+                    RoomsScreen(CollectionView(space), openStore = { store }, language = language, onBack = onBack,
+                        openPage = openPage, access = access)
                 }
             }
         }
@@ -172,5 +175,69 @@ class RoomsScreenTest {
         gate.complete(Unit)
 
         app.assertKept(far)
+    }
+
+    /** Opens the living room's page and unfolds its About section. */
+    private fun openAbout(store: MemoryRecordStore, openPage: ((String) -> Unit)?, access: RoomsAccess? = null) {
+        show(store, "en", openPage = openPage, access = access)
+        waitFor("Living room")
+        app.onNodeWithText("Living room").performClick()
+        waitFor("Fern")
+        app.onNodeWithText("About the room").performClick()
+        waitFor("Readings")
+    }
+
+    @Test
+    fun theToolRowsOpenTheRightPagesForAViewer() {
+        val opened = mutableListOf<String>()
+        openAbout(store("places" to livingRoom, "plants" to fern), { opened.add(it) })
+
+        app.onNodeWithText("Readings").performClick()
+        app.onNodeWithText("Grow lights").performClick()
+        app.onNodeWithText("Shelf photos").performClick()
+
+        assertEquals(
+            listOf(
+                "readings:abcdef00-1234-4567-89ab-000000000001",
+                "lights:abcdef00-1234-4567-89ab-000000000001",
+                "shelf:abcdef00-1234-4567-89ab-000000000001",
+            ),
+            opened,
+        )
+    }
+
+    @Test
+    fun theToolRowsOpenTheRightPagesForAnEditor() {
+        val opened = mutableListOf<String>()
+        val editor = RoomsAccess(ActiveRecords(), isCurrent = { true }, saved = {})
+        openAbout(store("places" to livingRoom, "plants" to fern), { opened.add(it) }, access = editor)
+
+        app.onNodeWithText("Readings").performClick()
+        app.onNodeWithText("Grow lights").performClick()
+        app.onNodeWithText("Shelf photos").performClick()
+
+        assertEquals(
+            listOf(
+                "readings:abcdef00-1234-4567-89ab-000000000001",
+                "lights:abcdef00-1234-4567-89ab-000000000001",
+                "shelf:abcdef00-1234-4567-89ab-000000000001",
+            ),
+            opened,
+        )
+    }
+
+    @Test
+    fun withoutOpenPageTheToolRowsAreNotThere() {
+        show(store("places" to livingRoom, "plants" to fern), "en")
+        waitFor("Living room")
+        app.onNodeWithText("Living room").performClick()
+        waitFor("Fern")
+        app.onNodeWithText("About the room").performClick()
+        // The switch comes after the tool rows. With nobody to edit and no note, there is no note heading to wait for.
+        waitFor("Outdoors")
+
+        app.onNodeWithText("Readings").assertDoesNotExist()
+        app.onNodeWithText("Grow lights").assertDoesNotExist()
+        app.onNodeWithText("Shelf photos").assertDoesNotExist()
     }
 }
