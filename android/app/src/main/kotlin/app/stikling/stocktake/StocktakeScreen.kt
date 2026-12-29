@@ -4,9 +4,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.annotation.StringRes
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -16,8 +19,7 @@ import android.os.SystemClock
 import app.stikling.core.storage.RecordStore
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import app.stikling.*
@@ -34,6 +36,12 @@ import app.stikling.plantform.GuardForm
 import app.stikling.plantform.draftSaver
 import app.stikling.plants.*
 import app.stikling.today.SubjectNames
+import app.stikling.problems.BackButton
+import app.stikling.problems.Heading
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
+import app.stikling.problems.Title
 import kotlinx.serialization.json.Json
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -46,11 +54,19 @@ import kotlinx.datetime.TimeZone
 private val tapSaver = draftSaver<WalkAnswer>()
 
 @Composable
-internal fun StocktakeScreen(view: CollectionView, active: ActiveRecords, openStore: (suspend () -> RecordStore)? = null, back: () -> Unit) = RecordsPage(active) {
+internal fun StocktakeScreen(view: CollectionView, active: ActiveRecords, openStore: (suspend () -> RecordStore)? = null, back: () -> Unit) =
+    StocktakeScreen(view, active, R.string.more, openStore, back)
+
+/** A caller outside More may supply the name of the page the walk will return to. */
+@Composable
+internal fun StocktakeScreen(
+    view: CollectionView, active: ActiveRecords, @StringRes parentTitle: Int,
+    openStore: (suspend () -> RecordStore)? = null, back: () -> Unit,
+) = RecordsPage(active) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     if (!active.canEdit) {
         Column(Modifier.padding(16.dp)) {
-            OutlineButton(stringResource(R.string.back), back)
+            BackButton(stringResource(parentTitle), back)
             ProblemLine(stringResource(R.string.plant_form_not_allowed))
         }
         return@RecordsPage
@@ -58,7 +74,7 @@ internal fun StocktakeScreen(view: CollectionView, active: ActiveRecords, openSt
     val live by app.sync.state.collectAsState()
     if (live.active != active || view.space != active.space) {
         Column(Modifier.padding(16.dp)) {
-            OutlineButton(stringResource(R.string.back), back)
+            BackButton(stringResource(parentTitle), back)
             Loading()
         }
         return@RecordsPage
@@ -169,7 +185,10 @@ internal fun StocktakeScreen(view: CollectionView, active: ActiveRecords, openSt
     BackHandler(enabled = draft == null) { closePart() }
     val shown = page
     if (shown == null) Column(Modifier.fillMaxSize().padding(16.dp)) {
-        OutlineButton(stringResource(R.string.back), ::closePart)
+        BackButton(
+            stringResource(if (part == "rooms") parentTitle else R.string.today_stocktake),
+            ::closePart,
+        )
         if (failed) Retry(R.string.plants_failed) { reload++ } else Loading()
     } else {
         val card = { id: String -> shown.rooms.firstNotNullOfOrNull { it.cards.find { c -> c.raw.key.id == id } } }
@@ -196,7 +215,7 @@ internal fun StocktakeScreen(view: CollectionView, active: ActiveRecords, openSt
                 val opened = WalkDeparture.open(row, missing)
                 if (opened == null) error = SaveProblem.Refused else draft = opened
             },
-            dateStyle = dateStyle,
+            dateStyle = dateStyle, parentTitle = parentTitle,
             picture = { row ->
                 LocalPhoto(app.media, active.space, row.coverId?.let { PlantPicture(it, null, null) },
                     row.name, Modifier.size(48.dp), inRow = true)
@@ -233,9 +252,6 @@ internal fun StocktakeScreen(view: CollectionView, active: ActiveRecords, openSt
     }
 }
 
-@Composable
-private fun Title(label: String) = Text(label, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-
 private fun answerLabel(a: StocktakeAnswer) = when (a) {
     StocktakeAnswer.Here -> R.string.stocktake_here
     StocktakeAnswer.NotFound -> R.string.stocktake_not_found
@@ -254,9 +270,12 @@ private fun PlantLink(c: StocktakeCard, open: (String) -> Unit, picture: @Compos
     val names = SubjectNames(LocalResources.current)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         picture(c)
-        Column {
+        Column(Modifier.weight(1f)) {
             c.number?.takeIf { it.isNotBlank() }?.let { Meta(it) }
-            TextButton({ open("plant:" + c.raw.key.id) }, Modifier.heightIn(min = 48.dp)) {
+            TextButton(
+                { open("plant:" + c.raw.key.id) }, Modifier.heightIn(min = 48.dp),
+                shape = RoundedCornerShape(8.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            ) {
                 Text(c.name, fontStyle = if (names.isBotanical(c.plant)) FontStyle.Italic else null)
             }
             names.botanicalUnderNickname(c.plant)?.let { Text(it, fontStyle = FontStyle.Italic) }
@@ -272,94 +291,127 @@ internal fun StocktakeContent(
     nextRoom: (String?) -> Unit, results: () -> Unit, filter: (Boolean) -> Unit, open: (String) -> Unit,
     answer: (StocktakeCard, StocktakeAnswer) -> Unit, gone: (StocktakeCard, Boolean) -> Unit,
     picture: @Composable (StocktakeCard) -> Unit,
-    dateStyle: DateStyle = DateStyle.DayFirst,
+    dateStyle: DateStyle = DateStyle.DayFirst, @StringRes parentTitle: Int = R.string.more,
 ) {
     val room = page.rooms.find { it.id == roomId }?.takeIf { part == "walk" }
     val summary = page.summary
-    key(part, roomId) {
-        LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item {
-                OutlineButton(stringResource(if (room != null || part == "results") R.string.plants_rooms else R.string.back), back)
-                notice?.let { Announced { Text(it) } }
-                if (problem != null || pending) {
-                    problem?.let { ProblemLine(stringResource(it.inForm)) }
-                    OutlineButton(stringResource(R.string.plants_retry), retry)
-                }
-            }
-            if (part == "results") {
+    Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
+        key(part, roomId) {
+            LazyColumn(
+                Modifier.widthIn(max = 600.dp).fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 item {
-                    Title(stringResource(R.string.stocktake_results_title))
-                    for ((res, n) in listOf(R.string.stocktake_here to summary.here,
-                        R.string.stocktake_not_found to summary.notFound.size,
-                        R.string.stocktake_label_lost to summary.labelLost.size, R.string.stocktake_unchecked to summary.unchecked))
-                        Text(stringResource(res) + ": " + n)
-                    if (summary.nothingToFollowUp) Text(stringResource(R.string.stocktake_results_empty))
-                }
-                for ((label, rows) in listOf(R.string.stocktake_not_found to summary.notFound,
-                    R.string.stocktake_label_lost to summary.labelLost, R.string.stocktake_no_photo to summary.noPhoto)) {
-                    if (rows.isEmpty()) continue
-                    item { Title(stringResource(label) + " (" + pluralStringResource(R.plurals.stocktake_room_plants_count, rows.size, rows.size) + ")") }
-                    for (result in rows) item {
-                        val row = result.card
-                        PlantLink(row, open, picture)
-                        Meta(row.location ?: stringResource(R.string.ci_room_no_room))
-                        result.markedOn?.let {
-                            Meta(stringResource(R.string.stocktake_marked_on,
-                                stocktakeResultDate(it, dateStyle, stringResource(R.string.today_language))))
-                        }
-                        if (label == R.string.stocktake_label_lost) OutlineButton(stringResource(R.string.rooms_edit),
-                            { open("edit:" + row.raw.key.id + "|" + Uuid.random()) }, enabled = !locked)
-                        OutlineButton(stringResource(R.string.stocktake_mark_as_gone), { gone(row, label == R.string.stocktake_not_found) },
-                            enabled = !locked)
+                    BackButton(
+                        stringResource(if (part == "rooms") parentTitle else R.string.today_stocktake),
+                        back,
+                    )
+                    notice?.let { Announced { Text(it) } }
+                    if (problem != null || pending) {
+                        problem?.let { ProblemLine(stringResource(it.inForm)) }
+                        OutlineButton(stringResource(R.string.plants_retry), retry)
                     }
                 }
-            } else if (room != null) {
-                item {
-                    Title(room.name ?: stringResource(R.string.ci_room_no_room))
-                    Text(stringResource(R.string.stocktake_progress_of, room.checked, room.cards.size))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(!unchecked, { filter(false) }, { Text(stringResource(R.string.prop_list_progress_all)) }, Modifier.heightIn(min = 48.dp))
-                        FilterChip(unchecked, { filter(true) }, { Text(stringResource(R.string.stocktake_filter_unchecked)) }, Modifier.heightIn(min = 48.dp))
-                    }
-                }
-                val groups = StocktakePageRules.groups(room, unchecked)
-                if (groups.isEmpty()) item { Text(stringResource(R.string.stocktake_room_all_checked)) }
-                for ((spot, rows) in groups) {
-                    if (spot != null) item { Title(spot) }
-                    for (c in rows) item {
-                        PlantLink(c, open, picture)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            for (choice in StocktakePageRules.answers) FilterChip(c.mark?.answer == choice, { answer(c, choice) },
-                                { Text(stringResource(answerLabel(choice))) }, Modifier.heightIn(min = 48.dp), enabled = !locked)
+                if (part == "results") {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Title(stringResource(R.string.stocktake_results_title))
+                            // The four counts below are still read individually; don't repeat their total aloud.
+                            Muted(stringResource(R.string.stocktake_progress_of, summary.checked, summary.total),
+                                Modifier.clearAndSetSemantics { })
+                            Panel {
+                                for ((res, n) in listOf(R.string.stocktake_here to summary.here,
+                                    R.string.stocktake_not_found to summary.notFound.size,
+                                    R.string.stocktake_label_lost to summary.labelLost.size, R.string.stocktake_unchecked to summary.unchecked))
+                                    Text(stringResource(res) + ": " + n)
+                            }
+                            if (summary.nothingToFollowUp) Muted(stringResource(R.string.stocktake_results_empty))
                         }
                     }
-                }
-                item {
-                    page.nextRoom(room.id)?.let { OutlineButton(stringResource(R.string.stocktake_next_room), { nextRoom(it.id) }) }
-                    OutlineButton(stringResource(R.string.stocktake_see_results), results)
-                }
-            } else {
-                item {
-                    Title(stringResource(R.string.today_stocktake))
-                    if (summary.total == 0) {
-                        Text(stringResource(R.string.stocktake_empty_body))
-                        OutlineButton(stringResource(R.string.stocktake_add_a_plant), { open(newPlantPage()) })
-                    } else {
-                        Text(stringResource(R.string.stocktake_intro))
-                        if (summary.checked > 0) Text(stringResource(R.string.stocktake_progress_of, summary.checked, summary.total))
-                        OutlineButton(stringResource(R.string.stocktake_see_results), results)
-                        Flags(summary.notFound.size, summary.labelLost.size, summary.noPhoto.size)
+                    for ((label, rows) in listOf(R.string.stocktake_not_found to summary.notFound,
+                        R.string.stocktake_label_lost to summary.labelLost, R.string.stocktake_no_photo to summary.noPhoto)) {
+                        if (rows.isEmpty()) continue
+                        item { Heading(stringResource(label) + " (" + pluralStringResource(R.plurals.stocktake_room_plants_count, rows.size, rows.size) + ")") }
+                        for (result in rows) item {
+                            val row = result.card
+                            Panel {
+                                PlantLink(row, open, picture)
+                                Meta(row.location ?: stringResource(R.string.ci_room_no_room))
+                                result.markedOn?.let {
+                                    Meta(stringResource(R.string.stocktake_marked_on,
+                                        stocktakeResultDate(it, dateStyle, stringResource(R.string.today_language))))
+                                }
+                                if (label == R.string.stocktake_label_lost) OutlineButton(stringResource(R.string.rooms_edit),
+                                    { open("edit:" + row.raw.key.id + "|" + Uuid.random()) }, enabled = !locked)
+                                OutlineButton(stringResource(R.string.stocktake_mark_as_gone), { gone(row, label == R.string.stocktake_not_found) },
+                                    enabled = !locked)
+                            }
+                        }
                     }
-                }
-                for (r in page.rooms) item {
-                    OutlinedCard(onClick = { nextRoom(r.id) }, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(r.name ?: stringResource(R.string.ci_room_no_room), style = MaterialTheme.typography.titleMedium)
-                            Meta(pluralStringResource(R.plurals.stocktake_room_plants_count, r.cards.size, r.cards.size))
-                            Text(if (r.done) stringResource(R.string.prop_stage_done)
-                                else stringResource(R.string.stocktake_progress_of, r.checked, r.cards.size))
-                            Flags(r.count(StocktakeAnswer.NotFound), r.count(StocktakeAnswer.LabelLost))
+                } else if (room != null) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Title(room.name ?: stringResource(R.string.ci_room_no_room))
+                            Muted(stringResource(R.string.stocktake_progress_of, room.checked, room.cards.size))
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FilterChip(!unchecked, { filter(false) }, { Text(stringResource(R.string.prop_list_progress_all)) }, Modifier.heightIn(min = 48.dp))
+                                FilterChip(unchecked, { filter(true) }, { Text(stringResource(R.string.stocktake_filter_unchecked)) }, Modifier.heightIn(min = 48.dp))
+                            }
+                        }
+                    }
+                    val groups = StocktakePageRules.groups(room, unchecked)
+                    if (groups.isEmpty()) item { Muted(stringResource(R.string.stocktake_room_all_checked)) }
+                    for ((spot, rows) in groups) {
+                        if (spot != null) item { Heading(spot) }
+                        for (c in rows) item {
+                            Panel {
+                                PlantLink(c, open, picture)
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    for (choice in StocktakePageRules.answers) FilterChip(c.mark?.answer == choice, { answer(c, choice) },
+                                        { Text(stringResource(answerLabel(choice))) }, Modifier.heightIn(min = 48.dp), enabled = !locked)
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        val next = page.nextRoom(room.id)
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (next != null) {
+                                PrimaryButton(stringResource(R.string.stocktake_next_room), true, { nextRoom(next.id) })
+                                OutlineButton(stringResource(R.string.stocktake_see_results), results)
+                            } else {
+                                PrimaryButton(stringResource(R.string.stocktake_see_results), true, results)
+                            }
+                        }
+                    }
+                } else {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Title(stringResource(R.string.today_stocktake))
+                            if (summary.total == 0) {
+                                Muted(stringResource(R.string.stocktake_empty_body))
+                                PrimaryButton(stringResource(R.string.stocktake_add_a_plant), true, { open(newPlantPage()) })
+                            } else {
+                                Muted(stringResource(R.string.stocktake_intro))
+                                if (summary.checked > 0) Text(stringResource(R.string.stocktake_progress_of, summary.checked, summary.total))
+                                PrimaryButton(stringResource(R.string.stocktake_see_results), true, results)
+                                Flags(summary.notFound.size, summary.labelLost.size, summary.noPhoto.size)
+                            }
+                        }
+                    }
+                    for (r in page.rooms) item {
+                        // Surface is the clickable container used by the former OutlinedCard.
+                        // Keep the entire row a single action; the Panel only draws the row.
+                        Surface(onClick = { nextRoom(r.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(12.dp)) {
+                            Panel {
+                                Text(r.name ?: stringResource(R.string.ci_room_no_room), style = MaterialTheme.typography.titleMedium)
+                                Meta(pluralStringResource(R.plurals.stocktake_room_plants_count, r.cards.size, r.cards.size))
+                                Text(if (r.done) stringResource(R.string.prop_stage_done)
+                                    else stringResource(R.string.stocktake_progress_of, r.checked, r.cards.size))
+                                Flags(r.count(StocktakeAnswer.NotFound), r.count(StocktakeAnswer.LabelLost))
+                            }
                         }
                     }
                 }

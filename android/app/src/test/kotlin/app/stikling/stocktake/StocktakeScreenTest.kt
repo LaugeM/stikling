@@ -7,7 +7,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.*
 import app.stikling.R
@@ -161,16 +166,16 @@ class StocktakeScreenTest {
         ui.onNodeWithText("Sold").performClick()
         val buyer = app.getString(R.string.plant_form_optional, app.getString(R.string.plant_form_gone_bought))
         ui.onNode(hasSetTextAction() and hasText(buyer)).performScrollTo().performTextInput("A friend")
-        val saved = ui.runOnIdle { registry.performSave() }
+        val savedState = ui.runOnIdle { registry.performSave() }
         ui.activityRule.scenario.recreate()
-        hosted(SaveableStateRegistry(saved) { true })
+        hosted(SaveableStateRegistry(savedState) { true })
         waitForText("A friend")
         // This portrait layout pins the save button below the scrolling fields.
         ui.onNodeWithText("Mark as sold").assertIsDisplayed().assertIsEnabled().performClick()
         waitForText("Garden mint marked as gone")
-        val plant = runBlocking { app.records.open().find(RecordKey(space, "plants", plantId)) }!!
-        assertEquals(JsonPrimitive("Sold"), plant.data["status"])
-        assertEquals(JsonPrimitive("A friend"), plant.data["leftTo"])
+        val savedPlant = runBlocking { app.records.open().find(RecordKey(space, "plants", plantId)) }!!
+        assertEquals(JsonPrimitive("Sold"), savedPlant.data["status"])
+        assertEquals(JsonPrimitive("A friend"), savedPlant.data["leftTo"])
     }
 
     @Test fun theDepartureSheetShowsACompetingValueAndKeepingItDoesNotAnnounceGone() {
@@ -233,5 +238,57 @@ class StocktakeScreenTest {
         waitForText("marked $day")
         ui.onNodeWithText("marked $day").assertIsDisplayed()
     }
+
+    @Test fun backButtonsSpeakTheirVisibleDestinationAndReturnToTheRoomList() {
+        seed()
+        page(ActiveRecords())
+        val stocktake = app.getString(R.string.today_stocktake)
+        val more = app.getString(R.string.more)
+        val room = app.getString(R.string.ci_room_no_room)
+        val result = app.getString(R.string.stocktake_see_results)
+        val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+        waitForText(result)
+        ui.onNodeWithText(more).assert(button).assertHasClickAction().assertHeightIsAtLeast(48.dp)
+        for (next in listOf(room, result)) {
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(next))
+            ui.onNodeWithText(next).performClick()
+            waitForText(stocktake)
+            ui.onNode(hasText(stocktake) and button).assertHasClickAction().assertHeightIsAtLeast(48.dp).performClick()
+            waitForText(app.getString(R.string.stocktake_intro))
+            ui.onNodeWithText(more).assert(button)
+        }
+    }
+
+    private fun theWalkLabelsFit() {
+        seed()
+        page(ActiveRecords())
+        val room = app.getString(R.string.ci_room_no_room)
+        waitForText(app.getString(R.string.stocktake_intro))
+        fun bringIntoView(label: String) {
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label))
+        }
+        fun checkText(label: String) {
+            bringIntoView(label)
+            val layout = mutableListOf<TextLayoutResult>()
+            ui.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layout)
+            assertFalse(label, layout.single().hasVisualOverflow)
+        }
+        checkText(app.getString(R.string.stocktake_intro))
+        checkText(app.getString(R.string.stocktake_see_results))
+        bringIntoView(room)
+        ui.onNodeWithText(room).performClick()
+        waitForText(app.getString(R.string.stocktake_filter_unchecked))
+        checkText(app.getString(R.string.stocktake_filter_unchecked))
+        checkText("Garden mint")
+        checkText(app.getString(R.string.stocktake_not_found))
+        checkText(app.getString(R.string.stocktake_label_lost))
+    }
+
+    @Test @Config(qualifiers = "en-rGB-w320dp-h640dp", fontScale = 2.0f)
+    fun longWalkLabelsWrapAtDoubleSizeInEnglish() = theWalkLabelsFit()
+
+    @Test @Config(qualifiers = "da-rDK-w320dp-h640dp", fontScale = 2.0f)
+    fun longWalkLabelsWrapAtDoubleSizeInDanish() = theWalkLabelsFit()
 
 }
