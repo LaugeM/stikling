@@ -47,7 +47,11 @@ class ProductPanelTest : GardenUiHarness() {
         Assert.assertEquals("Remote",row().txt("name"))
         rule.onNode(hasClickAction() and hasText(app.getString(R.string.newer_mine))).performScrollTo().performClick()
         save()
-        rule.waitUntil(12000) {shadowOf(Looper.getMainLooper()).idle();rule.onAllNodes(field).fetchSemanticsNodes().isEmpty()}
+        // The field can't be typed in while the form saves, so it also seems gone before the row is written
+        rule.waitUntil(12000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            row().txt("name")=="Mine" && rule.onAllNodes(field).fetchSemanticsNodes().isEmpty()
+        }
         Assert.assertEquals("Mine",row().txt("name"));Assert.assertEquals("Remote note",row().txt("notes"))
         Assert.assertEquals(JsonPrimitive(42),row()["extra"])
     }
