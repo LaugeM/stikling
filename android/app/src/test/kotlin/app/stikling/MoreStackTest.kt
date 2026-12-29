@@ -3,9 +3,16 @@ package app.stikling
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.today.TodayUi
@@ -27,6 +34,54 @@ class MoreStackTest {
     private fun restore(stack: MoreStack): MoreStack = with(MoreStack.saver) {
         val saved = checkNotNull(SaverScope { true }.save(stack))
         checkNotNull(restore(saved))
+    }
+
+    @Test
+    fun moreHasHeadingsForTheGroupsWithPages() {
+        app.onNodeWithText("More").performClick()
+        val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        for (title in listOf("CARE", "COLLECTION", "ROOMS", "SUPPLIES", "SETTINGS")) {
+            app.onNodeWithText(title).assert(heading)
+        }
+        app.onNodeWithText("LOOK UP").assertDoesNotExist()
+        app.onNodeWithText("All supplies").assertExists()
+        app.onNodeWithText("Sellers").assertExists()
+    }
+
+    @Test
+    fun sellersGoesBackToThePageThatOpenedIt() {
+        fun waitFor(text: String) = app.waitUntil(10_000) {
+            app.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+        val intro = app.activity.getString(R.string.promises_sellers_supplies_sellers_intro)
+        app.onNodeWithText("More").performClick()
+        app.onNodeWithText("Sellers").performScrollTo().performClick()
+        waitFor(intro)
+        val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+        app.onNode(hasText("More") and button).performClick()
+        app.onNodeWithText("All supplies").performScrollTo().performClick()
+        waitFor("Sellers")
+        app.onNodeWithText("Sellers").performClick()
+        waitFor(intro)
+        app.onNodeWithText("Supplies").performClick()
+        waitFor("Shopping list")
+    }
+
+    @Test
+    fun restoresTheStackSavedBeforeTheMenuWasGrouped() {
+        val saved = """[
+            {"type":"app.stikling.MoreDestination.Settings"},
+            {"type":"app.stikling.MoreDestination.Supplies"},
+            {"type":"app.stikling.MoreDestination.Sellers"},
+            {"type":"app.stikling.MoreDestination.Away","fromToday":true,"editId":"trip"}
+        ]"""
+        val stack = checkNotNull(MoreStack.saver.restore(saved))
+        assertEquals(MoreDestination.Away(true, "trip"), stack.current)
+        stack.pop()
+        assertEquals(MoreDestination.Sellers, stack.current)
+        assertEquals(MoreDestination.Supplies, stack.previous)
+        stack.closeCollectionPages()
+        assertEquals(MoreDestination.Settings, stack.current)
     }
 
     @Test
@@ -67,7 +122,7 @@ class MoreStackTest {
         }
         val unavailable = app.activity.getString(R.string.sync_no_collection)
         fun openRooms() {
-            app.onNodeWithText("Rooms").performClick()
+            app.onNodeWithText("Rooms").performScrollTo().performClick()
             app.onNodeWithText(unavailable).assertExists()
         }
         app.onNodeWithText("More").performClick()
@@ -108,7 +163,7 @@ class MoreStackTest {
         }
         val unavailable = app.activity.getString(R.string.sync_no_collection)
         app.onNodeWithText("More").performClick()
-        app.onNodeWithText("Rooms").performClick()
+        app.onNodeWithText("Rooms").performScrollTo().performClick()
         app.onNodeWithText(unavailable).assertExists()
 
         // Simulate startup defaults before the account's space finishes loading

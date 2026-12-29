@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
@@ -86,7 +87,7 @@ class AccountSectionTest {
             app.onNodeWithText(message).assertExists()
         }
         app.onNodeWithText("More").performClick()
-        app.onNodeWithText("Rooms").performClick()
+        app.onNodeWithText("Rooms").performScrollTo().performClick()
         app.onNodeWithText(message).assertExists()
     }
 

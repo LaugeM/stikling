@@ -53,6 +53,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import kotlinx.serialization.json.Json
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -76,11 +77,8 @@ import app.stikling.account.AccountSession
 import app.stikling.account.AccountState
 import app.stikling.account.RemoveFromPhone
 import app.stikling.account.rememberSignIn
-import app.stikling.away.AwayScreen
-import app.stikling.careintervals.CareIntervalsScreen
 import app.stikling.careintervals.DoneCareAction
 import app.stikling.careintervals.TodayCareActions
-import app.stikling.orders.OrdersScreen
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.photos.AddPhotosRoute
 import app.stikling.photos.AddPhotosRow
@@ -90,7 +88,6 @@ import app.stikling.photos.ShareActivity
 import app.stikling.plants.ControlShape
 import app.stikling.plants.OpenPages
 import app.stikling.plants.PlantsScreen
-import app.stikling.pots.PotsScreen
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalFormPlace
@@ -102,7 +99,6 @@ import app.stikling.problems.LocalReportProblem
 import app.stikling.problems.ProblemsRoute
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
-import app.stikling.rooms.RoomsScreen
 import app.stikling.round.OnePlantRoute
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundRoute
@@ -124,12 +120,7 @@ import app.stikling.today.TodayComingBackState
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
-import app.stikling.ownkinds.KindsOfCareScreen
-import app.stikling.ownkinds.MeasurementKindsScreen
-import app.stikling.supplies.SuppliesScreen
-import app.stikling.sellers.SellersScreen
 import app.stikling.today.rowPhotos
-import app.stikling.wishes.WishlistScreen
 
 class MainActivity : ComponentActivity() {
     // Counts taps on the daily notification or widget, so each one brings Today to the front.
@@ -678,8 +669,14 @@ internal fun StiklingApp(
                                     personal = personalSettings,
                                     notifications = notificationSettings,
                                 )
-                                is MoreDestination.CollectionPage -> key(collection.space) {
-                                    MoreCollectionPage(destination, collection, checkNotNull(sync.active), awayNavId, ::closeMore, ::openMore)
+                                is MoreDestination.CollectionPage -> {
+                                    // Keep drafts across role changes. The keys must also match after a process restart.
+                                    val route = remember(destination) { Json.encodeToString(MoreDestination.serializer(), destination) }
+                                    key(collection.space.owner.name, collection.space.id, route) {
+                                        destination.Content(MorePageContext(
+                                            collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
+                                        ))
+                                    }
                                 }
                             }
                         }
@@ -687,35 +684,6 @@ internal fun StiklingApp(
                 }
             } }
         }
-    }
-}
-
-@Composable
-private fun MoreCollectionPage(
-    page: MoreDestination.CollectionPage,
-    collection: CollectionView,
-    active: ActiveRecords,
-    awayNavId: Int,
-    back: () -> Unit,
-    open: (MoreDestination) -> Unit,
-) {
-    when (page) {
-        MoreDestination.Rooms -> RoomsScreen(collection, onBack = back)
-        MoreDestination.CareIntervals -> CareIntervalsScreen(collection, active, onBack = back)
-        MoreDestination.Wishlist -> WishlistScreen(collection, onBack = back)
-        MoreDestination.Pots -> PotsScreen(collection, onBack = back)
-        MoreDestination.CareKinds -> KindsOfCareScreen(collection, onBack = back)
-        MoreDestination.MeasureKinds -> MeasurementKindsScreen(collection, onBack = back)
-        MoreDestination.Orders -> OrdersScreen(collection, active, onBack = back)
-        is MoreDestination.Away -> AwayScreen(
-            collection,
-            onBack = back,
-            openEditId = page.editId,
-            openedFromToday = page.fromToday,
-            navId = awayNavId,
-        )
-        MoreDestination.Sellers -> SellersScreen(collection, onBack = back)
-        MoreDestination.Supplies -> SuppliesScreen(collection, onBack = back, onOpenSellers = { open(MoreDestination.Sellers) })
     }
 }
 
