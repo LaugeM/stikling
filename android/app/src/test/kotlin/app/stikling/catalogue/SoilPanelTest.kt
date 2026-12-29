@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.*
+import app.stikling.core.settings.DateStyle
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.pots.PotViewerApplication
@@ -39,7 +40,7 @@ class SoilPanelTest : GardenUiHarness() {
         add("batchMixings","Del", ""","batchId":"22222222-2222-4222-a222-222222222222","mixedOn":"2026-03-14","litres":1.5""")
         show{SoilScreen(it,{})};waitFor("Blanding")
         rule.onNodeWithText("2,5 × Perlite").assertExists()
-        val batch=dayText("2026-03-14","da",app.stikling.core.settings.DateStyle.DayFirst)+" · 1,5 L"
+        val batch=dayText("2026-03-14","da",DateStyle.DayFirst)+" · 1,5 L"
         rule.onNode(hasClickAction() and hasText(batch)).performScrollTo().performClick()
         rule.waitForIdle()
         // The batch's button and the line for its one mixing

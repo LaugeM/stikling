@@ -140,7 +140,7 @@ import kotlinx.serialization.json.*
     if(mix!=null && !mix.percentAddsUp) Text(stringResource(R.string.soil_mixes_percent_total,localDecimal(mix.total)))
     val request=ui.request;val enabled=errors?.isEmpty()==true&&!ui.saving
     val copy=item?.showCopy==true
-    if(copy) Text(pluralStringResource(R.plurals.soil_mixes_mixes_copy_hint,item!!.affected,item.affected))
+    if(copy) Text(pluralStringResource(R.plurals.soil_mixes_mixes_copy_hint,item.affected,item.affected))
     val label=if(source.isEmpty())R.string.soil_mixes_mixes_submit_add else R.string.feeds_save_changes
     EditSave(ui,label,enabled,more={
         if(copy) Action(R.string.soil_mixes_mixes_save_as_new,enabled) {
