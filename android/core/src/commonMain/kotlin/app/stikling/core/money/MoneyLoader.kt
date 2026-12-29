@@ -1,5 +1,6 @@
 package app.stikling.core.money
 
+import app.stikling.core.today.sortName
 import app.stikling.core.care.SubjectType
 import app.stikling.core.measurements.*
 import app.stikling.core.model.*
@@ -114,7 +115,7 @@ class MoneyLoader(private val store: RecordStore, private val space: RecordSpace
                 val pod = cross.idAt("podParentPlantId"); val other = cross.idAt("pollenParentPlantId")
                 val a = clean(cross.text("podParentName")); val b = clean(cross.text("pollenParentName"))
                 val from = parent(pod,a)
-                val self = if (pod != null) pod == other else other == null && a != null && b != null && a.shelfOrder(language).compareTo(b.shelfOrder(language)) == 0
+                val self = if (pod != null) pod == other else other == null && a != null && b != null && a.sortName(language).compareTo(b.sortName(language)) == 0
                 return if (!self) "$from × ${parent(other,b)}" else TodayStrings.format(language,"TitleSelf",from)
             }
 
@@ -183,7 +184,7 @@ class MoneyLoader(private val store: RecordStore, private val space: RecordSpace
                 lines += MoneyLine(d.text("stateSince")?.let(LocalDate::parse) ?: d.date("madeOn"),title,amount,MoneyPart.BroughtIn,link,id)
             }
             val order=compareByDescending<MoneyLine> { it.date }.thenComparator { a,b -> compareDecimal(b.amount,a.amount) }
-                .thenBy { it.name?.moneyNameOrder(language) }.thenBy { it.linkId }
+                .thenBy { it.name?.sortName(language) }.thenBy { it.linkId }
             val years=lines.groupBy { it.date.year }.entries.sortedByDescending { it.key }.map { MoneyYear(it.key,it.value.sortedWith(order)) }
             return MoneyPage(years,today)
         }

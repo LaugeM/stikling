@@ -125,7 +125,7 @@ class ProblemReader(
                 row.key.id, fields.string("name")?.trim().orEmpty(), fields.objects("ingredients").map(::ingredient),
                 fields.string("method"), fields.number("daysBeforeEating"),
             )
-        }.sortedBy { it.name.lowercase() }
+        }.sortedBy { it.name.sortName(language) }
         val recipeNames = recipes.associate { it.id.lowercase() to it.name }
         val cases = PestService.describe(data, today, language, closed = true).map { view ->
             val fields = rawCases.getValue(view.case.id)
@@ -175,7 +175,7 @@ class ProblemReader(
                 row.key.id, fields.string("name")?.trim().orEmpty(), fields.objects("steps").map(::step),
                 fields.number("repeatAfterDays"),
             )
-        }.sortedBy { it.name.lowercase() }
+        }.sortedBy { it.name.sortName(language) }
         return ProblemBook(today, cases, problems, plants, data.places, recipes, plans)
     }
 
