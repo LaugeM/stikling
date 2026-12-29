@@ -25,6 +25,51 @@ class RemovedPageTest {
     private fun raw(kind: String, n: Int, fields: String) =
         RawRecord.read(space, kind, """{"id":"${id(n)}",$fields}""")
 
+    @Test fun validNotesWithNullPhotoListsOrNullElementsCanBeShownAndRestored() = runTest {
+        val owner = raw("plants", 1, """"nickname":"Ivy"""")
+        val fields = """"kind":"Note","subjectId":"${id(1)}","deletedAt":"$at""""
+        val plain = raw("timeline", 2, """$fields,"text":"First note","photoIds":null""")
+        val illustrated = raw("timeline", 3, """$fields,"text":"Second note","PhotoIds":[null,"${id(4)}",null]""")
+        val rows = listOf(owner, plain, illustrated)
+        val loader = RemovedPageLoader(space, { k -> rows.filter { it.key.kind == k } }, { false })
+        val notes = loader.load(CollectionRole.Editor, now, zone, labels).sections.single().rows.associateBy { it.item.id }
+        assertEquals(setOf(id(2), id(3)), notes.keys)
+        assertEquals("First note", notes.getValue(id(2)).title)
+        assertNull(notes.getValue(id(2)).item.photoId)
+        assertEquals(id(4), notes.getValue(id(3)).item.photoId)
+        for (entry in listOf(plain, illustrated)) {
+            val result = loader.preparePutBack(notes.getValue(entry.key.id).item, CollectionRole.Editor, null, now, zone)
+            assertTrue(result.putBack)
+            val edit = result.writes.single() as RecordWrite.Edit
+            assertEquals(entry.key, edit.key)
+            val restored = entry.editToSave(edit.edits)
+            assertEquals(JsonNull, restored.data.webField("deletedAt"))
+            assertEquals(entry.data.webField("photoIds"), restored.data.webField("photoIds"))
+            assertTrue(result.queueUpload.isEmpty())
+        }
+        // Only null is ignored; the web refuses malformed non-null IDs.
+        val bad = raw("timeline", 5, """$fields,"photoIds":[null,"not-a-guid"]""")
+        assertFailsWith<IllegalArgumentException> {
+            RemovedPageLoader(space, { k -> listOf(owner, bad).filter { it.key.kind == k } }, { false })
+                .load(CollectionRole.Editor, now, zone, labels)
+        }
+    }
+
+    @Test fun restoringAPhotoSkipsNullReferencesAndLeavesUnrelatedDeletionsAlone() = runTest {
+        val owner = raw("plants", 1, """"nickname":"Fern"""")
+        val deleted = """"subjectId":"${id(1)}","deletedAt":"$at""""
+        val photo = raw("photos", 2, deleted)
+        val unrelated = raw("timeline", 3, """$deleted,"kind":"Photo","photoIds":null""")
+        val linked = raw("timeline", 4, """$deleted,"kind":"Photo","photoIds":[null,"${id(2)}"]""")
+        val rows = listOf(owner, photo, unrelated, linked)
+        val loader = RemovedPageLoader(space, { k -> rows.filter { it.key.kind == k } }, { true })
+        val selected = loader.load(CollectionRole.Editor, now, zone, labels).sections.single().rows.single().item
+        val result = loader.preparePutBack(selected, CollectionRole.Editor, null, now, zone)
+        assertTrue(result.putBack)
+        assertEquals(listOf(photo.key, linked.key), result.writes.map { (it as RecordWrite.Edit).key })
+        assertEquals(listOf(id(2)), result.queueUpload)
+    }
+
     @Test
     fun onlyEditorsCanOpenTheGroupsAndItemsStayInWebOrder() {
         val cases = wireJson.parseToJsonElement(goldenVectors("recently-removed-page")).jsonObject.getValue("cases").jsonArray

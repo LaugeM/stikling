@@ -86,6 +86,13 @@ internal fun sameTyped(a: JsonElement?, b: JsonElement?): Boolean = when {
         runCatching { storedDecimal(a) == storedDecimal(b) }.getOrDefault(false)
     else -> false
 }
+/** StoredJson.WithoutNulls restores a missing/null list to its default and skips only null entries.
+ * A non-null value of the wrong shape must still be rejected. */
+internal fun JsonObject.storedObjectList(key: String): List<JsonObject> =
+    webField(key)?.takeUnless { it == JsonNull }?.jsonArray?.mapNotNull {
+        if (it == JsonNull) null else it.jsonObject
+    }.orEmpty()
+
 private fun JsonObject.objects(key: String, nullAsEmpty: Boolean = false): List<JsonObject> {
     val a = webField(key) ?: return emptyList()
     if (a == JsonNull && nullAsEmpty) return emptyList()
@@ -148,7 +155,7 @@ internal fun feedForm(kind: String, row: JsonObject, rename: Map<String,String>,
             put("nutrients",JsonArray(rows))
         }
         "treatmentRecipes" -> {
-            val rows = row.objects("ingredients").map { dose(it,false,emptyMap(),save) }.filterNot {
+            val rows = row.storedObjectList("ingredients").map { dose(it,false,emptyMap(),save) }.filterNot {
                 save && it.text("name").isNullOrEmpty() && it["amount"] == JsonNull
             }
             if (save) checkDoses(rows)
@@ -171,7 +178,7 @@ internal fun feedForm(kind: String, row: JsonObject, rename: Map<String,String>,
         }
         "treatmentPlans" -> {
             put("notes",notes("notes"))
-            val rows = row.objects("steps").mapIndexed { index,i ->
+            val rows = row.storedObjectList("steps").mapIndexed { index,i ->
                 val days = if (i.webField("daysAfter") == null) 0 else requireNotNull(i.integer("daysAfter")) {
                     "A supplied day offset must be an integer."
                 }

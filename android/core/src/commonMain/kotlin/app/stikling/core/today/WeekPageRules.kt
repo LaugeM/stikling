@@ -4,6 +4,9 @@ import app.stikling.core.care.CareIntervalLogResult
 import app.stikling.core.care.CareIntervalLogWrites
 import app.stikling.core.care.SubjectType
 import app.stikling.core.care.plusDays
+import app.stikling.core.settings.DateStyle
+import app.stikling.core.settings.SettingsReader
+import app.stikling.core.sync.latestSettings
 import app.stikling.core.storage.webField
 import app.stikling.core.sellers.sellerPlantEnumView
 import app.stikling.core.model.*
@@ -19,18 +22,23 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-data class WeekPageData(val days: List<WeekDay>, val offersGoingAway: Boolean, val coverPhotoIds: Map<String, String>)
+data class WeekPageData(val days: List<WeekDay>, val offersGoingAway: Boolean, val coverPhotoIds: Map<String, String>,
+    val dateStyle: DateStyle = DateStyle.DayFirst)
 
 class WeekPageLoader(private val store: RecordStore, private val person: RecordSpace) {
     suspend fun load(space: RecordSpace, role: CollectionRole, today: LocalDate, zone: TimeZone, language: String): WeekPageData {
         require(role != CollectionRole.Viewer)
         return store.withPullLock {
-            // The week reads these two kinds itself. Read all other Today inputs normally, once,
-            // in the same snapshot. Today's newest-photo fallback is wrong for SubjectThumb.
+            // The same personal settings drive both scheduling and date labels; read them just
+            // once under this lock. The week handles plants and cover photos separately.
+            val settings = store.latestSettings(person, zone)
             val remaining = object : RecordStore by store {
                 override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> =
-                    if (kind == RecordKinds.plants.name || kind == RecordKinds.photos.name) emptyList()
-                    else store.list(space, kind)
+                    when {
+                        space == person && kind == RecordKinds.settings.name -> listOfNotNull(settings)
+                        kind == RecordKinds.plants.name || kind == RecordKinds.photos.name -> emptyList()
+                        else -> store.list(space, kind)
+                    }
             }
             val reader = RecordReader(zone)
             val read = ReadRecords().read(store, space, zone, RecordKinds.plants.name) { raw ->
@@ -50,8 +58,13 @@ class WeekPageLoader(private val store: RecordStore, private val person: RecordS
             }.toMap()
             val hidden = if (chosen.isEmpty()) emptySet() else
                 store.list(space, RecordKinds.photos.name).filter { weekCoverIsHidden(it.data) }.mapTo(mutableSetOf()) { it.key.id }
-            WeekPageData(days, role == CollectionRole.Editor, chosen.filterValues { it !in hidden })
+            WeekPageData(days, role == CollectionRole.Editor, chosen.filterValues { it !in hidden }, dateStyle(settings))
         }
+    }
+
+    companion object {
+        fun dateStyle(settings: RawRecord?) =
+            SettingsReader(settings?.data).choice("dates", DateStyle.entries) ?: DateStyle.DayFirst
     }
 }
 
