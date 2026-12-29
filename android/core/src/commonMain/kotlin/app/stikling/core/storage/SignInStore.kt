@@ -79,6 +79,11 @@ data class OnlyHere(
     val turnedAway: List<WaitingItem> = emptyList(),
     /** The ones in [turnedAway] that only a role holds back. Sync sends them once the role allows it. */
     val blocked: Set<WaitingItem> = emptySet(),
+    /**
+     * The ones in [blocked] and [media] the server turned down from a helper, since it knows them as someone
+     * else's. Only an editor can send them.
+     */
+    val disowned: Set<WaitingItem> = emptySet(),
     /** Photos and files the server turned away. The bytes may be gone since. */
     val media: List<WaitingItem> = emptyList(),
     /** Entries the server refused. They may have been sent or queued again since. */

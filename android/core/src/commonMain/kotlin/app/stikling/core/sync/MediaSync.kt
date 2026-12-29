@@ -405,7 +405,10 @@ class MediaSync(
                     if (outcome == UploadOutcome.Gone || outcome == UploadOutcome.Forbidden) {
                         keep = isTurnedAwayWhilePending(outcome, RecordKey(space, SyncKinds.PHOTOS, id))
                         if (!keep && outcome == UploadOutcome.Forbidden && id !in whole) {
-                            records.noteMediaOnlyHere(listOf(RecordKey(space, SyncKinds.PHOTOS, id)))
+                            val key = RecordKey(space, SyncKinds.PHOTOS, id)
+                            records.noteMediaOnlyHere(listOf(key))
+                            // The note has no mark of its own. See OnlyHere.disowned.
+                            if (role == CollectionRole.Helper) records.noteRefusedUploads(listOf(WaitingItem(key, "")))
                         }
                         turnedAway = false
                         break

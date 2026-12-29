@@ -255,6 +255,11 @@ class LocalRemovalTest {
         checkRoles(viewer = false, helper = false, editor = true)
         block(record("photos", """{"id":"${id(5)}",$mine}""", home))
         checkRoles(viewer = false, helper = true, editor = true)
+        // The server knows it as someone else's, so only an editor can send it.
+        val turnedDown = store.pending(home, kinds, 100, null)
+        store.noteRefused(turnedDown.map { WaitingItem(it.key, it.mark) })
+        store.blockPending(turnedDown)
+        checkRoles(viewer = false, helper = false, editor = true)
         // The server refuses the record itself, so a role changes nothing.
         refuse(home)
         checkRoles(viewer = false, helper = false, editor = false)
@@ -268,6 +273,8 @@ class LocalRemovalTest {
         }
         note("photos", """{"id":"${id(5)}",$mine}""")
         checkRoles(viewer = false, helper = true, editor = true)
+        store.noteRefusedUploads(listOf(WaitingItem(RecordKey(home, "photos", id(5)), "")))
+        checkRoles(viewer = false, helper = false, editor = true)
         note("files", """{"id":"${id(5)}",$mine}""")
         checkRoles(viewer = false, helper = false, editor = true)
         note("photos", """{"id":"${id(5)}",$mine,"deletedAt":"2026-12-01T10:00:00Z"}""")

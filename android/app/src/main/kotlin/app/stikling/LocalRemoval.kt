@@ -82,6 +82,7 @@ internal class LocalRemoval(
             // Without the list of collections it isn't known whether the account can open this one.
             val unknown = space.owner == RecordOwner.Person || directory == null
             val role = roles[space]
+            val disowned = if (role == CollectionRole.Helper) here.disowned else emptySet()
             // A viewer sends nothing to a collection, so signing in again wouldn't either.
             val sendable = unknown || role != null && role != CollectionRole.Viewer
             waiting = waiting.copy(
@@ -89,7 +90,7 @@ internal class LocalRemoval(
                 unreadable = waiting.unreadable + here.unreadable.size,
                 turnedAway = waiting.turnedAway + here.turnedAway.size,
                 canSend = waiting.canSend || sendable && here.changes.isNotEmpty() ||
-                    couldGo(space, person, role, unknown, here.blocked.map { it.key }),
+                    couldGo(space, person, role, unknown, (here.blocked - disowned).map { it.key }),
                 items = waiting.items + here.records,
             )
             if (space.owner != RecordOwner.Collection) continue
@@ -116,7 +117,7 @@ internal class LocalRemoval(
                 deletedOnServer = waiting.deletedOnServer + deleted.size,
                 // Signing in again wouldn't bring it back.
                 gone = if (space in roles) waiting.gone else waiting.gone + gone(space, names[space]),
-                canSend = waiting.canSend || goes || couldGo(space, person, role, unknown, refused.map { it.key }, media = true),
+                canSend = waiting.canSend || goes || couldGo(space, person, role, unknown, (refused - disowned).map { it.key }, media = true),
                 items = waiting.items + refused + deleted,
                 uploads = waiting.uploads + uploads,
             )

@@ -256,6 +256,8 @@ class MemoryRecordStore : SignInStore {
         changes = items(marks, space).filter { it !in refused },
         turnedAway = items(marks, space).filter { it in refused } + items(dropped, space),
         blocked = items(dropped, space).toSet(),
+        disowned = items(dropped, space).filter { it in refused }.toSet() +
+            mediaNotes.map { WaitingItem(it, "") }.filter { it.key.space == space && it in refusedUploads },
         refusedUploads = refusedUploads.filter { it.key.space == space }.toSet(),
         media = mediaNotes.filter { it.space == space }.sortedWith(compareBy({ it.kind }, { it.id })).map { WaitingItem(it, "") },
     )

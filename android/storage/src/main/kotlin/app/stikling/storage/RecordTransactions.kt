@@ -298,13 +298,17 @@ internal class RecordTransactions(
             val blocked = queries.changedRecords(space.droppedKey, space.id, owner) { kind, id, mark, _ ->
                 WaitingItem(RecordKey(space, kind, id), mark)
             }.executeAsList()
+            val collection = space.owner == RecordOwner.Collection
+            val notes = if (collection) listed(MEDIA_NOTES, space) else emptyList()
+            val refusedUploads = if (collection) listed(REFUSED_UPLOADS, space).toSet() else emptySet()
             return OnlyHere(
                 changes = changes,
                 unreadable = unreadable.map { it.first },
                 turnedAway = turnedAway + blocked,
                 blocked = blocked.toSet(),
-                media = if (space.owner == RecordOwner.Collection) listed(MEDIA_NOTES, space) else emptyList(),
-                refusedUploads = if (space.owner == RecordOwner.Collection) listed(REFUSED_UPLOADS, space).toSet() else emptySet(),
+                disowned = blocked.filter { it in refused }.toSet() + notes.filter { it in refusedUploads },
+                media = notes,
+                refusedUploads = refusedUploads,
             )
         }
 

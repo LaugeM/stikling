@@ -257,6 +257,7 @@ class SyncEngine(
             val done = mutableListOf<PendingChange>()
             val denied = mutableListOf<PendingChange>()
             val refusals = mutableListOf<PendingChange>()
+            val disowned = mutableListOf<PendingChange>()
             val outgoing = mutableListOf<Pair<PendingChange, SyncRecord>>()
             for (change in batch) {
                 val record = change.record
@@ -290,7 +291,11 @@ class SyncEngine(
                             done += change
                             sent++
                         }
-                        HelperSync.isHelperReason(reason) -> denied += change
+                        HelperSync.isHelperReason(reason) -> {
+                            denied += change
+                            // The phone thought a helper could send it, so for a helper it isn't waiting for a role.
+                            if (role == CollectionRole.Helper) disowned += change
+                        }
                         else -> refusals += change
                     }
                 }
@@ -302,7 +307,9 @@ class SyncEngine(
                 store.noteRefused(refusals.map { WaitingItem(it.key, it.mark) })
             }
             blocked += denied.size
-            val newlyBlocked = denied.filterNot { it.blocked }
+            // The note puts a blocked one back among the ordinary changes, and then it is blocked again.
+            if (disowned.isNotEmpty()) store.noteRefused(disowned.map { WaitingItem(it.key, it.mark) })
+            val newlyBlocked = denied.filter { !it.blocked || it in disowned }
             if (newlyBlocked.isNotEmpty()) store.blockPending(newlyBlocked)
         }
         return SyncResult(received + newer, sent, refused, blocked, more = more)

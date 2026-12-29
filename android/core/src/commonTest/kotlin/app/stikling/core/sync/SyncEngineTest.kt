@@ -776,7 +776,8 @@ class SyncEngineTest {
         assertEquals(waiting.map { it.key }.toSet(), phone.marks.keys)
         fun note(record: RawRecord) = WaitingItem(record.key, phone.marks.getValue(record.key))
         assertEquals(setOf(note(logs[0]), note(logs[1]), note(plant)), phone.blockedNotes.toSet())
-        assertEquals(listOf(note(logs[2])), phone.refusedNotes)
+        // The first two were turned down although a helper should have been able to send them.
+        assertEquals(setOf(note(logs[0]), note(logs[1]), note(logs[2])), phone.refusedNotes.toSet())
         assertEquals(5, phone.records.size)
 
         server.onPush = { PushResponse(emptyList(), emptyList()) }
