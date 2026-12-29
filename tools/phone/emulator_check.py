@@ -34,9 +34,11 @@ PLANT, FLAGGED, CUTTING, ROOM, WISH = "Test fern", "Test palm", "Test cutting", 
 
 # The rows on More from the top down, since each is looked for from where the one before was, and what only the page behind each shows: a record, or the name of a text
 MORE = [
+    ("week", "week_flowering_week_title", "week_flowering_going_away"),
     ("problems", "problems_pests_title", "problems_open_acase"),
     ("away", "away_title", "away_empty"),
     ("wishlist", "wishes_wishlist_title", WISH),
+    ("flowering", "prop_tl_kind_flowering", "week_flowering_flowering_empty_title"),
     ("rooms", "rooms_title", ROOM),
     ("supplies", "more_all_supplies", "supplies_stock_stock_none"),
     ("orders", "orders_list_title", "orders_list_intro"),
