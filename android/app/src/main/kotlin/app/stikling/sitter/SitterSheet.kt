@@ -11,6 +11,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
@@ -39,6 +41,7 @@ import app.stikling.plantform.FoldCard
 import app.stikling.plantform.FoldRow
 import app.stikling.problems.Panel
 import app.stikling.problems.PrimaryButton
+import app.stikling.problems.QuietButton
 import app.stikling.problems.Title
 import app.stikling.settings.LocalUnits
 import kotlin.time.Clock
@@ -194,9 +197,12 @@ internal fun SitterSheet(
                 }
             }
         }
+        val scroll = rememberScrollState()
+        var place by rememberSaveable { mutableIntStateOf(0) }
         fun begin(k: String, row: String?, old: String?, v: String?, text: Boolean = false) {
             if (busy || field != null || session == null) return
             q.opened(token)
+            place = scroll.value
             field = k
             opened = row
             before = old
@@ -227,8 +233,16 @@ internal fun SitterSheet(
             saving = busy,
         )
 
+        // A form takes the place of all the choices, so the page goes to it, and back to where it was opened from
+        val inForm = field != null && (editingText || !busy || q.question != null)
+        var wasInForm by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(inForm) {
+            if (wasInForm && !inForm) scroll.scrollTo(place)
+            wasInForm = inForm
+        }
+
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (field == null)
@@ -259,8 +273,10 @@ internal fun SitterSheet(
                     "generalNote" -> R.string.sitter_sheet_general_note
                     else -> R.string.sitter_sheet_options_label
                 }
-            if (current != null && (editingText || !busy || q.question != null)) {
-                Panel {
+            if (inForm) {
+                val typing = remember { FocusRequester() }
+                if (editingText) LaunchedEffect(Unit) { typing.requestFocus() }
+                ShownWhole { Panel {
                     Column(Modifier.padding(12.dp)) {
                         if (editingText)
                             OutlinedTextField(
@@ -268,7 +284,7 @@ internal fun SitterSheet(
                                 { draft = it },
                                 label = { Text(stringResource(editHeading)) },
                                 enabled = !busy,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().focusRequester(typing),
                             )
                         NewerVersion(
                             q,
@@ -293,14 +309,10 @@ internal fun SitterSheet(
                             { close() },
                         )
                         if (saveFailed) Text(stringResource(R.string.ci_save_failed))
-                        Button(enabled = !busy, onClick = { save() }) {
-                            Text(stringResource(R.string.plant_form_save))
-                        }
-                        TextButton(enabled = !busy, onClick = { close() }) {
-                            Text(stringResource(R.string.cancel))
-                        }
+                        PrimaryButton(stringResource(R.string.plant_form_save), !busy, { save() }, Modifier.padding(top = 8.dp))
+                        QuietButton(stringResource(R.string.cancel), !busy, { close() })
                     }
-                }
+                } }
             } else {
                 fun change(k: String, v: String?) =
                     begin(k, d.sheetRecord?.json, choices.field(k), v)

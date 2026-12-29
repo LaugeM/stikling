@@ -63,6 +63,12 @@ class SitterAndLabelsEntryTest {
         val label = app.activity.getString(R.string.sitter_sheet_general_note)
         waitFor(label)
         app.onNodeWithText(label).performScrollTo().performClick()
+        // The form comes where the choices were, far above the button that opened it
+        app.waitForIdle()
+        app.onNode(hasSetTextAction()).assertIsDisplayed().assertIsFocused()
+        app.onNodeWithText("Cancel").performScrollTo().performClick()
+        app.waitForIdle()
+        app.onNodeWithText(label).assertIsDisplayed().performClick()
         app.onNode(hasSetTextAction()).performScrollTo().performTextInput("A private instruction")
         restart.now()
         waitFor("A private instruction")
