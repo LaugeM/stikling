@@ -1,7 +1,10 @@
 package app.stikling.core.names
 
+import app.stikling.core.tidy.checkTidyReferences
+import app.stikling.core.tidy.tidyTags
 import app.stikling.core.storage.isWebField
 import app.stikling.core.measurements.*
+import app.stikling.core.feeds.checkTidyCatalogue
 import app.stikling.core.model.*
 import app.stikling.core.plantform.PlantRow
 import app.stikling.core.plantform.PlantRecordRules
@@ -52,7 +55,7 @@ object TidyWrites {
     }
 
     private fun array(row: RawRecord, name: String): JsonArray {
-        val raw=row.data.webField(name) ?: return JsonArray(emptyList())
+        val raw=row.data.webField(name)?.takeUnless { it == JsonNull } ?: return JsonArray(emptyList())
         return requireNotNull(raw as? JsonArray) { "Cannot read "+name }
     }
 
@@ -60,10 +63,8 @@ object TidyWrites {
         authorize(c,role,"plants")
         val key=cleanTag(tag)?.let(DotNetText::ignoreCaseKey)
         val changes=mutableListOf<Pair<RawRecord,List<String>>>()
-        for(row in plants.scoped(c,"plants").filter{it.live(c)}) {
-            val tags=array(row,"tags").map { v ->
-                if(v==JsonNull) null else requireNotNull((v as? JsonPrimitive)?.takeIf{it.isString}?.content)
-            }.mapNotNull(::cleanTag)
+        for(row in plants.scoped(c,"plants").onEach(RawRecord::checkTidyReferences).filter{it.live(c)}) {
+            val tags=row.data.tidyTags()
             if(key==null || tags.none{DotNetText.ignoreCaseKey(it)==key}) continue
             val status=row.data.webField("status")?.let { v ->
                 val p=requireNotNull(v as? JsonPrimitive)
@@ -115,12 +116,13 @@ object TidyWrites {
                       c: WriteContext, role: CollectionRole): TidyResult {
         authorize(c,role,"products")
         val key=requireNotNull(guid(productId))
-        val target=products.scoped(c,"products").singleOrNull{it.key.id==key && it.live(c)}
+        val target=products.scoped(c,"products").onEach { it.checkTidyCatalogue(c.zone) }
+            .singleOrNull { it.key.id == key && it.live(c) }
         val doses=careLogs.scoped(c,"careLogs")+propagationCareLogs.scoped(c,"propagationCareLogs")+feeds.scoped(c,"feeds")
         // The web loads the typed dose before deciding whether its product id is still in use.
         // In particular, a bad amount must never be treated like an unrelated or missing reference.
-        val doseIds = doses.filter { it.live(c) }.flatMap { row ->
-            array(row, "products").map { entry ->
+        val doseIds = doses.onEach(RawRecord::checkTidyReferences).filter { it.live(c) }.flatMap { row ->
+            array(row, "products").filterNot { it == JsonNull }.map { entry ->
                 val dose = requireNotNull(entry as? JsonObject)
                 storedDecimal(dose.webField("amount"))
                 dose.webField("per")?.let { requireNotNull(storedDecimal(it)) }
@@ -128,7 +130,7 @@ object TidyWrites {
                 dose.idAt("productId")
             }
         }
-        val supplyIds=supplies.scoped(c,"supplies").filter{it.live(c)}.map { it.data.idAt("productId") }
+        val supplyIds=supplies.scoped(c,"supplies").onEach(RawRecord::checkTidyReferences).filter{it.live(c)}.map { it.data.idAt("productId") }
         val unused=target!=null && key !in doseIds && key !in supplyIds
         return TidyResult(unused, if(unused) listOf(remove(target,c)) else emptyList())
     }
@@ -137,8 +139,9 @@ object TidyWrites {
                   c: WriteContext, role: CollectionRole): TidyResult {
         authorize(c,role,"soilMixes")
         val key=requireNotNull(guid(mixId))
-        val target=mixes.scoped(c,"soilMixes").singleOrNull{it.key.id==key && it.live(c)}
-        val references=(plants.scoped(c,"plants")+propagations.scoped(c,"propagations")).filter{it.live(c)}.map{it.data.idAt("soilMixId")}
+        val target=mixes.scoped(c,"soilMixes").onEach { it.checkTidyCatalogue(c.zone) }
+            .singleOrNull { it.key.id == key && it.live(c) }
+        val references=(plants.scoped(c,"plants")+propagations.scoped(c,"propagations")).onEach(RawRecord::checkTidyReferences).filter{it.live(c)}.map{it.data.idAt("soilMixId")}
         val unused=target!=null && key !in references
         return TidyResult(unused,if(unused) listOf(remove(target,c)) else emptyList())
     }

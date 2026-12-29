@@ -33,6 +33,7 @@ import app.stikling.plantform.PlantFormRoute
 import app.stikling.plantform.PlantFormSubject
 import app.stikling.plantform.rememberOpenForms
 import app.stikling.pots.PotsScreen
+import app.stikling.stocktake.StocktakeScreen
 import app.stikling.propagations.PropagationRoute
 import app.stikling.readings.RoomGrowLightsScreen
 import app.stikling.readings.RoomReadingsScreen
@@ -104,6 +105,14 @@ internal fun OpenPages(
     val id = page.substringAfter(':')
     CompositionLocalProvider(LocalOpenForms provides forms) { holder.KeepPage(top) {
         when (page.substringBefore(':')) {
+            "stocktake" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else StocktakeScreen(view, active,
+                    if (backLabel == R.string.round_back_today_button) R.string.today else R.string.plants,
+                    back = back)
+            }
             "plant" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 // For a moment after a change of collection the two can differ
