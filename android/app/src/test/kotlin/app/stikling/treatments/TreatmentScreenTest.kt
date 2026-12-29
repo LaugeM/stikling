@@ -11,6 +11,8 @@ import app.stikling.storage.contract.MemoryRecordStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.*
+import org.junit.After
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -26,6 +28,9 @@ import org.robolectric.annotation.GraphicsMode
 class TreatmentScreenTest {
     @get:Rule val app = createAndroidComposeRule<MainActivity>()
     private val memory = MemoryRecordStore()
+    private val application = RuntimeEnvironment.getApplication() as StiklingApplication
+
+    @After fun closeTheStore() = runBlocking { application.records.close() }
 
     private fun show(path: String, store: RecordStore = memory, owner: ActiveRecords = ActiveRecords()) {
         val session = TreatmentSession(store, owner, "en", { true }, {}, fixedClock, TimeZone.UTC)
@@ -135,6 +140,8 @@ class TreatmentScreenTest {
         application.collectionView.value = CollectionView(MainSpaces.collection, System.nanoTime())
         app.waitUntil(10_000) { application.sync.state.value.active?.space == MainSpaces.collection }
         app.onNodeWithText("More").performClick()
+        waitFor("Pests and problems")
+        app.onNodeWithText("CARE").assertExists()
         tap("Treatment plans")
         waitFor("No plans yet.")
         tap("Add a plan")
@@ -146,5 +153,52 @@ class TreatmentScreenTest {
         field("Name").assertTextContains("Only a draft")
         field("What").assertTextContains("Inspect")
         assertTrue(runBlocking { application.records.open().list(MainSpaces.collection, "treatmentPlans").isEmpty() })
+    }
+
+    @Test fun aProblemsCaseOpensItsChecklistAndBackReturnsToTheCase() {
+        runBlocking { seedRound(application.records.open()) }
+        application.collectionView.value = CollectionView(MainSpaces.collection, System.nanoTime())
+        app.waitUntil(10_000) { application.sync.state.value.active?.space == MainSpaces.collection }
+        app.onNodeWithText("More").performClick()
+        waitFor("Pests and problems")
+        tap("Pests and problems")
+        waitFor("Other")
+        tap("Other")
+        waitFor("Delete case")
+        tap("Start today's treatment")
+        waitFor("0 of 2 plants")
+        app.onNodeWithText("Fern").assertExists()
+        tap("Back to the case")
+        waitFor("Delete case")
+        app.onNodeWithText("0 of 2 plants").assertDoesNotExist()
+    }
+
+    @Test fun aSavedPlanKeepsTheStepOrderAndRepeatDays() {
+        show("plans")
+        waitFor("No plans yet.")
+        tap("Add a plan")
+        waitFor("Name")
+        type("Name", "Mite routine")
+        type("What", "Spray")
+        tap("Add a step")
+        val whats = app.onAllNodes(hasText("What") and hasSetTextAction())
+        whats.assertCountEquals(2)
+        whats[1].performScrollTo().performTextReplacement("Release mites")
+        tap("Move step 2 up")
+        tap("Start over after the last step")
+        type("Days before step 1 again", "14")
+        tap("Add plan")
+        waitFor("Mite routine")
+        app.onNodeWithText("1. Release mites").assertExists()
+        app.onNodeWithText("2. Spray, 7 days later").assertExists()
+        val saved = runBlocking { memory.list(MainSpaces.collection, "treatmentPlans").single() }.data
+        assertEquals("Mite routine", saved.field("name")!!.jsonPrimitive.content)
+        val steps = saved.field("steps")!!.jsonArray
+        assertEquals(2, steps.size)
+        assertEquals("Release mites", steps[0].jsonObject.field("what")!!.jsonPrimitive.content)
+        assertEquals(0, steps[0].jsonObject.field("daysAfter")!!.jsonPrimitive.int)
+        assertEquals("Spray", steps[1].jsonObject.field("what")!!.jsonPrimitive.content)
+        assertEquals(7, steps[1].jsonObject.field("daysAfter")!!.jsonPrimitive.int)
+        assertEquals(14, saved.field("repeatAfterDays")!!.jsonPrimitive.int)
     }
 }

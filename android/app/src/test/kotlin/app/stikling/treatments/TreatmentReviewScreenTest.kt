@@ -158,4 +158,32 @@ class TreatmentReviewScreenTest {
         waitFor("0 af 2 planter")
         app.onNodeWithText("Fig").performScrollTo().assertIsOff()
     }
+
+    @Test fun theAnswerToANewerPlanSurvivesRecreation() {
+        val application = app.activity.application as StiklingApplication
+        val records = runBlocking { application.records.open() }
+        val real = TreatmentSession(records, owner, "en", { true }, {}, fixedClock, TimeZone.UTC)
+        val opened = runBlocking {
+            real.savePlan(tid(20), null, draft())
+            real.plans().plans.single().raw
+        }
+        application.collectionView.value = CollectionView(MainSpaces.collection, System.nanoTime())
+        app.waitUntil(10_000) { application.sync.state.value.active?.space == MainSpaces.collection }
+        app.onNodeWithText("More").performClick()
+        tap("Treatment plans")
+        waitFor("Sample")
+        tap("Edit")
+        waitFor("Name")
+        app.onNode(hasText("Name") and hasSetTextAction()).performTextReplacement("Mine")
+        runBlocking { real.savePlan(tid(20), opened.json, draft("Elsewhere")) }
+        tap("Save changes")
+        waitFor("There is a newer version")
+        tap("What you typed")
+        app.activityRule.scenario.recreate()
+        waitFor("There is a newer version")
+        app.onNodeWithText("What you typed").assertIsSelected()
+        tap("Save changes")
+        app.waitUntil(10_000) { app.onAllNodesWithText("Edit plan").fetchSemanticsNodes().isEmpty() }
+        assertEquals("Mine", runBlocking { real.plans().plans.single().draft.name })
+    }
 }

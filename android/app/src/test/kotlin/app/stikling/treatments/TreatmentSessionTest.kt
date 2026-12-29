@@ -246,4 +246,32 @@ class TreatmentSessionTest {
         assertEquals("Kept", saved.notes)
         assertEquals("73", saved.fields["future"].toString())
     }
+
+    @Test fun bringingBackAnUnchangedNoteIsNewerThanTheDeletion() = runBlocking {
+        seedRound(memory)
+        val s = session()
+        memory.saveLocal(listOf(raw("pestTreatments", 11,
+            """"caseId":"${tid(1)}","kind":"Treated","occurredOn":"2026-12-17","treatedPlantIds":[],"notes":"Before"""")))
+        val opened = checkNotNull(s.round(tid(1), tid(11), tid(77))).entry
+        val deleted = "2026-12-17T10:16:00Z"
+        memory.saveLocal(listOf(raw("pestTreatments", 11, """"deletedAt":"$deleted","updatedAt":"$deleted"""")))
+        s.changeRound(opened, false, null, null, true, "Before ", null, answers = EditAnswers(bringBack = true))
+        val saved = checkNotNull(s.round(tid(1), tid(11), tid(77))).entry
+        assertTrue(Instant.parse(saved.fields.field("updatedAt")!!.jsonPrimitive.content) > Instant.parse(deleted))
+        assertEquals("Before", saved.notes)
+    }
+
+    @Test fun anotherDeviceStartingTodaysRoundDoesNotReplaceTheOpenDraft() = runBlocking {
+        seedRound(memory)
+        val s = session()
+        val opened = checkNotNull(s.round(tid(1), null, tid(11))).entry
+        val other = raw("pestTreatments", 12,
+            """"caseId":"${tid(1)}","kind":"Treated","occurredOn":"2026-12-17","treatedPlantIds":["${tid(3)}"],"notes":"Elsewhere"""")
+        memory.saveLocal(listOf(other))
+        s.changeRound(opened, false, null, null, true, "Here", TickChange(listOf(tid(2)), true))
+        assertEquals(other, memory.find(other.key))
+        val here = checkNotNull(s.round(tid(1), tid(11), tid(77))).entry
+        assertEquals("Here", here.notes)
+        assertEquals(listOf(tid(2)), here.ticks)
+    }
 }
