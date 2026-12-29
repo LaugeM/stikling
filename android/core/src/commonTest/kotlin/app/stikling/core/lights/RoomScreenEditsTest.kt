@@ -1,6 +1,7 @@
 package app.stikling.core.lights
 
 import app.stikling.core.edits.*
+import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.*
@@ -59,5 +60,31 @@ class RoomScreenEditsTest {
         val lamps=listOf(at(8,3),at(7,1),at(9,2))
         assertEquals(listOf(id(9) to false,id(7) to true),RoomScreenEdits.lamps(id(2),p,lamps,ctx.zone).map{it.raw.key.id to it.inherited})
         assertEquals(listOf(id(7)),RoomScreenEdits.lamps(id(1),p,lamps,ctx.zone).map{it.raw.key.id})
+    }
+    @Test fun eachSideClearingWhatTheOtherKeptAsksInsteadOfFailing() {
+        fun reading(vararg values:Pair<String,Int>)=row("placeReadings",5,"placeId" to JsonPrimitive(id(1)),
+            "day" to JsonPrimitive("2026-12-29"),*values.map { it.first to JsonPrimitive(it.second) }.toTypedArray())
+        val opened=reading("lux" to 100,"temperatureC" to 20)
+        // The other phone cleared the temperature, and this one clears the light
+        val newer=reading("lux" to 100)
+        val typed=JsonObject(RoomScreenEdits.fields(opened.data,RoomScreenEdits.reading)+("lux" to JsonNull))
+        val question=assertFailsWith<AskFirst> {
+            RoomScreenEdits.save(id(5),"placeReadings",opened,newer,typed,setOf("lux"),EditAnswers(),ctx){_,_->
+                error("Nothing may be written before the answer")
+            }
+        }.question as EditQuestion.Newer
+        assertEquals(listOf<Any>(RoomReadingProblem.NeedsValue),question.reasons)
+    }
+    @Test fun aLampWhosePlaceIsWrittenInCapitalsIsStillShownThere() {
+        val places=RoomScreenEdits.places(listOf(row("places",1,"name" to JsonPrimitive("Room"))),ctx)
+        val lamp=row("growLights",4,"name" to JsonPrimitive("Lamp"),"placeId" to JsonPrimitive(id(1).uppercase()))
+        assertEquals(listOf(id(4)),RoomScreenEdits.lamps(id(1),places,listOf(lamp),ctx.zone).map{it.raw.key.id})
+    }
+    @Test fun aStoredValueIsWrittenTheWayItsBoxHasIt() {
+        val fahrenheit=PlantFormUnits(inches=false,fahrenheit=true)
+        assertEquals("69.8",fahrenheit.boxText("temperatureC","21"))
+        assertEquals("21.5",PlantFormUnits().boxText("temperatureC","21.5"))
+        assertEquals("09:30",PlantFormUnits().boxText("time","09:30:00"))
+        assertEquals("890",PlantFormUnits().boxText("lux","890"))
     }
 }

@@ -5,6 +5,7 @@ import app.stikling.core.model.Place
 import app.stikling.core.model.RecordReader
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.guid
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.*
 import kotlinx.datetime.TimeZone
@@ -14,6 +15,8 @@ import kotlinx.serialization.json.*
 object RoomScreenEdits {
     val reading = listOf("placeId", "day", "time", "lux", "temperatureC", "humidityPercent", "window", "notes")
     val lamp = listOf("name", "placeId", "watts", "hoursPerDay", "notes")
+
+    private val measured = listOf("lux", "temperatureC", "humidityPercent")
 
     fun fields(data: JsonObject, names: List<String>) = JsonObject(names.associateWith { data.webField(it) ?: JsonNull })
 
@@ -36,7 +39,11 @@ object RoomScreenEdits {
         val base = EditBase.of(latest, opened, answers, ctx)
         val old = fields(opened.data,names)
         val modified = JsonObject(old + typed.filterKeys { it in touched })
-        val value = EditShape().merge(old,modified,fields(base.row.data,names),answers)
+        // Each side can clear the values the other one kept, which leaves a reading with none. That is asked about.
+        val value = EditShape().merge(old,modified,fields(base.row.data,names),answers, errors = { merged ->
+            if (kind == "placeReadings" && measured.all { merged[it] == null || merged[it] == JsonNull })
+                listOf(RoomReadingProblem.NeedsValue) else emptyList()
+        })
         // A conflict resolved to "newer" and an untouched form must not enqueue a new timestamp.
         if (!base.comesBack && value == fields(base.row.data,names)) return emptyList()
         val writes = write(value,base.row).filterNot { it is RecordWrite.Edit && it.edits.isEmpty() }
@@ -59,10 +66,10 @@ object RoomScreenEdits {
     data class Lamp(val raw: RawRecord, val inherited: Boolean)
 
     fun lamps(placeId: String, places: Places, rows: List<RawRecord>, zone: TimeZone): List<Lamp> {
-        val here = places.find(placeId) ?: return emptyList()
+        val here = places.find(guid(placeId)) ?: return emptyList()
         val parent = places.find(here.roomId)?.id
         return rows.filterNot { it.isDeleted() }.mapNotNull { r ->
-            val owner = places.find((r.data.webField("placeId") as? JsonPrimitive)?.content)?.id
+            val owner = places.find(guid((r.data.webField("placeId") as? JsonPrimitive)?.content))?.id
             when { owner == here.id -> Lamp(r,false); owner != null && owner == parent -> Lamp(r,true); else -> null }
         }.sortedWith(compareBy<Lamp> { it.inherited }.thenBy {
             timestamp((it.raw.data.webField("createdAt") as? JsonPrimitive)?.content,zone)
