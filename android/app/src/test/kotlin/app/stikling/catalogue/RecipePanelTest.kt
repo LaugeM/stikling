@@ -57,12 +57,13 @@ class RecipePanelTest : GardenUiHarness() {
         rule.onNode(hasSetTextAction() and hasText("Name")).performTextReplacement("Synthetic recipe")
         // The list behind the sheet has a button with the same words
         rule.onAllNodes(hasClickAction() and hasText("Add recipe")).onLast().performScrollTo().performClick()
+        fun rows()=runBlocking {app.records.open().list(space,"treatmentRecipes")}
+        // The fields can't be typed in while the form saves, so they also seem gone before the row is written
         rule.waitUntil(15000) {
             shadowOf(Looper.getMainLooper()).idle()
-            rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() && seen("Synthetic recipe")
+            rows().isNotEmpty() && rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() && seen("Synthetic recipe")
         }
-        val rows=runBlocking {app.records.open().list(space,"treatmentRecipes")}
-        Assert.assertEquals("Synthetic recipe",rows.single().data.txt("name"))
+        Assert.assertEquals("Synthetic recipe",rows().single().data.txt("name"))
     }
 
     @Test fun typedRecipeSurvivesProcessRestorationAndCancelAsksBeforeDiscarding() {
