@@ -88,6 +88,14 @@ fun roomLightGuess(lux: Int) = when {
 internal fun PlantFormUnits.boxLux(lux: Int) = if (inches) convert(lux.toString(), 1000, 0, 10764, 2) else lux.toString()
 internal fun PlantFormUnits.boxTemperature(c: String) = if (fahrenheit) convert(c, 9, 160, 5, 1) else convert(c, 1, 0, 1, 1)
 
+/** A stored value of a reading, written the way the box for it in the form has it. */
+fun PlantFormUnits.boxText(field: String, value: String): String = when (field) {
+    "lux" -> value.toIntOrNull()?.let { boxLux(it) } ?: value
+    "temperatureC" -> sheetNumber(value)?.let { boxTemperature(it) } ?: value
+    "time" -> value.split(':').take(2).joinToString(":") { it.padStart(2, '0') }
+    else -> value
+}
+
 private fun PlantFormUnits.number(text: String, group: Boolean = false): String {
     val sign = if (text.startsWith('-')) "-" else ""
     val unsigned = text.removePrefix("-")

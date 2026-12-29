@@ -1,0 +1,1397 @@
+{
+  "description": "Read the cultivation medium of a live shelf subject before offering or marking it.",
+  "cases": [
+    {
+      "name": "plants/1",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "0"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/2",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "٠"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/3",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "０"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/4",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "2٠"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/5",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soil"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/6",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": 0
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/7",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "2147483647"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/8",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": -23
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/9",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "-2147483648"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/10",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "2147483648"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/11",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": null
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/12",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "OrchidBark, Other"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/13",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u0085Soil\u0085"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/14",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u0085+1\u0085"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/15",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u001C99\u001C"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/16",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soil, OrchidBark"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/17",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": " +21 "
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/18",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u001CSoil\u001C"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/19",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "0\u0000"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/20",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "soil"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/21",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "ORCHIDBARK, othER"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/22",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u0085Other\u0085,\u0085OrchidBark\u0085"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/23",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Other,"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/24",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soil, "
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/25",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": ", Soil"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/26",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soil,,Other"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/27",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": ""
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/28",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "+"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/29",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": " "
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/30",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "+00000000001"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/31",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "-00000"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/32",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "1, Soil"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/33",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soil, 1"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/34",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "99, 2"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/35",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u00A0Other\u00A0"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/36",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u001FOrchidBark\u001F"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/37",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soıl"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/38",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soİl"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/39",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "ſoil"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/40",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soil\u0000"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/41",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Leca, Leca"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/42",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soil,\tWater"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/43",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": true
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/44",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": 1.5
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/45",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "-2147483649"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/46",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "1e2"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/47",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "1.0"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/48",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "00042"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/49",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "​Soil​"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/50",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u2000+99\u205F"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/51",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "soil \t,  pon"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/52",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u001C+1"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/53",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Other, OrchidBark, Leca"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/54",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "＋1"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/55",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "-٠"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/56",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "0.5"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "plants/57",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "+2147483647"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "plants/58",
+      "input": {
+        "kind": "plants",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "2147483648, Soil"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/59",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "0"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/60",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "٠"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/61",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "０"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/62",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "2٠"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/63",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soil"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/64",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": 0
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/65",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "2147483647"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/66",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": -23
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/67",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "-2147483648"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/68",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "2147483648"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/69",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": null
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/70",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "OrchidBark, Other"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/71",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u0085Soil\u0085"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/72",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u0085+1\u0085"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/73",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u001C99\u001C"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/74",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soil, OrchidBark"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/75",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": " +21 "
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/76",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u001CSoil\u001C"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/77",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "0\u0000"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/78",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "soil"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/79",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "ORCHIDBARK, othER"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/80",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u0085Other\u0085,\u0085OrchidBark\u0085"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/81",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Other,"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/82",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soil, "
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/83",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": ", Soil"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/84",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soil,,Other"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/85",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": ""
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/86",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "+"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/87",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": " "
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/88",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "+00000000001"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/89",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "-00000"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/90",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "1, Soil"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/91",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soil, 1"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/92",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "99, 2"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/93",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u00A0Other\u00A0"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/94",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u001FOrchidBark\u001F"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/95",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soıl"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/96",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soİl"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/97",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "ſoil"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/98",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soil\u0000"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/99",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Leca, Leca"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/100",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Soil,\tWater"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/101",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": true
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/102",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": 1.5
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/103",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "-2147483649"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/104",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "1e2"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/105",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "1.0"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/106",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "00042"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/107",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "​Soil​"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/108",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u2000+99\u205F"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/109",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "soil \t,  pon"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/110",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "\u001C+1"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/111",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "Other, OrchidBark, Leca"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/112",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "＋1"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/113",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "-٠"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/114",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "0.5"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "propagations/115",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "+2147483647"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "propagations/116",
+      "input": {
+        "kind": "propagations",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "Example",
+          "medium": "2147483648, Soil"
+        }
+      },
+      "expected": false
+    }
+  ]
+}

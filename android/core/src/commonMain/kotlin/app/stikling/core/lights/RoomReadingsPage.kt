@@ -76,6 +76,9 @@ private fun formTime(input: String): LocalTime? {
     return LocalTime(seconds / 3600, seconds / 60 % 60, seconds % 60, ticks % 10_000_000 * 100)
 }
 private fun LocalTime.hoursMinutes() = hour.toString().padStart(2, '0') + ":" + minute.toString().padStart(2, '0')
+/** A blank clock field clears the time. A non-blank invalid entry must not be mistaken for clearing it. */
+fun RoomMeterForm.validTime(): Boolean = time.isNullOrEmpty() || formTime(time) != null
+
 private val firstDay = LocalDate(1,1,1)
 
 enum class RoomReadingProblem { NeedsPlace, NeedsValue, Future, LuxRange, TemperatureRange, HumidityRange }
@@ -123,6 +126,16 @@ data class RoomReadingsPage(
             put("humidityPercent", JsonPrimitive(v.humidity)); put("window", JsonPrimitive(form.window)); put("notes", JsonPrimitive(form.notes))
         }
         return PlaceMeterWrites(ctx, role).save(edited?.id ?: ctx.newId(), fields, latest)
+    }
+
+    /** Android's text field has no native HTML time validation. Guard the inputs before making any proposed write.
+     * Keep the lower-level save parser consistent with the C# sheet and its historical golden vectors. */
+    fun screenFields(ctx: WriteContext, role: CollectionRole, form: RoomMeterForm): JsonObject {
+        require(form.validTime())
+        require(readingProblems(placeId, form.day, ctx.now.toLocalDateTime(ctx.zone).date,
+            units.readRoomValues(form.light,form.temperature,form.humidity)).isEmpty())
+        val proposed = save(ctx,role,form,null,emptyList()).single() as RecordWrite.New
+        return RoomScreenEdits.fields(proposed.record.data,RoomScreenEdits.reading)
     }
 
     fun remove(ctx: WriteContext, role: CollectionRole, row: RoomMeterRow, confirmed: Boolean, latest: List<RawRecord>): List<RecordWrite> {
