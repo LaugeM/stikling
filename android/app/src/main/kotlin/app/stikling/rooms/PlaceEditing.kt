@@ -10,6 +10,7 @@ import app.stikling.ActiveRecords
 import app.stikling.core.edits.AskFirst
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditQuestion
+import app.stikling.core.moving.MovingWrites
 import app.stikling.core.rooms.PlaceRefused
 import app.stikling.core.rooms.PlaceTwin
 import app.stikling.core.rooms.PlaceWrites
@@ -125,11 +126,21 @@ internal class PlaceSession(
         return PlaceOutcome.Saved
     }
 
+    suspend fun useAgain(id: String): PlaceOutcome {
+        savePlaces { rows, context -> MovingWrites(context, CollectionRole.Editor).useAgain(rows, id) }
+        return PlaceOutcome.Saved
+    }
+
     private suspend fun save(block: suspend (PlaceWrites) -> List<RawRecord>) {
+        savePlaces { rows, context ->
+            block(PlaceWrites(rows, CollectionRole.Editor, context)).map { RecordWrite.New(it) }
+        }
+    }
+
+    private suspend fun savePlaces(block: suspend (List<RawRecord>, WriteContext) -> List<RecordWrite>) {
         store.saveWrites({ access.active.canEdit && access.isCurrent() }, access.saved) {
             val context = WriteContext(space, clock.now(), zone, createdBy = access.active.personId, newId = newId)
-            val records = block(PlaceWrites(store.list(space, RecordKinds.places.name), CollectionRole.Editor, context))
-            records.map { RecordWrite.New(it) } to Unit
+            block(store.list(space, RecordKinds.places.name), context) to Unit
         }
     }
 }

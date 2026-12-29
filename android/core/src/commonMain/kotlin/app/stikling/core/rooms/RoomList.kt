@@ -20,7 +20,7 @@ data class RoomSpot(val id: String, val name: String, val place: String, val pla
     val total get() = plants + propagations
 }
 
-/** A room in use, and the spots inside it. [plants] counts the ones in the room itself, not its spots. */
+/** A room, and the spots inside it. [plants] counts the ones in the room itself, not its spots. */
 data class Room(
     val id: String,
     val name: String,
@@ -42,14 +42,19 @@ data class Room(
          * nothing in it is kept, since one can be made before anything is placed there. Screens that
          * only want what is in use use [inUse].
          */
-        fun list(places: Places, plants: List<Plant>, propagations: List<Propagation>, language: String): List<Room> {
+        fun list(
+            places: Places, plants: List<Plant>, propagations: List<Propagation>, language: String,
+            fromBeforeMove: Boolean = false,
+        ): List<Room> {
+            val rooms = if (fromBeforeMove) places.rooms.filter { it.leftOn != null } else places.currentRooms
+            if (rooms.isEmpty()) return emptyList()
             // How many point at each place, counting what points at a merged place towards the one it went into
             val plantsIn = tally(places, plants.filter { !it.isDeleted && !it.livesElsewhere }.map { it.placeId })
             val propagationsIn = tally(places, propagations.filter { !it.isDeleted }.map { it.placeId })
 
             fun count(tally: Map<String, Int>, place: Place) = tally[place.id] ?: 0
 
-            return places.currentRooms.map { room ->
+            return rooms.map { room ->
                 Room(
                     room.id,
                     room.name,
@@ -107,7 +112,7 @@ fun countStillToPlace(places: Places, plants: List<Plant>, cuttings: List<Propag
     plants.count { !it.isDeleted && it.inCollection && places.roomOf(it.placeId)?.leftOn != null } +
         cuttings.count { !it.isDeleted && it.isActive && places.roomOf(it.placeId)?.leftOn != null }
 
-data class RoomIndex(val rooms: List<Room>, val stillToPlace: Int)
+data class RoomIndex(val rooms: List<Room>, val stillToPlace: Int, val oldRooms: List<Room>)
 
 /** Reads the rooms and spots of one collection, and what stands in them. Nothing is written. */
 class RoomReader(private val store: RecordStore, private val space: RecordSpace, private val zone: TimeZone) {
@@ -124,8 +129,13 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
         val places = Places(reader.read(RecordKinds.places, keepMerges = true))
         val plants = reader.read<Plant>(RecordKinds.plants)
         val cuttings = reader.read<Propagation>(RecordKinds.propagations)
-        return RoomIndex(Room.list(places, plants.filter { it.inCollection }, cuttings.filter { it.isActive }, language),
-            countStillToPlace(places, plants, cuttings))
+        val activePlants = plants.filter { it.inCollection }
+        val activeCuttings = cuttings.filter { it.isActive }
+        return RoomIndex(
+            Room.list(places, activePlants, activeCuttings, language),
+            countStillToPlace(places, plants, cuttings),
+            Room.list(places, activePlants, activeCuttings, language, fromBeforeMove = true),
+        )
     }
 
     /**

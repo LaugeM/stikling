@@ -58,6 +58,11 @@ class RoomListTest {
         }
         val index = reader(collection).index("da")
         assertEquals(2, index.stillToPlace)
+        val old = index.oldRooms.single()
+        assertEquals(id(1), old.id)
+        assertEquals("2026-01-03", old.leftOn.toString())
+        assertEquals(1, old.spots.single().plants)
+        assertEquals(1, old.allPropagations)
         assertEquals(listOf(id(4)), index.rooms.map { it.id })
         assertEquals(1, index.rooms.single().allPlants)
         assertEquals(index.rooms, reader(collection).list("da"))
