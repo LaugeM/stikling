@@ -7,6 +7,7 @@ import app.stikling.core.model.StocktakeAnswer
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.isLiveForLinks
 import app.stikling.core.storage.webField
+import app.stikling.core.storage.isDeletedByNameOnly
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
@@ -97,7 +98,7 @@ class ShelfWrites(private val context: WriteContext, private val role: Collectio
             val owner = row.data.requiredGuid("plantId")
             val day = row.data.dayAt("on")
             row.data.instant("createdAt", context); row.data.instant("updatedAt", context)
-            row.live(context) && owner == plant && today == day
+            row.live(context) && !row.data.isDeletedByNameOnly() && owner == plant && today == day
         }
     }
 

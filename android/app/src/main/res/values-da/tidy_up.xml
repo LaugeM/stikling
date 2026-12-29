@@ -19,11 +19,11 @@
     <string name="tidy_up_not_the_same_for">%1$s og %2$s er ikke den samme plante</string>
     <string name="tidy_up_not_the_same">Ikke den samme</string>
     <string name="tidy_up_section_tags">Tags ingen bruger</string>
-    <string name="tidy_up_hint_tags">Ingen plante i din samling har dem. De sidder kun på planter der er væk.</string>
+    <string name="tidy_up_hint_tags">Ingen plante i din samling, gemt visning eller plejeinterval bruger dem. De sidder kun på planter der er væk.</string>
     <string name="tidy_up_section_products">Gødning og midler ingen bruger</string>
-    <string name="tidy_up_hint_products">Ingen plejepost, gødning eller lagerpost peger på dem.</string>
+    <string name="tidy_up_hint_products">Ingen plejepost, gødning, blandet kande eller lagerpost peger på dem.</string>
     <string name="tidy_up_section_mixes">Jordblandinger ingen bruger</string>
-    <string name="tidy_up_hint_mixes">Ingen plante eller stikling står i dem.</string>
+    <string name="tidy_up_hint_mixes">Ingen plante eller stikling står i dem, og der er ikke blandet en batch af dem.</string>
     <plurals name="tidy_up_removed_detail">
         <item quantity="one">Det du har slettet, gemmes i %1$d dage</item>
         <item quantity="other">Det du har slettet, gemmes i %1$d dage</item>

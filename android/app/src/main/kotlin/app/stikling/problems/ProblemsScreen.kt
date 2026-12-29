@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
+import app.stikling.CatalogueDestination
 import app.stikling.LeaveDialog
 import app.stikling.R
 import app.stikling.treatments.TreatmentRoute
@@ -88,6 +89,7 @@ internal class ProblemNav(
     val question: FormQuestion,
     val space: String,
     val hasTreatmentPages: Boolean,
+    val hasRecipePage: Boolean,
     /** Leaves the page without asking, once the person has said so. */
     val drop: () -> Unit,
     private val write: (After, suspend ProblemsSession.() -> Any?) -> Unit,
@@ -110,6 +112,7 @@ internal fun ProblemsRoute(target: String, active: ActiveRecords, collection: Co
     GuardFormPlace(FormPlace.Problems)
     val app = LocalContext.current.applicationContext as StiklingApplication
     ProblemsScreen(target, model, onClose, space = active.space.id,
+        recipePage = { close -> CatalogueDestination.Recipes.Open(collection, R.string.problems_case_log_treatment, null, close) },
         treatmentPage = { path, close -> TreatmentRoute(active, collection.revision, path, close) },
     ) { plantId, close ->
         // The plant's page and the pages it leads to, as the Plants tab shows them
@@ -124,6 +127,7 @@ internal fun ProblemsScreen(
     /** The collection's space, for the guard of the forms. */
     space: String = "",
     treatmentPage: (@Composable (page: String, close: () -> Unit) -> Unit)? = null,
+    recipePage: (@Composable (close: () -> Unit) -> Unit)? = null,
     /** The plant's page, for the links to it. It has a scroll and a way back of its own. */
     plantPage: (@Composable (plantId: String, close: () -> Unit) -> Unit)? = null,
 ) {
@@ -184,11 +188,13 @@ internal fun ProblemsScreen(
     if (asking) LeaveDialog(stay = { asking = false }) { back() }
 
     val openPlant: ((String) -> Unit)? = plantPage?.let { { id -> open(Pages.plant(id)) } }
-    val nav = ProblemNav(page, ui, words, ::open, leave, openPlant, form, model.question, space, hasTreatmentPages = treatmentPage != null, drop = { back() }) { after, block ->
+    val nav = ProblemNav(page, ui, words, ::open, leave, openPlant, form, model.question, space, hasTreatmentPages = treatmentPage != null, hasRecipePage = recipePage != null, drop = { back() }) { after, block ->
         model.write(page, after, block)
     }
     holder.KeepPage(page) {
-        if (treatmentPage != null && page.substringBefore(':') in setOf("round", "ticks")) {
+        if (page == "treatment-recipes" && recipePage != null) {
+            recipePage { back() }
+        } else if (treatmentPage != null && page.substringBefore(':') in setOf("round", "ticks")) {
             treatmentPage(page) { back() }
         } else if (plantPage != null && page.startsWith("plant:")) {
             val report: (String) -> Unit = { open(Pages.report(it)) }

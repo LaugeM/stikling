@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import app.stikling.R
 import app.stikling.core.edits.EditUnit
 import app.stikling.core.model.Pest
+import app.stikling.core.model.Place
+import app.stikling.core.model.displayNameOrder
 import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.PestScope
 import app.stikling.core.model.PestTreatmentKind
@@ -169,6 +171,9 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
             words.text(R.string.problems_treat_days_before_eating), eating, { eating = it }, number = true,
             hint = words.text(R.string.problems_treat_days_before_eating_hint),
         )
+    }
+    if (!check && !release && book.recipes.isEmpty() && nav.hasRecipePage) {
+        SecondaryButton(words.text(R.string.feeds_treat_recipes_link), nav.enabled, { nav.open("treatment-recipes") })
     }
     Field(
         words.text(R.string.problems_case_edit_notes), note, { note = it }, lines = 2,
@@ -523,8 +528,16 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
     } else {
         if (scope == PestScope.Room) {
             Label(words.text(R.string.problems_case_edit_room))
+            val language = words.text(R.string.today_language)
+            val choices = remember(book.places, language) {
+                val byName = compareBy<Place, String>(displayNameOrder(language)) { it.name }
+                val spots = book.places.live.groupBy { book.places.find(it.roomId)?.id }
+                book.places.rooms.sortedWith(byName).flatMap { room ->
+                    listOf(room) + spots[room.id].orEmpty().sortedWith(byName)
+                }.mapNotNull { place -> book.places.nameOf(place.id)?.let { place.id as String? to it } }
+            }
             Chips(
-                book.places.live.mapNotNull { place -> book.places.nameOf(place.id)?.let { place.id as String? to it } },
+                choices,
                 { placeId == it }, { placeId = it },
             )
         } else {

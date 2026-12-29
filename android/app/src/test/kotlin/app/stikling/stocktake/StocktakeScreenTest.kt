@@ -145,6 +145,9 @@ class StocktakeScreenTest {
                 """{"id":"$plantId","nickname":"Garden mint","placeId":"$window"}""")))
         }
         ui.onNodeWithText("Here").performClick()
+        waitForText(app.getString(SaveProblem.Changed.inForm))
+        assertTrue(runBlocking { app.records.open().list(space, "stocktakeEntries") }.isEmpty())
+        ui.onNodeWithText("Try again").performClick()
         waitForText("Window")
         ui.onNodeWithText(app.getString(R.string.more)).assertExists()
         systemBack()

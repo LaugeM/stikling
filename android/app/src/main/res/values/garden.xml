@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="garden_save_failed">Couldn\'t save. Your changes are still here. Try again.</string>
+    <string name="garden_gone">This item was removed. It hasn\'t been saved again.</string>
+    <string name="garden_changed">This item changed on another device. Close this form and open it again to see the latest version.</string>
+    <string name="garden_legacy_ingredient_rows">This draft was opened in an older version of the app. Its ingredient changes cannot be saved safely. Close the form, open the recipe again and make the changes. Nothing was saved.</string>
+    <string name="garden_remove_named">Remove %1$s</string>
+    <string name="garden_remove_dated">Remove, %1$s</string>
+    <string name="garden_pick_past_day">Choose today or an earlier date.</string>
+    <string name="garden_measure_changed">This mix changed on another device. Review the new amounts before saving. Your volume is still here.</string>
+    <string name="garden_measure_review">Review updated mix</string>
+    <string name="garden_measure_gone">This mix was removed on another device. You can use the same volume for another mix.</string>
+    <string name="garden_measure_choose_another">Choose another mix</string>
+    <string name="garden_bottle_saved">Saved a %2$s bottle of %1$s.</string>
+    <string name="garden_can_already_saved">This can was already saved: %1$s, %2$s of water, mixed on %3$s. No new can was added.</string>
+    <string name="garden_bottle_already_saved">This bottle was already saved: %1$s, %2$s, mixed on %3$s. No new bottle was added.</string>
+</resources>

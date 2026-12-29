@@ -646,8 +646,8 @@
   <data name="SitterGeneralNote" xml:space="preserve">
     <value>A note for whoever looks after them</value>
   </data>
-  <data name="SitterListTitle" xml:space="preserve">
-    <value>Plants on the sheet</value>
+  <data name="SitterChoicesNotSaved" xml:space="preserve">
+    <value>This sheet uses your choices, but they haven't been saved for next time.</value>
   </data>
   <data name="SitterListSummary" xml:space="preserve">
     <value>{0} of {1} on the sheet</value>

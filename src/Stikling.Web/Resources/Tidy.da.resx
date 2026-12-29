@@ -67,13 +67,13 @@
     <value>To planter i samme rum med samme navn. Hvis de er to forskellige planter, så sig det, og så vises de ikke mere.</value>
   </data>
   <data name="HintTags" xml:space="preserve">
-    <value>Ingen plante i din samling har dem. De sidder kun på planter der er væk.</value>
+    <value>Ingen plante i din samling, gemt visning eller plejeinterval bruger dem. De sidder kun på planter der er væk.</value>
   </data>
   <data name="HintProducts" xml:space="preserve">
-    <value>Ingen plejepost, gødning eller lagerpost peger på dem.</value>
+    <value>Ingen plejepost, gødning, blandet kande eller lagerpost peger på dem.</value>
   </data>
   <data name="HintMixes" xml:space="preserve">
-    <value>Ingen plante eller stikling står i dem.</value>
+    <value>Ingen plante eller stikling står i dem, og der er ikke blandet en batch af dem.</value>
   </data>
   <data name="And" xml:space="preserve">
     <value>og</value>

@@ -287,7 +287,9 @@ private fun Watering(ui: FormUi) {
     val feeds = ui.choices.feeds
     if (feeds.isEmpty()) {
         ChipLabel(stringResource(R.string.plant_form_feed))
-        return Hint(stringResource(R.string.plant_form_feed_none))
+        Hint(stringResource(R.string.plant_form_feed_none))
+        if (!draft.isNew) ui.openFeeds?.let { LinkButton(stringResource(R.string.feeds_feeds_title), it) }
+        return
     }
     val shown = feed.takeIf { feeds.any { it.id == feed } }
     Dropdown(stringResource(R.string.plant_form_feed), shown, listOf(null to stringResource(R.string.plant_form_feed_off)) + feeds.map { it.id to it.name },
