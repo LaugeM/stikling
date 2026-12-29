@@ -1,0 +1,237 @@
+package app.stikling.stocktake
+
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.*
+import app.stikling.R
+import app.stikling.account.Login
+import app.stikling.core.storage.*
+import app.stikling.core.sync.CollectionRole
+import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.*
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class StocktakeScreenTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private val app get() = ui.activity.application as StiklingApplication
+    private val space = MainSpaces.collection
+    private val plantId = "abcdef00-1234-4567-89ab-000000000001"
+    private fun seed() = runBlocking {
+        app.records.open().saveLocal(listOf(RawRecord.read(space, "plants",
+            """{"id":"$plantId","nickname":"Garden mint","futureField":"stays"}""")))
+    }
+    private fun waitForText(label: String) {
+        ui.waitUntil(12_000) { ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
+    }
+    private fun page(owner: ActiveRecords, store: RecordStore? = null) {
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent { StiklingTheme {
+                StocktakeScreen(CollectionView(space), owner, openStore = store?.let { { it } }) {}
+            } }
+        }
+    }
+
+    @After fun finish() = runBlocking { app.records.close() }
+
+    @Test fun standaloneEntryOpensTheEmptyPageAndAddOpensTheRealPlantForm() {
+        page(ActiveRecords())
+        waitForText("There are no plants in your collection yet, so there is nothing to check.")
+        ui.onNodeWithText("Add a plant").performClick()
+        waitForText(app.getString(R.string.plant_form_add))
+    }
+
+    @Test fun theWalkRecordsOneAnswerForADoubleTap() {
+        seed()
+        page(ActiveRecords())
+        waitForText("No room")
+        ui.onNodeWithText("No room").performClick()
+        waitForText("Here")
+        ui.onNodeWithText("Here").performTouchInput { down(center); up(); down(center); up() }
+        waitForText("Garden mint marked here")
+        val stored = runBlocking { app.records.open().list(space, "stocktakeEntries") }
+        assertEquals(1, stored.size)
+        assertEquals(JsonPrimitive("Here"), stored.single().data["answer"])
+        assertEquals(JsonNull, stored.single().data["deletedAt"])
+    }
+
+    @Test fun anUnacknowledgedAnswerCanBeRetriedWithoutClearingIt() {
+        seed()
+        val real = runBlocking { app.records.open() }
+        var saves = 0
+        val gated = object : RecordStore by real {
+            override suspend fun saveRestore(records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
+                batch: RestoreBatch?, checkActive: () -> Unit) {
+                real.saveRestore(records, originals, batch, checkActive)
+                saves++
+                error("The write committed before the acknowledgement failed.")
+            }
+        }
+        page(ActiveRecords(), gated)
+        waitForText("No room")
+        ui.onNodeWithText("No room").performClick()
+        ui.onNodeWithText("Here").performClick()
+        waitForText(app.getString(R.string.plant_page_problem_failed))
+        ui.onNodeWithText("Try again").performClick()
+        waitForText("Garden mint marked here")
+        assertEquals(1, saves)
+        assertEquals(1, runBlocking { real.list(space,"stocktakeEntries") }.size)
+    }
+
+    @Test fun thePendingClearOfAnExistingAnswerSurvivesRestoringOnlySavedScreenState() {
+        seed()
+        val day = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        val real = runBlocking { app.records.open() }
+        val markId = "abcdef00-1234-4567-89ab-000000000002"
+        runBlocking { real.saveLocal(listOf(RawRecord.read(space, "stocktakeEntries",
+            """{"id":"$markId","plantId":"$plantId","on":"$day","answer":"Here"}"""))) }
+        var attempts = 0
+        val store = object : RecordStore by real {
+            override suspend fun saveRestore(records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
+                batch: RestoreBatch?, checkActive: () -> Unit) {
+                if (++attempts == 1) error("Try again before the clear is committed.")
+                real.saveRestore(records, originals, batch, checkActive)
+            }
+        }
+        var drawn by mutableStateOf(true)
+        var registry by mutableStateOf(SaveableStateRegistry(null) { true })
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                if (drawn) CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
+                    StiklingTheme { StocktakeScreen(CollectionView(space), ActiveRecords(), openStore = { store }) {} }
+                }
+            }
+        }
+        waitForText("No room")
+        ui.onNodeWithText("No room").performClick()
+        waitForText("Here")
+        ui.onNodeWithText("Here").performClick()
+        waitForText(app.getString(R.string.plant_page_problem_failed))
+        val saved = ui.runOnIdle { registry.performSave() }
+        ui.runOnIdle { drawn = false }
+        ui.waitForIdle()
+        ui.runOnIdle { registry = SaveableStateRegistry(saved) { true }; drawn = true }
+        waitForText("Try again")
+        ui.onNodeWithText("Try again").performClick()
+        waitForText("Garden mint no longer marked today")
+        assertEquals(2, attempts)
+        val mark = runBlocking { real.find(RecordKey(space,"stocktakeEntries",markId)) }!!
+        assertTrue(mark.data["deletedAt"] is JsonPrimitive && mark.data["deletedAt"] != JsonNull)
+    }
+
+    @Test fun rotatingThePhoneKeepsTheDepartureChoiceAndTypedBuyer() {
+        seed()
+        fun hosted(registry: SaveableStateRegistry) {
+            ui.activityRule.scenario.onActivity { activity ->
+                activity.setContent {
+                    CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
+                        StiklingTheme { StocktakeScreen(CollectionView(space), ActiveRecords()) {} }
+                    }
+                }
+            }
+        }
+        // The menu is intentionally outside this change. Recreate the real host activity and
+        // supply the standalone entry with only the values Android was allowed to save.
+        val registry = SaveableStateRegistry(null) { true }
+        hosted(registry)
+        waitForText("See results")
+        ui.onNodeWithText("See results").performClick()
+        waitForText("Mark as gone")
+        ui.onNodeWithText("Mark as gone").performScrollTo().performClick()
+        waitForText("Sold")
+        ui.onNodeWithText("Sold").performClick()
+        val buyer = app.getString(R.string.plant_form_optional, app.getString(R.string.plant_form_gone_bought))
+        ui.onNode(hasSetTextAction() and hasText(buyer)).performScrollTo().performTextInput("A friend")
+        val saved = ui.runOnIdle { registry.performSave() }
+        ui.activityRule.scenario.recreate()
+        hosted(SaveableStateRegistry(saved) { true })
+        waitForText("A friend")
+        // This portrait layout pins the save button below the scrolling fields.
+        ui.onNodeWithText("Mark as sold").assertIsDisplayed().assertIsEnabled().performClick()
+        waitForText("Garden mint marked as gone")
+        val saved = runBlocking { app.records.open().find(RecordKey(space, "plants", plantId)) }!!
+        assertEquals(JsonPrimitive("Sold"), saved.data["status"])
+        assertEquals(JsonPrimitive("A friend"), saved.data["leftTo"])
+    }
+
+    @Test fun theDepartureSheetShowsACompetingValueAndKeepingItDoesNotAnnounceGone() {
+        seed()
+        page(ActiveRecords())
+        waitForText("See results")
+        ui.onNodeWithText("See results").performClick()
+        waitForText("Mark as gone")
+        ui.onNodeWithText("Mark as gone").performScrollTo().performClick()
+        waitForText("Sold")
+        ui.onNodeWithText("Sold").performClick()
+        val buyer = app.getString(R.string.plant_form_optional, app.getString(R.string.plant_form_gone_bought))
+        ui.onNode(hasSetTextAction() and hasText(buyer)).performScrollTo().performTextInput("A friend")
+        val key = RecordKey(space, "plants", plantId)
+        runBlocking {
+            val store = app.records.open()
+            val before = store.find(key)!!
+            store.saveLocal(listOf(RawRecord.read(space, key.kind,
+                JsonObject(before.data + ("leftTo" to JsonPrimitive("Newer words"))).toString())))
+        }
+        ui.onNodeWithText("Mark as sold").assertIsDisplayed().performClick()
+        waitForText(app.getString(R.string.newer_title))
+        ui.onNodeWithText(app.getString(R.string.newer_theirs)).performScrollTo().performClick()
+        ui.onNodeWithText("Mark as sold").assertIsDisplayed().performClick()
+        ui.waitUntil(12_000) { ui.onAllNodesWithText("Mark as sold").fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("Garden mint marked as gone").assertDoesNotExist()
+        val actual = runBlocking { app.records.open().find(key) }!!
+        assertNotEquals(JsonPrimitive("Sold"), actual.data.webField("status"))
+        assertEquals(JsonPrimitive("Newer words"), actual.data["leftTo"])
+        assertEquals(JsonPrimitive("stays"), actual.data["futureField"])
+    }
+
+    @Test fun neitherAHelperNorAViewerSeesTheWalkOrOpensTheStore() {
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            val owner = ActiveRecords(login = Login(null), role = role)
+            var opens = 0
+            ui.activityRule.scenario.onActivity { activity ->
+                activity.setContent { StiklingTheme {
+                    StocktakeScreen(CollectionView(space), owner, openStore = { opens++; error("Do not read.") }) {}
+                } }
+            }
+            waitForText(app.getString(R.string.plant_form_not_allowed))
+            ui.onNodeWithText("See results").assertDoesNotExist()
+            assertEquals(0, opens)
+        }
+    }
+    @Test fun theResultUsesPersonalYearFirstStyleRatherThanTheEnglishPhoneOrder() {
+        seed()
+        val day = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        runBlocking {
+            val store = app.records.open()
+            store.saveLocal(listOf(RawRecord.read(MainSpaces.person, "settings",
+                """{"id":"abcdef00-1234-4567-89ab-000000000090","dates":"YearFirst","updatedAt":"${Clock.System.now()}"}""")))
+            store.saveLocal(listOf(RawRecord.read(space, "stocktakeEntries",
+                """{"id":"abcdef00-1234-4567-89ab-000000000091","plantId":"$plantId","on":"$day","answer":"NotFound"}""")))
+        }
+        page(ActiveRecords())
+        waitForText("See results")
+        ui.onNodeWithText("See results").performClick()
+        waitForText("marked $day")
+        ui.onNodeWithText("marked $day").assertIsDisplayed()
+    }
+
+}

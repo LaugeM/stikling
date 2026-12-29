@@ -17,7 +17,7 @@ import app.stikling.plantform.TextBox
 /** How a plant left: it died, or it was given away or sold. */
 @Composable
 internal fun GoneSheet(form: PlantDeparture, busy: Boolean, problem: SaveProblem?, change: (PlantDeparture) -> Unit, changed: Boolean, close: () -> Unit,
-                       newer: @Composable () -> Unit = {}, submit: () -> Unit) {
+                       newer: @Composable () -> Unit = {}, stocktakePlant: String? = null, submit: () -> Unit) {
     val died = form.status == PlantStatus.Died
     val sold = form.status == PlantStatus.Sold
     val button = stringResource(when (form.status) {
@@ -25,7 +25,21 @@ internal fun GoneSheet(form: PlantDeparture, busy: Boolean, problem: SaveProblem
         PlantStatus.Sold -> R.string.plant_form_gone_mark_sold
         else -> R.string.plant_form_gone_mark_given
     })
-    Sheet(stringResource(R.string.plant_form_gone_menu), button, form.priceProblem == null, busy, problem, close, submit, changed) {
+    Sheet(stringResource(if (stocktakePlant == null) R.string.plant_form_gone_menu else R.string.stocktake_mark_as_gone),
+        button, form.priceProblem == null, busy, problem, close, submit, changed, holds = stocktakePlant != null) {
+        if (stocktakePlant != null) {
+            Text(stocktakePlant, style = MaterialTheme.typography.titleMedium)
+            Choices(R.string.plant_form_gone_what_group) {
+                for (value in listOf(PlantStatus.Died, PlantStatus.GivenAway, PlantStatus.Sold)) {
+                    val label = when (value) {
+                        PlantStatus.Died -> R.string.plants_status_died
+                        PlantStatus.GivenAway -> R.string.plant_form_gone_status_given
+                        else -> R.string.plant_form_gone_status_sold
+                    }
+                    Choice(form.status == value, stringResource(label)) { change(form.to(value)) }
+                }
+            }
+        }
         @Composable
         fun words(key: String, label: Int, example: Int? = null) = TextBox(form.text(key), { change(form.write(key, it)) },
             stringResource(R.string.plant_form_optional, stringResource(label)), example = example?.let { stringResource(it) })
@@ -40,7 +54,7 @@ internal fun GoneSheet(form: PlantDeparture, busy: Boolean, problem: SaveProblem
             }
             if (form.asksCause) words("causeOfDeath", R.string.plant_form_gone_cause, R.string.plant_form_gone_cause_example)
         } else {
-            Choices(R.string.plant_form_gone_what_group) {
+            if (stocktakePlant == null) Choices(R.string.plant_form_gone_what_group) {
                 Choice(!sold, stringResource(R.string.plant_form_gone_status_given)) { change(form.to(PlantStatus.GivenAway)) }
                 Choice(sold, stringResource(R.string.plant_form_gone_status_sold)) { change(form.to(PlantStatus.Sold)) }
             }
