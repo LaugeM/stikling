@@ -96,7 +96,7 @@ internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBac
     }
     LazyColumn(Modifier.fillMaxSize().testTag("tags-page"), state = list, contentPadding = PaddingValues(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Row(line) { BackButton(stringResource(R.string.more), !busy, onBack) } }
+        item { Row(line) { BackButton(stringResource(R.string.more), onBack, !busy) } }
         item { Row(line) { Title(stringResource(R.string.plant_form_tags)) } }
         if (!active.canEdit) {
             item {

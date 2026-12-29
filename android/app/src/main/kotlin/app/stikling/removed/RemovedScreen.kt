@@ -88,7 +88,7 @@ internal fun RemovedContent(
     }
     LazyColumn(Modifier.fillMaxSize().imePadding(), state = list, contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { BackButton(stringResource(R.string.more), !busy, back) }
+        item { BackButton(stringResource(R.string.more), back, !busy) }
         item { Title(stringResource(R.string.recently_removed_removed_title)) }
         if (!allowed) {
             item { NoticeText(denied ?: stringResource(R.string.tags_cant_change_title)) }
