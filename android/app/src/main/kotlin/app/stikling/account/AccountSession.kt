@@ -156,7 +156,8 @@ internal class AccountSession(
                 store.save(next)
                 account = next
             }
-        }
+            true
+        } else false
     }
 
     suspend fun rememberMain(expected: Login, id: String) = ifCurrent(expected) {

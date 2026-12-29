@@ -17,6 +17,7 @@ import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.DeletedMedia
 import app.stikling.core.sync.HttpSyncServer
+import app.stikling.core.sync.SyncHttpException
 import app.stikling.core.sync.MediaSync
 import app.stikling.core.sync.Membership
 import app.stikling.core.sync.PhotoSize
@@ -698,7 +699,15 @@ internal class AppSync(
 
     /** What each person has on this phone from a sign-in, whoever is signed in now. */
     suspend fun beforeLeaving(active: ActiveRecords): Waiting {
-        check(active == state.value.active)
+        val expected = checkNotNull(active.login)
+        request(expected)?.end?.await()
+        return operations.withLock { leaveWarning(active) }
+    }
+
+    private suspend fun leaveWarning(active: ActiveRecords): Waiting {
+        if (active != state.value.active || state.value.memberships.none { it.id == active.collectionId && !it.isOwner }) {
+            throw SyncHttpException(409)
+        }
         return LocalRemoval(open(), media(), forget).beforeLeaving(checkNotNull(active.personId), active.space)
     }
 
@@ -707,18 +716,27 @@ internal class AppSync(
         val expected = checkNotNull(active.login)
         val person = checkNotNull(active.personId)
         val id = checkNotNull(active.collectionId)
-        val waiting = beforeLeaving(active)
+        val waiting = leaveWarning(active)
         if (!waiting.isWithin(accepted)) return@withLock waiting
-        check(state.value.memberships.any { it.id == id && !it.isOwner })
         val store = open()
         val directory = store.directory(person)
-        session.detachMain(expected, id)
         try {
             withContext(NonCancellable) {
-                api(expected).people.leave(id)
+                val detached = session.detachMain(expected, id)
+                try {
+                    api(expected).people.leave(id)
+                } catch (e: SyncHttpException) {
+                    // A definite refusal leaves the original destination intact. A lost reply might
+                    // mean the membership is gone, so never restore it on a transport failure.
+                    if (detached && e.status in 400..499) session.rememberMain(expected, id)
+                    throw e
+                }
                 select(expected, person, state.value.memberships.filterNot { it.id == id }, null)
                 if (directory != null) store.saveDirectory(directory.copy(
-                    collections = directory.collections.map { if (it.id == id) it.copy(gone = true) else it },
+                    collections = directory.collections.map {
+                        if (it.id == id) it.copy(role = CollectionRole.Viewer, managesPeople = false, isOwner = false, gone = true)
+                        else it
+                    },
                 ))
             }
         } finally {

@@ -28,7 +28,7 @@ class OpenInvite(
 
 private fun JsonObject.readId(key: String) = requireNotNull(guid(this[key].string))
 private fun JsonObject.flag(key: String) = getValue(key).jsonPrimitive.boolean
-private fun JsonObject.role() = CollectionRole.entries.first { it.name.equals(this["role"].string, ignoreCase = true) }
+private fun JsonObject.role() = CollectionRole.entries.find { it.name.equals(this["role"].string, ignoreCase = true) } ?: CollectionRole.Viewer
 private fun collection(id: String) = "collections/${requireNotNull(guid(id))}"
 
 private fun choice(role: CollectionRole, manages: Boolean, forName: String? = null) = buildJsonObject {
@@ -52,13 +52,13 @@ class PeopleApi internal constructor(private val request: suspend (HttpMethod, S
 
     suspend fun invites(id: String): List<OpenInvite> {
         val result = request(HttpMethod.Get, "${collection(id)}/invites", null)
-        return wireJson.parseToJsonElement(result).jsonArray.map {
-            with(it.jsonObject) {
-                OpenInvite(readId("id"), this["token"].string, role(), flag("managesPeople"),
-                    this["forName"].string, this["createdByName"].string, requireNotNull(this["expiresAt"].string))
-            }
-        }
+        return wireJson.parseToJsonElement(result).jsonArray.map { it.jsonObject.openInvite() }
     }
+
+    private fun JsonObject.openInvite() = OpenInvite(
+        readId("id"), this["token"].string, role(), flag("managesPeople"),
+        this["forName"].string, this["createdByName"].string, requireNotNull(this["expiresAt"].string),
+    )
 
     suspend fun rename(id: String, name: String) {
         request(HttpMethod.Put, "${collection(id)}/name", nameBody(name))
@@ -87,8 +87,9 @@ class PeopleApi internal constructor(private val request: suspend (HttpMethod, S
         request(HttpMethod.Post, "${collection(id)}/leave", null)
     }
 
-    suspend fun invite(id: String, role: CollectionRole, manages: Boolean, forName: String?) {
-        request(HttpMethod.Post, "${collection(id)}/invites", choice(role, manages, forName))
+    suspend fun invite(id: String, role: CollectionRole, manages: Boolean, forName: String?): OpenInvite {
+        val result = request(HttpMethod.Post, "${collection(id)}/invites", choice(role, manages, forName))
+        return wireJson.parseToJsonElement(result).jsonObject.openInvite()
     }
 
     suspend fun withdraw(id: String, invite: String) {

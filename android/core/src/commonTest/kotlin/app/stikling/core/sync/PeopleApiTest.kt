@@ -43,7 +43,7 @@ class PeopleApiTest {
                 "GET $path/invites" -> respond("""[{"id":"$other","role":"editor","managesPeople":true,"expiresAt":"2027-01-01T00:00:00Z","token":null}]""")
                 "POST $path/invites" -> {
                     assertEquals("""{"role":"helper","managesPeople":false,"forName":"Pat"}""", request.body.toByteArray().decodeToString())
-                    respond("{}", HttpStatusCode.Created)
+                    respond("""{"id":"$other","role":"helper","managesPeople":false,"expiresAt":"2027-01-01T00:00:00Z","token":"private"}""", HttpStatusCode.Created)
                 }
                 "POST $path/leave" -> respond("", HttpStatusCode.Conflict)
                 else -> respond("", HttpStatusCode.NoContent)
@@ -52,7 +52,9 @@ class PeopleApiTest {
         val api = HttpSyncServer(client, "https://example.test", versionCode = 7) { "current" }.people
         assertEquals(CollectionRole.Helper, api.people(id).members.single().role)
         assertNull(api.invites(id).single().token)
-        api.invite(id, CollectionRole.Helper, false, " Pat ")
+        val made = api.invite(id, CollectionRole.Helper, false, " Pat ")
+        assertEquals("private", made.token)
+        assertFalse(made.toString().contains("private"))
         api.withdraw(id, other)
         api.change(id, other, CollectionRole.Editor, true)
         api.remove(id, other)

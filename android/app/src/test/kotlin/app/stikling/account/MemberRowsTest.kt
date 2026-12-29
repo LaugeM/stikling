@@ -254,6 +254,11 @@ class MemberRowsTest {
 
         app.onNodeWithText("Remove").performScrollTo().assertHeightIsAtLeast(48.dp)
         app.onNodeWithContentDescription("Role for Bo Margrethe Hansen").performScrollTo().assertHeightIsAtLeast(48.dp)
-        assertFalse(app.onNodeWithText("Bo Margrethe Hansen", useUnmergedTree = true).layout().hasVisualOverflow)
+        val layout = app.onNodeWithText("Bo Margrethe Hansen", useUnmergedTree = true).layout()
+        assertFalse(layout.didOverflowHeight)
+        for (line in 0 until layout.lineCount) {
+            assertFalse(layout.isLineEllipsized(line))
+            assertTrue(layout.getLineRight(line) - layout.getLineLeft(line) <= layout.size.width + 1)
+        }
     }
 }

@@ -38,8 +38,9 @@ class PeoplePageTest {
     @Test
     fun onlyACompleteStiklingLinkCanOpenAnAnonymousPreview() = runBlocking {
         assertEquals(token, inviteToken("$JOIN_BASE$token"))
+        assertEquals(token, inviteToken("HTTPS://STIKLING.APP/join/$token/?from=message"))
         for (link in listOf("https://stikling.app.example/join/$token", "$JOIN_BASE$token/extra",
-            "$JOIN_BASE$token?x", "$JOIN_BASE$token#", "$JOIN_BASE/../me", token, "$JOIN_BASE${token.drop(1)}")) {
+            "https://evil@stikling.app/join/$token", "$JOIN_BASE/../me", token, "$JOIN_BASE${token.drop(1)}")) {
             assertNull(inviteToken(link))
         }
         var gone = false
@@ -70,7 +71,7 @@ class PeoplePageTest {
             it.setContent {
                 StiklingTheme {
                     Page {
-                        PeoplePanel(api, id, person, {}, { Waiting(changes = 1) }, { left = true; null }, {})
+                        PeoplePanel(api, id, person, {}, { Waiting(changes = 1) }, { left = true; null })
                     }
                 }
             }

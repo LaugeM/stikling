@@ -1080,6 +1080,21 @@ class AppSyncTest {
     }
 
     @Test
+    fun aRefusedLeaveKeepsTheOriginalMainAndMembership() = exercise {
+        role = "viewer"
+        shown()
+        val active = checkNotNull(finished().active)
+        val warning = beforeLeaving(active)
+        before = { if (it.endsWith("/leave")) HttpStatusCode.Conflict else null }
+        val error = runCatching { leave(active, warning) }.exceptionOrNull()
+        assertEquals(409, (error as app.stikling.core.sync.SyncHttpException).status)
+        syncAgain()
+        assertEquals(shared, tokens.saved?.mainCollectionId)
+        assertEquals(active, state.value.active)
+        assertFalse(leftShared)
+    }
+
+    @Test
     fun leavingRechecksHeldBackChangesAndDoesNotAdoptTheSharedMainIntoHome() = exercise {
         role = "viewer"
         shown()

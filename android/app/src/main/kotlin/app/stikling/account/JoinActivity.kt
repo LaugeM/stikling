@@ -18,6 +18,7 @@ import app.stikling.DeviceAppearancePreferences
 import app.stikling.R
 import app.stikling.StiklingTheme
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.SyncHttpException
 import app.stikling.problems.*
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -30,8 +31,13 @@ import org.json.JSONObject
 internal const val JOIN_BASE = "https://stikling.app/join/"
 private val tokenPattern = Regex("[A-Za-z0-9_-]{22}")
 internal fun validInviteToken(token: String) = tokenPattern.matches(token)
-internal fun inviteToken(link: String?) = link?.trim()?.takeIf { it.startsWith(JOIN_BASE) }
-    ?.removePrefix(JOIN_BASE)?.takeIf(::validInviteToken)
+internal fun inviteToken(link: String?): String? {
+    val uri = Uri.parse(link?.trim() ?: return null)
+    if (!uri.scheme.equals("https", true) || !uri.encodedAuthority.equals("stikling.app", true)) return null
+    val path = uri.encodedPath ?: return null
+    if (!path.startsWith("/join/")) return null
+    return path.removePrefix("/join/").removeSuffix("/").takeIf(::validInviteToken)
+}
 
 internal class Preview(val collection: String, val by: String?, val role: CollectionRole, val manages: Boolean,
                        val plants: Int, val cuttings: Int)
@@ -43,10 +49,10 @@ internal suspend fun previewInvite(client: HttpClient, token: String): Preview? 
         headers.append("X-Stikling-Android", BuildConfig.VERSION_CODE.toString())
     }
     if (response.status.value in setOf(404, 410)) return null
-    check(response.status.value == 200)
+    if (response.status.value != 200) throw SyncHttpException(response.status.value)
     val data = JSONObject(response.bodyAsText())
     return Preview(data.getString("collectionName"), data.optString("invitedByName").takeUnless { data.isNull("invitedByName") },
-        CollectionRole.entries.first { it.name.equals(data.getString("role"), true) },
+        CollectionRole.entries.find { it.name.equals(data.getString("role"), true) } ?: CollectionRole.Viewer,
         data.getBoolean("managesPeople"), data.getInt("plants"), data.getInt("cuttings"))
 }
 
@@ -102,8 +108,8 @@ internal fun JoinPreview(token: String?, open: (String) -> Boolean, close: () ->
             if (preview == null) error = R.string.people_invalid
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            error = R.string.people_offline
+        } catch (e: Exception) {
+            error = failure(e)
         }
     }
     if (error != 0) ErrorLine(stringResource(error))
@@ -115,7 +121,7 @@ internal fun JoinPreview(token: String?, open: (String) -> Boolean, close: () ->
     }
     Heading(details.collection)
     details.by?.let { Body(stringResource(R.string.people_by, it)) }
-    Body(stringResource(R.string.people_counts, details.plants, details.cuttings))
+    if (details.plants + details.cuttings > 0) Body(stringResource(R.string.people_counts, details.plants, details.cuttings))
     Body(roleLabel(details.role, details.manages))
     Muted(stringResource(R.string.people_browser))
     PrimaryButton(stringResource(R.string.people_continue), true, {

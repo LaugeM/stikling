@@ -30,7 +30,8 @@ import kotlinx.coroutines.launch
 
 internal typealias PersonRow = CollectionMember
 
-private fun failure(e: Exception) = when ((e as? SyncHttpException)?.status) {
+internal fun failure(e: Exception) = when ((e as? SyncHttpException)?.status) {
+    401 -> R.string.sign_in_ended_title
     400 -> R.string.people_invalid_name
     403, 404, 409 -> R.string.people_changed
     429 -> R.string.people_limit
@@ -45,6 +46,11 @@ internal fun PeoplePage(account: AccountSession, signIn: SignIn, sync: SyncStatu
     val person = active?.personId
     val id = active?.collectionId
     val membership = sync.memberships.firstOrNull { it.id == id }
+    var showing by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(id, sync.localLoaded) {
+        if (sync.localLoaded && showing != null && id != showing) back()
+        else if (id != null) showing = id
+    }
     Page {
         BackButton(stringResource(R.string.more), back)
         Title(stringResource(R.string.people_title))
@@ -58,10 +64,11 @@ internal fun PeoplePage(account: AccountSession, signIn: SignIn, sync: SyncStatu
         if (login != null && id != null && person != null && membership != null && appSync != null) {
             key(person, id, membership.role, membership.managesPeople, membership.isOwner) {
                 val api = remember(login) { Accounts.api(account, login).people }
-                PeoplePanel(api, id, person, refresh, { appSync.beforeLeaving(active) }, { appSync.leave(active, it) }, back)
+                PeoplePanel(api, id, person, refresh, { appSync.beforeLeaving(active) }, { appSync.leave(active, it) })
             }
         } else {
-            Muted(stringResource(R.string.people_changed))
+            Muted(stringResource(if (sync.running) R.string.people_wait else R.string.people_changed))
+            SecondaryButton(stringResource(R.string.people_refresh), !sync.running, refresh)
         }
     }
 }
@@ -69,7 +76,7 @@ internal fun PeoplePage(account: AccountSession, signIn: SignIn, sync: SyncStatu
 @Composable
 internal fun PeoplePanel(
     api: PeopleApi, id: String, person: String, refresh: () -> Unit,
-    checkLeave: suspend () -> Waiting, leave: suspend (Waiting) -> Waiting?, back: () -> Unit,
+    checkLeave: suspend () -> Waiting, leave: suspend (Waiting) -> Waiting?,
 ) {
     var people by remember(api) { mutableStateOf<CollectionPeople?>(null) }
     var invites by remember(api) { mutableStateOf(emptyList<OpenInvite>()) }
@@ -80,9 +87,9 @@ internal fun PeoplePanel(
 
     suspend fun load() {
         val result = api.people(id)
-        val me = result.members.single { it.id == person }
+        val me = result.members.singleOrNull { it.id == person } ?: throw SyncHttpException(403)
         people = result
-        invites = emptyList()
+        if (!me.owner) invites = invites.filterNot { it.manages }
         invites = if (me.canManage) api.invites(id) else emptyList()
     }
 
@@ -101,6 +108,13 @@ internal fun PeoplePanel(
                     people = null
                     invites = emptyList()
                     refresh()
+                    try {
+                        load()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // Access may have ended. Keep Refresh available without showing stale controls.
+                    }
                 }
             } finally {
                 busy = false
@@ -111,10 +125,11 @@ internal fun PeoplePanel(
     fun save(action: suspend () -> Unit) = runAction {
         try {
             action()
+            people = null
+            invites = emptyList()
         } finally {
             refresh()
         }
-        invites = emptyList()
         load()
     }
 
@@ -137,10 +152,19 @@ internal fun PeoplePanel(
     if (me.canManage) {
         if (me.name.isNullOrBlank()) Muted(stringResource(R.string.people_need_name))
         else InviteForm(me.owner, busy, current.members.size >= 20) { role, manages, name, done ->
-            save { api.invite(id, role, manages, name); done() }
+            runAction {
+                val made = api.invite(id, role, manages, name)
+                invites = listOf(made) + invites
+                done()
+            }
         }
         for (invite in invites) key(invite.id) {
-            InvitePanel(invite, me.owner, busy) { save { api.withdraw(id, invite.id) } }
+            InvitePanel(invite, me.owner, busy) {
+                runAction {
+                    api.withdraw(id, invite.id)
+                    invites = invites.filterNot { it.id == invite.id }
+                }
+            }
         }
     }
     if (!me.owner) {
@@ -150,13 +174,13 @@ internal fun PeoplePanel(
         } else Panel {
             Body(stringResource(R.string.people_leave_question, current.name))
             if (!warning.nothing) {
-                Reasons(warning)
+                Reasons(warning.copy(canSend = false))
                 Alert(stringResource(R.string.people_backup))
             }
             QuietButton(stringResource(R.string.people_leave), !busy, {
                 runAction {
                     leaving = leave(warning)
-                    if (leaving == null) back() else error = R.string.people_recheck
+                    if (leaving != null) error = R.string.people_recheck
                 }
             }, danger = true)
             SecondaryButton(stringResource(R.string.cancel), !busy, { leaving = null })
@@ -187,7 +211,7 @@ private fun InviteForm(owner: Boolean, busy: Boolean, full: Boolean, make: (Coll
     var role by rememberSaveable { mutableStateOf(CollectionRole.Viewer) }
     var manages by rememberSaveable { mutableStateOf(false) }
     if (full) Muted(stringResource(R.string.people_full))
-    else if (!open) PrimaryButton(stringResource(R.string.people_invite), !busy, { open = true })
+    if (!open) PrimaryButton(stringResource(R.string.people_invite), !busy, { open = true })
     else Panel {
         Heading(stringResource(R.string.people_invite))
         Muted(stringResource(R.string.people_private))
