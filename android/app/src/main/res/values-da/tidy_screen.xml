@@ -3,4 +3,6 @@
     <string name="tidy_screen_no_access">Ikke tilgængelig her</string>
     <string name="tidy_screen_changed">Der er kommet en nyere version</string>
     <string name="tidy_screen_no_longer_unused">Ingen ændringer. %1$s er som før.</string>
+    <string name="tidy_screen_your_data">Dine data</string>
+    <string name="tidy_screen_settings_detail">Huller, dubletter og ting ingen bruger</string>
 </resources>

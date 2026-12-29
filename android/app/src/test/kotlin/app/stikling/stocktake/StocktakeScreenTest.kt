@@ -272,7 +272,14 @@ class StocktakeScreenTest {
             val layout = mutableListOf<TextLayoutResult>()
             ui.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
                 .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layout)
-            assertFalse(label, layout.single().hasVisualOverflow)
+            val text = layout.single()
+            assertFalse("$label: height", text.didOverflowHeight)
+            assertTrue("$label: no measured lines", text.lineCount > 0)
+            for (i in 0 until text.lineCount) {
+                assertFalse("$label: ellipsis on line $i", text.isLineEllipsized(i))
+                assertTrue("$label: line $i too wide",
+                    text.getLineRight(i) - text.getLineLeft(i) <= text.size.width + 1)
+            }
         }
         checkText(app.getString(R.string.stocktake_intro))
         checkText(app.getString(R.string.stocktake_see_results))

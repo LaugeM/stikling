@@ -20,6 +20,8 @@ Select plants or propagations for labels, or print one from its page. Android ca
 
 More keeps your place when you go back from a page. The week ahead shows seven days of care and watering checks. You can tick what you did, log it for today and undo the entries from this visit. Watering checks for later days start unticked. Flowering shows plants in bud or in flower, what usually flowers next month and past blooms by month and year.
 
+Editors can take stock room by room from More, from Plants or from the seasonal card on Today, and check the results before acting on missing plants. Tidy up is under More or Settings → Your data. It lists gaps and possible duplicates, and asks before removing an unused item. Its Recently removed row opens the collection's existing restore screen. Helpers and viewers do not see these editor actions.
+
 Under More, editors can open Tags to add a tag to several plants, rename a tag or merge two tags. Use the web app when a public page filter needs to follow the new name. Recently removed lets editors put back plants, cuttings, photos and notes removed in the last 30 days. Putting back a photo or note also brings back its plant or cutting if needed. The phone queues restored photos for upload.
 
 ## Adding a page under More
