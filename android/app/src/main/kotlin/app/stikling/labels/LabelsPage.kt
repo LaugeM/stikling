@@ -353,7 +353,7 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                 Button(
                     enabled = invalid.isEmpty() && validSticker,
                     onClick = {
-                        if (validSticker && invalid.isEmpty())
+                        if (validSticker && invalid.isEmpty() && app.sync.state.value.active == active)
                             try {
                                 print.print(context, context.getString(R.string.labels_title))
                                 outputError = false

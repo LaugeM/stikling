@@ -74,7 +74,10 @@ open class StiklingApplication : Application() {
             forget = ::forget,
             clearViewerCopies = {
                 val changed = System.currentTimeMillis()
-                appScope.launch(Dispatchers.IO) { app.stikling.orders.cleanOrderCopies(cacheDir, changed) }
+                appScope.launch(Dispatchers.IO) {
+                    app.stikling.orders.cleanOrderCopies(cacheDir, changed)
+                    app.stikling.labels.cleanLabelCopies(cacheDir, changed)
+                }
             },
         )
     }

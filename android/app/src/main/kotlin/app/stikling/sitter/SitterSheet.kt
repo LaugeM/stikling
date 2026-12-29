@@ -116,7 +116,7 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit) {
             }
         fun safe(part: String) =
             Saver<String?, String>(
-                save = { v -> v?.let { copy.saveText(part, "!" + it) } },
+                save = { v -> v?.let { copy.saveText(part, "!" + it, privateOnly = true) ?: BAD_DRAFT } },
                 restore = { t -> copy.readText(part, t)?.removePrefix("!") ?: BAD_DRAFT },
             )
         var field by rememberSaveable { mutableStateOf<String?>(null) }
@@ -133,7 +133,7 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit) {
         fun close() {
             val oldCopy = copy
             token = java.util.UUID.randomUUID().toString()
-            scope.launch { oldCopy.clear() }
+            app.appScope.launch { oldCopy.clear() }
             field = null
             opened = null
             before = null
@@ -429,7 +429,7 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 )
             if (p.showNoPace) Text(stringResource(R.string.sitter_sheet_no_pace))
             Button(
-                enabled = !printing,
+                enabled = !printing && current == null,
                 onClick = {
                     if (!printing) {
                         printing = true
@@ -485,6 +485,7 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 Text(stringResource(R.string.sitter_sheet_print))
             }
             TextButton(
+                enabled = current == null,
                 onClick = {
                     try {
                         check(app.sync.state.value.active == active)
