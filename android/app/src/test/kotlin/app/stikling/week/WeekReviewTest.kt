@@ -126,6 +126,23 @@ class WeekReviewTest {
         assertEquals(1, liveLogs().count { it.data["kind"]?.jsonPrimitive?.content == "ToppedUp" })
     }
 
+    @Test fun aLaterWaterCheckStartsUntickedAndCannotBeLoggedByDefault() {
+        val fixed = LocalDate(2026, 4, 20)
+        val later = fixed.plus(2, DateTimeUnit.DAY)
+        val guess = WateringGuess(WateringForm.TopWatered, WateringMode.Interval, fixed, 7, 7, 4, 0, later, null, false, false)
+        val due = WateringDue(Plant("fern", nickname = "Fern"), guess, false, later, false)
+        val day = WeekDay(later, listOf(due), emptyList(), false)
+        val read = WeekRead(fixed, week = WeekPageData(listOf(day), false, emptyMap()))
+        ui.activityRule.scenario.onActivity { activity -> activity.setContent { StiklingTheme {
+            WeekBody(read, false, "en", true, "guest", false, false, false, null,
+                {}, {}, {}, {}, {}, clear = {}, mark = {}, undo = {})
+        } } }
+        askToday()
+        ui.onNode(isToggleable() and hasText("Fern")).assertIsOff()
+        ui.onNodeWithText("Log 0").assertIsNotEnabled()
+        ui.onNodeWithText("only if you have checked it", substring = true).assertExists()
+    }
+
     @Test fun everyWateringCheckboxNamesItsActualAction() {
         val fixed = LocalDate(2026, 4, 20)
         val pairs = listOf(Triple("Soil plant",WateringForm.TopWatered,"Watered"),
