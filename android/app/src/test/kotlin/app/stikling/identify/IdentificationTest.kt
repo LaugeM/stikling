@@ -1,5 +1,7 @@
 package app.stikling.identify
 
+import app.stikling.core.plantform.PlantFormDraft
+import kotlinx.serialization.json.JsonObject
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.*
 import io.ktor.http.*
@@ -9,6 +11,24 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class IdentificationTest {
+    @Test
+    fun pickingRevealsTheSpeciesAndKeepsOtherTypedValues() {
+        val empty = JsonObject(emptyMap())
+        val typed = PlantFormDraft("draft", true, empty, empty).write("nickname", "Gift").write("nameNote", "Market")
+            .write("genus", "Ficus").write("cultivar", "Red").pick("nameQualifier", "Sp")
+        val pick = Suggestion("Aloe", "vera", 0.9)
+        val changed = pick.fill(typed)
+        assertEquals("Aloe", changed.text("genus"))
+        assertEquals("vera", changed.text("species"))
+        assertEquals("", changed.text("cultivar"))
+        assertEquals("Cf", changed.choice("nameQualifier"))
+        assertEquals("Gift", changed.text("nickname"))
+        assertEquals("Market", changed.text("nameNote"))
+        val same = pick.fill(changed.write("cultivar", "Gold").pick("nameQualifier", "Aff"))
+        assertEquals("Gold", same.text("cultivar"))
+        assertEquals("Aff", same.choice("nameQualifier"))
+    }
+
     @Test
     fun sendsOnlyTheJpegAndLanguageToStiklingAndShowsAtMostFive() = runBlocking {
         val row = """{"genus":"Aloe","species":"vera","score":0.55,"commonNames":["Aloe"]}"""

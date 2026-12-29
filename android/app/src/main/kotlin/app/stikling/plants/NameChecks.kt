@@ -137,7 +137,7 @@ internal fun NameCheckPanel(
             TextButton({ open() }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.name_check_link)) }
         }
         if (history.checks.isEmpty()) return@Column
-        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { unfolded = !unfolded }.semantics {
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { unfolded = !unfolded }.semantics(mergeDescendants = true) {
             if (unfolded) collapse { unfolded = false; true } else expand { unfolded = true; true }
         }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.name_check_all, history.checks.size.toString()), Modifier.weight(1f),

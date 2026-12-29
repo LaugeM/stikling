@@ -153,11 +153,7 @@ internal fun BotanicalBoxes(
         identify = { clearSearch ->
             if (identify != null) IdentifyButton(draft.id, identify, draft.isNew) { suggestion ->
                 clearSearch()
-                ui.update { current ->
-                    val cultivar = suggestion.cultivar(current.text("genus"), current.text("species"), current.text("cultivar"))
-                    val named = current.write("genus", suggestion.genus).write("species", suggestion.species).write("cultivar", cultivar)
-                    if (PlantNames.showSpecies(current.choice("nameQualifier"))) named else named.pick("nameQualifier", "Cf")
-                }
+                ui.update(suggestion::fill)
             }
         },
         genus = draft.text("genus"),

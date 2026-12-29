@@ -2,6 +2,8 @@ package app.stikling.identify
 
 import app.stikling.BuildConfig
 import app.stikling.account.AccountConfig
+import app.stikling.core.names.PlantNames
+import app.stikling.core.plantform.PlantFormDraft
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
 import io.ktor.client.request.*
@@ -17,6 +19,13 @@ import kotlinx.serialization.json.*
 internal data class Suggestion(
     val genus: String, val species: String, val score: Double, val commonNames: List<String> = emptyList(),
 ) {
+    fun fill(current: PlantFormDraft): PlantFormDraft {
+        val retained = cultivar(current.text("genus"), current.text("species"), current.text("cultivar"))
+        val named = current.write("genus", genus).write("species", species).write("cultivar", retained)
+        // Sp. and a lost name both hide the species box. Make the guess visible.
+        return if (PlantNames.showSpecies(current.choice("nameQualifier"))) named else named.pick("nameQualifier", "Cf")
+    }
+
     fun cultivar(oldGenus: String, oldSpecies: String, cultivar: String) =
         if (oldGenus.trim().equals(genus, true) && oldSpecies.trim().equals(species, true)) cultivar else ""
 }

@@ -32,7 +32,8 @@ class SaveIdentifiedTest {
             assertTrue(runCatching { saveIdentified(store, active, opened, "Ficus", "elastica") { true } }.isFailure)
             assertEquals(saved, store.find(opened.key)!!.data)
         }
-        assertEquals(2, store.list(active.space, "timeline").size)
+        // An unsure guess is not a confirmed identification.
+        assertTrue(store.list(active.space, "timeline").isEmpty())
     }
 
     @Test
