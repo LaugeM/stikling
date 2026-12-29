@@ -1,0 +1,6 @@
+<resources>
+    <string name="tidy_screen_load_failed">Denne version af Stikling kan ikke læse alt hvad der er brug for her. De oplysninger der ikke kan læses, er stadig gemt.</string>
+    <string name="tidy_screen_no_access">Ikke tilgængelig her</string>
+    <string name="tidy_screen_changed">Der er kommet en nyere version</string>
+    <string name="tidy_screen_no_longer_unused">Ingen ændringer. %1$s er som før.</string>
+</resources>
