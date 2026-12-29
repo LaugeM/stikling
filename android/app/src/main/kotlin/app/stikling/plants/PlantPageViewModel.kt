@@ -97,6 +97,7 @@ internal class PlantPageViewModel(
     override fun undoWatering(logId: String) = write { undoWatering(logId) }
     override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice) =
         write { addNote(text, day, measures, id, bringBack) }
+    override fun checkName(day: LocalDate, how: String?, photoId: String?) = write { checkName(day, how, photoId) }
     override fun logCare(entry: PlantCareEntry) = write { logCare(entry) }
     override fun logReservoir(level: Int, day: LocalDate, notes: String?) = write { logReservoir(level, day, notes) }
     override fun correcting(entryId: String?) = write { correcting(entryId) }
@@ -121,6 +122,8 @@ internal interface PlantPageActions {
     fun water(kind: CareKind)
     fun undoWatering(logId: String)
     fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice)
+    /** A check of an unsure name, kept as a new row. The name itself is not changed. */
+    fun checkName(day: LocalDate, how: String?, photoId: String?) {}
     fun logCare(entry: PlantCareEntry)
     fun logReservoir(level: Int, day: LocalDate, notes: String?)
     /** What a correction asks before it is saved over something newer. */

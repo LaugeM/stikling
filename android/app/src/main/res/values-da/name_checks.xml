@@ -1,0 +1,22 @@
+<resources>
+    <string name="name_check_heading">Navnetjek</string>
+    <string name="name_check_link">Tjek navnet</string>
+    <string name="name_check_latest">Sidst tjekket %1$s · %2$s</string>
+    <string name="name_check_never">Ikke tjekket endnu</string>
+    <string name="name_check_all">Alle tjek (%1$s)</string>
+    <string name="name_check_evidence_gone">Billedet er der ikke længere</string>
+    <string name="name_check_how_seller_tag">Sælgerens plantemærke</string>
+    <string name="name_check_how_society_list">En liste fra en forening</string>
+    <string name="name_check_how_key">En bestemmelsesnøgle</string>
+    <string name="name_check_how_person">En der kender planten</string>
+    <string name="name_check_how_other">Andet</string>
+    <string name="name_check_day">Dato for navnetjek</string>
+    <string name="name_check_how">Hvordan tjekkede du navnet?</string>
+    <string name="name_check_photo_label">Billede som bevis</string>
+    <string name="name_check_no_photo">Intet billede</string>
+    <string name="name_check_photo_hint">Vælg fx et billede af blomsten eller undersiden af et blad.</string>
+    <string name="name_check_form_hint">Navnet bliver, som det er. Hvert tjek gemmes.</string>
+    <string name="name_check_name_changed">Navnet er ikke længere usikkert, så der blev ikke gemt noget.</string>
+    <string name="name_check_evidence_left_off">Billedet er der ikke længere, så tjekket blev gemt uden det.</string>
+    <string name="name_check_saved">Tjekket er gemt.</string>
+</resources>

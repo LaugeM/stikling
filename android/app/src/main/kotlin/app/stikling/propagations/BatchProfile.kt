@@ -92,7 +92,14 @@ internal fun BatchProfile(
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         actions.notice?.let { item(key = "notice") { NoticeCard(it, actions) } }
         if (batch.cover != null) item { Gallery(batch, photos, text) }
-        item { Identity(batch, text, Modifier.fillMaxWidth(), compact = false) }
+        item {
+            Column {
+                Identity(batch, text, Modifier.fillMaxWidth(), compact = false)
+                if (actions.canEdit && batch.propagation.isActive) {
+                    app.stikling.identify.ProfileIdentification(batch.propagation, batch.parentId)
+                }
+            }
+        }
         actions.doing?.takeIf { it.hasMarks }?.let { item(key = "marks") { BatchMarks(it) } }
         if (actions.canLog) item { actions.addPhoto() }
         batch.notes?.let { item { Text(it) } }
