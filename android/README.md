@@ -17,9 +17,8 @@ The debug app opens on Today, which shows what needs doing from the records on t
 From More or Away and quiet time, editors can print a plant-sitter sheet, save a PDF or share text. Instructions typed on the sheet stay in private storage on this phone, outside sync and backups. Away dates, sheet options and plant watering methods belong to the collection.
 
 Select plants or propagations for labels, or print one from its page. Android can share PNGs with a label maker or print tape and sheets, including partially used sticker sheets. QR codes open the web app.
-/^>>>>>>> origin/main$/d
+
 Under More, editors can open Tags to add a tag to several plants, rename a tag or merge two tags. Use the web app when a public page filter needs to follow the new name. Recently removed lets editors put back plants, cuttings, photos and notes removed in the last 30 days. Putting back a photo or note also brings back its plant or cutting if needed. The phone queues restored photos for upload.
->>>>>>> origin/main
 
 ## Adding a page under More
 

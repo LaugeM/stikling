@@ -145,7 +145,7 @@ internal fun SitterSheet(
                 if (app.sync.state.value.active != active) app.appScope.launch { copy.clear() }
             }
         }
-        val prompts = androidx.lifecycle.viewmodel.compose.viewModel<SitterQuestions>()
+        val prompts = androidx.lifecycle.viewmodel.compose.viewModel<SitterQuestions>(key = "sitter-questions|${active.space.id}")
         val q = remember(token) { prompts.forToken(token) }
         fun close() {
             val oldCopy = copy
