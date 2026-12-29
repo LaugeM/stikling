@@ -7,6 +7,10 @@ import app.stikling.*
 import app.stikling.R
 import app.stikling.core.care.*
 import app.stikling.core.plantform.PlantFormUnits
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import kotlinx.coroutines.runBlocking
+import org.robolectric.RuntimeEnvironment
 import app.stikling.labels.*
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -64,6 +68,33 @@ class SitterAndLabelsEntryTest {
         waitFor("A private instruction")
         app.onNodeWithText("Save").performScrollTo().performClick()
         waitFor("$label: A private instruction")
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w360dp-h720dp-night")
+    fun danishSheetAndStickerControlsAtDoubleTextSize() {
+        RuntimeEnvironment.setFontScale(2f)
+        app.activityRule.scenario.recreate()
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { SitterSheet({}, {}) } }
+        }
+        waitFor("Print eller gem som PDF")
+        app.onNodeWithText("Print eller gem som PDF").performScrollTo().assertIsDisplayed()
+        app.onNodeWithText("Del som tekst").performScrollTo().assertIsDisplayed()
+        val id = "abcdef00-1234-4567-89ab-000000000001"
+        val plant = RawRecord.read(MainSpaces.collection, "plants", """{"id":"$id","nickname":"Hoya"}""")
+        val application = app.activity.application as StiklingApplication
+        runBlocking { application.records.open().saveLocal(listOf(plant)) }
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { LabelsPage(id, null) {} } }
+        }
+        waitFor("Sådan udskriver du")
+        app.onNodeWithText("Ark").performScrollTo().performClick()
+        app.onNodeWithText("Klistermærker").performScrollTo().performClick()
+        app.onNodeWithText("Start ved klistermærke").performScrollTo().assertIsDisplayed()
+        app.onNodeWithContentDescription("Etiket til Hoya").performScrollTo().assertIsDisplayed()
+        app.onNodeWithText("Udelad Hoya").performScrollTo().performClick()
+        app.onNodeWithText("Klistermærker").assertDoesNotExist()
     }
 
     @Test

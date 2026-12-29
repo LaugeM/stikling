@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.*
@@ -213,6 +215,7 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit) {
             }
             Text(
                 stringResource(R.string.sitter_sheet_page_title),
+                modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineMedium,
             )
             Text(stringResource(R.string.sitter_sheet_intro))
