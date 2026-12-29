@@ -98,11 +98,14 @@ internal class PlantLinks(
     val propagate: (() -> Unit)? = null,
     /** Makes a label for it. */
     val labels: (() -> Unit)? = null,
+    /** Local cross-book path; editors get the three actions, everyone can read a related cross. */
+    val breeding: ((String) -> Unit)? = null,
     val story: (() -> Unit)? = null,
     val family: (() -> Unit)? = null,
+    val roomMap: ((String) -> Unit)? = null,
 ) {
     /** The same with another way [back]. */
-    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, story, family)
+    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding, story, family, roomMap)
 }
 
 @Composable
@@ -1018,6 +1021,11 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
         AnimatedVisibility(open) {
             Column(Modifier.padding(bottom = 8.dp)) {
                 Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (row.active) row.room?.let { room -> links.roomMap?.let { go ->
+                        TextButton(onClick = { go(room.id) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.map_show_on_map))
+                        }
+                    } }
                     row.notes?.let { Text(it, Modifier.padding(bottom = 4.dp)) }
                     row.number?.let { Fact(R.string.plant_page_number, stringResource(R.string.plants_number, it.removePrefix("#"))) }
                     acquired?.let { Fact(R.string.plants_acquired, it) }
@@ -1031,6 +1039,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     app.stikling.story.StoryLink(stringResource(R.string.story_see_family_tree), it)
                 }
                 Family(page, names, links)
+                links.breeding?.let { open -> app.stikling.crosses.PlantCrossLinks(row.plant.id, open) }
             }
         }
     }
@@ -1061,24 +1070,24 @@ private fun Family(page: PlantPage, names: SubjectNames, links: PlantLinks) {
     page.cameFrom?.let { batch(it, R.string.plant_page_came_from) }
     page.pottedWith?.let { plant(it, R.string.plant_page_potted_with) }
     if (page.propagations.isNotEmpty()) {
-        SmallHeading(R.string.plant_page_propagations)
+        SmallHeading(stringResource(R.string.plant_page_propagations))
         for (one in page.propagations) batch(one, null)
     }
     if (page.youngPlants.isNotEmpty()) {
-        SmallHeading(R.string.plant_page_young)
+        SmallHeading(stringResource(R.string.plant_page_young))
         for (one in page.youngPlants) Relative(names.plant(one.plant).text, one.location) { links.plant(one.plant.id) }
     }
 }
 
 @Composable
-private fun SmallHeading(title: Int) {
-    Text(stringResource(title), Modifier.padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 6.dp).semantics { heading() },
+internal fun SmallHeading(title: String) {
+    Text(title, Modifier.padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 6.dp).semantics { heading() },
         style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
-private fun Relative(name: String, detail: String?, open: () -> Unit) {
-    HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+internal fun Relative(name: String, detail: String?, divider: Boolean = true, open: () -> Unit) {
+    if (divider) HorizontalDivider(Modifier.padding(horizontal = 14.dp))
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {

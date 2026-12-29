@@ -85,7 +85,7 @@ class SpaceKeyingTest {
                     MeasurementKindsScreen(current, onBack = {})
                     NewMeasureKindSheet(current.space, close = {})
                     WishlistScreen(current, onBack = {})
-                    PropagationRoute(current, empty = {})
+                    PropagationRoute(current, empty = { _, _ -> })
                 }
             }
         }

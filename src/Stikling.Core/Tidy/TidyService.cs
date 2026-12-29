@@ -27,7 +27,11 @@ public sealed class TidyService(
     IFeedRepository feeds,
     ISupplyRepository supplies,
     ISoilMixRepository mixes,
-    IPutOffRepository putOffs)
+    IPutOffRepository putOffs,
+    ISoilBatchRepository soilBatches,
+    IFeedMixingRepository feedMixings,
+    ISavedViewRepository savedViews,
+    ICareIntervalRepository careIntervals)
 {
     public async Task<TidyReport> GetAsync() => TidyChecks.Build(await ReadAsync());
 
@@ -44,12 +48,21 @@ public sealed class TidyService(
         var suppliesTask = supplies.GetAllAsync();
         var mixesTask = mixes.GetAllAsync();
         var putOffsTask = putOffs.GetAllAsync();
+        var soilBatchesTask = soilBatches.GetAllAsync();
+        var feedMixingsTask = feedMixings.GetAllAsync();
+        var savedViewsTask = savedViews.GetAllAsync();
+        var careIntervalsTask = careIntervals.GetAllAsync();
         await Task.WhenAll(plantsTask, propagationsTask, plantPhotosTask, placesTask, productsTask, careLogsTask,
-            propagationCareLogsTask, feedsTask, suppliesTask, mixesTask, putOffsTask);
+            propagationCareLogsTask, feedsTask, suppliesTask, mixesTask, putOffsTask, soilBatchesTask, feedMixingsTask,
+            savedViewsTask, careIntervalsTask);
         return new TidyInput(plantsTask.Result, propagationsTask.Result, plantPhotosTask.Result, placesTask.Result,
             productsTask.Result, careLogsTask.Result, propagationCareLogsTask.Result, feedsTask.Result, suppliesTask.Result,
-            mixesTask.Result, putOffsTask.Result);
+            mixesTask.Result, putOffsTask.Result, soilBatchesTask.Result, feedMixingsTask.Result, savedViewsTask.Result,
+            careIntervalsTask.Result);
     }
+
+    // For the checks before a removal, which fill in only the stores they read
+    private static TidyInput Empty() => new([], [], [], Places.None, [], [], [], [], [], [], [], [], [], [], []);
 
     /// <summary>
     /// Says the two plants are not the same one, for good. It is a put-off with a fixed id, so two
@@ -65,14 +78,20 @@ public sealed class TidyService(
     }
 
     /// <summary>
-    /// Takes an unused tag off the plants that are no longer in the collection, which are the only
-    /// ones that still carry it. Does nothing when a plant in the collection has the tag after all.
-    /// Returns whether it was removed.
+    /// Takes an unused tag off the plants that are gone, which are the only
+    /// ones that still carry it. Does nothing when a plant that isn't gone, a saved view or a care
+    /// interval uses the tag after all. Returns whether it was removed.
     /// </summary>
     public async Task<bool> RemoveTagAsync(string tag)
     {
-        var all = await plants.GetAllAsync();
-        if (all.Any(p => !p.IsDeleted && p.InCollection && PlantTags.Has(p, tag)))
+        var plantsTask = plants.GetAllAsync();
+        var savedViewsTask = savedViews.GetAllAsync();
+        var careIntervalsTask = careIntervals.GetAllAsync();
+        await Task.WhenAll(plantsTask, savedViewsTask, careIntervalsTask);
+        var all = plantsTask.Result;
+        var named = TidyChecks.TagsNamed(Empty() with { SavedViews = savedViewsTask.Result, CareIntervals = careIntervalsTask.Result });
+        if (named is null || PlantTags.Clean(tag) is not { } clean || named.Contains(clean)
+            || all.Any(p => TidyChecks.KeepsTags(p) && PlantTags.Has(p, tag)))
             return false;
 
         foreach (var plant in all.Where(p => !p.IsDeleted && PlantTags.Has(p, tag)))
@@ -92,24 +111,39 @@ public sealed class TidyService(
         var propagationCareLogsTask = propagationCareLogs.GetAllAsync();
         var feedsTask = feeds.GetAllAsync();
         var suppliesTask = supplies.GetAllAsync();
-        await Task.WhenAll(productsTask, careLogsTask, propagationCareLogsTask, feedsTask, suppliesTask);
-        var input = new TidyInput([], [], [], Places.None, productsTask.Result, careLogsTask.Result,
-            propagationCareLogsTask.Result, feedsTask.Result, suppliesTask.Result, [], []);
+        var feedMixingsTask = feedMixings.GetAllAsync();
+        await Task.WhenAll(productsTask, careLogsTask, propagationCareLogsTask, feedsTask, suppliesTask, feedMixingsTask);
+        var input = Empty() with
+        {
+            Products = productsTask.Result,
+            CareLogs = careLogsTask.Result,
+            PropagationCareLogs = propagationCareLogsTask.Result,
+            Feeds = feedsTask.Result,
+            Supplies = suppliesTask.Result,
+            FeedMixings = feedMixingsTask.Result
+        };
         if (TidyChecks.ProductsInUse(input).Contains(id) || input.Products.All(p => p.Id != id))
             return false;
         await products.DeleteAsync(id);
         return true;
     }
 
-    /// <summary>Deletes a soil mix no plant or propagation is in. Read again first, like a product.</summary>
+    /// <summary>Deletes a soil mix no plant, propagation or batch uses. Read again first, like a product.</summary>
     public async Task<bool> RemoveMixAsync(Guid id)
     {
         // Only the stores the "unused mix" check reads are loaded, not all eleven
         var plantsTask = plants.GetAllAsync();
         var propagationsTask = propagations.GetAllAsync();
         var mixesTask = mixes.GetAllAsync();
-        await Task.WhenAll(plantsTask, propagationsTask, mixesTask);
-        var input = new TidyInput(plantsTask.Result, propagationsTask.Result, [], Places.None, [], [], [], [], [], mixesTask.Result, []);
+        var soilBatchesTask = soilBatches.GetAllAsync();
+        await Task.WhenAll(plantsTask, propagationsTask, mixesTask, soilBatchesTask);
+        var input = Empty() with
+        {
+            Plants = plantsTask.Result,
+            Propagations = propagationsTask.Result,
+            Mixes = mixesTask.Result,
+            SoilBatches = soilBatchesTask.Result
+        };
         if (!TidyChecks.UnusedMixes(input).Any(m => m.Id == id))
             return false;
         await mixes.DeleteAsync(id);

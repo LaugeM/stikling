@@ -481,37 +481,18 @@ class UnsavedFormsTest {
     }
 
     @Test
-    fun aTabDoesNotKeepAskingAboutATidyChoiceRemovedBySync() = syncClosesTidyChoice(tab = true)
-
-    @Test
-    fun backDoesNotKeepAskingAboutATidyChoiceRemovedBySync() = syncClosesTidyChoice(tab = false)
-
-    private fun syncClosesTidyChoice(tab: Boolean) {
-        val product = record("products", """{"id":"${id(7)}","name":"Leaf food","createdAt":"2026-12-01T12:00:00Z"}""")
-        runBlocking { app.records.open().saveLocal(listOf(product)) }
-        app.collectionView.value = CollectionView(revision = 1)
-        tapTab("More")
-        await("Tidy up")
-        ui.onNode(hasText("Tidy up") and hasClickAction()).performScrollTo().performClick()
-        val remove = hasContentDescription("Remove Leaf food")
-        await(remove)
-        ui.onNode(remove).performClick()
-        await("Yes, remove")
-
-        if (tab) tapTab("Plants") else back()
-        await(question)
-        // The confirmation is no longer available. A stale Leave must not take us out of Tidy.
-        val removed = record("products", """{"id":"${product.key.id}","deletedAt":"2026-12-02T12:00:00Z","updatedAt":"2026-12-02T12:00:00Z"}""")
-        runBlocking { app.records.open().saveLocal(listOf(removed)) }
-        app.collectionView.value = app.collectionView.value.copy(revision = app.collectionView.value.revision + 1)
-        await("There is a newer version")
-        noQuestion()
-        ui.onNodeWithText("Yes, remove").assertDoesNotExist()
-        ui.onNodeWithText("Tidy up").assertExists()
-        assertEquals(removed, runBlocking { app.records.open().find(removed.key) })
-        tapTab("Plants")
-        noQuestion()
-        ui.onNodeWithText("Tidy up").assertDoesNotExist()
+    fun aQuestionGoesAwayWhenSyncEndsTheFormItIsAbout() {
+        val forms = UnsavedForms({ })
+        val form = UnsavedForm("form", FormPlace.More, "space", null, photos = false)
+        var moved = false
+        forms.draw(form, unsaved = true) {}
+        forms.ask({ _, _ -> true }) { moved = true }
+        assertEquals(true, forms.askedAboutDrawn)
+        forms.draw(form, unsaved = false) {}
+        assertEquals(false, forms.askedAboutDrawn)
+        assertEquals(false, moved)
+        forms.ask({ _, _ -> true }) { moved = true }
+        assertEquals(true, moved)
     }
 
     @Test
@@ -642,6 +623,31 @@ class UnsavedFormsTest {
         ui.waitUntil(20_000) { waiting() == 0 }
         tapTab("More")
         noQuestion()
+    }
+
+    @Test
+    fun aSavedShelfPhotoIsNotAskedAboutAfterItOpened() {
+        runBlocking { app.records.open().saveLocal(listOf(record("places", """{"id":"${id(5)}","name":"Green room"}"""))) }
+        app.collectionView.value = CollectionView(revision = 1)
+        tapTab("More")
+        await("Shelf photos")
+        ui.onNodeWithText("Shelf photos").performScrollTo().performClick()
+        await("Add a photo")
+        tap("Add a photo")
+        await("What is in the photo?")
+        ui.onNode(hasText("Green room") and hasClickAction() and !hasSetTextAction()).performScrollTo().performClick()
+        choosePhoto()
+        val save = hasText("Save") and hasClickAction() and isEnabled()
+        await(save)
+        ui.onNode(save).performScrollTo().performClick()
+        await("Mark plants")
+
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        await("Add a photo")
+        tapTab("More")
+
+        noQuestion()
+        await("Wishlist")
     }
 
     @Test

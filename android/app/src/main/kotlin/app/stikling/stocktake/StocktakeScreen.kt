@@ -281,6 +281,10 @@ internal fun StocktakeScreen(
     }
 }
 
+@Composable
+private fun roomLabel(name: String?, roomId: String?): String =
+    name?.takeIf { it.isNotBlank() } ?: stringResource(if (roomId == null) R.string.ci_room_no_room else R.string.ci_room)
+
 private fun answerLabel(a: StocktakeAnswer) = when (a) {
     StocktakeAnswer.Here -> R.string.stocktake_here
     StocktakeAnswer.NotFound -> R.string.stocktake_not_found
@@ -367,7 +371,7 @@ internal fun StocktakeContent(
                             val row = result.card
                             Panel {
                                 PlantLink(row, open, picture)
-                                Meta(row.location ?: stringResource(R.string.ci_room_no_room))
+                                Meta(roomLabel(row.location, row.position.roomId))
                                 result.markedOn?.let {
                                     Meta(stringResource(R.string.stocktake_marked_on,
                                         stocktakeResultDate(it, dateStyle, stringResource(R.string.today_language))))
@@ -382,7 +386,7 @@ internal fun StocktakeContent(
                 } else if (room != null) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Title(room.name ?: stringResource(R.string.ci_room_no_room))
+                            Title(roomLabel(room.name, room.id))
                             Muted(stringResource(R.string.stocktake_progress_of, room.checked, room.cards.size))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 FilterChip(!unchecked, { filter(false) }, { Text(stringResource(R.string.prop_list_progress_all)) }, Modifier.heightIn(min = 48.dp))
@@ -436,7 +440,7 @@ internal fun StocktakeContent(
                         Surface(onClick = { nextRoom(r.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             shape = RoundedCornerShape(12.dp)) {
                             Panel {
-                                Text(r.name ?: stringResource(R.string.ci_room_no_room), style = MaterialTheme.typography.titleMedium)
+                                Text(roomLabel(r.name, r.id), style = MaterialTheme.typography.titleMedium)
                                 Meta(pluralStringResource(R.plurals.stocktake_room_plants_count, r.cards.size, r.cards.size))
                                 Text(if (r.done) stringResource(R.string.prop_stage_done)
                                     else stringResource(R.string.stocktake_progress_of, r.checked, r.cards.size))

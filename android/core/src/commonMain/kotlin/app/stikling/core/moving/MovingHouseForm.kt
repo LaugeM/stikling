@@ -34,7 +34,7 @@ data class MovingDayForm(val space: RecordSpace, val day: LocalDate, val answers
     }
     fun named() = answers.all { it.move != RoomMove.GoesTo || validRoomName(it.newRoom) }
     fun ready(page: MovingHousePage, busy: Boolean = false): Boolean {
-        if (space != page.space || busy || day > page.today || !named() || page.rooms.isEmpty()) return false
+        if (space != page.space || busy || day.year !in 1..9999 || day > page.today || !named() || page.rooms.isEmpty()) return false
         val byRoom = answers.associateBy { it.roomId }
         // Fail closed on room changes: don't apply an old wizard to a newly occupied room.
         return byRoom.size == answers.size && byRoom.size == page.rooms.size &&

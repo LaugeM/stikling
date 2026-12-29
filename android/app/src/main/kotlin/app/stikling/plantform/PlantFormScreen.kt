@@ -25,21 +25,21 @@ private val words = FormWords(R.string.plant_form_add, R.string.plant_form_edit,
 @Composable
 internal fun PlantFormRoute(
     app: StiklingApplication, subject: PlantFormSubject, formId: String, active: ActiveRecords, revision: Long, backLabel: Int,
-    leave: () -> Unit, saved: () -> Unit,
+    openFeeds: (() -> Unit)? = null, leave: () -> Unit, saved: () -> Unit,
 ) {
     val language = stringResource(R.string.today_language)
     // Another person, role or collection gets a session of its own, so a save can't end up in the wrong one
     val model: PlantFormViewModel = viewModel(key = "plant-form|$formId|${active.space.id}|${active.hashCode()}|$language",
         factory = viewModelFactory { initializer { PlantFormViewModel(app, subject, active, language) } })
     FormRoute(app, model, formId, drafts, active, revision, leave, saved) { form ->
-        val ui = plantForm(form, language)
+        val ui = plantForm(form, language, openFeeds)
         FormFrame(form, words, backLabel, if (ui == null) null else ({ save, modifier -> Form(ui, form, save, modifier) }))
     }
 }
 
 /** Null until everything it shows has been read. */
 @Composable
-private fun plantForm(form: FormView<PlantFormDraft>, language: String): FormUi? {
+private fun plantForm(form: FormView<PlantFormDraft>, language: String, openFeeds: (() -> Unit)?): FormUi? {
     val resources = LocalResources.current
     val draft = form.draft ?: return null
     val records = form.state.records ?: return null
@@ -48,7 +48,7 @@ private fun plantForm(form: FormView<PlantFormDraft>, language: String): FormUi?
     val text = remember(resources, language, units) { PlantFormText(resources, language == "da", units) }
     val names = remember(resources) { SubjectNames(resources) }
     val days = remember(resources, language) { DiaryText(resources, language) }
-    return FormUi(draft, form.state, records, choices, text, names, days, form.update)
+    return FormUi(draft, form.state, records, choices, text, names, days, openFeeds = openFeeds, update = form.update)
 }
 
 @Composable

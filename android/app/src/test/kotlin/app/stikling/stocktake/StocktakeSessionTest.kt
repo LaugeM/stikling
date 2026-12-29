@@ -353,4 +353,88 @@ class StocktakeSessionTest {
         assertEquals("2026-09-19", stocktakeResultDate(day, DateStyle.YearFirst, "da"))
     }
 
+
+    private fun place(n: Int, room: Int? = null) = RawRecord.read(space, "places", buildJsonObject {
+        put("id", id(n)); put("name", "Same label")
+        room?.let { put("roomId", id(it)) }
+    }.toString())
+
+    @Test fun restoredRoomTapsCannotSetOrClearAMarkAfterASpotChangesRooms() = runBlocking {
+        memory.saveLocal(listOf(plant(1,"placeId" to JsonPrimitive(id(30))), place(10), place(20), place(30,10)))
+        val oldSet = tap(StocktakeAnswer.NotFound)
+        memory.saveLocal(listOf(place(30,20))) // Even the plant bytes and all three names are unchanged.
+        assertTrue(runCatching { session().answer(Json.decodeFromString<WalkAnswer>(Json.encodeToString(oldSet))) }
+            .exceptionOrNull() is WalkChanged)
+        assertTrue(liveMarks().isEmpty())
+        session().answer(tap(StocktakeAnswer.Here))
+        val oldClear = tap(StocktakeAnswer.Here)
+        memory.saveLocal(listOf(place(30,10)))
+        assertTrue(runCatching { session().answer(oldClear) }.exceptionOrNull() is WalkChanged)
+        assertEquals(JsonPrimitive("Here"), liveMarks().single().data.webField("answer"))
+    }
+
+    @Test fun anOldMissingResultCannotMarkAPlantGoneAfterAnotherDeviceFoundIt() = runBlocking {
+        memory.saveLocal(listOf(plant()))
+        session().answer(tap(StocktakeAnswer.NotFound))
+        val old = departure()
+        session().answer(tap(StocktakeAnswer.Here))
+        assertTrue(runCatching { session().depart(Json.decodeFromString<WalkDeparture>(Json.encodeToString(old))) }
+            .exceptionOrNull() is WalkChanged)
+        assertEquals(plant(), memory.find(plant().key))
+        assertTrue(memory.list(space,"timeline").isEmpty())
+        assertEquals(JsonPrimitive("Here"), liveMarks().single().data.webField("answer"))
+        val fresh = session().load("en").summary.noPhoto.single().card
+        assertTrue(session().depart(checkNotNull(WalkDeparture.open(fresh, false))))
+    }
+
+    @Test fun aRestoredGoneSheetDoesNotFollowASpotMovedToAnotherRoom() = runBlocking {
+        val placed = plant(1,"placeId" to JsonPrimitive(id(30)))
+        memory.saveLocal(listOf(placed, place(10), place(20), place(30,10)))
+        val old = departure()
+        memory.saveLocal(listOf(place(30,20)))
+        assertTrue(runCatching { session().depart(Json.decodeFromString<WalkDeparture>(Json.encodeToString(old))) }
+            .exceptionOrNull() is WalkChanged)
+        assertEquals(placed, memory.find(placed.key))
+        assertTrue(memory.list(space,"timeline").isEmpty())
+    }
+
+
+    @Test fun aPhotoAddedAfterTheNoPhotoResultPreventsThatOldDeparture() = runBlocking {
+        memory.saveLocal(listOf(plant()))
+        val card = session().load("en").summary.noPhoto.single().card
+        val old = checkNotNull(WalkDeparture.open(card, false))
+        val image = RawRecord.read(space,"photos","""{"id":"${id(9)}","subjectType":"Plant","subjectId":"${id(1)}"}""")
+        memory.saveLocal(listOf(image))
+        assertTrue(runCatching { session().depart(old) }.exceptionOrNull() is WalkChanged)
+        assertTrue(session().load("en").summary.noPhoto.isEmpty())
+        assertEquals(plant(),memory.find(plant().key))
+        assertEquals(image,memory.find(image.key))
+        assertTrue(memory.list(space,"timeline").isEmpty())
+    }
+
+    @Test fun neitherHereNorSoldCommitsAfterSyncDeletesTheRoomOrSpotSeenOnTheWalk() = runBlocking {
+        for ((assigned, deleted) in listOf(10 to 10, 11 to 11, 11 to 10)) {
+            val plant = plant(1,"placeId" to JsonPrimitive(id(assigned)))
+            val room = place(10)
+            val spot = place(11,10)
+            memory.saveLocal(listOf(plant,room,spot))
+            val page = session().load("da")
+            val shown = page.summary.noPhoto.single().card
+            val tap = WalkAnswer(shown,page.today,StocktakeAnswer.Here)
+            val form = checkNotNull(WalkDeparture.open(shown,false))
+            val sale = form.copy(form = form.form.to(PlantStatus.Sold).write("leftTo","A friend"))
+            val location = if (deleted == 10) room else spot
+            val tombstone = RawRecord.read(space,"places",JsonObject(location.data + mapOf(
+                "updatedAt" to JsonPrimitive("2026-02-20T12:00:00Z"),
+                "deletedAt" to JsonPrimitive("2026-02-20T12:00:00Z"),"DeletedAt" to JsonNull)).toString())
+            memory.saveLocal(listOf(tombstone))
+            assertTrue(runCatching { session().answer(tap) }.exceptionOrNull() is WalkChanged)
+            assertTrue(runCatching { session().depart(sale) }.exceptionOrNull() is WalkChanged)
+            assertEquals(0,commits)
+            assertTrue(memory.list(space,"stocktakeEntries").isEmpty())
+            assertTrue(memory.list(space,"timeline").isEmpty())
+            assertEquals(plant,memory.find(plant.key))
+            assertEquals(tombstone,memory.find(tombstone.key))
+        }
+    }
 }

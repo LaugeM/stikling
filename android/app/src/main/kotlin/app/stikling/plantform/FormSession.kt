@@ -40,7 +40,7 @@ internal enum class PlantFormTrouble { NotAllowed, Gone, NotSaved }
  * can turn out to be stored already, when Android ended the app right after it was saved. Then the form goes on as an
  * edit of it.
  */
-internal data class PlantFormSubject(val id: String, val isNew: Boolean, val parentId: String? = null)
+internal data class PlantFormSubject(val id: String, val isNew: Boolean, val parentId: String? = null, val lotId: String? = null)
 
 internal data class FormState<D>(
     val today: LocalDate,

@@ -1,0 +1,97 @@
+package app.stikling.core.rooms
+
+import app.stikling.core.model.*
+import app.stikling.core.plantform.*
+import app.stikling.core.propagations.PropagationFormWrites
+import app.stikling.core.storage.*
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.guid
+import app.stikling.core.sync.nextUpdatedPast
+import app.stikling.core.today.*
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.*
+
+@Serializable
+data class RoomMoveReceipt(val id:String,val cutting:Boolean,val from:String?,val to:String,val entry:String?,val cameIn:Boolean,
+    val created:Map<String,String> = emptyMap())
+class RoomMapMoves(private val store:RecordStore,private val ctx:WriteContext,private val role:CollectionRole){
+    private val reader=RecordReader(ctx.zone)
+    private fun directory(rows:List<RawRecord>)=Places(rows.mapNotNull{reader.decode<Place>(it.data,keepMerges=true)})
+    private fun requireEdit()=require(role==CollectionRole.Editor)
+    private suspend fun row(kind:String,id:String)=store.find(RecordKey(ctx.space,kind,id))
+    private fun id(row:RawRecord,k:String)=guid((row.data.webField(k) as? JsonPrimitive)?.contentOrNull)
+    private fun model(row:RawRecord,cutting:Boolean)=if(cutting)reader.decode<Propagation>(row.data)?.isActive==true else reader.decode<Plant>(row.data)?.inCollection==true
+    private fun fields(row:RawRecord,edits:List<JsonEdit>)=RecordWrite.Edit(row.key,
+        edits+row.data.setEdits("updatedAt",JsonPrimitive(formStamp(nextUpdatedPast(row.data,ctx.now,ctx.zone)))))
+    private suspend fun lookups(dir:Places)=PlantLookups(places=dir,lights=store.list(ctx.space,"growLights").mapNotNull{reader.decode<GrowLight>(it.data)})
+    /** No new room is persisted if a validation, permission check or move fails. */
+    suspend fun move(item:RoomMapItem,targetId:String?,typed:String?):Pair<List<RecordWrite>,RoomMoveReceipt?> {
+        requireEdit()
+        val r=row(if(item.cutting)"propagations" else "plants",item.id)?:return emptyList<RecordWrite>() to null
+        if(!model(r,item.cutting))return emptyList<RecordWrite>() to null
+        val base=store.list(ctx.space,"places");var dir=directory(base)
+        val current=dir.find(id(r,"placeId"))?.id
+        if(current!=dir.find(item.at)?.id || dir.roomOf(current)?.leftOn!=null)throw RoomMapChanged()
+        val created=linkedMapOf<String,RawRecord>();var target=targetId
+        if(typed!=null){
+            val words=typed.split('/').map{it.trim()}.filter{it.isNotEmpty()}
+            require(words.isNotEmpty())
+            // RoomName.Split in C#: only the first separator names the room; the
+            // remaining components together name one spot, not nested records.
+            val parts=listOf(words.first())+listOfNotNull(words.drop(1).joinToString(" / ").takeUnless{it.isBlank()})
+            var parent:String?=null
+            for(name in parts){
+                val add=PlaceWrites(base+created.values,role,ctx).add(name,parent)
+                for(new in add.writes)created[new.key.id]=new
+                parent=add.id
+            }
+            target=parent;dir=directory(base+created.values)
+        }
+        val at=dir.find(target)?:throw RoomMapChanged()
+        if(dir.roomOf(at.id)?.leftOn!=null)throw RoomMapChanged()
+        if(current==at.id)return emptyList<RecordWrite>() to null
+        val lookups=lookups(dir)
+        val changes=if(!item.cutting)PlantActionWrites.move(listOf(r),at.id,lookups,role,ctx)
+            else PropagationFormWrites(ctx,role).update(r,r,buildJsonObject{put("placeId",at.id)},store.list(ctx.space,"plants"),lookups).writes
+        val entry=changes.filterIsInstance<RecordWrite.New>().lastOrNull{it.record.key.kind=="timeline"}?.record?.key?.id
+        val cameIn=!item.cutting && reader.decode<Plant>(r.data)?.quarantinedSince==null && PlantActionWrites.cameInside(current,at.id,dir)
+        val receipt=RoomMoveReceipt(item.id,item.cutting,current,at.id,entry,cameIn,created.mapValues{it.value.json})
+        return (created.values.map{RecordWrite.New(it)}+changes) to receipt
+    }
+    suspend fun undo(m:RoomMoveReceipt):Pair<List<RecordWrite>,Boolean> {
+        requireEdit();val kind=if(m.cutting)"propagations" else "plants"
+        val r=row(kind,m.id)?:return emptyList<RecordWrite>() to false
+        val raw=store.list(ctx.space,"places");val dir=directory(raw)
+        if(r.isDeleted()||dir.find(id(r,"placeId"))?.id!=m.to)return emptyList<RecordWrite>() to false
+        val back=dir.find(m.from)
+        if(m.from!=null&&(back==null||dir.roomOf(back.id)?.leftOn!=null))return emptyList<RecordWrite>() to false
+        val result=mutableListOf<RecordWrite>()
+        val edited=fields(r,r.data.setEdits("placeId",JsonPrimitive(back?.id)));result.add(edited)
+        m.entry?.let{entry->row("timeline",entry)?.takeIf{!it.isDeleted()&&id(it,"subjectId")==m.id}?.let{line->
+            result.add(fields(line,line.data.setEdits("deletedAt",JsonPrimitive(formStamp(nextUpdatedPast(line.data,ctx.now,ctx.zone))))))}}
+        if(m.created.isNotEmpty()){
+            val plants=store.list(ctx.space,"plants").map{if(!m.cutting&&it.key==r.key)r.editToSave(edited.edits)else it}
+            val cuts=store.list(ctx.space,"propagations").map{if(m.cutting&&it.key==r.key)r.editToSave(edited.edits)else it}
+            var places=raw
+            for((made,json) in m.created.entries.reversed()){
+                val exact=places.find{it.key.id==made}?:continue
+                if(exact.json!=json)continue
+                if(dir.live.any{it.roomId==made&&m.created[it.id]!=raw.find{r->r.key.id==it.id}?.json})continue
+                val removed=try{PlaceWrites(places,role,ctx).remove(made,plants,cuts)}catch(_:PlaceRefused){emptyList()}
+                places=places.filterNot{it.key.id in removed.map{row->row.key.id}}+removed
+                result.addAll(removed.map{RecordWrite.New(it)})
+            }
+        }
+        return result to true
+    }
+    suspend fun inspect(id:String,quarantine:Boolean,days:Int=14):List<RecordWrite>{
+        // The web room map places both Quarantine and Checked without signs behind <IfCan Edit>.
+        requireEdit()
+        val r=row("plants",id)?:throw RoomMapChanged();val p=reader.decode<Plant>(r.data)?.takeIf{it.inCollection}?:throw RoomMapChanged()
+        val day=ctx.now.toLocalDateTime(ctx.zone).date
+        return if(quarantine){
+            if(p.quarantinedSince!=null)emptyList() else PlantActionWrites.setQuarantine(r,day,days,lookups(directory(store.list(ctx.space,"places"))),role,ctx)
+        }else listOf(PlantFormSave.plantCheck(id,day,ctx))
+    }
+}

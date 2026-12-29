@@ -6,6 +6,7 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.*
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.*
@@ -113,5 +114,67 @@ class LightReadingWritesTest {
         assertFailsWith<IllegalArgumentException> { PlaceMeterWrites(ctx,CollectionRole.Editor).delete(id,listOf(bad)) }
         val foreign = RawRecord.read(RecordSpace(RecordOwner.Collection,"another"),"growLights","""{"id":"$id"}""")
         assertFailsWith<IllegalArgumentException> { GrowLampWrites(ctx,CollectionRole.Editor).setLit(room,false,listOf(foreign),LitCollection()) }
+    }
+
+    @Test fun discardedPlantFieldsOnATombstoneDoNotBlockSwitchingOnAGrowLight() = checkLightHistory(false)
+    @Test fun aPlantDeletedOnlyForSyncCannotBlockLampHistoryForLivingPlants() = checkLightHistory(true)
+
+    private fun checkLightHistory(syncOnly: Boolean) {
+        val space = RecordSpace(RecordOwner.Collection, "light-history")
+        fun key(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+        fun row(kind: String, n: Int, vararg fields: Pair<String, JsonElement>) =
+            RawRecord.read(space,kind,JsonObject(mapOf("id" to JsonPrimitive(key(n)),*fields)).toString())
+        val ctx = WriteContext(space, Instant.parse("2026-01-02T10:00:00Z"), TimeZone.UTC, null) {key(9)}
+        val room = row("places",1,"name" to JsonPrimitive("Room"))
+        val living = row("plants",2,"placeId" to JsonPrimitive(key(1)))
+        val discarded = row("plants",3,"deletedAt" to JsonPrimitive("2026-01-01T10:00:00Z"),"livesElsewhere" to JsonNull)
+        fun gone(r: RawRecord) = if (syncOnly) RawRecord.read(space,r.key.kind, JsonObject(r.data + ("DeletedAt" to JsonNull)).toString()) else r
+        val oldBatch = row("propagations",5,"deletedAt" to JsonPrimitive("2026-01-01T10:00:00Z"),"stage" to JsonNull)
+        val writes = GrowLampWrites(ctx, CollectionRole.Editor).save(key(4),
+            buildJsonObject { put("placeId",key(1)); put("name","Light") }, emptyList(),
+            LitCollection(listOf(room),listOf(gone(discarded), living),listOf(gone(oldBatch))))
+        assertEquals(listOf("growLights","timeline"), writes.map { (it as RecordWrite.New).record.key.kind })
+        assertEquals(JsonPrimitive(key(2)), (writes.last() as RecordWrite.New).record.data.webField("subjectId"))
+    }
+
+    @Test fun growLightHistoryFollowsMergedRoomIdsEvenWhenOnlySyncSeesTheMergeDeletion() {
+        fun key(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12,'0')
+        fun row(kind: String,n: Int,body: JsonObjectBuilder.() -> Unit) =
+            RawRecord.read(space,kind,buildJsonObject { put("id",key(n)); body() }.toString())
+        val stamp = "2026-01-01T10:00:00Z"
+        val kept = row("places",2) { put("name","West room") }
+        val spot = row("places",3) { put("name","Window"); put("roomId",key(1)) }
+        val plant = row("plants",4) { put("placeId",key(1)) }
+        val cutting = row("propagations",5) { put("placeId",key(3)) }
+        val gone = row("plants",6) { put("placeId",key(1)); put("deletedAt",stamp); put("DeletedAt",JsonNull); put("livesElsewhere",JsonNull) }
+        val failed = row("propagations",7) { put("placeId",key(3)); put("stage","Failed") }
+        val expected = listOf("Plant" to key(4),"Propagation" to key(5))
+        fun recipients(writes: List<RecordWrite>) = writes.drop(1).map {
+            val line = (it as RecordWrite.New).record
+            assertEquals("timeline",line.key.kind)
+            line.data.s("subjectType") to line.data.s("subjectId")
+        }
+        for (mixed in listOf(false,true)) {
+            val old = row("places",1) {
+                put("mergedIntoId",kept.key.id); put("deletedAt",stamp)
+                if (mixed) put("DeletedAt",JsonNull)
+            }
+            val collection = LitCollection(listOf(old,spot,kept),listOf(plant,gone),listOf(cutting,failed))
+            var next = 20
+            val writer = GrowLampWrites(ctx.copy(newId={ key(next++) }),CollectionRole.Editor)
+            val directory = RoomScreenEdits.places(collection.places,ctx)
+            assertTrue(directory.isIn(plant.data.s("placeId"),kept.key.id))
+            assertTrue(directory.isIn(cutting.data.s("placeId"),kept.key.id))
+            val added = writer.save(key(8),buildJsonObject { put("name","Desk lamp"); put("placeId",kept.key.id) },emptyList(),collection)
+            val lamp = (added.first() as RecordWrite.New).record
+            assertEquals("growLights",lamp.key.kind)
+            assertEquals(expected,recipients(added),"Added, mixed=$mixed")
+            // Two ids for the same room do not mean the light moved away and came back.
+            val same = writer.save(lamp.key.id,buildJsonObject { put("placeId",old.key.id) },listOf(lamp),collection)
+            assertEquals(lamp.key,(same.single() as RecordWrite.Edit).key)
+            val removed = writer.delete(lamp.key.id,listOf(lamp),collection)
+            assertEquals(lamp.key,(removed.first() as RecordWrite.Edit).key)
+            assertEquals(expected,recipients(removed),"Removed, mixed=$mixed")
+        }
     }
 }

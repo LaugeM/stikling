@@ -1,8 +1,6 @@
 package app.stikling.core.lights
 
 import app.stikling.core.edits.*
-import app.stikling.core.model.Place
-import app.stikling.core.model.RecordReader
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
@@ -20,6 +18,9 @@ object RoomScreenEdits {
 
     fun fields(data: JsonObject, names: List<String>) = JsonObject(names.associateWith { data.webField(it) ?: JsonNull })
 
+    /** A deletion may still be visible on this device when sync reads a different spelling. */
+    fun needsRestore(row: RawRecord?) = row == null || !row.isLiveForLinks()
+
     /** Merge freshly read raw data under the pull lock. [touched] excludes display-rounding in untouched boxes. */
     fun save(id: String, kind: String, opened: RawRecord?, latest: RawRecord?, typed: JsonObject,
              touched: Set<String>, answers: EditAnswers, ctx: WriteContext,
@@ -33,35 +34,41 @@ object RoomScreenEdits {
             if (latest == null) return write(typed,null)
             // Reserved form id: a replay must never replace a changed record or revive a deletion.
             val already = write(typed,null).first() as RecordWrite.New
-            require(!latest.isDeleted() && fields(already.record.data,names) == fields(latest.data,names))
+            require(!needsRestore(latest) && fields(already.record.data,names) == fields(latest.data,names))
             return emptyList()
         }
-        val base = EditBase.of(latest, opened, answers, ctx)
+        // Let EditBase ask its normal deletion question and keep unstripped/unknown fields.
+        // This is a view for merging only; no tombstone is changed until the owner confirms.
+        val forMerge = if (latest != null && latest.data.isDeletedByNameOnly())
+            latest.edit(latest.data.setEdits("deletedAt", latest.data.getValue("deletedAt"))) else latest
+        val base = EditBase.of(forMerge, opened, answers, ctx)
         val old = fields(opened.data,names)
         val modified = JsonObject(old + typed.filterKeys { it in touched })
         // Each side can clear the values the other one kept, which leaves a reading with none. That is asked about.
-        val value = EditShape().merge(old,modified,fields(base.row.data,names),answers, errors = { merged ->
+        val newest = fields(base.row.data,names)
+        val value = EditShape().merge(old,modified,newest,answers, errors = { merged ->
             if (kind == "placeReadings" && measured.all { merged[it] == null || merged[it] == JsonNull })
                 listOf(RoomReadingProblem.NeedsValue) else emptyList()
         })
         // A conflict resolved to "newer" and an untouched form must not enqueue a new timestamp.
-        if (!base.comesBack && value == fields(base.row.data,names)) return emptyList()
-        val writes = write(value,base.row).filterNot { it is RecordWrite.Edit && it.edits.isEmpty() }
+        if (!base.comesBack && value == newest) return emptyList()
+        // The domain writer tidies its input. A note edit is not consent to trim someone else's
+        // lamp name, or to round a more precise temperature just received from another device.
+        val untouched = names.filter { value[it] == newest[it] }
+        val writes = write(value,base.row).mapNotNull { w ->
+            if (w !is RecordWrite.Edit || w.key != key) w else {
+                val edits = w.edits.filterNot { edit ->
+                    val field = (edit.path.first() as JsonStep.Field).name
+                    untouched.any { field.isWebField(it) }
+                }
+                w.copy(edits=edits).takeIf { edits.isNotEmpty() }
+            }
+        }
         return base.writes(writes,ctx)
     }
 
     /** The same old-room merge resolution used by the web's room panel and shelf uploader. */
-    fun places(rows: List<RawRecord>, ctx: WriteContext): Places {
-        val reader=RecordReader(ctx.zone)
-        return Places(rows.mapNotNull { row ->
-            require(row.key.space==ctx.space && row.key.kind=="places")
-            reader.decode<Place>(buildJsonObject {
-                for (field in listOf("id","name","roomId","mergedIntoId","createdAt","updatedAt","deletedAt","leftOn")) {
-                    row.data.webField(field)?.let { put(field,it) }
-                }
-            },keepMerges=true)
-        })
-    }
+    fun places(rows: List<RawRecord>, ctx: WriteContext): Places = roomPlaces(rows,ctx,labels=true)
 
     data class Lamp(val raw: RawRecord, val inherited: Boolean)
 

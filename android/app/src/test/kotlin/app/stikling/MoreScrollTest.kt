@@ -69,6 +69,22 @@ class MoreScrollTest {
         return position
     }
 
+    @Test
+    fun mapOfTheHomeReturnsToTheExactSamePlaceInMore() {
+        waitForLoaded()
+        app.onNodeWithText("More").performClick()
+        waitForMenu()
+        app.onNodeWithText("Map of the home").performScrollTo()
+        app.settle()
+        val before = menuScrollPosition()
+        assertTrue("The Map row should be below the fold on this phone", before > 0f)
+        app.onNodeWithText("Map of the home").performClick()
+        waitForText("There are no rooms yet.")
+        app.runOnUiThread { app.activity.onBackPressedDispatcher.onBackPressed() }
+        waitForText("Shelf photos")
+        assertMenuScrollPosition(before)
+    }
+
     private fun pressBack() {
         app.runOnUiThread { app.activity.onBackPressedDispatcher.onBackPressed() }
         waitForMenu()
@@ -82,6 +98,50 @@ class MoreScrollTest {
             } == true
         }
         assertEquals(expected, menuScrollPosition(), 0f)
+    }
+
+    @Test
+    fun movingFromMoreReturnsToTheSameMenuPositionEvenAfterRecreation() {
+        waitForLoaded()
+        app.onNodeWithText("More").performClick()
+        waitForMenu()
+        val title = app.activity.getString(R.string.r7_transfer_moving_rowtitle)
+        app.onNodeWithText(title).performScrollTo()
+        app.settle()
+        val before = menuScrollPosition()
+        assertTrue(before > 0f)
+        app.onNodeWithText(title).performClick()
+        waitForText(app.activity.getString(R.string.r7_transfer_moving_norooms))
+        app.activityRule.scenario.recreate()
+        waitForLoaded()
+        waitForText(app.activity.getString(R.string.r7_transfer_moving_norooms))
+        pressBack()
+        assertMenuScrollPosition(before)
+    }
+
+    @Test
+    fun crossesOpensFromMoreAndRestoresItsStackAndTheMenuOffset() {
+        waitForLoaded()
+        app.onNodeWithText("More").performClick()
+        waitForMenu()
+        val entry = app.onNodeWithText("Crosses and seeds")
+        entry.performScrollTo()
+        app.settle()
+        val offset = menuScrollPosition()
+        entry.performClick()
+        waitForText(app.activity.getString(R.string.r7_cross_log_empty))
+        app.onNodeWithText("Seed lots (0)").performScrollTo().performClick()
+        waitForText(app.activity.getString(R.string.r7_cross_lots_empty))
+        app.onNodeWithText("Pollen (0)").performScrollTo().performClick()
+        waitForText(app.activity.getString(R.string.r7_cross_pollen_empty))
+        app.activityRule.scenario.recreate()
+        waitForText(app.activity.getString(R.string.r7_cross_pollen_empty))
+        app.runOnUiThread { app.activity.onBackPressedDispatcher.onBackPressed() }
+        waitForText(app.activity.getString(R.string.r7_cross_lots_empty))
+        app.onNodeWithText("Cross log").performScrollTo().performClick()
+        waitForText(app.activity.getString(R.string.r7_cross_log_empty))
+        pressBack()
+        assertMenuScrollPosition(offset)
     }
 
     @Test

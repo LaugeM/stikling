@@ -37,11 +37,12 @@ internal fun PlantActionsMenu(part: String, doing: PlantDoing, leaving: PlantLea
         "menu:sharing" -> R.string.story_share_and_print
         "menu:health" -> R.string.plant_actions_health
         "menu:pot" -> R.string.plant_actions_pot
+        "menu:cross" -> R.string.breeding_nav_plant_menu
         "menu:swap" -> R.string.plant_form_swap
         "menu:marks" -> R.string.plant_actions_marks
         "menu:gone" -> R.string.plant_form_gone_menu
         else -> R.string.plant_form_actions
-    }, doing) {
+    }, doing, parent = if (part == "menu:swap" && doing.links.breeding != null) "menu:cross" else "menu") {
         when {
             standing == null -> {
                 doing.links.propagate?.takeIf { doing.page.row.plant.inCollection }?.let { PropagateRow(doing, it) }
@@ -52,6 +53,7 @@ internal fun PlantActionsMenu(part: String, doing: PlantDoing, leaving: PlantLea
             part == "menu:sharing" -> PlantReaderMenuRows(doing)
             part == "menu:health" -> Health(doing, standing)
             part == "menu:pot" -> Pot(doing, standing)
+            part == "menu:cross" -> Crossing(doing, standing)
             part == "menu:swap" -> Swap(doing, standing)
             part == "menu:marks" -> Marks(doing, standing)
             part == "menu:gone" -> Leave(doing, leaving)
@@ -92,7 +94,7 @@ internal fun PlantReaderMenuRows(doing: PlantDoing) {
 /** The sheet of a menu. [part] is "menu", or a part of it with a way back to the rest. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun MenuSheet(part: String, title: Int, doing: PageDoing<*>, rows: @Composable () -> Unit) {
+internal fun MenuSheet(part: String, title: Int, doing: PageDoing<*>, parent: String = "menu", rows: @Composable () -> Unit) {
     ModalBottomSheet(doing.close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface) {
         // Each part starts at its top
@@ -100,7 +102,7 @@ internal fun MenuSheet(part: String, title: Int, doing: PageDoing<*>, rows: @Com
             Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
                 Text(stringResource(title), Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 doing.problem?.let { ProblemLine(stringResource(it.inMenu), Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
-                if (part != "menu") MenuRow(R.drawable.ic_chevron_left, stringResource(R.string.plant_actions_back), null, true) { doing.open("menu") }
+                if (part != "menu") MenuRow(R.drawable.ic_chevron_left, stringResource(R.string.plant_actions_back), null, true) { doing.open(parent) }
                 rows()
             }
         }
@@ -125,7 +127,9 @@ private fun Top(doing: PlantDoing, standing: PlantStanding) {
     else Item(R.drawable.ic_sun, R.string.plant_actions_woken,
         stringResource(R.string.plant_actions_dormant_for, doing.text.days(maxOf(0, resting.daysUntil(doing.today)))), !doing.busy) { doing.now(PlantAction.WakeUp) }
     Item(R.drawable.ic_pot, R.string.plant_actions_pot, stringResource(R.string.plant_actions_pot_hint), more = true) { doing.open("menu:pot") }
-    Item(R.drawable.ic_swap, R.string.plant_form_swap, standing.spare?.let { spareName(it) } ?: stringResource(R.string.plant_actions_swap_hint), more = true) { doing.open("menu:swap") }
+    if (doing.links.breeding != null) Item(R.drawable.ic_swap, R.string.breeding_nav_plant_menu,
+        stringResource(R.string.breeding_nav_plant_hint), more = true) { doing.open("menu:cross") }
+    else Item(R.drawable.ic_swap, R.string.plant_form_swap, standing.spare?.let { spareName(it) } ?: stringResource(R.string.plant_actions_swap_hint), more = true) { doing.open("menu:swap") }
     Item(R.drawable.ic_tag, R.string.plant_actions_marks, stringResource(R.string.plant_actions_marks_hint), more = true) { doing.open("menu:marks") }
     Item(R.drawable.ic_parcel, R.string.plant_form_gone_menu, stringResource(R.string.plant_actions_gone_hint), more = true) { doing.open("menu:gone") }
 
@@ -166,6 +170,18 @@ private fun PropagateRow(doing: PlantDoing, propagate: () -> Unit) =
 @Composable
 private fun YoungRow(doing: PlantDoing, young: () -> Unit) =
     Item(R.drawable.ic_sprout, R.string.plant_form_young, stringResource(R.string.plant_form_young_hint)) { doing.close(); young() }
+
+@Composable
+private fun Crossing(doing: PlantDoing, standing: PlantStanding) {
+    Item(R.drawable.ic_swap, R.string.plant_form_swap, standing.spare?.let { spareName(it) } ?: stringResource(R.string.plant_actions_swap_hint),
+        more = true) { doing.open("menu:swap") }
+    val open = doing.links.breeding ?: return
+    val id = doing.page.row.plant.id
+    fun enter(path: String) { doing.close(); open(path) }
+    Item(R.drawable.ic_sprout, R.string.breeding_nav_pod, stringResource(R.string.breeding_nav_pod_hint)) { enter("crosses/new?pod=$id") }
+    Item(R.drawable.ic_sprout, R.string.breeding_nav_collect, stringResource(R.string.breeding_nav_collect_hint)) { enter("pollen/new?plant=$id") }
+    Item(R.drawable.ic_sprout, R.string.breeding_nav_donor, stringResource(R.string.breeding_nav_donor_hint)) { enter("crosses/new?pollen=$id") }
+}
 
 @Composable
 private fun Swap(doing: PlantDoing, standing: PlantStanding) {

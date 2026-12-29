@@ -131,4 +131,28 @@ class StocktakeDepartureEditTest {
         assertEquals(2, save(card(host, broughtBack), listOf(host, broughtBack)).writes.filterIsInstance<RecordWrite.Edit>().size)
     }
 
+
+    @Test fun anOldDepartureCannotTakeAPlantThatHasMovedSinceTheWalk() {
+        val original = card(row(1, "placeId" to id(10)))
+        val moved = row(1, "PLACEID" to id(20))
+        assertFailsWith<StocktakeChanged> { save(original, listOf(moved)) }
+        val fresh = card(moved)
+        assertTrue(save(fresh, listOf(moved)).left)
+        val same = row(1, "PLACEID" to id(10).uppercase(), "notes" to "New note")
+        assertTrue(save(original, listOf(same)).left)
+    }
+
+    @Test fun aDeletionVisibleToSyncNeedsPermissionBeforeDepartureCanRestoreIt() {
+        val original = card(row(1))
+        val hidden = RawRecord.read(space, "plants",
+            """{"id":"${id(1)}","nickname":"New name","deletedAt":"2026-12-29T11:00:00Z","DeletedAt":null,"future":7}""")
+        assertEquals(EditQuestion.Deleted, assertFailsWith<AskFirst> { save(original, listOf(hidden)) }.question)
+        val writes = save(original, listOf(hidden), EditAnswers(bringBack = true)).writes
+        val back = writes.filterIsInstance<RecordWrite.New>().single { it.record.key == hidden.key }.record
+        assertEquals(JsonNull, back.data.webField("deletedAt"))
+        assertFalse(back.data.isDeletedByNameOnly())
+        assertEquals(JsonPrimitive("New name"), back.data["nickname"])
+        assertEquals(JsonPrimitive(7), back.data["future"])
+    }
+
 }

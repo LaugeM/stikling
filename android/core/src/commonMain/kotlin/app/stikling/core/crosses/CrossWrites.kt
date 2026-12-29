@@ -7,6 +7,7 @@ import app.stikling.core.pots.nameBasedRecordId
 import app.stikling.core.storage.RecordSpace
 import kotlin.uuid.Uuid
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.isLiveForLinks
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
@@ -184,7 +185,13 @@ object CrossWrites {
         validate(kind, after, context.now.toLocalDateTime(context.zone).date.toString())
         if (record == null) return writes.new(kind.wire, after)
         return writes.edit(record, changes.keys.mapNotNull { key ->
-            val old = decode(kind, key, record.data.seedField(key))
+            val prior = record.data.seedField(key)
+            // All of the new fields have already passed decode and validate. A malformed old
+            // number cannot equal the valid replacement, including an explicit JSON null.
+            val repairable = kind == SeedRecordKind.Cross && (key == "seedAmount" || key == "podsSet") ||
+                kind == SeedRecordKind.Lot && key == "amount"
+            val old = if (repairable) try { decode(kind, key, prior) } catch (_: IllegalArgumentException) { null }
+                else decode(kind, key, prior)
             val updated = after.getValue(key)
             if (old == updated) null else SeedRecordEdits.set(record.data.seedFieldName(key), updated)
         })
@@ -202,7 +209,7 @@ object CrossWrites {
         require(matches.size <= 1)
         val prior = matches.singleOrNull()
         fun live(row: RawRecord) = row.data.seedField("deletedAt").let { it == null || it == JsonNull }
-        if (prior != null && live(prior)) {
+        if (prior != null && prior.isLiveForLinks()) {
             val current = buildJsonObject {
                 for (key in fields.getValue(SeedRecordKind.Lot)) prior.data.seedField(key)?.let { put(key, it) }
             }

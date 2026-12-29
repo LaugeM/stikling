@@ -22,6 +22,32 @@ class RoomScreenEditsTest {
         RoomScreenEdits.save(id(4),"growLights",opened,latest,typed,touched,answers,ctx){fields,raw->
             GrowLampWrites(ctx,CollectionRole.Editor).save(id(4),fields,listOfNotNull(raw),LitCollection())
         }
+    @Test fun aHiddenSyncDeletionNeedsPermissionBeforeSavingOrReplayingEitherRoomForm() {
+        for (kind in listOf("growLights", "placeReadings")) {
+            val names = if (kind == "growLights") RoomScreenEdits.lamp else RoomScreenEdits.reading
+            val opened = row(kind,4,"name" to JsonPrimitive("Lamp"),"placeId" to JsonPrimitive(id(1)),
+                "day" to JsonPrimitive("2026-12-29"), "lux" to JsonPrimitive(88))
+            val typed = JsonObject(RoomScreenEdits.fields(opened.data, names) + ("notes" to JsonPrimitive("Mine")))
+            fun make(original: RawRecord?, latest: RawRecord?, answers: EditAnswers) =
+                RoomScreenEdits.save(id(4), kind, original, latest, typed, setOf("notes"), answers, ctx) { f, base ->
+                    if (kind == "growLights") GrowLampWrites(ctx, CollectionRole.Editor).save(id(4), f, listOfNotNull(base), LitCollection())
+                    else PlaceMeterWrites(ctx, CollectionRole.Editor).save(id(4), f, listOfNotNull(base))
+                }
+            val first = (make(null, null, EditAnswers()).single() as RecordWrite.New).record
+            val latest = RawRecord.read(space, kind, JsonObject(first.data + mapOf(
+                "updatedAt" to JsonPrimitive("2026-12-29T10:00:02Z"),
+                "deletedAt" to JsonPrimitive("2026-12-29T10:00:02Z"), "DeletedAt" to JsonNull,
+                "future" to JsonPrimitive("keep"))).toString())
+            assertEquals(EditQuestion.Deleted, assertFailsWith<AskFirst>(kind) { make(opened, latest, EditAnswers()) }.question)
+            assertFailsWith<IllegalArgumentException>(kind) { make(null, latest, EditAnswers()) }
+            val restored = (make(opened, latest, EditAnswers(bringBack=true)).single() as RecordWrite.New).record
+            assertFalse(restored.data.isDeletedToOne())
+            assertFalse(restored.isDeleted())
+            assertEquals(JsonPrimitive("keep"), restored.data.webField("future"))
+            assertTrue(Instant.parse(restored.data.getValue("updatedAt").jsonPrimitive.content) > Instant.parse("2026-12-29T10:00:02Z"))
+        }
+    }
+
     @Test fun changingNotesKeepsANewerNameAndAnUnknownField() {
         val old=lamp("Desk","Old note","A");val newer=lamp("Remote","Old note","B")
         val typed=JsonObject(RoomScreenEdits.fields(old.data,RoomScreenEdits.lamp)+("notes" to JsonPrimitive("New note")))
@@ -86,5 +112,28 @@ class RoomScreenEditsTest {
         assertEquals("21.5",PlantFormUnits().boxText("temperatureC","21.5"))
         assertEquals("09:30",PlantFormUnits().boxText("time","09:30:00"))
         assertEquals("890",PlantFormUnits().boxText("lux","890"))
+    }
+
+    @Test fun changingJustANoteDoesNotRoundOrTrimWhatArrivedFromAnotherDevice() {
+        val role = CollectionRole.Editor
+        fun reading(temp: String, window: String) = row("placeReadings", 4,
+            "placeId" to JsonPrimitive(id(1)), "day" to JsonPrimitive("2026-12-29"),
+            "temperatureC" to Json.parseToJsonElement(temp), "window" to JsonPrimitive(window))
+        val opened = reading("20", "West")
+        val latest = reading("18.375", "  East  ")
+        val typed = JsonObject(RoomScreenEdits.fields(opened.data, RoomScreenEdits.reading) + ("notes" to JsonPrimitive("Mine")))
+        val edit = RoomScreenEdits.save(id(4), "placeReadings", opened, latest, typed, setOf("notes"), EditAnswers(), ctx) { f, base ->
+            PlaceMeterWrites(ctx, role).save(id(4), f, listOfNotNull(base))
+        }.single() as RecordWrite.Edit
+        val saved = latest.editToSave(edit.edits).data
+        assertEquals(JsonPrimitive("Mine"), saved.webField("notes"))
+        assertEquals(latest.data.webField("temperatureC"), saved.webField("temperatureC"))
+        assertEquals(latest.data.webField("window"), saved.webField("window"))
+        val oldLamp = lamp("Lamp", "first", "keep")
+        val newLamp = lamp("  New name  ", "first", "new extension")
+        val fields = JsonObject(RoomScreenEdits.fields(oldLamp.data, RoomScreenEdits.lamp) + ("notes" to JsonPrimitive("Mine")))
+        val savedLamp = newLamp.editToSave((save(oldLamp, newLamp, fields, setOf("notes")).single() as RecordWrite.Edit).edits)
+        assertEquals(newLamp.data.webField("name"), savedLamp.data.webField("name"))
+        assertEquals(JsonPrimitive("Mine"), savedLamp.data.webField("notes"))
     }
 }

@@ -1,0 +1,278 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="r7_cross_add_lot" formatted="false">Tilføj frøparti</string>
+    <string name="r7_cross_add_pollen" formatted="false">Tilføj pollen</string>
+    <string name="r7_cross_age_day" formatted="false">dag {0}</string>
+    <string name="r7_cross_age_days_one" formatted="false">{0} dag</string>
+    <string name="r7_cross_age_days_other" formatted="false">{0} dage</string>
+    <string name="r7_cross_amount_about" formatted="false">omkring {0}</string>
+    <string name="r7_cross_amount_grams" formatted="false">{0} g</string>
+    <string name="r7_cross_amount_is_about" formatted="false">Mængden er cirka</string>
+    <string name="r7_cross_amount_seeds_one" formatted="false">{0} frø</string>
+    <string name="r7_cross_amount_seeds_other" formatted="false">{0} frø</string>
+    <string name="r7_cross_another_lot" formatted="false">Lav endnu et parti fra denne krydsning</string>
+    <string name="r7_cross_back" formatted="false">Tilbage</string>
+    <string name="r7_cross_bad_date" formatted="false">Testet den (YYYY-MM-DD)</string>
+    <string name="r7_cross_bagged" formatted="false">Pose over blomsten</string>
+    <string name="r7_cross_cancel" formatted="false">Annuller</string>
+    <string name="r7_cross_compare_age" formatted="false">Alder</string>
+    <string name="r7_cross_compare_back" formatted="false">Tilbage til krydsningen</string>
+    <string name="r7_cross_compare_done" formatted="false">Færdig</string>
+    <string name="r7_cross_compare_go" formatted="false">Sammenlign {0}</string>
+    <string name="r7_cross_compare_kind_plant" formatted="false">Plante</string>
+    <string name="r7_cross_compare_kind_seedling" formatted="false">Ikke pottet op endnu</string>
+    <string name="r7_cross_compare_leaf" formatted="false">Seneste blad</string>
+    <string name="r7_cross_compare_measure" formatted="false">Målinger</string>
+    <string name="r7_cross_compare_need_two" formatted="false">Vælg to eller flere frøplanter på krydsningen for at sammenligne dem.</string>
+    <string name="r7_cross_compare_no_photo" formatted="false">Intet billede endnu</string>
+    <string name="r7_cross_compare_nothing" formatted="false">intet registreret</string>
+    <string name="r7_cross_compare_start" formatted="false">Sammenlign frøplanter</string>
+    <string name="r7_cross_compare_status" formatted="false">Status</string>
+    <string name="r7_cross_compare_title" formatted="false">Sammenligning af frøplanter</string>
+    <string name="r7_cross_compare_verdict" formatted="false">Beholde eller fravælge</string>
+    <string name="r7_cross_count_alive" formatted="false">{0} i live</string>
+    <string name="r7_cross_count_came_up" formatted="false">{0} spiret</string>
+    <string name="r7_cross_count_kept" formatted="false">{0} beholdt</string>
+    <string name="r7_cross_count_passed" formatted="false">{0} fravalgt</string>
+    <string name="r7_cross_count_sown" formatted="false">{0} sået</string>
+    <string name="r7_cross_days_ago_one" formatted="false">for {0} dag siden</string>
+    <string name="r7_cross_days_ago_other" formatted="false">for {0} dage siden</string>
+    <string name="r7_cross_delete" formatted="false">Slet</string>
+    <string name="r7_cross_delete_confirm" formatted="false">Slet denne krydsning? Frøpartier og frøplanter fra den bliver ikke slettet, men viser ikke længere hvor de kom fra.</string>
+    <string name="r7_cross_discard" formatted="false">Kassér</string>
+    <string name="r7_cross_discard_changes" formatted="false">Gå videre uden at gemme</string>
+    <string name="r7_cross_edit" formatted="false">Rediger</string>
+    <string name="r7_cross_edit_more" formatted="false">Mere om hvordan du gjorde det</string>
+    <string name="r7_cross_edit_new_title" formatted="false">Registrer en krydsning</string>
+    <string name="r7_cross_edit_outcome" formatted="false">Det kom der ud af</string>
+    <string name="r7_cross_edit_parents" formatted="false">Forældre</string>
+    <string name="r7_cross_edit_title" formatted="false">Rediger krydsning</string>
+    <string name="r7_cross_err_amount" formatted="false">Mængden skal være større end nul.</string>
+    <string name="r7_cross_err_amount_too_long" formatted="false">Mængden er for lang. Hold den under 80 tegn.</string>
+    <string name="r7_cross_err_count" formatted="false">Blomster og frøkapsler skal være hele tal, og der skal være mindst én blomst.</string>
+    <string name="r7_cross_err_future" formatted="false">Den dag er ikke kommet endnu.</string>
+    <string name="r7_cross_err_lot_needs_name" formatted="false">Skriv hvad frøene er, hvor de kommer fra, eller hvilken krydsning de er fra.</string>
+    <string name="r7_cross_err_need_pod_parent" formatted="false">Vælg planten frøkapslen voksede på, eller skriv et navn.</string>
+    <string name="r7_cross_err_need_pollen_parent" formatted="false">Vælg planten som pollenet kom fra, eller skriv et navn.</string>
+    <string name="r7_cross_err_pollen_needs_plant" formatted="false">Vælg planten pollenet kommer fra, eller skriv et navn.</string>
+    <string name="r7_cross_err_ripe_before_pollinated" formatted="false">Frøene kan ikke være modne før blomsten blev bestøvet.</string>
+    <string name="r7_cross_err_test_came_up" formatted="false">Antallet der kom op, skal være fra nul til det antal du såede.</string>
+    <string name="r7_cross_err_test_needs_lot" formatted="false">En spiretest skal høre til et frøparti.</string>
+    <string name="r7_cross_err_test_sown" formatted="false">Så mindst ét frø til testen.</string>
+    <string name="r7_cross_err_used_before_collected" formatted="false">Pollenet kan ikke være brugt op før det blev samlet.</string>
+    <string name="r7_cross_filter_all" formatted="false">Alle</string>
+    <string name="r7_cross_filter_did_not_take" formatted="false">Lykkedes ikke</string>
+    <string name="r7_cross_filter_label" formatted="false">Vis krydsninger</string>
+    <string name="r7_cross_filter_none" formatted="false">Ingen krydsninger passer.</string>
+    <string name="r7_cross_filter_not_known" formatted="false">Ukendt endnu</string>
+    <string name="r7_cross_filter_took" formatted="false">Lykkedes</string>
+    <string name="r7_cross_flowers_pollinated" formatted="false">Bestøvede blomster</string>
+    <string name="r7_cross_germination_label" formatted="false">Spireevne</string>
+    <string name="r7_cross_germination_result" formatted="false">{0} \u0025 den {1}</string>
+    <string name="r7_cross_header_cultivar" formatted="false">Kultivar</string>
+    <string name="r7_cross_header_genus" formatted="false">Slægt</string>
+    <string name="r7_cross_header_species" formatted="false">Art</string>
+    <string name="r7_cross_kept_freezer" formatted="false">fryser</string>
+    <string name="r7_cross_kept_fridge" formatted="false">køleskab</string>
+    <string name="r7_cross_kept_room" formatted="false">stuetemperatur</string>
+    <string name="r7_cross_loading" formatted="false">Henter…</string>
+    <string name="r7_cross_log_empty" formatted="false">Ingen krydsninger endnu. Registrer bestøvningen samme dag som du laver den, med begge forældre, så viser loggen efterhånden hvad der kom ud af hver enkelt.</string>
+    <string name="r7_cross_log_title" formatted="false">Krydsningslog</string>
+    <string name="r7_cross_lot_amount" formatted="false">Mængde</string>
+    <string name="r7_cross_lot_collected_on" formatted="false">Indsamlet eller købt den</string>
+    <string name="r7_cross_lot_cross" formatted="false">Krydsning</string>
+    <string name="r7_cross_lot_delete_confirm" formatted="false">Slet dette frøparti? Det du har sået fra det, bliver ikke slettet.</string>
+    <string name="r7_cross_lot_edit_new_title" formatted="false">Tilføj frøparti</string>
+    <string name="r7_cross_lot_edit_title" formatted="false">Rediger frøparti</string>
+    <string name="r7_cross_lot_no_cross" formatted="false">Ikke fra en krydsning jeg har registreret</string>
+    <string name="r7_cross_lot_not_found" formatted="false">Dette frøparti findes ikke. Det er måske blevet slettet.</string>
+    <string name="r7_cross_lot_source" formatted="false">Kilde</string>
+    <string name="r7_cross_lot_sow_by" formatted="false">Så inden</string>
+    <string name="r7_cross_lot_used_up_on" formatted="false">Brugt op den</string>
+    <string name="r7_cross_lot_what" formatted="false">Hvad det er</string>
+    <string name="r7_cross_lots_empty" formatted="false">Ingen frøpartier endnu. Et frøparti er frø du endnu ikke har sået, fra en krydsning, et bytte eller en butik.</string>
+    <string name="r7_cross_lots_heading" formatted="false">Frøpartier</string>
+    <string name="r7_cross_lots_title" formatted="false">Frøpartier</string>
+    <string name="r7_cross_make_lot" formatted="false">Lav et frøparti</string>
+    <string name="r7_cross_mark_not_used_up" formatted="false">Der er frø tilbage</string>
+    <string name="r7_cross_mark_used_up" formatted="false">Markér som brugt op</string>
+    <string name="r7_cross_method" formatted="false">Metode</string>
+    <string name="r7_cross_method_brush" formatted="false">Pensel</string>
+    <string name="r7_cross_method_by_hand" formatted="false">Med hånden</string>
+    <string name="r7_cross_method_other" formatted="false">Andet</string>
+    <string name="r7_cross_no" formatted="false">Nej</string>
+    <string name="r7_cross_no_lot_yet" formatted="false">Når frøene er modne, noterer du dagen og mængden og laver et frøparti af dem.</string>
+    <string name="r7_cross_no_traits" formatted="false">ingen noteret</string>
+    <string name="r7_cross_not_found" formatted="false">Denne krydsning findes ikke. Den er måske blevet slettet.</string>
+    <string name="r7_cross_not_from_store" formatted="false">Ikke noget jeg har gemt her</string>
+    <string name="r7_cross_not_in_app" formatted="false">Ikke en af mine planter</string>
+    <string name="r7_cross_not_said" formatted="false">Ikke angivet</string>
+    <string name="r7_cross_note" formatted="false">Note</string>
+    <string name="r7_cross_outcome" formatted="false">Resultat</string>
+    <string name="r7_cross_outcome_did_not_take" formatted="false">Lykkedes ikke</string>
+    <string name="r7_cross_outcome_empty" formatted="false">Der er ikke registreret noget endnu. Rediger krydsningen når du ved om den lykkedes.</string>
+    <string name="r7_cross_outcome_heading" formatted="false">Hvad der kom ud af det</string>
+    <string name="r7_cross_outcome_not_known" formatted="false">Ukendt endnu</string>
+    <string name="r7_cross_outcome_took" formatted="false">Lykkedes</string>
+    <string name="r7_cross_pair_back" formatted="false">Tilbage til krydsningen</string>
+    <string name="r7_cross_pair_crosses_one" formatted="false">{0} krydsning</string>
+    <string name="r7_cross_pair_crosses_other" formatted="false">{0} krydsninger</string>
+    <string name="r7_cross_pair_link" formatted="false">Alle krydsninger mellem de to ({0})</string>
+    <string name="r7_cross_pair_page_title" formatted="false">Alle krydsninger mellem de to · Stikling</string>
+    <string name="r7_cross_pair_pods_one" formatted="false">{0} frøkapsel</string>
+    <string name="r7_cross_pair_pods_other" formatted="false">{0} frøkapsler</string>
+    <string name="r7_cross_pair_seed" formatted="false">Frø: {0}</string>
+    <string name="r7_cross_pair_title" formatted="false">Alle krydsninger mellem de to</string>
+    <string name="r7_cross_pair_took" formatted="false">{0} lykkedes</string>
+    <string name="r7_cross_parents_heading" formatted="false">Forældre og bestøvning</string>
+    <string name="r7_cross_phrase_height" formatted="false">{0} høj</string>
+    <string name="r7_cross_phrase_leaves_one" formatted="false">{0} blad</string>
+    <string name="r7_cross_phrase_leaves_other" formatted="false">{0} blade</string>
+    <string name="r7_cross_phrase_own" formatted="false">{0} {1}</string>
+    <string name="r7_cross_phrase_root_length" formatted="false">{0} rødder</string>
+    <string name="r7_cross_phrase_width" formatted="false">{0} bred</string>
+    <string name="r7_cross_pod_parent" formatted="false">Frøforælder</string>
+    <string name="r7_cross_pods_set" formatted="false">Antal frøkapsler</string>
+    <string name="r7_cross_pollen_age_days_one" formatted="false">for {0} dag siden</string>
+    <string name="r7_cross_pollen_age_days_other" formatted="false">for {0} dage siden</string>
+    <string name="r7_cross_pollen_age_months_one" formatted="false">for {0} måned siden</string>
+    <string name="r7_cross_pollen_age_months_other" formatted="false">for {0} måneder siden</string>
+    <string name="r7_cross_pollen_age_today" formatted="false">i dag</string>
+    <string name="r7_cross_pollen_age_weeks_one" formatted="false">for {0} uge siden</string>
+    <string name="r7_cross_pollen_age_weeks_other" formatted="false">for {0} uger siden</string>
+    <string name="r7_cross_pollen_age_years_one" formatted="false">for {0} år siden</string>
+    <string name="r7_cross_pollen_age_years_other" formatted="false">for {0} år siden</string>
+    <string name="r7_cross_pollen_amount" formatted="false">Mængde</string>
+    <string name="r7_cross_pollen_delete_confirm" formatted="false">Slet dette pollen? Krydsninger der brugte det, bliver ikke slettet.</string>
+    <string name="r7_cross_pollen_edit_new_title" formatted="false">Tilføj pollen</string>
+    <string name="r7_cross_pollen_edit_title" formatted="false">Rediger pollen</string>
+    <string name="r7_cross_pollen_empty" formatted="false">Ingen pollen gemt endnu. Skriv ned hvor dit pollen kommer fra, hvornår du samlede det og hvor du opbevarer det, så du kan finde det når en anden plante blomstrer.</string>
+    <string name="r7_cross_pollen_fresh" formatted="false">Frisk</string>
+    <string name="r7_cross_pollen_from" formatted="false">Samlet fra</string>
+    <string name="r7_cross_pollen_kept_in" formatted="false">Opbevares i</string>
+    <string name="r7_cross_pollen_kind" formatted="false">Pollen</string>
+    <string name="r7_cross_pollen_more" formatted="false">Mere om dette pollen</string>
+    <string name="r7_cross_pollen_not_found" formatted="false">Dette pollen findes ikke. Det er måske blevet slettet.</string>
+    <string name="r7_cross_pollen_parent" formatted="false">Pollenforælder</string>
+    <string name="r7_cross_pollen_stored" formatted="false">Opbevaret</string>
+    <string name="r7_cross_pollen_title" formatted="false">Pollen</string>
+    <string name="r7_cross_pollen_what" formatted="false">Pollenet</string>
+    <string name="r7_cross_pollinated_on" formatted="false">Bestøvet den</string>
+    <string name="r7_cross_quick_did_not_take" formatted="false">Det lykkedes ikke</string>
+    <string name="r7_cross_quick_took" formatted="false">Det lykkedes</string>
+    <string name="r7_cross_read_error" formatted="false">Kunne ikke hente det lige nu.</string>
+    <string name="r7_cross_read_only" formatted="false">Det kan du ikke længere gøre her. Din rolle i samlingen er måske blevet ændret.</string>
+    <string name="r7_cross_record_cross" formatted="false">Registrer en krydsning</string>
+    <string name="r7_cross_save" formatted="false">Gem</string>
+    <string name="r7_cross_save_error" formatted="false">Kunne ikke gemme: {0}</string>
+    <string name="r7_cross_seed_amount" formatted="false">Mængde frø</string>
+    <string name="r7_cross_seed_ripe_on" formatted="false">Frø modne den</string>
+    <string name="r7_cross_seedlings_heading" formatted="false">Frøplanter</string>
+    <string name="r7_cross_self_note" formatted="false">Begge forældre er den samme plante, så det registreres som selvbestøvning.</string>
+    <string name="r7_cross_sow_by_date" formatted="false">så inden {0}</string>
+    <string name="r7_cross_sow_from_lot" formatted="false">Så fra dette parti</string>
+    <string name="r7_cross_sowings_empty" formatted="false">Der er ikke sået noget fra dette parti endnu.</string>
+    <string name="r7_cross_sowings_heading" formatted="false">Sået fra dette parti</string>
+    <string name="r7_cross_sown_count_one" formatted="false">sået én gang</string>
+    <string name="r7_cross_sown_count_other" formatted="false">sået {0} gange</string>
+    <string name="r7_cross_sown_on" formatted="false">Sået</string>
+    <string name="r7_cross_stage_buds" formatted="false">Blomsterstilk eller knopper</string>
+    <string name="r7_cross_stage_changed" formatted="false">Trin: {0} (var {1})</string>
+    <string name="r7_cross_stage_done" formatted="false">Færdig</string>
+    <string name="r7_cross_stage_failed" formatted="false">Mislykkedes</string>
+    <string name="r7_cross_stage_germinating" formatted="false">Spirer</string>
+    <string name="r7_cross_stage_in_flower" formatted="false">I blomst</string>
+    <string name="r7_cross_stage_rooted" formatted="false">Har slået rødder</string>
+    <string name="r7_cross_stage_rooting" formatted="false">Slår rødder</string>
+    <string name="r7_cross_stage_sown" formatted="false">Sået</string>
+    <string name="r7_cross_stage_sprouted" formatted="false">Spiret</string>
+    <string name="r7_cross_stage_started" formatted="false">Startet</string>
+    <string name="r7_cross_stages_mean_a1" formatted="false">&lt;strong&gt;Startet&lt;/strong&gt; er den dag du satte den i vand eller et vækstmedie. &lt;strong&gt;Slår rødder&lt;/strong&gt; er når de første rødder viser sig. &lt;strong&gt;Har slået rødder&lt;/strong&gt; er når den har rødder nok til at blive pottet op, eller til at være en plante hvis den allerede står i jord. Trinknappen ved siden af &lt;em&gt;Billede&lt;/em&gt; og &lt;em&gt;Note&lt;/em&gt; på stiklingens side viser næste skridt, fx &lt;em&gt;Slår rødder?&lt;/em&gt;, og trykker du på den, åbner trinnene. Rykker du den til Slår rødder der, bliver dagen i dag også noteret som dagen for den første rod. Vil du ændre datoen for første rod, første blad eller første spiring, så tryk på den i det vindue. Sletter du linjen i historikken der noterede en dato, forsvinder datoen også. For frø hedder de samme trin Sået, Spirer og Spiret.</string>
+    <string name="r7_cross_stages_mean_a2" formatted="false">En stikling er afsluttet når det hele er pottet op, givet væk eller mislykket. Den er så &lt;strong&gt;Færdig&lt;/strong&gt; hvis noget af den blev pottet op eller givet væk, og &lt;strong&gt;Mislykkedes&lt;/strong&gt; hvis intet blev.</string>
+    <string name="r7_cross_stages_mean_a3" formatted="false">En afsluttet stikling viser hvordan det gik: hvor mange dage den varede, dagen for den første rod, hvor mange der blev pottet op, og de planter den blev til, med det rum hver af dem står i nu.</string>
+    <string name="r7_cross_stages_mean_a4" formatted="false">Kom du til at markere en som mislykket eller potte en op ved en fejl? Rediger stiklingen, og ret tallene under &lt;em&gt;Fremgang&lt;/em&gt;. Dem der er tilovers, går tilbage til at gro, og historikken gemmer en note om rettelsen.</string>
+    <string name="r7_cross_stages_mean_q" formatted="false">Hvad betyder trinene?</string>
+    <string name="r7_cross_stages_root_timing" formatted="false">For nogle stængelstiklinger kan du se hvornår de første rødder typisk viser sig. Vi tæller fra den dag du satte stiklingen i vækstmediet. Du ser kun skønnet og linket til kilden hvis både art og vækstmedie passer. Når du har tre batches af samme type i samme vækstmedie der har slået rødder, ser du i stedet hvor lang tid de var om at nå trinnet \"Har slået rødder\". For hver fem batches ser vi bort fra den hurtigste og den langsomste når vi beregner tidsrummet. Alle batches der nåede trinnet på den første eller sidste dag i tidsrummet, tæller med.</string>
+    <string name="r7_cross_status" formatted="false">Status</string>
+    <string name="r7_cross_status_active" formatted="false">I samlingen</string>
+    <string name="r7_cross_status_changed" formatted="false">Status: {0} (var {1})</string>
+    <string name="r7_cross_status_died" formatted="false">Død</string>
+    <string name="r7_cross_status_given_away" formatted="false">Givet væk</string>
+    <string name="r7_cross_status_lives_with" formatted="false">Bor hos {0}</string>
+    <string name="r7_cross_status_not_yours" formatted="false">Ikke din</string>
+    <string name="r7_cross_status_potted_with" formatted="false">Står i samme potte som {0}</string>
+    <string name="r7_cross_status_potted_with_other" formatted="false">Står i samme potte som en anden plante</string>
+    <string name="r7_cross_status_sold" formatted="false">Solgt</string>
+    <string name="r7_cross_test_add" formatted="false">Tilføj spiretest</string>
+    <string name="r7_cross_test_came_up" formatted="false">Kom op</string>
+    <string name="r7_cross_test_delete_confirm" formatted="false">Vil du slette denne test? De andre tests bliver liggende.</string>
+    <string name="r7_cross_test_form_heading" formatted="false">Ny spiretest</string>
+    <string name="r7_cross_test_form_hint" formatted="false">Tæl de frø der kom op, når der ikke lader til at komme flere. Tester du igen senere, kommer der en ny linje, og de tidligere resultater bliver som de er.</string>
+    <string name="r7_cross_test_line" formatted="false">{0} ud af {1} kom op ({2} %)</string>
+    <string name="r7_cross_test_sown" formatted="false">Frø sået</string>
+    <string name="r7_cross_tested_on" formatted="false">Testet den</string>
+    <string name="r7_cross_tests_empty" formatted="false">Ingen spiretests endnu. En spiretest er et par frø sået på fugtigt papir eller i en bakke, og hvor mange af dem der kom op.</string>
+    <string name="r7_cross_tests_heading" formatted="false">Spiretests</string>
+    <string name="r7_cross_today" formatted="false">i dag</string>
+    <string name="r7_cross_traits_heading" formatted="false">Egenskaber</string>
+    <string name="r7_cross_try_again" formatted="false">Prøv igen</string>
+    <string name="r7_cross_unit" formatted="false">Enhed</string>
+    <string name="r7_cross_unit_grams" formatted="false">gram</string>
+    <string name="r7_cross_unit_seeds" formatted="false">frø</string>
+    <string name="r7_cross_used_up" formatted="false">Brugt op</string>
+    <string name="r7_cross_used_up_heading" formatted="false">Brugt op ({0})</string>
+    <string name="r7_cross_variegation_all_white" formatted="false">Helt hvidt</string>
+    <string name="r7_cross_variegation_high" formatted="false">Høj</string>
+    <string name="r7_cross_variegation_low" formatted="false">Lav</string>
+    <string name="r7_cross_variegation_medium" formatted="false">Middel</string>
+    <string name="r7_cross_variegation_reverted" formatted="false">Grønt igen</string>
+    <string name="r7_cross_verdict_clear" formatted="false">Fjern valget</string>
+    <string name="r7_cross_verdict_cleared" formatted="false">Beholde eller fravælge ryddet</string>
+    <string name="r7_cross_verdict_hint" formatted="false">Behold den, fravælg den eller vent med at beslutte dig, med en kort begrundelse og en bedømmelse fra 1 til 5.</string>
+    <string name="r7_cross_verdict_keep" formatted="false">Behold</string>
+    <string name="r7_cross_verdict_kept" formatted="false">Beholdt</string>
+    <string name="r7_cross_verdict_kept_no_reason" formatted="false">Beholdt</string>
+    <string name="r7_cross_verdict_menu_hint" formatted="false">Beslut efter du har kigget på den</string>
+    <string name="r7_cross_verdict_pass" formatted="false">Fravalgt</string>
+    <string name="r7_cross_verdict_pass_leads" formatted="false">Fravalgt fører videre til at markere planten som væk.</string>
+    <string name="r7_cross_verdict_passed" formatted="false">Fravalgt</string>
+    <string name="r7_cross_verdict_passed_no_reason" formatted="false">Fravalgt</string>
+    <string name="r7_cross_verdict_rated" formatted="false">Bedømt {0} ud af 5</string>
+    <string name="r7_cross_verdict_rating" formatted="false">Bedømmelse</string>
+    <string name="r7_cross_verdict_rating_of" formatted="false">{0} ud af 5</string>
+    <string name="r7_cross_verdict_reason" formatted="false">Hvorfor, med få ord</string>
+    <string name="r7_cross_verdict_reason_placeholder" formatted="false">mørke nye blade</string>
+    <string name="r7_cross_verdict_title" formatted="false">Beholde eller fravælge</string>
+    <string name="r7_cross_verdict_undecided" formatted="false">Ikke besluttet</string>
+    <string name="r7_cross_verdict_undecided_no_reason" formatted="false">Ikke besluttet</string>
+    <string name="r7_cross_which_pollen" formatted="false">Hvilket pollen</string>
+    <string name="r7_cross_working_name" formatted="false">Arbejdsnavn</string>
+    <string name="r7_cross_yes" formatted="false">Ja</string>
+    <string name="r7_cross_edit_intro" formatted="false">En krydsning er en bestøvning: pollen fra én plante lagt på blomsten på en anden. Skriv den ned samme dag som du laver den, og tilføj senere hvad der kom ud af den.</string>
+    <string name="r7_cross_pollen_collected" formatted="false">Samlet {0}</string>
+    <string name="r7_cross_parent_gone" formatted="false">en plante du ikke har mere</string>
+    <string name="r7_cross_typed_name_label" formatted="false">Navn på {0}</string>
+    <string name="r7_cross_lot_from" formatted="false">fra {0}</string>
+    <string name="r7_cross_tested_percent" formatted="false">testet {0} %</string>
+    <string name="r7_cross_intro_log" formatted="false">En krydsning er en bestøvning: pollen fra én plante lagt på blomsten på en anden.</string>
+    <string name="r7_cross_intro_lots" formatted="false">Et frøparti er frø du endnu ikke har sået, fra en krydsning, et bytte eller en butik.</string>
+    <string name="r7_cross_intro_pollen" formatted="false">Gem det til en senere krydsning</string>
+    <string name="r7_cross_compare_leaf_line" formatted="false">{0} · {1}</string>
+    <string name="r7_cross_working_name_hint" formatted="false">Vises på frøplanterne indtil de får et kaldenavn eller et kultivarnavn.</string>
+    <string name="r7_cross_working_name_placeholder" formatted="false">For eksempel: Mørk Stjerne</string>
+    <string name="r7_cross_note_placeholder" formatted="false">Andet om hvordan du gjorde det</string>
+    <string name="r7_cross_lot_name_hint" formatted="false">Frø fra en krydsning får frøforælderens navn når du laver partiet fra krydsningen.</string>
+    <string name="r7_cross_lot_cross_hint" formatted="false">Du kan også angive forældrene til købte frø: registrer en krydsning, og skriv forældrene ind.</string>
+    <string name="r7_cross_lot_source_placeholder" formatted="false">En sælger, et bytte, en frøkapsel fra en ven</string>
+    <string name="r7_cross_lot_used_up_hint" formatted="false">Lad feltet stå tomt så længe der er frø tilbage.</string>
+    <string name="r7_cross_pollen_genus_hint" formatted="false">Slægten bruges på I dag til at vise dette pollen når en anden plante af samme slægt begynder at blomstre.</string>
+    <string name="r7_cross_pollen_genus" formatted="false">Slægt</string>
+    <string name="r7_cross_pollen_collected_on" formatted="false">Samlet den</string>
+    <string name="r7_cross_pollen_amount_placeholder" formatted="false">For eksempel: et lille rør</string>
+    <string name="r7_cross_pollen_used_up_hint" formatted="false">Lad feltet stå tomt så længe der er pollen tilbage.</string>
+    <string name="r7_cross_make_lot_hint" formatted="false">Frøene er modne. Lav et frøparti for at holde styr på dem og så fra det.</string>
+    <string name="r7_cross_typed_name_placeholder" formatted="false">Skriv et navn</string>
+    <string name="r7_cross_delete_error" formatted="false">Krydsningen kunne ikke slettes: {0}</string>
+    <string name="r7_cross_test_delete_error" formatted="false">Testen kunne ikke slettes: {0}</string>
+    <string name="r7_cross_age_started_today" formatted="false">startet i dag</string>
+</resources>

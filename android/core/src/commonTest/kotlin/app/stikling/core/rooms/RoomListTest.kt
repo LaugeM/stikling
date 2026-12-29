@@ -33,6 +33,42 @@ class RoomListTest {
     }
 
     @Test
+    fun stillToPlaceCountsOnlyLiveSubjectsInFormerRoomsAndResolvesMergedSpots() = runTest {
+        fun id(n: Int) = "a0000000-0000-4000-8000-" + n.toString().padStart(12, '0')
+        val before = "2026-01-03T08:00:00Z"
+        val collection = buildJsonObject {
+            putJsonArray("places") {
+                addJsonObject { put("id", id(1)); put("name", "Former"); put("leftOn", "2026-01-03") }
+                addJsonObject { put("id", id(2)); put("name", "Shelf"); put("roomId", id(1)) }
+                addJsonObject { put("id", id(3)); put("name", "Merged shelf"); put("mergedIntoId", id(2)); put("deletedAt", before) }
+                addJsonObject { put("id", id(4)); put("name", "Current") }
+            }
+            putJsonArray("plants") {
+                addJsonObject { put("id", id(11)); put("placeId", id(3)) }
+                addJsonObject { put("id", id(12)); put("placeId", id(2)); put("livesElsewhere", true) }
+                addJsonObject { put("id", id(13)); put("placeId", id(2)); put("pottedWithPlantId", id(11)) }
+                addJsonObject { put("id", id(14)); put("placeId", id(1)); put("deletedAt", before) }
+                addJsonObject { put("id", id(15)); put("placeId", id(4)) }
+            }
+            putJsonArray("propagations") {
+                addJsonObject { put("id", id(21)); put("placeId", id(1)) }
+                addJsonObject { put("id", id(22)); put("placeId", id(1)); put("stage", "Done") }
+                addJsonObject { put("id", id(23)); put("placeId", id(3)); put("stage", "Failed") }
+            }
+        }
+        val index = reader(collection).index("da")
+        assertEquals(2, index.stillToPlace)
+        val old = index.oldRooms.single()
+        assertEquals(id(1), old.id)
+        assertEquals("2026-01-03", old.leftOn.toString())
+        assertEquals(1, old.spots.single().plants)
+        assertEquals(1, old.allPropagations)
+        assertEquals(listOf(id(4)), index.rooms.map { it.id })
+        assertEquals(1, index.rooms.single().allPlants)
+        assertEquals(index.rooms, reader(collection).list("da"))
+    }
+
+    @Test
     fun rooms() = runTest {
         val cases = Json.parseToJsonElement(goldenVectors("rooms")).jsonObject.getValue("cases").jsonArray
         assertTrue(cases.isNotEmpty())

@@ -97,9 +97,11 @@ import app.stikling.plantform.rememberUnsavedForms
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.problems.LocalReportProblem
 import app.stikling.problems.ProblemsRoute
+import app.stikling.propagations.ImportLink
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
 import app.stikling.round.OnePlantRoute
+import app.stikling.maps.LocalMapRound
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundRoute
 import app.stikling.round.RoundVisit
@@ -553,7 +555,7 @@ internal fun StiklingApp(
             // A plant's page can also be open from the search, which would otherwise stay on top
             // An order on Today opens on top of it. Another page is a case or a problem.
             fun openProblems(page: String) {
-                if (page.startsWith("order:")) {
+                if (page.startsWith("order:") || page.startsWith("plant:") || page.startsWith("breeding:")) {
                     todayPagesIn = collection.space.id
                     todayPages = listOf(page)
                     return
@@ -571,6 +573,7 @@ internal fun StiklingApp(
             }
             val report: (String) -> Unit = { plantId -> openProblems("report:$plantId") }
             CompositionLocalProvider(
+                LocalMapRound provides { request -> if (sync.active?.canRound == true) onStartRound(request) },
                 LocalUnsavedForms provides unsaved,
                 LocalOpenProblem provides ::openProblems,
                 LocalRowPhotos provides rowPhotos(sync.active?.space, collection.revision),
@@ -609,6 +612,10 @@ internal fun StiklingApp(
                                 }
                                 val start = onStartRound.takeIf { sync.active?.canRound == true }
                                 val one = onOnePlant.takeIf { sync.active?.canLog == true }
+                                val placeAfterMove: (() -> Unit)? = if (sync.active?.canEdit == true) ({
+                                    todayPagesIn = collection.space.id
+                                    todayPages = listOf("place-after-move:")
+                                }) else null
                                 val canEdit = sync.active?.canEdit != false
                                 val awayActions = sync.active?.let { owner ->
                                     onImBack?.let { imBack ->
@@ -649,7 +656,8 @@ internal fun StiklingApp(
                                         else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                             canEdit = canEdit, careActions = careActions, awayActions = awayActions, tooOld = sync.tooOld,
                                             missingPhotos = photosLine, easyDay = easyDay, collection = sync.active?.space?.id,
-                                            comingBack = comingBackActions, onStocktake = openStocktake)
+                                            comingBack = comingBackActions, onStocktake = openStocktake,
+                                            onPlaceAfterMove = placeAfterMove)
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                     canEdit = canEdit, onBackup = {
@@ -657,13 +665,14 @@ internal fun StiklingApp(
                                     openMore(MoreDestination.Backup)
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay,
-                                    collection = sync.active?.space?.id, comingBack = comingBackActions, onStocktake = openStocktake)
+                                    collection = sync.active?.space?.id, comingBack = comingBackActions, onStocktake = openStocktake,
+                                    onPlaceAfterMove = placeAfterMove)
                             }
                             sync.active == null && (current != Tab.More || more.current is MoreDestination.CollectionPage) ->
                                 CollectionUnavailable(sync)
                             current == Tab.Plants -> plants(addPlant) { addPlant = false }
-                            current == Tab.Propagate -> PropagationRoute(collection, startNew = startPropagation, onStarted = { startPropagation = false }) { add ->
-                                EmptyPage(Tab.Propagate, add)
+                            current == Tab.Propagate -> PropagationRoute(collection, startNew = startPropagation, onStarted = { startPropagation = false }) { add, openImport ->
+                                EmptyPage(Tab.Propagate, add, openImport)
                             }
                             current != Tab.More -> EmptyPage(current)
                             else -> when (val destination = more.current) {
@@ -777,7 +786,7 @@ private fun BottomNavigation(current: Tab, select: (Tab) -> Unit) {
 }
 
 @Composable
-private fun EmptyPage(tab: Tab, start: (() -> Unit)? = null) {
+private fun EmptyPage(tab: Tab, start: (() -> Unit)? = null, openImport: (() -> Unit)? = null) {
     val title = requireNotNull(tab.emptyTitle)
     val text = requireNotNull(tab.emptyText)
     Column(
@@ -798,6 +807,7 @@ private fun EmptyPage(tab: Tab, start: (() -> Unit)? = null) {
             }
         }, actions = if (start == null) null else ({
             Button(start, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = ControlShape) { Text(stringResource(R.string.batch_form_start)) }
+            if (openImport != null) ImportLink(openImport)
         }))
     }
 }

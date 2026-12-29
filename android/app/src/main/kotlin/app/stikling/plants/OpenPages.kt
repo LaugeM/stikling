@@ -15,11 +15,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.stikling.crosses.BreedingPage
+import app.stikling.crosses.LocalBreedingView
+import app.stikling.crosses.LocalBreedingParentRecord
+import app.stikling.crosses.LocalBreedingParentTitle
+import app.stikling.crosses.followBreedingLink
+import app.stikling.crosses.breedingPagePath
+import app.stikling.crosses.pagesOfRemoved
+import app.stikling.sellers.SellersScreen
 import app.stikling.CollectionView
 import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.R
+import app.stikling.TransferPage
 import app.stikling.StiklingApplication
+import app.stikling.maps.MapPageRoute
+import app.stikling.maps.NativeMapPage
+import app.stikling.problems.Pages
+import app.stikling.problems.ProblemsRoute
 import app.stikling.orders.OrderForm
 import app.stikling.orders.OrderPage
 import app.stikling.orders.ordersModel
@@ -27,6 +40,7 @@ import app.stikling.batchform.BatchFormRoute
 import app.stikling.labels.LabelSelectionHost
 import app.stikling.labels.labelRouteIds
 import app.stikling.labels.labelsPage
+import app.stikling.CatalogueDestination
 import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalOpenForms
 import app.stikling.plantform.PlantFormRoute
@@ -103,13 +117,30 @@ internal fun OpenPages(
         asking = null
         close()
     }
-    val label = if (current.value.size == 1) backLabel else R.string.back
+    val previousKind = current.value.dropLast(1).lastOrNull()?.substringBefore(':')
+    val label = when {
+        current.value.size == 1 -> backLabel
+        previousKind == "compare" -> R.string.r7_transfer_compare_heading
+        previousKind == "move" -> R.string.r7_transfer_moving_title
+        previousKind == "place-after-move" -> R.string.r7_transfer_moving_placetitle
+        previousKind in setOf("room-list", "room") && page.substringBefore(':') in setOf("move", "place-after-move") -> R.string.rooms_title
+        else -> R.string.back
+    }
     val open = { next: String -> showNow(current.value + next) }
     // Each form gets an id of its own, also when the same plant is edited again. A new plant keeps it as its own.
     val form = { kind: String, id: String -> open("$kind:$id|${Uuid.random()}") }
     val id = page.substringAfter(':')
-    CompositionLocalProvider(LocalOpenForms provides forms) { holder.KeepPage(top) {
+    val caller = current.value.getOrNull(current.value.lastIndex - 1)
+    val mapCaller = caller?.takeIf { it.startsWith("map:") }?.let { MapPageRoute.read(it).kind }
+    CompositionLocalProvider(LocalOpenForms provides forms, LocalBreedingView provides view, LocalOpenCross provides { crossId -> open("breeding:crosses/$crossId") }) { holder.KeepPage(top) {
         when (page.substringBefore(':')) {
+            "move", "compare", "place-after-move", "plant-import", "cutting-import", "moving-catalogue" ->
+                TransferPage(page, view, when (label) {
+                    R.string.plants_back -> R.string.plants
+                    R.string.round_back_today_button -> R.string.today
+                    else -> label
+                }, back, open)
+            "room-list" -> RoomsScreen(view, onBack = back, backLabel = label, openPage = open)
             "stocktake" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
@@ -128,7 +159,9 @@ internal fun OpenPages(
                         edit = { form("edit", id) }.takeIf { active.canEdit }, young = { form("new", id) }.takeIf { active.canEdit },
                         propagate = { form("newbatch", id) }.takeIf { active.canEdit },
                         labels = { open(labelsPage(plants = id)) },
-                        story = { open("story:$id") }, family = { open("family:$id") }))
+                        breeding = { open("breeding:$it") },
+                        story = { open("story:$id") }, family = { open("family:$id") },
+                        roomMap = { room -> open(MapPageRoute.forSubject(room, id)) }))
             }
             "story" -> PlantStoryPage(view, id, back)
             "family" -> {
@@ -150,7 +183,7 @@ internal fun OpenPages(
                 val isNew = page.startsWith("new:")
                 val subject = if (isNew) PlantFormSubject(formId, true, about.ifEmpty { null }) else PlantFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
-                else PlantFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = {
+                else PlantFormRoute(app, subject, formId, active, view.revision, label, openFeeds = { open("feeds:") }, leave = back, saved = {
                     // A new plant is shown where its form was
                     close(if (isNew) "plant:$formId" else null)
                 })
@@ -185,19 +218,53 @@ internal fun OpenPages(
                 }
             }
             // The same for a propagation
-            "editbatch", "newbatch" -> {
+            "editbatch", "newbatch", "sow" -> {
                 val (about, formId) = id.split('|', limit = 2)
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
-                val isNew = page.startsWith("newbatch:")
-                val subject = if (isNew) PlantFormSubject(formId, true, about.ifEmpty { null }) else PlantFormSubject(about, false)
+                val isNew = !page.startsWith("editbatch:")
+                val subject = when {
+                    page.startsWith("sow:") -> PlantFormSubject(formId, true, lotId = about)
+                    isNew -> PlantFormSubject(formId, true, about.ifEmpty { null })
+                    else -> PlantFormSubject(about, false)
+                }
                 if (active == null) Loading(Modifier.padding(32.dp))
                 else BatchFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = {
                     close(if (isNew) "propagation:$formId" else null)
                 }, addPlant = { parent -> form("new", parent.orEmpty()) })
             }
+            "breedingSeller" -> SellersScreen(view, back, fromSupplies = false, initialSeller = id)
+            "breeding" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                val route = breedingPagePath(id)
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else if (route != null) {
+                    // More, Propagate and a plant each keep their own origin and scroll position.
+                    val rootTitle = if (current.value.size == 1) LocalBreedingParentTitle.current ?:
+                        backLabel.takeUnless { it == R.string.back }?.let { stringResource(it) } else null
+                    val previousPage = current.value.dropLast(1).lastOrNull()
+                    CompositionLocalProvider(LocalBreedingParentTitle provides rootTitle, LocalBreedingParentRecord provides previousPage) {
+                        BreedingPage(app, active, view.revision, route, onOpen = { href ->
+                            if (current.value.lastOrNull() == page)
+                                followBreedingLink(id, href, { Uuid.random().toString() }, open, { close(it) }, previousPage)
+                        }, onBack = back, onRemoved = {
+                            // Its own page would only say that it is gone
+                            repeat(pagesOfRemoved(current.value, id)) { close() }
+                        })
+                    }
+                }
+            }
             "tag" -> TaggedPlants(app, view, id, label, back) { open("plant:$it") }
-            "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label, openPage = open)
+            "map", "mapcase" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else if (page.startsWith("mapcase:")) ProblemsRoute(Pages.case(id), active, view, back)
+                else NativeMapPage(MapPageRoute.read(page), active, view.revision, back, open) { close(it) }
+            }
+            "rooms" -> RoomsScreen(view, back, backLabel = label, openPage = open, mapCaller = mapCaller)
+            "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label, openPage = open, mapCaller = mapCaller)
             "readings" -> RoomReadingsScreen(view, id, back)
             "lights" -> RoomGrowLightsScreen(view, id, back)
             "shelf" -> ShelfPhotosScreen(view, back, { photoId, marking ->
@@ -214,6 +281,12 @@ internal fun OpenPages(
             }
             // For someone who can't edit a wish, who gets the list in place of its form
             "wishlist" -> WishlistScreen(view, back)
+            "soil-mixes" -> CatalogueDestination.Soil.Open(view, label, id, back)
+            "products" -> CatalogueDestination.Products.Open(view, label, id, back)
+            "feeds" -> CatalogueDestination.Feeds.Open(view,
+                if (current.value.getOrNull(current.value.lastIndex - 1)?.startsWith("edit:") == true) R.string.plant_form_edit else label,
+                id.ifBlank { null }, back)
+            "treatment-recipes" -> CatalogueDestination.Recipes.Open(view, label, id, back)
             "pot" -> PotsScreen(view, back, shownId = id)
             // "wish-edit" with the wish, or "wish-new" for a new one with the id its photos wait for
             "wish-edit", "wish-new" -> {
@@ -230,7 +303,7 @@ internal fun OpenPages(
                 val (plants, cuttings) = labelRouteIds(page)
                 LabelSelectionHost(view, plants, cuttings, close = back)
             }
-            else -> PropagationRoute(view, start = id, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }) {
+            else -> PropagationRoute(view, start = id, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }) { _, _ ->
                 Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
             }
         }

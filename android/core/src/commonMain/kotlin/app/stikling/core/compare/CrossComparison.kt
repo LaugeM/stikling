@@ -6,7 +6,6 @@ import app.stikling.core.model.*
 import app.stikling.core.shelves.Variegation
 import app.stikling.core.storage.*
 import app.stikling.core.storage.RecordOwner
-import app.stikling.core.stock.storedDecimal
 import app.stikling.core.sync.*
 import app.stikling.core.today.*
 import kotlinx.datetime.*
@@ -28,7 +27,8 @@ data class PairCounts(val sown:Int, val cameUp:Int, val alive:Int, val kept:Int,
     fun positive() = listOf("CountSown" to sown,"CountCameUp" to cameUp,"CountAlive" to alive,"CountKept" to kept,"CountPassed" to passed).filter { it.second>0 }
 }
 data class SeedQuantity(val value:String, val grams:Boolean, val about:Boolean)
-data class ComparedCross(val id:String,val name:String,val pollinated:LocalDate,val outcome:String?,val pods:Int?,val amount:SeedQuantity?,val counts:PairCounts) {
+data class ComparedCross(val id:String,val name:String,val pollinated:LocalDate,val outcome:String?,val pods:Int?,val amount:SeedQuantity?,val counts:PairCounts,
+    val unreadablePods: Boolean = false) {
     val href get()="crosses/"+id
 }
 data class ComparedPair(val title:String,val rows:List<ComparedCross>,val took:Int,val counts:PairCounts) { val count get()=rows.size }
@@ -125,44 +125,20 @@ class CrossComparison(space:RecordSpace, rows:List<RawRecord>, private val zone:
         val c=book.crosses.firstOrNull { it.raw.webId()==guidInQuery(crossId) }?:return SeedlingComparison(null,emptyList())
         val want=ids.orEmpty().split(',').mapNotNull(::guidInQuery).toSet()
         val young=book.seedlings(c)
-        return SeedlingComparison(titled(c),young.batches.filter { it.webId() in want }.map { column(it,c,true,today) }+
+        return SeedlingComparison(c,young.batches.filter { it.webId() in want }.map { column(it,c,true,today) }+
             young.plants.filter { it.webId() in want }.map { column(it,c,false,today) })
-    }
-    // CrossBook.SameParent compares typed parent names in CurrentCultureIgnoreCase.
-    // The existing family's display sort is not an equality test: JVM Danish still
-    // distinguishes Bud/BUD in its sort. Normalize Danish double-a BEFORE case folding.
-    private val equalNames=app.stikling.core.fields.FieldNames(false)
-    private fun parentKey(raw:String):String {
-        val s=DotNetText.trim(raw)
-        return DotNetText.lower(if(language.startsWith("da",true)) s.replace(Regex("aa|Aa|AA"),"å") else s)
-    }
-    private fun parent(a:RawRecord,af:String,b:RawRecord,bf:String):Boolean {
-        val x=a.data.idAt(af+"PlantId");val y=b.data.idAt(bf+"PlantId")
-        if(x!=null || y!=null) return x!=null && x==y
-        val left=a.data.text(af+"Name")?.let(::parentKey)?.takeIf(String::isNotEmpty)?:return false
-        val right=b.data.text(bf+"Name")?.let(::parentKey)?.takeIf(String::isNotEmpty)?:return false
-        return equalNames.equal(left,right)
-    }
-    private fun samePair(a:RawRecord,b:RawRecord)=a.webId()==b.webId() ||
-        parent(a,"podParent",b,"podParent") && parent(a,"pollenParent",b,"pollenParent") ||
-        parent(a,"podParent",b,"pollenParent") && parent(a,"pollenParent",b,"podParent")
-    private fun titled(c:BreedingCross):BreedingCross {
-        val self=parent(c.raw,"podParent",c.raw,"pollenParent")
-        if(self==c.self) return c
-        val title=if(self) TodayStrings.format(language,"TitleSelf",c.pod.label) else c.pod.label+" × "+c.pollen.label
-        val name=c.raw.data.text("name")?.let(DotNetText::trim)?.takeIf(String::isNotEmpty)
-        return c.copy(self=self,title=title,name=name?:title,fullName=name?.let { it+" ("+title+")" }?:title)
     }
     fun pair(crossId:String):ComparedPair? {
         val c=book.crosses.firstOrNull { it.raw.webId()==guidInQuery(crossId) }?:return null
-        val rows=book.crosses.filter { samePair(c.raw,it.raw) }.map { x->
+        val rows=book.pair(c).map { x->
             val r=x.raw; val o=r.data; val y=book.seedlings(x)
-            val qty=storedDecimal(o.webField("seedAmount"))?.takeIf { !it.startsWith('-') && it.any { ch->ch in '1'..'9' } }
-            ComparedCross(r.webId(),titled(x).fullName,r.day("pollinatedOn")?:MIN_DAY,x.outcome,
-                o.webField("podsSet")?.takeUnless { it==JsonNull }?.jsonPrimitive?.content?.toInt(),
+            val qty=breedingAmountNumber(o.webField("seedAmount"))?.takeIf { !it.startsWith('-') && it.any { ch->ch in '1'..'9' } }
+            val pods = o.webField("podsSet")?.takeUnless { it == JsonNull }
+            val count = (pods as? JsonPrimitive)?.intOrNull
+            ComparedCross(r.webId(),x.fullName,r.day("pollinatedOn")?:MIN_DAY,x.outcome, count,
                 qty?.let { SeedQuantity(it,o.enumField("seedAmountUnit",QuantityUnit.entries)==QuantityUnit.Grams,o.bool("seedAmountIsAbout")==true) },
-                PairCounts(y.sown,y.cameUp,y.alive,y.kept,y.passed))
+                PairCounts(y.sown,y.cameUp,y.alive,y.kept,y.passed), unreadablePods = pods != null && count == null)
         }
-        return ComparedPair(titled(c).title,rows,rows.count { it.outcome=="Took" },PairCounts(rows.sumOf{it.counts.sown},rows.sumOf{it.counts.cameUp},rows.sumOf{it.counts.alive},rows.sumOf{it.counts.kept},rows.sumOf{it.counts.passed}))
+        return ComparedPair(c.title,rows,rows.count { it.outcome=="Took" },PairCounts(rows.sumOf{it.counts.sown},rows.sumOf{it.counts.cameUp},rows.sumOf{it.counts.alive},rows.sumOf{it.counts.kept},rows.sumOf{it.counts.passed}))
     }
 }

@@ -159,7 +159,7 @@ class TidySessionTest {
     }
 
     @Test fun aTagNowUsedByAnActivePlantDoesNotChangeTheOldPlants() = runBlocking {
-        val old = row("plants", 2, """"nickname":"Fern","livesElsewhere":true,"tags":["Old"] """)
+        val old = row("plants", 2, """"nickname":"Fern","status":"Sold","tags":["Old"] """)
         memory.saveLocal(listOf(old)); val s = session()
         val choice = s.load("en").removals.getValue(TidyRemoval(TidyRemovalKind.Tag,"Old"))
         memory.saveLocal(listOf(row("plants", 3, """"nickname":"Seedling","tags":["Old"] """)))
@@ -224,8 +224,8 @@ class TidySessionTest {
     }
 
     @Test fun changingOneOfTwoOldPlantsInsideTheTransactionDoesNotRemoveEitherTag() = runBlocking {
-        val a = row("plants", 2, "\"nickname\":\"Fern\",\"livesElsewhere\":true,\"tags\":[\"Old\",\"Keep A\"],\"future\":27")
-        val b = row("plants", 3, "\"nickname\":\"Palm\",\"livesElsewhere\":true,\"tags\":[\"Old\",\"Keep B\"],\"future\":29")
+        val a = row("plants", 2, "\"nickname\":\"Fern\",\"status\":\"Sold\",\"tags\":[\"Old\",\"Keep A\"],\"future\":27")
+        val b = row("plants", 3, "\"nickname\":\"Palm\",\"status\":\"Sold\",\"tags\":[\"Old\",\"Keep B\"],\"future\":29")
         memory.saveLocal(listOf(a,b))
         val s = session()
         val choice = s.load("en").removals.getValue(TidyRemoval(TidyRemovalKind.Tag,"Old"))
@@ -260,7 +260,7 @@ class TidySessionTest {
     }
 
     @Test fun anAmbiguousPlantIdCannotCauseAChangeToTheWrongTaggedPlant() = runBlocking {
-        val old = row("plants",2, "\"nickname\":\"Fern\",\"livesElsewhere\":true,\"tags\":[\"Old\"]")
+        val old = row("plants",2, "\"nickname\":\"Fern\",\"status\":\"Sold\",\"tags\":[\"Old\"]")
         memory.saveLocal(listOf(old)); val s = session()
         val choice = s.load("en").removals.getValue(TidyRemoval(TidyRemovalKind.Tag,"Old"))
         val ambiguous = RawRecord.read(space,"plants",old.json.dropLast(1) + ",\"Id\":\"${id(9)}\"}")
@@ -280,7 +280,7 @@ class TidySessionTest {
 
     @Test fun nullPlantTagsDoNotHideOtherSuggestionsOrChangeTheNullPlant() = runBlocking {
         val retained = row("plants", 2, """ "nickname":"Current","tags":null,"future":{"legacy":true} """)
-        val edited = row("plants", 3, """ "nickname":"Not here","livesElsewhere":true,"tags":["Old","Keep"] """)
+        val edited = row("plants", 3, """ "nickname":"Not here","status":"Sold","tags":["Old","Keep"] """)
         memory.saveLocal(listOf(retained, edited))
         val s = session()
         val snapshot = s.load("da")

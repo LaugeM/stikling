@@ -1,11 +1,13 @@
 package app.stikling.core.crosses
 
 import app.stikling.core.model.DotNetText
-import app.stikling.core.stock.storedDecimal
 import app.stikling.core.model.DotNetEnum
+import app.stikling.core.sellers.SellerChoice
 import app.stikling.core.sellers.SellerKind
 import app.stikling.core.sellers.SellerWrites
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.webField
+import app.stikling.core.storage.isLiveForLinks
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
@@ -18,6 +20,14 @@ import kotlinx.serialization.json.*
 /** Defaults do not write records. The screen keeps the draft until its route changes or the user saves. */
 object BreedingForms {
     private enum class Method { Brush, ByHand, Other }
+
+    /** Display values shared by dropdowns and the read-only snapshot in a confirmation.
+     * They never change the draft or rewrite the stored record. */
+    fun displayedAmount(fields: JsonObject, field: String, language: String): String? =
+        breedingAmountNumber(fields.webField(field))?.let { if (language.startsWith("da")) it.replace('.', ',') else it }
+
+    /** Compare references as GUIDs, without recasing the saved field or the editing draft. */
+    fun referenceId(fields: JsonObject, field: String): String? = guid(fields.webField(field).string)
 
     data class LotStart(val fields: JsonObject, val derived: CrossLotDraft? = null, val redirect: String? = null)
 
@@ -48,6 +58,44 @@ object BreedingForms {
     fun setStored(stored: Boolean) = buildJsonObject {
         put("pollenIsStored", stored); if (!stored) put("pollenId",JsonNull)
     }
+
+    /** The three ParentPicker fields share one ID/name choice, including the saved label when the plant is gone. */
+    fun parentNameField(idField: String): String = when (idField) {
+        "podParentPlantId" -> "podParentName"
+        "pollenParentPlantId" -> "pollenParentName"
+        "fromPlantId" -> "fromName"
+        else -> error("Not a parent field")
+    }
+
+    fun parentOptions(pages: BreedingPages, fields: JsonObject, idField: String, missing: String,
+                      elsewhere: (String, String?) -> String = { name, _ -> name }): List<Pair<String, String>> {
+        val options = pages.plantOptions.map { plant ->
+            val name = pages.plantName(plant)
+            val label = if (plant.data.seedField("livesElsewhere") == JsonPrimitive(true))
+                elsewhere(name, plant.data.seedField("livesWith").string.clean()) else name
+            plant.key.id to label
+        }
+        val id = guid(fields.seedField(idField).string) ?: return options
+        return if (options.any { it.first == id }) options else
+            listOf(id to (fields.seedField(parentNameField(idField)).string.clean() ?: missing)) + options
+    }
+
+    fun chooseParent(pages: BreedingPages, fields: JsonObject, idField: String, chosen: String?): JsonObject {
+        val name = parentNameField(idField)
+        val newId = guid(chosen)
+        val plant = pages.plantOptions.firstOrNull { it.key.id == newId }
+        // The missing plant stays selected until explicitly replaced or cleared.
+        if (plant == null && newId != null && newId == guid(fields.seedField(idField).string)) return JsonObject(emptyMap())
+        return buildJsonObject {
+            put(idField, plant?.key?.id)
+            put(name, plant?.let(pages::plantName))
+            if (idField == "fromPlantId" && plant != null) {
+                put("genus", plant.word("genus")); put("species", pages.knownSpecies(plant))
+            }
+        }
+    }
+
+    fun canTypeParent(fields: JsonObject, idField: String) = fields.seedField(idField).string == null
 
     fun pollenPlantChanged(pages: BreedingPages, id: String?) = buildJsonObject {
         put("fromPlantId", guid(id))
@@ -106,19 +154,7 @@ object BreedingForms {
             val a = text(first); val b = text(last)
             if (a != null && b != null && b < a) add(key)
         }
-        fun amount(k: String) {
-            val n = storedDecimal(value(k)) ?: return
-            val whole = n.substringBefore('.')
-            val raw = value(k)?.jsonPrimitive?.content.orEmpty()
-            // At the upper boundary Utf8JsonReader rounds 1000000 + 5e-23 upwards, while
-            // the stored-decimal helper can keep the exact midpoint at one million.
-            // Compare the remaining significant digits before that midpoint is lost.
-            val digits = raw.substringBefore('e',raw).substringBefore('E').removePrefix("+").replace(".","").trimStart('0')
-            val upperMidpoint = n == "1000000" && digits.startsWith("1000000") &&
-                digits.drop(7).take(23).padEnd(23,'0') >= "00000000000000000000005"
-            if (n.startsWith('-') || n == "0" || upperMidpoint || whole.length > 7 || whole.length == 7 &&
-                (whole != "1000000" || '.' in n)) add("amount")
-        }
+        fun amount(k: String) { if (!validAmount(value(k))) add("amount") }
         when (kind) {
             SeedRecordKind.Cross -> {
                 if (blank("podParentName") && text("podParentPlantId") == null) add("need_pod_parent")
@@ -145,6 +181,21 @@ object BreedingForms {
                 if ((text("amount")?.length ?: 0) > 80) add("amount_too_long")
             }
         }
+    }
+
+    /** Validate the entered token before rounding it for storage or comparing two versions. */
+    internal fun validAmount(value: JsonElement?): Boolean {
+        if (value == null || value == JsonNull) return true
+        val n = breedingAmountNumber(value) ?: return false
+        val whole = n.substringBefore('.')
+        val raw = (value as JsonPrimitive).content
+        // At the upper boundary Utf8JsonReader rounds 1000000 + 5e-23 upwards, while
+        // the stored-decimal helper can keep the exact midpoint at one million.
+        val digits = raw.substringBefore('e',raw).substringBefore('E').removePrefix("+").replace(".","").trimStart('0')
+        val upperMidpoint = n == "1000000" && digits.startsWith("1000000") &&
+            digits.drop(7).take(23).padEnd(23,'0') >= "00000000000000000000005"
+        return !n.startsWith('-') && n != "0" && !upperMidpoint &&
+            (whole.length < 7 || whole == "1000000" && '.' !in n)
     }
 
     private fun cleaned(kind: SeedRecordKind, prior: RawRecord?, edited: JsonObject): JsonObject {
@@ -175,23 +226,38 @@ object BreedingForms {
         val f = cleaned(SeedRecordKind.Lot, prior, JsonObject(start?.fields.orEmpty() + edited))
         val cross = (f["crossId"] ?: prior?.data?.seedField("crossId")).string
         val sellerId = (f["sellerId"] ?: prior?.data?.seedField("sellerId")).string
-        val choice = if (cross == null) SellerWrites(pages.all("sellers"),context,role).choose(source,SellerKind.Shop,sellerId) else null
+        // TypedSeller.StoreAsync: an explicit id survives duplicate names and out-of-order sync.
+        // Only a new text choice (the picker clears sellerId when typing) is resolved by name.
+        val choice = when {
+            sellerId != null -> {
+                val seller = pages.seller(sellerId)
+                SellerChoice(seller?.key?.id ?: sellerId, seller?.word("name") ?: source.clean(), emptyList())
+            }
+            cross != null -> SellerChoice(pages.knownSeller(source)?.key?.id, source.clean(), emptyList())
+            else -> SellerWrites(pages.all("sellers"), context, role).choose(source, SellerKind.Shop)
+        }
         val fields = buildJsonObject {
             f.forEach { (k,v) -> put(k,v) }
-            put("sellerId", if (choice != null) choice.sellerId else pages.knownSeller(source)?.key?.id)
-            put("source", if (choice != null) choice.source else source.clean())
+            put("sellerId", choice.sellerId)
+            put("source", choice.source)
         }
         val write = start?.derived?.let { CrossWrites.saveLotFromCross(it,fields,context,role) }
             ?: CrossWrites.save(SeedRecordKind.Lot,prior,fields,context,role)
-        return choice?.writes.orEmpty() + write
+        return choice.writes + write
     }
 
-    fun setOutcome(cross: RawRecord, took: Boolean, context: WriteContext, role: CollectionRole) =
-        CrossWrites.save(SeedRecordKind.Cross,cross,buildJsonObject { put("outcome",if (took) "Took" else "DidNotTake") },context,role)
-    fun setUsedUp(lot: RawRecord, used: Boolean, today: LocalDate, context: WriteContext, role: CollectionRole) =
-        CrossWrites.save(SeedRecordKind.Lot,lot,buildJsonObject { put("usedUpOn",if (used) today.toString() else null) },context,role)
+    private fun requireLive(row: RawRecord) = require(row.isLiveForLinks())
+    fun setOutcome(cross: RawRecord, took: Boolean, context: WriteContext, role: CollectionRole): RecordWrite {
+        requireLive(cross)
+        return CrossWrites.save(SeedRecordKind.Cross,cross,buildJsonObject { put("outcome",if (took) "Took" else "DidNotTake") },context,role)
+    }
+    fun setUsedUp(lot: RawRecord, used: Boolean, today: LocalDate, context: WriteContext, role: CollectionRole): RecordWrite {
+        requireLive(lot)
+        return CrossWrites.save(SeedRecordKind.Lot,lot,buildJsonObject { put("usedUpOn",if (used) today.toString() else null) },context,role)
+    }
     fun addTest(lot: RawRecord, day: LocalDate, sown: Int?, cameUp: Int?, note: String?, context: WriteContext, role: CollectionRole): RecordWrite {
         require(lot.key.kind == "seedLots" && lot.key.space == context.space)
+        requireLive(lot)
         return CrossWrites.save(SeedRecordKind.Test,null,buildJsonObject {
             put("seedLotId",lot.key.id); put("testedOn",day.toString()); put("sown",sown ?: 0); put("cameUp",cameUp ?: -1); put("note",note.clean())
         },context,role)
