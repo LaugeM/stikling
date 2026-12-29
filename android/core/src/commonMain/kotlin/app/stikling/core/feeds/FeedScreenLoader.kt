@@ -20,8 +20,12 @@ import kotlinx.serialization.json.*
 
 internal fun JsonObject.recordId() = requireNotNull(idAt("id"))
 internal fun JsonObject.screenRows(field: String): List<JsonObject> {
-    val value = webField(field) ?: return emptyList()
-    return requireNotNull(value as? JsonArray).map { requireNotNull(it as? JsonObject) }
+    // StoredJson's legacy lists treat null as empty and omit null entries. Non-list
+    // values and non-object entries are still unreadable; never hide a broken record.
+    val value = webField(field)?.takeUnless { it == JsonNull } ?: return emptyList()
+    return requireNotNull(value as? JsonArray).mapNotNull { item ->
+        if (item == JsonNull) null else requireNotNull(item as? JsonObject)
+    }
 }
 internal fun JsonObject.day(field: String): LocalDate = LocalDate.parse(text(field) ?: "0001-01-01")
 internal fun JsonObject.stamp(field: String, zone: TimeZone) =
@@ -111,6 +115,9 @@ class FeedScreenLoader(private val store: RecordStore, private val space: Record
             val sources=(mix.map { it.recordId() }+live("batchMixings").filter { it.idAt("batchId") in batches }.map { it.recordId() }).toSet()
             val entries=live("supplyEntries").filter { it.idAt("usedForId")?.let(sources::contains) != false }.groupBy { it.idAt("supplyId") }
             val productCards=products.map { p ->
+                // Compose must receive a fully readable card. Let the model present its retry
+                // action when storage contains a malformed dose or nutrient instead of throwing in UI.
+                FeedScreenRules.initial(FeedCatalogue.Product,p)
                 val id=p.recordId(); val supply=supplyByProduct[id]?.firstOrNull()
                 FeedProductCard(p,count(perProduct[id].orEmpty()),supply,
                     FeedScreenRules.stockLevel(supply?.let { entries[it.recordId()] }.orEmpty(),zone))

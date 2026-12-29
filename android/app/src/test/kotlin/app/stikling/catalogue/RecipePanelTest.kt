@@ -1,0 +1,102 @@
+package app.stikling.catalogue
+
+import android.os.Looper
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.*
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.*
+import app.stikling.core.storage.*
+import app.stikling.core.sync.CollectionRole
+import app.stikling.pots.PotViewerApplication
+import app.stikling.pots.PotHelperApplication
+import app.stikling.pots.PotRoleApplication
+import app.stikling.reminders.reminderScope
+import kotlinx.coroutines.*
+import kotlinx.serialization.json.*
+import org.junit.*
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk=[34],qualifiers="en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class RecipePanelTest : GardenUiHarness() {
+    @Test fun recipesSheetAcceptsANameAndSaveClosesOnlyAfterTheRecordIsWritten(){
+        show{RecipesScreen(it,{})};waitFor("Add recipe")
+        rule.onNodeWithText("Add recipe").performScrollTo().performClick()
+        rule.waitUntil(12000){rule.onAllNodes(hasSetTextAction() and hasText("Name")).fetchSemanticsNodes().isNotEmpty()}
+        rule.onNode(hasSetTextAction() and hasText("Name")).performTextReplacement("Synthetic recipe")
+        rule.onNode(hasClickAction() and hasText("Save changes")).performScrollTo().performClick()
+        rule.waitUntil(15000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() && seen("Synthetic recipe")
+        }
+        val rows=runBlocking {app.records.open().list(space,"treatmentRecipes")}
+        Assert.assertEquals("Synthetic recipe",rows.single().data.txt("name"))
+    }
+
+    @Test fun typedRecipeSurvivesProcessRestorationAndCancelAsksBeforeDiscarding() {
+        var registry by mutableStateOf(androidx.compose.runtime.saveable.SaveableStateRegistry(null){true})
+        var alive by mutableStateOf(true)
+        var owner by mutableStateOf<androidx.lifecycle.ViewModelStoreOwner>(rule.activity)
+        show{ v -> if(alive) CompositionLocalProvider(
+            androidx.compose.runtime.saveable.LocalSaveableStateRegistry provides registry,
+            androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner
+        ) { RecipesScreen(v,{}) } }
+        waitFor("Add recipe");rule.onNodeWithText("Add recipe").performScrollTo().performClick()
+        val field=hasSetTextAction() and hasText("Name")
+        rule.waitUntil(12000){rule.onAllNodes(field).fetchSemanticsNodes().isNotEmpty()}
+        rule.onNode(field).performTextReplacement("Draft after a restart");rule.waitForIdle()
+        val saved=rule.runOnUiThread {registry.performSave()}
+        rule.runOnUiThread{alive=false};rule.waitForIdle()
+        rule.runOnUiThread{
+            owner=object:androidx.lifecycle.ViewModelStoreOwner,androidx.lifecycle.HasDefaultViewModelProviderFactory {
+                override val viewModelStore=androidx.lifecycle.ViewModelStore()
+                override val defaultViewModelProviderFactory get()=rule.activity.defaultViewModelProviderFactory
+                override val defaultViewModelCreationExtras get()=rule.activity.defaultViewModelCreationExtras
+            }
+            registry=androidx.compose.runtime.saveable.SaveableStateRegistry(saved){true};alive=true
+        }
+        waitFor("Draft after a restart")
+        rule.onNode(hasClickAction() and hasText("Cancel")).performScrollTo().performClick()
+        waitFor("Leave without saving?")
+        rule.onNodeWithText("Keep editing").performClick();waitFor("Draft after a restart")
+        Assert.assertTrue(runBlocking {app.records.open().list(space,"treatmentRecipes")}.isEmpty())
+    }
+
+
+    private fun rolePage(role:CollectionRole, recipe:Boolean) {
+        rule.waitUntil(15000){shadowOf(Looper.getMainLooper()).idle();app.sync.state.value.active?.role==role}
+        val active=requireNotNull(app.sync.state.value.active);val v=CollectionView(active.space,234L)
+        if(recipe) {
+            val row=RawRecord.read(active.space,"treatmentRecipes","""{"id":"22222222-2222-4222-a222-222222222222","name":"Synthetic calculation","keepsMonths":3,"ingredients":[],"deletedAt":null}""")
+            runBlocking{app.records.open().saveLocal(listOf(row))}
+        }
+        app.collectionView.value=v
+        rule.activityRule.scenario.onActivity{a->a.setContent{StiklingTheme {
+            if(recipe) RecipesScreen(v,{}) else FeedsScreen(v,{}, {})
+        }}}
+        if(recipe){
+            waitFor("Synthetic calculation")
+            rule.onNodeWithText("Mix a batch").performScrollTo().performClick()
+            rule.waitUntil(10000){rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()}
+            rule.onNodeWithText("Mixed a bottle").assertDoesNotExist()
+            rule.onNodeWithText("Save changes").assertDoesNotExist()
+        }else {
+            waitFor("No feeds yet.")
+            rule.onNodeWithText("+ Add a feed").assertDoesNotExist()
+            rule.onNodeWithText("Fertiliser and products").assertDoesNotExist()
+        }
+    }
+
+    @Test @Config(application=PotViewerApplication::class)
+    fun viewersCanReadFeedsButNeverOpenTheirEditor()=rolePage(CollectionRole.Viewer,false)
+
+    @Test @Config(application=PotHelperApplication::class)
+    fun helpersCanCalculateButCannotSaveABottle()=rolePage(CollectionRole.Helper,true)
+
+}

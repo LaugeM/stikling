@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="garden_save_failed">Kunne ikke gemme. Dine ændringer står her stadig. Prøv igen.</string>
+    <string name="garden_gone">Posten er fjernet. Den er ikke blevet gemt igen.</string>
+    <string name="garden_changed">Posten er ændret på en anden enhed. Luk formularen, og åbn den igen for at se den nyeste udgave.</string>
+</resources>

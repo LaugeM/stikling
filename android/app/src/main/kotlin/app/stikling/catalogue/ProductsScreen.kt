@@ -1,0 +1,92 @@
+package app.stikling.catalogue
+
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
+import app.stikling.CollectionView
+import app.stikling.R
+import app.stikling.core.feeds.*
+import app.stikling.core.stock.StockWrites
+import kotlinx.serialization.json.*
+
+@Composable internal fun ProductsScreen(view:CollectionView,back:()->Unit) =
+    CataloguePage(view,FeedCatalogue.Product,back,{ui ->
+        Header(stringResource(R.string.feeds_products_title));Text(stringResource(R.string.feeds_products_intro))
+        Action(R.string.feeds_product_add_button){ui.edit()}
+        if(ui.data.products.isEmpty()) {
+            Header(stringResource(R.string.feeds_products_empty_title));Text(stringResource(R.string.feeds_products_empty_hint))
+        }
+        ui.data.products.forEach { card -> key(card.product.txt("id")) {
+            val p=card.product;val f=FeedScreenRules.initial(FeedCatalogue.Product,p);val n=card.use.count
+            HorizontalDivider();Header(p.txt("name"));Text(kindText(f.txt("kind")))
+            if(card.level!=FeedSupplyLevel.Have) Text(stringResource(if(card.level==FeedSupplyLevel.Low)R.string.feeds_level_low else R.string.feeds_level_out))
+            Text(if(n==0) stringResource(R.string.feeds_product_not_logged) else stringResource(R.string.feeds_product_used,
+                plantCount(n),ui.day(card.use.lastUsed.toString())))
+            FeedScreenRules.nutrientLabel(f)?.let {Text(it)}
+            if(f.txt("defaultDose").isEmpty()) Text(stringResource(R.string.feeds_product_no_usual_dose))
+            else DoseLine(FeedScreenRules.newDose(p))
+            if(f.txt("notes").isNotBlank()) Text(f.txt("notes"))
+            if(card.level==FeedSupplyLevel.Have) Action(R.string.feeds_product_running_low){ui.open("low",p)}
+            EditDelete(ui,p,if(n>0)stringResource(R.string.feeds_product_delete_logged,p.txt("name"),plantCount(n))
+                else stringResource(R.string.feeds_product_delete_confirm,p.txt("name")))
+        }}
+    },{ui -> when(ui.op) {
+        "edit"->ProductForm(ui)
+        "delete"->DeleteEntry(ui)
+        "low"->{
+            val row=ui.source;val request=ui.request
+            Header(row.txt("name"));Action(R.string.feeds_product_running_low,!ui.saving) { ui.submit {
+                commit(request,"supplyEntries") {
+                    val product=unchanged("products",row)
+                    val state=load(FeedCatalogue.Product,ui.language,FeedScreenLabels(emptyList(),"",""),emptyList())
+                        .products.firstOrNull{ it.product.txt("id").equals(product.key.id,true) }?.level ?: throw GardenGone()
+                    if(state==FeedSupplyLevel.Out) throw GardenChanged()
+                    if(state==FeedSupplyLevel.Low) return@commit emptyList()
+                    val supply=find("supplies",StockWrites.productSupplyId(product.key.id))
+                    feed.runningLow(product,supply)
+                }
+            }}
+        }
+    }})
+
+@Composable private fun kindText(s:String):String=when(s) {
+    "Fertiliser"->stringResource(R.string.feeds_product_fertiliser)
+    "Stimulant"->stringResource(R.string.feeds_product_stimulant)
+    "Silica"->stringResource(R.string.feeds_product_silica)
+    "CalMag"->stringResource(R.string.feeds_product_cal_mag)
+    "Ph"->stringResource(R.string.feeds_product_ph)
+    "Other"->stringResource(R.string.plant_page_feed_other)
+    else->s
+}
+@Composable private fun nutrientText(s:String):String {
+    val r=when(s) {
+        "Nitrogen"->R.string.feeds_nutrient_nitrogen;"Phosphorus"->R.string.feeds_nutrient_phosphorus;"Potassium"->R.string.feeds_nutrient_potassium
+        "Calcium"->R.string.feeds_nutrient_calcium;"Magnesium"->R.string.feeds_nutrient_magnesium;"Sulphur"->R.string.feeds_nutrient_sulphur
+        "Silicon"->R.string.feeds_nutrient_silicon;"Iron"->R.string.feeds_nutrient_iron;"Manganese"->R.string.feeds_nutrient_manganese
+        "Zinc"->R.string.feeds_nutrient_zinc;"Boron"->R.string.feeds_nutrient_boron;"Copper"->R.string.feeds_nutrient_copper
+        "Molybdenum"->R.string.feeds_nutrient_molybdenum;else->return s
+    }
+    return stringResource(r)
+}
+@Composable private fun ProductForm(ui:GardenUi) {
+    Header(stringResource(if(ui.source.isEmpty()) R.string.feeds_product_add else R.string.feeds_product_edit))
+    FormField(ui,"name",R.string.plant_form_name)
+    val kind=ui.draft.txt("kind")
+    Choice(stringResource(R.string.feeds_what_it_is),kind,FeedScreenRules.productKinds,!ui.saving,{kindText(it)}){ui.set("kind",JsonPrimitive(it))}
+    Header(stringResource(R.string.feeds_product_usual_dose));Text(stringResource(R.string.feeds_product_dose_hint))
+    DoseFields(ui.draft,"defaultDose",!ui.saving,ui::set)
+    Header(stringResource(R.string.feeds_whats_in_it));Text(stringResource(R.string.feeds_product_label_hint))
+    val nu=nutrientsOf(ui.draft,ui.source)
+    val update={v:FeedNutrients->ui.set("_nutrients",fromNutrients(v))}
+    if(FeedScreenRules.showNpk(kind)) FeedScreenRules.npk.forEach { name ->
+        Field(nutrientText(name)+" (%)",nu.text[name].orEmpty(),true,!ui.saving){ update(nu.setNpk(name,it)) }
+    }
+    FeedScreenRules.nutrientRows(kind,nu.listed).forEach { name ->
+        Field(nutrientText(name)+" (%)",nu.text[name].orEmpty(),true,!ui.saving){ update(nu.copy(text=nu.text+(name to it))) }
+        Action(R.string.rooms_remove,!ui.saving){update(nu.remove(name))}
+    }
+    Text(stringResource(R.string.feeds_product_nutrients_to_add))
+    FeedScreenRules.addableNutrients(kind,nu.listed).forEach { name -> Action(nutrientText(name),!ui.saving){update(nu.add(name))} }
+    FormField(ui,"notes",R.string.plant_page_notes)
+    SaveFeedForm(ui,emptyList())
+}
