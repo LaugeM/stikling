@@ -1,0 +1,24 @@
+<resources>
+    <string name="members_title">Medlemmer</string>
+    <string name="member_no_name">Har ikke et navn endnu</string>
+    <string name="member_you">(dig)</string>
+    <string name="member_owner">Ejer, kan %1$s</string>
+    <string name="member_verb_view">se</string>
+    <string name="member_verb_log">logge pleje</string>
+    <string name="member_verb_edit">redigere</string>
+    <string name="member_verb_manage">redigere og tilføje personer</string>
+    <string name="member_role_view">Kan se</string>
+    <string name="member_role_log">Kan logge pleje</string>
+    <string name="member_role_edit">Kan redigere</string>
+    <string name="member_role_manage">Kan redigere og tilføje personer</string>
+    <string name="member_role_for">Rolle for %1$s</string>
+    <string name="member_remove">Fjern</string>
+    <string name="member_remove_confirm">Fjern %1$s? Personen beholder ikke noget af samlingen på serveren, men det vedkommende har logget, bliver i den.</string>
+    <string name="member_raise_confirm">Skal %1$s kunne redigere og tilføje personer? Så kan vedkommende også invitere andre og bestemme hvem der må hvad.</string>
+    <string name="member_raise_yes">Ja, giv lov</string>
+    <string name="member_hand_over">Giv samlingen videre</string>
+    <string name="member_hand_over_hint">Alle i samlingen kan overtage den. Den der overtager, bliver ejer og kan redigere og tilføje personer.</string>
+    <string name="member_hand_over_choose">Hvem overtager?</string>
+    <string name="member_hand_over_confirm">%1$s bliver ejer. Du er stadig med og kan redigere og tilføje personer.</string>
+    <string name="member_hand_over_button">Giv videre</string>
+</resources>

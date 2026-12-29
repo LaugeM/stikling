@@ -189,7 +189,7 @@ private fun InviteForm(owner: Boolean, busy: Boolean, full: Boolean, make: (Coll
     else Panel {
         Heading(stringResource(R.string.people_invite))
         Muted(stringResource(R.string.people_private))
-        RolePicker(role, manages, owner, !busy) { next, manage -> role = next; manages = manage }
+        RolePicker(role, manages, owner, !busy, onPick = { next, manage -> role = next; manages = manage })
         OutlinedTextField(name, { name = it }, enabled = !busy, singleLine = true,
             label = { androidx.compose.material3.Text(stringResource(R.string.people_for)) })
         PrimaryButton(stringResource(R.string.people_make), !busy && name.trim().length <= 60 && (!manages || owner), {
