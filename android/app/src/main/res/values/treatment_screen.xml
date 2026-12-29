@@ -1,0 +1,11 @@
+<resources>
+    <string name="treatment_screen_start">Start today\'s treatment</string>
+    <string name="treatment_screen_continue">Continue today\'s treatment</string>
+    <string name="treatment_screen_other">Log a treatment</string>
+    <string name="treatment_screen_tick_more">Tick off more</string>
+    <plurals name="treatment_screen_treated">
+        <item quantity="one">Treated %1$d of %2$d plant</item>
+        <item quantity="other">Treated %1$d of %2$d plants</item>
+    </plurals>
+    <string name="treatment_screen_plan_too_long">Shorten the plan: the days between steps add up to more than this app can show.</string>
+</resources>

@@ -72,7 +72,15 @@ data class TreatmentRoundEntry(val caseId: String, val id: String, val original:
         }
         require(original.key == RecordKey(context.space,"pestTreatments",id) && original.live(context))
         val changes = if (tick) setOf("treatedPlantIds") else setOf("recipeId","what","ingredients","method","daysBeforeEating","notes")
-        return edit(original,JsonObject(fields.filterKeys { it in changes }),context)
+        // The last case-insensitive spelling is the actual value. Never send a shadowed spelling
+        // or rewrite aliases of fields that the person's action did not change.
+        val changed = buildJsonObject {
+            for (name in changes) {
+                val value = fields.webField(name) ?: continue
+                if (value != (original.data.webField(name) ?: JsonNull)) put(name, value)
+            }
+        }
+        return if (changed.isEmpty()) null else edit(original, changed, context)
     }
 }
 data class TreatmentChecklistPage(val entry: TreatmentRoundEntry, val round: Boolean, val canEdit: Boolean, val groups: List<TreatmentTickGroup>,

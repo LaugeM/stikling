@@ -23,6 +23,7 @@ import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.LeaveDialog
 import app.stikling.R
+import app.stikling.treatments.TreatmentRoute
 import app.stikling.StiklingApplication
 import app.stikling.edits.FormQuestion
 import app.stikling.plantform.FormPlace
@@ -86,6 +87,7 @@ internal class ProblemNav(
     val form: OpenForm,
     val question: FormQuestion,
     val space: String,
+    val hasTreatmentPages: Boolean,
     /** Leaves the page without asking, once the person has said so. */
     val drop: () -> Unit,
     private val write: (After, suspend ProblemsSession.() -> Any?) -> Unit,
@@ -107,7 +109,9 @@ internal fun ProblemsRoute(target: String, active: ActiveRecords, collection: Co
     LaunchedEffect(model, collection) { model.load() }
     GuardFormPlace(FormPlace.Problems)
     val app = LocalContext.current.applicationContext as StiklingApplication
-    ProblemsScreen(target, model, onClose, space = active.space.id) { plantId, close ->
+    ProblemsScreen(target, model, onClose, space = active.space.id,
+        treatmentPage = { path, close -> TreatmentRoute(active, collection.revision, path, close) },
+    ) { plantId, close ->
         // The plant's page and the pages it leads to, as the Plants tab shows them
         var pages by rememberSaveable { mutableStateOf(listOf("plant:$plantId")) }
         OpenPages(app, collection, pages, R.string.back) { if (it.isEmpty()) close() else pages = it }
@@ -119,6 +123,7 @@ internal fun ProblemsScreen(
     target: String, model: ProblemsViewModel, onClose: () -> Unit, modifier: Modifier = Modifier,
     /** The collection's space, for the guard of the forms. */
     space: String = "",
+    treatmentPage: (@Composable (page: String, close: () -> Unit) -> Unit)? = null,
     /** The plant's page, for the links to it. It has a scroll and a way back of its own. */
     plantPage: (@Composable (plantId: String, close: () -> Unit) -> Unit)? = null,
 ) {
@@ -179,11 +184,13 @@ internal fun ProblemsScreen(
     if (asking) LeaveDialog(stay = { asking = false }) { back() }
 
     val openPlant: ((String) -> Unit)? = plantPage?.let { { id -> open(Pages.plant(id)) } }
-    val nav = ProblemNav(page, ui, words, ::open, leave, openPlant, form, model.question, space, drop = { back() }) { after, block ->
+    val nav = ProblemNav(page, ui, words, ::open, leave, openPlant, form, model.question, space, hasTreatmentPages = treatmentPage != null, drop = { back() }) { after, block ->
         model.write(page, after, block)
     }
     holder.KeepPage(page) {
-        if (plantPage != null && page.startsWith("plant:")) {
+        if (treatmentPage != null && page.substringBefore(':') in setOf("plans", "round", "ticks")) {
+            treatmentPage(page) { back() }
+        } else if (plantPage != null && page.startsWith("plant:")) {
             val report: (String) -> Unit = { open(Pages.report(it)) }
             CompositionLocalProvider(LocalReportProblem provides report.takeIf { ui.canEdit }, LocalOpenProblem provides ::open) {
                 plantPage(page.substringAfter(':'), nav.back)

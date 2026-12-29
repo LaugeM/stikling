@@ -1,0 +1,11 @@
+<resources>
+    <string name="treatment_screen_start">Start dagens behandling</string>
+    <string name="treatment_screen_continue">Fortsæt dagens behandling</string>
+    <string name="treatment_screen_other">Log en behandling</string>
+    <string name="treatment_screen_tick_more">Kryds flere af</string>
+    <plurals name="treatment_screen_treated">
+        <item quantity="one">Behandlet %1$d af %2$d plante</item>
+        <item quantity="other">Behandlet %1$d af %2$d planter</item>
+    </plurals>
+    <string name="treatment_screen_plan_too_long">Forkort planen: Dagene mellem trinene giver tilsammen mere, end appen kan vise.</string>
+</resources>

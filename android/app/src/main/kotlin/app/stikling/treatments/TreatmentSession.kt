@@ -1,0 +1,186 @@
+package app.stikling.treatments
+
+import app.stikling.ActiveRecords
+import app.stikling.core.problems.*
+import app.stikling.core.storage.*
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.WriteContext
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.*
+
+/** A plan or round changed while the form was open. Keep the draft, never revive the record. */
+internal class TreatmentChanged : Exception()
+
+internal fun JsonObject.field(name: String): JsonElement? =
+    entries.lastOrNull { it.key.equals(name, ignoreCase = true) }?.value
+
+private fun RawRecord.live() = data.field("deletedAt").let { it == null || it == JsonNull }
+
+/** Desired states, not toggle commands. Retrying a tick cannot undo it. */
+internal data class TickChange(val ids: List<String>, val on: Boolean)
+
+internal class TreatmentSession(
+    private val store: RecordStore,
+    val owner: ActiveRecords,
+    private val language: String,
+    private val isCurrent: () -> Boolean,
+    private val signal: () -> Unit,
+    private val clock: Clock = Clock.System,
+    private val zone: TimeZone = TimeZone.currentSystemDefault(),
+) {
+    private val role = if (owner.canEdit) CollectionRole.Editor else owner.role ?: CollectionRole.Viewer
+    private fun context(id: String) = WriteContext(owner.space, clock.now(), zone, owner.personId) { id }
+    private fun checkOwner() = check(isCurrent()) { "The collection is no longer open." }
+    private fun mayWrite() { checkOwner(); check(owner.canEdit) }
+
+    suspend fun plans(): TreatmentPlanPage {
+        checkOwner()
+        return TreatmentPlanLoader(store, owner.space).load(role, language).also { checkOwner() }
+    }
+
+    private suspend fun row(kind: String, id: String) = store.find(RecordKey(owner.space, kind, id))
+
+    /** Returns the previous outcome on a lost acknowledgement, without second writes or signals. */
+    private suspend fun commit(before: RawRecord?, after: RawRecord?): Boolean {
+        mayWrite()
+        if (after == null || after == before) return false
+        try {
+            store.saveLocal(listOf(after))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            if (store.find(after.key) != after) throw failure
+        }
+        // This belongs to the collection actually written, even if a different screen is now visible.
+        signal()
+        return true
+    }
+
+    suspend fun savePlan(id: String, initial: String?, draft: TreatmentPlanDraft) = store.withPullLock {
+        mayWrite()
+        require(draft.errors().isEmpty())
+        val ctx = context(id)
+        val current = row("treatmentPlans", id)
+        if (current != null && !current.live()) throw TreatmentChanged()
+        if (initial == null) {
+            val wanted = (draft.save(ctx, role) as RecordWrite.New).record
+            if (current != null) {
+                // A restored creation may have committed before the screen received its result.
+                val same = listOf("name", "steps", "repeatAfterDays", "notes").all {
+                    current.data.field(it) == wanted.data.field(it)
+                }
+                if (!same) throw TreatmentChanged()
+                false
+            } else commit(null, wanted)
+        } else {
+            val opened = RawRecord.read(owner.space, "treatmentPlans", initial)
+            if (current == null || current.key != opened.key || current.key.id != id) throw TreatmentChanged()
+            val change = draft.save(ctx, role, opened) as RecordWrite.Edit
+            val wanted = opened.edit(change.edits)
+            val touched = listOf("name", "steps", "repeatAfterDays", "notes").filter {
+                opened.data.field(it) != wanted.data.field(it)
+            }
+            if (touched.isEmpty() || touched.all { wanted.data.field(it) == current.data.field(it) }) false
+            else {
+                if (touched.any { current.data.field(it) != opened.data.field(it) && current.data.field(it) != wanted.data.field(it) })
+                    throw TreatmentChanged()
+                val fresh = TreatmentPlanDraft.read(current.data)
+                val merged = fresh.copy(
+                    name = if ("name" in touched) draft.name else fresh.name,
+                    steps = if ("steps" in touched) draft.steps else fresh.steps,
+                    notes = if ("notes" in touched) draft.notes else fresh.notes,
+                    repeatAfterDays = if ("repeatAfterDays" in touched) draft.repeatAfterDays else fresh.repeatAfterDays,
+                )
+                val write = merged.save(ctx, role, current) as RecordWrite.Edit
+                commit(current, current.edit(write.edits))
+            }
+        }
+    }
+
+    suspend fun deletePlan(id: String, initial: String) = store.withPullLock {
+        mayWrite()
+        val current = row("treatmentPlans", id) ?: return@withPullLock false
+        if (!current.live()) return@withPullLock false
+        if (current != RawRecord.read(owner.space, "treatmentPlans", initial)) throw TreatmentChanged()
+        val write = TreatmentPlanEntry(current, TreatmentPlanDraft.read(current.data)).delete(context(id), role).single() as RecordWrite.Edit
+        commit(current, current.edit(write.edits))
+    }
+
+    suspend fun round(caseId: String, knownId: String?, draftId: String): TreatmentChecklistPage? {
+        checkOwner()
+        val ctx = context(draftId)
+        // A process may have stopped between the database commit and saving the new route id.
+        val pinnedId = knownId ?: row("pestTreatments", draftId)?.key?.id
+        return TreatmentChecklistLoader(store, ctx).load(caseId, pinnedId, ctx.now.toLocalDateTime(zone).date, language, role)
+            .also { p ->
+                p?.progress
+                // Check the typed editors' fields before Compose reads them.
+                p?.entry?.apply { ticks; recipeId; typedWhat; notes }
+                checkOwner()
+            }
+    }
+
+    /** Re-read everything under the pull lock. Only the user's chosen plants and edited details change. */
+    suspend fun changeRound(
+        opened: TreatmentRoundEntry,
+        recipeChanged: Boolean, recipeId: String?, what: String?, noteChanged: Boolean, notes: String?,
+        tick: TickChange?, displayedRecipe: TreatmentPlanChoice? = null,
+    ): String? = store.withPullLock {
+        mayWrite()
+        val stored = row("pestTreatments", opened.id)
+        if (stored != null && !stored.live() || opened.original != null && stored == null) throw TreatmentChanged()
+        val page = round(opened.caseId, stored?.key?.id, opened.id) ?: throw TreatmentChanged()
+        var entry = page.entry
+        if (entry.id != opened.id) throw TreatmentChanged()
+        if (opened.original == null && listOf("occurredOn", "planStepId", "planRound").any {
+                opened.fields.field(it) != entry.fields.field(it)
+            }) throw TreatmentChanged()
+        // For a new treatment the copied recipe and wait are facts about what the person saw.
+        // Refresh eligibility and the case/step above, not the contents of that snapshot.
+        if (stored == null && opened.original == null) entry = entry.copy(fields = opened.fields)
+        if (recipeChanged) {
+            val recipe = recipeId?.let { id ->
+                displayedRecipe?.takeIf { it.id.equals(id, true) } ?: throw TreatmentChanged()
+            }
+            val chosen = entry.useRecipe(recipe, what)
+            val recipeFields = listOf("recipeId", "what", "ingredients", "method", "daysBeforeEating")
+            if (recipeFields.any { entry.fields.field(it) != opened.fields.field(it) && entry.fields.field(it) != chosen.fields.field(it) })
+                throw TreatmentChanged()
+            entry = chosen
+        }
+        if (noteChanged) {
+            val desired = entry.note(notes)
+            if (opened.notes != entry.notes && desired.notes != entry.notes) throw TreatmentChanged()
+            entry = desired
+        }
+        val ctx = context(opened.id)
+        val initial = entry.original
+        var result = initial
+        if (initial != null && (recipeChanged || noteChanged) && entry.fields != page.entry.fields) {
+            val write = entry.write(ctx, role, tick = false) as? RecordWrite.Edit
+            if (write != null) {
+                result = initial.edit(write.edits)
+                entry = entry.copy(original = result, fields = result.data)
+            }
+        }
+        if (tick != null) {
+            val visible = page.groups.flatMap { it.rows }.map { it.id }.toSet()
+            if (tick.ids.isEmpty() || tick.ids.any { it !in visible }) throw TreatmentChanged()
+            val old = entry.ticks.orEmpty()
+            // Preserve out-of-view ids and ordering when a retry is already satisfied.
+            if (tick.ids.any { (it in old) != tick.on }) {
+                entry = entry.withTicks(TreatmentTicks.group(old, tick.ids, tick.on))
+                result = when (val write = checkNotNull(entry.write(ctx, role, tick = true))) {
+                    is RecordWrite.New -> write.record
+                    is RecordWrite.Edit -> requireNotNull(result).edit(write.edits)
+                }
+            }
+        }
+        commit(initial, result)
+        result?.key?.id
+    }
+}
