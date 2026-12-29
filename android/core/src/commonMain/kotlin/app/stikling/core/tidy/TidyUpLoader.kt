@@ -89,7 +89,9 @@ class TidyUpLoader(private val store: RecordStore, private val space: RecordSpac
                 row.data.text("until")?.let { LocalDate.parse(it) } == LocalDate(9999, 12, 31)
             }.mapNotNullTo(mutableSetOf()) { it.data.text("key") }
             fun tags(row: RawRecord) = row.data.tidyTags()
-            val protected = mine.map { it.raw } + rows["plants"].orEmpty().filter { it.tidyDisputedDeletion(zone) }
+            // A plant that lives elsewhere or is potted in with another still keeps its tags in use.
+            val here = plants.filter { (it.data.enumCode<PlantStatus>("status", false) ?: 0) == PlantStatus.Active.ordinal }
+            val protected = here + rows["plants"].orEmpty().filter { it.tidyDisputedDeletion(zone) }
             val usedTags = protected.flatMap(::tags).mapTo(mutableSetOf(), DotNetText::ignoreCaseKey)
             val savedTags = tidyReferencedTags(live("savedViews",references = true), live("careIntervals",references = true))
             val spareTags = if (savedTags == null) emptyList() else plants.flatMap(::tags).distinctBy(DotNetText::ignoreCaseKey)

@@ -314,6 +314,28 @@ public class TidyUpTests
         Assert.True(await service.RemoveProductAsync(product.Id));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_tag_on_a_plant_that_lives_elsewhere_or_in_another_pot_is_used(bool livesElsewhere)
+    {
+        var room = Room();
+        var host = await PlantAsync("Host", room: room);
+        var plant = await PlantAsync("Away", room: room);
+        plant.Tags = ["Rare"];
+        if (livesElsewhere)
+            plant.LivesElsewhere = true;
+        else
+            plant.PottedWithPlantId = host.Id;
+        await plants.SaveAsync(plant);
+        var dead = await GonePlantTaggedAsync("Rare", "Old shelf");
+
+        Assert.Equal(["Old shelf"], (await service.GetAsync()).UnusedTags);
+        Assert.False(await service.RemoveTagAsync("Rare"));
+        Assert.Equal(["Rare"], plants.Plants[plant.Id].Tags);
+        Assert.Equal(["Rare", "Old shelf"], plants.Plants[dead.Id].Tags);
+    }
+
     private async Task<Plant> GonePlantTaggedAsync(params string[] tags)
     {
         var plant = await PlantAsync("Dead", room: Room(), status: PlantStatus.Died);

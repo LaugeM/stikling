@@ -202,7 +202,9 @@ public partial class GoldenVectors
             }
             await One("A live plant still needs its mix","removeMix",empty,("soilMixes",Row(Target,empty)),("plants",Row(Fresh,new{soilMixId=Target})));
             await One("A tag in use cannot be removed elsewhere","removeTag",new{tag="Blue leaf"},("plants",Row(Target,new{nickname="House",tags=new[]{"Blue  leaf"}})),("plants",Row(Fresh,new{nickname="Gone",livesElsewhere=true,tags=new[]{"blue leaf"}})));
-            await One("Two departed plants drop the same tag but keep unrelated fields","removeTag",new{tag=" Blue  LEAF "},("plants",Row(Target,new{nickname="First",livesElsewhere=true,tags=new[]{"Blue leaf","green  tips","Green tips"}})),("plants",Row(Fresh,new{nickname="Second",pottedWithPlantId=Target,tags=new[]{"blue leaf"}})));
+            await One("Two departed plants drop the same tag but keep unrelated fields","removeTag",new{tag=" Blue  LEAF "},("plants",Row(Target,new{nickname="First",status="Sold",tags=new[]{"Blue leaf","green  tips","Green tips"}})),("plants",Row(Fresh,new{nickname="Second",status="Died",tags=new[]{"blue leaf"}})));
+            await One("A tag stays while a plant that lives elsewhere has it","removeTag",new{tag="Blue leaf"},("plants",Row(Target,new{nickname="Gone",status="Sold",tags=new[]{"Blue leaf"}})),("plants",Row(Fresh,new{nickname="Away",livesElsewhere=true,tags=new[]{"blue leaf"}})));
+            await One("A tag stays while a plant that is potted in with another has it","removeTag",new{tag="Blue leaf"},("plants",Row(Target,new{nickname="Gone",status="Sold",tags=new[]{"Blue leaf"}})),("plants",Row(Fresh,new{nickname="Away",pottedWithPlantId=Target,tags=new[]{"blue leaf"}})));
             await One("A tag that nobody has is already gone","removeTag",new{tag="untouched"},("plants",Row(Target,new{nickname="fern",tags=new[]{"Rare"}})));
             var checkArgs = new { day = "2026-10-30", photo = photo.ToString() };
             var candidate = ("plants", Row(Target, new { nameQualifier = "Cf", futureField = "leave intact" }));

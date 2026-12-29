@@ -72,7 +72,7 @@ public static class TidyChecks
             [.. mine.Where(p => input.Places.Find(p.PlaceId) is null)],
             parentMissing,
             MaybeSame(mine, input.Places, input.PutOffs),
-            UnusedTags(input, mine),
+            UnusedTags(input),
             UnusedProducts(input),
             UnusedMixes(input));
     }
@@ -117,13 +117,19 @@ public static class TidyChecks
         return $"b:{Part(p.Genus)}|{Part(p.Species)}|{Part(p.Cultivar)}";
     }
 
-    // Tags that are on plants that left or died, but on none still in the collection, and that nothing else names
-    private static IReadOnlyList<string> UnusedTags(TidyInput input, IReadOnlyList<Plant> mine)
+    /// <summary>
+    /// Whether a plant keeps its tags in use. One that is potted in with another or lives elsewhere still does,
+    /// since the person has not parted with it.
+    /// </summary>
+    public static bool KeepsTags(Plant plant) => !plant.IsDeleted && !plant.IsGone;
+
+    // Tags that are on plants that left or died, but on none that are still here, and that nothing else names
+    private static IReadOnlyList<string> UnusedTags(TidyInput input)
     {
         if (TagsNamed(input) is not { } named)
             return [];
         return [.. PlantTags.InUse(input.Plants)
-            .Where(t => !named.Contains(t.Name) && !mine.Any(p => PlantTags.Has(p, t.Name)))
+            .Where(t => !named.Contains(t.Name) && !input.Plants.Any(p => KeepsTags(p) && PlantTags.Has(p, t.Name)))
             .Select(t => t.Name)];
     }
 

@@ -2159,7 +2159,7 @@
             "kind": "plants",
             "record": {
               "nickname": "First",
-              "livesElsewhere": true,
+              "status": "Sold",
               "tags": [
                 "Blue leaf",
                 "green  tips",
@@ -2175,7 +2175,7 @@
             "kind": "plants",
             "record": {
               "nickname": "Second",
-              "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001",
+              "status": "Died",
               "tags": [
                 "blue leaf"
               ],
@@ -2195,7 +2195,7 @@
             "kind": "plants",
             "record": {
               "nickname": "First",
-              "livesElsewhere": true,
+              "status": "Sold",
               "tags": [
                 "green tips"
               ],
@@ -2211,7 +2211,7 @@
             "kind": "plants",
             "record": {
               "nickname": "Second",
-              "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001",
+              "status": "Died",
               "tags": [],
               "id": "abcdef00-1234-4567-89ab-000000000002",
               "future": {
@@ -2222,6 +2222,100 @@
             }
           }
         ]
+      }
+    },
+    {
+      "name": "A tag stays while a plant that lives elsewhere has it",
+      "input": {
+        "op": "removeTag",
+        "args": {
+          "tag": "Blue leaf"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "Gone",
+              "status": "Sold",
+              "tags": [
+                "Blue leaf"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "Away",
+              "livesElsewhere": true,
+              "tags": [
+                "blue leaf"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A tag stays while a plant that is potted in with another has it",
+      "input": {
+        "op": "removeTag",
+        "args": {
+          "tag": "Blue leaf"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "Gone",
+              "status": "Sold",
+              "tags": [
+                "Blue leaf"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "Away",
+              "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001",
+              "tags": [
+                "blue leaf"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": false,
+        "writes": []
       }
     },
     {

@@ -78,8 +78,8 @@ public sealed class TidyService(
     }
 
     /// <summary>
-    /// Takes an unused tag off the plants that are no longer in the collection, which are the only
-    /// ones that still carry it. Does nothing when a plant in the collection, a saved view or a care
+    /// Takes an unused tag off the plants that are gone, which are the only
+    /// ones that still carry it. Does nothing when a plant that isn't gone, a saved view or a care
     /// interval uses the tag after all. Returns whether it was removed.
     /// </summary>
     public async Task<bool> RemoveTagAsync(string tag)
@@ -91,7 +91,7 @@ public sealed class TidyService(
         var all = plantsTask.Result;
         var named = TidyChecks.TagsNamed(Empty() with { SavedViews = savedViewsTask.Result, CareIntervals = careIntervalsTask.Result });
         if (named is null || PlantTags.Clean(tag) is not { } clean || named.Contains(clean)
-            || all.Any(p => !p.IsDeleted && p.InCollection && PlantTags.Has(p, tag)))
+            || all.Any(p => TidyChecks.KeepsTags(p) && PlantTags.Has(p, tag)))
             return false;
 
         foreach (var plant in all.Where(p => !p.IsDeleted && PlantTags.Has(p, tag)))
