@@ -156,7 +156,7 @@ class PropagationActionsTest {
         ui.onNode(hasSetTextAction() and hasText("How many (3 left)")).performScrollTo().performTextReplacement("2")
         press("Mark 2 as failed")
         waitFor("Marked 2 as failed")
-        ui.onNodeWithText("Marked 2 as failed").assertIsDisplayed()
+        ui.onNodeWithText("Marked 2 as failed.").assertIsDisplayed()
         assertEquals("2", text(list("propagations").single()["failedCount"]))
     }
 
@@ -520,14 +520,14 @@ class PropagationActionsTest {
     @Test
     fun twoSplitsReturnThroughBothBatchesAfterRecreation() {
         openProfile(batch(",\"notes\":\"Original batch history\""))
-        press("Rooting?")
+        ui.onNodeWithText("Rooting?").performClick()
         waitFor("Move some to a new batch")
         press("Move some to a new batch")
         waitFor("One or more got ahead")
         ui.onNode(hasSetTextAction() and hasText("How many (up to 2)")).performScrollTo().performTextReplacement("2")
         press("Split off 2")
         waitFor("Rooted?")
-        press("Rooted?")
+        ui.onNodeWithText("Rooted?").performClick()
         waitFor("Move some to a new batch")
         press("Move some to a new batch")
         waitFor("One or more got ahead")

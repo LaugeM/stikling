@@ -395,7 +395,7 @@ class UnsavedFormsTest {
         await(question)
         ui.onNodeWithText(two, substring = true).assertExists()
         tap("Keep editing")
-        ui.onNodeWithText("Count").assertIsSelected()
+        ui.onNode(hasText("Count") and isSelectable()).assertIsSelected()
         // The inner sheet's Cancel must not silently lose that choice either.
         ui.onNode(hasText("Cancel") and hasClickAction() and
             hasAnyAncestor(hasAnyDescendant(hasText("Measured as")))).performScrollTo().performClick()
