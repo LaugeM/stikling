@@ -106,7 +106,7 @@ class PropagationSheetLoader(
                 .map { (id, data) -> MixChoice(id, data.words("name").orEmpty(), soilMixRecipe(data), data.batchPresent("retiredOn")) },
             list(RecordKinds.soilBatches.name), list(RecordKinds.batchMixings.name), feeds,
             care(batchId, role, personId),
-            MeasurementForm.ownKinds(list(RecordKinds.ownMeasureKinds.name), language == "da"),
+            MeasurementForm.ownKinds(list(RecordKinds.ownMeasureKinds.name), isDanish(language)),
         )
     }
 

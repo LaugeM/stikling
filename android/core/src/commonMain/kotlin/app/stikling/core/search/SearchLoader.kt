@@ -464,7 +464,7 @@ class SearchLoader(
         }
 
         // Each own kind by the name it goes by now, as on the history
-        val measured = MeasurementForm.byEntry(store.list(space, RecordKinds.measurements.name), zone, language == "da",
+        val measured = MeasurementForm.byEntry(store.list(space, RecordKinds.measurements.name), zone, isDanish(language),
             MeasurementForm.kindNames(store.list(space, RecordKinds.ownMeasureKinds.name)))
 
         val timeline = live(RecordKinds.timeline.name) { id, stored ->
@@ -486,7 +486,7 @@ class SearchLoader(
             val values = measured[entry.id].takeIf { entry.kind == TimelineKind.Change && entry.event == TimelineEvent.Measured }
             val shown = if (entry.kind == TimelineKind.Note) entry.text.orEmpty()
                 else if (values == null) written(ownerType, entry.text, entry.lines, entry.event).orEmpty()
-                else measuredRow(values, language == "da").let { row ->
+                else measuredRow(values, isDanish(language)).let { row ->
                     written(ownerType, row.rawText("text"), (row["lines"] as JsonArray).map { it.jsonObject }, entry.event).orEmpty()
                 }
             if (entry.kind == TimelineKind.Change && entry.subjectType == SubjectType.Plant) {

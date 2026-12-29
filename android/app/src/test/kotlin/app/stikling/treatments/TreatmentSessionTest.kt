@@ -214,6 +214,20 @@ class TreatmentSessionTest {
         assertTrue(runCatching { save(mine) }.exceptionOrNull() is AskFirst)
     }
 
+    @Test fun editingRoundNotesKeepsTheUnrelatedLongSField() = runBlocking {
+        seedRound(memory)
+        val round = raw("pestTreatments", 11,
+            """"caseId":"${tid(1)}","kind":"Treated","occurredOn":"2026-12-17","NOTES":"Before","noteſ":"Keep me"""")
+        memory.saveLocal(listOf(round))
+        val s = session()
+        val opened = checkNotNull(s.round(tid(1), tid(11), tid(77))).entry
+        assertEquals("Before", opened.notes)
+        s.changeRound(opened, false, null, null, true, "After", null)
+        val saved = checkNotNull(memory.find(round.key)).data
+        assertEquals(JsonPrimitive("After"), saved.webField("notes"))
+        assertEquals(JsonPrimitive("Keep me"), saved["noteſ"])
+    }
+
     @Test fun choosingTheNewerNoteStillSavesTheTick() = runBlocking {
         seedRound(memory)
         val s = session()

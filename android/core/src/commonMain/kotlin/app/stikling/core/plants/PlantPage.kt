@@ -201,7 +201,7 @@ private suspend fun PlantReader.read(
     val batches = PropagationLoader(store, space, zone).load(today, language).all
     val children = stored.filter { guid(it.data.text("parentPlantId")) == id }.map { it.key.id }.toSet()
     val ownNames = careNames(reader)
-    val (diary, unreadable) = diary(all, row, person, role, ownNames, language == "da")
+    val (diary, unreadable) = diary(all, row, person, role, ownNames, isDanish(language))
     return PlantPage(
         row = row,
         attention = (fields.webField("attention") as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
@@ -226,7 +226,7 @@ private suspend fun PlantReader.read(
                 guid(cross.data.text("pollenParentPlantId")) == id)
         },
         choices = careChoices(reader, language, cases.map { it.id }.toSet()),
-        ownMeasureKinds = MeasurementForm.ownKinds(store.list(space, RecordKinds.ownMeasureKinds.name), language == "da"),
+        ownMeasureKinds = MeasurementForm.ownKinds(store.list(space, RecordKinds.ownMeasureKinds.name), isDanish(language)),
     )
 }
 

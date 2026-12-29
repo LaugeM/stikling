@@ -97,7 +97,7 @@ class SyncRulesTest {
             assertEquals(expected, repairedJson(json))
             assertEquals(expected, repairedJson(expected))
         }
-        for (whole in listOf("""["🌱","\ud83c\udf31","\\ud800","\"\\\u0000\uffff"]""", "[\"\\ud83c\uDF31\"]")) {
+        for (whole in listOf("""["🌱","\ud83c\udf31","\\ud800","\"\\\u0000\uffff"]""", "[\"\\ud83c${Char(0xDF31)}\"]")) {
             assertTrue(repairedJson(whole) === whole)
         }
     }
