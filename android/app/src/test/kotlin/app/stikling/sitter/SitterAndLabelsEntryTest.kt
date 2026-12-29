@@ -165,6 +165,29 @@ class SitterAndLabelsEntryTest {
     }
 
     @Test
+    fun leavingOutALabelDoesNotReAddAnotherAfterItReturnsToTheCollection() {
+        val application = app.activity.application as StiklingApplication
+        val ids = (1..3).map { "abcdef00-1234-4567-89ab-" + it.toString().padStart(12, '0') }
+        fun plant(index: Int, name: String) = RawRecord.read(MainSpaces.collection, "plants",
+            """{"id":"${ids[index]}","nickname":"$name"}""")
+        runBlocking { application.records.open().saveLocal(listOf(plant(0, "Aster"), plant(2, "Fern"))) }
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { LabelsPage(ids.joinToString(","), null) {} } }
+        }
+        waitFor("Leave out Aster")
+        app.onNodeWithText("Leave out Aster").performScrollTo().performClick()
+        app.onNodeWithText("Leave out Aster").assertDoesNotExist()
+        runBlocking { application.records.open().saveLocal(listOf(plant(1, "Hoya"), plant(2, "New Fern"))) }
+        val view = application.collectionView.value
+        application.collectionView.value = view.copy(revision = view.revision + 1)
+        // The renamed label proves this really is the refreshed selection.
+        waitFor("Leave out New Fern")
+        app.onNodeWithText("Leave out Hoya").assertDoesNotExist()
+        app.onNodeWithText("Leave out Aster").assertDoesNotExist()
+        app.onNodeWithText("Leave out New Fern").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun emptyLabelSelectionDoesNotOfferPrinting() {
         app.activityRule.scenario.onActivity {
             it.setContent { StiklingTheme { LabelsPage(null, null) {} } }

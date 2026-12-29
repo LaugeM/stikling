@@ -11,20 +11,8 @@ import android.print.*
 import app.stikling.core.labels.*
 import java.io.File
 import java.io.OutputStream
-import java.util.UUID
 import java.util.concurrent.Executors
 import kotlin.math.*
-
-/** Give the receiving app time to read its grant, even if Stikling restarts. */
-internal fun cleanLabelCopies(
-    cache: File,
-    before: Long = System.currentTimeMillis() - 86_400_000L,
-) {
-    File(cache, "label-pictures")
-        .listFiles()
-        ?.filter { it.lastModified() <= before }
-        ?.forEach { it.deleteRecursively() }
-}
 
 internal data class PrintCell(val page: Int, val x: Float, val y: Float)
 
@@ -143,26 +131,25 @@ internal class LabelPrint(val items: List<LabelItem>, val choices: LabelChoices,
 
     fun pictures(context: Context, uriFor: (File) -> Uri): Intent {
         require(items.isNotEmpty())
-        val parent = File(context.cacheDir, "label-pictures").apply { mkdirs() }
+        val copies = LabelCopyCache(context.cacheDir)
         cleanLabelCopies(context.cacheDir)
-        val dir = File(parent, UUID.randomUUID().toString()).also { check(it.mkdir()) }
+        var directory = copies.start()
+        var returned = false
         try {
-            val uris =
-                ArrayList(
-                    items.mapIndexed { i, item ->
-                        val file = File(dir, "label-" + (i + 1) + ".png")
-                        val b = bitmap(item)
-                        try {
-                            file.outputStream().use {
-                                check(b.compress(Bitmap.CompressFormat.PNG, 100, it))
-                            }
-                        } finally {
-                            b.recycle()
-                        }
-                        uriFor(file)
+            items.forEachIndexed { index, item ->
+                val bitmap = bitmap(item)
+                try {
+                    File(directory, "label-" + (index + 1) + ".png").outputStream().use {
+                        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
                     }
-                )
-            return Intent(if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE)
+                } finally {
+                    bitmap.recycle()
+                }
+            }
+            // URI creation does not mean the chooser has been offered. The page owns that handoff.
+            directory = copies.finish(directory)
+            val uris = ArrayList(items.indices.map { uriFor(File(directory, "label-" + (it + 1) + ".png")) })
+            val intent = Intent(if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE)
                 .apply {
                     type = "image/png"
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -173,9 +160,10 @@ internal class LabelPrint(val items: List<LabelItem>, val choices: LabelChoices,
                             uris.drop(1).forEach { addItem(ClipData.Item(it)) }
                         }
                 }
-        } catch (failure: Exception) {
-            dir.deleteRecursively()
-            throw failure
+            returned = true
+            return intent
+        } finally {
+            if (!returned) directory.deleteRecursively()
         }
     }
 

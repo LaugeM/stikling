@@ -24,6 +24,8 @@ import app.stikling.core.storage.MainSpaces
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -47,7 +49,7 @@ class PlantActionsTurnedTest {
 
     private fun await(what: SemanticsMatcher) = ui.waitUntil(15_000) { ui.onAllNodes(what).fetchSemanticsNodes().isNotEmpty() }
     private fun tap(text: String) {
-        val node = hasText(text) and hasClickAction()
+        val node = hasText(text) and hasClickAction() and isEnabled()
         await(node)
         ui.onNode(node).performScrollTo().performClick()
     }
@@ -253,12 +255,18 @@ class PlantActionsTurnedTest {
         }
         restart.start()
         await(hasSetTextAction() and hasText("A neighbour"))
-        ui.onNode(hasText("Mark as given away") and hasClickAction()).performClick()
+        val mark = hasText("Mark as given away") and hasClickAction() and isEnabled()
+        await(mark)
+        ui.onNode(mark).performClick()
         await(hasText("This was deleted somewhere else"))
-        assertTrue(rows("plants").single().json.contains("deletedAt"))
+        fun stored(field: String) = rows("plants").single().data[field]?.jsonPrimitive?.contentOrNull
+        assertTrue(stored("deletedAt") != null)
+        // The question can already be on screen while the first save is finishing its read-back.
         tap("Undo the deletion and save")
-        ui.waitUntil(15_000) { rows("plants").single().json.contains("A neighbour") }
-        assertTrue(rows("plants").single().json.contains("Fern"))
+        ui.waitUntil(15_000) { stored("leftTo") == "A neighbour" }
+        assertEquals("Fern", stored("nickname"))
+        assertEquals("GivenAway", stored("status"))
+        assertEquals(null, stored("deletedAt"))
     }
 
     @Test
