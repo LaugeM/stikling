@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
@@ -66,7 +67,7 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
         val receiptFile=remember(root,receiptKey,s.active.sheetOwner,kind){importReceiptStore(root,s.active.sheetOwner,kind,receiptKey)}
         var source by remember { mutableStateOf("") };var initial by remember { mutableStateOf(false) }
         var stage by rememberSaveable { mutableIntStateOf(0) };var headings by rememberSaveable { mutableStateOf(true) }
-        val defaultOrder = ImportCells.defaultOrder(listOf(s.language)).name
+        val defaultOrder = ImportCells.defaultOrder(listOf(LocalConfiguration.current.locales[0].toLanguageTag())).name
         var custom by diskDraft(root,s.active.sheetOwner,"")
         var orderName by rememberSaveable { mutableStateOf(defaultOrder) }
         var reviewed by rememberSaveable { mutableStateOf("") }
@@ -231,11 +232,13 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
         if (plan == null || plan.sheet.rows.isEmpty()) {
             val message = when {
                 computed.exceptionOrNull()?.message == "SheetLimit" -> "SheetLimit"
+                computed.exceptionOrNull()?.message == "UnclosedQuote" -> "Import.UnclosedQuote"
                 plan == null -> "Account.ImportCantRead"
                 else -> emptySheetMessage(plants)
             }
             Notice(w.get(message))
-            TPrimary(w.get("Account.ImportStartAgain")) { reset() }
+            if (message == "Import.UnclosedQuote") TPrimary(w.get("Common.Back")) { stage=0 }
+            else TPrimary(w.get("Account.ImportStartAgain")) { reset() }
             return@TransferHost
         }
         val sheet=plan.sheet
@@ -252,16 +255,16 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
                     val options=fields.filterNot { it==Column.OwnField }.map { c ->
                         val group=if(c in listOf(Column.Parent,Column.StartedOn,Column.Method))"ImportPropagations." else "Account."
                         c.name to w.get(group+"Field"+c.name)
-                    }+(if(plants && h.isNotBlank()) listOf("new" to w.get("Account.ImportNewField",h)) else emptyList())+
-                        (if(plants) current.definitions.map{"own:"+it.id to it.name} else emptyList())
+                    }+(if(plants && h.isNotBlank() && current.definitions.offersNewField(h,current.danish)) listOf("new" to w.get(if(m.own?.restoring!=null)"Import.RestoreField" else "Account.ImportNewField",h)) else emptyList())+
+                        (if(plants) current.definitions.live.map{"own:"+it.id to it.name} else emptyList())
                     Choice(h,m.own?.existingId?.let{"own:"+it} ?: if(m.own!=null)"new" else m.field.name,options){id->
                         val target=when{ id=="new" -> OwnTarget(h.trim().take(app.stikling.core.fields.OwnFieldsPageRules.maxNameLength),FieldKind.Text)
-                            id.startsWith("own:")->current.definitions.single{it.id==id.removePrefix("own:")}.let{OwnTarget(it.name,it.kind,it.id,it.choices,it.isLink,it.severalPicks)}
+                            id.startsWith("own:")->current.definitions.live.single{it.id==id.removePrefix("own:")}.let{OwnTarget(it.name,it.kind,it.id,it.choices,it.isLink,it.severalPicks)}
                             else->null }
                         update(i,if(target==null)ColumnMatch(Column.valueOf(id)) else ColumnMatch(Column.OwnField,target))
                     }
                     val own=m.own
-                    if(own!=null && own.existingId==null)Choice(w.get("Account.ImportKindOfField"),own.kind.name,FieldKind.entries.map{it.name to w.get("Account.ImportKind"+it.name)}){
+                    if(own!=null && current.definitions.mayChooseKind(own))Choice(w.get("Account.ImportKindOfField"),own.kind.name,FieldKind.entries.map{it.name to w.get("Account.ImportKind"+it.name)}){
                         update(i,m.copy(own=own.copy(kind=FieldKind.valueOf(it))))
                     }
                 }

@@ -54,6 +54,17 @@ public class GuardrailTests
     }
 
     [Fact]
+    public void An_else_in_a_razor_file_follows_its_if_block_directly()
+    {
+        // With a closing tag between them, the page shows the word else and always draws what is in its block
+        var stray = SourceFiles("src/Stikling.Web", "*.razor")
+            .Where(path => Regex.IsMatch(File.ReadAllText(path), @">[ \t]*\r?\n\s*else\b[^\n]*\r?\n\s*\{"))
+            .Select(path => Path.GetFileName(path));
+
+        Assert.Empty(stray);
+    }
+
+    [Fact]
     public void Core_reads_the_time_from_a_time_provider()
     {
         Assert.Empty(Matches(SourceFiles("src/Stikling.Core", "*.cs"), new Regex(@"\bDateTime(Offset)?\.(Now|UtcNow)\b")));

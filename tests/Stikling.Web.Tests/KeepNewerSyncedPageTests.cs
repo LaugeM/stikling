@@ -288,11 +288,15 @@ public class KeepNewerSyncedPageTests : KeepNewerTestSupport
     private Task AssertReadingStaysAsync(IRenderedComponent<IComponent> page, Place room)
     {
         Type(page, ".reading-sheet textarea", "Typed");
-        page.Find(".reading-sheet input[max='100']").Input("55");
+        // Find the visible humidity field by its accessible label, not a number-only HTML attribute.
+        string HumidityId() => "#" + page.FindAll(".reading-sheet label")
+            .Single(label => label.TextContent.Trim() == "Humidity").GetAttribute("for");
+        page.Find(HumidityId()).Input("55");
         Stored.DeleteElsewhere(RecordKinds.Places, room.Id);
 
         Sync(page);
 
+        Assert.Equal("55", page.Find(HumidityId()).GetAttribute("value"));
         Assert.Equal("Typed", page.Find(".reading-sheet textarea").GetAttribute("value"));
         page.Find(".reading-sheet .form-actions .btn-primary").Click();
         page.WaitForAssertion(() => Assert.Equal("This room or spot is gone.", page.Find(".reading-sheet .alert").TextContent));

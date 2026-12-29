@@ -24,6 +24,9 @@ else
     [Parameter]
     public bool Thumbnail { get; set; } = true;
 
+    /// <summary>A shelf tile can use an original already on this device when the thumbnail is missing.</summary>
+    [Parameter] public bool UseLocalOriginal { get; set; }
+
     [Parameter]
     public string Alt { get; set; } = "";
 
@@ -102,6 +105,8 @@ else
         try
         {
             var nextUrl = await Photos.GetUrlAsync(id, thumbnail);
+            if (nextUrl is null && thumbnail && UseLocalOriginal && Current())
+                nextUrl = await Photos.GetUrlAsync(id, false);
             if (!Current())
                 return;
             url = nextUrl;

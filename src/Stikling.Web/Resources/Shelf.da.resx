@@ -135,4 +135,7 @@
   <data name="PlantsLinkNone" xml:space="preserve">
     <value>Tag et billede af denne plads</value>
   </data>
+  <data name="ChoiceChanged" xml:space="preserve">
+    <value>Den kan ikke længere vælges. Der er ikke sat en ny prik.</value>
+  </data>
 </root>

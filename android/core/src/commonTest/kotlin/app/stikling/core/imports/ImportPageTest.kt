@@ -20,9 +20,89 @@ class ImportPageTest {
     private val ctx=WriteContext(space,Instant.parse("2026-10-14T12:00:00Z"),TimeZone.UTC,null) { "a0000000-0000-4000-8000-000000000001" }
     private fun data(kind:ImportKind,plants:List<RawRecord> = emptyList(),related:List<RawRecord> = emptyList(),da:Boolean=false)=
         ImportPageLoader.snapshot(ctx,kind,listOf(if(da)"da-DK" else "en-US"),plants,related)
-    private fun matches(k:ImportKind,s:ImportSheet)=ImportColumns.suggest(k,s,emptyList(),DateOrder.DayFirst,today,false)
+    private fun matches(k:ImportKind,s:ImportSheet)=ImportColumns.suggest(k,s,ImportDefinitions.Empty,DateOrder.DayFirst,today,false)
     private fun preview(k:ImportKind,s:ImportSheet)=ImportPreview.rows(data(k),s,matches(k,s),DateOrder.DayFirst,ctx)
     private fun list(e:JsonElement?)=e!!.jsonArray.map { it.jsonPrimitive.content }
+
+    @Test
+    fun aSyncedFutureQualifierDoesNotBlockImportOrHideAnExistingMatch() {
+        val existing = RawRecord.read(space, "plants",
+            """{"id":"12345678-0000-4000-8000-000000000022","genus":"Hoya","nameQualifier":"Sp","NameQualifier":"NewInWeb"}""")
+        val plants = ImportKind.Plants
+        val plantSheet = ImportSheet.read("Slægt;Pris\nHoya;7,5")
+        val row = ImportPreview.rows(data(plants, listOf(existing), da = true), plantSheet,
+            matches(plants, plantSheet), DateOrder.DayFirst, ctx).single()
+        assertTrue(row.looksLikeYours)
+        assertFalse(row.tickedByDefault)
+        val cuttings = ImportKind.Propagations
+        val batchSheet = ImportSheet.read("Kaldenavn;Moder\nLille;Hoya")
+        val parent = ImportPreview.rows(data(cuttings, listOf(existing), da = true), batchSheet,
+            matches(cuttings, batchSheet), DateOrder.DayFirst, ctx).single()
+        assertEquals(ParentMatch.Found, parent.parent)
+        assertEquals(existing.key.id, parent.fields.getValue("parentPlantId").jsonPrimitive.content)
+    }
+
+    @Test
+    fun ambiguousSpreadsheetTimestampsOfferBothOrdersBeforeWriting() {
+        for (kind in ImportKind.entries) {
+            val dateColumn = if (kind == ImportKind.Plants) "Købt" else "Startdato"
+            val sheet = ImportSheet.read("Nickname;$dateColumn\nÆble;03/04/2024 00:00")
+            val columns = matches(kind, sheet)
+            val dateKey = if (kind == ImportKind.Plants) "acquiredOn" else "startedOn"
+            for ((order, day) in listOf(DateOrder.DayFirst to "2024-04-03", DateOrder.MonthFirst to "2024-03-04")) {
+                val choice = ImportReview.dateChoice(sheet, columns, order, today)
+                assertTrue(choice.ask, kind.name)
+                val changes = ImportActions.prepare(data(kind), sheet, columns, choice.order,
+                    setOf(sheet.rowId(kind, 0)), ctx, CollectionRole.Editor)
+                val subject = changes.records.single { it.key.id in changes.added && it.key.kind in setOf("plants", "propagations") }
+                assertEquals(day, subject.data.getValue(dateKey).jsonPrimitive.content)
+            }
+        }
+    }
+
+    @Test
+    fun malformedPriceSeparatorsStayInNotesRatherThanBecomingADifferentAmount() {
+        val sheet = ImportSheet.read("Kaldenavn;Pris\nÆble;7,5,,\nØre;1,,23\nÅkande;1.234,50 kr")
+        val kind = ImportKind.Plants
+        val columns = matches(kind, sheet)
+        val snapshot = data(kind, da = true)
+        val rows = ImportPreview.rows(snapshot, sheet, columns, DateOrder.DayFirst, ctx)
+        for ((row, raw) in rows.take(2).zip(listOf("7,5,,", "1,,23"))) {
+            assertEquals(listOf("ProblemPrice"), row.problems.map { it.resource })
+            assertNull(row.fields["pricePaid"])
+            assertEquals("Pris: $raw", row.fields["notes"]?.jsonPrimitive?.content)
+        }
+        val added = ImportActions.prepare(snapshot, sheet, columns, DateOrder.DayFirst, ImportActions.tickAll(rows), ctx, CollectionRole.Editor)
+        val subjects = added.records.filter { it.key.kind == "plants" }.associateBy { it.data.text("nickname") }
+        assertNull(subjects.getValue("Æble").data["pricePaid"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("Pris: 1,,23", subjects.getValue("Øre").data.text("notes"))
+        assertEquals(1234.5, subjects.getValue("Åkande").data.getValue("pricePaid").jsonPrimitive.double)
+    }
+
+    @Test
+    fun aNewTextColumnCannotWriteIntoANumberFieldThatArrivedDuringImport() {
+        val kind = ImportKind.Plants
+        val sheet = ImportSheet.read("Kaldenavn;Mærke\nÆble;Blå")
+        val original = ImportColumns.suggest(kind, sheet, ImportDefinitions.Empty, DateOrder.DayFirst, today, true)
+        val synced = RawRecord.read(space, "ownFields",
+            """{"id":"12345678-0000-4000-8000-000000000033","name":"Mærke","kind":"Number"}""")
+        val latest = data(kind, related = listOf(synced), da = true)
+        val selected = setOf(sheet.rowId(kind, 0))
+
+        assertFailsWith<IllegalArgumentException> {
+            ImportActions.prepare(latest, sheet, original, DateOrder.DayFirst, selected, ctx, CollectionRole.Editor)
+        }
+        // A fresh review uses the synced definition, not the old text mapping.
+        val checked = ImportColumns.currentTargets(original, latest.definitions, true)
+        assertEquals(ImportColumns.suggest(kind, sheet, latest.definitions, DateOrder.DayFirst, today, true), checked)
+        assertEquals(synced.key.id, checked[1].own?.existingId)
+        val newRow = ImportPreview.rows(latest, sheet, checked, DateOrder.DayFirst, ctx).single()
+        assertTrue(newRow.own.isEmpty())
+        assertEquals(listOf("ProblemOwnNumber"), newRow.problems.map { it.resource })
+        val change = ImportActions.prepare(latest, sheet, checked, DateOrder.DayFirst, selected, ctx, CollectionRole.Editor)
+        assertEquals("Mærke: Blå", change.records.single { it.key.kind == "plants" }.data.text("notes"))
+        assertTrue(change.records.none { it.key == synced.key })
+    }
 
     @Test
     fun sheetsColumnsDatesAndPricesAgreeWithTheRealImportServices() {
@@ -118,6 +198,48 @@ class ImportPageTest {
     }
 
     @Test
+    fun legacyExcelBytesAndPastedCellsPreserveLongQuotedNotesAndRetryIds() {
+        val note = "Før; \"vækst\",\n" + "å".repeat(12000)
+        val quotedNote = "\"" + note.replace("\"", "\"\"") + "\""
+        val source = "Kaldenavn;Købt;Pris;Noter\r\n\"Stue; ØÅ\";3. maj 2024;€1.234,50;$quotedNote\r\n\r\nÆble"
+        val windows = source.map { if (it == '€') 0x80.toByte() else it.code.toByte() }.toByteArray()
+        val bigEndian = byteArrayOf(0xfe.toByte(), 0xff.toByte()) +
+            source.flatMap { listOf((it.code shr 8).toByte(), it.code.toByte()) }.toByteArray()
+        val pasted = ImportSheet.read(source)
+        val kind = ImportKind.Plants
+        for (bytes in listOf(windows, bigEndian)) {
+            val file = ImportSheet.read(ImportSheet.decode(bytes), maxRows = 2000, maxColumns = 100)
+            assertEquals(pasted, file)
+            assertEquals(listOf(2, 4), file.rowNumbers)
+            val columns = matches(kind, file)
+            val fresh = data(kind, da = true)
+            val rows = ImportPreview.rows(fresh, file, columns, DateOrder.DayFirst, ctx)
+            val added = ImportActions.prepare(fresh, file, columns, DateOrder.DayFirst, ImportActions.tickAll(rows), ctx, CollectionRole.Editor)
+            val plants = added.records.filter { it.key.kind == "plants" }
+            val first = plants.single { it.data.text("nickname") == "Stue; ØÅ" }
+            assertEquals("2024-05-03", first.data.text("acquiredOn"))
+            assertEquals(1234.5, first.data.getValue("pricePaid").jsonPrimitive.double)
+            assertEquals(note, first.data.text("notes"))
+            assertTrue(plants.any { it.data.text("nickname") == "Æble" })
+            val second = ImportPreview.rows(data(kind, plants, da = true), pasted, columns, DateOrder.DayFirst, ctx)
+            assertTrue(second.all { it.alreadyAdded && !it.canChoose })
+        }
+    }
+
+    @Test
+    fun oneWideRowAtThePhoneLimitKeepsShortRowsAlignedAndNeverImportsAPrefixOverTheLimit() {
+        val source = "Kaldenavn;Note\n" + "Æble\n".repeat(1998) + "Sidste" + ";".repeat(99) + "Slut"
+        fun read(value: String) = ImportSheet.read(value, maxRows = 2000, maxColumns = 100)
+        val sheet = read(source)
+        assertEquals(1999, sheet.rows.size)
+        assertEquals(100, sheet.headings.size)
+        assertEquals("", sheet.rows.first().last())
+        assertEquals("Slut", sheet.rows.last().last())
+        assertEquals("SheetLimit", assertFailsWith<IllegalArgumentException> { read("$source\nEn mere") }.message)
+        assertEquals("SheetLimit", assertFailsWith<IllegalArgumentException> { read("$source;Et felt mere") }.message)
+    }
+
+    @Test
     fun editingTheHeadingSelectionDoesNotThrowAwayTheDisplacedColumn() {
         val s=ImportSheet.read("Name;Nickname;Extra;Extra;Density\nA;Original;X;Y;2.50\nB;Second;X;Z;4")
         val m=matches(ImportKind.Plants,s)
@@ -188,8 +310,8 @@ class ImportPageTest {
     fun detectionUsesAllDateColumnsAndFallsBackToTheFirstLanguageOnConflictingDates() {
         assertEquals(DateOrder.MonthFirst,ImportCells.defaultOrder(listOf("en-US","da-DK")))
         assertEquals(DateOrder.DayFirst,ImportCells.defaultOrder(listOf("da-DK","en-US")))
-        assertNull(ImportCells.inferOrder(sequenceOf("12/30/24","30/12/24")))
-        assertEquals(DateOrder.DayFirst,ImportCells.inferOrder(sequenceOf("14/04/24","2024-12-01")))
+        assertNull(ImportCells.inferOrder(sequenceOf("12/30/24","30/12/24"),today))
+        assertEquals(DateOrder.DayFirst,ImportCells.inferOrder(sequenceOf("14/04/24","2024-12-01"),today))
     }
 
     @Test
@@ -305,9 +427,9 @@ class ImportPageTest {
     @Test
     fun aDateChoiceIsShownOnlyWhenTheDatesCannotSettleIt() {
         val ambiguous=ImportSheet.read("Nickname;Started\nSynthetic;03/04/24")
-        assertEquals(DateChoice(DateOrder.MonthFirst,true),ImportReview.dateChoice(ambiguous,matches(ImportKind.Propagations,ambiguous),DateOrder.MonthFirst))
+        assertEquals(DateChoice(DateOrder.MonthFirst,true),ImportReview.dateChoice(ambiguous,matches(ImportKind.Propagations,ambiguous),DateOrder.MonthFirst,today))
         val certain=ImportSheet.read("Nickname;Started\nSynthetic;30/04/24")
-        assertEquals(DateChoice(DateOrder.DayFirst,false),ImportReview.dateChoice(certain,matches(ImportKind.Propagations,certain),DateOrder.MonthFirst))
+        assertEquals(DateChoice(DateOrder.DayFirst,false),ImportReview.dateChoice(certain,matches(ImportKind.Propagations,certain),DateOrder.MonthFirst,today))
     }
 
     @Test

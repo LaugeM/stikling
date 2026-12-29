@@ -537,4 +537,8 @@
   <data name="Dec2026CrossesLine" xml:space="preserve">
     <value>På en telefon fylder krydsninger, frø og pollen nu kun én linje på siden Stiklinger, så du ser dine stiklinger først.</value>
   </data>
+  <data name="Dec2026StocktakeRoom" xml:space="preserve">
+    <value>Bliver en plante flyttet, mens dens kort er åbent i optællingen, får du den nye liste før du svarer. Hyldebilleder bliver i det rum du valgte. Når du kun retter noten på en måling, beholder den alle sine decimaler. Talfelter tager både komma og punktum, og priser og lysmålinger skal skrives uden tusindtalsseparator.</value>
+    <comment>December 2026: stocktake, shelf photo room choices and room readings.</comment>
+  </data>
 </root>

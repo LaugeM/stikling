@@ -36,6 +36,7 @@ public class StocktakePageTests : BunitContext
     private static DateOnly Today => Clock.Today();
 
     private readonly InMemoryPlaces placeStore = new();
+    private readonly BunitJSModuleInterop scripts;
     private readonly InMemoryPlants plantStore = new();
     private readonly InMemoryPropagations propagationStore = new();
     private readonly InMemoryTimeline timelineStore = new();
@@ -46,6 +47,8 @@ public class StocktakePageTests : BunitContext
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         JSInterop.SetupModule("./js/wakelock.js").Mode = JSRuntimeMode.Loose;
+        scripts = JSInterop.SetupModule("./js/page.js");
+        scripts.Mode = JSRuntimeMode.Loose;
 
         var settings = new SettingsService(EmptyRepository.Of<ISettingsRepository>());
         var rooms = new RoomService(placeStore, plantStore, propagationStore);
@@ -337,6 +340,91 @@ public class StocktakePageTests : BunitContext
         change(copy);
         copy.UpdatedAt = copy.UpdatedAt.AddMinutes(1);
         plantStore.Plants[plant.Id] = copy;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_room_walk_does_not_mark_or_clear_a_plant_moved_since_the_card_was_shown(bool clear)
+    {
+        var fern = await AddPlantAsync(await AddRoomAsync("Kitchen"), "Fern");
+        var living = await AddRoomAsync("Living room");
+        if (clear)
+            await AddEntryAsync(fern, StocktakeAnswer.Here, Today);
+        var page = Page();
+        await page.Find(".room-card").ClickAsync(new MouseEventArgs());
+        var button = Card(page, "Fern").QuerySelector(".answer")!;
+        ChangeElsewhere(fern, p => p.PlaceId = living.Id);
+        await button.ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(() => Assert.Contains(scripts.Invocations, i => i.Identifier == "showAlert" && (string?)i.Arguments[0] == "stocktake-review"));
+        Assert.Equal(clear ? 1 : 0, stocktakeStore.Entries.Values.Count(e => !e.IsDeleted));
+        Assert.Empty(page.FindAll(".plant-card"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_stale_stocktake_result_cannot_mark_the_plant_as_gone(bool moved)
+    {
+        var (fern, page) = await OpenMarkAsGoneAsync();
+        if (moved)
+        {
+            var room = await AddRoomAsync("Next room");
+            ChangeElsewhere(fern, p => p.PlaceId = room.Id);
+        }
+        else
+        {
+            var entry = stocktakeStore.Entries.Values.Single();
+            await stocktakeStore.SaveAsync(new StocktakeEntry { Id = entry.Id, PlantId = fern.Id, On = Today, Answer = StocktakeAnswer.Here });
+        }
+        await page.Find(".form-actions .btn-danger").ClickAsync(new MouseEventArgs());
+        Assert.True(plantStore.Plants[fern.Id].InCollection);
+        Assert.Empty(timelineStore.Entries);
+
+        // The sheet stays open with what was typed and the reason, and saving again goes through
+        page.WaitForAssertion(() => Assert.Contains("while you had this open", page.Find("#gone-errors").TextContent));
+        Assert.Equal("Typed", page.Find("#gone-cause").GetAttribute("value"));
+        Assert.Contains(scripts.Invocations, i => i.Identifier == "showAlert" && (string?)i.Arguments[0] == "gone-errors");
+
+        await page.Find(".form-actions .btn-danger").ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(() => Assert.False(plantStore.Plants[fern.Id].InCollection));
+    }
+
+    [Theory]
+    [InlineData("7,5", true)]
+    [InlineData("7,5,,", false)]
+    [InlineData("-", false)]
+    [InlineData("12.000", false)]
+    public async Task A_sale_records_the_typed_price_and_never_treats_invalid_as_an_empty_price(string typed, bool valid)
+    {
+        var (fern, page) = await OpenMarkAsGoneAsync();
+        page.Find("#gone-status-sold").Change("on");
+        page.Find("#gone-sold-price").Change(typed);
+        await page.Find(".form-actions .btn-primary").ClickAsync(new MouseEventArgs());
+        if (valid)
+        {
+            Assert.Equal(PlantStatus.Sold, plantStore.Plants[fern.Id].Status);
+            Assert.Equal(7.5m, plantStore.Plants[fern.Id].SoldPrice);
+        }
+        else
+        {
+            Assert.True(plantStore.Plants[fern.Id].InCollection);
+            Assert.NotEmpty(page.FindAll("[role=alert]"));
+        }
+    }
+
+    [Fact]
+    public async Task A_photo_added_meanwhile_does_not_stop_marking_a_plant_without_one_as_gone()
+    {
+        var kitchen = await AddRoomAsync("Kitchen");
+        var fern = await AddPlantAsync(kitchen, "Fern");
+        var page = Page();
+        await page.Find(".stocktake-actions button").ClickAsync(new MouseEventArgs());
+        page.Find(".mark-gone").Click();
+        await photoStore.AddAsync(new Photo { SubjectType = SubjectType.Plant, SubjectId = fern.Id });
+        await page.Find(".form-actions .btn-danger").ClickAsync(new MouseEventArgs());
+
+        page.WaitForAssertion(() => Assert.False(plantStore.Plants[fern.Id].InCollection));
     }
 
     [Fact]

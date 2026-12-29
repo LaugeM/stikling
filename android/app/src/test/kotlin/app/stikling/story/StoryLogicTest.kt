@@ -2,6 +2,7 @@ package app.stikling.story
 
 import app.stikling.core.plants.StoryIdentity
 import app.stikling.core.plants.StoryPaper
+import app.stikling.core.plants.StoryPrintRequest
 import app.stikling.core.plants.StoryPhoto
 import app.stikling.core.settings.DateStyle
 import app.stikling.core.sync.PhotoRules
@@ -91,7 +92,7 @@ class StoryLogicTest {
         )
         var decodes = 0
         var releases = 0
-        val selected = paper.printablePhotos(
+        val selected = requireNotNull(StoryPrintRequest(paper) { true }.printablePhotos(
             decode = { id ->
                 printablePhoto(id, { key, size -> sources[key to size] }) { bytes ->
                     decodes++
@@ -99,7 +100,7 @@ class StoryLogicTest {
                 }
             },
             release = { image -> releases++; image.flush() },
-        )
+        ))
         assertEquals(4, decodes)
         assertEquals(2, releases)
         assertEquals(3, selected.missing)

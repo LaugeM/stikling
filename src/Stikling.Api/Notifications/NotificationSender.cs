@@ -38,8 +38,9 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        // Leave a minute of the five minute job for active pushes and database writes.
-        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(4), clock);
+        // Leave two minutes of the five minute job for what has to finish: active pushes, and a claim and
+        // giving it back, which can each be tried again for over half a minute when the database is away.
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(3), clock);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellationToken);
         try
         {
@@ -107,7 +108,19 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
         // still going when the next starts) finds the claims taken and leaves those people alone.
         // Once the update starts we need its result, even if the run stops.
         cancellationToken.ThrowIfCancellationRequested();
-        var claimed = (await ClaimAsync(db, turns, CancellationToken.None)).ToHashSet();
+        var claim = Guid.NewGuid();
+        HashSet<Guid> claimed;
+        try
+        {
+            claimed = (await ClaimAsync(db, claim, turns, CancellationToken.None)).ToHashSet();
+        }
+        catch
+        {
+            // The claim may have gone through without an answer. Nothing has been pushed yet, so the days
+            // can safely be given back for the next run
+            await GiveBackAsync(db, claim, turns, CancellationToken.None);
+            throw;
+        }
         var mine = turns.Where(t => claimed.Contains(t.PersonId)).ToDictionary(t => t.PersonId);
 
         var devices = subscriptions
@@ -130,7 +143,7 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
             .Select(devices => mine[devices.Key])
             .ToList();
         if (failed.Count > 0)
-            await GiveBackAsync(db, failed, CancellationToken.None);
+            await GiveBackAsync(db, claim, failed, CancellationToken.None);
 
         var sent = outcomes.Where(o => o.Result == PushResult.Sent).Select(o => o.SubscriptionId).ToList();
         if (sent.Count > 0)
@@ -200,39 +213,47 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
     }
 
     /// <summary>
-    /// Marks these days as sent, in one statement, and gives back the people it did that for. Someone whose
-    /// next send is no longer what was read has been claimed by another run, or has changed their time.
+    /// Marks these days as sent and gives back the people it did that for. Someone whose next send is no
+    /// longer what was read has been claimed by another run, or has changed their time. EF Core runs this
+    /// again when the connection drops. If the first try went through and only its answer was lost, the
+    /// second changes nothing, and still finds the days by the id of the claim.
     /// </summary>
-    private static Task<List<Guid>> ClaimAsync(StiklingDbContext db, List<Turn> turns, CancellationToken cancellationToken)
+    private static Task<List<Guid>> ClaimAsync(StiklingDbContext db, Guid claim, List<Turn> turns, CancellationToken cancellationToken)
     {
         var json = Json(turns);
         return db.Database.SqlQuery<Guid>($"""
             UPDATE s
-            SET s.[LastSentOn] = t.[Day], s.[NextSendAt] = t.[Next]
-            OUTPUT inserted.[PersonId] AS [Value]
+            SET s.[LastSentOn] = t.[Day], s.[NextSendAt] = t.[Next], s.[ClaimId] = {claim}
             FROM [NotificationSchedules] AS s
             INNER JOIN OPENJSON({json}) WITH ([PersonId] uniqueidentifier, [Due] datetimeoffset, [Day] date, [Next] datetimeoffset) AS t
                 ON s.[PersonId] = t.[PersonId]
-            WHERE s.[NextSendAt] = t.[Due]
+            WHERE s.[NextSendAt] = t.[Due];
+
+            SELECT s.[PersonId] AS [Value]
+            FROM [NotificationSchedules] AS s
+            INNER JOIN OPENJSON({json}) WITH ([PersonId] uniqueidentifier) AS t
+                ON s.[PersonId] = t.[PersonId]
+            WHERE s.[ClaimId] = {claim};
             """).ToListAsync(cancellationToken);
     }
 
     /// <summary>
-    /// Undoes the claim for these people, except where the schedule has changed since. EF Core doesn't try
-    /// <c>ExecuteSqlAsync</c> again on its own, and batches that give back at the same moment can deadlock.
-    /// Without another try a whole batch would miss the day. A second try after a first that went through
-    /// finds the claim gone and changes nothing, unless another run has claimed the same day in between.
+    /// Undoes the claim for these people, except where the schedule has changed since or another run has
+    /// claimed it. EF Core doesn't try <c>ExecuteSqlAsync</c> again on its own, and batches that give back at
+    /// the same moment can deadlock. Without another try a whole batch would miss the day. A second try after
+    /// a first that went through finds the claim gone and changes nothing.
     /// </summary>
-    private static Task GiveBackAsync(StiklingDbContext db, List<Turn> turns, CancellationToken cancellationToken)
+    private static Task GiveBackAsync(StiklingDbContext db, Guid claim, List<Turn> turns, CancellationToken cancellationToken)
     {
         var json = Json(turns);
         return db.RetryingAsync(() => db.Database.ExecuteSqlAsync($"""
             UPDATE s
-            SET s.[LastSentOn] = t.[Previous], s.[NextSendAt] = t.[Due]
+            SET s.[LastSentOn] = t.[Previous], s.[NextSendAt] = t.[Due], s.[ClaimId] = NULL
             FROM [NotificationSchedules] AS s
             INNER JOIN OPENJSON({json}) WITH ([PersonId] uniqueidentifier, [Due] datetimeoffset, [Previous] date, [Day] date, [Next] datetimeoffset) AS t
                 ON s.[PersonId] = t.[PersonId]
-            WHERE s.[LastSentOn] = t.[Day]
+            WHERE s.[ClaimId] = {claim}
+                AND s.[LastSentOn] = t.[Day]
                 AND (s.[NextSendAt] = t.[Next] OR (s.[NextSendAt] IS NULL AND t.[Next] IS NULL))
             """, cancellationToken));
     }

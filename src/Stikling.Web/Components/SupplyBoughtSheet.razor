@@ -4,6 +4,7 @@
 @inject SellerService SellerService
 @inject TimeProvider Time
 
+<CascadingValue Value="numbers" IsFixed="true">
 <div class="bought-sheet">
     @if (error is not null)
     {
@@ -23,11 +24,11 @@
     <div class="row g-2 mb-3">
         <div class="col-6">
             <label class="form-label" for="@amountId">@(Unit is { } unit ? F(Strings.Stock.BoughtAmountUnit, Labels.Short(unit)) : Strings.Stock.BoughtAmount)</label>
-            <input id="@amountId" class="form-control" type="number" inputmode="decimal" min="0" step="any" @bind="amount" />
+            <DecimalInput id="@amountId" class="form-control" Min="0" @bind-Value="amount" />
         </div>
         <div class="col-6">
             <label class="form-label" for="@priceId">@Strings.Stock.BoughtPrice</label>
-            <input id="@priceId" class="form-control" type="number" inputmode="decimal" min="0" step="any" @bind="price" />
+            <DecimalInput id="@priceId" class="form-control" Min="0" NoGrouping="true" @bind-Value="price" />
         </div>
     </div>
 
@@ -50,8 +51,11 @@
         <button type="button" class="btn btn-link" @onclick="() => OnCancel.InvokeAsync()">@Strings.Common.Cancel</button>
     </div>
 </div>
+</CascadingValue>
 
 @code {
+    private readonly DecimalBoxes numbers = new();
+
     /// <summary>What the supply is counted in, for the label of the amount. Null for a line with no unit.</summary>
     [Parameter]
     public SupplyUnit? Unit { get; set; }
@@ -119,6 +123,9 @@
 
     private async Task SaveAsync()
     {
+        if (!await numbers.CheckAsync())
+            return;
+
         busy = true;
         error = null;
         try

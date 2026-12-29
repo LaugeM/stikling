@@ -10,14 +10,8 @@ import app.stikling.core.feeds.*
 import app.stikling.core.sync.guid
 import kotlinx.serialization.json.*
 
-internal fun draftFor(page:FeedCatalogue,src:JsonObject) =
-    if(page == FeedCatalogue.SoilMix) CatalogueFormEdits.fields(page,src)
-    else FeedScreenRules.initial(page,src).let { values ->
-        if (page == FeedCatalogue.TreatmentRecipe)
-            values.with("_origins", JsonArray(values.rows("ingredients").indices.map(::JsonPrimitive)))
-        else values
-    }
-internal fun GardenUi.edit(src:JsonObject=emptyForm) = open("edit",src,draftFor(owner.page,src))
+internal fun GardenUi.edit(src:JsonObject=emptyForm, shownDoses: List<JsonObject>? = null) =
+    open("edit",src,draftFor(owner.page,src,shownDoses))
 
 @Composable internal fun unitName(wire:String):String = when(wire) {
     "Millilitres" -> stringResource(R.string.supplies_stock_unit_short_millilitres)
