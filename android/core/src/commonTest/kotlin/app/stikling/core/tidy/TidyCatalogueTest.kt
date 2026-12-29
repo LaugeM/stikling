@@ -155,4 +155,177 @@ class TidyCatalogueTest {
         }
     }
 
+
+    @Test fun aMixStillUsedByASoilBatchDoesNotAppearAsUnused() = runTest {
+        fun fixture(extra: String = "") = withRef("soilMixes", "soilBatches",
+            """"SoilMixId":"${id.uppercase()}","mixedOn":"2026-12-01"$extra""")
+        assertTrue(choices(fixture()).unusedMixes.isEmpty())
+        assertEquals(id, choices(fixture(""","deletedAt":"2026-12-02T10:00:00Z"""")).unusedMixes.single().id)
+    }
+
+    @Test fun confirmingAnOldMixChoiceKeepsItIfABatchWasMadeMeanwhile() = runTest {
+        val initial = store("soilMixes", """"notes":"Original recipe"""")
+        assertEquals(id, choices(initial).unusedMixes.single().id)
+        val after = withRef("soilMixes", "soilBatches", """"soilMixId":"$id","mixedOn":"2026-12-01"""")
+        val kept = remove(TidyRemovalKind.Mix, after)
+        assertFalse(kept.removed)
+        assertTrue(kept.writes.isEmpty())
+    }
+
+    @Test fun aProductInAMixedCanDoesNotAppearAsUnused() = runTest {
+        fun fixture(extra: String = "") = withRef("products", "feedMixings",
+            """"Doses":[null,{"PRODUCTID":"${id.uppercase()}"}],"litres":2$extra""")
+        assertTrue(choices(fixture()).unusedProducts.isEmpty())
+        assertEquals(id, choices(fixture(""","deletedAt":"2026-12-02T10:00:00Z"""")).unusedProducts.single().id)
+    }
+
+    @Test fun confirmingAnOldProductChoiceKeepsItWhenACanNowPointsAtIt() = runTest {
+        val initial = store("products", """"notes":"Original product"""")
+        assertEquals(id, choices(initial).unusedProducts.single().id)
+        val after = withRef("products", "feedMixings", """"doses":[{"productId":"$id"}],"litres":2""")
+        val kept = remove(TidyRemovalKind.Product, after)
+        assertFalse(kept.removed)
+        assertTrue(kept.writes.isEmpty())
+    }
+
+
+    private val winterTag = "Frø + mørke"
+
+    private fun tagged(kind: String, fields: String) = TodayStore(buildJsonObject {
+        put("plants",buildJsonArray { addJsonObject {
+            put("id",id); put("nickname","Fern"); put("status","GivenAway"); putJsonArray("tags") { add(winterTag) }
+        } })
+        put(kind,buildJsonArray { add(Json.parseToJsonElement("""{"id":"abcdef00-1234-4567-89ab-000000000034",$fields}""")) })
+    })
+
+    @Test fun tagsReferencedByASavedGoneViewOrACareIntervalAreNotUnused() = runTest {
+        val filter = """ "filters":"status=Gone&tag=FR%C3%98%20%2B%20M%C3%98RKE" """
+        val interval = """ "Scope":"Tag","Tag":"  FRØ +  MØRKE " """
+        for ((kind, fields) in listOf("savedViews" to filter, "careIntervals" to interval)) {
+            assertTrue(choices(tagged(kind,fields)).unusedTags.isEmpty(), kind)
+            assertEquals(listOf(winterTag),choices(tagged(kind,fields + ""","deletedAt":"2026-03-01T10:00:00Z"""")).unusedTags)
+        }
+        assertEquals(listOf(winterTag),choices(tagged("savedViews",""" "filters":"q=tag%3DFr%C3%B8" """)).unusedTags)
+    }
+
+    @Test fun aNewSavedViewOrIntervalStopsAnAlreadyConfirmedTagRemoval() = runTest {
+        for ((kind, fields) in listOf("savedViews" to """ "filters":"status=Gone&tag=Fr%C3%B8%20%2B%20m%C3%B8rke" """,
+            "careIntervals" to """ "scope":"Tag","tag":"Frø + mørke" """)) {
+            val store = tagged(kind,fields)
+            val action = TidyRemoval(TidyRemovalKind.Tag,winterTag)
+            val result = TidyUpActions(store).remove(WriteContext(store.space, Instant.parse("2026-12-29T12:00:00Z"),
+                TimeZone.UTC,null) { error("Unexpected id") }, editor,false,action,action)
+            assertFalse(result.removed,kind)
+            assertTrue(result.writes.isEmpty(),kind)
+        }
+    }
+
+
+    private fun syncDeletedPlant() = store("plants",
+        """"nickname":"Fern","status":"GivenAway","tags":["Old"],"deletedAt":"2026-12-01T10:00:00Z","DeletedAt":null""")
+
+    @Test fun tagsShieldingASyncDeletionAreNotOfferedForRemoval() = runTest {
+        assertTrue(choices(syncDeletedPlant()).unusedTags.isEmpty())
+    }
+
+    @Test fun takingATagOffAnOldPlantNeverUndoesADeletionThatSyncCanSee() = runTest {
+        val s = syncDeletedPlant()
+        val old = TidyRemoval(TidyRemovalKind.Tag,"Old")
+        val kept = TidyUpActions(s).remove(WriteContext(s.space,Instant.parse("2026-12-29T11:00:00Z"),TimeZone.UTC,null) {
+            error("Must not write")
+        },editor,false,old,old)
+        assertFalse(kept.removed)
+        assertTrue(kept.writes.isEmpty())
+    }
+
+
+    @Test fun anUndecodableSavedTagKeepsTagsButDoesNotStopTheRestOfTheReport() = runTest {
+        val fields = """ "filters":"status=Gone&tag=%ZZ" """
+        assertTrue(choices(tagged("savedViews",fields)).unusedTags.isEmpty())
+        val s = tagged("savedViews",fields)
+        val old = TidyRemoval(TidyRemovalKind.Tag,winterTag)
+        val result = TidyUpActions(s).remove(WriteContext(s.space,Instant.parse("2026-12-29T11:00:00Z"),
+            TimeZone.UTC,null) { error("Must not write") },editor,false,old,old)
+        assertFalse(result.removed)
+        assertTrue(result.writes.isEmpty())
+    }
+
+
+    private fun disputedReference(kind: TidyRemovalKind): TodayStore {
+        val stamps = """"deletedAt":null,"DeletedAt":"2026-12-01T10:00:00Z""""
+        return if (kind == TidyRemovalKind.Mix) withRef("soilMixes","plants","""$stamps,"soilMixId":"$id"""")
+        else withRef("products","feeds","""$stamps,"products":[{"productId":"$id"}]""")
+    }
+
+    @Test fun anExplicitlyDisputedDeletionDoesNotMakeAReferencedRecipeLookUnused() = runTest {
+        assertTrue(choices(disputedReference(TidyRemovalKind.Mix)).unusedMixes.isEmpty())
+        assertTrue(choices(disputedReference(TidyRemovalKind.Product)).unusedProducts.isEmpty())
+    }
+
+    @Test fun aRecipeIsNotRemovedWhileItsReferenceIsStillLiveToSync() = runTest {
+        for (kind in listOf(TidyRemovalKind.Mix,TidyRemovalKind.Product)) {
+            val result = remove(kind,disputedReference(kind))
+            assertFalse(result.removed,kind.name)
+            assertTrue(result.writes.isEmpty())
+        }
+    }
+
+    private fun historicalReference(kind: TidyRemovalKind, deletedToBoth: Boolean = false): TodayStore {
+        val stamp = "2026-12-28T11:00:00Z"
+        val deletion = if (deletedToBoth) """"deletedAt":"$stamp","DeletedAt":"$stamp"""" else """"DeletedAt":"$stamp""""
+        val fields = """"updatedAt":"2026-12-29T10:00:00Z",$deletion"""
+        return if (kind == TidyRemovalKind.Product)
+            withRef("products","feedMixings","""$fields,"doses":[{"productId":"$id"}]""")
+        else withRef("soilMixes","soilBatches","""$fields,"soilMixId":"$id"""")
+    }
+
+    private suspend fun unusedIds(kind: TidyRemovalKind, s: TodayStore): List<String> {
+        val report = choices(s)
+        return (if (kind == TidyRemovalKind.Product) report.unusedProducts else report.unusedMixes).map { it.id }
+    }
+
+    private suspend fun checkHistoricalReport(kind: TidyRemovalKind) {
+        val s = historicalReference(kind)
+        val reference = s.list(s.space,if (kind == TidyRemovalKind.Product) "feedMixings" else "soilBatches").single()
+        assertNull(assertNotNull(app.stikling.core.sync.RecordStamp.read(reference.json,TimeZone.UTC)).deletedAt)
+        assertTrue(unusedIds(kind,historicalReference(kind)).isEmpty(),"A sync-live reference still uses $kind.")
+    }
+
+    private suspend fun checkHistoricalChoice(kind: TidyRemovalKind) {
+        val target = if (kind == TidyRemovalKind.Product) "products" else "soilMixes"
+        assertEquals(listOf(id),unusedIds(kind,store(target,""""notes":"Before sync"""")))
+        val result = remove(kind,historicalReference(kind))
+        assertFalse(result.removed,"Do not remove $kind from a stale confirmation.")
+        assertTrue(result.writes.isEmpty())
+    }
+
+    @Test fun aSyncLiveCanWithOnlyTheOldDeletionSpellingKeepsItsProductOutOfTheReport() = runTest {
+        checkHistoricalReport(TidyRemovalKind.Product)
+    }
+
+    @Test fun aSyncLiveBatchWithOnlyTheOldDeletionSpellingKeepsItsMixOutOfTheReport() = runTest {
+        checkHistoricalReport(TidyRemovalKind.Mix)
+    }
+
+    @Test fun aSyncLiveCanWithOnlyTheOldDeletionSpellingStopsAnOldProductConfirmation() = runTest {
+        checkHistoricalChoice(TidyRemovalKind.Product)
+    }
+
+    @Test fun aSyncLiveBatchWithOnlyTheOldDeletionSpellingStopsAnOldMixConfirmation() = runTest {
+        checkHistoricalChoice(TidyRemovalKind.Mix)
+    }
+
+    @Test fun whenWebAndSyncAgreeOnTheDeletionOnlyTheUnusedRecipeIsRemoved() = runTest {
+        for (kind in listOf(TidyRemovalKind.Product,TidyRemovalKind.Mix)) {
+            val s = historicalReference(kind,deletedToBoth = true)
+            val reference = s.list(s.space,if (kind == TidyRemovalKind.Product) "feedMixings" else "soilBatches").single()
+            assertNotNull(assertNotNull(app.stikling.core.sync.RecordStamp.read(reference.json,TimeZone.UTC)).deletedAt)
+            assertEquals(listOf(id),unusedIds(kind,historicalReference(kind,deletedToBoth = true)))
+            val result = remove(kind,historicalReference(kind,deletedToBoth = true))
+            assertTrue(result.removed)
+            val key = assertIs<RecordWrite.Edit>(result.writes.single()).key
+            assertEquals(id,key.id)
+            assertEquals(if (kind == TidyRemovalKind.Product) "products" else "soilMixes",key.kind)
+        }
+    }
 }

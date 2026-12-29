@@ -5,7 +5,7 @@
     <string name="search_close">Luk søgning</string>
     <string name="search_placeholder">Søg i det hele</string>
     <string name="search_clear">Ryd søgning</string>
-    <string name="search_hint">Søg i dine planter, stiklinger, noter, ønsker, potter, tags, rum og pladser.</string>
+    <string name="search_hint">Navne, noter, potter, jordblandinger, gødninger, produkter og mere.</string>
     <string name="search_nothing">Ingen resultater for \'%1$s\'.</string>
     <string name="search_nothing_hint">Tjek stavningen, eller prøv med færre ord.</string>
     <string name="search_failed">Søgningen kunne ikke læses. Det du har gemt, er stadig på enheden.</string>

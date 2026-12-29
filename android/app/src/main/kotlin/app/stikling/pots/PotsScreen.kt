@@ -185,7 +185,7 @@ internal fun potsViewModelKey(space: RecordSpace) = "pots|${space.owner.name}|${
 
 /** The pot library of the collection, under More. */
 @Composable
-internal fun PotsScreen(collection: CollectionView, onBack: () -> Unit, shownId: String? = null) {
+internal fun PotsScreen(collection: CollectionView, onBack: () -> Unit, shownId: String? = null, backLabel: Int = R.string.back) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
@@ -209,7 +209,7 @@ internal fun PotsScreen(collection: CollectionView, onBack: () -> Unit, shownId:
         if (!opened) model.clearError()
         opened = true
     }
-    PotsScreen(app, model, collection, active, language, text, generatedName, shownId, onBack)
+    PotsScreen(app, model, collection, active, language, text, generatedName, shownId, backLabel, onBack)
 }
 
 @Composable
@@ -223,6 +223,7 @@ internal fun PotsScreen(
     generatedName: (LibraryPot) -> String,
     /** The pot a search hit leads to. Its tab is shown, and the list scrolls to it once. */
     shownId: String? = null,
+    backLabel: Int = R.string.back,
     onBack: () -> Unit,
 ) {
     val resources = LocalResources.current
@@ -517,7 +518,7 @@ internal fun PotsScreen(
                     FlowRow(Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        LinkButton(stringResource(R.string.back), onClick = ::tryBack)
+                        LinkButton(stringResource(backLabel), onClick = ::tryBack)
                         if (mayEdit) {
                             val addText = when (shownTab) {
                                 LibraryKind.Inner -> stringResource(R.string.pots_add_nursery)

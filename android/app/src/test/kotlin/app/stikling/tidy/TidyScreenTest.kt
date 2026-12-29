@@ -197,4 +197,30 @@ class TidyScreenTest {
         app.waitUntil(10_000) { app.onAllNodesWithText("Removed Leaf food.").fetchSemanticsNodes().isNotEmpty() }
         assertNotNull(runBlocking { application.records.open().find(p.key) }!!.data["deletedAt"])
     }
+
+    @Test fun confirmingAProductAfterACanWasMixedKeepsTheActualProduct() = checkLateCan(hasOldDeletion = false)
+
+    @Test fun confirmingAnOldChoiceKeepsTheProductWhenSyncStillSeesTheCan() = checkLateCan(hasOldDeletion = true)
+
+    private fun checkLateCan(hasOldDeletion: Boolean) {
+        val product = RawRecord.read(space, "products", """{"id":"${food.item}","name":"Leaf food","notes":"Keep me"}""")
+        val store = runBlocking { application.records.open() }
+        runBlocking { store.saveLocal(listOf(product)) }
+        application.collectionView.value = CollectionView(space, System.nanoTime())
+        openTidy()
+        app.waitUntil(10_000) { app.onAllNodesWithContentDescription("Remove Leaf food").fetchSemanticsNodes().isNotEmpty() }
+        choose()
+        val storedDeletion = if (hasOldDeletion) """"DeletedAt":"2026-12-28T11:00:00Z",""" else ""
+        val can = RawRecord.read(space, "feedMixings", """{"id":"abcdef00-1234-4567-89ab-000000000033","litres":2,
+            "updatedAt":"2026-12-29T10:00:00Z",${storedDeletion}"doses":[{"productId":"${food.item}","name":"Leaf food"}]}""")
+        runBlocking { store.saveLocal(listOf(can)) }
+        tap("Yes, remove")
+        val kept = app.activity.getString(R.string.tidy_screen_no_longer_unused, food.label)
+        app.waitUntil(10_000) { app.onAllNodesWithText(kept).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(product, runBlocking { store.find(product.key) })
+        assertEquals(can, runBlocking { store.find(can.key) })
+        app.waitUntil(10_000) { app.onAllNodesWithContentDescription("Remove Leaf food").fetchSemanticsNodes().isEmpty() }
+        app.onNodeWithContentDescription("Remove Leaf food").assertDoesNotExist()
+    }
+
 }

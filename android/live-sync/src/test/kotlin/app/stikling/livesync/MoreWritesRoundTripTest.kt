@@ -430,7 +430,9 @@ class MoreWritesRoundTripTest : LiveTest() {
             first.create(space, "plants", taggedPlant(newId(), "Plant $i", """["Rare","Blue"]"""))
         }
 
-        val tidied = TidyWrites.removeTag(first.store.list(space, "plants"), "Rare", ctx, CollectionRole.Editor)
+        val tidied = TidyWrites.removeTag(first.store.list(space, "plants"),
+            first.store.list(space, "savedViews"), first.store.list(space, "careIntervals"), "Rare",
+            ctx, CollectionRole.Editor)
         assertTrue(tidied.removed)
         assertEquals(12, tidied.writes.size)
         first.write(tidied.writes)
@@ -443,7 +445,8 @@ class MoreWritesRoundTripTest : LiveTest() {
 
         markLater(second, plantKeys)
 
-        val tidiedAgain = TidyWrites.removeTag(second.store.list(space, "plants"), "Blue",
+        val tidiedAgain = TidyWrites.removeTag(second.store.list(space, "plants"),
+            second.store.list(space, "savedViews"), second.store.list(space, "careIntervals"), "Blue",
             context(space, person.personId()), CollectionRole.Editor)
         assertTrue(tidiedAgain.removed)
         assertEquals(12, tidiedAgain.writes.size)

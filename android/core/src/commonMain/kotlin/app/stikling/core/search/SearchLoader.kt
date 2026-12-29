@@ -50,9 +50,6 @@ class SearchCatalog(
 
 /**
  * Loads one collection's searchable records once into an in-memory [SearchCatalog].
- *
- * Soil mixes, feeds, products and treatment recipes are left out, since the Android app has no page for
- * them.
  */
 class SearchLoader(
     private val store: RecordStore,
@@ -134,6 +131,10 @@ class SearchLoader(
             SearchKind.Propagation to propagations.map { propagationDoc(it, language) },
             SearchKind.Wish to live(RecordKinds.wishes.name) { id, data -> wishDoc(id, data, language) },
             SearchKind.Pot to live(RecordKinds.pots.name) { id, data -> potDoc(id, data, language) },
+            SearchKind.Mix to catalogueDocs(RecordKinds.soilMixes.name, SearchKind.Mix, "SearchUnnamedMix", language),
+            SearchKind.Feed to catalogueDocs(RecordKinds.feeds.name, SearchKind.Feed, "SearchUnnamedFeed", language),
+            SearchKind.Product to catalogueDocs(RecordKinds.products.name, SearchKind.Product, "SearchUnnamedProduct", language),
+            SearchKind.TreatmentRecipe to catalogueDocs(RecordKinds.treatmentRecipes.name, SearchKind.TreatmentRecipe, "SearchUnnamedRecipe", language),
             SearchKind.Tag to tagDocs(plants, language),
         )
 
@@ -362,6 +363,25 @@ class SearchLoader(
         }
         return SearchIndex.Doc(SearchItem(kind = SearchKind.Pot, id = id, title = title), foldNames(title, pot.name), extras)
     }
+
+    // The four search documents in SearchService.cs: notes match as notes, while a
+    // soil mix's ingredient line and a treatment recipe's method are primary text.
+    private suspend fun catalogueDocs(recordKind: String, kind: SearchKind, fallback: String, language: String) =
+        live(recordKind) { id, record ->
+            val title = record.text("name") ?: SearchStrings.format(language, fallback)
+            val ingredients = if (kind == SearchKind.Mix) try {
+                // Use the same decimal formatting and enum spellings as the catalogue itself.
+                app.stikling.core.feeds.SoilMixDraft(record).recipe.ifBlank { null }
+            } catch (_: IllegalArgumentException) {
+                null // A damaged saved mix does not take down unrelated search results.
+            } else null
+            val method = if (kind == SearchKind.TreatmentRecipe) record.text("method") else null
+            val notes = record.text("notes")?.takeUnless { kind == SearchKind.TreatmentRecipe }
+            val extras = if (notes == null) emptyList() else listOf(
+                SearchIndex.Extra(containsFolded(notes), SearchStrings.format(language, "SearchInNotes"), isNotes = true),
+            )
+            SearchIndex.Doc(SearchItem(kind, id, title, meta = ingredients), foldNames(title, ingredients, method), extras)
+        }
 
     private fun placeDocs(places: Places, language: String): List<SearchIndex.Doc> = buildList {
         for (room in places.rooms) {
