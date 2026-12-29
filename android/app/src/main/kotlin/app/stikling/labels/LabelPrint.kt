@@ -178,43 +178,54 @@ internal class LabelPrint(val items: List<LabelItem>, val choices: LabelChoices,
     private val pages
         get() = cell(items.lastIndex).page + 1
 
-    fun writePdf(
+    fun drawPages(
+        ranges: Array<out PageRange>,
+        signal: CancellationSignal,
+        draw: (PdfDocument.PageInfo, (Canvas) -> Unit) -> Unit,
+    ): List<PageRange> {
+        val done = mutableListOf<PageRange>()
+        val byPage = items.indices.groupBy { cell(it).page }
+        for (n in 0 until pages) {
+            if (signal.isCanceled) break
+            if (ranges.none { n in it.start..it.end }) continue
+            val info = PdfDocument.PageInfo.Builder(
+                (width * 72 / 25.4).roundToInt(), (height * 72 / 25.4).roundToInt(), n + 1
+            ).create()
+            draw(info) { canvas ->
+                canvas.scale(72f / 25.4f, 72f / 25.4f)
+                for (i in byPage.getValue(n)) {
+                    val loc = cell(i)
+                    canvas.save()
+                    canvas.translate(loc.x, loc.y)
+                    paint(canvas, items[i])
+                    canvas.restore()
+                }
+            }
+            done.add(PageRange(n, n))
+        }
+        return done
+    }
+
+    private fun writePdf(
         out: OutputStream,
         ranges: Array<out PageRange>,
         signal: CancellationSignal,
     ): List<PageRange> {
-        val done = mutableListOf<PageRange>()
         val doc = PdfDocument()
         try {
-            for (n in 0 until pages) if (ranges.any { n in it.start..it.end }) {
-                if (signal.isCanceled) break
-                val page =
-                    doc.startPage(
-                        PdfDocument.PageInfo.Builder(
-                                (width * 72 / 25.4).roundToInt(),
-                                (height * 72 / 25.4).roundToInt(),
-                                n + 1,
-                            )
-                            .create()
-                    )
-                page.canvas.scale(72f / 25.4f, 72f / 25.4f)
-                items.forEachIndexed { i, item ->
-                    val loc = cell(i)
-                    if (loc.page == n) {
-                        page.canvas.save()
-                        page.canvas.translate(loc.x, loc.y)
-                        paint(page.canvas, item)
-                        page.canvas.restore()
-                    }
+            val done = drawPages(ranges, signal) { info, draw ->
+                val page = doc.startPage(info)
+                try {
+                    draw(page.canvas)
+                } finally {
+                    doc.finishPage(page)
                 }
-                doc.finishPage(page)
-                done.add(PageRange(n, n))
             }
             if (!signal.isCanceled) doc.writeTo(out)
+            return done
         } finally {
             doc.close()
         }
-        return done
     }
 
     fun print(context: Context, title: String) {

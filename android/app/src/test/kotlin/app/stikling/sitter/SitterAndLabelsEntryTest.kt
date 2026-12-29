@@ -52,6 +52,20 @@ class SitterAndLabelsEntryTest {
     }
 
     @Test
+    fun restoresPrivateInstructionsBeforeSaving() {
+        val restart = Restart(app)
+        restart.show { SitterSheet({}, {}) }
+        val label = app.activity.getString(R.string.sitter_sheet_general_note)
+        waitFor(label)
+        app.onNodeWithText(label).performScrollTo().performClick()
+        app.onNode(hasSetTextAction()).performScrollTo().performTextInput("A private instruction")
+        restart.now()
+        waitFor("A private instruction")
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        waitFor("$label: A private instruction")
+    }
+
+    @Test
     fun emptyLabelSelectionDoesNotOfferPrinting() {
         app.activityRule.scenario.onActivity {
             it.setContent { StiklingTheme { LabelsPage(null, null) {} } }

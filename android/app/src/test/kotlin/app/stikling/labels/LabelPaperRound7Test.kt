@@ -67,13 +67,17 @@ class LabelPaperRound7Test {
                 LabelChoices(tab = LabelTab.Sheet, layout = LabelLayout.Stickers),
                 21,
             )
-        val out = java.io.ByteArrayOutputStream()
+        // Robolectric has no native PDF writer. Draw the same pages into a bitmap.
         val second = android.print.PageRange(1, 1)
-        assertEquals(
-            listOf(second),
-            print.writePdf(out, arrayOf(second), android.os.CancellationSignal()),
-        )
-        assertEquals("%PDF", out.toByteArray().take(4).toByteArray().decodeToString())
+        val bitmap = android.graphics.Bitmap.createBitmap(595, 842, android.graphics.Bitmap.Config.ARGB_8888)
+        val done = print.drawPages(arrayOf(second), android.os.CancellationSignal()) { info, draw ->
+            assertEquals(2, info.pageNumber)
+            assertEquals(bitmap.width, info.pageWidth)
+            assertEquals(bitmap.height, info.pageHeight)
+            draw(android.graphics.Canvas(bitmap))
+        }
+        assertEquals(listOf(second), done)
+        assertTrue((20..200).any { x -> (42..155).any { y -> bitmap.getPixel(x,y) != 0 } })
     }
 
     @Test
