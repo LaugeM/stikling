@@ -18,7 +18,7 @@ From More or Away and quiet time, editors can print a plant-sitter sheet, save a
 
 Select plants or propagations for labels, or print one from its page. Android can share PNGs with a label maker or print tape and sheets, including partially used sticker sheets. QR codes open the web app.
 
-From a plant, follow the family tree to another generation, or choose **Print its story** (under **Share and print** on an active plant you edit; the editor’s menu has no story action for a plant living with somebody else) to select photos and notes for a local print or PDF. The paper does not include prices or recipients. After three measurements of the same kind, plants and propagations show a growth chart above their history. Choose a point to jump to its exact entry. From a room or spot, **What has lived here** opens its past occupants, even for helpers and viewers. Back returns to the place you came from.
+From a plant, follow the family tree to another generation, or choose Print its story in the plant's menu to select photos and notes for a local print or PDF. The paper does not include prices or recipients. After three measurements of the same kind, plants and propagations show a growth chart above their history. Choose a point to jump to its exact entry. From a room or spot, What has lived here opens its past occupants, for helpers and viewers too. Back returns to the place you came from.
 
 More keeps your place when you go back from a page. The week ahead shows seven days of care and watering checks. You can tick what you did, log it for today and undo the entries from this visit. Watering checks for later days start unticked. Flowering shows plants in bud or in flower, what usually flowers next month and past blooms by month and year.
 
