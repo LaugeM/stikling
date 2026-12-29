@@ -33,7 +33,7 @@ internal fun PlaceAfterMoveScreen(collection:CollectionView, onBack:()->Unit, on
         if(error){Notice(w.get("Moving.SaveError",w.get("Retry")));TButton(w.get("Retry")){error=false;reload++}}
         val read=snapshot?:return@TransferHost
         val page=read.page
-        if(count>0)Notice(w.count("Moving.PlaceSaveCount",count))
+        if(count>0)Notice(w.count("Moving.DoneMoved",count))
         if (choices == LostDraft || stamp.isNotEmpty() && stamp!=read.stamp) {Notice(w.get(if(choices == LostDraft) "DraftLost" else "Changed"));TButton(w.get("Retry")) { choices="{}";stamp="" };return@TransferHost}
         when(page.placementView){
             PlacementView.AllPlaced -> Panel {
@@ -65,7 +65,7 @@ internal fun PlaceAfterMoveScreen(collection:CollectionView, onBack:()->Unit, on
                         }
                     }
                 }
-                TPrimary(w.get("Moving.PlaceSave"),form.ready(page,busy)){ if(!busy){busy=true;scope.launch{
+                TPrimary(if(form.picks.isEmpty())w.get("Moving.PlaceSave") else w.count("Moving.PlaceSaveCount",form.picks.size),form.ready(page,busy)){ if(!busy){busy=true;scope.launch{
                     try{ val n=withContext(Dispatchers.IO){s.commitPlacement(stamp,form)};count=n;stamp="";choices="{}";reload++ }
                     catch(e:CancellationException){throw e} catch(_:Exception){error=true;reload++} finally{busy=false}
                 }} }

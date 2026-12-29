@@ -70,7 +70,7 @@ internal fun MovingHouseScreen(collection:CollectionView,onBack:()->Unit,onPlace
         if(results.isNotEmpty()){
             Panel {
                 Text(w.get("Moving.DoneHeading"), style = MaterialTheme.typography.titleLarge)
-                Muted(w.get("Moving.DoneText",day))
+                Muted(w.get("Moving.DoneText",session.date(day)))
                 listOf("DoneNewRooms","DoneMoved","DoneToPlace").forEachIndexed { i,k ->
                     if(results[i]>0) Body(w.count("Moving."+k,results[i]))
                 }
@@ -141,7 +141,7 @@ internal fun MovingHouseScreen(collection:CollectionView,onBack:()->Unit,onPlace
                 TPrimary(w.get("Moving.Next"),form.named()){stage++}
                 TButton(w.get("Common.Back")){stage--}
             }
-            else->{Text(w.get("Moving.SummaryHeading"), style=MaterialTheme.typography.titleLarge); Muted(w.get("Moving.SummaryDay",dayText))
+            else->{Text(w.get("Moving.SummaryHeading"), style=MaterialTheme.typography.titleLarge); Muted(w.get("Moving.SummaryDay",session.date(dayText)))
                 form.answers.zip(page.rooms).forEach { (a,r)->
                     Panel { Body(r.name+" · "+w.get("Moving.Summary"+a.move.name,MovingDayForm.summaryTarget(a).orEmpty())) }
                 }

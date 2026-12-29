@@ -304,9 +304,9 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
                 r.problems.forEach{p->Muted(w.importProblem(p.resource,p.value,p.fieldName.orEmpty()))}
                 val botanical=listOf("genus","species","cultivar").mapNotNull{key->r.fields[key]?.jsonPrimitive?.contentOrNull}.joinToString(" ")
                 if(botanical.isNotBlank() && botanical!=r.name)Muted(botanical)
-                r.fields[if(plants)"acquiredOn" else "startedOn"]?.jsonPrimitive?.contentOrNull?.let{Muted(it)}
+                r.fields[if(plants)"acquiredOn" else "startedOn"]?.jsonPrimitive?.contentOrNull?.let{Muted(if(plants)w.get("Account.ImportGot",s.date(it)) else s.date(it))}
                 r.care.forEach{(kind,on)->val label=when(kind.name){"Watered"->"ImportCareWatered";"Fertilised"->"ImportCareFed";else->"ImportCareRepotted"}
-                    Muted(w.get("Account.ImportCareDate",w.get("Account."+label),on))}
+                    Muted(w.get("Account.ImportCareDate",w.get("Account."+label),s.date(on.toString())))}
                 r.own.forEach{(field,value)->Muted(field.name+": "+value)}
                 r.fields["notes"]?.jsonPrimitive?.contentOrNull?.let{Muted(w.get("Account.ImportAboutIt",it))}
             }

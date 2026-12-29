@@ -26,12 +26,18 @@ import app.stikling.core.imports.*
 import app.stikling.core.moving.*
 import app.stikling.imports.ReceiptFile
 import app.stikling.core.names.*
+import app.stikling.core.settings.DateStyle
+import app.stikling.core.settings.SettingsReader
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.latestSettings
 import app.stikling.core.today.*
+import app.stikling.catalogue.dayText
 import app.stikling.edits.sheetOwner
 import app.stikling.storage.saveWrites
 import java.io.File
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.*
 import kotlinx.datetime.TimeZone
@@ -43,9 +49,14 @@ internal class TransferSession(
     private val current: () -> Boolean, private val changed: () -> Unit,
     val everyday:List<EverydayNames> = emptyList(),
     val clock: Clock = Clock.System, val zone: TimeZone = TimeZone.currentSystemDefault(),
+    val dateStyle: DateStyle = DateStyle.DayFirst,
 ) {
     val everydayIndex by lazy { importEveryday(everyday) }
     val role = if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
+    /** A stored day in the person's own date order. A month or a year alone is shown as that. */
+    fun date(value: String): String = if (Regex("[0-9]{4}-[0-9]{2}").matches(value)) runCatching {
+        java.time.YearMonth.parse(value).format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.forLanguageTag(language)))
+    }.getOrDefault(value) else dayText(value, language, dateStyle)
     fun context() = WriteContext(active.space, clock.now(), zone, active.personId) { UUID.randomUUID().toString() }
     suspend fun moving() = MovingHousePageLoader(store).load(context(), role, language)
     suspend fun importing(kind: ImportKind) = ImportPageLoader(store, context()).load(kind, role, listOf(language))
@@ -123,8 +134,11 @@ internal fun TransferHost(view: CollectionView, page: String, title: String, def
                             try { app.assets.open("everyday-names."+lang+".json").bufferedReader().use { EverydayNames.read(it.readText()) } }
                             catch(_:java.io.FileNotFoundException){null}
                         }}
-                        session = TransferSession(app.records.open(), active, language, app.names.dictionary(),
-                        { app.sync.state.value.active == active }, { app.sync.localWrite(active) }, files) }
+                        val store = app.records.open()
+                        val dates = SettingsReader(store.latestSettings(active.person, TimeZone.currentSystemDefault())?.data)
+                            .choice("dates", DateStyle.entries) ?: DateStyle.DayFirst
+                        session = TransferSession(store, active, language, app.names.dictionary(),
+                        { app.sync.state.value.active == active }, { app.sync.localWrite(active) }, files, dateStyle = dates) }
                     catch(e: CancellationException) { throw e } catch(_: Exception) { failed=true }
                 }
                 val ready = session

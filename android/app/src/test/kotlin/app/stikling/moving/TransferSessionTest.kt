@@ -318,4 +318,15 @@ class TransferSessionTest {
         val empty = TransferSession(MemoryRecordStore(), ActiveRecords(), "en", PlantDictionary.Empty, {true},{})
         assertEquals(ImportRecovery.UnknownAdd to false, empty.restoreImport(oldJournal))
     }
+
+    @Test fun datesFollowTheChosenOrderAndKeepAMonthOrYearAlone() {
+        fun dates(style: app.stikling.core.settings.DateStyle, language: String) = TransferSession(MemoryRecordStore(),
+            ActiveRecords(), language, PlantDictionary.Empty, { true }, {}, dateStyle = style)
+        val first = dates(app.stikling.core.settings.DateStyle.DayFirst, "da")
+        assertEquals("3. dec. 2026", first.date("2026-12-03"))
+        assertEquals("december 2026", first.date("2026-12"))
+        assertEquals("2026", first.date("2026"))
+        assertEquals("2026-12-03", dates(app.stikling.core.settings.DateStyle.YearFirst, "en").date("2026-12-03"))
+        assertEquals("Dec 3, 2026", dates(app.stikling.core.settings.DateStyle.MonthFirst, "en").date("2026-12-03"))
+    }
 }
