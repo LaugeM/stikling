@@ -59,6 +59,21 @@ class RemovedStateTest {
         assertTrue(reopened.page(owner)!!.empty); assertNull(reopened.notice(owner)); assertFalse(reopened.busy(owner))
     }
 
+    @Test fun theNoticeGoesWhenThePlantIsRemovedOnceMore() = runBlocking {
+        store.saveLocal(listOf(raw))
+        val s = state(this)
+        s.load(owner, labels); yield()
+        val row = s.page(owner)!!.sections.single().rows.single()
+        s.restore(owner, row, labels); yield(); yield()
+        assertEquals(RemovedNotice.Done(row), s.notice(owner))
+        s.load(owner, labels); yield()
+        assertEquals(RemovedNotice.Done(row), s.notice(owner))
+        store.saveLocal(listOf(raw))
+        s.load(owner, labels); yield()
+        assertNull(s.notice(owner))
+        assertFalse(s.page(owner)!!.empty)
+    }
+
     @Test fun aCollectionChangeWhileOpeningDoesNotExposeRows() = runBlocking {
         val gate = CompletableDeferred<Unit>()
         val s = state(this, open = { gate.await(); session() })

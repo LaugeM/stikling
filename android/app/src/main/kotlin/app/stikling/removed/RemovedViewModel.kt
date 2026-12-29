@@ -21,6 +21,17 @@ internal sealed interface RemovedNotice {
     data object Failed : RemovedNotice
 }
 
+/** True when what was put back, or the plant or propagation it opens, has been removed once more. */
+private fun RemovedPageRow.removedAgainIn(page: RemovedPage): Boolean {
+    val opens = if (item.kind == RemovedKind.Plant || item.kind == RemovedKind.Propagation) item.id else item.owner?.id
+    return page.sections.any { section ->
+        section.rows.any { row ->
+            row.item.kind == item.kind && row.item.id == item.id ||
+                (row.item.kind == RemovedKind.Plant || row.item.kind == RemovedKind.Propagation) && row.item.id == opens
+        }
+    }
+}
+
 internal class RemovedScreenState(
     private val scope: CoroutineScope,
     private val current: () -> ActiveRecords?,
@@ -61,7 +72,11 @@ internal class RemovedScreenState(
                 session = opened
                 owner = active
                 val result = loadPage(opened, labels)
-                if (generation == turn && current() == active) { page = active to result; problem = null }
+                if (generation == turn && current() == active) {
+                    page = active to result
+                    problem = null
+                    if ((message?.second as? RemovedNotice.Done)?.row?.removedAgainIn(result) == true) message = null
+                }
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { if (generation == turn && current() == active) problem = active }
         }
