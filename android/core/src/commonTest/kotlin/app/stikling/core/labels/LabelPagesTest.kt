@@ -38,6 +38,18 @@ private fun checks(action: String, count: Int, block: (JsonObject,JsonObject,Str
 }
 
 class LabelPagesTest {
+    @Test fun labelWithoutLocalCollectionLeavesInitialWaitOnFailureOrTimeout() {
+        val code = id(71)
+        val waiting = LabelAccess(true, true, false, false, false, 0)
+        assertEquals(LabelDestination.Waiting, waiting.withoutCollection(code))
+        assertEquals(LabelDestination.Waiting, waiting.copy(syncing = true, elapsedMs = 30_000).withoutCollection(code))
+        assertEquals(LabelDestination.SyncFailed, waiting.copy(syncFailed = true).withoutCollection(code))
+        assertEquals(LabelDestination.NotMine, waiting.copy(elapsedMs = 20_000).withoutCollection(code))
+        assertEquals(LabelDestination.NotMine, waiting.copy(hasSynced = true).withoutCollection(code))
+        assertEquals(LabelDestination.Bad, waiting.withoutCollection("bad"))
+        assertIs<LabelDestination.SignedOut>(waiting.copy(wasSignedIn = false).withoutCollection(code))
+    }
+
     @Test fun labelTextMatchesCSharpForBothLanguagesAndAllDateStyles() = checks("content",48) { input, expect, case ->
         val row = input.getValue("row").jsonObject
         val w = Words(input.s("language")!!, DateStyle.valueOf(input.s("style")!!))
