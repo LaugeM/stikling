@@ -11,6 +11,7 @@ import app.stikling.pots.PotsScreen
 import app.stikling.rooms.RoomsScreen
 import app.stikling.sellers.SellersScreen
 import app.stikling.supplies.SuppliesScreen
+import app.stikling.treatments.TreatmentRoute
 import app.stikling.wishes.WishlistScreen
 import kotlinx.serialization.Serializable
 
@@ -31,6 +32,7 @@ internal data class MoreEntry(
 )
 
 internal val moreEntries = listOf(
+    MoreEntry(MoreGroup.Care, R.string.treatment_plans_plans_title, MoreDestination.TreatmentPlans),
     MoreEntry(MoreGroup.Care, R.string.away_title, MoreDestination.Away()),
     MoreEntry(MoreGroup.Collection, R.string.wishes_wishlist_title, MoreDestination.Wishlist),
     MoreEntry(MoreGroup.Collection, R.string.plant_form_tags, TagsPage, editorOnly = true),
@@ -65,6 +67,12 @@ internal sealed interface MoreDestination {
     @Serializable
     sealed interface CollectionPage : MoreDestination {
         @Composable fun Content(context: MorePageContext)
+    }
+
+    @Serializable data object TreatmentPlans : CollectionPage {
+        @Composable override fun Content(context: MorePageContext) = with(context) {
+            TreatmentRoute(active, collection.revision, "plans", back)
+        }
     }
 
     @Serializable data class Away(val fromToday: Boolean = false, val editId: String? = null) : CollectionPage {
