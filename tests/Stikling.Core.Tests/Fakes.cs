@@ -614,6 +614,14 @@ internal sealed class FakeAwayStretchRepository() : FakeRepository<AwayStretch>(
 internal sealed class FakeSitterSheetRepository : FakeRepository<SitterSheet>, ISitterSheetRepository
 {
     public Dictionary<Guid, SitterSheet> Sheets => Records;
+
+    public async Task<bool> CreateIfMissingAsync(SitterSheet sheet)
+    {
+        if (Sheets.ContainsKey(sheet.Id))
+            return false;
+        await SaveAsync(sheet);
+        return true;
+    }
 }
 
 internal sealed class FakeGrowLightRepository : FakeRepository<GrowLight>, IGrowLightRepository

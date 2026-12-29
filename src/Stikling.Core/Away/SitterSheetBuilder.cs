@@ -19,6 +19,7 @@ namespace Stikling.Core.Away;
 public static class SitterSheetBuilder
 {
     public static string Title => Strings.Care.SitterTitle;
+    public static string ListTitle => Strings.Care.SitterListTitle;
     public static string Elsewhere => Strings.Care.SitterElsewhere;
     public static string EveryVisit => Strings.Care.SitterEveryVisit;
     public static string FineUntilBack => Strings.Care.SitterFineUntilBack;
@@ -98,7 +99,7 @@ public static class SitterSheetBuilder
         foreach (var (item, room, place) in onSheet)
         {
             var subject = Subject(item, room, place, sheet, ownWords, span?.From, visits);
-            subjects.Add((subject, room?.Name ?? Elsewhere));
+            subjects.Add((subject, sheet.HidePlaces ? ListTitle : subject.Room ?? Elsewhere));
             if (subject.DueBeforeYouGo)
                 due.Add(subject.Name);
         }
@@ -137,6 +138,9 @@ public static class SitterSheetBuilder
     private static SitterSubject Subject(
         Item item, Place? room, Place? place, SitterSheet sheet, string? ownWords, DateOnly? from, IReadOnlyList<DateOnly> visits)
     {
+        // The owner's picker keeps its places, but the cards and visit lists go to the sitter.
+        if (sheet.HidePlaces)
+            room = place = null;
         var spot = place is { IsSpot: true } && place.Id != room?.Id ? place.Name : null;
         var where = room is null ? null : spot is null ? room.Name : $"{room.Name} · {spot}";
 
@@ -193,8 +197,7 @@ public static class SitterSheetBuilder
         return new SitterSubject(
             item.Entity.Id, item.IsPlant, item.Name,
             !string.IsNullOrWhiteSpace(item.Nickname) ? item.Botanical : null,
-            room?.Name, sheet.HidePlaces ? null : spot,
-            sheet.HidePlaces ? null : where,
+            room?.Name, spot, where,
             sheet.HidePhotos ? null : item.CoverPhotoId,
             sheet.HideHowWatered ? null : how,
             meter,
