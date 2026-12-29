@@ -23,6 +23,7 @@ class DisplayNameOrderTest {
         assertTrue(order.compare("á b", "a-b") < 0)
         assertTrue(order.compare("a-b", "ab") < 0)
         assertTrue(order.compare("æ", "ae") > 0)
+        assertTrue(order.compare("Äeble", "Æble") < 0)
         assertTrue(order.compare("œ", "oe") > 0)
         assertTrue(order.compare("ß", "ss") > 0)
         assertEquals(0, order.compare("ß", "ẞ"))
