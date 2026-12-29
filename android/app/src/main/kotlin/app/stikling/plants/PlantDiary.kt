@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -237,11 +238,14 @@ internal fun rememberHistoryJump(key: String): Pair<HistoryHit?, HistoryJump> {
 
 @Composable
 internal fun HistoryTarget(id: String, hit: HistoryHit?, content: @Composable () -> Unit) {
-    if (hit == null || hit.id != id) { content(); return }
+    val marked = hit?.takeIf { it.id == id }
     val bring = remember { BringIntoViewRequester() }
-    LaunchedEffect(hit) { if (hit.takeScroll()) bring.bringIntoView() }
-    Surface(Modifier.fillMaxWidth().bringIntoViewRequester(bring).semantics { selected = true },
-        color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.small) {
-        Column(Modifier.padding(6.dp)) { content() }
+    LaunchedEffect(marked) { if (marked?.takeScroll() == true) bring.bringIntoView() }
+    // The content keeps its place in the tree, so an open menu stays open when the mark comes and goes
+    val mark = if (marked == null) Modifier else Modifier.semantics { selected = true }
+        .background(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.shapes.small).padding(6.dp)
+    val ink = if (marked == null) LocalContentColor.current else MaterialTheme.colorScheme.onTertiaryContainer
+    CompositionLocalProvider(LocalContentColor provides ink) {
+        Column(Modifier.fillMaxWidth().bringIntoViewRequester(bring).then(mark)) { content() }
     }
 }

@@ -64,6 +64,9 @@ internal fun BatchProfile(
     val otherEntries = remember(history) { history.entries.filterNot { it == latest } }
     val details = remember(batch, text) { text.details(batch) }
     val list = rememberLazyListState()
+    // The curve keeps its place while it is read again, so a saved scroll position still points at the same day
+    var hadGrowth by rememberSaveable(batch.id) { mutableStateOf(false) }
+    LaunchedEffect(growth != null) { if (growth != null) hadGrowth = true }
     val (selectedEntry, historyJump) = rememberHistoryJump(batch.id)
     // The line about what was just done is at the top, so it is brought into view
     LaunchedEffect(actions.notice) { if (actions.notice != null) list.scrollToItem(0) }
@@ -87,8 +90,8 @@ internal fun BatchProfile(
         if (references.isNotEmpty()) item(key = "references") {
             ReferencePhotos(references, reference, batch.displayName, photos.pages) { viewer = it }
         }
-        if (growth != null) item(key = "batch-growth") {
-            growth { id ->
+        if (growth != null || hadGrowth) item(key = "batch-growth") {
+            growth?.invoke { id ->
                 val base = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "batch-growth" }?.index
                 val offset = batchGrowthTarget(id, latest?.id, otherEntries.map { it.id })
                 if (base != null && offset != null) historyJump.to(id) { list.scrollToItem(base + offset) }

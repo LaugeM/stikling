@@ -68,6 +68,7 @@
     <item quantity="other">%1$d frø</item>
   </plurals>
   <string name="st_history_load_failed">Kunne ikke hente det lige nu.</string>
+  <string name="st_history_print_failed">Siden kunne ikke gøres klar til udskrift. Tryk på knappen ovenfor for at prøve igen.</string>
   <string name="st_history_maybe">Ikke sikker</string>
   <string name="st_history_measurements">Målinger</string>
   <string name="st_history_close">Luk</string>

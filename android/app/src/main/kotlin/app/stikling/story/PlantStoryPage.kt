@@ -151,7 +151,7 @@ internal fun PlantStoryPage(collection: CollectionView, plantId: String, onBack:
                 PrimaryButton(stringResource(R.string.st_history_sitter_print), enabled = !preparing, onClick = printAction)
                 if(preparing) Text(stringResource(R.string.plant_story_getting_ready))
                 if(missing>0) Text(pluralStringResource(R.plurals.plant_story_photos_missing,missing,missing))
-                if(failed) Text(stringResource(R.string.ci_try_again))
+                if(failed) Text(stringResource(R.string.st_history_print_failed))
             }
         }
     }

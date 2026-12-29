@@ -366,9 +366,9 @@ private fun Ready(
     }
 
     fun LazyListScope.growthCurve() {
-        if (growth == null) return
+        // The place is kept while the curve is read, so a saved scroll position still points at the same day
         item(key = "growth-curve") {
-            growth { id ->
+            if (growth == null) Spacer(Modifier.height(1.dp)) else growth { id ->
                 // The curve immediately precedes the diary heading in both layouts.
                 val base = historyList.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "growth-curve" }?.index
                 val offset = historyEntryOffset(page.diary, page.unreadable > 0, today, id)
