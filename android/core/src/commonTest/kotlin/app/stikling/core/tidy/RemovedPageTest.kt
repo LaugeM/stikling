@@ -122,6 +122,28 @@ class RemovedPageTest {
     }
 
     @Test
+    fun onlyARecoverableOwnerGetsTheHiddenSyncRemoval() = runTest {
+        val stamps = """"deletedAt":"$at","DeletedAt":null"""
+        val hidden = raw("plants", 1, """"nickname":"Fern",$stamps""")
+        val missingName = raw("propagations", 2, stamps)
+        val invalidStamp = raw("plants", 3, """"nickname":"Ivy","deletedAt":false,"DeletedAt":null""")
+        val old = raw("plants", 4, """"nickname":"Palm","deletedAt":"2025-01-02T10:00:00Z","DeletedAt":null""")
+        // Restoring this plant must not resurrect apparently live children without a separate action.
+        val seenAsLive = raw("photos", 5, """"subjectId":"${id(1)}",$stamps""")
+        val note = raw("timeline", 6, """"subjectId":"${id(1)}","kind":"Note",$stamps""")
+        val all = listOf(hidden, missingName, invalidStamp, old, seenAsLive, note)
+        val loader = RemovedPageLoader(space, { k -> all.filter { it.key.kind == k } }, { true })
+        val page = loader.load(CollectionRole.Editor, now, zone, labels)
+        val row = page.sections.single().rows.single()
+        assertEquals(hidden.key.id, row.item.id)
+        assertEquals(RemovalSpellings(null, Instant.parse(at)), row.removalSpellings)
+        assertEquals(1, page.stripped)
+        val edits = loader.preparePutBack(row.item, CollectionRole.Editor, null, now, zone)
+        assertEquals(listOf(hidden.key), edits.writes.map { (it as RecordWrite.Edit).key })
+        assertTrue(edits.queueUpload.isEmpty())
+    }
+
+    @Test
     fun anUntypedPhotoCanCountAsMissingWithoutOfferingTheWrongOwner() = runTest {
         val cutting = raw("propagations", 1, """"nickname":"Cutting","deletedAt":null""")
         val photo = raw("photos", 2, """"subjectId":"${id(1)}","deletedAt":"$at"""")

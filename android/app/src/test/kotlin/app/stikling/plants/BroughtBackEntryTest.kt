@@ -24,6 +24,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.TimeZone
@@ -103,6 +104,57 @@ class BroughtBackEntryTest {
         val plant = only("plants")
         assertEquals(listOf("New name", "GivenAway", "A neighbour", null),
             listOf("nickname", "status", "leftTo", "deletedAt").map { plant.text(it) })
+    }
+
+    @Test
+    fun aReopenedDepartureCanBeConfirmedWhenTheFirstSaveFinishesReadingBack() = runBlocking {
+        note()
+        val copy = SheetCopy(files.root)
+        val before = page(copy)
+        before.leaving(true)
+        val form = before.state.departure!!.to(PlantStatus.GivenAway).write("leftTo", "A neighbour")
+        store.deletedElsewhere(mapOf("plants" to id(1)), by = id(98), at = TodayRecords.now + 1.minutes)
+
+        // Hold the read-back AFTER the first save has found the tombstone. No timers or thread race.
+        val readingBack = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        val slow = object : RecordStore by store {
+            override suspend fun <T> withPullLock(block: suspend () -> T): T {
+                if (question.question == EditQuestion.Deleted && !resume.isCompleted) {
+                    readingBack.complete(Unit)
+                    resume.await()
+                }
+                return store.withPullLock(block)
+            }
+        }
+        var notifications = 0
+        val restored = PlantPageSession(slow, clock, TimeZone.UTC, "en", id(1), ActiveRecords(),
+            isCurrent = { true }, saved = { notifications++ }, question = question,
+            sheetCopy = SheetCopy(files.root, copy.token), restoredSheet = "gone")
+        restored.load()
+        val firstSave = async { restored.leave(form) }
+        try {
+            withTimeout(10_000) { readingBack.await() }
+            assertEquals(EditQuestion.Deleted, question.question)
+            assertTrue(restored.state.busy) // The visible button is deliberately disabled in this state.
+            question.bringBack()
+            assertFalse(restored.leave(form)) // Calling the action too soon must not start a parallel write.
+            assertNotNull(only("plants").text("deletedAt"))
+            assertNull(only("plants").text("leftTo"))
+        } finally {
+            resume.complete(Unit)
+        }
+        assertFalse(firstSave.await())
+        assertFalse(restored.state.busy)
+        assertEquals(EditQuestion.Deleted, question.question)
+        assertEquals(0, notifications)
+
+        question.bringBack()
+        assertTrue(restored.leave(form))
+        val plant = only("plants")
+        assertEquals(listOf("Fern", "GivenAway", "A neighbour", null),
+            listOf("nickname", "status", "leftTo", "deletedAt").map { plant.text(it) })
+        assertEquals(1, notifications)
     }
 
     @Test

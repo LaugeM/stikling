@@ -38,6 +38,7 @@ import app.stikling.core.stats.*
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
+import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.plants.DiaryText
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -71,6 +72,23 @@ class NumbersScreenTest {
         MoneyYear(2026, listOf(MoneyLine(today, "Synthetic sale", "7", MoneyPart.BroughtIn, MoneyLink.Plant, "fixture"))),
         MoneyYear(2025, listOf(MoneyLine(LocalDate(2025, 5, 3), "Synthetic cup", "2.375", MoneyPart.Supplies, MoneyLink.Supply, null)))
     ), today)
+    @Test fun aRestoredBatchWithNoRootingAidsLoadsBothStatisticsAndYear() {
+        val owner = ActiveRecords()
+        val store = MemoryRecordStore()
+        val batch = RawRecord.read(owner.space, "propagations",
+            """{"id":"ab000000-0000-0000-0000-000000000001","startedOn":"2026-01-01","initialCount":1,"rootingAids":null}""")
+        runBlocking { store.saveLocal(listOf(batch)) }
+        val host = application
+        show { NumbersForOwner(CollectionView(owner.space), host, owner, NumbersPage.Results, {}, {}, {}, {},
+            currentOwner = { owner }, open = { store }, readDay = { NumbersDay(today, TimeZone.UTC) }) }
+        waitFor(app.activity.getString(R.string.plant_stats_stats_all_heading))
+        val year = app.activity.getString(R.string.plant_stats_stats_year_link)
+        app.onNodeWithText(year).performScrollTo().performClick()
+        waitFor("Your 2026")
+        app.onNodeWithText("Try again").assertDoesNotExist()
+        assertEquals(batch.data, runBlocking { store.list(owner.space, "propagations").single().data })
+    }
+
     @Test fun allThreeStandaloneEntriesLoadAndSystemBackReturnsToTheirCaller() {
         // Let the real app restore its synthetic signed-out owner before replacing the host content.
         app.waitUntil(12_000) { application.sync.state.value.active?.space == MainSpaces.collection }
