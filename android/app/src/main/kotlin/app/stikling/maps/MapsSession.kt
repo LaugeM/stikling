@@ -3,6 +3,7 @@ package app.stikling.maps
 import app.stikling.ActiveRecords
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.rooms.*
+import app.stikling.core.maps.checkMapNeighbour
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.webField
 import app.stikling.core.storage.isDeleted
@@ -22,7 +23,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.TimeZone
 
 internal class MapsSession(val store:RecordStore,val active:ActiveRecords,val language:String,val current:()->Boolean,
-    val saved:()->Unit,val feet:Boolean=false,val zone:TimeZone=TimeZone.currentSystemDefault(),val clock:Clock=Clock.System,val dateOrder:MapDateOrder=MapDateOrder.DayFirst) {
+    val saved:()->Unit,val feet:Boolean=false,val zone:TimeZone=TimeZone.currentSystemDefault(),val clock:Clock=Clock.System,val dateOrder:MapDateOrder=MapDateOrder.DayFirst,val revision:Long=0L) {
     fun ctx()=WriteContext(active.space,clock.now(),zone,active.personId){UUID.randomUUID().toString()}
     suspend fun book():MapBook {check(current());return RoomMapReader(store,active.space,zone).load(language).also{check(current())}}
     private val role get()=if(active.canEdit)CollectionRole.Editor else active.role?:CollectionRole.Viewer
@@ -45,6 +46,9 @@ internal class MapsSession(val store:RecordStore,val active:ActiveRecords,val la
     }
     suspend fun move(item:RoomMapItem,id:String?,input:String?)=commit{RoomMapMoves(store,ctx(),role).move(item,id,input)}
     suspend fun undo(receipt:RoomMoveReceipt)=commit{RoomMapMoves(store,ctx(),role).undo(receipt)}
+    suspend fun checkNeighbour(room:String,id:String)=commit {
+        checkMapNeighbour(store,ctx(),role,language,room,id) to Unit
+    }
     suspend fun inspect(id:String,quarantine:Boolean)=commit{
         val q=if(quarantine)SyncedSettingsLoader(store,active.space,ctx().copy(space=active.person)).load().quarantineDays else 14
         RoomMapMoves(store,ctx(),role).inspect(id,quarantine,q) to Unit

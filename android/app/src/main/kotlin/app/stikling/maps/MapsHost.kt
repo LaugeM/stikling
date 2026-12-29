@@ -24,6 +24,7 @@ import app.stikling.core.rooms.*
 import app.stikling.core.storage.*
 import app.stikling.core.today.*
 import app.stikling.edits.*
+import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plantform.GuardForm
 import app.stikling.problems.BackButton
 import app.stikling.problems.Buttons
@@ -71,7 +72,7 @@ internal fun MapPage(content: @Composable ColumnScope.() -> Unit) = Page(content
                     val feet=withContext(Dispatchers.IO){store.personalUnits(active.person,TimeZone.currentSystemDefault()).inches}
                     val zone=TimeZone.currentSystemDefault()
                     val dates=withContext(Dispatchers.IO){store.mapDateOrder(active,zone)}
-                    val s=MapsSession(store,active,language,{app.sync.state.value.active==active},{app.sync.localWrite(active)},feet,zone,dateOrder=dates)
+                    val s=MapsSession(store,active,language,{app.sync.state.value.active==active},{app.sync.localWrite(active)},feet,zone,dateOrder=dates,revision=revision)
                     val next=withContext(Dispatchers.IO){s.book()}
                     session=s;book=next;error=false
                 }catch(e:CancellationException){throw e}catch(_:Exception){error=true}
@@ -104,6 +105,16 @@ internal class MapSaveModel:ViewModel() {
     var subject by mutableStateOf<String?>(null);private set
     val question=FormQuestion()
     private val picked=mutableMapOf<String,EditAnswers>()
+    fun finished(copy:SheetCopy) {
+        // Clear an off-Bundle draft even when the form is covered in this frame.
+        viewModelScope.launch { copy.clear() }
+        completed = 0
+        error = false
+        gone = false
+        subject = null
+        picked.clear()
+        question.clear()
+    }
     fun save(s:MapsSession,form:MapForm){
         if(busy||completed!=0)return
         val who=subject; if(who!=null)picked[who]=question.answers
@@ -122,29 +133,52 @@ internal class MapSaveModel:ViewModel() {
 /** Holds large original/draft copies off the Bundle; saving is independent of the Composition's lifecycle. */
 @Composable
 internal fun MapEditor(
-    session:MapsSession,book:MapBook,room:String?,back:()->Unit,invalidInput:Boolean=false,
-    content:@Composable ColumnScope.(MapForm,Boolean,(MapForm)->Unit,((()->Unit))->Unit)->Unit,
+    session:MapsSession,book:MapBook,room:String?,back:()->Unit,openNext:(String)->Unit,
+    invalidInput:Boolean=false,onFresh:()->Unit={},
+    content:@Composable ColumnScope.(MapForm,Boolean,(MapForm)->Unit,(String)->Unit)->Unit,
 ){
     val active=session.active
     val root=LocalContext.current.noBackupFilesDir
     val token=rememberSaveable(active.space.id,room){UUID.randomUUID().toString()}
-    val copy=remember(active.person,token){SheetCopy(SheetCopy.folder(root,active.person),token)}
+    var generation by rememberSaveable(active.space.id,room){mutableIntStateOf(0)}
+    val copy=remember(active.person,token,generation){
+        // A completed form can be reopened before its old files finish clearing.
+        val fileId=if(generation==0)token else UUID.nameUUIDFromBytes("$token|$generation".toByteArray(Charsets.UTF_8)).toString()
+        SheetCopy(SheetCopy.folder(root,active.person),fileId)
+    }
     val saver=remember(copy){Saver<String,String>(save={copy.saveText("draft",it)},restore={copy.readText("draft",it)})}
-    var text by rememberSaveable(active.space.id,room,stateSaver=saver){mutableStateOf(Json.encodeToString(if(room==null) MapForm.home(book) else MapForm.room(book,book.rooms.first{it.id==room})))}
-    val form=remember(text,book){Json.decodeFromString<MapForm>(text).withBook(book)}
+    // Empty means open from the current book, also when the page is uncovered after a save/discard.
+    var text by rememberSaveable(active.space.id,room,stateSaver=saver){mutableStateOf("")}
+    val form=remember(text,book){if(text.isNotEmpty()) Json.decodeFromString<MapForm>(text).withBook(book)
+        else if(room==null) MapForm.home(book) else MapForm.room(book,book.rooms.first{it.id==room})}
     val write=viewModel<MapSaveModel>(key="map|${active.space.id}|${active.person.id}|$room|$token")
     var ask by rememberSaveable(active.space.id,room){mutableStateOf(false)}
-    // A changed target must be selected by the caller again after a process restoration.
-    var after by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var leaveAfter by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val canChange=!write.busy&&!write.gone&&write.completed==0
-    fun leave(){if(write.busy)return; if(form.dirty||invalidInput){leaveAfter=back;ask=true}else back()}
-    BackHandler{leave()}
-    GuardForm("maps|$room|$token",active.space.id,null,form.dirty||invalidInput||write.busy,false,leave=back,saving=write.busy)
-    val latestBack by rememberUpdatedState(back)
-    LaunchedEffect(write.completed){if(write.completed>0)(after?:latestBack).invoke()}
+    // Save the requested destination, not a callback. Rotation while saving must still go to the requested place.
+    var nextPlace by rememberSaveable(active.space.id,room){mutableStateOf<String?>(null)}
+    var departing by remember(token){mutableStateOf(false)}
+    val canChange=!departing&&!write.busy&&!write.gone&&write.completed==0
+    val guard=LocalUnsavedForms.current
+    val formId="maps|$room|$token"
+    fun finish(destination:String?) {
+        if(departing)return
+        departing=true
+        guard?.forget(formId) // The page can be covered in this frame, before GuardForm's next SideEffect.
+        text=""; ask=false; nextPlace=null
+        write.finished(copy); generation++; onFresh()
+        if(destination==null) back() else openNext(destination)
+    }
+    fun leave(destination:String?=null) {
+        if(departing||write.busy||write.completed!=0)return
+        nextPlace=destination
+        if(form.dirty||invalidInput)ask=true else finish(destination)
+    }
+    fun stay() { ask=false; nextPlace=null }
+    fun submit() { if(!departing&&!invalidInput)write.save(session,form) }
+    BackHandler{if(ask)stay() else leave()}
+    GuardForm(formId,active.space.id,null,form.dirty||invalidInput||write.busy,false,leave={finish(null)},saving=write.busy)
+    LaunchedEffect(write.completed){if(write.completed>0)finish(nextPlace)}
     if (ask) {
-        Dialog(onDismissRequest = { ask = false }) {
+        Dialog(onDismissRequest = ::stay) {
             Surface(shape = MaterialTheme.shapes.extraLarge) {
                 // In short landscape at large text the title and all three choices
                 // must scroll together; none of them is a fixed-height footer.
@@ -152,17 +186,15 @@ internal fun MapEditor(
                     Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Heading(stringResource(R.string.map_home_unsaved))
+                    Heading(stringResource(if (room == null) R.string.map_home_unsaved else R.string.map_room_unsaved))
                     PrimaryButton(stringResource(R.string.map_home_save_and_go), !write.busy && !invalidInput, {
                         ask = false
-                        after = leaveAfter
-                        write.save(session, form)
+                        submit()
                     })
                     Action(stringResource(R.string.map_home_go_without_saving)) {
-                        ask = false
-                        (leaveAfter ?: back).invoke()
+                        finish(nextPlace)
                     }
-                    QuietButton(stringResource(R.string.rooms_cancel), true, { ask = false })
+                    QuietButton(stringResource(R.string.rooms_cancel), true, ::stay)
                 }
             }
         }
@@ -172,20 +204,18 @@ internal fun MapEditor(
             else book.place(room)?.let { stringResource(R.string.map_title, it.name) } ?: stringResource(R.string.map_room_list)
         MapBack(parent, !write.busy) { leave() }
         if(form.missingEdited(book))Notice(stringResource(R.string.map_place_disappeared))
-        content(form,canChange,{ if(!write.busy&&write.completed==0)text=Json.encodeToString(it) },{ go->
-            if(!write.busy){if(form.dirty||invalidInput){leaveAfter=go;ask=true}else go()}
-        })
+        key(generation) { content(form,canChange,{ if(canChange)text=Json.encodeToString(it) },{ leave(it) }) }
         if(write.question.question!=null){
             val who=book.place(write.subject.orEmpty())?.name.orEmpty();val label=stringResource(R.string.map_changed)
             val res=LocalContext.current.resources
             val words=remember(who,label,res,session.feet,session.language){MapConflictWords(res,who,session.feet,session.language,label)}
             Notice(label)
-            NewerVersion(write.question,words,canChange,{write.save(session,form)},back)
+            NewerVersion(write.question,words,canChange,::submit,{finish(nextPlace)})
         }
         if(write.gone) Notice(stringResource(R.string.map_map_changed))
         if(write.error) Notice(stringResource(R.string.problems_app_save_failed))
         Buttons {
-            PrimaryButton(stringResource(R.string.rooms_save), canChange && !invalidInput, { write.save(session, form) })
+            PrimaryButton(stringResource(R.string.rooms_save), canChange && !invalidInput, ::submit)
             Action(stringResource(R.string.rooms_cancel), !write.busy) { leave() }
         }
     }

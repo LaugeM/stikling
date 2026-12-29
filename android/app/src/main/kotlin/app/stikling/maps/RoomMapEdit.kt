@@ -9,7 +9,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.stikling.ActiveRecords
 import app.stikling.R
+import app.stikling.core.maps.*
 import app.stikling.core.rooms.*
+import app.stikling.problems.Chips
 import app.stikling.problems.Buttons
 import app.stikling.problems.Label
 import app.stikling.problems.Muted
@@ -26,10 +28,15 @@ private val MapScale.caption get()=when(this){MapScale.Small->R.string.map_size_
 internal fun RoomMapEdit(active:ActiveRecords,roomId:String,spotId:String?=null,back:()->Unit,open:(MapLink)->Unit)=
     OpenMaps(active,"arrange|$roomId|$spotId",0,true,back,stringResource(R.string.map_show_map)){session,book->
         val p=book.room(roomId)
-        var badFields by rememberSaveable(roomId){mutableStateOf(emptyList<String>())}
         if(p==null||p.left) MapPage{MapBack(p?.let { stringResource(R.string.map_title,it.name) } ?: stringResource(R.string.map_room_list),go=back);Notice(stringResource(R.string.map_no_access))}
-        else MapEditor(session,book,p.id,back,badFields.isNotEmpty()){form,enabled,edit,ask->
-            var selected by rememberSaveable(p.id){mutableStateOf(spotId?:book.canonical(roomId)?.takeIf{it!=p.id})}
+        else RoomArrangeView(session,book,p,spotId?:book.canonical(roomId)?.takeIf{it!=p.id},back,open)
+    }
+
+@Composable
+internal fun RoomArrangeView(session:MapsSession,book:MapBook,p:MapPlace,spotId:String?,back:()->Unit,open:(MapLink)->Unit) {
+    var badFields by rememberSaveable(p.id){mutableStateOf(emptyList<String>())}
+    MapEditor(session,book,p.id,back,{ open(MapLink.Place(it)) },badFields.isNotEmpty(),{ badFields=emptyList() }){form,enabled,edit,ask->
+            var selected by rememberSaveable(p.id){mutableStateOf(spotId)}
             val scene=remember(book,form,p){book.scene(p,form.draft)}
             val spot=scene.spots.find{it.id==selected}
             val target=spot?.id?:p.id
@@ -40,29 +47,36 @@ internal fun RoomMapEdit(active:ActiveRecords,roomId:String,spotId:String?=null,
             fun place(side:MapSide,at:Double){val(x,y)=MapGeometry.shares(side,at);set(xy(x,y)+("wall" to JsonPrimitive(side.name)))}
             Title(stringResource(R.string.map_edit_title,p.name))
             Muted(stringResource(R.string.map_choose_place))
-            MapDrawing(scene.w,scene.d,scene.h,scene.spots.map { MapTile(it.id,it.box,it.z,it.z+it.h,side=it.side,kind=it.kind) },
-                DrawingView.Angled,0,selected,stringResource(R.string.map_choose_label)){if(enabled&&badFields.isEmpty())selected=it}
+            val items=remember(book,p){book.items.filter { book.room(it.at)?.id==p.id }}
+            val floorName=stringResource(if(scene.spots.isEmpty())R.string.map_in_the_room else R.string.map_elsewhere)
+            val tiles=remember(scene,items,spot,floorName){roomTiles(scene,p.id,items,floorName,
+                MapFocus(spot=spot?.id),MapPaint.Plants,null,emptyMap(),emptyMap())}
+            MapDrawing(scene.w,scene.d,scene.h,tiles,DrawingView.Angled,MapFocus.wallTurn(spot?.side)?:0,selected,stringResource(R.string.map_choose_label)){
+                if(enabled&&badFields.isEmpty())selected=(items.firstOrNull { item->item.id==it }?.at?:it).takeUnless { id->id==p.id }
+            }
             Panel {
                 Label(stringResource(R.string.map_choose_label))
-                Buttons {
-                    Action(stringResource(R.string.map_the_room),enabled&&badFields.isEmpty()){selected=null}
-                    for(item in scene.spots)Action(item.name,enabled&&badFields.isEmpty()){selected=item.id}
-                }
+                Chips(listOf(p.id to stringResource(R.string.map_the_room))+scene.spots.map { it.id to it.name },
+                    { it==target }, { selected=it.takeUnless { id -> id==p.id } }, enabled&&badFields.isEmpty())
             }
             if(spot==null) Panel {
                 MapHeading(stringResource(R.string.map_room_size))
-                Buttons {
-                    for(scale in MapScale.entries)Action(stringResource(scale.caption),enabled){badFields=emptyList();val(w,d)=MapGeometry.size(scale);set(mapOf("width" to JsonPrimitive(w),"depth" to JsonPrimitive(d)))}
-                }
+                var measuresVersion by rememberSaveable { mutableIntStateOf(0) }
+                Chips(MapScale.entries.map { it to stringResource(it.caption) }, { scale ->
+                    val (w,d)=MapGeometry.size(scale); abs(w-scene.w)<.005 && abs(d-scene.d)<.005
+                }, { scale ->
+                    badFields=emptyList(); measuresVersion++; val(w,d)=MapGeometry.size(scale)
+                    set(mapOf("width" to JsonPrimitive(w),"depth" to JsonPrimitive(d)))
+                }, enabled)
                 var exact by rememberSaveable(p.id){mutableStateOf(false)}
                 Action(stringResource(R.string.map_exact),enabled&&badFields.isEmpty()){exact=!exact}
                 val unit=stringResource(if(session.feet)R.string.map_unit_ft else R.string.map_unit_m)
                 fun length(n:Double)=formatLength(n,session.feet,session.language)+" "+unit
                 Notice(stringResource(R.string.map_exact_summary,length(scene.w),length(scene.d),length(scene.h)))
-                if(exact){MeasureField(R.string.map_width,scene.w,1.0,20.0,enabled,session,{valid("width",it)}){number("width",it)}
+                if(exact)key(measuresVersion){MeasureField(R.string.map_width,scene.w,1.0,20.0,enabled,session,{valid("width",it)}){number("width",it)}
                     MeasureField(R.string.map_depth,scene.d,1.0,20.0,enabled,session,{valid("depth",it)}){number("depth",it)}
                     MeasureField(R.string.map_wall_height,scene.h,1.8,6.0,enabled,session,{valid("height",it)}){number("height",it)}}
-                if(scene.spots.isEmpty()){Text(stringResource(R.string.map_no_spots));Action(stringResource(R.string.map_room_link),enabled){ask{open(MapLink.Place(p.id))}}}
+                if(scene.spots.isEmpty()){Text(stringResource(R.string.map_no_spots));Action(stringResource(R.string.map_room_link),enabled){ask(p.id)}}
             }else Panel {
                 MapHeading(spot.name)
                 Notice(stringResource(R.string.map_map_label,stringResource(spot.kind.caption),stringResource(spot.side.caption)))
@@ -75,23 +89,23 @@ internal fun RoomMapEdit(active:ActiveRecords,roomId:String,spotId:String?=null,
                     set(f)
                 }
                 Label(stringResource(R.string.map_kind))
-                Buttons {
-                    for(k in Furniture.entries)Action(stringResource(k.caption),enabled&&k!=spot.kind){
-                        val scale=MapScale.entries.firstOrNull{abs(MapGeometry.measures(spot.kind,it).width-spot.w)<.005}?:MapScale.Medium
-                        preset(k,scale,true)
-                    }
+                val currentSize=MapScale.entries.firstOrNull { scale ->
+                    val m=MapGeometry.measures(spot.kind,scale)
+                    abs(spot.w-m.width)<.005 && abs(spot.d-m.depth)<.005 &&
+                        (spot.kind in setOf(Furniture.Floor,Furniture.Hanging)||abs(spot.h-m.height)<.005)
                 }
+                Chips(Furniture.entries.map { it to stringResource(it.caption) }, { it==spot.kind },
+                    { if(it!=spot.kind)preset(it,currentSize?:MapScale.Medium,true) }, enabled)
                 Label(stringResource(R.string.map_where))
-                Buttons {
-                    for(side in MapSide.entries)Action(stringResource(side.caption),enabled&&spot.side!=side){
-                        place(side,if(side==MapSide.Middle||spot.side==MapSide.Middle).5 else MapGeometry.along(spot))}
-                }
+                Chips(MapSide.entries.map { it to stringResource(it.caption) }, { it==spot.side }, { side ->
+                    if(side!=spot.side)place(side,if(side==MapSide.Middle||spot.side==MapSide.Middle).5 else MapGeometry.along(spot))
+                }, enabled)
                 val along=MapGeometry.along(spot);val middle=spot.side==MapSide.Middle
                 val free=if(spot.side in listOf(MapSide.Left,MapSide.Right))scene.d-spot.box.depth else scene.w-spot.box.width
                 if(!middle){
                     Label(stringResource(R.string.map_along))
-                    for((value,id) in listOf(0.0 to R.string.map_along_left,.5 to R.string.map_along_centre,1.0 to R.string.map_along_right))
-                        Action(stringResource(id),enabled&&abs(value-along)>1e-6){place(spot.side,value)}
+                    Chips(listOf(0.0 to stringResource(R.string.map_along_left),.5 to stringResource(R.string.map_along_centre),
+                        1.0 to stringResource(R.string.map_along_right)), { MapPresets.alongSelected(along,it) }, { place(spot.side,it) }, enabled)
                 }
                 Label(stringResource(R.string.map_nudge))
                 Buttons {
@@ -102,14 +116,19 @@ internal fun RoomMapEdit(active:ActiveRecords,roomId:String,spotId:String?=null,
                         val next=MapGeometry.nudged(spot.sy,n,scene.d-spot.box.depth)
                         Action(stringResource(id),enabled&&next!=spot.sy){set(xy(spot.sx,next))}}
                 }
-                Notice(stringResource(R.string.map_position,round(spot.box.x*100)/100,round(spot.box.y*100)/100))
+                val unit=stringResource(if(session.feet)R.string.map_unit_ft else R.string.map_unit_m)
+                fun position(n:Double)=formatLength(n,session.feet,session.language)+" "+unit
+                Notice(stringResource(R.string.map_position,position(spot.box.x),position(spot.box.y)))
                 Label(stringResource(R.string.map_spot_size))
-                for(scale in MapScale.entries)Action(stringResource(scale.caption),enabled){preset(spot.kind,scale,false)}
+                Chips(MapScale.entries.map { it to stringResource(it.caption) }, { it==currentSize }, { preset(spot.kind,it,false) }, enabled)
                 if(spot.kind in setOf(Furniture.Hanging,Furniture.WallShelf)){
-                    Label(stringResource(R.string.map_how_high));val high=max(.1,scene.h-.2-spot.h)
-                    for((label,value) in listOf(R.string.map_height_low to scene.h*.35,R.string.map_height_middle to scene.h*.55,
-                        R.string.map_height_high to scene.h*.75,R.string.map_lower to spot.z-.1,R.string.map_higher to spot.z+.1)){
-                        val next=(round(value*100)/100).coerceIn(.1,high)
+                    Label(stringResource(R.string.map_how_high))
+                    fun raised(value:Double)=MapPresets.raised(scene.h,spot.h,value)
+                    Chips(listOf(.35 to stringResource(R.string.map_height_low),.55 to stringResource(R.string.map_height_middle),
+                        .75 to stringResource(R.string.map_height_high)), { MapPresets.heightSelected(scene.h,spot.z,it) },
+                        { number("raised",raised(MapPresets.heightAt(scene.h,it))) },enabled)
+                    for((label,value) in listOf(R.string.map_lower to spot.z-.1,R.string.map_higher to spot.z+.1)){
+                        val next=raised(value)
                         Action(stringResource(label),enabled&&abs(spot.z-next)>.0005){number("raised",next)}
                     }
                 }

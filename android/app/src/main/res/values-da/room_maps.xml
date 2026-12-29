@@ -155,14 +155,13 @@
   <string name="map_no_access">Dette sted er ikke længere tilgængeligt.</string>
   <string name="map_change_size">Skift størrelse</string>
   <string name="map_invalid_value">Brug et tal inden for det viste interval.</string>
-  <string name="map_seen_no_signs">Set efter, ingen tegn</string>
+  <string name="map_seen_no_signs">Tjekket, ingen tegn</string>
   <string name="map_plant_info">Plante</string>
   <string name="map_cutting_info">Stikling</string>
   <string name="map_apply_number">Anvend</string>
   <string name="map_room_list">Rum</string>
   <string name="map_light_lux">%1$s lux</string>
   <string name="map_step_direction">%1$s: %2$s</string>
-  <string name="map_spot_counts">%1$s planter, %2$s stiklinger</string>
   <string name="map_long_date">%1$s: %2$s</string>
   <string name="map_choose_place">Vælg et rum eller et sted</string>
   <string name="map_try_again">Prøv igen</string>
@@ -179,4 +178,8 @@
   <string name="map_conflict_column">Nummer fra venstre</string>
   <string name="map_conflict_unset">Ikke valgt</string>
   <string name="map_conflict_unknown">Ukendt værdi (%1$s)</string>
+  <string name="map_came_in">%1$s er kommet ind udefra.</string>
+  <string name="map_not_now">Ikke nu</string>
+  <string name="map_before_move">Fra før flytningen, flyttet fra den %1$s</string>
+  <string name="map_room_unsaved">Dine ændringer i rummet er ikke gemt.</string>
 </resources>

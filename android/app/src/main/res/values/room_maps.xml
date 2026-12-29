@@ -162,7 +162,6 @@
   <string name="map_room_list">Rooms</string>
   <string name="map_light_lux">%1$s lux</string>
   <string name="map_step_direction">%1$s: %2$s</string>
-  <string name="map_spot_counts">%1$s plants, %2$s cuttings</string>
   <string name="map_long_date">%1$s: %2$s</string>
   <string name="map_choose_place">Choose a room or spot</string>
   <string name="map_try_again">Try again</string>
@@ -179,4 +178,8 @@
   <string name="map_conflict_column">Number from the left</string>
   <string name="map_conflict_unset">Not set</string>
   <string name="map_conflict_unknown">Unknown value (%1$s)</string>
+  <string name="map_came_in">%1$s came in from outside.</string>
+  <string name="map_not_now">Not now</string>
+  <string name="map_before_move">From before the move, left %1$s</string>
+  <string name="map_room_unsaved">Your changes to this room haven\'t been saved.</string>
 </resources>

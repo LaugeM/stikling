@@ -5,9 +5,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import app.stikling.ActiveRecords
 import app.stikling.R
+import app.stikling.core.maps.*
 import app.stikling.core.rooms.*
 import app.stikling.problems.Buttons
 import app.stikling.problems.Heading
+import app.stikling.problems.Chips
 import app.stikling.problems.Label
 import app.stikling.problems.Muted
 import app.stikling.problems.Panel
@@ -35,7 +37,7 @@ internal fun HomeArrangeView(s: MapsSession, book: MapBook, back: () -> Unit, op
         }
         return
     }
-    MapEditor(s, book, null, back) { form, enabled, edit, ask ->
+    MapEditor(s, book, null, back, { open(MapLink.Arrange(it)) }) { form, enabled, edit, ask ->
         val visible = remember(book) { book.rooms.filterNot { it.left }.map { it.id }.toSet() }
         val home = remember(book, form) { book.home(form.positions(visible)) }
         var picked by rememberSaveable { mutableStateOf(home.first().at.id) }
@@ -49,9 +51,7 @@ internal fun HomeArrangeView(s: MapsSession, book: MapBook, back: () -> Unit, op
         }
         Panel {
             Label(stringResource(R.string.map_home_room_to_move))
-            Buttons {
-                for (r in home) Action(book.place(r.at.id)!!.name, enabled) { picked = r.at.id }
-            }
+            Chips(home.map { it.at.id to book.place(it.at.id)!!.name }, { it == at.id }, { picked = it }, enabled)
         }
         Panel {
             Heading(room.name)
@@ -70,7 +70,7 @@ internal fun HomeArrangeView(s: MapsSession, book: MapBook, back: () -> Unit, op
             // Immediately follows the wrapping controls, not five full button rows away.
             Notice(stringResource(R.string.map_home_step, at.turn * 90))
             Action(stringResource(R.string.map_home_change_size, room.name), enabled) {
-                ask { open(MapLink.Arrange(room.id)) }
+                ask(room.id)
             }
         }
     }

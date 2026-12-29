@@ -5,8 +5,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import app.stikling.ActiveRecords
 import app.stikling.R
+import app.stikling.core.maps.*
 import app.stikling.core.rooms.*
 import app.stikling.core.storage.webField
+import app.stikling.problems.Chips
 import app.stikling.problems.Body
 import app.stikling.problems.Buttons
 import app.stikling.problems.Heading
@@ -57,20 +59,17 @@ internal fun HomeView(active: ActiveRecords, book: MapBook, plant: String? = nul
                 (r.stored.webField("homeRow") as? JsonPrimitive)?.intOrNull != null &&
                     (r.stored.webField("homeColumn") as? JsonPrimitive)?.intOrNull != null
             }
-            Muted(stringResource(when {
-                arranged == 0 -> R.string.map_guess
-                arranged < home.size -> R.string.map_home_some_guessed
-                else -> R.string.map_home_row_detail
-            }))
+            if (arranged < home.size) Muted(stringResource(if (arranged == 0) R.string.map_guess else R.string.map_home_some_guessed))
             MapDrawing(home.maxOf { it.box.x + it.box.width }, home.maxOf { it.box.y + it.box.depth }, .5,
-                homeTiles(book, home), if (flat) DrawingView.Flat else DrawingView.Angled, turn,
+                homeTiles(book, home, subject?.id), if (flat) DrawingView.Flat else DrawingView.Angled, turn,
                 subject?.takeIf { found != null }?.id ?: room, stringResource(R.string.map_home_row_detail)) { id ->
                 val tapped = book.items.find { it.id == id }
                 val owner = book.room(tapped?.at)
                 open(if (tapped != null && owner != null) MapLink.Room(owner.id, tapped.id) else roomLink(id))
             }
+            Chips(listOf(false to stringResource(R.string.map_view3_d), true to stringResource(R.string.map_view_flat)),
+                { it == flat }, { flat = it })
             Buttons {
-                Action(stringResource(if (flat) R.string.map_view3_d else R.string.map_view_flat)) { flat = !flat }
                 Action(stringResource(R.string.map_turn)) { turn = (turn + 1) % 4 }
             }
             if (subject != null) Panel {
@@ -91,7 +90,7 @@ internal fun HomeView(active: ActiveRecords, book: MapBook, plant: String? = nul
                 val items = book.items.filter { book.room(it.at)?.id == place.id }
                 Panel {
                     Action(place.name) { open(roomLink(place.id)) }
-                    Muted(stringResource(R.string.map_spot_counts, items.count { !it.cutting }, items.count { it.cutting }))
+                    Muted(mapHeld(items))
                 }
             }
         }
