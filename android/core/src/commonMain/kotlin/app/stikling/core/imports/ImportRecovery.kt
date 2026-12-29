@@ -9,6 +9,14 @@ import kotlinx.datetime.TimeZone
 import app.stikling.core.storage.*
 import kotlinx.serialization.json.*
 
+// A later entry can point to an imported subject through a list or a map, including
+// fields added by a newer client. Keep only the rows needed by undo and recovery.
+fun JsonElement.referencesImportedSubject(ids: Set<String>): Boolean = when (this) {
+    is JsonObject -> any { (key, value) -> guid(key) in ids || value.referencesImportedSubject(ids) }
+    is JsonArray -> any { it.referencesImportedSubject(ids) }
+    is JsonPrimitive -> guid(content) in ids
+}
+
 /** Durable local intent and result, separate from the collection's atomic writes.
  * A pending intent is reconciled under the pull lock before another write may be offered. */
 enum class ImportPhase { Adding, Imported, Undoing, Undone }
@@ -80,9 +88,10 @@ class ImportJournal(
          * a spot the import never created. This must use the current locked transaction read. */
         fun mayUndo(receipt: ImportChanges, records: List<RawRecord>, zone: TimeZone): Boolean = runCatching {
             val current = records.associateBy { it.key }
-            val guardedKinds = setOf("plants", "propagations", "ownFields", "careLogs", "places")
-            if (!receipt.records.filter { it.key.kind in guardedKinds }
-                    .all { current[it.key] == it }) return false
+            val written = receipt.records.mapTo(mutableSetOf()) { it.key }
+            val ids = receipt.added.toSet()
+            if (receipt.records.any { current[it.key] != it }) return false
+            if (records.any { it.key !in written && it.data.referencesImportedSubject(ids) }) return false
             // Undo removes newly created and reactivated field definitions. The
             // after-images alone do not prove that an unrelated plant has not
             // acquired a value in one of those definitions since the import.

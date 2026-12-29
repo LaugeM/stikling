@@ -336,4 +336,5 @@
   <string name="r7_transfer_import_uncertainundo" formatted="false">"Det kunne ikke fastslås, om fortrydelsen blev gennemført. Se efter i din samling; der foretages ikke flere ændringer her."</string>
   <string name="transfer_draft_lost">Dine valg kunne ikke gendannes. Start forfra.</string>
   <string name="transfer_sheet_limit">Del filen op i mindre lister med højst 2.000 rækker inklusive overskrifter og 100 kolonner.</string>
+  <string name="transfer_review_changed">Forhåndsvisningen har ændret sig. Gå tilbage til kolonnerne, og vælg rækkerne igen.</string>
 </resources>

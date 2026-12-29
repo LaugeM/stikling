@@ -142,6 +142,28 @@ class TransferScreensTest {
         waitFor(headings)
         waitFor(dates+words.get("Account.ImportDayFirst"))
     }
+    @Test fun refreshedParentStopsConfirmationUntilTheRowsAreReviewedAgain() {
+        val revision = androidx.compose.runtime.mutableLongStateOf(1L)
+        fun plant(last: Int, name: String) = RawRecord.read(MainSpaces.collection, "plants",
+            """{"id":"10000000-0000-4000-8000-00000000000$last","nickname":"$name"}""")
+        runBlocking { application.records.open().saveLocal(listOf(plant(1,"Mint"))) }
+        show { ImportPropagationsScreen(it.copy(revision=revision.longValue),{}) }
+        waitFor(words.get("Account.ImportUseCells"))
+        app.onNode(hasSetTextAction()).performTextInput("Name;Parent\nCutting;Mint")
+        click(words.get("Account.ImportUseCells"))
+        val next = words.get("Tidy.ImportNextCheck",words.count("Tidy.ImportPropagation",1))
+        click(next)
+        val add = words.count("Tidy.ImportAdd",1)
+        waitFor(add)
+        runBlocking { application.records.open().saveLocal(listOf(plant(1,"Old mint"),plant(2,"Mint"))) }
+        app.runOnIdle { revision.longValue++ }
+        waitFor(words.get("Import.ReviewChanged"))
+        app.onNodeWithText(add).assertDoesNotExist()
+        click(words.get("Account.ImportBackToColumns"))
+        click(next)
+        waitFor(words.get("Account.ImportTickToAdd"))
+    }
+
     @Test fun propagationImportHasItsOwnEntry(){show{ImportPropagationsScreen(it,{})};waitFor(words.get("Tidy.ImportPropsIntro"))}
     @Test fun compareHasAnOfflinePublicPageFallbackWithoutNetwork(){
         show { CompareScreen(it,{},{},lookup={PublicLookup(offline=true)}) }

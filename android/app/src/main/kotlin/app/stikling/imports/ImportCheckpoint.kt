@@ -11,7 +11,7 @@ internal class ImportCheckpoint(private val current: ReceiptFile, private val ol
     private var seen: String? = null
 
     fun load(): String? = synchronized(lock) {
-        val content = current.load() ?: old.load()?.also { current.save(it) }
+        val content = current.load() ?: old.load()?.also { persist(it) }
         old.clear()
         seen = content
         content
@@ -20,13 +20,17 @@ internal class ImportCheckpoint(private val current: ReceiptFile, private val ol
     /** Called under the same record lock as the batch write, before any records change. */
     fun begin(text: String) = synchronized(lock) {
         check(current.load() == null) { "A previous import must be reviewed first" }
-        current.save(text)
-        seen = text
+        persist(text)
     }
 
     fun save(text: String) = synchronized(lock) {
         check(seen != null && current.load() == seen) { "Import receipt changed" }
+        persist(text)
+    }
+
+    private fun persist(text: String) {
         current.save(text)
+        check(current.load() == text) { "Import receipt was not saved" }
         seen = text
     }
 

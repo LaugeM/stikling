@@ -38,6 +38,24 @@ class TransferSessionTest {
         override fun clear() { text = null }
     }
 
+    @Test fun aReceiptThatDidNotReachDiskStopsTheTransaction() = runBlocking {
+        val missing = object : ReceiptFile {
+            override fun save(text: String) = Unit
+            override fun load(): String? = null
+            override fun clear() = Unit
+        }
+        val s = session()
+        val kind = ImportKind.Plants
+        val plan = s.planImport(s.importing(kind),"Name\nMint",true,"",DateOrder.DayFirst,true)
+        val checkpoint = ImportCheckpoint(missing,SyntheticFile())
+        assertTrue(runCatching {
+            s.add(kind,plan.sheet,plan.matches,plan.dates.order,plan.rows) {
+                checkpoint.begin(ImportJournal(it).encode())
+            }
+        }.isFailure)
+        assertTrue(store.list(dst,"plants").isEmpty())
+    }
+
     @Test fun failedOrMissingDraftNeverRestoresDefaultSelections() {
         val full = object : ReceiptFile {
             override fun save(text: String) = throw java.io.IOException()

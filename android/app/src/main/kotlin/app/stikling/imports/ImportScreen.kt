@@ -260,11 +260,11 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
             return@TransferHost
         }
         if (reviewed != plan.stamp) {
-            Notice(w.get("Changed"))
+            Notice(w.get("Import.ReviewChanged"))
             TPrimary(w.get("Account.ImportBackToColumns"), !busy) {
                 reviewed=""
                 page=0
-                decisions="{}"
+                decisions=buildJsonObject { plan.rows.forEach { put(it.id,false) } }.toString()
                 stage=1
             }
             return@TransferHost

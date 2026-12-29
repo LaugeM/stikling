@@ -336,4 +336,5 @@
   <string name="r7_transfer_import_uncertainundo" formatted="false">"Could not establish whether Undo finished. Check your collection; no further changes will be made here."</string>
   <string name="transfer_draft_lost">Your choices could not be restored. Please start again.</string>
   <string name="transfer_sheet_limit">Split the file into smaller lists with at most 2,000 rows including headings and 100 columns.</string>
+  <string name="transfer_review_changed">The preview changed. Go back to the columns and select the rows again.</string>
 </resources>

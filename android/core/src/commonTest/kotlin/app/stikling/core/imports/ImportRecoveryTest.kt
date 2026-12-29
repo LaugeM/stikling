@@ -31,6 +31,18 @@ class ImportRecoveryTest {
     private fun restart(j:ImportJournal)=ImportJournal.decode(space,j.encode())
     private fun undo(receipt:ImportChanges,rows:List<RawRecord>)=ImportReview.undo(receipt,rows,later,CollectionRole.Editor,false)
 
+    @Test fun laterReferencesInListsAndMapKeysBlockTheWholeUndo() {
+        val receipt = importRows()
+        val id = receipt.added.first().uppercase()
+        for (reference in listOf("""[{"subjectId":"$id"}]""", """{"$id":true}""")) {
+            val child = RawRecord.read(space, "photos",
+                """{"id":"a0000000-0000-4000-8000-000000000099","futureField":$reference}""")
+            val rows = receipt.records + child
+            assertFalse(ImportJournal.mayUndo(receipt, rows, later.zone))
+            assertFailsWith<IllegalArgumentException> { undo(receipt, rows) }
+        }
+    }
+
     @Test fun renamedImportedRoomCannotBeDeletedByUndo() {
         val receipt=importRows();val room=receipt.records.single{it.key.kind=="places"}
         val renamed=changed(room,"name","Newer room")
