@@ -645,7 +645,7 @@ class OwnKindsScreenTest {
             ))
         }
         app.onNodeWithText("More").performClick()
-        app.onNodeWithText("Kinds of care").performClick()
+        app.onNodeWithText("Kinds of care").performScrollTo().performClick()
         waitFor("Misted")
         app.onNodeWithText("Misted").performClick()
         waitFor("Edit kind of care")
@@ -702,7 +702,7 @@ class OwnKindsScreenTest {
             ))
         }
         app.onNodeWithText("More").performClick()
-        app.onNodeWithText("Kinds of care").performClick()
+        app.onNodeWithText("Kinds of care").performScrollTo().performClick()
         waitFor("Misted")
         app.onNodeWithText("Misted").performClick()
         waitFor("Edit kind of care")

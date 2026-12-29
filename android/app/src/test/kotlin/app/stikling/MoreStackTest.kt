@@ -3,9 +3,12 @@ package app.stikling
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -43,6 +46,25 @@ class MoreStackTest {
         app.onNodeWithText("LOOK UP").assertDoesNotExist()
         app.onNodeWithText("All supplies").assertExists()
         app.onNodeWithText("Sellers").assertExists()
+    }
+
+    @Test
+    fun sellersGoesBackToThePageThatOpenedIt() {
+        fun waitFor(text: String) = app.waitUntil(10_000) {
+            app.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+        val intro = app.activity.getString(R.string.promises_sellers_supplies_sellers_intro)
+        app.onNodeWithText("More").performClick()
+        app.onNodeWithText("Sellers").performScrollTo().performClick()
+        waitFor(intro)
+        val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+        app.onNode(hasText("More") and button).performClick()
+        app.onNodeWithText("All supplies").performScrollTo().performClick()
+        waitFor("Sellers")
+        app.onNodeWithText("Sellers").performClick()
+        waitFor(intro)
+        app.onNodeWithText("Supplies").performClick()
+        waitFor("Shopping list")
     }
 
     @Test

@@ -53,6 +53,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import kotlinx.serialization.json.Json
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -668,10 +669,14 @@ internal fun StiklingApp(
                                     personal = personalSettings,
                                     notifications = notificationSettings,
                                 )
-                                is MoreDestination.CollectionPage -> RecordsPage(checkNotNull(sync.active)) {
-                                    destination.Content(MorePageContext(
-                                        collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
-                                    ))
+                                is MoreDestination.CollectionPage -> {
+                                    // Keep drafts across role changes. The keys must also match after a process restart.
+                                    val route = remember(destination) { Json.encodeToString(MoreDestination.serializer(), destination) }
+                                    key(collection.space.owner.name, collection.space.id, route) {
+                                        destination.Content(MorePageContext(
+                                            collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
+                                        ))
+                                    }
                                 }
                             }
                         }
