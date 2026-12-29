@@ -1,0 +1,35 @@
+<resources>
+    <string name="r7_lampsheading">Grow lights</string>
+    <string name="r7_lampsnone">No grow light here.</string>
+    <string name="r7_lampadd">Add a grow light</string>
+    <string name="r7_lampwatts">%1$s W</string>
+    <string name="r7_lamphours">%1$s h a day</string>
+    <string name="r7_lampfromroom">The room\'s</string>
+    <string name="r7_lampsheetadd">Add a grow light</string>
+    <string name="r7_lampsheetedit">Grow light</string>
+    <string name="r7_lampname">Name</string>
+    <string name="r7_lamplights">What it lights</string>
+    <string name="r7_lampwattslabel">Watts</string>
+    <string name="r7_lamphourslabel">Hours a day</string>
+    <string name="r7_lampnote">Note</string>
+    <string name="r7_lampremove">Remove</string>
+    <string name="r7_lampsaveerror">Couldn\'t save the grow light: %1$s</string>
+    <string name="r7_lampdefaultname">Grow light</string>
+    <string name="r7_save">Save</string>
+    <string name="r7_cancel">Cancel</string>
+    <string name="r7_back">Back</string>
+    <string name="r7_remove">Remove</string>
+    <string name="r7_edit">Edit</string>
+    <string name="r7_spothistorygone">This room or spot is gone.</string>
+    <string name="r7_readingdate">Date</string>
+    <string name="r7_readinglight">Light</string>
+    <string name="r7_readinghumidity">Humidity</string>
+    <string name="r7_readingtemperature">Temperature</string>
+    <string name="r7_readingnote">Note</string>
+    <string name="r7_addcamera">Take a photo</string>
+    <string name="r7_labelopen">Open</string>
+    <string name="r7_labelremove">Remove</string>
+    <string name="r7_markkeyslabel">Photo to mark. Move the cross with the arrow keys, then press Enter to mark a plant there.</string>
+    <string name="r7_backtolist">Shelf photos</string>
+    <string name="r7_readingtimeinvalid">Enter a valid time or leave it empty.</string>
+</resources>

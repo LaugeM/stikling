@@ -1,0 +1,103 @@
+package app.stikling.readings
+
+import app.stikling.ActiveRecords
+import app.stikling.account.Login
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.lights.RoomMeterForm
+import app.stikling.core.plantform.PlantFormUnits
+import app.stikling.core.shelves.ShelfPoint
+import app.stikling.core.storage.*
+import app.stikling.storage.contract.MemoryRecordStore
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import org.junit.Assert.*
+import org.junit.Test
+
+class RoomsSessionTest {
+    private val store=MemoryRecordStore()
+    private var here=true
+    private var changed=0
+    private val s=RoomsSession(store,ActiveRecords(),{here},{changed++},TimeZone.UTC)
+    private fun id(n:Int)="a2000000-0000-4000-8000-"+n.toString().padStart(12,'0')
+    private fun raw(kind:String,n:Int,body:String)=RawRecord.read(s.space,kind,"{\"id\":\""+id(n)+"\","+body+"}")
+    @Test fun changingCollectionBeforeCommitCannotWriteAnything()=runBlocking {
+        store.saveLocal(listOf(raw("places",1,"\"name\":\"Test room\"")))
+        here=false
+        val status=runCatching {s.meterSave(id(2),id(1),null,PlantFormUnits(),RoomMeterForm(LocalDate(2025,1,1),light="2000"),emptySet(),EditAnswers())}
+        assertTrue(status.isFailure)
+        assertTrue(s.all("placeReadings").isEmpty());assertEquals(0,changed)
+    }
+    @Test fun sameNewReadingTwiceSavesOnceWithSameIdAndNoExtraSync()=runBlocking {
+        store.saveLocal(listOf(raw("places",1,"\"name\":\"Test room\"")))
+        val f=RoomMeterForm(LocalDate(2025,1,1),"09:30","890")
+        repeat(2){s.meterSave(id(2),id(1),null,PlantFormUnits(),f,emptySet(),EditAnswers())}
+        val m=requireNotNull(s.meter(id(1),false))
+        assertEquals(id(2),m.page.rows.single().id);assertEquals(890,m.page.rows.single().values.lux);assertEquals(1,changed)
+    }
+    @Test fun invalidTimeCannotWriteExistingReadingButClearingAndValidTimeCan()=runBlocking {
+        val old=raw("placeReadings",2,"\"placeId\":\""+id(1)+"\",\"day\":\"2025-01-01\",\"lux\":890,\"time\":\"12:30:00\"")
+        store.saveLocal(listOf(raw("places",1,"\"name\":\"Test room\""),old))
+        val snapshot=requireNotNull(s.meter(id(1),false))
+        val form=snapshot.page.open(s.now(),snapshot.page.rows.single())
+        suspend fun edit(original:RawRecord,time:String) = s.meterSave(id(2),id(1),original,snapshot.page.units,
+            form.copy(time=time),setOf("time"),EditAnswers())
+        assertTrue(runCatching{edit(old,"25:00")}.isFailure)
+        assertEquals(old.json,s.one("placeReadings",id(2))!!.json);assertEquals(0,changed)
+        edit(old,"")
+        val cleared=requireNotNull(s.one("placeReadings",id(2)))
+        assertNull(s.meter(id(1),false)!!.page.rows.single().time)
+        edit(cleared,"14:05")
+        assertEquals(kotlinx.datetime.LocalTime(14,5),s.meter(id(1),false)!!.page.rows.single().time)
+        assertEquals(2,changed)
+    }
+
+    @Test fun shelfMarkReplayAndDeleteAreAtomicAndNeverDeleteThePlant()=runBlocking {
+        store.saveLocal(listOf(raw("places",1,"\"name\":\"Shelf\""),raw("plants",2,"\"nickname\":\"Blue\""),
+            raw("photos",3,"\"subjectType\":\"Place\",\"subjectId\":\""+id(1)+"\"")))
+        val item=s.shelves("en").picks(id(3),"Blue").items.single()
+        repeat(2){s.mark(id(4),id(3),item,ShelfPoint(.2,.8))}
+        assertEquals(1,changed);assertEquals(1,s.shelves("en").detail(id(3))!!.dots.size)
+        s.removePicture(id(3))
+        assertNull(s.shelves("en").detail(id(3)));assertTrue(s.one("photoMarks",id(4))!!.isDeleted())
+        assertFalse(s.one("plants",id(2))!!.isDeleted());assertEquals(2,changed)
+    }
+
+    @Test fun signedInViewerAndHelperCanReadButCannotEditLampsReadingsOrShelfPhotos()=runBlocking {
+        store.saveLocal(listOf(raw("places",1,"\"name\":\"Test room\"")))
+        for(role in listOf(CollectionRole.Viewer,CollectionRole.Helper)){
+            val who=ActiveRecords(login=Login("synthetic"),role=role)
+            val read=RoomsSession(store,who,{true},{error("No write notification")},TimeZone.UTC)
+            assertFalse(requireNotNull(read.meter(id(1),false)).page.mayEdit)
+            assertFalse(read.shelves("da").list().mayEdit)
+            assertTrue(runCatching{read.lampSave(id(4),id(1),null,mapOf("name" to "Lamp"),setOf("name"),EditAnswers())}.isFailure)
+            assertTrue(runCatching{read.removePicture(id(4))}.isFailure)
+        }
+        assertTrue(s.all("growLights").isEmpty())
+    }
+
+    @Test fun changingARecordAfterOpeningDoesNotAuthorizeItsOldDeleteButton()=runBlocking {
+        val place=raw("places",1,"\"name\":\"Room\"")
+        val lamp=raw("growLights",4,"\"name\":\"Desk\",\"placeId\":\""+id(1)+"\"")
+        val updated=raw("growLights",4,"\"name\":\"New lamp\",\"placeId\":\""+id(1)+"\"")
+        store.saveLocal(listOf(place,lamp))
+        val seen=s.lamps(id(1))!!.rows.single().raw
+        store.saveLocal(listOf(updated))
+        assertTrue(runCatching {s.removeLamp(id(4),seen)}.isFailure)
+        assertEquals(updated.json,s.one("growLights",id(4))!!.json);assertEquals(0,changed)
+    }
+
+    @Test fun restoringAnExistingLampAddsLightHistoryOnceWithoutRemovingAnImaginaryOldLight()=runBlocking {
+        val living=raw("growLights",4,"\"name\":\"Desk\",\"placeId\":\""+id(1)+"\",\"futureExtra\":42")
+        val removed=raw("growLights",4,"\"deletedAt\":\"2025-01-02T00:00:00Z\"")
+        store.saveLocal(listOf(raw("places",1,"\"name\":\"Room\""),removed,
+            raw("plants",6,"\"placeId\":\""+id(1)+"\"")))
+        s.lampSave(id(4),id(1),living,mapOf("name" to "Desk","placeId" to id(1)),
+            emptySet(),EditAnswers(bringBack=true))
+        assertFalse(requireNotNull(s.one("growLights",id(4))).isDeleted())
+        assertTrue(s.one("growLights",id(4))!!.json.contains("futureExtra"))
+        val log=s.all("timeline").single()
+        assertTrue(log.json.contains("GotGrowLight"));assertFalse(log.json.contains("GrowLightRemoved"))
+    }
+}

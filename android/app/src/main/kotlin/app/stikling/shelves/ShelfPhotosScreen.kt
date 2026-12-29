@@ -1,0 +1,131 @@
+package app.stikling.shelves
+
+import androidx.activity.compose.LocalActivity
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.stikling.*
+import app.stikling.core.care.SubjectType
+import app.stikling.core.lights.RoomScreenEdits
+import app.stikling.core.shelves.*
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.sync.PhotoSize
+import app.stikling.photos.*
+import app.stikling.readings.*
+import app.stikling.storage.recordsForWrites
+import app.stikling.core.storage.isDeleted
+import app.stikling.core.storage.webField
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.coroutines.*
+import java.util.UUID
+
+/** From More (no filter) or a room/spot; [openPhoto] receives photo id, mark mode, from-room. */
+@Composable
+internal fun ShelfPhotosScreen(collection:CollectionView,onBack:()->Unit,openPhoto:(String,Boolean,Boolean)->Unit,placeFilter:String?=null){
+    RoomsHost(collection,"shelf-list:"+placeFilter,onBack){s,a,lang->
+        var filter by rememberSaveable {mutableStateOf(placeFilter)}
+        var adding by rememberSaveable {mutableStateOf(false)}
+        var token by rememberSaveable {mutableStateOf("")}
+        var place by rememberSaveable {mutableStateOf("")}
+        var submitted by rememberSaveable {mutableStateOf(arrayListOf<String>())}
+        var rejected by rememberSaveable {mutableIntStateOf(0)}
+        val activity=LocalActivity.current as? MainActivity
+        val app=androidx.compose.ui.platform.LocalContext.current.applicationContext as StiklingApplication
+        val state by app.photos.state.collectAsStateWithLifecycle()
+        Snapshot(s,collection.revision,a.refresh,lang+":"+filter,{s.shelfView(lang).let {(model,dates)->model.list(filter) to dates}}){result->
+            val (page,dates)=result ?:return@Snapshot
+            Heading(stringResource(R.string.shelf_photos_list_title))
+            if(adding && page.mayEdit){
+                Heading(stringResource(R.string.shelf_photos_add_title))
+                val target=remember(s,token){ PhotoTarget(s.space,SubjectType.Place,token,draft=true) }
+                val busy=target in state.busy || a.busy
+                val mayChange = { !a.busy && target !in app.photos.state.value.busy }
+                OutlinedTextField(place,{if(mayChange())place=it},label={Text(stringResource(R.string.shelf_photos_add_place_label))},
+                    modifier=Modifier.fillMaxWidth(),singleLine=true,enabled=!busy)
+                Text(stringResource(R.string.shelf_photos_add_place_hint))
+                page.rooms.forEach {room->
+                    TextButton(onClick={if(mayChange())place=room.name},enabled=!busy){Text(room.name)}
+                    room.spots.forEach {spot->val text=room.name+" / "+spot.name
+                        TextButton(onClick={if(mayChange())place=text},enabled=!busy){Text(text)}}
+                }
+                val files=state.waiting.orEmpty().filter {it.draft==token}
+                val button=state.button?.takeIf {it.target==target}
+                val enabled=ShelfPhotoRules.canAdd(place,busy,s.role)
+                // Death after the atomic record write but before the success callback: do not ask for the photo again.
+                LaunchedEffect(token,submitted,busy,state.waiting?.size) {
+                    if(!busy && files.isEmpty() && state.waiting!=null && submitted.isNotEmpty()){
+                        try {
+                            val committed=withContext(Dispatchers.IO){s.store.withPullLock {
+                                submitted.all {id->s.one("photos",id)?.let{r-> !r.isDeleted() &&
+                                    (r.data.webField("subjectType") as? JsonPrimitive)?.content?.equals("Place",true)==true}==true}
+                            }}
+                            if(s.current() && committed){
+                                val ids=submitted;submitted=arrayListOf();adding=false
+                                val outcome=ShelfPhotoRules.afterAdd(ids,rejected)
+                                if(outcome is ShelfAddResult.OpenForMarking) openPhoto(outcome.photoId,true,filter!=null)
+                            }
+                        } catch(e:CancellationException){throw e} catch(_:Exception){ /* remain on the form for retry */ }
+                    }
+                }
+                AddPhotoButton(target in state.busy,button,
+                    {activity?.photoLaunchers?.takePhoto(target)},{activity?.photoLaunchers?.chooseFromGallery(target)},
+                    enabled=enabled&&activity!=null,missing=state.missingFor(target),onMissingSeen=app.photos::missingSeen)
+                files.forEach { f->Text(f.photo.fileName ?: f.photo.fileDate.toString()) }
+                fun leave(){ if(mayChange()){ app.photos.drop(target);adding=false } }
+                var discard by rememberSaveable {mutableStateOf(false)}
+                val close={if(mayChange()){if(files.isEmpty())leave() else discard=true}}
+                RoomBackWhile(true,close)
+                if(discard)AlertDialog(onDismissRequest={discard=false},text={Text(stringResource(R.string.photos_discard_taken))},
+                    confirmButton={TextButton(onClick={discard=false;leave()}){Text(stringResource(R.string.photos_discard))}},
+                    dismissButton={TextButton(onClick={discard=false}){Text(stringResource(R.string.r7_cancel))}})
+                Button(enabled=enabled&&files.isNotEmpty(),onClick={
+                    val destination=place;var owner="";var added=listOf<String>();var changed=false
+                    val failed=button?.problems?.values?.sum() ?: 0
+                    submitted=ArrayList(files.map {it.id});rejected=failed
+                    a.run(done={
+                        submitted=arrayListOf();adding=false
+                        when(val r=ShelfPhotoRules.afterAdd(added,failed)){
+                            is ShelfAddResult.OpenForMarking->openPhoto(r.photoId,true,filter!=null)
+                            else->Unit
+                        }
+                    }){
+                        app.photos.saveWith(target,s.active,resolvedOwner={owner}) { store,items->
+                            require(s.current() && store===s.store && items.isNotEmpty())
+                            val ctx=s.context(); val places=RoomScreenEdits.places(s.all("places"),ctx)
+                            val dest=ShelfPhotoRules.placeForAdd(destination,places,s.role,ctx)
+                            owner=requireNotNull(dest.id)
+                            val writes=dest.writes + ShelfPhotoRules.recordPhotos(owner,items,s.all("photos"),s.role,ctx)
+                            val records=store.recordsForWrites(writes,::IllegalStateException)
+                            require(s.current())
+                            added=items.map {it.id};changed=records.isNotEmpty();records
+                        }
+                        if(changed)s.saved()
+                    }
+                }){Text(stringResource(R.string.r7_save))}
+                TextButton(onClick=close,enabled=!busy){Text(stringResource(R.string.r7_cancel))}
+            } else {
+                Text(stringResource(R.string.shelf_photos_list_intro))
+                if(page.filtered)TextButton(onClick={filter=null}){Text(stringResource(R.string.shelf_photos_show_all))}
+                if(page.mayEdit) Button(onClick={token=UUID.randomUUID().toString();submitted=arrayListOf();rejected=0;place=page.preset.orEmpty();adding=true}){Text(stringResource(R.string.shelf_photos_add_photo))}
+                if(page.groups.isEmpty()) Text(stringResource(if(page.filtered)R.string.shelf_photos_empty_place else R.string.shelf_photos_empty_all))
+                page.groups.forEach { g->
+                    Heading(g.name ?: stringResource(R.string.shelf_photos_place_removed))
+                    g.tiles.forEach { tile->key(tile.photo.id){
+                        val label=stringResource(R.string.shelf_photos_tile_label,dates.day(tile.photo.day))
+                        TextButton(onClick={openPhoto(tile.photo.id,false,filter!=null)}){Column {
+                            ShelfImage(s,tile.photo,label,PhotoSize.Thumbnail,collection.revision)
+                            Text(label)
+                            Text(if(tile.marks==0) stringResource(R.string.shelf_photos_tile_none_marked)
+                                else pluralStringResource(R.plurals.shelf_photos_tile_marked,tile.marks,tile.marks))
+                        }}
+                    }}
+                }
+            }
+        }
+    }
+}

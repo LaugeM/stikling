@@ -1,0 +1,35 @@
+<resources>
+    <string name="r7_lampsheading">Vækstlys</string>
+    <string name="r7_lampsnone">Intet vækstlys her.</string>
+    <string name="r7_lampadd">Tilføj et vækstlys</string>
+    <string name="r7_lampwatts">%1$s W</string>
+    <string name="r7_lamphours">%1$s t om dagen</string>
+    <string name="r7_lampfromroom">Rummets</string>
+    <string name="r7_lampsheetadd">Tilføj et vækstlys</string>
+    <string name="r7_lampsheetedit">Vækstlys</string>
+    <string name="r7_lampname">Navn</string>
+    <string name="r7_lamplights">Lyser på</string>
+    <string name="r7_lampwattslabel">Watt</string>
+    <string name="r7_lamphourslabel">Timer om dagen</string>
+    <string name="r7_lampnote">Note</string>
+    <string name="r7_lampremove">Fjern</string>
+    <string name="r7_lampsaveerror">Vækstlyset kunne ikke gemmes: %1$s</string>
+    <string name="r7_lampdefaultname">Vækstlys</string>
+    <string name="r7_save">Gem</string>
+    <string name="r7_cancel">Annuller</string>
+    <string name="r7_back">Tilbage</string>
+    <string name="r7_remove">Fjern</string>
+    <string name="r7_edit">Rediger</string>
+    <string name="r7_spothistorygone">Det her rum eller den her plads findes ikke længere.</string>
+    <string name="r7_readingdate">Dato</string>
+    <string name="r7_readinglight">Lys</string>
+    <string name="r7_readinghumidity">Luftfugtighed</string>
+    <string name="r7_readingtemperature">Temperatur</string>
+    <string name="r7_readingnote">Note</string>
+    <string name="r7_addcamera">Tag et billede</string>
+    <string name="r7_labelopen">Åbn</string>
+    <string name="r7_labelremove">Fjern</string>
+    <string name="r7_markkeyslabel">Billede til markering. Flyt krydset med piletasterne, og tryk på Enter for at markere en plante der.</string>
+    <string name="r7_backtolist">Hyldebilleder</string>
+    <string name="r7_readingtimeinvalid">Skriv et gyldigt klokkeslæt, eller lad feltet stå tomt.</string>
+</resources>
