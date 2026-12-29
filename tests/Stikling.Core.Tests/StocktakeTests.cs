@@ -340,11 +340,38 @@ public class StocktakeTests
         public FakeCareLogRepository CareLogs { get; } = new();
         public StocktakeService Service { get; }
 
-        public Rig()
+        public Rig(TimeProvider? clock = null)
         {
             var rooms = new RoomService(Places, Plants, new FakePropagationRepository());
-            Service = new StocktakeService(Entries, Plants, Photos, rooms, Time);
+            Service = new StocktakeService(Entries, Plants, Photos, rooms, clock ?? Time);
         }
+    }
+
+    [Theory]
+    [InlineData(StocktakeAnswer.NotFound, 0)]
+    // An answer that is too old to count the day after has not changed
+    [InlineData(StocktakeAnswer.Here, StocktakeRules.RecentDays)]
+    public async Task A_card_from_before_midnight_can_still_be_answered(StocktakeAnswer shown, int daysAgo)
+    {
+        var clock = new MovingClock { Now = new DateTimeOffset(2026, 3, 14, 23, 59, 0, TimeSpan.Zero) };
+        var rig = new Rig(clock);
+        var plant = Plant("A");
+        await rig.Plants.SaveAsync(plant);
+        await rig.Entries.SaveAsync(Entry(plant.Id, Today.AddDays(-daysAgo), shown));
+        var row = Assert.Single(Assert.Single((await rig.Service.LoadAsync()).Rooms).Plants);
+
+        clock.Now = clock.Now.AddMinutes(2);
+
+        Assert.Equal(plant.Id, (await rig.Service.ReadForDepartureAsync(plant.Id, row.Card))!.Id);
+        Assert.True(await rig.Service.AnswerAsync(row, StocktakeAnswer.Here));
+        Assert.Contains(rig.Entries.Entries.Values, e => e.On == Today.AddDays(1) && e.Answer == StocktakeAnswer.Here);
+    }
+
+    private sealed class MovingClock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; }
+        public override DateTimeOffset GetUtcNow() => Now;
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
     [Fact]

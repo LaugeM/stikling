@@ -154,7 +154,7 @@
     private DateOnly Today => Time.Today();
 
     private static decimal? Number(string? text) => TypedNumber.TryRead(text, out var n) ? n : null;
-    private decimal? RawLux => Number(luxText);
+    private decimal? RawLux => TypedNumber.LooksGrouped(luxText) ? null : Number(luxText);
     private decimal? RawTemperature => Number(temperatureText);
     private decimal? RawHumidity => Number(humidityText);
     private int? Lux => RawLux is { } n ? n < 0 ? -1 : Climate.LightFromInput(Math.Min(n, 1_000_000m)) : null;
@@ -163,6 +163,8 @@
 
     private string? NumberError()
     {
+        if (TypedNumber.LooksGrouped(luxText))
+            return Strings.Shared.NumberGrouped;
         if (!TypedNumber.TryRead(luxText, out _) || !TypedNumber.TryRead(temperatureText, out _)
             || !TypedNumber.TryRead(humidityText, out _))
             return Strings.Shared.TypeNumber;

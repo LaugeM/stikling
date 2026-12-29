@@ -1,10 +1,11 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace Stikling.Core.Text;
 
 /// <summary>A number typed in a form: either decimal separator, never a thousands separator.
 /// Empty is a deliberate clear; anything else that cannot be read stays in the form.</summary>
-public static class TypedNumber
+public static partial class TypedNumber
 {
     public static bool TryRead(string? text, out decimal? value)
     {
@@ -29,5 +30,15 @@ public static class TypedNumber
         return true;
     }
 
-    public static string? Show(decimal? value) => value?.ToString(CultureInfo.CurrentCulture);
+    /// <summary>
+    /// True for text like 12.000 or 12,000, which may be meant as twelve thousand. A box for a value that is
+    /// often that large, like lux, watts, a price or a count of seeds, refuses it instead of reading 12.
+    /// </summary>
+    public static bool LooksGrouped(string? text) => text is not null && Grouped().IsMatch(text.Trim());
+
+    [GeneratedRegex(@"^[+-]?[1-9][0-9]{0,2}([.,][0-9]{3})+$")]
+    private static partial Regex Grouped();
+
+    /// <summary>The number for a box, without trailing zeros and with every other decimal it has.</summary>
+    public static string? Show(decimal? value) => value?.ToString("0.############################", CultureInfo.CurrentCulture);
 }

@@ -2251,4 +2251,10 @@ Maybe</value>
   <data name="TypeCount" xml:space="preserve">
     <value>{0}: enter a whole number.</value>
   </data>
+  <data name="NumberGrouped" xml:space="preserve">
+    <value>Write the number without a comma or point for thousands.</value>
+  </data>
+  <data name="NumberTooSmall" xml:space="preserve">
+    <value>Enter {0} or more.</value>
+  </data>
 </root>

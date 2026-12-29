@@ -1,8 +1,8 @@
 @* An amount of water in litres or millilitres, handed on in litres. Updates as it's typed, so the amounts to measure out follow along. *@
 
 <div class="input-group input-group-sm water-input">
-    <input type="number" id="@Id" class="form-control" min="0" step="any" inputmode="decimal"
-           placeholder="@Placeholder" @bind="amount" @bind:event="oninput" @bind:after="NotifyAsync" />
+    <DecimalInput id="@Id" class="form-control" Min="0" Live="true"
+                  placeholder="@Placeholder" Value="amount" ValueChanged="SetAmountAsync" />
     <select class="form-select water-unit" aria-label="@Strings.Supplies.LitresOrMillilitres" @bind="unit" @bind:after="NotifyAsync">
         @foreach (var value in Enum.GetValues<WaterUnit>())
         {
@@ -39,6 +39,12 @@
 
         sent = Litres;
         amount = Litres is { } litres && unit == WaterUnit.Millilitres ? litres * 1000 : Litres;
+    }
+
+    private Task SetAmountAsync(decimal? value)
+    {
+        amount = value;
+        return NotifyAsync();
     }
 
     private Task NotifyAsync()

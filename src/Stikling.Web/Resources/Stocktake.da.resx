@@ -132,4 +132,7 @@
   <data name="ReviewChanged" xml:space="preserve">
     <value>Planten står et andet sted, eller resultatet er ændret. Se den nye liste før du svarer igen.</value>
   </data>
+  <data name="GoneChanged" xml:space="preserve">
+    <value>Planten er flyttet eller har fået et andet resultat, mens du havde vinduet åbent. Intet er gemt endnu. Tryk på knappen igen, hvis det stadig passer.</value>
+  </data>
 </root>

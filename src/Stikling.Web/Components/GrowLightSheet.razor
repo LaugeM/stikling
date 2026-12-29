@@ -157,6 +157,12 @@
                 busy = false;
                 return;
             }
+            if (TypedNumber.LooksGrouped(wattsText))
+            {
+                error = Strings.Shared.NumberGrouped;
+                busy = false;
+                return;
+            }
             if (!TypedNumber.TryRead(wattsText, out var watts) || !TypedNumber.TryRead(hoursText, out var hours))
             {
                 error = Strings.Shared.TypeNumber;

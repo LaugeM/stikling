@@ -93,23 +93,26 @@
     private static string? Picked(bool picked) => picked ? "picked" : null;
 
     // Keep an old text-only value on forms that have not chosen a record.
+    // A chosen record that isn't listed, like a room left behind in a move, gets a chip too, so it shows
+    // what was picked
     private IEnumerable<(Guid? Id, string Name)> RoomChoices =>
-        Choices(Rooms.Select(r => ((Guid?)r.Id, r.Name)), PickedRoom, !typingRoom && (!TracksIds || Selection.RoomId is null));
+        Choices(Rooms.Select(r => ((Guid?)r.Id, r.Name)), PickedRoom, TracksIds ? Selection.RoomId : null, !typingRoom);
 
     private IEnumerable<(Guid? Id, string Name)> SpotChoices =>
         Choices((SelectedRoom?.Spots ?? []).Select(s => ((Guid?)s.Id, s.Name)), PickedSpot,
-            !typingSpot && (!TracksIds || Selection.SpotId is null));
+            TracksIds ? Selection.SpotId : null, !typingSpot);
 
-    private static IEnumerable<(Guid? Id, string Name)> Choices(IEnumerable<(Guid? Id, string Name)> known, string? picked, bool keepTyped)
+    private static IEnumerable<(Guid? Id, string Name)> Choices(
+        IEnumerable<(Guid? Id, string Name)> known, string? picked, Guid? pickedId, bool keepTyped)
     {
         var found = false;
         foreach (var choice in known)
         {
-            found |= RoomName.Same(choice.Name, picked);
+            found |= pickedId is null ? RoomName.Same(choice.Name, picked) : choice.Id == pickedId;
             yield return choice;
         }
         if (!found && keepTyped && picked is not null)
-            yield return (null, picked);
+            yield return (pickedId, picked);
     }
 
     private Task PickRoomAsync(string? room, Guid? id = null)

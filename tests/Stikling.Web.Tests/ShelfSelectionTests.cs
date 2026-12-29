@@ -8,6 +8,7 @@ using Stikling.Core.Sync;
 using Stikling.Core.Timeline;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Stikling.Web.Components;
 using Stikling.Web.Pages;
 using Stikling.Web.Services;
 
@@ -154,5 +155,20 @@ public class ShelfSelectionTests : KeepNewerTestSupport
             Assert.Equal(room.Id, PhotoStore.Photos[photoId].SubjectId);
             Assert.Equal(2, (await places.GetPlacesAsync()).Rooms.Count());
         }
+    }
+
+    [Fact]
+    public async Task A_room_left_behind_in_a_move_is_shown_as_picked()
+    {
+        var left = new Place { Name = "Kitchen", LeftOn = Today };
+        await Get<IPlaceRepository>().SaveAsync(left);
+        await Get<IPlaceRepository>().SaveAsync(new Place { Name = "Kitchen" });
+        var rooms = await Get<RoomService>().GetAllAsync();
+
+        var picker = Render<RoomPicker>(p => p.Add(x => x.Rooms, rooms)
+            .Add(x => x.Selection, PickedPlace.At(new Places([left]), left.Id))
+            .Add(x => x.SelectionChanged, _ => { }));
+
+        Assert.Single(picker.FindAll(".room-chips:not(.spots) .room-chip.picked"));
     }
 }

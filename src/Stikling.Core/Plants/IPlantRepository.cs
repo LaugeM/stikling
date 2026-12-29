@@ -9,7 +9,8 @@ namespace Stikling.Core.Plants;
 /// </summary>
 public interface IPlantRepository : IRepository<Plant>
 {
-    /// <summary>Living history subjects. A confirmed tombstone need not have readable old fields to be excluded.</summary>
+    /// <summary>Living plants, for light history, shelf photos and the room list. A confirmed tombstone need not
+    /// have readable old fields to be excluded, while a living plant that can't be read still throws.</summary>
     Task<IReadOnlyList<Plant>> GetForLightHistoryAsync() => GetAllAsync();
 
     /// <summary>True when a plant with this id is stored and soft-deleted.</summary>

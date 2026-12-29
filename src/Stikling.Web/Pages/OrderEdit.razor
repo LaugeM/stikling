@@ -24,6 +24,7 @@
 }
 else
 {
+    <CascadingValue Value="numbers" IsFixed="true">
     <EditForm Model="order" OnSubmit="SaveAsync" class="edit-form" novalidate>
         @if (errors.Count > 0)
         {
@@ -58,7 +59,7 @@ else
             </div>
             <div class="mb-3">
                 <label class="form-label" for="shipping">@Strings.Orders.FormShipping</label>
-                <InputNumber id="shipping" class="form-control" @bind-Value="order.Shipping" min="0" step="any" inputmode="decimal" />
+                <DecimalInput id="shipping" class="form-control" @bind-Value="order.Shipping" Min="0" NoGrouping="true" />
             </div>
             <div class="mb-1">
                 <label class="form-label" for="order-notes">@Strings.Orders.FormNote</label>
@@ -74,7 +75,7 @@ else
                     var itemId = $"item-{item.Id:N}";
                     var linked = item.PlantId is not null;
                     var settled = item.PropagationId is not null || item.DidNotCome;
-                    <li class="order-form-item">
+                    <li @key="item" class="order-form-item">
                         <div class="order-form-name">
                             @if (linked && plants.TryGetValue(item.PlantId!.Value, out var plant))
                             {
@@ -94,8 +95,8 @@ else
                             }
                         </div>
                         <div class="order-form-price">
-                            <input class="form-control" inputmode="decimal" autocomplete="off" aria-label="@Strings.Orders.FormItemPrice" placeholder="@Strings.Orders.FormItemPrice"
-                                   value="@PriceText(item)" @onchange="e => SetPrice(item, e.Value?.ToString())" disabled="@(item.DidNotCome)" />
+                            <DecimalInput class="form-control" autocomplete="off" aria-label="@Strings.Orders.FormItemPrice" placeholder="@Strings.Orders.FormItemPrice"
+                                          @bind-Value="item.Price" Min="0" NoGrouping="true" disabled="@(item.DidNotCome)" />
                         </div>
                         <button type="button" class="order-remove" @onclick="() => Remove(item)"
                                 aria-label="@F(Strings.Orders.FormRemoveItem, item.DisplayName)"
@@ -125,6 +126,7 @@ else
             <a class="btn btn-link" href="@(IsNew ? "orders" : $"orders/{Id}")">@Strings.Common.Cancel</a>
         </div>
     </EditForm>
+    </CascadingValue>
 
     @if (!IsNew)
     {
@@ -144,6 +146,8 @@ else
 }
 
 @code {
+    private readonly DecimalBoxes numbers = new();
+
     [Parameter]
     public Guid? Id { get; set; }
 
@@ -245,14 +249,6 @@ else
         }
     }
 
-    private static string PriceText(OrderItem item) =>
-        item.Price is { } price ? price.ToString("0.##", CultureInfo.CurrentCulture) : "";
-
-    private static void SetPrice(OrderItem item, string? text)
-    {
-        item.Price = decimal.TryParse(text?.Trim().Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture, out var price) ? price : null;
-    }
-
     private void AddItem()
     {
         var item = new OrderItem();
@@ -299,6 +295,9 @@ else
 
     private async Task SaveAsync()
     {
+        if (!await numbers.CheckAsync())
+            return;
+
         if (order is null || typedSeller is null)
             return;
 

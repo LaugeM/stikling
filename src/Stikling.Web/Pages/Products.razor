@@ -33,6 +33,7 @@
     <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="Cancel" />
 }
 
+<CascadingValue Value="numbers" IsFixed="true">
 @if (draft is not null)
 {
     <section class="settings-section supply-form">
@@ -138,6 +139,7 @@
         </div>
     </section>
 }
+</CascadingValue>
 else
 {
     <div class="form-actions mb-3">
@@ -217,6 +219,8 @@ else
 }
 
 @code {
+    private readonly DecimalBoxes numbers = new();
+
     /// <summary>An item to scroll to and mark. Set by Search.</summary>
     [SupplyParameterFromQuery(Name = "show")]
     public Guid? Show { get; set; }
@@ -386,6 +390,9 @@ else
 
     private async Task SaveAsync()
     {
+        if (!await numbers.CheckAsync())
+            return;
+
         if (draft is null)
             return;
 

@@ -2,8 +2,8 @@
    and for the amounts in a treatment recipe, where there's no product to take the unit from and it's picked here instead. *@
 
 <div class="input-group dose-input @(Small ? "input-group-sm" : null)">
-    <input type="number" id="@Id" class="form-control dose-amount" min="0" step="any" inputmode="decimal"
-           placeholder="@Strings.Supplies.DosePlaceholder" aria-label="@Label" @bind="AmountValue" />
+    <DecimalInput id="@Id" class="form-control dose-amount" Min="0"
+                  placeholder="@Strings.Supplies.DosePlaceholder" aria-label="@Label" Value="Amount" ValueChanged="AmountChanged" />
     @if (UnitChanged.HasDelegate)
     {
         <select class="form-select dose-unit" aria-label="@Strings.Supplies.DoseUnitLabel" @bind="UnitValue">
@@ -18,8 +18,8 @@
     {
         <span class="input-group-text">@Doses.Symbol(Unit) @Strings.Supplies.DosePer</span>
     }
-    <input type="number" class="form-control dose-per" min="0" step="any" inputmode="decimal"
-           aria-label="@PerLabel" @bind="PerValue" />
+    <DecimalInput class="form-control dose-per" Min="0" Required="true"
+                  aria-label="@PerLabel" Value="Per" ValueChanged="SetPerAsync" />
     <select class="form-select dose-per-unit" aria-label="@Strings.Supplies.LitresOrMillilitres" @bind="PerUnitValue">
         @foreach (var unit in Enum.GetValues<WaterUnit>())
         {
@@ -69,23 +69,13 @@
         ? Strings.Supplies.DoseForWaterDefault
         : F(Strings.Supplies.DoseForWater, Label.ToLowerInvariant());
 
-    private decimal? AmountValue
-    {
-        get => Amount;
-        set => AmountChanged.InvokeAsync(value);
-    }
-
     private DoseUnit UnitValue
     {
         get => Unit;
         set => UnitChanged.InvokeAsync(value);
     }
 
-    private decimal PerValue
-    {
-        get => Per;
-        set => PerChanged.InvokeAsync(value);
-    }
+    private Task SetPerAsync(decimal? value) => PerChanged.InvokeAsync(value ?? Per);
 
     private WaterUnit PerUnitValue
     {

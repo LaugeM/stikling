@@ -354,6 +354,13 @@ else
         if (cross is null)
             return;
 
+        // A count of seeds is often in the thousands, a weight has decimals
+        if (cross.SeedAmountUnit is null or SeedUnit.Seeds && TypedNumber.LooksGrouped(amountText))
+        {
+            errors = [Strings.Shared.NumberGrouped];
+            focusErrors = true;
+            return;
+        }
         if (!TypedNumber.TryRead(amountText, out var amount))
         {
             errors = [F(Strings.Measurements.FieldError, Strings.Crosses.SeedAmount)];

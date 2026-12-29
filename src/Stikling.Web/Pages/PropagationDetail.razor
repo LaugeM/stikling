@@ -970,7 +970,9 @@ else
                     {
                         <div class="mb-2">
                             <label class="form-label" for="gave-price">@Strings.Propagations.DetSoldPrice <span class="text-body-secondary">@Strings.Propagations.DetOptional</span></label>
-                            <InputNumber id="gave-price" class="form-control" @bind-Value="giving.Price" min="0" step="any" inputmode="decimal" aria-describedby="gave-price-help" />
+                            <CascadingValue Value="numbers" IsFixed="true">
+                            <DecimalInput id="gave-price" class="form-control" @bind-Value="giving.Price" Min="0" NoGrouping="true" aria-describedby="gave-price-help" />
+                            </CascadingValue>
                             <div class="form-text" id="gave-price-help">@Strings.Propagations.DetSoldPriceHint</div>
                         </div>
                     }
@@ -1181,6 +1183,8 @@ else
 }
 
 @code {
+    private readonly DecimalBoxes numbers = new();
+
     [CascadingParameter]
     private MemberAccess Access { get; set; } = MemberAccess.Full(Guid.Empty);
 
@@ -2317,6 +2321,9 @@ else
 
     private async Task GiveAwayAsync()
     {
+        if (!await numbers.CheckAsync())
+            return;
+
         if (propagation is null || gave is not { CountIsValid: true } form)
             return;
 

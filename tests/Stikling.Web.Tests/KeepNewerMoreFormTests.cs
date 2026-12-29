@@ -454,11 +454,11 @@ public class KeepNewerShoppingItemTests : KeepNewerFormTests<ShoppingItem>
         var page = Open<ShoppingListPage>();
         page.WaitForAssertion(() => page.Find("button.shop-edit"));
         page.Find("button.shop-edit").Click();
-        page.WaitForAssertion(() => page.Find("dialog input[type=number]"));
+        page.WaitForAssertion(() => page.Find("dialog input[inputmode=decimal]"));
         return (item.Id, page);
     }
 
-    protected override void Type(IRenderedComponent<IComponent> page, string text) => page.Find("dialog input[type=number]").Change(text);
+    protected override void Type(IRenderedComponent<IComponent> page, string text) => page.Find("dialog input[inputmode=decimal]").Change(text);
 
     protected override void Save(IRenderedComponent<IComponent> page) => Button(page, "Save").Click();
 }
@@ -485,11 +485,11 @@ public class KeepNewerSupplyEntryTests : KeepNewerFormTests<SupplyEntry>
         var page = Open<ShoppingListPage>();
         page.WaitForAssertion(() => page.Find("button.shop-edit"));
         page.Find("button.shop-edit").Click();
-        page.WaitForAssertion(() => page.Find("dialog input[type=number]"));
+        page.WaitForAssertion(() => page.Find("dialog input[inputmode=decimal]"));
         return (entry.Id, page);
     }
 
-    protected override void Type(IRenderedComponent<IComponent> page, string text) => page.Find("dialog input[type=number]").Change(text);
+    protected override void Type(IRenderedComponent<IComponent> page, string text) => page.Find("dialog input[inputmode=decimal]").Change(text);
 
     protected override void Save(IRenderedComponent<IComponent> page) => Button(page, "Save").Click();
 }

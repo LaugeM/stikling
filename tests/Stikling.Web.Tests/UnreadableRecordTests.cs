@@ -13,6 +13,7 @@ using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
 using Stikling.Core.Rooms;
+using Stikling.Core.Shelves;
 using Stikling.Core.Settings;
 using Stikling.Core.Sync;
 using Stikling.Core.Timeline;
@@ -89,6 +90,36 @@ public class UnreadableRecordTests
         // It was not repaired, stripped or omitted from normal reads.
         await Assert.ThrowsAsync<UnreadableRecordException>(() => repo.GetAllAsync());
         await Assert.ThrowsAsync<UnreadableRecordException>(() => repo.GetWithDeletedAsync(Guid.Parse(Bad)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Only_a_deleted_plant_that_cannot_be_read_is_passed_over_by_shelf_photos_and_the_room_list(bool deleted)
+    {
+        var deletion = deleted ? ""","updatedAt":"2026-01-02T00:00:00Z","deletedAt":"2026-01-01T00:00:00Z" """ : "";
+        browser.Store("plants",
+            $$"""{"id":"{{Bad}}","nickname":"Broken","livesElsewhere":null{{deletion}}}""",
+            $$"""{"id":"{{Good}}","nickname":"Kept"}""");
+        var clock = TimeProvider.System;
+        var plants = new IndexedDbPlantRepository(db, clock);
+        var propagations = new IndexedDbPropagationRepository(db, clock);
+        var places = new IndexedDbPlaceRepository(db, clock);
+        var shelf = new ShelfService(new IndexedDbPhotoMarkRepository(db, clock), new InMemoryPhotos(), plants, propagations, places);
+        var rooms = new RoomService(places, plants, propagations);
+        var view = new ShelfPhotoView(new Photo { SubjectType = SubjectType.Place, SubjectId = Guid.NewGuid() }, null, null, []);
+
+        if (!deleted)
+        {
+            await Assert.ThrowsAsync<UnreadableRecordException>(() => shelf.GetGroupsAsync());
+            await Assert.ThrowsAsync<UnreadableRecordException>(() => shelf.PickListAsync(view, null));
+            await Assert.ThrowsAsync<UnreadableRecordException>(() => rooms.GetAllAsync());
+            return;
+        }
+
+        await shelf.GetGroupsAsync();
+        await rooms.GetAllAsync();
+        Assert.Equal("Kept", Assert.Single(await shelf.PickListAsync(view, null)).Name);
     }
 
     [Fact]

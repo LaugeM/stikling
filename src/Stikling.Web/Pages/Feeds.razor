@@ -40,6 +40,7 @@
     <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="Cancel" />
 }
 
+<CascadingValue Value="numbers" IsFixed="true">
 @if (draft is not null)
 {
     <section class="settings-section supply-form">
@@ -62,7 +63,7 @@
                         var index = i;
                         var dose = draft.Products[index];
                         var id = $"feed-dose-{index}";
-                        <li class="feed-row">
+                        <li @key="draft.Products[index]" class="feed-row">
                             <label class="feed-product" for="@id">
                                 <span class="feed-step">@(index + 1)</span>
                                 @NameOf(dose)
@@ -137,6 +138,7 @@
         </div>
     </section>
 }
+</CascadingValue>
 else
 {
     <div class="form-actions mb-3">
@@ -247,7 +249,9 @@ else
                             var id = $"feed-water-{use.Feed.Id}";
                             <div class="feed-water">
                                 <label for="@id">@Strings.Supplies.FeedsWater</label>
+                                <CascadingValue Value="canNumbers" IsFixed="true">
                                 <WaterInput Id="@id" Placeholder="@Strings.Supplies.FeedsWaterPlaceholder" @bind-Litres="litres" />
+                                </CascadingValue>
                             </div>
                             <IfCan Edit>
                             <div class="feed-can">
@@ -305,6 +309,9 @@ else
 </Sheet>
 
 @code {
+    private readonly DecimalBoxes canNumbers = new();
+    private readonly DecimalBoxes numbers = new();
+
     // Keeps the screen on while a batch is being mixed
     private AwakeKeeper? keeper;
 
@@ -420,6 +427,9 @@ else
     /// <summary>Saves a can with the water in it, then asks what comes off the stock when any product has a supply.</summary>
     private async Task MixedCanAsync(Feed feed)
     {
+        if (!await canNumbers.CheckAsync())
+            return;
+
         if (litres is not > 0)
             return;
 
@@ -522,6 +532,9 @@ else
 
     private async Task SaveAsync()
     {
+        if (!await numbers.CheckAsync())
+            return;
+
         if (draft is null)
             return;
 

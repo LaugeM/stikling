@@ -43,6 +43,7 @@
     }
 </div>
 
+<CascadingValue Value="numbers" IsFixed="true">
 @if (draft is not null)
 {
     <section class="settings-section supply-form">
@@ -152,7 +153,7 @@
         <div class="row g-2 mb-3 align-items-end">
             <div class="col-6">
                 <label class="form-label" for="pot-top">@F(Strings.Supplies.PotsAcrossTop, Lengths.UnitName)</label>
-                <LengthInput id="pot-top" class="form-control" min="0" @bind-Value="draft.TopCm" />
+                <LengthInput id="pot-top" class="form-control" Min="0" @bind-Value="draft.TopCm" />
             </div>
             <div class="col-6">
                 <label class="form-label" for="pot-owned">@Strings.Supplies.PotsHowMany</label>
@@ -167,11 +168,11 @@
             <div class="row g-2 mt-2 align-items-end">
                 <div class="col-6">
                     <label class="form-label" for="pot-bottom">@F(Strings.Supplies.PotsAcrossBottom, Lengths.UnitName)</label>
-                    <LengthInput id="pot-bottom" class="form-control" min="0" @bind-Value="draft.BottomCm" />
+                    <LengthInput id="pot-bottom" class="form-control" Min="0" @bind-Value="draft.BottomCm" />
                 </div>
                 <div class="col-6">
                     <label class="form-label" for="pot-height">@F(Strings.Supplies.PotsHeight, Lengths.UnitName)</label>
-                    <LengthInput id="pot-height" class="form-control" min="0" @bind-Value="draft.HeightCm" />
+                    <LengthInput id="pot-height" class="form-control" Min="0" @bind-Value="draft.HeightCm" />
                 </div>
             </div>
             <div class="form-text">
@@ -182,7 +183,7 @@
             {
                 <div class="mt-3">
                     <label class="form-label" for="pot-rim">@F(Strings.Supplies.PotsRim, Lengths.SmallUnitName)</label>
-                    <LengthInput id="pot-rim" class="form-control" min="0" Millimetres="true" @bind-Value="draft.RimMm" />
+                    <LengthInput id="pot-rim" class="form-control" Min="0" Millimetres="true" @bind-Value="draft.RimMm" />
                     @if (draft.InsideTopCm is { } inside)
                     {
                         <div class="form-text">@F(Strings.Supplies.PotsInsideResult, Lengths.Cm(inside))</div>
@@ -247,6 +248,7 @@
         </div>
     </section>
 }
+</CascadingValue>
 else
 {
     <div class="form-actions mb-3">
@@ -384,6 +386,8 @@ else
              OnSetCover="SetCoverAsync" OnFrame="FrameAsync" OnDescribe="Photos.SetDescriptionAsync" OnDelete="DeleteViewerPhotoAsync" />
 
 @code {
+    private readonly DecimalBoxes numbers = new();
+
     /// <summary>An item to scroll to and mark. Set by Search.</summary>
     [SupplyParameterFromQuery(Name = "show")]
     public Guid? Show { get; set; }
@@ -813,6 +817,9 @@ else
     /// </summary>
     private async Task SaveAsync(bool again)
     {
+        if (!await numbers.CheckAsync())
+            return;
+
         if (draft is null)
             return;
 

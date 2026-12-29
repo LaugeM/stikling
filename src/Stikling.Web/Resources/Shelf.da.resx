@@ -136,6 +136,6 @@
     <value>Tag et billede af denne plads</value>
   </data>
   <data name="ChoiceChanged" xml:space="preserve">
-    <value>Du kan ikke længere vælge den her. Der er ikke sat en ny prik.</value>
+    <value>Den kan ikke længere vælges. Der er ikke sat en ny prik.</value>
   </data>
 </root>

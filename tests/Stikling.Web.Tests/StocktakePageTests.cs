@@ -36,6 +36,7 @@ public class StocktakePageTests : BunitContext
     private static DateOnly Today => Clock.Today();
 
     private readonly InMemoryPlaces placeStore = new();
+    private readonly BunitJSModuleInterop scripts;
     private readonly InMemoryPlants plantStore = new();
     private readonly InMemoryPropagations propagationStore = new();
     private readonly InMemoryTimeline timelineStore = new();
@@ -46,6 +47,8 @@ public class StocktakePageTests : BunitContext
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         JSInterop.SetupModule("./js/wakelock.js").Mode = JSRuntimeMode.Loose;
+        scripts = JSInterop.SetupModule("./js/page.js");
+        scripts.Mode = JSRuntimeMode.Loose;
 
         var settings = new SettingsService(EmptyRepository.Of<ISettingsRepository>());
         var rooms = new RoomService(placeStore, plantStore, propagationStore);
@@ -353,6 +356,7 @@ public class StocktakePageTests : BunitContext
         var button = Card(page, "Fern").QuerySelector(".answer")!;
         ChangeElsewhere(fern, p => p.PlaceId = living.Id);
         await button.ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(() => Assert.Contains(scripts.Invocations, i => i.Identifier == "showAlert" && (string?)i.Arguments[0] == "stocktake-review"));
         Assert.Equal(clear ? 1 : 0, stocktakeStore.Entries.Values.Count(e => !e.IsDeleted));
         Assert.Empty(page.FindAll(".plant-card"));
     }
@@ -376,12 +380,21 @@ public class StocktakePageTests : BunitContext
         await page.Find(".form-actions .btn-danger").ClickAsync(new MouseEventArgs());
         Assert.True(plantStore.Plants[fern.Id].InCollection);
         Assert.Empty(timelineStore.Entries);
+
+        // The sheet stays open with what was typed and the reason, and saving again goes through
+        page.WaitForAssertion(() => Assert.Contains("while you had this open", page.Find("#gone-errors").TextContent));
+        Assert.Equal("Typed", page.Find("#gone-cause").GetAttribute("value"));
+        Assert.Contains(scripts.Invocations, i => i.Identifier == "showAlert" && (string?)i.Arguments[0] == "gone-errors");
+
+        await page.Find(".form-actions .btn-danger").ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(() => Assert.False(plantStore.Plants[fern.Id].InCollection));
     }
 
     [Theory]
     [InlineData("7,5", true)]
     [InlineData("7,5,,", false)]
     [InlineData("-", false)]
+    [InlineData("12.000", false)]
     public async Task A_sale_records_the_typed_price_and_never_treats_invalid_as_an_empty_price(string typed, bool valid)
     {
         var (fern, page) = await OpenMarkAsGoneAsync();
@@ -401,7 +414,7 @@ public class StocktakePageTests : BunitContext
     }
 
     [Fact]
-    public async Task Adding_the_first_own_photo_voids_the_old_no_photo_departure()
+    public async Task A_photo_added_meanwhile_does_not_stop_marking_a_plant_without_one_as_gone()
     {
         var kitchen = await AddRoomAsync("Kitchen");
         var fern = await AddPlantAsync(kitchen, "Fern");
@@ -409,9 +422,9 @@ public class StocktakePageTests : BunitContext
         await page.Find(".stocktake-actions button").ClickAsync(new MouseEventArgs());
         page.Find(".mark-gone").Click();
         await photoStore.AddAsync(new Photo { SubjectType = SubjectType.Plant, SubjectId = fern.Id });
-        page.Find(".form-actions .btn-danger").Click();
-        Assert.True(plantStore.Plants[fern.Id].InCollection);
-        Assert.Empty(timelineStore.Entries);
+        await page.Find(".form-actions .btn-danger").ClickAsync(new MouseEventArgs());
+
+        page.WaitForAssertion(() => Assert.False(plantStore.Plants[fern.Id].InCollection));
     }
 
     [Fact]

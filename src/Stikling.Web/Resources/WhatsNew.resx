@@ -649,7 +649,7 @@
     <comment>A line in What's new, December 2026.</comment>
   </data>
   <data name="Dec2026StocktakeRoom" xml:space="preserve">
-    <value>If a plant moves while its stocktake card is open, you see the new list before marking it. Shelf photos stay with the room you chose, and editing just a reading's note keeps its original precision.</value>
+    <value>If a plant moves while its stocktake card is open, you see the new list before marking it. Shelf photos stay with the room you chose, and editing just a reading's note keeps its original precision. Number boxes take a comma or a point, and ask you to write prices and light readings without a separator for thousands.</value>
     <comment>December 2026: stocktake, shelf photo room choices and room readings.</comment>
   </data>
   <data name="Dec2026TidyUpInUse" xml:space="preserve">

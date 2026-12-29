@@ -98,3 +98,11 @@ export function focusHelpTarget(id) {
     const focusable = target.querySelector("summary") ?? target;
     focusable.focus?.({ preventScroll: true });
 }
+
+// Brings a box that can't be saved into view and focuses it, opening any folded section it is in
+export function showBox(element) {
+    for (let section = element.closest("details"); section; section = section.parentElement.closest("details"))
+        section.open = true;
+    element.scrollIntoView({ behavior: window.stiklingTheme.reducedMotion() ? "auto" : "smooth", block: "center" });
+    element.focus({ preventScroll: true });
+}
