@@ -241,10 +241,12 @@ class SqlRecordStore(
         sent.forEach { deleteMarkIfMark(it.key, it.mark) }
     }
 
-    override suspend fun dropPending(dropped: List<PendingChange>) = transactions.write {
-        requireOneSpace(dropped.map { it.key.space })
-        dropped.forEach { dropMark(it.key, it.mark) }
+    override suspend fun blockPending(blocked: List<PendingChange>) = transactions.write {
+        requireOneSpace(blocked.map { it.key.space })
+        blocked.forEach { blockMark(it.key, it.mark) }
     }
+
+    override suspend fun mediaOnlyHere(space: RecordSpace) = transactions.read { mediaOnlyHere(space) }
 
     override suspend fun noteMediaOnlyHere(keys: List<RecordKey>) = transactions.write { keys.forEach(::noteMedia) }
 

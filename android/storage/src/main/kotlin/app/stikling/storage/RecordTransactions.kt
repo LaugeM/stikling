@@ -79,6 +79,8 @@ internal interface RecordReader {
 
     fun people(): Set<String>
 
+    fun mediaOnlyHere(space: RecordSpace): List<RecordKey>
+
     fun onlyHere(space: RecordSpace): OnlyHere
 
     /** Every space id in any table, also those of other owner keys. */
@@ -112,8 +114,8 @@ internal interface RecordWriter : RecordReader {
 
     fun deleteMarkIfMark(key: RecordKey, mark: String)
 
-    /** Swap the mark for a note that the server never took the change. */
-    fun dropMark(key: RecordKey, mark: String)
+    /** Keep the same mark on the list blocked by the role. */
+    fun blockMark(key: RecordKey, mark: String)
 
     fun noteMedia(key: RecordKey)
 
@@ -205,7 +207,8 @@ internal class RecordTransactions(
             queries.selectRaw(key.space.owner.storedKey, key.space.id, key.kind, key.id)
                 .executeAsOneOrNull()?.let { checked(key, it) }
 
-        override fun mark(key: RecordKey): String? = mark(key.space.owner.storedKey, key)
+        override fun mark(key: RecordKey): String? =
+            mark(key.space.owner.storedKey, key) ?: mark(key.space.droppedKey, key)
 
         private fun mark(list: String, key: RecordKey) =
             queries.selectMark(list, key.space.id, key.kind, key.id).executeAsOneOrNull()
@@ -242,17 +245,29 @@ internal class RecordTransactions(
 
         override fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): List<PendingChange> {
             if (max <= 0 || kinds.isEmpty()) return emptyList()
-            val owner = space.owner.storedKey
-            val rows = if (after == null) {
-                queries.pendingChanges(owner, space.id, kinds.toList(), max.toLong()) { kind, recordId, mark, body ->
-                    row(space, kind, recordId, mark, body)
+            fun page(owner: String) = (if (after == null) {
+                queries.pendingChanges(owner, space.id, kinds.toList(), max.toLong()) { kind, id, mark, body ->
+                    row(space, kind, id, mark, body)
                 }
             } else {
-                queries.pendingChangesAfter(owner, space.id, kinds.toList(), after.kind, after.id, max.toLong()) { kind, recordId, mark, body ->
-                    row(space, kind, recordId, mark, body)
+                queries.pendingChangesAfter(owner, space.id, kinds.toList(), after.kind, after.id, max.toLong()) { kind, id, mark, body ->
+                    row(space, kind, id, mark, body)
+                }
+            }).executeAsList()
+
+            val active = page(space.owner.storedKey)
+            // Older versions moved the mark to this list and never read it again. The record itself
+            // still belongs to the collection, so the join for these marks has no body.
+            val blocked = page(space.droppedKey)
+            if (blocked.isEmpty()) return active
+            val paused = blocked.groupBy { it.key.kind }.flatMap { (kind, changes) ->
+                val bodies = rowsOf(space, kind, changes.map { it.key.id }).associate { it.id to it.body }
+                changes.map { change ->
+                    val id = change.key.id
+                    row(space, kind, id, change.mark, bodies[id]).copy(blocked = true)
                 }
             }
-            return rows.executeAsList()
+            return (active + paused).sortedWith(compareBy({ it.key.kind }, { it.key.id })).take(max)
         }
 
         override fun recordSpaces(): Set<RecordSpace> =
@@ -260,6 +275,8 @@ internal class RecordTransactions(
                 .mapNotNull { row -> storedOwner(row.owner_key)?.let { RecordSpace(it, row.space_id) } }.toSet()
 
         override fun people(): Set<String> = queries.directoryPeople().executeAsList().toSet()
+
+        override fun mediaOnlyHere(space: RecordSpace) = listed(MEDIA_NOTES, space).map { it.key }
 
         override fun onlyHere(space: RecordSpace): OnlyHere {
             val owner = space.owner.storedKey
@@ -367,9 +384,10 @@ internal class RecordTransactions(
 
         override fun deleteMarkIfMark(key: RecordKey, mark: String) {
             queries.deleteMarkIfMark(key.space.owner.storedKey, key.space.id, key.kind, key.id, mark)
+            queries.deleteMarkIfMark(key.space.droppedKey, key.space.id, key.kind, key.id, mark)
         }
 
-        override fun dropMark(key: RecordKey, mark: String) {
+        override fun blockMark(key: RecordKey, mark: String) {
             val current = queries.selectMark(key.space.owner.storedKey, key.space.id, key.kind, key.id).executeAsOneOrNull()
             if (current != mark) return
             queries.deleteMark(key.space.owner.storedKey, key.space.id, key.kind, key.id)
@@ -381,6 +399,11 @@ internal class RecordTransactions(
         }
 
         override fun noteRefused(change: WaitingItem) {
+            // A refusal of the data itself is no longer a role block.
+            val (key, mark) = change
+            if (queries.selectMark(key.space.droppedKey, key.space.id, key.kind, key.id).executeAsOneOrNull() == mark) {
+                putMark(key, mark)
+            }
             queries.putMark(change.key.space.refusedKey, change.key.space.id, change.key.kind, change.key.id, change.mark)
         }
 
@@ -463,7 +486,7 @@ internal class WrittenRecords {
 
 private const val MAX_WRITTEN = 1_000
 
-// Like the restore receipt, these are rows with an owner key of their own, which no sync reads.
+// These lists use their own owner keys in the same tables as ordinary changes and cursors.
 private const val REMOVED = "removed"
 private const val REMOVED_UPLOADS = "removed-uploads"
 private const val REFUSED_UPLOADS = "refused-uploads"

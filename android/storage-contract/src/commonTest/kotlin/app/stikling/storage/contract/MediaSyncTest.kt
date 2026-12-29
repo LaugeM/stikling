@@ -486,15 +486,42 @@ class MediaSyncTest {
         server.photos[id(1) to PhotoSize.Thumbnail] = thumb
         server.photoAnswer = { photo, _ -> if (photo == id(3)) UploadOutcome.NotYet else UploadOutcome.Uploaded }
         media.unlistPhotoUploads(home, media.photoUploads(home, null, 10).filter { it.id == id(4) })
+        delete("photos", 4)
         server.files[id(5)] = full
         server.fileAnswer = { if (it == id(7)) UploadOutcome.Refused else UploadOutcome.Uploaded }
         upload()
         uploadFiles()
         assertEquals(listOf(record("files", 7).key, record("photos", 3).key, record("photos", 4).key), notes())
 
-        delete("photos", 4)
         sweep().freeDeleted(home, time + 1000.minutes)
         assertEquals(listOf(record("files", 7).key, record("photos", 3).key), notes())
+    }
+
+    @Test
+    fun aForbiddenPhotoAndFileResumeFromTheirNotesAfterTheRecordsWereAccepted() = runTest {
+        takenPhoto(1)
+        addedFile(2)
+        recordsSent()
+        server.photoAnswer = { _, _ -> UploadOutcome.Forbidden }
+        server.fileAnswer = { UploadOutcome.Forbidden }
+        upload()
+        uploadFiles()
+        assertEquals(listOf("put thumb ${id(1)}", "put file ${id(2)}"), puts())
+        assertEquals(2, notes().size)
+        assertTrue(listedPhotos().isEmpty())
+        assertTrue(listedFiles().isEmpty())
+
+        server.photoAnswer = { _, _ -> UploadOutcome.Uploaded }
+        server.fileAnswer = { UploadOutcome.Uploaded }
+        sync().sync(COLLECTION, ME, CollectionRole.Viewer)
+        assertEquals(2, puts().size)
+        assertEquals(1, upload().uploaded)
+        assertEquals(1, uploadFiles().uploaded)
+        assertContentEquals(full, server.photos[id(1) to PhotoSize.Full])
+        assertContentEquals(full, server.files[id(2)])
+        assertTrue(notes().isEmpty())
+        assertTrue(listedPhotos().isEmpty())
+        assertTrue(listedFiles().isEmpty())
     }
 
     @Test

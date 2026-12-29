@@ -132,6 +132,12 @@ private class Device : RecordStore {
         for (entry in sent) if (marks[entry.key] == entry.mark) marks.remove(entry.key)
     }
 
+    override suspend fun blockPending(blocked: List<PendingChange>) {
+        beforeClear()
+        for (entry in blocked) if (marks[entry.key] == entry.mark) blockedNotes += WaitingItem(entry.key, entry.mark)
+    }
+
+    val blockedNotes = mutableListOf<WaitingItem>()
     val refusedNotes = mutableListOf<WaitingItem>()
 
     override suspend fun noteRefused(changes: List<WaitingItem>) {
@@ -349,8 +355,8 @@ class SyncEngineTest {
                         val result = engine(device).syncCollection(home.id, who, role)
                         val known = SyncKinds.isCollection(kind)
                         assertEquals(if (known && expected) 1 else 0, result.sent, name)
-                        assertEquals(if (known && !expected) 1 else 0, result.dropped, name)
-                        assertEquals(!known, record.key in device.marks, name)
+                        assertEquals(if (known && !expected) 1 else 0, result.blocked, name)
+                        assertEquals(!known || !expected, record.key in device.marks, name)
                         assertEquals(known && expected, server.batches.isNotEmpty(), name)
                         assertEquals(data, device.find(record.key)?.data, name)
                     }
@@ -527,7 +533,7 @@ class SyncEngineTest {
     }
 
     @Test
-    fun concurrentEditSurvivesBothAcknowledgementAndDrop() = runTest {
+    fun concurrentEditSurvivesBothAcknowledgementAndRoleBlock() = runTest {
         for (role in listOf(CollectionRole.Viewer, CollectionRole.Editor)) {
             val device = Device()
             val latest = record(day = 2)
@@ -707,7 +713,23 @@ class SyncEngineTest {
     }
 
     @Test
-    fun helperRefusalsDropOnlyThoseEntriesWithTheFirstReasonForEachIndex() = runTest {
+    fun wholePagesBlockedByTheRoleDoNotHideLaterChangesOrRepeatWithinARun() = runTest {
+        val plants = (1..2 * SyncRules.BATCH_SIZE).map { record(it) }
+        val note = record(kind = "timeline", extra = ""","kind":"Note","createdBy":"$person"""")
+        phone.saveLocal(plants + note)
+        server.onPush = { PushResponse(emptyList(), emptyList()) }
+
+        assertEquals(SyncResult(0, 1, 0, plants.size), sync(role = CollectionRole.Helper))
+        assertEquals(listOf(note.wire()), server.batches.single())
+        assertEquals(SyncResult(0, 0, 0, plants.size), sync(role = CollectionRole.Helper))
+        assertEquals(1, server.batches.size)
+        assertEquals(SyncResult(0, plants.size, 0), sync())
+        assertEquals(plants.map { it.wire() }, server.batches.drop(1).flatten())
+        assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun helperRefusalsBlockOnlyThoseEntriesWithTheFirstReasonForEachIndex() = runTest {
         val logs = (1..4).map { record(it, kind = "careLogs", extra = ""","createdBy":"$person"""") }
         val plant = record()
         phone.saveLocal(logs + plant)
@@ -721,10 +743,17 @@ class SyncEngineTest {
         }
         assertEquals(SyncResult(0, 1, 1, 3), sync(role = CollectionRole.Helper))
         assertEquals(logs.map { it.wire() }, server.batches.single())
-        assertEquals(logs[2].key, phone.marks.keys.single())
-        // A role's refusal isn't one of the change itself.
-        assertEquals(phone.marks.map { WaitingItem(it.key, it.value) }, phone.refusedNotes)
+        val waiting = logs.take(3) + plant
+        assertEquals(waiting.map { it.key }.toSet(), phone.marks.keys)
+        fun note(record: RawRecord) = WaitingItem(record.key, phone.marks.getValue(record.key))
+        assertEquals(setOf(note(logs[0]), note(logs[1]), note(plant)), phone.blockedNotes.toSet())
+        assertEquals(listOf(note(logs[2])), phone.refusedNotes)
         assertEquals(5, phone.records.size)
+
+        server.onPush = { PushResponse(emptyList(), emptyList()) }
+        assertEquals(SyncResult(0, 4, 0), sync())
+        assertEquals(waiting.map { it.wire() }, server.batches.last())
+        assertTrue(phone.marks.isEmpty())
     }
 
     @Test
@@ -1056,7 +1085,8 @@ class SyncEngineTest {
         assertEquals(SyncResult(0, 1, 0), result.settings)
         assertEquals(SyncResult(0, 1, 0), result.collections[office.id])
         assertEquals(SyncResult(0, 0, 0, 1), result.collections[home.id])
-        assertEquals(marks, phone.marks)
+        assertEquals(marks, phone.marks.filterKeys { it.space == old })
+        assertEquals(setOf(record().key), phone.marks.keys - marks.keys)
         assertEquals(77L, phone.states[old]?.cursor)
         assertEquals(record(space = old).json, phone.find(marks.keys.single())?.json)
         val gone = Membership(old.id, "Old", CollectionRole.Viewer, gone = true)

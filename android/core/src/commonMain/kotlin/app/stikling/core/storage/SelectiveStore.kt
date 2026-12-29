@@ -23,7 +23,7 @@ interface SelectiveStore {
      */
     suspend fun <T : Any> changes(space: RecordSpace, kind: String, since: Long?, read: (RawRecord) -> T): RecordChanges<T>
 
-    /** How many entries the change list has for these kinds. */
+    /** How many changes of these kinds are waiting, excluding those blocked by the role. */
     suspend fun countPending(space: RecordSpace, kinds: Set<String>): Int
 }
 
@@ -54,7 +54,7 @@ suspend fun RecordStore.countPending(space: RecordSpace, kinds: Set<String>): In
     var count = 0
     do {
         val batch = pending(space, kinds, 100, after)
-        count += batch.size
+        count += batch.count { !it.blocked }
         after = batch.lastOrNull()?.key
     } while (batch.size == 100)
     return count

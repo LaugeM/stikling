@@ -239,7 +239,7 @@ class SyncEngine(
         var sent = 0
         var newer = 0
         var refused = 0
-        var dropped = 0
+        var blocked = 0
         var more = true
         while (more) {
             currentCoroutineContext().ensureActive()
@@ -301,11 +301,11 @@ class SyncEngine(
                 store.noteRefused(refusals.map { WaitingItem(it.key, it.mark) })
             }
             if (denied.isNotEmpty()) {
-                dropped += denied.size
-                store.dropPending(denied)
+                blocked += denied.size
+                store.blockPending(denied.filterNot { it.blocked })
             }
         }
-        return SyncResult(received + newer, sent, refused, dropped, more = more)
+        return SyncResult(received + newer, sent, refused, blocked, more = more)
     }
 
     private suspend fun saveSettings(space: RecordSpace, data: String) =

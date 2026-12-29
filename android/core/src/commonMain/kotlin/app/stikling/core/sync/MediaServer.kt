@@ -19,7 +19,7 @@ enum class UploadOutcome {
     /** The server will never take these bytes, e.g. they aren't a WebP, a JPEG or a PDF, or are too large. */
     Refused,
 
-    /** The server turned them away for good, e.g. the person's role no longer lets them send. */
+    /** The current role cannot send these bytes. A later sync can try again. */
     Forbidden,
 }
 

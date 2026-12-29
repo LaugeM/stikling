@@ -56,8 +56,8 @@ class SharingTest : LiveTest() {
             val result = helperDevice.sync().collections.getValue(space.id)
 
             assertEquals(1, result.sent)
-            assertEquals(1, result.dropped)
-            assertEquals(emptyList(), helperDevice.pendingIds(space))
+            assertEquals(1, result.blocked)
+            assertEquals(listOf(plantKey.id), helperDevice.pendingIds(space))
             // The device keeps what was typed, but the server and the owner don't get it.
             assertEquals(edited, helperDevice.json(plantKey))
             assertContains(owner.serverPage(space.id), """"data":$plantJson,"createdBy":""")

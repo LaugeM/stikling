@@ -193,18 +193,18 @@ class MemoryRecordStore : SignInStore {
             require(after.space == space) { "The after key must be in the pending space." }
         }
         if (max <= 0 || kinds.isEmpty()) return@withLock emptyList()
-        marks.entries
+        (dropped + marks).entries
             .asSequence()
             .filter { it.key.space == space }
             .filter { after == null || it.key.isAfter(after) }
             .filter { it.key.kind in kinds }
             .sortedWith(compareBy({ it.key.kind }, { it.key.id }))
             .take(max)
-            .map { (key, mark) -> PendingChange(key, mark, records[key]) }
+            .map { (key, mark) -> PendingChange(key, mark, records[key], blocked = key in dropped) }
             .toList()
     }
 
-    override suspend fun isPending(key: RecordKey) = mutex.withLock { key in marks }
+    override suspend fun isPending(key: RecordKey) = mutex.withLock { key in marks || key in dropped }
 
     override suspend fun markSent(sent: List<PendingChange>) = mutex.withLock {
         requireOneSpace(sent.map { it.key.space })
@@ -214,13 +214,18 @@ class MemoryRecordStore : SignInStore {
             if (newMarks[entry.key] == entry.mark) newMarks.remove(entry.key)
         }
         marks = newMarks
+        dropped = dropped - sent.filter { dropped[it.key] == it.mark }.map { it.key }.toSet()
     }
 
-    override suspend fun dropPending(dropped: List<PendingChange>) = mutex.withLock {
-        requireOneSpace(dropped.map { it.key.space })
-        val keys = dropped.filter { marks[it.key] == it.mark }.map { it.key }.toSet()
-        marks = marks - keys
-        this.dropped = this.dropped + dropped.filter { it.key in keys }.associate { it.key to it.mark }
+    override suspend fun blockPending(blocked: List<PendingChange>) = mutex.withLock {
+        requireOneSpace(blocked.map { it.key.space })
+        val paused = blocked.filter { marks[it.key] == it.mark }.associate { it.key to it.mark }
+        marks = marks - paused.keys
+        dropped = dropped + paused
+    }
+
+    override suspend fun mediaOnlyHere(space: RecordSpace) = mutex.withLock {
+        mediaNotes.filter { it.space == space }.sortedWith(compareBy({ it.kind }, { it.id }))
     }
 
     override suspend fun noteMediaOnlyHere(keys: List<RecordKey>) = mutex.withLock { mediaNotes = mediaNotes + keys }
@@ -228,7 +233,10 @@ class MemoryRecordStore : SignInStore {
     override suspend fun forgetMediaOnlyHere(keys: List<RecordKey>) =
         mutex.withLock { mediaNotes = mediaNotes - keys.toSet() }
 
-    override suspend fun noteRefused(changes: List<WaitingItem>) = mutex.withLock { refused = refused + changes }
+    override suspend fun noteRefused(changes: List<WaitingItem>) = mutex.withLock {
+        marks = marks + changes.filter { dropped[it.key] == it.mark }.associate { it.key to it.mark }
+        refused = refused + changes
+    }
 
     override suspend fun turnedAwayMark(key: RecordKey) = mutex.withLock {
         marks[key]?.takeIf { WaitingItem(key, it) in refused } ?: dropped[key]

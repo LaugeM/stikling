@@ -159,6 +159,7 @@ class MediaSync(
         if (!role.sendsFiles) return FileSyncResult(0, false)
 
         val space = space(collectionId)
+        resumeUploads(space, SyncKinds.FILES)
         var uploaded = 0
         var refused = 0
         var after: String? = null
@@ -267,9 +268,8 @@ class MediaSync(
     }
 
     /**
-     * Gone and forbidden are final, unless the record here is newer than the one the server answered
-     * from. What was put back here and then refused for its details still needs its bytes once they're
-     * put right, so it stays on the upload list.
+     * A pending record might bring a deletion back or let the server take the bytes later.
+     * Without a pending record, a 403 leaves a note for [resumeUploads].
      */
     private suspend fun isTurnedAwayWhilePending(outcome: UploadOutcome, key: RecordKey) =
         (outcome == UploadOutcome.Gone || outcome == UploadOutcome.Forbidden) && records.isPending(key)
@@ -295,6 +295,30 @@ class MediaSync(
         if (ids.isNotEmpty()) records.forgetMediaOnlyHere(ids.map { RecordKey(space, kind, it) })
     }
 
+    // Older versions also left these notes after a 403 or when a helper couldn't send a photo.
+    // Requeue only live records. Never refresh an existing upload mark, since a refusal of those
+    // exact bytes must still apply. Queue first so a stop cannot lose the only reminder.
+    private suspend fun resumeUploads(
+        space: RecordSpace, kind: String, allowed: (RawRecord) -> Boolean = { true },
+    ) {
+        val notes = records.mediaOnlyHere(space).filter { it.kind == kind }
+        if (notes.isEmpty()) return
+        val photos = kind == SyncKinds.PHOTOS
+        val listed = if (photos) media.photoUploads(space, null, Int.MAX_VALUE)
+            else media.fileUploads(space, null, Int.MAX_VALUE)
+        val queued = listed.mapTo(mutableSetOf()) { it.id }
+        for (batch in notes.filterNot { it.id in queued }.chunked(SyncRules.BATCH_SIZE)) {
+            val live = records.findReadable(space, kind, batch.map { it.id }).filter {
+                !it.data.hasValue("deletedAt") && allowed(it)
+            }
+            for (record in live) {
+                val id = record.key.id
+                if (photos) media.queuePhotoUpload(space, id) else media.queueFileUpload(space, id)
+            }
+            if (live.isNotEmpty()) records.forgetMediaOnlyHere(live.map { it.key })
+        }
+    }
+
     /** Sync starts over with the collection: everything here goes on the upload lists. */
     suspend fun queueAll(space: RecordSpace) = media.queueAll(space)
 
@@ -308,6 +332,9 @@ class MediaSync(
         var uploaded = 0
         var refused = 0
         val person = guid(personId)
+        resumeUploads(space, SyncKinds.PHOTOS) {
+            role == CollectionRole.Editor || HelperSync.maySend(SyncKinds.PHOTOS, it.json, personId, role)
+        }
         var after: String? = null
         while (true) {
             currentCoroutineContext().ensureActive()
@@ -320,7 +347,7 @@ class MediaSync(
             if (orphans.isNotEmpty()) media.unlistPhotoUploads(space, orphans)
 
             // A helper only sends the images of what they added. The server would turn the rest away,
-            // so those come off the list. One without a record yet is still being added, so it stays.
+            // so those wait in the notes until an editor syncs. One without a record yet stays listed.
             var ours = batch.map { it.id }.filter { it in found }
             // Each entry comes off by the mark it had when it was read, so one queued again while
             // this batch is sent stays listed.

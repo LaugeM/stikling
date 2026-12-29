@@ -303,6 +303,13 @@ class AppSyncTest {
         role = "viewer"
         requests.clear()
         val readOnly = refreshed()
+        assertFalse(readOnly.failed)
+        assertEquals(0, readOnly.pending)
+        assertTrue(store.isPending(plant.key))
+        assertEquals(plant.key, store.onlyHere(work.space).turnedAway.single().key)
+        val calls = meCalls()
+        assertTrue(runJob())
+        assertEquals(calls, meCalls())
         assertEquals(home, readOnly.active?.collectionId)
         assertEquals(CollectionRole.Viewer, readOnly.memberships.single { it.id == shared }.role)
         assertTrue(requests.none { it.endsWith("/records") && " POST " in it })
@@ -317,6 +324,7 @@ class AppSyncTest {
         assertEquals(listOf(post), requests.filter { it.endsWith("/records") && " POST " in it })
         assertTrue(pushes.single().contains(plant.json))
         assertFalse(store.isPending(plant.key))
+        assertTrue(store.onlyHere(work.space).records.isEmpty())
     }
 
     @Test

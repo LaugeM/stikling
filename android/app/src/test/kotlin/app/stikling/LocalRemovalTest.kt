@@ -213,7 +213,7 @@ class LocalRemovalTest {
         store.noteMediaOnlyHere(listOf(photo))
         checkRefused(Waiting(turnedAway = 1))
         store.edit(photo, listOf(JsonEdit.Set(listOf(JsonStep.Field("caption")), JsonPrimitive("x"))))
-        store.dropPending(store.pending(home, kinds, 10, null))
+        store.blockPending(store.pending(home, kinds, 10, null))
         checkRefused(Waiting(turnedAway = 2))
         // Its image has been freed since, so only the record is left to lose.
         images().removePhoto(home, id(5))
@@ -261,7 +261,7 @@ class LocalRemovalTest {
         images().putPhoto(home, id(6), byteArrayOf(2), byteArrayOf(1))
         images().queueFileUpload(work, id(5))
         store.edit(RecordKey(home, "photos", id(5)), listOf(JsonEdit.Set(listOf(JsonStep.Field("caption")), JsonPrimitive("x"))))
-        store.dropPending(store.pending(home, kinds, 10, null))
+        store.blockPending(store.pending(home, kinds, 10, null))
         changeSettings(1)
         refuse(settings)
         refuse(home)
