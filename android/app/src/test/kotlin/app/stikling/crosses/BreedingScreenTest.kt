@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.MainActivity
+import app.stikling.Restart
 import androidx.test.core.app.ApplicationProvider
 import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
@@ -64,15 +65,11 @@ class BreedingScreenTest {
     }
     @Test fun savedBreedingDraftAndExpandedFoldSurviveInstanceRestoration(){
         val page=fixture("crossEdit")
-        var registry by mutableStateOf(SaveableStateRegistry(null) { true })
-        render { key(registry) {
-            CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
-                MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { BreedingEdit(page) } }
-            }
-        } }
+        val restart=Restart(ui)
+        restart.show { Column(Modifier.verticalScroll(rememberScrollState())) { BreedingEdit(page) } }
         ui.onNodeWithText(page.t("WorkingName")).performScrollTo().performTextInput("North × South")
         ui.onNodeWithText(page.t("EditMore")).performScrollTo().performClick()
-        ui.runOnIdle { registry=SaveableStateRegistry(registry.performSave()) { true } }
+        restart.now()
         ui.onNodeWithText("North × South").assertExists()
         ui.onNodeWithText(page.t("FlowersPollinated")).assertExists()
     }
@@ -127,13 +124,11 @@ class BreedingScreenTest {
         var left=0
         val page=page(BreedingRoute("lot",id=id(2)),syntheticRows(),back={left++})
         val draftBack = page.p.lots.single().title
-        var registry by mutableStateOf(SaveableStateRegistry(null){true})
-        render { key(registry) { CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
-            MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { LotDetails(page) } }
-        } }}
+        val restart=Restart(ui)
+        restart.show { Column(Modifier.verticalScroll(rememberScrollState())) { LotDetails(page) } }
         ui.onNodeWithText(page.t("TestAdd")).performScrollTo().performClick()
         ui.onNode(hasSetTextAction() and hasText(page.t("TestSown"))).performScrollTo().performTextInput("12")
-        ui.runOnIdle { registry=SaveableStateRegistry(registry.performSave()){true} }
+        restart.now()
         ui.onNode(hasSetTextAction() and hasText("12")).assertExists()
         ui.onNode(hasClickAction() and hasText(draftBack)).performScrollTo().performClick()
         ui.onNodeWithText(page.t("DiscardChanges")).assertExists()
