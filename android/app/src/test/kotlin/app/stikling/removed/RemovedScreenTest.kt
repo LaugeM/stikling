@@ -2,6 +2,8 @@ package app.stikling.removed
 
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
@@ -50,7 +52,7 @@ class RemovedScreenTest {
         waitForEmptyPage()
         ui.activityRule.scenario.recreate()
         waitForEmptyPage()
-        ui.onNodeWithText("More").performClick()
+        ui.onNode(hasText("More") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
         ui.onNodeWithText("Recently removed").assertExists()
     }
 
