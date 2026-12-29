@@ -17,11 +17,11 @@ internal fun sitterHtml(page: SitterPage, w: SitterWords, photos: Map<String, St
         }
         fun card(c: SitterCard) {
             append("<article>")
-            tag("h3", c.label)
             if (page.showPhotos)
                 c.photoId?.let(photos::get)?.let {
                     append("<img alt=\"\" src=\"data:image/jpeg;base64," + it + "\">")
                 }
+            tag("h3", c.label)
             listOf(
                     c.species,
                     c.place,
@@ -55,7 +55,7 @@ internal fun sitterHtml(page: SitterPage, w: SitterWords, photos: Map<String, St
                 "\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\"><style>"
         )
         append(
-            "html{font:12pt sans-serif;color:#111;background:white}body{margin:0}article,tr{break-inside:avoid}p{white-space:pre-wrap;margin:2mm 0}article{border:1px solid #999;padding:3mm;margin:2mm 0}img{width:24mm;max-height:24mm;object-fit:contain}table{border-collapse:collapse;table-layout:auto}td,th{border:1px solid #777;padding:1mm}h2,h3{break-after:avoid}@page{margin:12mm}thead{display:table-header-group}.tick{display:inline-block;width:3.5mm;height:3.5mm;border:1px solid #222}.sr{position:absolute;clip:rect(0,0,0,0);height:1px;width:1px;overflow:hidden}</style></head><body>"
+            "html{font:12pt sans-serif;color:#111;background:white}body{margin:0}article,tr{break-inside:avoid}p{white-space:pre-wrap;margin:2mm 0}article{border:1px solid #999;padding:3mm;display:flow-root}article h3{margin:0}article p{margin:1mm 0 0}article img{float:left;margin:0 3mm 0 0}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(75mm,1fr));gap:3mm}img{width:24mm;max-height:24mm;object-fit:contain}table{border-collapse:collapse;table-layout:auto}td,th{border:1px solid #777;padding:1mm}h2,h3{break-after:avoid}@page{margin:12mm}thead{display:table-header-group}.tick{display:inline-block;width:3.5mm;height:3.5mm;border:1px solid #222}.sr{position:absolute;clip:rect(0,0,0,0);height:1px;width:1px;overflow:hidden}</style></head><body>"
         )
         tag("h1", page.title)
         tag("p", page.header)
@@ -124,7 +124,9 @@ internal fun sitterHtml(page: SitterPage, w: SitterWords, photos: Map<String, St
         }
         page.groups.forEach { g ->
             tag("h2", g.heading)
+            append("<div class=\"cards\">")
             g.cards.forEach(::card)
+            append("</div>")
         }
         append("</body></html>")
     }
