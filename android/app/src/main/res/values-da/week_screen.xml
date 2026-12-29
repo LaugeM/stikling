@@ -1,0 +1,9 @@
+<resources>
+    <string name="week_screen_short_day">d. MMM</string>
+    <string name="week_screen_month_year">MMMM yyyy</string>
+    <string name="week_screen_day_year">d. MMM yyyy</string>
+    <string name="week_screen_changed">Noget af plejen er ændret. Tjek listen før du logger.</string>
+    <string name="week_screen_review">Vis opdaterede valg</string>
+    <string name="week_screen_expanded">Foldet ud</string>
+    <string name="week_screen_collapsed">Foldet sammen</string>
+</resources>
