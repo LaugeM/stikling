@@ -39,10 +39,15 @@ import app.stikling.story.FamilyLinks
 import app.stikling.story.PlantFamily
 import app.stikling.story.PlantStoryPage
 import app.stikling.story.SpotHistoryPage
+import app.stikling.readings.RoomGrowLightsScreen
+import app.stikling.readings.RoomReadingsScreen
 import app.stikling.rooms.RoomsScreen
+import app.stikling.shelves.ShelfPhotoScreen
+import app.stikling.shelves.ShelfPhotosScreen
 import app.stikling.wishes.WishFormRoute
 import app.stikling.wishes.WishlistScreen
 import app.stikling.wishes.WishFormSubject
+import app.stikling.core.care.SubjectType
 import kotlin.uuid.Uuid
 
 /** The page for adding a plant. */
@@ -183,8 +188,21 @@ internal fun OpenPages(
                 }, addPlant = { parent -> form("new", parent.orEmpty()) })
             }
             "tag" -> TaggedPlants(app, view, id, label, back) { open("plant:$it") }
-            "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label,
-                onHistory = { open("spot-history:$it") })
+            "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label, openPage = open)
+            "readings" -> RoomReadingsScreen(view, id, back)
+            "lights" -> RoomGrowLightsScreen(view, id, back)
+            "shelf" -> ShelfPhotosScreen(view, back, { photoId, marking ->
+                open((if (marking) "shelfphoto-mark" else "shelfphoto") + ":$photoId")
+            }, placeFilter = id.ifEmpty { null },
+                // From a room its own name is said, which the list of plants is not
+                backLabel = label.takeIf { it == R.string.plants_back })
+            "shelfphoto", "shelfphoto-mark" -> {
+                val marking = page.startsWith("shelfphoto-mark:")
+                ShelfPhotoScreen(view, id, onBack = { back() }, openSubject = { subject ->
+                    if (subject.kind == SubjectType.Plant) open("plant:${subject.id}")
+                    else open("propagation:${subject.id}")
+                }, marking = marking)
+            }
             // For someone who can't edit a wish, who gets the list in place of its form
             "wishlist" -> WishlistScreen(view, back)
             "pot" -> PotsScreen(view, back, shownId = id)

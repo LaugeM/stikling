@@ -24,6 +24,7 @@
     <string name="plants_gone">Væk</string>
     <string name="plants_all">Alle</string>
     <string name="plants_rooms">Alle rum</string>
+    <string name="plants_about_room">Om %1$s</string>
     <string name="plants_list">Listevisning</string>
     <string name="plants_grid">Gittervisning</string>
     <string name="plants_quarantine">Karantæne</string>

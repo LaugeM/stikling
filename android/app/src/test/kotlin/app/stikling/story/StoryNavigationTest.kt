@@ -23,7 +23,7 @@ import app.stikling.plants.LocalOpenCross
 import app.stikling.pots.PotHelperApplication
 import app.stikling.pots.PotRoleApplication
 import app.stikling.pots.PotViewerApplication
-import app.stikling.rooms.RoomsScreen
+import app.stikling.RoomsWithPages
 import app.stikling.reminders.reminderScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withTimeout
@@ -342,7 +342,7 @@ class StoryNavigationTest {
     fun aSpotOpenedFromRoomsKeepsTheSpotAndRoomUnderItsHistory() {
         val active = seed(CollectionRole.Viewer)
         var left = false
-        show { RoomsScreen(CollectionView(active.space, 1), onBack = { left = true }) }
+        show { RoomsWithPages(CollectionView(active.space, 1)) { left = true } }
         click("Windowsill room")
         click("Upper shelf")
         val place = "Windowsill room / Upper shelf"

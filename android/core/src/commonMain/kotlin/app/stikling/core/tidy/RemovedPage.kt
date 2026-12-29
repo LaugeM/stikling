@@ -15,11 +15,16 @@ class RemovedPageLabels(
     val photoOf: (String) -> String,
 )
 
+/** Only present when the web and sync disagree about a stored removal. Not persisted. */
+data class RemovalSpellings(val web: Instant?, val sync: Instant?)
+
 data class RemovedPageRow(
     val item: RemovedItem,
     val title: String,
     val ownerName: String?,
     val daysAgo: Int,
+    val removalSpellings: RemovalSpellings? = null,
+    val ownerRemovalSpellings: RemovalSpellings? = null,
 ) {
     val noteOn: String? get() = ownerName.takeIf { item.kind == RemovedKind.Note }
     val alsoPutsBack: String? get() = ownerName.takeIf { item.owner?.isRemoved == true }
@@ -41,7 +46,8 @@ object RemovedPageRules {
     /** This route needs Edit, even when a helper owns a photo and could otherwise send a photo edit. */
     fun mayOpen(role: CollectionRole) = role == CollectionRole.Editor
 
-    fun show(report: RemovedReport, role: CollectionRole, now: Instant, zone: TimeZone, labels: RemovedPageLabels): RemovedPage {
+    fun show(report: RemovedReport, role: CollectionRole, now: Instant, zone: TimeZone, labels: RemovedPageLabels,
+             spellings: (RemovedKind, String) -> RemovalSpellings? = { _, _ -> null }): RemovedPage {
         require(mayOpen(role)) { "This page needs edit access." }
         val today = now.toLocalDateTime(zone).date
         val rows = report.items.map { item ->
@@ -54,7 +60,11 @@ object RemovedPageRules {
                 RemovedKind.Plant -> item.name ?: labels.unknownPlant
                 RemovedKind.Propagation -> item.name ?: labels.unknownCutting
             }
-            RemovedPageRow(item, title, ownerName, maxOf(0, item.removedAt.toLocalDateTime(zone).date.daysUntil(today)))
+            val ownerSpellings = item.owner?.let {
+                spellings(if (it.type == SubjectType.Propagation) RemovedKind.Propagation else RemovedKind.Plant, it.id)
+            }
+            RemovedPageRow(item, title, ownerName, maxOf(0, item.removedAt.toLocalDateTime(zone).date.daysUntil(today)),
+                spellings(item.kind, item.id), ownerSpellings)
         }.groupBy { it.item.kind }
         return RemovedPage(RemovedKind.entries.mapNotNull { kind -> rows[kind]?.let { RemovedSection(kind, it) } }, report.stripped)
     }
