@@ -26,6 +26,30 @@ class TagsPageTest {
     }
     private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
 
+    @Test fun aLegacyNullTagListDoesNotHideThePageOrBlockOtherPlants() {
+        val noTags = row(1, """ "nickname":"Ivy","TaGs":null,"future":"untouched" """)
+        val tagged = row(2, """ "nickname":"Fern","tags":[null,"Old"],"future":"kept" """)
+        val rows = listOf(noTags, tagged)
+        val page = TagsPageLoader.read(rows, zone, "en")
+        assertEquals(listOf(UsedTag("Old", 1)), page.tags)
+        assertEquals(setOf(id(1), id(2)), page.activePlants.map { it.id }.toSet())
+        val renamed = TagActions.rename(rows, "Old", "New", "da", role, ctx())
+        val edit = renamed.writes.filterIsInstance<RecordWrite.Edit>().single()
+        assertEquals(tagged.key, edit.key)
+        val after = tagged.editToSave(edit.edits)
+        assertEquals(JsonArray(listOf(JsonPrimitive("New"))), after.data.webField("tags"))
+        assertEquals("kept", after.data.text("future"))
+        val added = TagActions.add(rows, setOf(id(1)), "New", "en", role, ctx())
+        val change = added.writes.filterIsInstance<RecordWrite.Edit>().single()
+        assertEquals(noTags.key, change.key)
+        val firstTag = noTags.editToSave(change.edits)
+        assertEquals(JsonArray(listOf(JsonPrimitive("New"))), firstTag.data.webField("tags"))
+        assertEquals("untouched", firstTag.data.text("future"))
+        assertEquals(1, added.writes.filterIsInstance<RecordWrite.New>().size)
+        for (invalid in listOf("13", "[false]", "[{}]"))
+            assertFailsWith<IllegalArgumentException> { TagsPageLoader.read(listOf(row(1, """"tags":$invalid""")), zone, "en") }
+    }
+
     @Test fun countsChoicesAndSearchMatchTheWebInBothLanguages() = runTest {
         val cases = wireJson.parseToJsonElement(goldenVectors("tags-screen")).jsonObject.getValue("cases").jsonArray
         assertEquals(2,cases.size)

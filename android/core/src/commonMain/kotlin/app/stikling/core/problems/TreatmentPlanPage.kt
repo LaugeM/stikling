@@ -27,7 +27,6 @@ private fun String?.planFormInt(): Int? = this?.trimEnd('\u0000')?.trim { it == 
 // The web initializes an absent step id on deserialization. Explicit null and malformed ids fail.
 internal fun JsonObject.planStepId(): String = if (webField("id") == null) PlanStep().id else requireNotNull(idAt("id"))
 
-internal fun JsonObject.planList(name: String): List<JsonObject> = webField(name)?.let { it.jsonArray.map(JsonElement::jsonObject) }.orEmpty()
 internal fun String?.planJson(): JsonElement = this?.let(::JsonPrimitive) ?: JsonNull
 
 data class TreatmentPlanChoice(val id: String, val name: String?, val ingredients: List<JsonObject>, val method: String?, val waitDays: Int?)
@@ -89,7 +88,7 @@ data class TreatmentPlanDraft(val name: String?, val notes: String?, val steps: 
     }
     companion object {
         fun start(id: String) = TreatmentPlanDraft(null,null,emptyList(),null).addStep(id)
-        fun read(data: JsonObject) = TreatmentPlanDraft(data.text("name"),data.text("notes"),data.planList("steps").map {
+        fun read(data: JsonObject) = TreatmentPlanDraft(data.text("name"),data.text("notes"),data.storedObjectList("steps").map {
             val days = if (it.webField("daysAfter") == null) 0 else requireNotNull(it.planInt("daysAfter"))
             TreatmentStep(it.planStepId(),days,it.text("what"),it.idAt("recipeId"),it.text("notes"),it)
         },data.planInt("repeatAfterDays"))
@@ -100,7 +99,7 @@ data class TreatmentPlanDraft(val name: String?, val notes: String?, val steps: 
 // draft keeps its own non-empty generated id, so saving writes that id through FeedWrites.
 // This does not write or otherwise mutate the original record.
 private fun RawRecord.withLegacyStepComparisonIds(): RawRecord {
-    val steps = data.planList("steps")
+    val steps = data.storedObjectList("steps")
     if (steps.none { it.webField("id") == null }) return this
     val field = data.keys.last { it.isWebField("steps") }
     val comparison = JsonArray(steps.map {
@@ -119,7 +118,7 @@ class TreatmentPlanLoader(private val store: RecordStore, private val space: Rec
         return store.list(space,"treatmentRecipes").filter { it.data.text("deletedAt") == null }.map { row ->
             // Use the catalogue reader so typed amounts, dose units and unknown ingredient fields are retained.
             val data = feedForm("treatmentRecipes",row.data,emptyMap(),false)
-            TreatmentPlanChoice(row.key.id,data.text("name"),data.planList("ingredients"),data.text("method"),data.planInt("daysBeforeEating"))
+            TreatmentPlanChoice(row.key.id,data.text("name"),data.storedObjectList("ingredients"),data.text("method"),data.planInt("daysBeforeEating"))
         }.sortedWith(compareBy(nullsFirst(order)) { it.name })
     }
     suspend fun load(role: CollectionRole, language: String): TreatmentPlanPage {
