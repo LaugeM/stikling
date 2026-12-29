@@ -148,7 +148,7 @@ class TidyCatalogueTest {
         fun unused() = withRef("products","supplies", """ "productId":"$id","ProductId":null,"productIdentifier":"bad" """)
         assertEquals(id,choices(unused()).unusedProducts.single().id)
         assertTrue(remove(TidyRemovalKind.Product,unused()).removed)
-        val emptyTags = store("plants", """ "tags":["Old"],"Tags":null,"livesElsewhere":true """)
+        val emptyTags = store("plants", """ "tags":["Old"],"Tags":null,"status":"Sold" """)
         assertTrue(choices(emptyTags).unusedTags.isEmpty())
         for (fields in listOf(""" "tags":{},"Tags":null """, """ "tags":[1],"Tags":[] """)) {
             assertFailsWith<IllegalArgumentException>(fields) { choices(store("plants",fields)) }

@@ -649,7 +649,7 @@
     <comment>A line in What's new, December 2026.</comment>
   </data>
   <data name="Dec2026TidyUpInUse" xml:space="preserve">
-    <value>Tidy up no longer calls a soil mix unused when a batch was mixed from it, a product when a mixed can names it, or a tag when a saved view or a care interval uses it.</value>
+    <value>Tidy up no longer calls a soil mix unused when a batch was mixed from it, a product when a mixed can names it, or a tag when a saved view or a care interval uses it. Tags on plants that live with someone else or share a pot are kept too.</value>
     <comment>December 2026, Tidy up.</comment>
   </data>
   <data name="Dec2026SitterPlaces" xml:space="preserve">

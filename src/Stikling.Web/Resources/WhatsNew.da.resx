@@ -511,7 +511,7 @@
     <value>Android-appen føjer nu de beholdere, du har skrevet på ældre stiklinger, til dine beholdere, ligesom webappen gør.</value>
   </data>
   <data name="Dec2026TidyUpInUse" xml:space="preserve">
-    <value>Ryd op kalder ikke længere en jordblanding ubrugt, når der er blandet en batch af den, et produkt, når det står i en blandet kande, eller et tag, når en gemt visning eller et plejeinterval bruger det.</value>
+    <value>Ryd op kalder ikke længere en jordblanding ubrugt, når der er blandet en batch af den, et produkt, når det står i en blandet kande, eller et tag, når en gemt visning eller et plejeinterval bruger det. Tags på planter, der bor hos en anden eller deler potte, bliver også.</value>
   </data>
   <data name="Dec2026SitterPlaces" xml:space="preserve">
     <value>Når du vælger "Hvor den står" fra på plantesitterarket, forsvinder navnene på rum og pladser straks fra arket, udskriften og den tekst du deler. Retter du en note mens et nyt ark bliver gemt, kommer den rettede tekst nu med på arket.</value>
