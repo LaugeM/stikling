@@ -43,11 +43,11 @@ import kotlin.math.roundToInt
 @Composable internal fun ShelfImage(s:RoomsSession,pic:ShelfPicture,label:String,size:PhotoSize,revision:Long){
     val app=LocalContext.current.applicationContext as StiklingApplication
     val cache=rememberPhotoCache()
-    val image by produceState<ImageBitmap?>(null,s.space,pic.id,revision){
+    val image by key(s.space,pic.id,size) { produceState<ImageBitmap?>(null,revision){
         val max=if(size==PhotoSize.Full)1600 else 448
-        value=cache.decodeMedia(app.media,s.space,pic.id,size,max) ?: if(size==PhotoSize.Full)
-            cache.decodeMedia(app.media,s.space,pic.id,PhotoSize.Thumbnail,max) else null
-    }
+        showShelfImage(size, read = { cache.decodeMedia(app.media,s.space,pic.id,it,max) },
+            fetchFull = { s.current() && app.sync.fetchFullPhoto(s.space,pic.id) }, show = { value=it })
+    } }
     val shape=Modifier.fillMaxWidth().aspectRatio(pic.aspect.toFloat())
     val picture=image
     if(picture!=null) Image(picture,label,shape,contentScale=ContentScale.Fit)
@@ -78,7 +78,8 @@ internal fun ShelfPhotoScreen(collection:CollectionView,photoId:String,onBack:(S
             SideEffect {back=page.back}
             val title=page.placeName ?: stringResource(R.string.shelf_photos_place_removed)
             Title(title);Muted(dates.day(page.photo.day))
-            var markMode by rememberSaveable {mutableStateOf(page.startMarking)}
+            var markingRequested by rememberSaveable {mutableStateOf(page.startMarking)}
+            val markMode = markingRequested && page.mayMark
             var names by rememberSaveable {mutableStateOf(false)}
             var selected by rememberSaveable {mutableStateOf(page.openMarkId)}
             var x by rememberSaveable {mutableDoubleStateOf(.5)};var y by rememberSaveable {mutableDoubleStateOf(.5)}
@@ -152,10 +153,10 @@ internal fun ShelfPhotoScreen(collection:CollectionView,photoId:String,onBack:(S
                 if(markMode&&page.mayEdit)RoomTextButton(enabled=!a.busy,onClick={a.run(done={selected=null}){s.unmark(photoId,d.id)}}){Text(stringResource(R.string.r7_labelremove))}
                 else RoomTextButton(onClick={openSubject(d.subject)}){Text(stringResource(R.string.r7_labelopen))}
             }
-            if(page.mayEdit){
+            if(page.mayMark){
                 val markLabel = stringResource(R.string.shelf_photos_mark_plants)
                 val toggle = Modifier.semantics{toggleableState=androidx.compose.ui.state.ToggleableState(markMode)}
-                val toggleMark = { markMode=!markMode; picking=false }
+                val toggleMark = { markingRequested=!markMode; picking=false }
                 if (!markMode) PrimaryButton(markLabel, !a.busy, toggleMark, toggle)
                 else RoomTextButton(onClick=toggleMark, enabled=!a.busy, modifier=toggle){ Text(markLabel) }
                 if(markMode){

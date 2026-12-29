@@ -6,6 +6,7 @@ import app.stikling.core.measurements.*
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.composed
 import app.stikling.core.photos.StoredPhoto
+import app.stikling.core.plantform.PlaceFormResult
 import app.stikling.core.plantform.PlaceFormWrites
 import app.stikling.core.plantform.formStamp
 import app.stikling.core.plantform.updatedPast
@@ -59,9 +60,14 @@ object ShelfPhotoRules {
         }
     }
 
-    /** Resolve typed room/spot text at save time, not when the sheet first appears. */
-    fun placeForAdd(text: String?, places: Places, role: CollectionRole, ctx: WriteContext) =
-        PlaceFormWrites.placeId(text, null, places, role, ctx)
+    /** Free text can make a place. A button or preset chose a specific place, even if its name changes. */
+    fun placeForAdd(text: String?, places: Places, role: CollectionRole, ctx: WriteContext, pickedId: String? = null): PlaceFormResult {
+        if (pickedId == null) return PlaceFormWrites.placeId(text, null, places, role, ctx)
+        require(role == CollectionRole.Editor && ctx.space.owner == RecordOwner.Collection)
+        // Find rejects a dead end, but keeps the oldest room when two devices merge in opposite directions.
+        val current = requireNotNull(places.find(id(pickedId))) { "The selected room or spot is gone." }
+        return PlaceFormResult(current.id, true, emptyList())
+    }
 
     /** Use this inside the caller's transaction with places and current photos read for that same collection. */
     fun addPhotos(placeText: String?, places: Places, files: List<StoredPhoto>, current: List<RawRecord>,
@@ -82,7 +88,7 @@ object ShelfPhotoRules {
         return files.mapNotNull { file ->
             val photoId = id(file.id)
             existing[photoId]?.let { previous ->
-                require(previous.live(ctx) && previous.data.subjectType() == SubjectType.Place && previous.data.idAt("subjectId") == owner)
+                require(previous.isLiveForLinks() && previous.data.subjectType() == SubjectType.Place && previous.data.idAt("subjectId") == owner)
                 return@mapNotNull null
             }
             val taken = file.taken(ctx.now, ctx.zone).first
@@ -109,9 +115,11 @@ object ShelfPhotoRules {
         return ShelfWrites(ctx, role).mark(photo,checked,choice.kind,point.x,point.y)
     }
 
-    /** A restored draft reuses its reserved mark id. It never revives or clobbers a different mark. */
+    /** Recheck the picker with the subject, its namesake of the other type, and its marks from the same pull lock. A restored
+     * draft reuses its reserved id and never revives or clobbers a different mark. */
     fun confirmMark(markId: String, currentMark: RawRecord?, photo: RawRecord?, subject: RawRecord?,
-        choice: ShelfSubject, photoId: String, point: ShelfPoint, role: CollectionRole, ctx: WriteContext): List<RecordWrite> {
+        choice: ShelfSubject, photoId: String, point: ShelfPoint, role: CollectionRole, ctx: WriteContext,
+        marksForSubject: List<RawRecord>, otherSubject: RawRecord?): List<RecordWrite> {
         require(role == CollectionRole.Editor && ctx.space.owner == RecordOwner.Collection)
         val reserved = id(markId)
         if (currentMark != null) {
@@ -121,6 +129,24 @@ object ShelfPhotoRules {
                 currentMark.data.requiredGuid("subjectId") == choice.id)
             return emptyList()
         }
+        // A tap can wait behind a sync. Earlier dots stay visible for a subject that has left,
+        // but the picker no longer offers a new one, nor a second dot for the same subject.
+        require(subject != null && subject.isLiveForLinks() && ShelfPhotoPageLoader.mayPick(subject,choice.kind))
+        // The picker excludes a visible *id*. An old mark for a missing counterpart is hidden,
+        // but one for a counterpart that is still here (even faded) is visible and blocks both.
+        val shownTypes = buildSet {
+            add(choice.kind)
+            if (otherSubject != null) {
+                val plant = choice.kind == SubjectType.Propagation
+                require(otherSubject.key == RecordKey(ctx.space,if (plant) "plants" else "propagations",choice.id))
+                if (otherSubject.live(ctx)) add(if (plant) SubjectType.Plant else SubjectType.Propagation)
+            }
+        }
+        val target = id(photoId)
+        require(marksForSubject.scoped(ctx,"photoMarks").none { row ->
+            row.live(ctx) && row.data.idAt("photoId") == target &&
+                row.data.idAt("subjectId") == choice.id && row.data.subjectType() in shownTypes
+        })
         return listOf(mark(photo,subject,choice,photoId,point,role,ctx.copy(newId = { reserved })))
     }
 
