@@ -18,9 +18,6 @@ import kotlinx.coroutines.*
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
-internal data class WeekRead(val today: LocalDate, val week: WeekPageData? = null,
-    val flowers: FloweringCalendarRows? = null, val receipt: WeekLogReceipt = WeekLogReceipt())
-
 /** Doesn't store records in a Bundle. The screen's restored selection is checked against the
  * live collection on every attempt; load, writes and their results all check the same owner. */
 internal class WeekModel(application: Application) : AndroidViewModel(application) {
@@ -75,8 +72,7 @@ internal class WeekModel(application: Application) : AndroidViewModel(applicatio
             try {
                 val s = session(active, visit)
                 val result = withContext(Dispatchers.IO) {
-                    if (flowers) WeekRead(s.today(), flowers = s.flowers(lang))
-                    else WeekRead(s.today(), week = s.week(lang), receipt = s.receipt())
+                    s.snapshot(flowers, lang)
                 }
                 if (app.sync.state.value.active == active && activeVisit == visit) { read = result; readError = false }
             } catch (e: CancellationException) { throw e }
