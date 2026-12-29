@@ -32,19 +32,19 @@ LANGUAGES = {"en": ("values", "en-GB"), "da": ("values-da", "da-DK")}
 
 PLANT, FLAGGED, CUTTING, ROOM, WISH = "Test fern", "Test palm", "Test cutting", "Test room", "Test wish"
 
-# The rows on More, and what only the page behind each shows: a record, or the name of a text
+# The rows on More from the top down, since each is looked for from where the one before was, and what only the page behind each shows: a record, or the name of a text
 MORE = [
     ("problems", "problems_pests_title", "problems_open_acase"),
-    ("rooms", "rooms_title", ROOM),
-    ("wishlist", "wishes_wishlist_title", WISH),
-    ("pots", "pots_title", "pots_intro"),
-    ("orders", "orders_list_title", "orders_list_intro"),
-    ("supplies", "more_all_supplies", "supplies_stock_stock_none"),
-    ("sellers", "promises_sellers_supplies_sellers_title", "promises_sellers_supplies_sellers_intro"),
-    ("care-intervals", "ci_title", "ci_add"),
-    ("care-kinds", "own_kinds_care_title", "own_kinds_care_hint"),
-    ("measure-kinds", "own_kinds_measure_title", "own_kinds_measure_hint"),
     ("away", "away_title", "away_empty"),
+    ("wishlist", "wishes_wishlist_title", WISH),
+    ("rooms", "rooms_title", ROOM),
+    ("supplies", "more_all_supplies", "supplies_stock_stock_none"),
+    ("orders", "orders_list_title", "orders_list_intro"),
+    ("sellers", "promises_sellers_supplies_sellers_title", "promises_sellers_supplies_sellers_intro"),
+    ("pots", "pots_title", "pots_intro"),
+    ("care-kinds", "own_kinds_care_title", "own_kinds_care_hint"),
+    ("care-intervals", "ci_title", "ci_add"),
+    ("measure-kinds", "own_kinds_measure_title", "own_kinds_measure_hint"),
     ("settings", "settings", "appearance"),
 ]
 TABS = ("today", "plants", "propagate", "more")
@@ -147,6 +147,8 @@ class Emulator:
         self.serial, self.out = serial, out
         # Reading the screen is what takes the time, so the last reading is used again while it is fresh
         self.last = []
+        # How many times the last find scrolled
+        self.scrolled = 0
 
     def adb(self, *args, data=None, check=True, timeout=120):
         done = subprocess.run(["adb", "-s", self.serial, *args], input=data, capture_output=True, timeout=timeout)
@@ -192,14 +194,21 @@ class Emulator:
                 raise CheckFailed(f'"{text}" is still on the screen after {seconds} s')
             time.sleep(0.3)
 
-    def find(self, text, whole=False, wait=4):
+    def find(self, text, whole=False, wait=4, skip=0):
         """Finds a text on the page, further down too, and moves it away from the bars at the edges.
         Pages open at the top, so it only looks downwards. On a page with two columns it only scrolls
-        the one on the right."""
+        the one on the right. It gives up when the page has stood still for 30 seconds. [skip] is how many
+        times to scroll before the first look, since reading the screen is what takes the time."""
         size = self.shell("dumpsys window displays | grep -oE 'cur=[0-9]+x[0-9]+' | head -1")
         width, height = map(int, re.findall(r"\d+", size))
+        scroll = f"input swipe {width // 2} {int(height * 0.65)} {width // 2} {int(height * 0.3)} 560"
+        for _ in range(skip):
+            self.shell(scroll)
+            time.sleep(0.4)
+        self.scrolled = skip
         before = None
-        end = time.monotonic() + 30
+        start = time.monotonic()
+        end = start + 30
         # The page may still be loading, so it isn't scrolled at once unless the caller already waited for it
         if wait > 0:
             try:
@@ -214,11 +223,15 @@ class Emulator:
             clear = [n for n in found if height * 0.15 < (n["top"] + n["bottom"]) / 2 < height * 0.75]
             if clear:
                 return clear[0]
+            now = time.monotonic()
+            if screen != before:
+                end = min(now + 30, start + 300)
             # A page that doesn't move is at its end, or not loaded yet
-            if screen == before and found or time.monotonic() > end:
+            if screen == before and found or now > end:
                 break
             before = screen
-            self.shell(f"input swipe {width // 2} {int(height * 0.55)} {width // 2} {int(height * 0.3)} 400")
+            self.shell(scroll)
+            self.scrolled += 1
             time.sleep(0.4)
             screen = self.screen()
         # The end of the page, so what is there can't come further up
@@ -312,13 +325,16 @@ class Walk:
         self.seen("propagation", CUTTING)
         self.tab("more")
         self.seen("more", self.text["rooms_title"])
+        scrolled = 0
         for page, row, expected in MORE:
             # The tab that is already open keeps its page, so go by another one
             self.tab("today")
             self.tab("more")
             # More is a static menu, so once its top card is visible there is no need to wait 4 s before scrolling
             self.phone.wait_for(self.text["account"], whole=True)
-            self.phone.tap(self.phone.find(self.text[row], whole=True, wait=0))
+            found = self.phone.find(self.text[row], whole=True, wait=0, skip=max(0, scrolled - 2))
+            scrolled = self.phone.scrolled
+            self.phone.tap(found)
             self.seen(page, self.text.get(expected, expected))
 
     def form(self):

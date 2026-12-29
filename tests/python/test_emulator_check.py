@@ -128,6 +128,39 @@ class EmulatorCheckTests(unittest.TestCase):
         dumps = [c for c in calls if "uiautomator" in c]
         self.assertEqual(2, len(dumps))
 
+    def long_page(self, rows):
+        """A phone where each scroll shows the next row and every command takes two seconds."""
+        phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
+        clock, at, reads = [0.0], [0], []
+
+        def adb(*args, **more):
+            clock[0] += 2
+            if "dumpsys" in args[-1]:
+                return "cur=1080x2376"
+            if "input swipe" in args[-1]:
+                at[0] = min(at[0] + 1, rows)
+                return ""
+            reads.append(at[0])
+            return SCREEN.replace("Photo of Test fern", f"Row {at[0]}.")
+
+        phone.adb = adb
+        self.enterContext(unittest.mock.patch.object(check.time, "monotonic", lambda: clock[0]))
+        self.enterContext(unittest.mock.patch.object(check.time, "sleep", lambda seconds: None))
+        return phone, reads
+
+    def test_a_long_page_is_scrolled_for_as_long_as_it_moves(self):
+        phone, _ = self.long_page(40)
+        self.assertEqual(500, phone.find("Row 40.", wait=0)["top"])
+        self.assertEqual(40, phone.scrolled)
+        with self.assertRaises(check.CheckFailed):
+            phone.find("Not there", wait=0)
+
+    def test_the_skipped_part_of_a_page_is_not_read(self):
+        phone, reads = self.long_page(40)
+        phone.find("Row 12.", wait=0, skip=10)
+        self.assertEqual([10, 11, 12], reads)
+        self.assertEqual(12, phone.scrolled)
+
     def test_the_import_is_started_once_more_but_not_when_the_app_failed(self):
         def prepare(first, crash=""):
             """What the first try shows. A second one works."""
