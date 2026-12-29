@@ -61,7 +61,11 @@ internal class LabelPrint(val items: List<LabelItem>, val choices: LabelChoices,
         canvas.save()
         canvas.clipRect(0f, 0f, w, h)
         val ink = item.shown(choices)
-        val brush = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK }
+        // The text is a few units high here, since the canvas is in millimetres. Letter widths rounded to
+        // whole units would put the letters on top of each other and a long name past the edge.
+        val brush =
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG)
+                .apply { color = Color.BLACK }
         if (shape.cut != "none") {
             brush.style = Paint.Style.STROKE
             brush.strokeWidth = .13f

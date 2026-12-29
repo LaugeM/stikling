@@ -78,6 +78,13 @@ internal fun suppliesViewModelKey(space: RecordSpace) = "supplies|${space.owner.
 /** The supplies under More, and the pages opened from there. */
 @Composable
 internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, onOpenSellers: () -> Unit = {}) {
+    SuppliesScreen(collection, onBack, initialPage = null, onOpenSellers = onOpenSellers)
+}
+
+/** The stock and shopping links in spending open a specific page instead of the overview. */
+@Composable
+internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, initialPage: String?,
+    onOpenSellers: () -> Unit = {}) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
@@ -88,7 +95,7 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, onOp
     )
     // The open pages, the last one shown. Empty is the overview. The stock can have a supply to show after a colon.
     var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    val open = pages.lastOrNull()
+    val open = pages.lastOrNull() ?: initialPage
     val page = when (open?.substringBefore(':')) {
         SHOPPING -> SuppliesPage.Shopping
         STOCK -> SuppliesPage.Stock

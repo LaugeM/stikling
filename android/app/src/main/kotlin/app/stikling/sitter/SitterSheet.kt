@@ -389,7 +389,7 @@ internal fun SitterSheet(
                         Text(
                             listOfNotNull(
                                     stringResource(R.string.sitter_sheet_own_words_label),
-                                    choices.ownWords,
+                                    choices.ownWords?.ifBlank { null },
                                 )
                                 .joinToString(": ")
                         )
@@ -420,7 +420,7 @@ internal fun SitterSheet(
                     Text(
                         listOfNotNull(
                                 stringResource(R.string.sitter_sheet_general_note),
-                                choices.generalNote,
+                                choices.generalNote?.ifBlank { null },
                             )
                             .joinToString(": ")
                     )

@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="numbers_year_size">Size</string>
+  <string name="numbers_year_left_out">Left out</string>
+  <string name="numbers_year_swap">Swap this photo</string>
+  <string name="numbers_year_swap_hint">Use the buttons below the collage to swap the photos.</string>
+  <string name="numbers_year_missing">Some photos on this card aren\'t on this device yet.</string>
+  <string name="numbers_year_put_back">Put back</string>
+  <string name="numbers_year_leave_out">Leave out</string>
+  <string name="numbers_year_share_all">Share all %1$d</string>
+  <string name="numbers_year_save_all">Save all %1$d</string>
+  <string name="numbers_year_make_video">Make a video</string>
+  <string name="numbers_year_making_video">Making the video on this device. It takes a little while.</string>
+  <string name="numbers_year_video_failed">The video couldn\'t be made. Try again, or leave out some cards.</string>
+  <string name="numbers_year_export_failed">The picture couldn\'t be made. Try again.</string>
+  <string name="numbers_year_share">Share</string>
+  <string name="numbers_year_save">Save</string>
+  <string name="numbers_year_cancel">Cancel</string>
+  <string name="numbers_year_save_video">Save video</string>
+  <string name="numbers_year_share_video">Share video</string>
+  <string name="numbers_year_video_unsupported">This device can\'t make videos. You can still share the cards as pictures.</string>
+  <string name="numbers_year_saved">Saved to your chosen location.</string>
+  <string name="numbers_year_save_archive">Save selected pictures in a ZIP file.</string>
+  <string name="numbers_year_swap_number">Swap photo %1$d</string>
+  <string name="numbers_year_save_failed">The file was not saved. The document picker may have created an empty file. Try again.</string>
+</resources>

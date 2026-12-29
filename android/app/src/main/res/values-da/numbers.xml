@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="numbers_clear_date">Ryd dato</string>
+  <string name="numbers_photo_dates">Fotoerne er taget %1$s og %2$s med %3$d dages mellemrum.</string>
+  <string name="numbers_read_error">Tallene kunne ikke læses.</string>
+</resources>
