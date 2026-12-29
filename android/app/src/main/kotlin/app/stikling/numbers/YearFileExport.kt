@@ -15,6 +15,11 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
+/** As the copies of orders and labels: a shared one is kept a day, for an app that reads it late. */
+internal fun cleanYearCopies(cache: File, before: Long = System.currentTimeMillis() - 24L*60*60*1000) {
+    File(cache, "year-cards").listFiles()?.filter { it.lastModified() < before }?.forEach { it.deleteRecursively() }
+}
+
 internal class YearFiles(private val media: YearMediaAccess) {
     // The exported originals never replace or edit collection records/media.
     suspend fun images(year: Int, specs: List<YearArtwork>): List<File> = withContext(Dispatchers.IO) {
@@ -62,10 +67,8 @@ internal class YearFiles(private val media: YearMediaAccess) {
     private fun folder(): File {
         media.checkOwner()
         val root = File(media.app.cacheDir, "year-cards")
-        // Remove only this feature's expired temporary exports, not other cached user data.
         root.mkdirs()
-        val old = System.currentTimeMillis() - 24L*60*60*1000
-        root.listFiles()?.filter { it.lastModified() < old }?.forEach { it.deleteRecursively() }
+        cleanYearCopies(media.app.cacheDir)
         return File(root, UUID.randomUUID().toString()).apply { check(mkdir()) }
     }
 }

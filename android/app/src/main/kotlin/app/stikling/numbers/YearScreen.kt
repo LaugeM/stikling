@@ -52,11 +52,12 @@ internal fun NumbersYearScreen(view: CollectionView, onBack: () -> Unit, onToday
 @Composable
 internal fun YearBody(page: YearPage, today: LocalDate, language: String, dates: DiaryText, pick: (Int) -> Unit,
     back: () -> Unit, openPlant: (String) -> Unit, addPlant: (() -> Unit)?, media: YearMediaAccess? = null,
-    saveController: YearSaveController? = null, backLabel: Int = R.string.today, todayShortcut: (() -> Unit)? = null) {
+    saveController: YearSaveController? = null, backLabel: Int = R.string.today, todayShortcut: (() -> Unit)? = null,
+    revision: Long? = null, photoRevision: Long = 0) {
     val res = LocalContext.current.resources
     val cards = remember(page, language) { page.words(AndroidYearWords(res, language, dates)) }
     var index by rememberSaveable(page.year) { mutableIntStateOf(0) }
-    val controller = saveController ?: if (media!=null) rememberYearSaveController(media.currentOwnerIdentity()) else null
+    val controller = saveController ?: if (media!=null) rememberYearSaveController(media.currentOwnerIdentity(), revision) else null
     if (cards.isEmpty()) SideEffect { controller?.unavailable?.invoke() }
     val shown = index.coerceIn(0, (cards.size - 1).coerceAtLeast(0))
     LaunchedEffect(cards.size) { if (index != shown) index = shown }
@@ -101,7 +102,7 @@ internal fun YearBody(page: YearPage, today: LocalDate, language: String, dates:
             if (!hasExport && shown < cards.lastIndex) PrimaryButton(nextLabel, true, next)
             else OutlineButton(nextLabel, next, enabled = shown < cards.lastIndex)
             if (media != null && controller != null) key(page.year) {
-                YearDeckActions(page.year,cards,card,page.media,media,controller)
+                YearDeckActions(page.year,cards,card,page.media,media,controller,revision,photoRevision)
                 if (saveController==null) YearSaveMessage(controller)
             }
         }

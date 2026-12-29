@@ -36,6 +36,12 @@ internal suspend fun yearFileHash(file: File): String {
     return digest.digest().hex()
 }
 
+/** Only orphans are this old, since a finished save removes its own. It is a week and not a day, so a save that
+ * still waits for the document picker outlives the process being stopped. */
+internal fun cleanYearSaves(files: File, before: Long = System.currentTimeMillis() - 7L*24*60*60*1000) {
+    File(files, "year-pending").listFiles()?.filter { it.lastModified() < before }?.forEach { it.deleteRecursively() }
+}
+
 /** A save has its own durable, unshared payload while the document picker is in front.
  * Saved-state contains only a ticket. The new Activity opens the same file after revalidating it.
  */
@@ -55,9 +61,7 @@ internal class YearPendingStore(private val files: File, private val cache: File
         check(file.canonicalFile.parentFile?.parentFile==sources && file.isFile && file.length()>0)
         checkCurrent()
         root.mkdirs()
-        // Only our own expired, orphaned pending payloads. Normal completion removes them immediately.
-        val cutoff=System.currentTimeMillis()-7L*24*60*60*1000
-        root.listFiles()?.filter { it.lastModified()<cutoff }?.forEach { old -> old.deleteRecursively() }
+        cleanYearSaves(files)
         val ticket=YearSaveTicket(UUID.randomUUID().toString(),file.name,owner,deck,photos,yearFileHash(file),file.length())
         val pending=payload(ticket)
         check(pending.parentFile?.mkdir()==true)

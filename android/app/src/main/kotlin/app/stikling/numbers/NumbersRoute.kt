@@ -13,7 +13,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -22,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.Loading
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.RecordsPage
 import app.stikling.StiklingApplication
@@ -31,7 +31,7 @@ import app.stikling.plantform.FormPlace
 import app.stikling.plantform.GuardFormPlace
 import app.stikling.plants.DiaryText
 import app.stikling.plants.OpenPages
-import app.stikling.plants.Retry
+import app.stikling.rooms.Message
 import app.stikling.supplies.SuppliesScreen
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -90,7 +90,7 @@ internal fun NumbersRoute(view: CollectionView, first: NumbersPage, exit: (Numbe
     val app = LocalContext.current.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val owner = sync.active?.takeIf { it.space == view.space }
-    val saveController=rememberYearSaveController(owner?.let(::yearOwnerIdentity))
+    val saveController=rememberYearSaveController(owner?.let(::yearOwnerIdentity), view.revision)
     Column {
         YearSaveMessage(saveController)
         if (owner == null) {
@@ -168,8 +168,13 @@ internal fun NumbersForOwner(view: CollectionView, app: StiklingApplication, own
             if (page == NumbersPage.Year && read !is NumbersData.Year)
                 SideEffect { if (failed) saveController?.unavailable?.invoke() else saveController?.publish?.invoke(null) }
             when {
-                failed -> Column(Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
-                    Retry(R.string.numbers_read_error) { retry++ }
+                failed -> NumbersBody(backLabel, up, stringResource(when (page) {
+                    NumbersPage.Money -> R.string.money_title
+                    NumbersPage.Results -> R.string.plant_stats_stats_title
+                    NumbersPage.Year -> R.string.more_year
+                })) {
+                    Message(stringResource(R.string.numbers_read_error), true)
+                    OutlineButton(stringResource(R.string.plants_retry), { retry++ })
                 }
                 read is NumbersData.Money -> MoneyBody(read.page, year, { year = it }, language, dates, up, { line ->
                     when (line.link) {
@@ -187,9 +192,8 @@ internal fun NumbersForOwner(view: CollectionView, app: StiklingApplication, own
                     { page = NumbersPage.Year }, addBatch.takeIf { owner.canEdit }, checkDay = { userChecks.tryEmit(Unit) }, backLabel = backLabel)
                 read is NumbersData.Year -> YearBody(read.page, today, language, dates, { year = it }, up,
                     { if (detail.isEmpty()) detail = listOf("plant:" + it) }, addPlant.takeIf { owner.canEdit },
-                    remember(app, owner, loadedRevision, app.media.photoRevision) {
-                        YearMediaAccess(app, owner, currentOwner, loadedRevision)
-                    }, saveController, backLabel = backLabel,
+                    remember(app, owner) { YearMediaAccess(app, owner, currentOwner) }, saveController, backLabel = backLabel,
+                    revision = loadedRevision, photoRevision = app.media.photoRevision,
                     // Before the contextual back button the nested year offered a direct Today link.
                     // Keep the host's shortcut as a separate action; don't label it “Results”.
                     todayShortcut = if (fromResults && named == R.string.today) { { exit(page) } } else null)

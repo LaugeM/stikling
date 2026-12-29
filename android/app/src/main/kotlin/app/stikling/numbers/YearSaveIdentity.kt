@@ -8,7 +8,9 @@ import java.io.OutputStream
 internal fun yearOwnerIdentity(owner: ActiveRecords): String = yearFingerprint(
     listOf((owner.login!=null).toString(), owner.personId, owner.collectionId, owner.role?.name))
 
-internal data class YearSaveSnapshot(val year: Int,val selected: List<YearArtwork>,val media: YearMediaAccess) {
+/** [revision] is that of the collection the cards were read at. */
+internal data class YearSaveSnapshot(val year: Int,val selected: List<YearArtwork>,val media: YearMediaAccess,
+    val revision: Long? = null) {
     val owner get()=media.ownerIdentity
     val deck: String get()=yearFingerprint(buildList {
         add(year.toString());add(selected.size.toString())
@@ -19,8 +21,10 @@ internal data class YearSaveSnapshot(val year: Int,val selected: List<YearArtwor
             add(spec.photos.size.toString());spec.photos.forEach { add(it.id);add(it.x.toString());add(it.y.toString());add(it.zoom.toString()) }
         }
     })
-    suspend fun photoIdentity()=media.photoIdentity(selected.flatMap { it.photos }.map { it.id }.distinct())
+    suspend fun photoIdentity()=media.photoIdentity(selected.photoIds())
 }
+
+internal fun List<YearArtwork>.photoIds()=flatMap { it.photos }.map { it.id }.distinct()
 
 internal suspend fun YearPendingStore.prepare(file: File, snapshot: YearSaveSnapshot): YearSaveTicket {
     snapshot.media.checkOwner()

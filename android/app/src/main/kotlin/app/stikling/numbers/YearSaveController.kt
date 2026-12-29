@@ -33,11 +33,12 @@ internal class YearSaveController(
  * Android can deliver its saved activity result before the real year deck has been read again.
  */
 @Composable
-internal fun rememberYearSaveController(owner: String?): YearSaveController {
+internal fun rememberYearSaveController(owner: String?, revision: Long? = null): YearSaveController {
     val context=LocalContext.current
     val app=context.applicationContext
     val store=remember(app) { YearPendingStore(app.noBackupFilesDir,app.cacheDir) }
     val currentOwner by rememberUpdatedState(owner)
+    val currentRevision by rememberUpdatedState(revision)
     var raw by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
     var destination by rememberSaveable { mutableStateOf<String?>(null) }
     var persisted by rememberSaveable { mutableStateOf(false) }
@@ -73,13 +74,14 @@ internal fun rememberYearSaveController(owner: String?): YearSaveController {
     val ticket=YearSaveTicket.restore(raw)
     val uri=destination?.let(Uri::parse)
     val snapshot=published
-    LaunchedEffect(uri,ticket,owner,snapshot,unavailable) {
+    LaunchedEffect(uri,ticket,owner,revision,snapshot,unavailable) {
         if (uri==null) return@LaunchedEffect
         if (ticket==null || unavailable || (owner!=null && owner!=ticket.owner)) {
             finish(R.string.numbers_year_save_failed);return@LaunchedEffect
         }
-        // Result restoration can precede data restoration. Do not copy until the current deck was read.
-        if (snapshot==null || owner==null) {
+        // Result restoration can precede data restoration, and a sync can come while the picker is in front.
+        // Do not copy until the deck was read from the collection as it is now.
+        if (snapshot==null || owner==null || snapshot.revision!=revision) {
             // A fresh Activity may still be opening its local store. A new snapshot restarts this effect;
             // otherwise do not leave a returned picker permanently looking busy with no saved file.
             kotlinx.coroutines.delay(30_000)
@@ -89,7 +91,7 @@ internal fun rememberYearSaveController(owner: String?): YearSaveController {
         try {
             withContext(Dispatchers.IO) {
                 store.write(ticket,snapshot,checkCurrent={
-                    check(currentOwner==ticket.owner && published==snapshot && !unavailable)
+                    check(currentOwner==ticket.owner && published==snapshot && currentRevision==snapshot.revision && !unavailable)
                 }) {
                     // A recreated Activity can repeat a partially interrupted copy from the beginning.
                     checkNotNull(app.contentResolver.openOutputStream(uri,"wt"))
@@ -113,7 +115,8 @@ internal fun rememberYearSaveController(owner: String?): YearSaveController {
             message=null
             val pending=withContext(Dispatchers.IO) { store.prepare(file,deck) }
             try {
-                check(published==deck && currentOwner==deck.owner)
+                // The same cards read again, after a sync, are still the ones to save.
+                check(published?.deck==deck.deck && currentOwner==deck.owner)
                 deck.media.checkOwner()
                 raw=pending.saved()
                 picker.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)

@@ -20,15 +20,17 @@ import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private data class ReadyVideo(val specs: List<YearArtwork>, val media: YearMediaAccess, val file: File)
+/** [photos] is what the pictures on the cards were when the video was made. */
+private data class ReadyVideo(val specs: List<YearArtwork>, val media: YearMediaAccess, val photos: String, val file: File)
 
 /** No private losses enter this function: it receives only the deck and the safe photo metadata. */
 @Composable
 internal fun YearDeckActions(year: Int, cards: List<YearCardWords>, card: YearCardWords, photos: YearDeckMedia,
-    media: YearMediaAccess, saveController: YearSaveController) {
+    media: YearMediaAccess, saveController: YearSaveController, revision: Long? = null, photoRevision: Long = 0) {
     val context = LocalContext.current
     val exporter = remember(media) { YearFiles(media) }
     val scope = rememberCoroutineScope()
@@ -45,8 +47,9 @@ internal fun YearDeckActions(year: Int, cards: List<YearCardWords>, card: YearCa
     fun spec(words: YearCardWords) = YearArtwork(words,photos.forCard(words.id,chosen),format)
     val visible = spec(card)
     val selected = cards.filter { it.id in included }.map(::spec)
-    val snapshot=YearSaveSnapshot(year,selected,media)
+    val snapshot=YearSaveSnapshot(year,selected,media,revision)
     SideEffect { saveController.publish(snapshot) }
+    val currentSnapshot by rememberUpdatedState(snapshot)
     val currentSelected by rememberUpdatedState(selected)
     val currentVisible by rememberUpdatedState(visible)
     val currentMedia by rememberUpdatedState(media)
@@ -68,17 +71,29 @@ internal fun YearDeckActions(year: Int, cards: List<YearCardWords>, card: YearCa
             ready=null // An explicitly shared file may still be read by the receiving app.
         }
     }
-    LaunchedEffect(visible,media) {
+    // A photo that arrives is drawn in place of the card as it was, without the buttons jumping.
+    LaunchedEffect(visible,media,photoRevision) {
         try {
             drawn=withContext(Dispatchers.IO) { drawYearArtwork(visible,432,media::photo) }
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { drawn=null }
         drawing=false
     }
+    LaunchedEffect(photoRevision,ready) {
+        val video=ready ?: return@LaunchedEffect
+        val now=try { withContext(Dispatchers.IO) { video.media.photoIdentity(video.specs.photoIds()) } }
+        catch (e: CancellationException) { throw e }
+        catch (_: Exception) { null }
+        if (now!=video.photos) ready=null
+    }
 
     suspend fun saveFile(file: File,mime: String) {
         media.checkOwner()
-        saveController.save(file,mime,snapshot)
+        saveController.save(file,mime,currentSnapshot)
+    }
+    // The picker has its own copy of what is saved, so the exported ones aren't needed after that.
+    suspend fun drop(files: List<File>) = withContext(NonCancellable+Dispatchers.IO) {
+        files.firstOrNull()?.parentFile?.deleteRecursively()
     }
     fun share(files: List<File>,mime: String) {
         media.checkOwner()
@@ -123,8 +138,10 @@ internal fun YearDeckActions(year: Int, cards: List<YearCardWords>, card: YearCa
     PrimaryButton(stringResource(R.string.numbers_year_save), enabled = !busy && one, onClick = {
         start {
             val files=exporter.images(year,listOf(visible))
-            check(currentVisible==visible && visible in currentSelected)
-            saveFile(files.single(),"image/jpeg")
+            try {
+                check(currentVisible==visible && visible in currentSelected)
+                saveFile(files.single(),"image/jpeg")
+            } finally { drop(files) }
         }
     })
     OutlineButton(stringResource(R.string.numbers_year_share),{
@@ -138,9 +155,11 @@ internal fun YearDeckActions(year: Int, cards: List<YearCardWords>, card: YearCa
         OutlineButton(stringResource(R.string.numbers_year_save_all,selected.size),{
             start {
                 val files=exporter.images(year,selected)
-                val zip=exporter.archive(year,files)
-                check(currentSelected==selected)
-                saveFile(zip,"application/zip")
+                try {
+                    val zip=exporter.archive(year,files)
+                    check(currentSelected==selected)
+                    saveFile(zip,"application/zip")
+                } finally { drop(files) }
             }
         },enabled=!busy)
         Text(stringResource(R.string.numbers_year_save_archive))
@@ -156,9 +175,10 @@ internal fun YearDeckActions(year: Int, cards: List<YearCardWords>, card: YearCa
         else if (matchingVideo==null) OutlineButton(stringResource(R.string.numbers_year_make_video),{
             start(R.string.numbers_year_video_failed) {
                 videoProgress=0f
+                val pictures=withContext(Dispatchers.IO) { media.photoIdentity(selected.photoIds()) }
                 val file=exporter.movie(year,selected) { videoProgress=it }
                 if (currentSelected!=selected || currentMedia!=media) { file.delete();return@start }
-                ready=ReadyVideo(selected,media,file)
+                ready=ReadyVideo(selected,media,pictures,file)
             }
         },enabled=!busy)
         else {

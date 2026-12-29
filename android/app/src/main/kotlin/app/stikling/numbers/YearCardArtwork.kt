@@ -27,11 +27,11 @@ internal data class DrawnYearArtwork(val bitmap: Bitmap, val missing: Int)
 
 /** Only the existing local photo cache. Never downloads a photo or reads another collection. */
 internal class YearMediaAccess(val app: StiklingApplication, private val owner: ActiveRecords,
-    private val current: () -> ActiveRecords?, private val viewRevision: Long? = null,
-    val photoRevision: Long = app.media.photoRevision) {
+    private val current: () -> ActiveRecords?) {
+    /** Only whose collection it is. A sync brings records and photos at any time, and whether that changed
+     * a card is checked where the card is used. */
     fun checkOwner() {
-        check(owner == current() && (viewRevision == null || app.collectionView.value.revision == viewRevision)
-            && app.media.photoRevision == photoRevision) { "Collection changed." }
+        check(owner == current()) { "Collection changed." }
     }
     val ownerIdentity: String get() = yearOwnerIdentity(owner)
     fun currentOwnerIdentity(): String? = current()?.let(::yearOwnerIdentity)
