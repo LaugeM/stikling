@@ -49,6 +49,38 @@ object BreedingForms {
         put("pollenIsStored", stored); if (!stored) put("pollenId",JsonNull)
     }
 
+    /** The three ParentPicker fields share one ID/name choice, including the saved label when the plant is gone. */
+    fun parentNameField(idField: String): String = when (idField) {
+        "podParentPlantId" -> "podParentName"
+        "pollenParentPlantId" -> "pollenParentName"
+        "fromPlantId" -> "fromName"
+        else -> error("Not a parent field")
+    }
+
+    fun parentOptions(pages: BreedingPages, fields: JsonObject, idField: String, missing: String): List<Pair<String, String>> {
+        val options = pages.plantOptions.map { it.key.id to pages.plantName(it) }
+        val id = guid(fields.seedField(idField).string) ?: return options
+        return if (options.any { it.first == id }) options else
+            listOf(id to (fields.seedField(parentNameField(idField)).string.clean() ?: missing)) + options
+    }
+
+    fun chooseParent(pages: BreedingPages, fields: JsonObject, idField: String, chosen: String?): JsonObject {
+        val name = parentNameField(idField)
+        val newId = guid(chosen)
+        val plant = pages.plantOptions.firstOrNull { it.key.id == newId }
+        // The missing plant stays selected until explicitly replaced or cleared.
+        if (plant == null && newId != null && newId == guid(fields.seedField(idField).string)) return JsonObject(emptyMap())
+        return buildJsonObject {
+            put(idField, plant?.key?.id)
+            put(name, plant?.let(pages::plantName))
+            if (idField == "fromPlantId" && plant != null) {
+                put("genus", plant.word("genus")); put("species", pages.knownSpecies(plant))
+            }
+        }
+    }
+
+    fun canTypeParent(fields: JsonObject, idField: String) = fields.seedField(idField).string == null
+
     fun pollenPlantChanged(pages: BreedingPages, id: String?) = buildJsonObject {
         put("fromPlantId", guid(id))
         pages.plantOptions.firstOrNull { it.key.id == guid(id) }?.let {

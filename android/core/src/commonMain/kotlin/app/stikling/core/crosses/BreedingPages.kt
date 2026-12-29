@@ -13,6 +13,7 @@ import app.stikling.core.sync.*
 import app.stikling.core.today.displayName
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
 import kotlinx.serialization.json.*
 
 internal fun RawRecord.word(field: String): String? =
@@ -28,7 +29,13 @@ data class BreedingParent(val plant: RawRecord?, val label: String, val known: B
 data class BreedingCross(val raw: RawRecord, val pod: BreedingParent, val pollen: BreedingParent, val self: Boolean,
     val title: String, val name: String, val fullName: String, val outcome: String?)
 data class BreedingLot(val raw: RawRecord, val title: String, val cross: BreedingCross?, val sowings: List<RawRecord>,
-    val tests: List<RawRecord>, val seedsSown: Int)
+    val tests: List<RawRecord>, val seedsSown: Int) {
+    val sowingCount get() = sowings.size
+    val isUsedUp get() = raw.day("usedUpOn") != null
+    val showAmountAndDeadline get() = !isUsedUp
+    val latestTestPercent get() = tests.firstOrNull()?.let(BreedingForms::testPercent)
+    val testPercents get() = tests.map { BreedingForms.testPercent(it) to it.word("testedOn") }
+}
 data class BreedingPollen(val raw: RawRecord, val from: BreedingParent)
 data class BreedingSeedlings(val lots: List<BreedingLot>, val batches: List<RawRecord>, val plants: List<RawRecord>,
     val sown: Int, val cameUp: Int, val growing: Int, val alive: Int, val kept: Int, val passed: Int)
@@ -149,6 +156,14 @@ class BreedingPages(
         val a = c.raw; val b = other.raw
         a.key == b.key || same(a,"podParent",b,"podParent") && same(a,"pollenParent",b,"pollenParent") ||
             same(a,"podParent",b,"pollenParent") && same(a,"pollenParent",b,"podParent")
+    }
+
+    /** CrossRowCard shows elapsed days while waiting and counts when any seed has been sown or is alive. */
+    data class LogRow(val view: BreedingCross, val daysWaiting: Int?, val sown: Int, val alive: Int)
+    fun logRow(c: BreedingCross, today: LocalDate): LogRow {
+        val young = seedlings(c)
+        return LogRow(c, if (c.outcome == null) c.raw.day("pollinatedOn")?.let { maxOf(0, it.daysUntil(today)) } else null,
+            young.sown, young.alive)
     }
 
     /** Conditions and counts for CrossDetail. Compare/pair navigation only; their own pages are separate. */

@@ -1,0 +1,257 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="r7_cross_add_lot" formatted="false">Add a seed lot</string>
+    <string name="r7_cross_add_pollen" formatted="false">Add pollen</string>
+    <string name="r7_cross_age_day" formatted="false">day {0}</string>
+    <string name="r7_cross_age_days_one" formatted="false">{0} day</string>
+    <string name="r7_cross_age_days_other" formatted="false">{0} days</string>
+    <string name="r7_cross_amount_about" formatted="false">about {0}</string>
+    <string name="r7_cross_amount_grams" formatted="false">{0} g</string>
+    <string name="r7_cross_amount_is_about" formatted="false">It is a rough amount</string>
+    <string name="r7_cross_amount_seeds_one" formatted="false">{0} seed</string>
+    <string name="r7_cross_amount_seeds_other" formatted="false">{0} seeds</string>
+    <string name="r7_cross_another_lot" formatted="false">Make another lot from this cross</string>
+    <string name="r7_cross_back" formatted="false">Back</string>
+    <string name="r7_cross_bad_date" formatted="false">Tested on (YYYY-MM-DD)</string>
+    <string name="r7_cross_bagged" formatted="false">Flower bagged</string>
+    <string name="r7_cross_cancel" formatted="false">Cancel</string>
+    <string name="r7_cross_compare_age" formatted="false">Age</string>
+    <string name="r7_cross_compare_back" formatted="false">Back to the cross</string>
+    <string name="r7_cross_compare_done" formatted="false">Done</string>
+    <string name="r7_cross_compare_go" formatted="false">Compare {0}</string>
+    <string name="r7_cross_compare_kind_plant" formatted="false">Plant</string>
+    <string name="r7_cross_compare_kind_seedling" formatted="false">Still in its propagation</string>
+    <string name="r7_cross_compare_leaf" formatted="false">Latest leaf</string>
+    <string name="r7_cross_compare_measure" formatted="false">Measurements</string>
+    <string name="r7_cross_compare_need_two" formatted="false">Pick two or more seedlings on the cross to compare them.</string>
+    <string name="r7_cross_compare_no_photo" formatted="false">No photo yet</string>
+    <string name="r7_cross_compare_nothing" formatted="false">nothing logged</string>
+    <string name="r7_cross_compare_start" formatted="false">Compare seedlings</string>
+    <string name="r7_cross_compare_status" formatted="false">Status</string>
+    <string name="r7_cross_compare_title" formatted="false">Comparing seedlings</string>
+    <string name="r7_cross_compare_verdict" formatted="false">Keep or pass</string>
+    <string name="r7_cross_count_alive" formatted="false">{0} alive</string>
+    <string name="r7_cross_count_came_up" formatted="false">{0} came up</string>
+    <string name="r7_cross_count_kept" formatted="false">{0} kept</string>
+    <string name="r7_cross_count_passed" formatted="false">{0} passed</string>
+    <string name="r7_cross_count_sown" formatted="false">{0} sown</string>
+    <string name="r7_cross_days_ago_one" formatted="false">{0} day ago</string>
+    <string name="r7_cross_days_ago_other" formatted="false">{0} days ago</string>
+    <string name="r7_cross_delete" formatted="false">Delete</string>
+    <string name="r7_cross_delete_confirm" formatted="false">Delete this cross? Seed lots and seedlings from it stay, but no longer show where they came from.</string>
+    <string name="r7_cross_discard" formatted="false">Discard</string>
+    <string name="r7_cross_discard_changes" formatted="false">Go on without saving</string>
+    <string name="r7_cross_edit" formatted="false">Edit</string>
+    <string name="r7_cross_edit_more" formatted="false">More about how it was done</string>
+    <string name="r7_cross_edit_new_title" formatted="false">Record a cross</string>
+    <string name="r7_cross_edit_outcome" formatted="false">What came of it</string>
+    <string name="r7_cross_edit_parents" formatted="false">Parents</string>
+    <string name="r7_cross_edit_title" formatted="false">Edit cross</string>
+    <string name="r7_cross_err_amount" formatted="false">The amount has to be more than nothing.</string>
+    <string name="r7_cross_err_amount_too_long" formatted="false">The amount is too long. Keep it under 80 characters.</string>
+    <string name="r7_cross_err_count" formatted="false">Flowers and pods have to be whole numbers, with at least one flower.</string>
+    <string name="r7_cross_err_future" formatted="false">That day hasn\'t come yet.</string>
+    <string name="r7_cross_err_lot_needs_name" formatted="false">Say what the seed is, where it came from or which cross it is from.</string>
+    <string name="r7_cross_err_need_pod_parent" formatted="false">Say which plant the pod grew on, or type a name.</string>
+    <string name="r7_cross_err_need_pollen_parent" formatted="false">Say which plant the pollen came from, or type a name.</string>
+    <string name="r7_cross_err_pollen_needs_plant" formatted="false">Say which plant the pollen came from, or type a name.</string>
+    <string name="r7_cross_err_ripe_before_pollinated" formatted="false">The seed can\'t be ripe before the flower was pollinated.</string>
+    <string name="r7_cross_err_test_came_up" formatted="false">The seeds that came up can be from none up to the number sown.</string>
+    <string name="r7_cross_err_test_needs_lot" formatted="false">A germination test has to belong to a seed lot.</string>
+    <string name="r7_cross_err_test_sown" formatted="false">Sow at least one seed for the test.</string>
+    <string name="r7_cross_err_used_before_collected" formatted="false">It cannot be used up before it was collected.</string>
+    <string name="r7_cross_filter_all" formatted="false">All</string>
+    <string name="r7_cross_filter_did_not_take" formatted="false">Didn\'t take</string>
+    <string name="r7_cross_filter_label" formatted="false">Show crosses</string>
+    <string name="r7_cross_filter_none" formatted="false">No crosses match.</string>
+    <string name="r7_cross_filter_not_known" formatted="false">Not known yet</string>
+    <string name="r7_cross_filter_took" formatted="false">Took</string>
+    <string name="r7_cross_flowers_pollinated" formatted="false">Flowers pollinated</string>
+    <string name="r7_cross_germination_label" formatted="false">Germination</string>
+    <string name="r7_cross_germination_result" formatted="false">{0}% on {1}</string>
+    <string name="r7_cross_header_cultivar" formatted="false">Cultivar</string>
+    <string name="r7_cross_header_genus" formatted="false">Genus</string>
+    <string name="r7_cross_header_species" formatted="false">Species</string>
+    <string name="r7_cross_kept_freezer" formatted="false">freezer</string>
+    <string name="r7_cross_kept_fridge" formatted="false">fridge</string>
+    <string name="r7_cross_kept_room" formatted="false">room temperature</string>
+    <string name="r7_cross_loading" formatted="false">Loading…</string>
+    <string name="r7_cross_log_empty" formatted="false">No crosses yet. Record a pollination on the day you do it, with both parents, and the log fills in with what came of each one.</string>
+    <string name="r7_cross_log_title" formatted="false">Cross log</string>
+    <string name="r7_cross_lot_amount" formatted="false">Amount</string>
+    <string name="r7_cross_lot_collected_on" formatted="false">Collected or bought on</string>
+    <string name="r7_cross_lot_cross" formatted="false">Cross</string>
+    <string name="r7_cross_lot_delete_confirm" formatted="false">Delete this seed lot? What was sown from it stays.</string>
+    <string name="r7_cross_lot_edit_new_title" formatted="false">Add a seed lot</string>
+    <string name="r7_cross_lot_edit_title" formatted="false">Edit seed lot</string>
+    <string name="r7_cross_lot_no_cross" formatted="false">Not from a cross I recorded</string>
+    <string name="r7_cross_lot_not_found" formatted="false">This seed lot isn\'t here. It may have been deleted.</string>
+    <string name="r7_cross_lot_source" formatted="false">Source</string>
+    <string name="r7_cross_lot_sow_by" formatted="false">Sow by</string>
+    <string name="r7_cross_lot_used_up_on" formatted="false">Used up on</string>
+    <string name="r7_cross_lot_what" formatted="false">What it is</string>
+    <string name="r7_cross_lots_empty" formatted="false">No seed lots yet. A seed lot is seed you have before it is sown, from a cross, a swap or a shop.</string>
+    <string name="r7_cross_lots_heading" formatted="false">Seed lots</string>
+    <string name="r7_cross_lots_title" formatted="false">Seed lots</string>
+    <string name="r7_cross_make_lot" formatted="false">Make a seed lot</string>
+    <string name="r7_cross_mark_not_used_up" formatted="false">There is seed left</string>
+    <string name="r7_cross_mark_used_up" formatted="false">Mark as used up</string>
+    <string name="r7_cross_method" formatted="false">Method</string>
+    <string name="r7_cross_method_brush" formatted="false">Brush</string>
+    <string name="r7_cross_method_by_hand" formatted="false">By hand</string>
+    <string name="r7_cross_method_other" formatted="false">Other</string>
+    <string name="r7_cross_no" formatted="false">No</string>
+    <string name="r7_cross_no_lot_yet" formatted="false">When the seed is ripe, note the day and how much there is, and make a seed lot from it.</string>
+    <string name="r7_cross_no_traits" formatted="false">none noted</string>
+    <string name="r7_cross_not_found" formatted="false">This cross isn\'t here. It may have been deleted.</string>
+    <string name="r7_cross_not_from_store" formatted="false">Not one I have in the store</string>
+    <string name="r7_cross_not_in_app" formatted="false">Not one of my plants</string>
+    <string name="r7_cross_not_said" formatted="false">Not said</string>
+    <string name="r7_cross_note" formatted="false">Note</string>
+    <string name="r7_cross_outcome" formatted="false">Outcome</string>
+    <string name="r7_cross_outcome_did_not_take" formatted="false">Didn\'t take</string>
+    <string name="r7_cross_outcome_empty" formatted="false">Nothing is recorded yet. Edit the cross when you know whether it took.</string>
+    <string name="r7_cross_outcome_heading" formatted="false">What came of it</string>
+    <string name="r7_cross_outcome_not_known" formatted="false">Not known yet</string>
+    <string name="r7_cross_outcome_took" formatted="false">Took</string>
+    <string name="r7_cross_pair_back" formatted="false">Back to the cross</string>
+    <string name="r7_cross_pair_crosses_one" formatted="false">{0} cross</string>
+    <string name="r7_cross_pair_crosses_other" formatted="false">{0} crosses</string>
+    <string name="r7_cross_pair_link" formatted="false">Every cross of these two ({0})</string>
+    <string name="r7_cross_pair_page_title" formatted="false">Every cross of these two · Stikling</string>
+    <string name="r7_cross_pair_pods_one" formatted="false">{0} pod set</string>
+    <string name="r7_cross_pair_pods_other" formatted="false">{0} pods set</string>
+    <string name="r7_cross_pair_seed" formatted="false">Seed: {0}</string>
+    <string name="r7_cross_pair_title" formatted="false">Every cross of these two</string>
+    <string name="r7_cross_pair_took" formatted="false">{0} took</string>
+    <string name="r7_cross_parents_heading" formatted="false">Parents and pollination</string>
+    <string name="r7_cross_phrase_height" formatted="false">{0} tall</string>
+    <string name="r7_cross_phrase_leaves_one" formatted="false">{0} leaf</string>
+    <string name="r7_cross_phrase_leaves_other" formatted="false">{0} leaves</string>
+    <string name="r7_cross_phrase_own" formatted="false">{0} {1}</string>
+    <string name="r7_cross_phrase_root_length" formatted="false">{0} of roots</string>
+    <string name="r7_cross_phrase_width" formatted="false">{0} wide</string>
+    <string name="r7_cross_pod_parent" formatted="false">Pod parent</string>
+    <string name="r7_cross_pods_set" formatted="false">Pods that set</string>
+    <string name="r7_cross_pollen_age_days_one" formatted="false">{0} day ago</string>
+    <string name="r7_cross_pollen_age_days_other" formatted="false">{0} days ago</string>
+    <string name="r7_cross_pollen_age_months_one" formatted="false">{0} month ago</string>
+    <string name="r7_cross_pollen_age_months_other" formatted="false">{0} months ago</string>
+    <string name="r7_cross_pollen_age_today" formatted="false">today</string>
+    <string name="r7_cross_pollen_age_weeks_one" formatted="false">{0} week ago</string>
+    <string name="r7_cross_pollen_age_weeks_other" formatted="false">{0} weeks ago</string>
+    <string name="r7_cross_pollen_age_years_one" formatted="false">{0} year ago</string>
+    <string name="r7_cross_pollen_age_years_other" formatted="false">{0} years ago</string>
+    <string name="r7_cross_pollen_amount" formatted="false">Amount</string>
+    <string name="r7_cross_pollen_delete_confirm" formatted="false">Delete this pollen? Crosses that used it stay.</string>
+    <string name="r7_cross_pollen_edit_new_title" formatted="false">Add pollen</string>
+    <string name="r7_cross_pollen_edit_title" formatted="false">Edit pollen</string>
+    <string name="r7_cross_pollen_empty" formatted="false">No pollen kept yet. Write down pollen you collect, from which plant, when, and where you keep it, so you can find it when another plant flowers.</string>
+    <string name="r7_cross_pollen_fresh" formatted="false">Fresh</string>
+    <string name="r7_cross_pollen_from" formatted="false">Collected from</string>
+    <string name="r7_cross_pollen_kept_in" formatted="false">Kept in</string>
+    <string name="r7_cross_pollen_kind" formatted="false">Pollen</string>
+    <string name="r7_cross_pollen_more" formatted="false">More about this pollen</string>
+    <string name="r7_cross_pollen_not_found" formatted="false">This pollen isn\'t here. It may have been deleted.</string>
+    <string name="r7_cross_pollen_parent" formatted="false">Pollen parent</string>
+    <string name="r7_cross_pollen_stored" formatted="false">Stored</string>
+    <string name="r7_cross_pollen_title" formatted="false">Pollen</string>
+    <string name="r7_cross_pollen_what" formatted="false">The pollen</string>
+    <string name="r7_cross_pollinated_on" formatted="false">Pollinated on</string>
+    <string name="r7_cross_quick_did_not_take" formatted="false">It didn\'t take</string>
+    <string name="r7_cross_quick_took" formatted="false">It took</string>
+    <string name="r7_cross_read_error" formatted="false">Couldn\'t load this right now.</string>
+    <string name="r7_cross_read_only" formatted="false">You can\'t do that here any more. Your place in this collection may have changed.</string>
+    <string name="r7_cross_record_cross" formatted="false">Record a cross</string>
+    <string name="r7_cross_save" formatted="false">Save</string>
+    <string name="r7_cross_save_error" formatted="false">Could not save: {0}</string>
+    <string name="r7_cross_seed_amount" formatted="false">How much seed</string>
+    <string name="r7_cross_seed_ripe_on" formatted="false">Seed ripe on</string>
+    <string name="r7_cross_seedlings_heading" formatted="false">Seedlings</string>
+    <string name="r7_cross_self_note" formatted="false">Both parents are the same plant, so this is recorded as a self.</string>
+    <string name="r7_cross_sow_by_date" formatted="false">sow by {0}</string>
+    <string name="r7_cross_sow_from_lot" formatted="false">Sow from this lot</string>
+    <string name="r7_cross_sowings_empty" formatted="false">Nothing has been sown from this lot yet.</string>
+    <string name="r7_cross_sowings_heading" formatted="false">Sown from this lot</string>
+    <string name="r7_cross_sown_count_one" formatted="false">sown once</string>
+    <string name="r7_cross_sown_count_other" formatted="false">sown {0} times</string>
+    <string name="r7_cross_sown_on" formatted="false">Sown</string>
+    <string name="r7_cross_stage_buds" formatted="false">Spike or buds</string>
+    <string name="r7_cross_stage_changed" formatted="false">Stage: {0} (was {1})</string>
+    <string name="r7_cross_stage_done" formatted="false">Done</string>
+    <string name="r7_cross_stage_failed" formatted="false">Failed</string>
+    <string name="r7_cross_stage_germinating" formatted="false">Germinating</string>
+    <string name="r7_cross_stage_in_flower" formatted="false">In flower</string>
+    <string name="r7_cross_stage_rooted" formatted="false">Rooted</string>
+    <string name="r7_cross_stage_rooting" formatted="false">Rooting</string>
+    <string name="r7_cross_stage_sown" formatted="false">Sown</string>
+    <string name="r7_cross_stage_sprouted" formatted="false">Sprouted</string>
+    <string name="r7_cross_stage_started" formatted="false">Started</string>
+    <string name="r7_cross_stages_mean_a1" formatted="false">&lt;strong&gt;Started&lt;/strong&gt; is the day you put it in water or a medium. &lt;strong&gt;Rooting&lt;/strong&gt; is when the first roots show. &lt;strong&gt;Rooted&lt;/strong&gt; is when it has roots enough to be potted up, or to be a plant if it is already in soil. The stage button next to &lt;em&gt;Photo&lt;/em&gt; and &lt;em&gt;Note&lt;/em&gt; on the propagation\'s page says what comes next, like &lt;em&gt;Rooting?&lt;/em&gt;, and tapping it opens the stages. Moving it to Rooting there also notes today as the day of the first root. To change the first root, first leaf or first seedling date, tap it in that sheet. Deleting the history line that noted a date clears the date too. For seeds the same stages are called Sown, Germinating and Sprouted.</string>
+    <string name="r7_cross_stages_mean_a2" formatted="false">A propagation is finished once all of it has been potted up, given away or has failed. It is then &lt;strong&gt;Done&lt;/strong&gt; if any of it was potted up or given away, and &lt;strong&gt;Failed&lt;/strong&gt; if none was.</string>
+    <string name="r7_cross_stages_mean_a3" formatted="false">A finished propagation shows how it turned out: how many days it ran, the day of the first root, how many were potted up, and the plants it became with the room each one is in now.</string>
+    <string name="r7_cross_stages_mean_a4" formatted="false">Marked one as failed or potted one up by mistake? Edit the propagation and correct the numbers under &lt;em&gt;Progress&lt;/em&gt;. Any left over go back to growing, and the history keeps a note of the correction.</string>
+    <string name="r7_cross_stages_mean_q" formatted="false">What do the stages mean?</string>
+    <string name="r7_cross_stages_root_timing" formatted="false">For some stem cuttings, the page links to an estimate of when the first roots may show, counted from the day you put the cutting in its medium. It only appears for a matching species and medium. Once three batches of the same type in that medium have reached Rooted, you see your own times to that stage instead. For every five batches, the range leaves out one at each end. The count includes all batches that fall on either end day.</string>
+    <string name="r7_cross_status" formatted="false">Status</string>
+    <string name="r7_cross_status_active" formatted="false">In collection</string>
+    <string name="r7_cross_status_changed" formatted="false">Status: {0} (was {1})</string>
+    <string name="r7_cross_status_died" formatted="false">Died</string>
+    <string name="r7_cross_status_given_away" formatted="false">Given away</string>
+    <string name="r7_cross_status_lives_with" formatted="false">Lives with {0}</string>
+    <string name="r7_cross_status_not_yours" formatted="false">Not yours</string>
+    <string name="r7_cross_status_potted_with" formatted="false">Potted with {0}</string>
+    <string name="r7_cross_status_potted_with_other" formatted="false">Potted with another plant</string>
+    <string name="r7_cross_status_sold" formatted="false">Sold</string>
+    <string name="r7_cross_test_add" formatted="false">Add germination test</string>
+    <string name="r7_cross_test_came_up" formatted="false">Came up</string>
+    <string name="r7_cross_test_delete_confirm" formatted="false">Delete this test? The other tests stay.</string>
+    <string name="r7_cross_test_form_heading" formatted="false">New germination test</string>
+    <string name="r7_cross_test_form_hint" formatted="false">Count the seeds that came up once no more seem to come. A retest later adds a new line, and earlier results stay as they are.</string>
+    <string name="r7_cross_test_line" formatted="false">{0} of {1} came up ({2}%)</string>
+    <string name="r7_cross_test_sown" formatted="false">Seeds sown</string>
+    <string name="r7_cross_tested_on" formatted="false">Tested on</string>
+    <string name="r7_cross_tests_empty" formatted="false">No germination tests yet. A test is a few seeds sown on damp paper or in a tray, and how many of them came up.</string>
+    <string name="r7_cross_tests_heading" formatted="false">Germination tests</string>
+    <string name="r7_cross_today" formatted="false">today</string>
+    <string name="r7_cross_traits_heading" formatted="false">Traits</string>
+    <string name="r7_cross_try_again" formatted="false">Try again</string>
+    <string name="r7_cross_unit" formatted="false">Unit</string>
+    <string name="r7_cross_unit_grams" formatted="false">grams</string>
+    <string name="r7_cross_unit_seeds" formatted="false">seeds</string>
+    <string name="r7_cross_used_up" formatted="false">Used up</string>
+    <string name="r7_cross_used_up_heading" formatted="false">Used up ({0})</string>
+    <string name="r7_cross_variegation_all_white" formatted="false">All white</string>
+    <string name="r7_cross_variegation_high" formatted="false">High</string>
+    <string name="r7_cross_variegation_low" formatted="false">Low</string>
+    <string name="r7_cross_variegation_medium" formatted="false">Medium</string>
+    <string name="r7_cross_variegation_reverted" formatted="false">Reverted</string>
+    <string name="r7_cross_verdict_clear" formatted="false">Clear the choice</string>
+    <string name="r7_cross_verdict_cleared" formatted="false">Keep or pass cleared</string>
+    <string name="r7_cross_verdict_hint" formatted="false">Keep it, pass on it, or leave it undecided, with a short reason and a rating from 1 to 5.</string>
+    <string name="r7_cross_verdict_keep" formatted="false">Keep</string>
+    <string name="r7_cross_verdict_kept" formatted="false">Kept</string>
+    <string name="r7_cross_verdict_kept_no_reason" formatted="false">Kept</string>
+    <string name="r7_cross_verdict_menu_hint" formatted="false">Decide after looking at it</string>
+    <string name="r7_cross_verdict_pass" formatted="false">Pass</string>
+    <string name="r7_cross_verdict_pass_leads" formatted="false">Passing on leads on to marking the plant gone.</string>
+    <string name="r7_cross_verdict_passed" formatted="false">Passed</string>
+    <string name="r7_cross_verdict_passed_no_reason" formatted="false">Passed</string>
+    <string name="r7_cross_verdict_rated" formatted="false">Rated {0} of 5</string>
+    <string name="r7_cross_verdict_rating" formatted="false">Rating</string>
+    <string name="r7_cross_verdict_rating_of" formatted="false">{0} of 5</string>
+    <string name="r7_cross_verdict_reason" formatted="false">Why, in a few words</string>
+    <string name="r7_cross_verdict_reason_placeholder" formatted="false">dark new leaves</string>
+    <string name="r7_cross_verdict_title" formatted="false">Keep or pass</string>
+    <string name="r7_cross_verdict_undecided" formatted="false">Undecided</string>
+    <string name="r7_cross_verdict_undecided_no_reason" formatted="false">Undecided</string>
+    <string name="r7_cross_which_pollen" formatted="false">Which pollen</string>
+    <string name="r7_cross_working_name" formatted="false">Working name</string>
+    <string name="r7_cross_yes" formatted="false">Yes</string>
+    <string name="r7_cross_edit_intro" formatted="false">A cross is a pollination: the pollen of one plant put on the flower of another. Write it down the day you do it, and add what came of it later.</string>
+    <string name="r7_cross_pollen_collected" formatted="false">Collected {0}</string>
+    <string name="r7_cross_parent_gone" formatted="false">a plant you no longer have</string>
+    <string name="r7_cross_typed_name_label" formatted="false">Name of the {0}</string>
+    <string name="r7_cross_lot_from" formatted="false">from {0}</string>
+    <string name="r7_cross_tested_percent" formatted="false">tested {0}%</string>
+</resources>

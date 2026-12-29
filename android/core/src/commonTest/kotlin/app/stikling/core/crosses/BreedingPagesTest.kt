@@ -137,4 +137,65 @@ class BreedingPagesTest {
         assertEquals(0,BreedingForms.testPercent(test.record))
         assertTrue(BreedingForms.delete(SeedRecordKind.Lot,lot,id(99),ctx,CollectionRole.Editor).isEmpty())
     }
+    @Test
+    fun allThreeParentPickersKeepTheIdNamePairAndMissingLabelTogether() {
+        val a = raw("plants",1,"nickname" to JsonPrimitive("Alfa"),"genus" to JsonPrimitive("Hoya"),"species" to JsonPrimitive("bella"))
+        val b = raw("plants",2,"nickname" to JsonPrimitive("Beta"))
+        for (language in listOf("da","en")) {
+            val p = BreedingPages(space,listOf(a,b),TimeZone.UTC,language,CollectionRole.Editor)
+            val lost = BreedingPages(space,listOf(b),TimeZone.UTC,language,CollectionRole.Editor)
+            for (field in listOf("podParentPlantId","pollenParentPlantId","fromPlantId")) {
+                val name = BreedingForms.parentNameField(field)
+                val old = buildJsonObject { put(name,"Typed"); put(field,JsonNull) }
+                assertTrue(BreedingForms.canTypeParent(old,field))
+                val selected = JsonObject(old+BreedingForms.chooseParent(p,old,field,id(1)))
+                assertEquals(id(1),selected[field].string)
+                assertEquals("Alfa",selected[name].string)
+                assertFalse(BreedingForms.canTypeParent(selected,field))
+                assertEquals("Alfa",BreedingForms.parentOptions(lost,selected,field,"Gone").first{it.first==id(1)}.second)
+                assertTrue(BreedingForms.chooseParent(lost,selected,field,id(1)).isEmpty())
+                assertEquals("Gone",BreedingForms.parentOptions(lost,JsonObject(selected+(name to JsonNull)),field,"Gone").first().second)
+                val cleared = JsonObject(selected+BreedingForms.chooseParent(p,selected,field,null))
+                assertEquals(JsonNull,cleared[field]); assertEquals(JsonNull,cleared[name])
+                assertTrue(BreedingForms.canTypeParent(cleared,field))
+                val replaced = BreedingForms.chooseParent(p,selected,field,id(2))
+                assertEquals(id(2),replaced[field].string);assertEquals("Beta",replaced[name].string)
+                if(field=="fromPlantId"){
+                    assertEquals("Hoya",selected["genus"].string)
+                    assertEquals("bella",selected["species"].string)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun logAndLotCardsSeparateSowingsFromSeedsAndExposeEveryTestInBothLanguages() {
+        val cross=raw("crosses",1,"podParentName" to JsonPrimitive("Alfa"),"pollenParentName" to JsonPrimitive("Beta"),
+            "pollinatedOn" to JsonPrimitive("2026-12-10"))
+        val lot=raw("seedLots",2,"crossId" to JsonPrimitive(id(1)),"amount" to JsonPrimitive(30),"sowBy" to JsonPrimitive("2027-01-01"))
+        val sow=raw("propagations",3,"seedLotId" to JsonPrimitive(id(2)),"initialCount" to JsonPrimitive(12),
+            "seedsGerminated" to JsonPrimitive(9),"startedOn" to JsonPrimitive("2026-12-11"))
+        val recent=raw("germinationTests",4,"seedLotId" to JsonPrimitive(id(2)),"testedOn" to JsonPrimitive("2026-12-12"),
+            "sown" to JsonPrimitive(10),"cameUp" to JsonPrimitive(8))
+        val earlier=raw("germinationTests",5,"seedLotId" to JsonPrimitive(id(2)),"testedOn" to JsonPrimitive("2026-12-11"),
+            "sown" to JsonPrimitive(4),"cameUp" to JsonPrimitive(2))
+        for(language in listOf("da","en")){
+            fun p(c: RawRecord = cross, l: RawRecord = lot) = BreedingPages(space,listOf(c,l,sow,earlier,recent),TimeZone.UTC,language,CollectionRole.Editor)
+            val page=p()
+            val card=page.have.single()
+            assertEquals(1,card.sowingCount)
+            assertEquals(12,card.seedsSown)
+            assertEquals(80,card.latestTestPercent)
+            assertEquals(listOf(80 to "2026-12-12",50 to "2026-12-11"),card.testPercents)
+            assertTrue(card.showAmountAndDeadline)
+            val used=raw("seedLots",2,"usedUpOn" to JsonPrimitive("2026-12-12"),"crossId" to JsonPrimitive(id(1)),"amount" to JsonPrimitive(30),"sowBy" to JsonPrimitive("2027-01-01"))
+            assertFalse(p(l=used).usedUp.single().showAmountAndDeadline)
+            val row=page.logRow(page.crosses.single(),today)
+            assertEquals(2,row.daysWaiting);assertEquals(12,row.sown);assertEquals(9,row.alive)
+            assertEquals(0,page.logRow(page.crosses.single(),LocalDate(2026,12,10)).daysWaiting)
+            val known=raw("crosses",1,"outcome" to JsonPrimitive("Took"),"pollinatedOn" to JsonPrimitive("2026-12-10"))
+            val knownPage=p(c=known)
+            assertNull(knownPage.logRow(knownPage.crosses.single(),today).daysWaiting)
+        }
+    }
 }
