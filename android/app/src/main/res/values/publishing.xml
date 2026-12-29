@@ -28,4 +28,11 @@
     <string name="publish_warning">Anyone with the link will see matching plants, cuttings and their photos, including new ones after sync. Check photos for private details. Search engines are off by default.</string>
     <string name="publish_open">Open page</string>
     <string name="publish_no_app">No app could open this link.</string>
+    <string name="publish_visibility_hint">Checked items appear on matching collection pages after sync. Hiding them here does not affect individual links.</string>
+    <string name="publish_find">Find a plant or cutting</string>
+    <string name="publish_visibility_error">Could not confirm the change. Reload the list and check again.</string>
+    <string name="publish_cutting">Cutting</string>
+    <string name="publish_plant">Plant</string>
+    <string name="publish_photos">Photos shown (%1$d of %2$d)</string>
+    <string name="publish_photo">Photo %1$d</string>
 </resources>

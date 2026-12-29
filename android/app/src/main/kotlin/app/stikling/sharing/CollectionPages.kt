@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.today.SubjectNames
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.PhotoSize
 import app.stikling.problems.*
@@ -57,7 +58,7 @@ internal fun CollectionPages(
     var failed by remember(revision) { mutableStateOf(false) }
     LaunchedEffect(revision) {
         try {
-            items = withContext(Dispatchers.Default) { publicItems(store, active, language) }
+            items = withContext(Dispatchers.Default) { publicItems(store, active, language, SubjectNames(app.resources)) }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

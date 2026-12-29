@@ -28,4 +28,11 @@
     <string name="publish_warning">Alle med linket kan se planter, stiklinger og billeder, der passer til dit valg, også nye efter synkronisering. Tjek billederne for private oplysninger. Søgemaskiner er som udgangspunkt slået fra.</string>
     <string name="publish_open">Åbn siden</string>
     <string name="publish_no_app">Ingen app kunne åbne linket.</string>
+    <string name="publish_visibility_hint">Det markerede vises på de relevante samlingssider efter synkronisering. Skjuler du noget her, påvirker det ikke de enkelte links.</string>
+    <string name="publish_find">Find en plante eller stikling</string>
+    <string name="publish_visibility_error">Kunne ikke bekræfte ændringen. Hent listen igen, og tjek den.</string>
+    <string name="publish_cutting">Stikling</string>
+    <string name="publish_plant">Plante</string>
+    <string name="publish_photos">Viste billeder (%1$d af %2$d)</string>
+    <string name="publish_photo">Billede %1$d</string>
 </resources>

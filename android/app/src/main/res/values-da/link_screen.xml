@@ -1,0 +1,30 @@
+<resources>
+    <string name="link_screen_note_plant">Siden viser denne plantes billeder og dens noter, hvis du vælger at vise dem. Den viser aldrig rummet, priser eller hvor den kom fra.</string>
+    <string name="link_screen_note_propagation">Siden viser denne stiklings billeder og dens noter, hvis du vælger at vise dem. Den viser aldrig rummet, priser eller hvor den kom fra.</string>
+    <string name="link_screen_show_notes">Vis mine noter</string>
+    <string name="link_screen_make_link">Lav link</string>
+    <string name="link_screen_create_confirm_plant">Lav et link til denne plante? Alle der har linket, kan se siden.</string>
+    <string name="link_screen_create_confirm_propagation">Lav et link til denne stikling? Alle der har linket, kan se siden.</string>
+    <plurals name="link_screen_publish_warning">
+        <item quantity="one">Billedet offentliggøres, når linket laves. Du kan fjerne det bagefter.</item>
+        <item quantity="other">Alle %1$d billeder offentliggøres, når linket laves. Du kan fjerne billeder bagefter.</item>
+    </plurals>
+    <string name="link_screen_only_editor">Kun en redaktør kan slå et link til i denne samling.</string>
+    <string name="link_screen_the_link">Linket</string>
+    <string name="link_screen_photos_on_page">Billeder på siden</string>
+    <string name="link_screen_on_page">%1$d af %2$d billeder er på siden. Tryk på et for at fjerne det.</string>
+    <string name="link_screen_name">Navn</string>
+    <string name="link_screen_line">Tekst</string>
+    <string name="link_screen_use_app_words">Brug appens ord igen</string>
+    <string name="link_screen_turn_off_link">Slå linket fra</string>
+    <string name="link_screen_confirm_off">Slå linket fra? Alle der åbner det, vil se at siden er væk. Slår du deling til igen, laves der et nyt link.</string>
+    <string name="link_screen_turn_off">Slå fra</string>
+    <plurals name="link_screen_photos">
+        <item quantity="one">%1$d billede</item>
+        <item quantity="other">%1$d billeder</item>
+    </plurals>
+    <string name="link_screen_unnamed_plant">Plante uden navn</string>
+    <string name="link_screen_unnamed_propagation">Stikling uden navn</string>
+    <string name="link_screen_name_unknown">Navn ukendt</string>
+    <string name="link_screen_load_failed">Forhåndsvisningen kunne ikke indlæses. Luk fanen og åbn den igen.</string>
+</resources>

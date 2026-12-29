@@ -1,0 +1,30 @@
+<resources>
+    <string name="link_screen_note_plant">The page shows this plant\'s photos and, if you choose to show them, its notes. It never shows the room, prices or where it came from.</string>
+    <string name="link_screen_note_propagation">The page shows this propagation\'s photos and, if you choose to show them, its notes. It never shows the room, prices or where it came from.</string>
+    <string name="link_screen_show_notes">Show my notes</string>
+    <string name="link_screen_make_link">Make link</string>
+    <string name="link_screen_create_confirm_plant">Make a link for this plant? Anyone who has the link can see the page.</string>
+    <string name="link_screen_create_confirm_propagation">Make a link for this propagation? Anyone who has the link can see the page.</string>
+    <plurals name="link_screen_publish_warning">
+        <item quantity="one">The photo is published when the link is made. You can leave it off afterwards.</item>
+        <item quantity="other">All %1$d photos are published when the link is made. You can leave photos off afterwards.</item>
+    </plurals>
+    <string name="link_screen_only_editor">Only an editor can turn on a link in this collection.</string>
+    <string name="link_screen_the_link">The link</string>
+    <string name="link_screen_photos_on_page">Photos on the page</string>
+    <string name="link_screen_on_page">%1$d of %2$d photos are on the page. Tap one to leave it off.</string>
+    <string name="link_screen_name">Name</string>
+    <string name="link_screen_line">What it says</string>
+    <string name="link_screen_use_app_words">Use the app\'s words again</string>
+    <string name="link_screen_turn_off_link">Turn off the link</string>
+    <string name="link_screen_confirm_off">Turn off the link? Anyone who opens it will see that the page is gone. Turning sharing on again makes a new link.</string>
+    <string name="link_screen_turn_off">Turn off</string>
+    <plurals name="link_screen_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <string name="link_screen_unnamed_plant">Unnamed plant</string>
+    <string name="link_screen_unnamed_propagation">Unnamed propagation</string>
+    <string name="link_screen_name_unknown">Name unknown</string>
+    <string name="link_screen_load_failed">The preview couldn\'t be loaded. Close the tab and open it again.</string>
+</resources>
