@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
@@ -173,7 +174,7 @@ internal fun NameCheckSheet(
     val day = draft.date ?: today
     Sheet(stringResource(R.string.name_check_heading), stringResource(R.string.plant_page_save),
         ready = draft.date != null, busy = busy, problem = problem, close = close, submit = submit,
-        changed = draft != NameCheckDraft(day = today.toString())) {
+        holds = true, changed = draft != NameCheckDraft(day = today.toString())) {
         DayField(stringResource(R.string.name_check_day), words.picked(day, today), day, today, today) {
             change(draft.copy(day = it.toString()))
         }
@@ -181,7 +182,8 @@ internal fun NameCheckSheet(
             for (way in NameChecks.ways) Choice(draft.how == way, howLabel(way)) { change(draft.copy(how = way)) }
         }
         Choices(R.string.name_check_photo_label) {
-            for (picture in pictures) EvidencePick(picture, draft.photoId == picture.id, name, photos) {
+            for ((index, picture) in pictures.withIndex()) EvidencePick(picture, draft.photoId == picture.id, name, photos,
+                stringResource(R.string.name_check_evidence, (index + 1).toString(), photos.caption(picture, words, today)).trim()) {
                 change(draft.copy(photoId = if (draft.photoId == picture.id) null else picture.id))
             }
             Choice(draft.photoId == null, stringResource(R.string.name_check_no_photo)) { change(draft.copy(photoId = null)) }
@@ -193,7 +195,7 @@ internal fun NameCheckSheet(
 
 /** A photo of the plant as the evidence of a check. Tap it to pick it, and tap it again to take it back. */
 @Composable
-private fun EvidencePick(picture: PlantPicture, picked: Boolean, name: String, photos: PagePhotos, pick: () -> Unit) {
+private fun EvidencePick(picture: PlantPicture, picked: Boolean, name: String, photos: PagePhotos, label: String, pick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Box(Modifier.size(64.dp).clip(ControlShape)
         .border(2.dp, if (picked) colors.primary else colors.outlineVariant, ControlShape)

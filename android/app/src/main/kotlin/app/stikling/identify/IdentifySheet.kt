@@ -1,5 +1,6 @@
 package app.stikling.identify
 
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
@@ -19,7 +20,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.FormSheet
 import app.stikling.R
@@ -57,6 +61,26 @@ internal fun IdentifyButton(
     }
 }
 
+/** A rotation must not cost a second request. No image or response goes into saved state. */
+internal class IdentificationSession : ViewModel() {
+    val busy = mutableStateOf(false)
+    val answer = mutableStateOf<Answer?>(null)
+    val opened = mutableStateOf<RawRecord?>(null)
+    val fresh = mutableStateOf<ByteArray?>(null)
+    val keep = mutableStateOf(false)
+    var request: Job? = null
+
+    fun discard() {
+        request?.cancel()
+        request = null
+        busy.value = false
+        answer.value = null
+        opened.value = null
+        fresh.value = null
+        keep.value = false
+    }
+}
+
 @Composable
 private fun IdentifySheet(
     app: StiklingApplication, active: ActiveRecords, target: PhotoTarget,
@@ -65,12 +89,17 @@ private fun IdentifySheet(
     val login = active.login
     val scope = rememberCoroutineScope()
     val language = stringResource(R.string.today_language)
-    var busy by remember { mutableStateOf(false) }
+    val activity = LocalActivity.current
+    val session: IdentificationSession = viewModel(key = "identify|$target|${active.hashCode()}")
+    DisposableEffect(session) {
+        onDispose { if (activity?.isChangingConfigurations != true) session.discard() }
+    }
+    var busy by session.busy
     var saving by remember { mutableStateOf(false) }
-    var answer by remember { mutableStateOf<Answer?>(null) }
-    var opened by remember { mutableStateOf<RawRecord?>(null) }
-    var fresh by remember { mutableStateOf<ByteArray?>(null) }
-    var keep by remember { mutableStateOf(false) }
+    var answer by session.answer
+    var opened by session.opened
+    var fresh by session.fresh
+    var keep by session.keep
     var camera by rememberSaveable { mutableStateOf<String?>(null) }
     val current = { app.sync.state.value.active == active }
     fun failed(problem: Problem = Problem.Failed) {
@@ -83,12 +112,13 @@ private fun IdentifySheet(
         answer = null
         fresh = null
         keep = false
-        scope.launch {
+        session.request = session.viewModelScope.launch {
             try {
                 if (fill == null) opened = checkNotNull(app.records.open().find(target.key))
                 val jpeg = withContext(Dispatchers.IO) { read() }
                 if (jpeg == null) return@launch failed(Problem.Missing)
                 val result = identify(jpeg, language) { if (current()) app.account.accessToken(login) else null }
+                ensureActive()
                 if (result.suggestions.isEmpty()) answer = result else {
                     val names = app.names.dictionary()
                     val everyday = app.names.everyday(language)
@@ -102,8 +132,8 @@ private fun IdentifySheet(
                 }
             } catch (e: CancellationException) { throw e } catch (_: Exception) {
                 failed()
-            } finally { busy = false }
-        }.invokeOnCompletion { cleanup() }
+            } finally { if (isActive) busy = false }
+        }.also { job -> job.invokeOnCompletion { cleanup() } }
     }
     val take = rememberLauncherForActivityResult(TakeOnePicture()) { ok ->
         val file = camera?.let(::File) ?: return@rememberLauncherForActivityResult
@@ -166,7 +196,10 @@ private fun IdentifySheet(
                     ExistingPictures(app, target) { read -> send(false, read = read) }
                 }
             }
-            Text(stringResource(R.string.identify_credit), style = MaterialTheme.typography.bodySmall)
+            val uri = androidx.compose.ui.platform.LocalUriHandler.current
+            TextButton({ runCatching { uri.openUri("https://plantnet.org") } }) {
+                Text(stringResource(R.string.identify_credit))
+            }
         }
     }
 }

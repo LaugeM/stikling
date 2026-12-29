@@ -6,11 +6,27 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.*
 import io.ktor.http.*
 import java.io.IOException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 
 class IdentificationTest {
+    @Test
+    fun leavingTheSheetCancelsTheRequestAndDropsThePhoto() {
+        val session = IdentificationSession()
+        val job = Job()
+        session.request = job
+        session.fresh.value = byteArrayOf(1)
+        session.answer.value = Answer(listOf(Suggestion("Aloe", "vera", 0.9)))
+        session.keep.value = true
+        session.discard()
+        assertTrue(job.isCancelled)
+        assertNull(session.fresh.value)
+        assertNull(session.answer.value)
+        assertFalse(session.keep.value)
+    }
+
     @Test
     fun pickingRevealsTheSpeciesAndKeepsOtherTypedValues() {
         val empty = JsonObject(emptyMap())

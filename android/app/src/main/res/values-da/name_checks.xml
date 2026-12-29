@@ -19,4 +19,5 @@
     <string name="name_check_name_changed">Navnet er ikke længere usikkert, så der blev ikke gemt noget.</string>
     <string name="name_check_evidence_left_off">Billedet er der ikke længere, så tjekket blev gemt uden det.</string>
     <string name="name_check_saved">Tjekket er gemt.</string>
+    <string name="name_check_evidence">Billede som bevis %1$s %2$s</string>
 </resources>

@@ -5,9 +5,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
@@ -292,8 +289,7 @@ class NameChecksScreenTest {
     @Test
     fun thePanelIsHiddenWhenTheNameIsSureAndNoCheckIsKept() {
         show(NameCheckHistory(false, emptyList()))
-        // The name and the photo are at the top, where the panel would be
-        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Fern"))
+        // The panel would be the second item, on the first screen, so it is composed now if it is there at all
         ui.onAllNodesWithText("Name check").assertCountEquals(0)
         ui.onAllNodesWithText("Not checked yet").assertCountEquals(0)
         ui.onAllNodesWithText("Check the name").assertCountEquals(0)
@@ -327,7 +323,7 @@ class NameChecksScreenTest {
     fun theFormSavesADayAWayAndAnEvidencePhoto() {
         show(NameCheckHistory(true, emptyList()), plant = ",\"nameQualifier\":\"Cf\"",
             photo = """{"id":"${id(70)}","subjectType":"Plant","subjectId":"${id(1)}","takenAt":"${day(-3)}T10:00:00Z"}""")
-        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Check the name"))
+        button("Check the name").performScrollTo()
         button("Check the name").performClick()
         ui.onNodeWithText("Day checked").assertExists()
         ui.onNodeWithText("How it was checked").assertExists()
@@ -336,13 +332,7 @@ class NameChecksScreenTest {
         button("Save").assertIsEnabled()
 
         ui.onNodeWithText("A key").performClick()
-        val missing = app.getString(R.string.plants_missing_photo)
-        val evidence = SemanticsMatcher("an evidence photo") {
-            it.config.getOrNull(SemanticsProperties.Selected) != null &&
-                it.config.getOrNull(SemanticsActions.OnClick) != null &&
-                it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(missing) == true
-        }
-        ui.onNode(evidence).performClick()
+        ui.onNodeWithContentDescription("Evidence photo 1", substring = true).performScrollTo().performClick()
         button("Save").performClick()
         assertEquals(listOf("check ${day(0)} key ${id(70)}"), asked)
     }
@@ -350,7 +340,7 @@ class NameChecksScreenTest {
     @Test
     fun aNameThatBecameSureIsSaidAndNothingIsSaved() {
         show(NameCheckHistory(true, emptyList()), plant = ",\"nameQualifier\":\"Cf\"")
-        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Check the name"))
+        button("Check the name").performScrollTo()
         button("Check the name").performClick()
         state = state.copy(problem = SaveProblem.NameChanged)
         ui.onNodeWithText("The name is not unsure any more, so nothing was saved.").assertExists()

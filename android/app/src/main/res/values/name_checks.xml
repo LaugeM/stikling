@@ -19,4 +19,5 @@
     <string name="name_check_name_changed">The name is not unsure any more, so nothing was saved.</string>
     <string name="name_check_evidence_left_off">That photo is no longer here, so the check was saved without it.</string>
     <string name="name_check_saved">The check is saved.</string>
+    <string name="name_check_evidence">Evidence photo %1$s %2$s</string>
 </resources>
