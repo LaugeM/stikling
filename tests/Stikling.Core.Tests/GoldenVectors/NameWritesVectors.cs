@@ -103,7 +103,8 @@ public partial class GoldenVectors
                 var names = new NameNoteService(n,new PlantNameService(new FakePlantNameSource(dict),p,pr,
                     new SettingsService(new FakeSettingsRepository()),new FakeDeviceLanguages("en-GB")));
                 var views = new SavedViewService(v);
-                var tidy = new TidyService(p,pr,ph,new FakePlaceRepository(),products,logs,plogs,feeds,supply,mixes,put);
+                var tidy = new TidyService(p,pr,ph,new FakePlaceRepository(),products,logs,plogs,feeds,supply,mixes,put,
+                    new FakeSoilBatchRepository(),new FakeFeedMixingRepository(),v,new FakeCareIntervalRepository());
                 bool refused = false; bool? result = null;
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(S("lang") ?? "en-GB");
                 try

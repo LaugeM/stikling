@@ -35,7 +35,11 @@ public sealed record TidyInput(
     IReadOnlyList<Feed> Feeds,
     IReadOnlyList<Supply> Supplies,
     IReadOnlyList<SoilMix> Mixes,
-    IReadOnlyList<PutOff> PutOffs);
+    IReadOnlyList<PutOff> PutOffs,
+    IReadOnlyList<SoilBatch> SoilBatches,
+    IReadOnlyList<FeedMixing> FeedMixings,
+    IReadOnlyList<SavedView> SavedViews,
+    IReadOnlyList<CareInterval> CareIntervals);
 
 /// <summary>The checks behind the Tidy up page. Nothing here changes anything.</summary>
 public static class TidyChecks
@@ -68,7 +72,7 @@ public static class TidyChecks
             [.. mine.Where(p => input.Places.Find(p.PlaceId) is null)],
             parentMissing,
             MaybeSame(mine, input.Places, input.PutOffs),
-            UnusedTags(input.Plants, mine),
+            UnusedTags(input, mine),
             UnusedProducts(input),
             UnusedMixes(input));
     }
@@ -113,11 +117,38 @@ public static class TidyChecks
         return $"b:{Part(p.Genus)}|{Part(p.Species)}|{Part(p.Cultivar)}";
     }
 
-    // Tags that are on plants that left or died, but on none still in the collection
-    private static IReadOnlyList<string> UnusedTags(IReadOnlyList<Plant> all, IReadOnlyList<Plant> mine) =>
-        [.. PlantTags.InUse(all).Where(t => !mine.Any(p => PlantTags.Has(p, t.Name))).Select(t => t.Name)];
+    // Tags that are on plants that left or died, but on none still in the collection, and that nothing else names
+    private static IReadOnlyList<string> UnusedTags(TidyInput input, IReadOnlyList<Plant> mine)
+    {
+        if (TagsNamed(input) is not { } named)
+            return [];
+        return [.. PlantTags.InUse(input.Plants)
+            .Where(t => !named.Contains(t.Name) && !mine.Any(p => PlantTags.Has(p, t.Name)))
+            .Select(t => t.Name)];
+    }
 
-    /// <summary>The ids of the products a care log, a feed or a supply points at.</summary>
+    /// <summary>
+    /// The tags a saved view filters on or a care interval covers. Null when a saved view's tags can't be
+    /// read, since it might name any of them, so no tag can be called unused.
+    /// </summary>
+    public static HashSet<string>? TagsNamed(TidyInput input)
+    {
+        var named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var view in input.SavedViews.Where(v => !v.IsDeleted))
+        {
+            if (!PlantListFilters.TryReadTags(view.Filters, out var tags))
+                return null;
+            named.UnionWith(tags);
+        }
+        foreach (var interval in input.CareIntervals.Where(i => !i.IsDeleted && i.Scope == CareScope.Tag))
+        {
+            if (PlantTags.Clean(interval.Tag) is { } tag)
+                named.Add(tag);
+        }
+        return named;
+    }
+
+    /// <summary>The ids of the products a care log, a feed, a mixed can or a supply points at.</summary>
     public static HashSet<Guid> ProductsInUse(TidyInput input)
     {
         var ids = new HashSet<Guid>();
@@ -127,6 +158,8 @@ public static class TidyChecks
             ids.UnionWith(log.Products.Select(d => d.ProductId).OfType<Guid>());
         foreach (var feed in input.Feeds.Where(f => !f.IsDeleted))
             ids.UnionWith(feed.Products.Select(d => d.ProductId).OfType<Guid>());
+        foreach (var can in input.FeedMixings.Where(m => !m.IsDeleted))
+            ids.UnionWith(can.Doses.Select(d => d.ProductId).OfType<Guid>());
         foreach (var supply in input.Supplies.Where(s => !s.IsDeleted))
         {
             if (supply.ProductId is { } id)
@@ -142,11 +175,12 @@ public static class TidyChecks
             .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
 
-    /// <summary>The mixes no plant or propagation is in.</summary>
+    /// <summary>The mixes no plant or propagation is in and no batch was mixed from.</summary>
     public static IReadOnlyList<SoilMix> UnusedMixes(TidyInput input)
     {
         var used = input.Plants.Where(p => !p.IsDeleted).Select(p => p.SoilMixId)
             .Concat(input.Propagations.Where(p => !p.IsDeleted).Select(p => p.SoilMixId))
+            .Concat(input.SoilBatches.Where(b => !b.IsDeleted).Select(b => (Guid?)b.SoilMixId))
             .OfType<Guid>().ToHashSet();
         return [.. input.Mixes.Where(m => !m.IsDeleted && !used.Contains(m.Id))
             .OrderBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase)];

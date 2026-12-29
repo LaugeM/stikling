@@ -648,6 +648,10 @@
     <value>The Android app now adds the containers you wrote on older cuttings to your list of containers, as the web app does.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026TidyUpInUse" xml:space="preserve">
+    <value>Tidy up no longer calls a soil mix unused when a batch was mixed from it, a product when a mixed can names it, or a tag when a saved view or a care interval uses it.</value>
+    <comment>December 2026, Tidy up.</comment>
+  </data>
   <data name="Dec2026RootTiming" xml:space="preserve">
     <value>Some cuttings now show when the first roots usually appear, with a link to the source. Once three batches of the same type in the same medium have rooted, you can see how long yours took to reach Rooted.</value>
     <comment>December 2026, propagation timing.</comment>
