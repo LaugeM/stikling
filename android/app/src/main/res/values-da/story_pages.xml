@@ -1,0 +1,93 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="st_history_loading">Henter…</string>
+  <string name="st_history_family_start_propagation">Start en stikling</string>
+  <string name="st_history_family_came_from_label">Hvor den kom fra</string>
+  <string name="st_history_sitter_print">Print eller gem som PDF</string>
+  <string name="st_history_spot_history_from_to">%1$s til %2$s</string>
+  <string name="st_history_spot_history_from">Fra %1$s</string>
+  <string name="st_history_spot_history_since">Siden %1$s</string>
+  <string name="st_history_spot_history_gone">Det her rum eller den her plads findes ikke længere.</string>
+  <string name="st_history_photos">Billeder</string>
+  <string name="st_history_notes">Noter</string>
+  <string name="st_history_came_from">Hvor den kom fra</string>
+  <string name="st_history_choose_all">Alle</string>
+  <string name="st_history_choose_none">Ingen</string>
+  <string name="st_history_picked_of">%1$s af %2$s</string>
+  <string name="st_history_about_it">Om planten</string>
+  <string name="st_history_given_away">%1$s givet væk</string>
+  <string name="st_history_sold_count">%1$s solgt</string>
+  <string name="st_history_origin_purchased">Købt</string>
+  <string name="st_history_origin_propagated">Formeret</string>
+  <string name="st_history_origin_grown_from_seed">Dyrket fra frø</string>
+  <string name="st_history_origin_gift">Gave</string>
+  <string name="st_history_origin_swap">Bytte</string>
+  <string name="st_history_origin_unknown">Ukendt</string>
+  <string name="st_history_raised_nursery_grown">Dyrket i planteskole</string>
+  <string name="st_history_raised_tissue_culture">Vævskultur</string>
+  <string name="st_history_raised_seed">Fra frø</string>
+  <string name="st_history_raised_cutting">Fra en stikling eller deling</string>
+  <string name="st_history_raised_wild_collected">Indsamlet i naturen</string>
+  <string name="st_history_type_cutting">Stikling</string>
+  <string name="st_history_type_corm">Knold</string>
+  <string name="st_history_type_offset">Aflægger</string>
+  <string name="st_history_type_seed">Frø</string>
+  <string name="st_history_type_division">Deling</string>
+  <string name="st_history_type_air_layer">Luftaflægger</string>
+  <string name="st_history_type_leaf">Blad</string>
+  <string name="st_history_type_other">Andet</string>
+  <string name="st_history_status_died">Død</string>
+  <string name="st_history_status_given_away">Givet væk</string>
+  <string name="st_history_status_sold">Solgt</string>
+  <string name="st_history_status_not_yours">Ikke din</string>
+  <string name="st_history_status_potted_with_other">Står i samme potte som en anden plante</string>
+  <string name="st_history_status_lives_with">Bor hos %1$s</string>
+  <plurals name="st_history_duration_day">
+    <item quantity="one">%1$s dag</item>
+    <item quantity="other">%1$s dage</item>
+  </plurals>
+  <plurals name="st_history_duration_week">
+    <item quantity="one">%1$s uge</item>
+    <item quantity="other">%1$s uger</item>
+  </plurals>
+  <plurals name="st_history_duration_month">
+    <item quantity="one">%1$s måned</item>
+    <item quantity="other">%1$s måneder</item>
+  </plurals>
+  <plurals name="st_history_duration_year">
+    <item quantity="one">%1$s år</item>
+    <item quantity="other">%1$s år</item>
+  </plurals>
+  <plurals name="st_history_taken_cutting">
+    <item quantity="one">%1$d stikling</item>
+    <item quantity="other">%1$d stiklinger</item>
+  </plurals>
+  <plurals name="st_history_taken_seed">
+    <item quantity="one">%1$d frø</item>
+    <item quantity="other">%1$d frø</item>
+  </plurals>
+  <string name="st_history_load_failed">Kunne ikke hente det lige nu.</string>
+  <string name="st_history_maybe">Ikke sikker</string>
+  <string name="st_history_measurements">Målinger</string>
+  <string name="st_history_close">Luk</string>
+  <string name="st_history_card_from">fra %1$s</string>
+  <string name="st_history_card_to_swap">%1$s til bytte</string>
+  <string name="st_history_card_left">%1$s tilbage</string>
+  <plurals name="st_history_rooted_in">
+    <item quantity="one">slog rødder på %1$d dag</item>
+    <item quantity="other">slog rødder på %1$d dage</item>
+  </plurals>
+  <string name="st_history_card_in_pot">%1$s i potten</string>
+  <string name="st_history_cuttings_to_spare">Stiklinger til overs</string>
+  <string name="st_history_up_for_swap">Til bytte</string>
+  <string name="st_history_medium_orchidbark">Orkidébark</string>
+  <string name="st_history_medium_leca">LECA</string>
+  <string name="st_history_medium_pon">PON</string>
+  <string name="st_history_medium_sphagnum">Sphagnummos</string>
+  <string name="st_history_medium_cormriser">Knoldstativ</string>
+  <string name="st_history_medium_soil">Jord</string>
+  <string name="st_history_medium_perlite">Perlite</string>
+  <string name="st_history_medium_water">Vand</string>
+  <string name="st_history_medium_other">Andet</string>
+  <string name="st_history_batch_summary">%1$s× %2$s · %3$s</string>
+</resources>

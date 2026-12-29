@@ -9,6 +9,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import app.stikling.CollectionView
+import app.stikling.story.PlantGrowthCurve
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -118,7 +121,9 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     DisposableEffect(model) { onDispose(model::left) }
     val state by model.state.collectAsStateWithLifecycle()
     val photos = remember(active) { PagePhotos(app.media, active.space) { app.sync.fetchFullPhoto(active.space, it) } }
-    PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet) {
+    PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet, growth = { select ->
+        PlantGrowthCurve(CollectionView(active.space, revision), plantId, select)
+    }) {
         AddPhoto(PhotoTarget(active.space, SubjectType.Plant, plantId), it)
     }
 }
@@ -131,6 +136,7 @@ internal fun PlantPageScreen(
     /** Measurements are records of their own, which only an editor can change. */
     canMeasure: Boolean = false, space: RecordSpace? = null,
     openSheet: MutableState<String?> = rememberSaveable { mutableStateOf<String?>(null) },
+    growth: (@Composable ((String) -> Unit) -> Unit)? = null,
     addPhoto: @Composable (Modifier) -> Unit = {},
 ) {
     // A refresh can remove the plant or change our access. The draft belongs to this visit.
@@ -165,7 +171,7 @@ internal fun PlantPageScreen(
                 CopyDraft(drafts, sheet, SaveProblem.PlantGone, close)
             } else LaunchedEffect(forms) { forms?.run { close(top) } }
         }
-        else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, openSheet, drafts, opening, addPhoto)
+        else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, openSheet, drafts, opening, addPhoto, growth)
     }
 }
 
@@ -239,6 +245,7 @@ private fun Message(message: Int, links: PlantLinks, retry: (() -> Unit)?) {
 private fun Ready(
     page: PlantPage, state: PlantPageState, canLog: Boolean, language: String, photos: PagePhotos, actions: PlantPageActions, leads: PlantLinks,
     canMeasure: Boolean, space: RecordSpace?, openSheet: MutableState<String?>, drafts: Drafts, opening: String, addPhoto: @Composable (Modifier) -> Unit,
+    growth: (@Composable ((String) -> Unit) -> Unit)?,
 ) {
     val resources = LocalResources.current
     val inches = LocalUnits.current.inches
@@ -320,7 +327,10 @@ private fun Ready(
     val doing = PlantDoing(page, state, text, names, language == "da", links, actions, acting, unsaved, show = ::open, sending = ::send,
         close = close, leave = { sheet = null })
 
-    val diaryActions = DiaryActions({ viewer = it }, correct = { open("correct:${it.id}") }, delete = { open("delete:${it.id}") })
+    val historyList = rememberLazyListState()
+    val historyScope = rememberCoroutineScope()
+    var selectedEntry by rememberSaveable { mutableStateOf<String?>(null) }
+    val diaryActions = DiaryActions({ viewer = it }, correct = { open("correct:${it.id}") }, delete = { open("delete:${it.id}") }, selected = selectedEntry)
     // One that is potted with another, or lives elsewhere, can't leave the collection from here
     val canMark = page.row.active || page.row.status.let { it != null && it != PlantStatus.Active }
     val bar = Bar(
@@ -350,6 +360,22 @@ private fun Ready(
         }
     }
 
+    fun LazyListScope.growthCurve() {
+        if (growth == null) return
+        item(key = "growth-curve") {
+            growth { id ->
+                // The curve immediately precedes the diary heading in both layouts.
+                val base = historyList.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "growth-curve" }?.index
+                val offset = historyEntryOffset(page.diary, page.unreadable > 0, today, id)
+                if (base != null && offset != null) historyScope.launch {
+                    selectedEntry = null
+                    historyList.scrollToItem(base + offset)
+                    selectedEntry = id
+                }
+            }
+        }
+    }
+
     val shown = if (lost) state.copy(saved = null, problem = state.problem ?: SaveProblem.Gone) else state
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 720.dp) Row(Modifier.widthIn(max = 1240.dp).fillMaxSize().padding(horizontal = 12.dp)) {
@@ -359,7 +385,7 @@ private fun Ready(
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
             }
-            LazyColumn(Modifier.weight(0.58f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 32.dp)) {
+            LazyColumn(Modifier.weight(0.58f), state = historyList, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 32.dp)) {
                 if (canLog) item(key = "actions") {
                     Column(Modifier.widthIn(max = 520.dp).padding(bottom = 16.dp)) {
                         StatusLine(shown, page, sheet == null, text, actions)
@@ -367,16 +393,18 @@ private fun Ready(
                     }
                 }
                 references()
+                growthCurve()
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
             }
         } else Column(Modifier.widthIn(max = 660.dp).fillMaxSize()) {
-            LazyColumn(Modifier.weight(1f), rememberLazyListState(), PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+            LazyColumn(Modifier.weight(1f), historyList, PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
                 profile(page, today, text, names, photos, links, bar, large, wide = false, doing, addPhoto) { viewer = it }
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
                 references()
+                growthCurve()
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
             }
