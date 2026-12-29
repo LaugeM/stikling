@@ -83,4 +83,5 @@
     <string name="labels_tape_width">Tape width</string>
     <string name="labels_title">Labels</string>
     <string name="labels_width">Width (mm)</string>
+    <string name="print_preview_changed">The preview changed. Check it and try again.</string>
 </resources>

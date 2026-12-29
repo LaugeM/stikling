@@ -12,6 +12,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalConfiguration
@@ -59,7 +61,14 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
             mutableStateOf(prefs.getString(LabelChoices.deviceSetting, null))
         }
         val choices = remember(json) { LabelChoices.fromDeviceJson(json) }
-        var omitted by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+        val initialSelection = remember(plants, cuttings) { LabelSelection.read(plants, cuttings) }
+        var selection by rememberSaveable(
+            plants, cuttings,
+            stateSaver = listSaver<LabelSelection, String>(
+                save = { listOf(it.plants.joinToString(","), it.cuttings.joinToString(",")) },
+                restore = { LabelSelection.read(it[0], it[1]) },
+            ),
+        ) { mutableStateOf(initialSelection) }
         val invalid = remember { mutableStateMapOf<String, Boolean>() }
         var sticker by
             rememberSaveable(
@@ -76,7 +85,9 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
         var content by remember { mutableStateOf<LabelPage?>(null) }
         var failed by remember { mutableStateOf(false) }
         var attempt by remember { mutableIntStateOf(0) }
-        LaunchedEffect(active, view, locale, attempt) {
+        var readForOutput by remember { mutableStateOf<PrintRead?>(null) }
+        val requested = PrintRead(view.revision, attempt)
+        LaunchedEffect(active, view, locale, attempt, selection) {
             failed = false
             try {
                 val store = app.records.open()
@@ -102,10 +113,19 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                                 date,
                             )
                     }
+                // After a removal, load the narrowed query, not rows no longer on the sheet.
+                val original = selection == initialSelection
                 val loaded =
                     LabelPageLoader(store, active.space, TimeZone.currentSystemDefault())
-                        .load(plants, cuttings, words)
-                if (app.sync.state.value.active == active) content = loaded
+                        .load(
+                            if (original) plants else selection.plants.joinToString(","),
+                            if (original) cuttings else selection.cuttings.joinToString(","),
+                            words,
+                        )
+                if (app.sync.state.value.active == active) {
+                    content = loaded
+                    readForOutput = requested
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -122,18 +142,19 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
         val scope = rememberCoroutineScope()
         var working by remember { mutableStateOf(false) }
         var outputError by remember { mutableStateOf(false) }
+        var previewChanged by remember { mutableStateOf(false) }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val loaded = content
-            val back = loaded?.items?.filterNot { (it.isPlant.toString() + it.id) in omitted }
+            val back = loaded?.items?.filter(selection::includes)
             BackButton(
                 stringResource(R.string.back),
                 {
                     onNavigate(
                         if (
-                            if (omitted.isEmpty()) loaded?.backToCuttings == true
+                            if (selection == initialSelection) loaded?.backToCuttings == true
                             else !back.isNullOrEmpty() && back.none { it.isPlant }
                         )
                             "propagations"
@@ -311,14 +332,27 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                 )
             }
             val print = remember(items, choices, first) { LabelPrint(items, choices, first) }
+            val prepared = readForOutput
+            val picked = selection
+            val options = json
+            val startCell = sticker
+            fun currentOutput(): Boolean {
+                val now = app.collectionView.value
+                return prepared.canHandOff(
+                    PrintRead(now.revision, attempt),
+                    app.sync.state.value.active == active && now.space == active.space,
+                    content === loaded && selection == picked && json == options && sticker == startCell && invalid.isEmpty(),
+                )
+            }
             if (choices.tab == LabelTab.App) {
                 Button(
                     modifier = Modifier.heightIn(min = 48.dp),
                     shape = ButtonShape,
-                    enabled = !working && invalid.isEmpty(),
+                    enabled = !working && invalid.isEmpty() && currentOutput(),
                     onClick = {
-                        if (!working && invalid.isEmpty()) {
+                        if (!working && invalid.isEmpty() && currentOutput()) {
                             working = true
+                            previewChanged = false
                             scope.launch {
                                 var pending: java.io.File? = null
                                 try {
@@ -333,10 +367,13 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                                                 )
                                             }
                                         }
-                                    if (app.sync.state.value.active == active) {
-                                        context.startActivity(Intent.createChooser(intent, null))
-                                        pending = null
-                                    }
+                                    val directory = checkNotNull(pending)
+                                    // Ownership passes to the handoff guard, including stale and failed launches.
+                                    pending = null
+                                    previewChanged =
+                                        !LabelCopyCache(context.cacheDir).offer(directory, ::currentOutput) {
+                                            context.startActivity(Intent.createChooser(intent, null))
+                                        }
                                     outputError = false
                                 } catch (e: CancellationException) {
                                     throw e
@@ -365,14 +402,11 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                 Button(
                     modifier = Modifier.heightIn(min = 48.dp),
                     shape = ButtonShape,
-                    enabled = invalid.isEmpty() && validSticker,
+                    enabled = invalid.isEmpty() && validSticker && currentOutput(),
                     onClick = {
-                        if (
-                            validSticker &&
-                                invalid.isEmpty() &&
-                                app.sync.state.value.active == active
-                        )
+                        if (validSticker && invalid.isEmpty() && currentOutput())
                             try {
+                                previewChanged = false
                                 print.print(context, resources.getString(R.string.labels_title))
                                 outputError = false
                             } catch (_: Exception) {
@@ -384,7 +418,9 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                 }
                 Text(stringResource(R.string.labels_print_actual_size))
             }
-            if (outputError) Text(stringResource(R.string.labels_failed))
+            if (previewChanged) Text(stringResource(R.string.print_preview_changed),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            else if (outputError) Text(stringResource(R.string.labels_failed))
             Text(
                 stringResource(R.string.labels_preview),
                 style = MaterialTheme.typography.titleMedium,
@@ -422,7 +458,7 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                     }
                     TextButton(
                         onClick = {
-                            omitted = ArrayList(omitted + (item.isPlant.toString() + item.id))
+                            selection = selection.without(item, loaded)
                         }
                     ) {
                         Text(stringResource(R.string.labels_leave_out, item.name))
