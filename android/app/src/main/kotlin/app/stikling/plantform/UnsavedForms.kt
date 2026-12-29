@@ -13,6 +13,8 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.LeaveDialog
 import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
@@ -20,10 +22,17 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.photos.PhotoTarget
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 
 /** The parts of the app that keep a stack of open pages. What closes one of them drops every form in it. */
 internal enum class FormPlace { Today, Plants, Propagate, More, Search, Problems }
+
+/** Belongs to one draft in a ViewModel. Holds no screen callbacks and does not survive process death. */
+internal class FormSubmission {
+    enum class Phase { Editing, Writing, Saved }
+    var phase by mutableStateOf(Phase.Editing)
+}
 
 /** A form with something typed or added that isn't saved. */
 @Serializable
@@ -32,7 +41,11 @@ internal data class UnsavedForm(
     /** What its photos are for, when they wait until it is saved: a new plant or propagation, and any wish. Null for the rest. */
     val makes: SubjectType?,
     val photos: Boolean,
+    /** A sheet kept only in a ViewModel survives rotation, not process death. Its guard has the same lifetime. */
+    @Transient val keptByModelOnly: Boolean = false,
+    @Transient val submission: FormSubmission? = null,
 ) {
+    val wasSaved get() = submission?.phase == FormSubmission.Phase.Saved
     val waiting get() = makes?.let { PhotoTarget(RecordSpace(RecordOwner.Collection, space), it, id, draft = true) }
 }
 
@@ -54,14 +67,18 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
     /** True when the question is about nothing but the form on screen. */
     val askedAboutDrawn get() = asked.size == 1 && asked.single().id in drawn
 
-    /** True while a form on screen is saving. It has to stay there to hear how that went. */
-    val isSaving get() = drawn.keys.any { it in saving }
+    /** A note's actual submission also guards the gap between rotation and its first redraw. */
+    val isSaving get() = forms.values.any { it.submission?.phase == FormSubmission.Phase.Writing } || drawn.keys.any { it in saving }
 
     /** [unsaved] is null until the form has read what it needs to know it. What was known before then still holds. */
     fun draw(form: UnsavedForm, unsaved: Boolean?, saving: Boolean = false, leave: () -> Unit) {
         drawn[form.id] = leave
         if (saving) this.saving.add(form.id) else this.saving.remove(form.id)
-        if (unsaved == true) forms[form.id] = form else if (unsaved == false) forms.remove(form.id)
+        if (unsaved == true) forms[form.id] = form else if (unsaved == false) {
+            forms.remove(form.id)
+            // The page can stay drawn while sync closes or changes the form being asked about.
+            if (asked.any { it.id == form.id }) stay()
+        }
     }
 
     /** Another page is on top of the form, and it comes back as it was. */
@@ -77,13 +94,13 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
     }
 
     fun hasCoveredPropagation(space: String) = forms.values.any {
-        it.place == FormPlace.Propagate && it.space == space && it.id.startsWith("propagation-sheet|") && it.id !in drawn
+        !it.wasSaved && it.place == FormPlace.Propagate && it.space == space && it.id.startsWith("propagation-sheet|") && it.id !in drawn
     }
 
-    fun knows(id: String) = id in forms
+    fun knows(id: String) = forms[id]?.wasSaved == false
 
     /** It has something unsaved, but its page is covered or still being read. */
-    fun knowsUndrawn(id: String) = id in forms && id !in drawn
+    fun knowsUndrawn(id: String) = knows(id) && id !in drawn
 
     /** It had photos when it was last drawn. A form that came back uses this until its photos are read. */
     fun hasPhotos(id: String) = forms[id]?.photos == true
@@ -99,8 +116,8 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
 
     /** Does [go] at once when it drops no unsaved form, and else asks once about all of them. */
     fun ask(drops: (form: UnsavedForm, drawn: Boolean) -> Boolean, go: () -> Unit) {
-        if (asked.isNotEmpty()) return
-        val lost = forms.values.filter { drops(it, it.id in drawn) }
+        if (isSaving || asked.isNotEmpty()) return
+        val lost = forms.values.filter { !it.wasSaved && drops(it, it.id in drawn) }
         if (lost.isEmpty()) return go()
         headed = go
         asked = lost
@@ -123,16 +140,26 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
         go?.invoke()
     }
 
-    fun save() = Json.encodeToString(forms.values.toList())
+    fun save() = Json.encodeToString(forms.values.filterNot { it.keptByModelOnly || it.wasSaved })
+    // Position and text can survive process death. A model's write handle only survives rotation.
+    // Keep even a now-saved handle: its outcome supersedes earlier serialized metadata.
+    fun keptByModels() = forms.values.filter { it.keptByModelOnly || it.submission != null }
+}
+
+/** Metadata only, never a composable's callbacks or the navigation someone was being asked about. */
+internal class ModelFormSnapshot : ViewModel() {
+    var forms: List<UnsavedForm> = emptyList()
 }
 
 @Composable
 internal fun rememberUnsavedForms(): UnsavedForms {
     val context = LocalContext.current.applicationContext
     val dropPhotos: (PhotoTarget) -> Unit = { (context as StiklingApplication).photos.drop(it) }
-    return rememberSaveable(saver = Saver<UnsavedForms, String>({ it.save() }, { UnsavedForms(dropPhotos, Json.decodeFromString<List<UnsavedForm>>(it)) })) {
-        UnsavedForms(dropPhotos)
-    }
+    val snapshot = viewModel<ModelFormSnapshot>(key = "unsaved-form-snapshot")
+    return rememberSaveable(saver = Saver<UnsavedForms, String>(
+        save = { snapshot.forms = it.keptByModels(); it.save() },
+        restore = { UnsavedForms(dropPhotos, Json.decodeFromString<List<UnsavedForm>>(it) + snapshot.forms) },
+    )) { UnsavedForms(dropPhotos) }
 }
 
 @Composable
@@ -168,6 +195,7 @@ internal fun SaveableStateHolder.KeepPage(key: Any, content: @Composable () -> U
 @Composable
 internal fun GuardForm(
     id: String, space: String, makes: SubjectType?, unsaved: Boolean?, photos: Boolean, leave: () -> Unit, saving: Boolean = false,
+    keptByModelOnly: Boolean = false, submission: FormSubmission? = null,
 ) {
     val guard = LocalUnsavedForms.current ?: return
     val place = LocalFormPlace.current ?: return
@@ -175,7 +203,7 @@ internal fun GuardForm(
     val among = LocalOpenForms.current
     SideEffect {
         among?.add(id)
-        guard.draw(UnsavedForm(id, place, space, makes, photos), unsaved, saving, leave)
+        guard.draw(UnsavedForm(id, place, space, makes, photos, keptByModelOnly, submission), unsaved, saving, leave)
     }
     DisposableEffect(guard, id, page) {
         // Without its page leaving too, as when the sign-in ends, what was typed is gone

@@ -134,7 +134,7 @@ internal fun TidyBody(
     val scope = rememberCoroutineScope()
     val back = { if (!busy) { if (pending == null) onBack() else discard = true } }
     BackHandler(enabled = busy || pending != null, onBack = back)
-    val clear = { pending = null }
+    val clear = { pending = null; discard = false }
     GuardForm("tidy-confirm", space, null, pending != null, false, clear, saving = busy)
     if (discard) LeaveDialog(stay = { discard = false }) { discard = false; clear(); onBack() }
 

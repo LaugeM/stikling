@@ -296,7 +296,7 @@ internal fun PromiseHandOverSheet(
     close: () -> Unit,
     submit: () -> Unit,
 ) {
-    FormSheet(close, saving = busy) {
+    FormSheet(close, changed = paid, saving = busy) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)) {

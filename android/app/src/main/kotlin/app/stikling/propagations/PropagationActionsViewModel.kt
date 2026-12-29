@@ -33,6 +33,7 @@ import app.stikling.core.today.NoteShown
 import app.stikling.edits.FormQuestion
 import app.stikling.edits.SheetCopy
 import app.stikling.edits.sheetOwner
+import app.stikling.plantform.FormSubmission
 import app.stikling.rooms.PlaceEntry
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -250,6 +251,7 @@ internal class SheetState(val kind: SheetKind, val batchId: String, owner: Activ
     var loadFailed by mutableStateOf(false)
     var error by mutableStateOf<ActionError?>(null)
     val note = NoteInput()
+    val noteSubmission = if (kind == SheetKind.Note) FormSubmission() else null
     val stage = StageInput()
     val care = CareInput()
     val correct = CorrectInput()
@@ -734,10 +736,13 @@ internal class PropagationActionsViewModel(
         val session = open.session ?: return
         if (busy || open.readOnly || open.error == ActionError.Gone) return
         busy = true
+        val submission = open.noteSubmission
+        submission?.phase = FormSubmission.Phase.Writing
         open.error = null
         viewModelScope.launch {
             try {
                 val result = withContext(Dispatchers.Default) { session.work(open.batchId) }
+                submission?.phase = FormSubmission.Phase.Saved
                 if (sheet === open) then(open, result)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -759,6 +764,7 @@ internal class PropagationActionsViewModel(
                 open.question.hide()
                 open.error = ActionError.Save
             } finally {
+                if (submission?.phase == FormSubmission.Phase.Writing) submission.phase = FormSubmission.Phase.Editing
                 busy = false
             }
         }
