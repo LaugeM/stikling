@@ -113,6 +113,7 @@ class LabelPaperRound7Test {
 
     @Test
     fun sharesOnlyReadAccessToPrivatePicturesAndCleansUp() {
+        app.stikling.photos.forgetFileProviderFolders()
         val context = org.robolectric.RuntimeEnvironment.getApplication()
         val parent = java.io.File(context.cacheDir, "label-pictures")
         val print = LabelPrint(listOf(item, item), LabelChoices(tab = LabelTab.App), 1)

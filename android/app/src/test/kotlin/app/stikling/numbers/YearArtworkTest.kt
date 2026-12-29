@@ -8,6 +8,7 @@ import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
 import app.stikling.core.stats.*
 import app.stikling.core.sync.PhotoSize
+import app.stikling.photos.forgetFileProviderFolders
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.util.zip.ZipFile
@@ -50,6 +51,7 @@ class YearArtworkTest {
     }
 
     @Test fun onlyIncludedCardsAreFilesAndShareGrantsOnlyThoseUris(): Unit=runBlocking {
+        forgetFileProviderFolders()
         val owner=ActiveRecords()
         val files=YearFiles(YearMediaAccess(app,owner,{owner}))
         val cards=listOf(words,words.copy(id="plants-added"),words.copy(id="collage"))
