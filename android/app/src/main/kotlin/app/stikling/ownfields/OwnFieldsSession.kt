@@ -102,8 +102,8 @@ internal class OwnFieldsSession(
 
     /** True means a new transaction was stored; repeated no-op actions do not wake the upload queue.
      * [left] gets the field as this edit of it left it, which a choice being typed then starts from. */
-    suspend fun apply(edit: FieldEdit, answers: EditAnswers = EditAnswers(), renamed: (RawRecord) -> Unit = {},
-                      left: (String) -> Unit = {}): Boolean = store.withPullLock {
+    suspend fun apply(edit: FieldEdit, answers: EditAnswers = EditAnswers(), left: (String) -> Unit = {},
+                      renamed: (RawRecord) -> Unit = {}): Boolean = store.withPullLock {
         checkOwner()
         val fields = store.list(active.space, "ownFields")
         val ctx = WriteContext(active.space, clock.now(), zone, createdBy = active.personId,

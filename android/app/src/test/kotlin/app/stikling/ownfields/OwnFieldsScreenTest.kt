@@ -14,6 +14,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import app.stikling.*
+import app.stikling.R
 import app.stikling.account.Login
 import app.stikling.core.fields.FieldKind
 import app.stikling.core.storage.MainSpaces
