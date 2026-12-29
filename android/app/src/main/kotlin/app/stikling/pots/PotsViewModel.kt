@@ -194,16 +194,32 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    /** The session, after the read that opens it has ended. Null when the store could not be opened. */
+    private suspend fun openedSession(): PotsSession? {
+        while (session == null) {
+            val reading = loading ?: return null
+            reading.join()
+            // A newer read can have taken its place
+            if (reading === loading) break
+        }
+        return session
+    }
+
     fun save(view: CollectionView, language: String, potId: String, pot: LibraryPot,
              original: RawRecord?, removedPhotos: Set<String>,
              generatedName: (LibraryPot) -> String, anotherSize: Boolean, target: app.stikling.photos.PhotoTarget? = null) {
-        val session = session ?: return
         if (busy) return
         busy = true
         clearError(view.space)
         viewModelScope.launch {
             try {
                 val answers = question.answers
+                // A new pot can be typed and saved before the library has been read for the first time
+                val session = openedSession()
+                if (session == null) {
+                    fail(view.space)
+                    return@launch
+                }
                 val removed = withContext(Dispatchers.IO) {
                     session.save(potId, pot, original, removedPhotos, answers, app.photos, target)
                 }
