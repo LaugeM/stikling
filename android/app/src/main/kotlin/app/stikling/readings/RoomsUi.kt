@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.KeyboardType
@@ -196,13 +197,13 @@ internal class RoomDraft(private val state:MutableState<String>,private val clos
 @Composable internal fun FormControls(d:RoomDraft,actions:ScreenActions,label:(String)->String,shown:(String,String)->String,
     save:(EditAnswers)->Unit,enabled:Boolean,remove:(()->Unit)?=null) {
     val q=actions.question
-    val ctx=LocalContext.current
+    val resources=LocalResources.current
     val words=object:EditWords {
         override fun heading(unit:EditUnit)=unit.fields.joinToString { label(it) }
         override fun value(unit:EditUnit,values:JsonObject)=unit.fields.mapNotNull { field ->
             (values[field] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let { shown(field,it) }
         }.joinToString(" · ").ifBlank {null}
-        override fun reason(reason:Any)=ctx.getString(if(reason==RoomReadingProblem.NeedsValue)
+        override fun reason(reason:Any)=resources.getString(if(reason==RoomReadingProblem.NeedsValue)
             R.string.room_readings_reading_needs_value else R.string.rooms_try_again)
     }
     val submit = { save(q.answers) }
