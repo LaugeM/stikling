@@ -13,7 +13,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -67,7 +69,8 @@ internal fun SitterSheet(
         }
         return
     }
-    val locale = context.resources.configuration.locales[0]
+    val locale = LocalConfiguration.current.locales[0]
+    val resources = LocalResources.current
     val units = LocalUnits.current
     val words = remember(locale, units) { SitterAndroidWords(context, locale, units) }
     val device = LocalView.current
@@ -268,16 +271,16 @@ internal fun SitterSheet(
                             q,
                             object : EditWords {
                                 override fun heading(unit: EditUnit) =
-                                    context.getString(editHeading)
+                                    resources.getString(editHeading)
 
                                 override fun value(unit: EditUnit, values: JsonObject) =
                                     values["value"]?.jsonPrimitive?.contentOrNull?.let {
                                         if (editingText) it
-                                        else choiceText(it)?.let(context::getString) ?: it
+                                        else choiceText(it)?.let(resources::getString) ?: it
                                     }
 
                                 override fun reason(reason: Any) =
-                                    context.getString(R.string.ci_save_failed)
+                                    resources.getString(R.string.ci_save_failed)
                             },
                             !busy,
                             {

@@ -14,7 +14,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -46,7 +48,8 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
         Text(stringResource(R.string.loading))
         return
     }
-    val locale = context.resources.configuration.locales[0]
+    val locale = LocalConfiguration.current.locales[0]
+    val resources = LocalResources.current
     key(active.space.toString(), active.person.toString(), plants, cuttings) {
         val prefs = remember { context.getSharedPreferences("print-labels", Context.MODE_PRIVATE) }
         var json by rememberSaveable {
@@ -90,7 +93,7 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                             Month.of(month).getDisplayName(TextStyle.SHORT, locale)
 
                         override fun dateLine(plant: Boolean, date: String) =
-                            context.getString(
+                            resources.getString(
                                 if (plant) R.string.wishes_wishlist_got_on
                                 else R.string.labels_started,
                                 date,
@@ -350,7 +353,7 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                     },
                 ) {
                     Text(
-                        context.resources.getQuantityString(
+                        resources.getQuantityString(
                             R.plurals.labels_share,
                             items.size,
                             items.size,
@@ -368,7 +371,7 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                                 app.sync.state.value.active == active
                         )
                             try {
-                                print.print(context, context.getString(R.string.labels_title))
+                                print.print(context, resources.getString(R.string.labels_title))
                                 outputError = false
                             } catch (_: Exception) {
                                 outputError = true
