@@ -263,7 +263,8 @@ class NumbersScreenTest {
                     val media=remember(owner) { YearMediaAccess(application,owner,{owner}) }
                     val snapshot=YearSaveSnapshot(2026,listOf(YearArtwork(card,emptyList(),YearCardFormat.Square)),media)
                     val controller=rememberYearSaveController(yearOwnerIdentity(owner))
-                    SideEffect { controller.publish(snapshot.takeIf { deckLoaded }) }
+                    val loaded=snapshot.takeIf { deckLoaded }
+                    SideEffect { controller.publish(loaded) }
                     val scope=rememberCoroutineScope()
                     OutlineButton("Synthetic save",{
                         scope.launch { controller.save(file,"image/jpeg",snapshot) }
