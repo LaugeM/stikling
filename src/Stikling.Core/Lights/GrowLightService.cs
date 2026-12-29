@@ -32,10 +32,12 @@ public sealed class GrowLightService(
 
     /// <summary>Saves the form of a light, unless it has to ask first because the light was changed or deleted elsewhere.</summary>
     /// <param name="edit">The light as the form opened it. Null for a new one.</param>
-    public async Task<EditOutcome> SaveAsync(GrowLight light, RecordEdit<GrowLight>? edit)
+    public async Task<EditOutcome> SaveAsync(GrowLight light, RecordEdit<GrowLight>? edit, GrowLight? opened = null)
     {
-        light.Name = light.Name?.Trim() ?? "";
-        light.Notes = Clean(light.Notes);
+        if (opened is null || light.Name != opened.Name)
+            light.Name = light.Name?.Trim() ?? "";
+        if (opened is null || light.Notes != opened.Notes)
+            light.Notes = Clean(light.Notes);
         var errors = light.Validate();
         if (errors.Count > 0)
             throw new InvalidOperationException(errors[0]);
@@ -104,14 +106,14 @@ public sealed class GrowLightService(
         var at = time.GetUtcNow();
         var line = new[] { HistoryText.Line(key, HistoryArg.Of(name)) };
 
-        foreach (var plant in await plants.GetAllAsync())
+        foreach (var plant in await plants.GetForLightHistoryAsync())
         {
             if (plant.IsDeleted || !plant.InCollection || plant.PlaceId is not { } id || !here.Contains(id) || skip?.Contains(id) == true)
                 continue;
             await AddEntryAsync(SubjectType.Plant, plant.Id, at, line);
         }
 
-        foreach (var propagation in await propagations.GetAllAsync())
+        foreach (var propagation in await propagations.GetForLightHistoryAsync())
         {
             if (propagation.IsDeleted || !propagation.IsActive || propagation.PlaceId is not { } id || !here.Contains(id) || skip?.Contains(id) == true)
                 continue;

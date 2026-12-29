@@ -37,11 +37,11 @@ public sealed class RoomService(
 
     /// <summary>Every room in use, with the spots inside it, including the ones with nothing in them.</summary>
     public async Task<IReadOnlyList<Room>> GetAllAsync() =>
-        Room.List(await places.GetPlacesAsync(), await plants.GetAllAsync(), await propagations.GetAllAsync());
+        Room.List(await places.GetPlacesAsync(), await plants.GetForLightHistoryAsync(), await propagations.GetForLightHistoryAsync());
 
     /// <summary>The rooms left behind in a move house, with their spots.</summary>
     public async Task<IReadOnlyList<Room>> GetBeforeMoveAsync() =>
-        Room.List(await places.GetPlacesAsync(), await plants.GetAllAsync(), await propagations.GetAllAsync(), fromBeforeMove: true);
+        Room.List(await places.GetPlacesAsync(), await plants.GetForLightHistoryAsync(), await propagations.GetForLightHistoryAsync(), fromBeforeMove: true);
 
     public Task<Places> GetPlacesAsync() => places.GetPlacesAsync();
 

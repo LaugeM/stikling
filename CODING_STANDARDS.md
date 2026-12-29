@@ -91,6 +91,7 @@ The same data, sync, progressive disclosure and accessibility rules apply to the
 - a `var(--pa-*)` in a stylesheet has no definition
 - code outside `Plant.cs` compares a plant's status with `Active` instead of using `InCollection` or `IsGone`
 - anything in `src` is `async void`
+- an `else` in a `.razor` file comes after a tag instead of the block of its `if`
 - Core reads `DateTime.Now`, `DateTime.UtcNow`, `DateTimeOffset.Now` or `DateTimeOffset.UtcNow`
 - a Danish `.resx` file has its keys in another order than the English one
 - a link with `target="_blank"` doesn't say it opens a new tab, or something uses `role="dialog"`

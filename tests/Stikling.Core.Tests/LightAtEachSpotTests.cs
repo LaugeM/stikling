@@ -183,6 +183,34 @@ public class GrowLightHistoryTests
         [.. (await timeline.GetForAsync(id)).Select(e => e.Text ?? "")];
 
     [Fact]
+    public async Task Light_history_treats_both_halves_of_opposite_merges_as_one_room()
+    {
+        room.CreatedAt = DateTimeOffset.UnixEpoch;
+        bedroom.CreatedAt = room.CreatedAt.AddDays(1);
+        room.DeletedAt = bedroom.DeletedAt = bedroom.CreatedAt.AddDays(1);
+        room.MergedIntoId = bedroom.Id;
+        bedroom.MergedIntoId = room.Id;
+        shelf.RoomId = bedroom.Id;
+        var fern = await PlantAt(bedroom);
+        var cutting = new Propagation { Nickname = "Cutting", PlaceId = shelf.Id };
+        await propagations.SaveAsync(cutting);
+        // The lamp's stored id is the other half of the same logical room.
+        var lamp = new GrowLight { Name = "Lamp", PlaceId = bedroom.Id };
+        await service.SaveAsync(lamp);
+        Assert.Single(await HistoryOf(fern.Id));
+        Assert.Single(await HistoryOf(cutting.Id));
+        var same = lamp.Copy();
+        same.PlaceId = room.Id;
+        await service.SaveAsync(same);
+        Assert.Single(await HistoryOf(fern.Id));
+        Assert.Single(await HistoryOf(cutting.Id));
+        await service.DeleteAsync(lamp.Id);
+        Assert.Empty(await service.GetAllAsync());
+        Assert.Equal(2, (await HistoryOf(fern.Id)).Length);
+        Assert.Equal(2, (await HistoryOf(cutting.Id)).Length);
+    }
+
+    [Fact]
     public async Task Without_a_clock_a_light_is_only_saved()
     {
         var plant = await PlantAt(room);

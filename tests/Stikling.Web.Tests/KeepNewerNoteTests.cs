@@ -61,6 +61,22 @@ public class KeepNewerNoteTests : KeepNewerFormTests<TimelineEntry>
         Assert.Equal("From the other device", Stored.Record(Kind, id)["edits"]![0]!["text"]!.ToString());
     }
 
+    [Theory]
+    [InlineData("7,5", 7.5)]
+    [InlineData("7.5", 7.5)]
+    [InlineData("7,5,,", 12)]
+    [InlineData("-", 12)]
+    public async Task Editing_a_height_accepts_comma_and_keeps_bad_typing_in_the_sheet(string text, double expected)
+    {
+        var (id, page) = await OpenFormAsync();
+        Type(page, "Updated");
+        page.Find("input[id$='-Height']").Input(text);
+        Save(page);
+        var stored = Assert.Single(Stored.All(RecordKinds.Measurements));
+        Assert.Equal((decimal)expected, stored["value"]!.GetValue<decimal>());
+        Assert.Equal(expected == 12 ? "Before" : "Updated", Stored.Text(Kind, id, Mine));
+    }
+
     [Fact]
     public async Task A_measurement_corrected_elsewhere_is_kept_beside_the_note()
     {

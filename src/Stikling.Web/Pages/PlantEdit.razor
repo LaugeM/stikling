@@ -31,6 +31,7 @@
 }
 else
 {
+    <CascadingValue Value="numbers" IsFixed="true">
     <EditForm Model="plant" OnSubmit="SaveAsync" class="edit-form form-split" novalidate>
         @if (errors.Count > 0)
         {
@@ -248,7 +249,7 @@ else
             {
                 <div class="mb-3">
                     <label class="form-label" for="price-paid">@Strings.PlantEdit.PricePaid</label>
-                    <InputNumber id="price-paid" class="form-control" @bind-Value="plant.PricePaid" min="0" step="any" inputmode="decimal" />
+                    <DecimalInput id="price-paid" class="form-control" @bind-Value="plant.PricePaid" Min="0" NoGrouping="true" />
                 </div>
             }
         </fieldset>
@@ -350,8 +351,8 @@ else
                 <div class="mb-3">
                     <label class="form-label" for="likes-lowest">@Strings.PlantEdit.LowestTemperature</label>
                     <div class="input-group">
-                        <input id="likes-lowest" type="number" step="0.1" class="form-control" aria-describedby="likes-lowest-help"
-                               @bind="LowestTemperatureInput" @bind:event="oninput" />
+                        <DecimalInput id="likes-lowest" class="form-control" aria-describedby="likes-lowest-help"
+                                      Value="LowestTemperatureInput" ValueChanged="SetLowestTemperature" />
                         <span class="input-group-text">@Climate.TemperatureUnitName</span>
                     </div>
                     <div id="likes-lowest-help" class="form-text">@Strings.PlantEdit.LowestTemperatureHelp</div>
@@ -468,7 +469,7 @@ else
                 {
                     <div class="mb-3">
                         <label class="form-label" for="reservoir-fill">@F(Strings.PlantEdit.ReservoirFill, Lengths.UnitName)</label>
-                        <LengthInput id="reservoir-fill" class="form-control" min="0" @bind-Value="plant.ReservoirFillCm" />
+                        <LengthInput id="reservoir-fill" class="form-control" Min="0" @bind-Value="plant.ReservoirFillCm" />
                     </div>
                 }
 
@@ -518,12 +519,12 @@ else
                     <div class="row g-2">
                         <div class="col-6">
                             <label class="form-label" for="weight-dry">@F(Strings.Weighing.WeightDry, Weights.UnitName)</label>
-                            <WeightInput id="weight-dry" class="form-control" min="0" aria-describedby="weight-help"
+                            <WeightInput id="weight-dry" class="form-control" Min="0" aria-describedby="weight-help"
                                          Value="plant.DryWeightGrams" ValueChanged="SetDryWeight" />
                         </div>
                         <div class="col-6">
                             <label class="form-label" for="weight-watered">@F(Strings.Weighing.WeightWatered, Weights.UnitName)</label>
-                            <WeightInput id="weight-watered" class="form-control" min="0" aria-describedby="weight-help"
+                            <WeightInput id="weight-watered" class="form-control" Min="0" aria-describedby="weight-help"
                                          Value="plant.WateredWeightGrams" ValueChanged="SetWateredWeight" />
                         </div>
                     </div>
@@ -684,6 +685,7 @@ else
             <button type="button" class="btn btn-link" @onclick="CancelAsync">@Strings.Common.Cancel</button>
         </div>
     </EditForm>
+    </CascadingValue>
 
     <ParentNotMine @bind-Open="addParentOpen" Added="ParentAdded" />
 
@@ -703,6 +705,8 @@ else
 }
 
 @code {
+    private readonly DecimalBoxes numbers = new();
+
     /// <summary>"a", "a and b", "a, b and c", for pieces that are already encoded.</summary>
     private static string JoinAnd(IEnumerable<string> parts)
     {
@@ -917,23 +921,14 @@ else
 
     // Typed in the unit chosen in Settings and stored in °C, with two decimals so a number typed in °F comes back as typed.
     // It is bound as text and kept as typed, so the box never rewrites it and a minus on its own stays. Empty clears it.
-    private string? lowestTyped;
-    private decimal? lowestTypedAs;
 
-    private string LowestTemperatureInput
+    private decimal? LowestTemperatureInput =>
+        plant?.LowestTemperature is { } c ? Math.Round(Climate.TemperatureToInput(c), 1) : null;
+
+    private void SetLowestTemperature(decimal? typed)
     {
-        get => lowestTyped is not null && lowestTypedAs == plant?.LowestTemperature ? lowestTyped
-            : plant?.LowestTemperature is { } c ? Climate.TemperatureToInput(c).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "";
-        set
-        {
-            if (plant is null)
-                return;
-
-            lowestTyped = value;
-            lowestTypedAs = plant.LowestTemperature =
-                decimal.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var typed)
-                    ? Climate.TemperatureFromInput(typed, 2) : null;
-        }
+        if (plant is not null)
+            plant.LowestTemperature = typed is { } t ? Climate.TemperatureFromInput(Math.Clamp(t, -1000m, 1000m), 2) : null;
     }
 
     private string? LikesSummary
@@ -1340,6 +1335,9 @@ else
 
     private async Task SaveAsync()
     {
+        if (!await numbers.CheckAsync())
+            return;
+
         if (form is null)
             return;
 

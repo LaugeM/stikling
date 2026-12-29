@@ -624,6 +624,29 @@ public class PlantFormTests
         Assert.Empty(plants.Plants[saved.Id].OwnFields);
     }
 
+    [Theory]
+    [InlineData("da-DK", "7,5")]
+    [InlineData("en-US", "7.5")]
+    public async Task An_own_number_uses_the_editors_decimal_separator(string language, string shown)
+    {
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new(language);
+            var field = await NumberField();
+            var saved = await Stored(p => p.OwnFields[field.Id] = "7.5");
+            var form = (await Forms().EditAsync(saved.Id, Label))!;
+            Assert.Equal(shown, form.FieldInput(field.Id));
+            form.SetFieldInput(field.Id, "7,5,,");
+            Assert.NotEmpty((await form.SaveAsync([])).Errors);
+            Assert.Equal("7.5", plants.Plants[saved.Id].OwnFields[field.Id]);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = before;
+        }
+    }
+
     [Fact]
     public async Task A_stored_value_left_as_it_was_does_not_block_the_save()
     {

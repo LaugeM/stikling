@@ -64,8 +64,10 @@
                        @ref="draftInput" />
             </div>
             <div class="col-4">
-                <LengthInput class="form-control" min="0"
+                <CascadingValue Value="numbers" IsFixed="true">
+                <LengthInput class="form-control" Min="0"
                              placeholder="@Lengths.UnitName" aria-label="@Strings.Shared.PotPickerSizeLabel" @bind-Value="draftSize" />
+                </CascadingValue>
             </div>
         </div>
 
@@ -83,6 +85,8 @@
 </div>
 
 @code {
+    private readonly DecimalBoxes numbers = new();
+
     /// <summary>The pot that's picked, if any.</summary>
     [Parameter]
     public Guid? Value { get; set; }
@@ -184,6 +188,9 @@
 
     private async Task AddAsync()
     {
+        if (!await numbers.CheckAsync())
+            return;
+
         var pot = new Pot
         {
             Group = Groups[0],

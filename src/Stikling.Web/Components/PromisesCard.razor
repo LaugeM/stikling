@@ -85,6 +85,7 @@
 <Sheet Title="@Strings.Promises.FormHeading" @bind-Open="formOpen">
     @if (draft is not null)
     {
+        <CascadingValue Value="numbers" IsFixed="true">
         <EditForm Model="draft" OnSubmit="SaveAsync" novalidate>
             @if (errors.Count > 0)
             {
@@ -109,7 +110,7 @@
                 }
                 <div class="mb-3">
                     <label class="form-label" for="promise-price">@Strings.Promises.Price <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
-                    <InputNumber id="promise-price" class="form-control" min="0" step="any" inputmode="decimal" @bind-Value="draft.Price" />
+                    <DecimalInput id="promise-price" class="form-control" Min="0" NoGrouping="true" @bind-Value="draft.Price" />
                     <div class="form-text">@Strings.Promises.PriceHint</div>
                 </div>
                 <div class="mb-3">
@@ -134,6 +135,7 @@
                 </div>
             </fieldset>
         </EditForm>
+        </CascadingValue>
     }
 </Sheet>
 
@@ -161,6 +163,8 @@
 </Sheet>
 
 @code {
+    private readonly DecimalBoxes numbers = new();
+
     /// <summary>What the promise is of: a plant, a batch of cuttings, a seed lot or some pollen.</summary>
     [Parameter, EditorRequired]
     public PromiseOf Of { get; set; }
@@ -257,6 +261,9 @@
 
     private async Task SaveAsync()
     {
+        if (!await numbers.CheckAsync())
+            return;
+
         if (busy || draft is null)
             return;
 

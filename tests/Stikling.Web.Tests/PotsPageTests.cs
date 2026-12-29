@@ -72,6 +72,28 @@ public class PotsPageTests : RoomMapTestSupport
     }
 
     [Fact]
+    public void The_button_for_a_new_pot_goes_away_while_the_form_is_open()
+    {
+        var page = Render<PotsPage>();
+        page.WaitForAssertion(() => Assert.Single(page.FindAll(".form-actions button")));
+        Assert.DoesNotContain("else", page.Markup);
+
+        page.Find(".form-actions button").Click();
+
+        page.WaitForAssertion(() => page.Find("#pot-top"));
+        Assert.Single(page.FindAll(".form-actions"));
+        page.Find("#pot-top").Change("abc");
+        page.WaitForAssertion(() => page.Find("#pot-top.is-invalid"));
+
+        // The next one starts with an empty box
+        page.FindAll(".form-actions button").Last().Click();
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll("#pot-top")));
+        page.Find(".form-actions button").Click();
+        page.WaitForAssertion(() => page.Find("#pot-top"));
+        Assert.True(string.IsNullOrEmpty(page.Find("#pot-top").GetAttribute("value")));
+    }
+
+    [Fact]
     public void The_picker_lists_the_smallest_pot_first_and_those_without_a_size_last()
     {
         Pot[] pots =
