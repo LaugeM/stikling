@@ -11,6 +11,7 @@ import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import org.junit.After
+import app.stikling.core.settings.DateStyle
 import app.stikling.core.care.*
 import app.stikling.core.model.*
 import app.stikling.core.today.*
@@ -69,6 +70,30 @@ class WeekBodyTest {
         ui.onAllNodesWithText("More").onLast().performClick()
         ui.onNodeWithText("Flowering").performScrollTo().performClick()
         waitForPage("Nothing has flowered yet")
+    }
+
+    @Test fun theWeekHeadingAndOpenSheetUseThePersonalDateOrder() {
+        val read = WeekRead(today, week = WeekPageData(listOf(day(2)), true, emptyMap(), DateStyle.MonthFirst))
+        show { WeekBody(read, false, "en", true, "guest", false, false, false, null,
+            {}, {}, {}, {}, {}, clear = {}, mark = {}, undo = {}) }
+        ui.onNodeWithText("Wednesday, April 22").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Mark day as done").performScrollTo().performClick()
+        ui.onNodeWithText("Mark Wednesday, April 22 as done?")
+            .performScrollTo().assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "da-rDK-w720dp-h360dp", fontScale = 2f)
+    fun floweringAcrossTheYearShowsTheChosenDateInThePlantLink() {
+        val rows = FloweringCalendarRules.build(listOf(plant),
+            listOf(FloweringMark("m1", plant.id, FloweringStage.InFlower, LooseDate("2026-12-31"))),
+            LocalDate(2027, 1, 1), "da")
+        val read = WeekRead(LocalDate(2027, 1, 1), flowers = rows, dateStyle = DateStyle.YearFirst)
+        var opened = ""
+        show { WeekBody(read, true, "da", false, "guest", false, false, false, null,
+            {}, {}, { opened = it }, {}, {}, clear = {}, mark = {}, undo = {}) }
+        ui.onNode(hasText("Fern") and hasText("2026-12-31", substring = true) and hasClickAction())
+            .performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(plant.id, opened)
     }
 
     @Test fun emptyDaysHaveNoLoggingButton() {

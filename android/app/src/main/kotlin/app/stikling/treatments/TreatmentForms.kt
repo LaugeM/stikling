@@ -16,7 +16,13 @@ internal data class PlanBox(
     fun draft() = TreatmentPlanDraft(name, notes, steps.map(StepBox::step),
         if (repeat) number(repeatDays) else null)
     fun withSteps(next: List<StepBox>) = copy(steps = next.mapIndexed { i, step ->
-        when { i == 0 -> step.copy(days = "0"); number(step.days) < 1 -> step.copy(days = "7"); else -> step }
+        when {
+            i == 0 -> step.copy(days = "0")
+            // Incomplete or invalid text on another step is still the person's draft.
+            // Only a parsed interval below one gets the web's default after reordering.
+            integer(step.days)?.let { it < 1 } == true -> step.copy(days = "7")
+            else -> step
+        }
     })
     companion object {
         fun start(row: TreatmentPlanEntry? = null): PlanBox {
@@ -27,7 +33,8 @@ internal data class PlanBox(
     }
 }
 
-private fun number(s: String) = if (Regex("[+-]?[0-9]+").matches(s.trim())) s.trim().toIntOrNull() ?: -1 else -1
+private fun integer(s: String) = s.trim().takeIf { Regex("[+-]?[0-9]+").matches(it) }?.toIntOrNull()
+private fun number(s: String) = integer(s) ?: -1
 
 @Serializable
 internal data class StepBox(val id: String, val days: String, val what: String, val recipe: String?, val note: String,
