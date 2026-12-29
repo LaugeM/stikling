@@ -43,6 +43,8 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Collection, R.string.wishes_wishlist_title, MoreDestination.Wishlist),
     MoreEntry(MoreGroup.Collection, R.string.photos_title),
     MoreEntry(MoreGroup.Collection, R.string.prop_tl_kind_flowering, FloweringPage),
+    MoreEntry(MoreGroup.Collection, R.string.plant_form_tags, TagsPage, editorOnly = true),
+    MoreEntry(MoreGroup.Collection, R.string.recently_removed_removed_title, RecentlyRemovedPage, editorOnly = true),
     MoreEntry(MoreGroup.Rooms, R.string.rooms_title, MoreDestination.Rooms),
     MoreEntry(MoreGroup.Supplies, R.string.more_all_supplies, MoreDestination.Supplies),
     MoreEntry(MoreGroup.Supplies, R.string.orders_list_title, MoreDestination.Orders),

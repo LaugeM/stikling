@@ -16,6 +16,8 @@ The debug app opens on Today, which shows what needs doing from the records on t
 
 More keeps your place when you go back from a page. The week ahead shows seven days of care and watering checks. You can tick what you did, log it for today and undo the entries from this visit. Watering checks for later days start unticked. Flowering shows plants in bud or in flower, what usually flowers next month and past blooms by month and year.
 
+Under More, editors can open Tags to add a tag to several plants, rename a tag or merge two tags. Use the web app when a public page filter needs to follow the new name. Recently removed lets editors put back plants, cuttings, photos and notes removed in the last 30 days. Putting back a photo or note also brings back its plant or cutting if needed. The phone queues restored photos for upload.
+
 ## Adding a page under More
 
 In a new file in the `app.stikling` package, declare an internal `@Serializable data object` that implements `MoreDestination.CollectionPage`. Use a serializable data class if it takes arguments. Keep the name stable because Android saves it with the stack. Its `@Composable override fun Content(context: MorePageContext)` calls the screen with `context.collection`, `context.active` as needed and `context.back`. To open another page, call `context.open(otherPage)`.
