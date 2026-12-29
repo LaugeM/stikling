@@ -47,13 +47,10 @@ import app.stikling.Loading
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.money.MoneyLine
-import app.stikling.core.money.MoneyLoader
 import app.stikling.core.money.MoneyPage
 import app.stikling.core.money.MoneyPart
 import app.stikling.core.money.MoneyYear
 import app.stikling.core.money.showMoney
-import app.stikling.core.propagations.potChoice
-import app.stikling.core.propagations.usesInches
 import app.stikling.core.storage.RecordStore
 import app.stikling.plants.DiaryText
 import app.stikling.plants.Retry
@@ -64,7 +61,6 @@ import app.stikling.problems.Label
 import app.stikling.problems.Muted
 import app.stikling.problems.Panel
 import app.stikling.problems.Title
-import app.stikling.propagations.potName
 import app.stikling.rememberKeptGridState
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -77,7 +73,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 /**
- * Keeps the totals for one sign-in and collection while the phone is turned. [MoneyLoader] does the sums.
+ * Keeps the totals for one sign-in and collection while the phone is turned. [readSpendingPage] reads the shared totals.
  */
 internal class SpendingViewModel(
     private val app: StiklingApplication, private val active: ActiveRecords, private val language: String,
@@ -104,11 +100,7 @@ internal class SpendingViewModel(
                 val now = clock.now().toLocalDateTime(zone()).date
                 val store = open()
                 val read = withContext(Dispatchers.Default) {
-                    // The same pot names the stock page uses, in the units the person has chosen
-                    val inches = store.usesInches(active.person)
-                    MoneyLoader(store, active.space, zone(), language) { pot ->
-                        potName(potChoice(pot.key.id, pot.data), inches, app.resources)
-                    }.load(now)
+                    readSpendingPage(store, active, app.resources, language, zone(), now)
                 }
                 today = now
                 data = read
@@ -221,13 +213,7 @@ private fun BroughtInPanel(year: MoneyYear, language: String) {
 }
 
 @Composable
-private fun partLabel(part: MoneyPart): String = stringResource(when (part) {
-    MoneyPart.Plants -> R.string.money_part_plants
-    MoneyPart.Shipping -> R.string.money_part_shipping
-    MoneyPart.Supplies -> R.string.money_part_supplies
-    MoneyPart.Other -> R.string.money_part_other
-    MoneyPart.BroughtIn -> R.string.money_brought_in
-})
+private fun partLabel(part: MoneyPart): String = stringResource(part.spendingLabel)
 
 @Composable
 private fun yearLabel(page: MoneyPage, year: Int): String =
