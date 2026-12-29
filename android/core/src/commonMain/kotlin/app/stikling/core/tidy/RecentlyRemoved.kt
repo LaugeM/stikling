@@ -159,7 +159,7 @@ object RecentlyRemoved {
             if (record.key.id !in photosWithImages) {
                 // Older photos sometimes omit subjectType even when their id names a cutting.
                 // Keep the unavailable-image count, but never offer a link or restore by id alone.
-                if (owner != null || ("subjectType" !in record.data && (SubjectType.Propagation to id) in owners)) stripped++
+                if (owner != null || (record.data.webField("subjectType") == null && (SubjectType.Propagation to id) in owners)) stripped++
             } else if (owner != null) {
                 items += RemovedItem(RemovedKind.Photo, record.key.id, at, null, null, record.key.id, owner)
             }

@@ -65,7 +65,7 @@ internal class RemovedSession(
                 val originals = rows.values.flatten().associateBy { it.key }
                 val records = result.writes.map { write ->
                     require(write is RecordWrite.Edit)
-                    originals.getValue(write.key).edit(write.edits)
+                    originals.getValue(write.key).editToSave(write.edits)
                 }
                 val caller = currentCoroutineContext()
                 caller.ensureActive()
