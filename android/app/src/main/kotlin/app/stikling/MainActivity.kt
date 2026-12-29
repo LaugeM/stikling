@@ -607,6 +607,10 @@ internal fun StiklingApp(
                                 }
                                 val start = onStartRound.takeIf { sync.active?.canRound == true }
                                 val one = onOnePlant.takeIf { sync.active?.canLog == true }
+                                val placeAfterMove: (() -> Unit)? = if (sync.active?.canEdit == true) ({
+                                    todayPagesIn = collection.space.id
+                                    todayPages = listOf("place-after-move:")
+                                }) else null
                                 val canEdit = sync.active?.canEdit != false
                                 val awayActions = sync.active?.let { owner ->
                                     onImBack?.let { imBack ->
@@ -643,7 +647,7 @@ internal fun StiklingApp(
                                         else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                             canEdit = canEdit, careActions = careActions, awayActions = awayActions, tooOld = sync.tooOld,
                                             missingPhotos = photosLine, easyDay = easyDay, collection = sync.active?.space?.id,
-                                            comingBack = comingBackActions)
+                                            comingBack = comingBackActions, onPlaceAfterMove = placeAfterMove)
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                     canEdit = canEdit, onBackup = {
@@ -651,7 +655,7 @@ internal fun StiklingApp(
                                     openMore(MoreDestination.Backup)
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay,
-                                    collection = sync.active?.space?.id, comingBack = comingBackActions)
+                                    collection = sync.active?.space?.id, comingBack = comingBackActions, onPlaceAfterMove = placeAfterMove)
                             }
                             sync.active == null && (current != Tab.More || more.current is MoreDestination.CollectionPage) ->
                                 CollectionUnavailable(sync)

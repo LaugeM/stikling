@@ -102,6 +102,13 @@ data class RoomPageView(
     val record: RawRecord? = null,
 )
 
+/** Read-only projection, shared by the editor's shortcut on Today and the count shown on Rooms. */
+fun countStillToPlace(places: Places, plants: List<Plant>, cuttings: List<Propagation>): Int =
+    plants.count { !it.isDeleted && it.inCollection && places.roomOf(it.placeId)?.leftOn != null } +
+        cuttings.count { !it.isDeleted && it.isActive && places.roomOf(it.placeId)?.leftOn != null }
+
+data class RoomIndex(val rooms: List<Room>, val stillToPlace: Int)
+
 /** Reads the rooms and spots of one collection, and what stands in them. Nothing is written. */
 class RoomReader(private val store: RecordStore, private val space: RecordSpace, private val zone: TimeZone) {
 
@@ -110,15 +117,15 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
      * longer in the collection and finished propagations aren't counted, as on the web's Rooms page and
      * on a room's own page.
      */
-    suspend fun list(language: String): List<Room> {
+    suspend fun list(language: String): List<Room> = index(language).rooms
+
+    suspend fun index(language: String): RoomIndex {
         val reader = RecordReader(zone)
         val places = Places(reader.read(RecordKinds.places, keepMerges = true))
-        return Room.list(
-            places,
-            reader.read<Plant>(RecordKinds.plants).filter { it.inCollection },
-            reader.read<Propagation>(RecordKinds.propagations).filter { it.isActive },
-            language,
-        )
+        val plants = reader.read<Plant>(RecordKinds.plants)
+        val cuttings = reader.read<Propagation>(RecordKinds.propagations)
+        return RoomIndex(Room.list(places, plants.filter { it.inCollection }, cuttings.filter { it.isActive }, language),
+            countStillToPlace(places, plants, cuttings))
     }
 
     /**

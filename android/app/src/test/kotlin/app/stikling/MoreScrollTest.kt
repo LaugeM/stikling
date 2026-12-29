@@ -85,6 +85,25 @@ class MoreScrollTest {
     }
 
     @Test
+    fun movingFromMoreReturnsToTheSameMenuPositionEvenAfterRecreation() {
+        waitForLoaded()
+        app.onNodeWithText("More").performClick()
+        waitForMenu()
+        val title = app.activity.getString(R.string.r7_transfer_moving_rowtitle)
+        app.onNodeWithText(title).performScrollTo()
+        app.settle()
+        val before = menuScrollPosition()
+        assertTrue(before > 0f)
+        app.onNodeWithText(title).performClick()
+        waitForText(app.activity.getString(R.string.r7_transfer_moving_norooms))
+        app.activityRule.scenario.recreate()
+        waitForLoaded()
+        waitForText(app.activity.getString(R.string.r7_transfer_moving_norooms))
+        pressBack()
+        assertMenuScrollPosition(before)
+    }
+
+    @Test
     fun backFromALowPageKeepsTheExactMoreScrollPosition() {
         val position = openLowPage()
 

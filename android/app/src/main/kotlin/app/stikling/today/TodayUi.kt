@@ -42,6 +42,7 @@ sealed interface TodayUi {
         val easyEnd: String? = null,
         /** The notes whose day has come round. Empty on an easy day. */
         val comingBack: List<ComingBackUi> = emptyList(),
+        val stillToPlace: Int = 0,
     ) : TodayUi
 }
 

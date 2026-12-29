@@ -80,7 +80,7 @@ private val RowGap = 10.dp
 private sealed interface ListState {
     data object Loading : ListState
     data object Failed : ListState
-    data class Ready(val rooms: List<Room>) : ListState
+    data class Ready(val rooms: List<Room>, val stillToPlace: Int) : ListState
 }
 
 private sealed interface PageState {
@@ -196,7 +196,8 @@ internal fun RoomsScreen(
     LaunchedEffect(collection, retry, language) {
         listState = try {
             withContext(Dispatchers.Default) {
-                ListState.Ready(RoomReader(openStore(), space, TimeZone.currentSystemDefault()).list(language))
+                val index = RoomReader(openStore(), space, TimeZone.currentSystemDefault()).index(language)
+                ListState.Ready(index.rooms, index.stillToPlace)
             }
         } catch (e: CancellationException) {
             throw e
@@ -384,6 +385,9 @@ internal fun RoomsScreen(
                     open == null -> list(
                         listState,
                         onBack = onBack,
+                        backLabel = backLabel,
+                        moveHome = if (access != null && openPage != null) ({ openPage("move:") }) else null,
+                        place = if (access != null && openPage != null) ({ openPage("place-after-move:") }) else null,
                         onOpen = openPlace,
                         onRetry = { retry++ },
                         onAdd = access?.let {
@@ -510,6 +514,12 @@ internal fun RoomsScreen(
                 writer.nameQuestion.clear()
                 show(Sheet.Rename)
             })
+            if (!spot && openPage != null) {
+                ActionRow(stringResource(R.string.r7_transfer_moving_rowtitle), stringResource(R.string.r7_transfer_moving_rowdetail), {
+                    show(null)
+                    openPage("move:room/$id")
+                })
+            }
             if (!spot) {
                 ActionRow(stringResource(R.string.rooms_add_spot), stringResource(R.string.rooms_add_spot_hint), {
                     draft = ""
@@ -653,12 +663,12 @@ private fun BackButton(label: Int, onBack: () -> Unit) {
 
 private fun LazyListScope.list(
     state: ListState,
-    onBack: () -> Unit,
+    onBack: () -> Unit, backLabel: Int, moveHome: (() -> Unit)?, place: (() -> Unit)?,
     onOpen: (String) -> Unit,
     onRetry: () -> Unit,
     onAdd: (() -> Unit)?,
 ) {
-    item(key = "back") { BackButton(R.string.back, onBack) }
+    item(key = "back") { BackButton(backLabel, onBack) }
     item(key = "heading") {
         Text(
             stringResource(R.string.rooms_title),
@@ -671,6 +681,7 @@ private fun LazyListScope.list(
         ListState.Loading -> item(key = "loading") { LoadingLine() }
         ListState.Failed -> item(key = "failed") { FailedLine(onRetry) }
         is ListState.Ready -> {
+            if (state.stillToPlace > 0) item(key = "still-to-place") { WaitingRoomButton(state.stillToPlace, place) }
             if (state.rooms.isEmpty()) {
                 item(key = "empty") {
                     Text(
@@ -688,6 +699,9 @@ private fun LazyListScope.list(
                         Modifier.padding(top = if (state.rooms.isEmpty()) 0.dp else 8.dp, bottom = 12.dp),
                     )
                 }
+            }
+            if (state.rooms.isNotEmpty() && moveHome != null) item(key = "moving-house") {
+                ActionRow(stringResource(R.string.r7_transfer_moving_rowtitle), stringResource(R.string.r7_transfer_moving_rowdetail), moveHome)
             }
             for (room in state.rooms) {
                 item(key = "room:${room.id}") {

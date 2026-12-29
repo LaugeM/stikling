@@ -90,6 +90,7 @@ open class StiklingApplication : Application() {
         readRecords.clear()
         photoCache.evictAll()
         backupDays.forget(space)
+        app.stikling.imports.forgetImportFiles(java.io.File(noBackupFilesDir, "transfer-drafts"), space)
         app.stikling.orders.cleanOrderCopies(cacheDir, Long.MAX_VALUE)
         app.stikling.labels.cleanLabelCopies(cacheDir, Long.MAX_VALUE)
         app.stikling.numbers.cleanYearCopies(cacheDir, Long.MAX_VALUE)

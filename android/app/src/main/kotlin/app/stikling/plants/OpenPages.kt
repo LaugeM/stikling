@@ -19,6 +19,7 @@ import app.stikling.CollectionView
 import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.R
+import app.stikling.TransferPage
 import app.stikling.StiklingApplication
 import app.stikling.orders.OrderForm
 import app.stikling.orders.OrderPage
@@ -97,13 +98,28 @@ internal fun OpenPages(
         asking = null
         close()
     }
-    val label = if (current.value.size == 1) backLabel else R.string.back
+    val previousKind = current.value.dropLast(1).lastOrNull()?.substringBefore(':')
+    val label = when {
+        current.value.size == 1 -> backLabel
+        previousKind == "compare" -> R.string.r7_transfer_compare_heading
+        previousKind == "move" -> R.string.r7_transfer_moving_title
+        previousKind == "place-after-move" -> R.string.r7_transfer_moving_placetitle
+        previousKind in setOf("room-list", "room") && page.substringBefore(':') in setOf("move", "place-after-move") -> R.string.rooms_title
+        else -> R.string.back
+    }
     val open = { next: String -> showNow(current.value + next) }
     // Each form gets an id of its own, also when the same plant is edited again. A new plant keeps it as its own.
     val form = { kind: String, id: String -> open("$kind:$id|${Uuid.random()}") }
     val id = page.substringAfter(':')
     CompositionLocalProvider(LocalOpenForms provides forms) { holder.KeepPage(top) {
         when (page.substringBefore(':')) {
+            "move", "compare", "place-after-move", "plant-import", "cutting-import", "moving-catalogue" ->
+                TransferPage(page, view, when (label) {
+                    R.string.plants_back -> R.string.plants
+                    R.string.round_back_today_button -> R.string.today
+                    else -> label
+                }, back, open)
+            "room-list" -> RoomsScreen(view, onBack = back, backLabel = label, openPage = open)
             "plant" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 // For a moment after a change of collection the two can differ

@@ -5,6 +5,8 @@ import app.stikling.account.Login
 import app.stikling.compare.allowedCover
 import app.stikling.compare.readFriendResponse
 import app.stikling.core.compare.CompareSpare
+import app.stikling.core.fields.OwnFieldsPageLoader
+import kotlinx.datetime.TimeZone
 import app.stikling.core.imports.*
 import app.stikling.core.moving.*
 import app.stikling.core.names.PlantDictionary
@@ -30,6 +32,64 @@ class TransferSessionTest {
     private fun rec(type:String,id:String,vararg fields:Pair<String,String>)=RawRecord.read(dst,type,buildJsonObject {
         put("id",id);fields.forEach{put(it.first,it.second)}
     }.toString())
+    private class SyntheticFile(var text: String? = null) : ReceiptFile {
+        override fun load() = text
+        override fun save(text: String) { this.text = text }
+        override fun clear() { text = null }
+    }
+
+    @Test fun coldStartFindsCommittedBatchWithoutSavedNavigationAndRejectsDuplicateOrStaleReset() = runBlocking {
+        val s = session()
+        val kind = ImportKind.Plants
+        val sheet = ImportSheet.read("Name;Room\nSynthetic mint;Synthetic room\nSynthetic cactus;Synthetic room")
+        val data = s.importing(kind)
+        val order = DateOrder.DayFirst
+        val matches = ImportColumns.suggest(kind, sheet, emptyList(), order, LocalDate(2026,1,1), false)
+        val preview = s.preview(data, sheet, matches, order)
+        val disk = SyntheticFile()
+        val original = ImportCheckpoint(disk, SyntheticFile())
+        val stale = ImportCheckpoint(disk, SyntheticFile())
+        assertNull(original.load()); assertNull(stale.load())
+        // Abort before storage changes, after obtaining the receipt.
+        assertTrue(runCatching {
+            s.add(kind, sheet, matches, order, preview) { r ->
+                original.begin(ImportJournal(r).encode()); error("synthetic process exit before commit")
+            }
+        }.isFailure)
+        val afterAbort = ImportCheckpoint(disk, SyntheticFile())
+        val pending = ImportJournal.decode(dst, checkNotNull(afterAbort.load()))
+        assertEquals(ImportRecovery.NotWritten, s.restoreImport(pending).first)
+        assertTrue(store.list(dst, "plants").isEmpty()); assertEquals(0, notified)
+        afterAbort.clear()
+        // The atomic batch succeeds, but no final "Imported" receipt or saved navigation bundle is written.
+        val done = s.add(kind, sheet, matches, order, preview) { afterAbort.begin(ImportJournal(it).encode()) }
+        val cold = ImportCheckpoint(disk, SyntheticFile())
+        val recovered = ImportJournal.decode(dst, checkNotNull(cold.load()))
+        assertEquals(ImportRecovery.Imported to true, session().restoreImport(recovered))
+        assertEquals(done.added, recovered.receipt.added)
+        assertEquals(2, store.list(dst, "plants").size)
+        assertTrue(runCatching { stale.clear() }.isFailure)
+        assertTrue(runCatching { stale.begin("second batch") }.isFailure)
+        assertTrue(runCatching { s.add(kind, sheet, matches, order, preview) { stale.begin(ImportJournal(it).encode()) } }.isFailure)
+        assertEquals(1, notified)
+        val undo = session().undo(recovered.receipt) { cold.save(ImportJournal(recovered.receipt, ImportPhase.Undoing, it).encode()) }
+        val afterUndo = ImportCheckpoint(disk, SyntheticFile())
+        val restoredUndo = ImportJournal.decode(dst, checkNotNull(afterUndo.load()))
+        assertEquals(ImportRecovery.Undone to false, session().restoreImport(restoredUndo))
+        assertEquals(undo.records.map { it.key }, restoredUndo.reversal!!.records.map { it.key })
+        assertEquals(2, notified)
+    }
+
+    @Test fun olderBundleIsAdoptedOnceAndNeverReplacesANewerReceipt() {
+        val anchored = SyntheticFile()
+        val legacy = SyntheticFile("old pending")
+        val before = ImportCheckpoint(anchored, legacy)
+        assertEquals("old pending", before.load())
+        assertNull(legacy.text)
+        before.save("verified result")
+        assertEquals("verified result", ImportCheckpoint(anchored, SyntheticFile("stale draft")).load())
+    }
+
     @Test fun changingAPlantWhileTheMoveIsOpenDoesNotOverwriteIt()=runBlocking{
         val s=session();val room=rec("places",roomId,"name" to "Shelf")
         val plant=rec("plants",plantId,"nickname" to "First","placeId" to roomId)
@@ -102,5 +162,44 @@ class TransferSessionTest {
         assertEquals(2,finished.receipt.added.size)
         assertEquals(ImportRecovery.Undone to false,s.restoreImport(finished))
         assertEquals(2,notified)
+    }
+
+    @Test fun undoAfterFreshNavigationCannotEraseAnotherPlantsNewField() = runBlocking {
+        val existing = rec("plants", plantId, "nickname" to "Pre-existing plant")
+        store.saveLocal(listOf(existing))
+        val s = session()
+        val kind = ImportKind.Plants
+        val sheet = ImportSheet.read("Name;Batch note\nSynthetic mint;Original")
+        val data = s.importing(kind)
+        val columns = ImportColumns.suggest(kind, sheet, data.definitions, DateOrder.DayFirst,
+            LocalDate(2026,1,1), false)
+        val added = s.add(kind, sheet, columns, DateOrder.DayFirst, s.preview(data,sheet,columns,DateOrder.DayFirst)){}
+        val field = added.records.single { it.key.kind == "ownFields" }
+        val newer = existing.edit(listOf(JsonEdit.Set(listOf(JsonStep.Field("ownFields")),
+            buildJsonObject { put(field.key.id, "Later value") })))
+        store.saveLocal(listOf(newer))
+        val recovered = ImportJournal.decode(dst, ImportJournal(added, ImportPhase.Imported).encode())
+        val fresh = session()
+        val visible = OwnFieldsPageLoader(store, dst, TimeZone.UTC)
+        assertEquals(2, visible.load(CollectionRole.Editor, false).single().uses)
+        assertEquals(ImportRecovery.Imported to false, fresh.restoreImport(recovered))
+        assertTrue(runCatching { fresh.undo(recovered.receipt) }.isFailure)
+        assertEquals(1,notified)
+        assertEquals(newer, store.find(newer.key))
+        assertEquals(field, store.find(field.key))
+        assertEquals(2, visible.load(CollectionRole.Editor,false).single().uses)
+    }
+
+    @Test fun finalizedReceiptWithNoRecordsCannotBeRestoredAsSuccessfulImport() = runBlocking {
+        val s = session()
+        val kind = ImportKind.Plants
+        val sheet = ImportSheet.read("Name\nSynthetic aloe")
+        val data = s.importing(kind)
+        val columns = ImportColumns.suggest(kind, sheet, data.definitions, DateOrder.DayFirst,
+            LocalDate(2026,1,1), false)
+        val added = s.add(kind,sheet,columns,DateOrder.DayFirst,s.preview(data,sheet,columns,DateOrder.DayFirst)){}
+        val oldJournal = ImportJournal.decode(dst, ImportJournal(added, ImportPhase.Imported).encode())
+        val empty = TransferSession(MemoryRecordStore(), ActiveRecords(), "en", PlantDictionary.Empty, {true},{})
+        assertEquals(ImportRecovery.UnknownAdd to false, empty.restoreImport(oldJournal))
     }
 }

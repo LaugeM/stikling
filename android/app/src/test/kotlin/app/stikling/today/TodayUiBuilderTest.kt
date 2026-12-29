@@ -41,6 +41,32 @@ class TodayUiBuilderTest {
 
     private fun TodayUi.Ready.section(key: String) = todo.single { it.key == key }
 
+    @Test fun placementCountUsesTheOldRoomThroughItsSpotAndOnlyAnEditorSeesIt() = runBlocking {
+        val day = kotlinx.datetime.LocalDate(2026, 12, 29)
+        val old = "10000000-0000-4000-8000-000000000001"
+        val spot = "10000000-0000-4000-8000-000000000002"
+        val other = "10000000-0000-4000-8000-000000000003"
+        val data = app.stikling.core.today.TodayData(
+            places = app.stikling.core.today.Places(listOf(
+                app.stikling.core.model.Place(id = old, name = "Previous", leftOn = day),
+                app.stikling.core.model.Place(id = spot, name = "Shelf", roomId = old),
+                app.stikling.core.model.Place(id = other, name = "Here"),
+            )),
+            plants = listOf(
+                app.stikling.core.model.Plant("10000000-0000-4000-8000-000000000004", placeId = spot),
+                app.stikling.core.model.Plant("10000000-0000-4000-8000-000000000005", placeId = old, livesElsewhere = true),
+                app.stikling.core.model.Plant("10000000-0000-4000-8000-000000000006", placeId = other),
+            ),
+            propagations = listOf(app.stikling.core.model.Propagation("10000000-0000-4000-8000-000000000007", placeId = old)),
+        )
+        val sections = TodaySections.forDay(data, day, TimeZone.UTC)
+        val builder = TodayUiBuilder(RuntimeEnvironment.getApplication().resources, "en")
+        for (role in app.stikling.core.sync.CollectionRole.entries) {
+            val result = builder.build(data, sections, role = role) as TodayUi.Ready
+            assertEquals(if (role == app.stikling.core.sync.CollectionRole.Editor) 2 else 0, result.stillToPlace)
+        }
+    }
+
     @Test
     fun anEmptyStoreIsTheFirstRun() = runBlocking {
         assertEquals(TodayUi.FirstRun("Thursday 17 December"), build())

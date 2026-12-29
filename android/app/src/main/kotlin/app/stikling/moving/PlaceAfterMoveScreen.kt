@@ -14,7 +14,11 @@ import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 
 @Composable
-internal fun PlaceAfterMoveScreen(collection:CollectionView, onBack:()->Unit){
+internal fun PlaceAfterMoveScreen(collection: CollectionView, onBack: () -> Unit) =
+    PlaceAfterMoveScreen(collection, onBack, onBack)
+
+@Composable
+internal fun PlaceAfterMoveScreen(collection:CollectionView, onBack:()->Unit, onRooms:()->Unit){
     TransferHost(collection,"placement","Moving.PlaceTitle",R.string.r7_transfer_layout_rooms,true,onBack){s,w,root->
         var snapshot by remember(s) { mutableStateOf<MoveRead?>(null) }
         var reload by remember { mutableIntStateOf(0) }
@@ -37,7 +41,7 @@ internal fun PlaceAfterMoveScreen(collection:CollectionView, onBack:()->Unit){
             }
             PlacementView.NeedsCurrentRoom -> {
                 Panel { Body(w.get("Moving.PlaceNoRooms")); Muted(w.get("Moving.PlaceNoRoomsHint")) }
-                TPrimary(w.get("Layout.Rooms"),click=onBack)
+                TPrimary(w.get("Layout.Rooms"),click=onRooms)
             }
             PlacementView.PickRooms->{
                 Muted(w.get("Moving.PlaceHint"))

@@ -125,7 +125,7 @@ internal fun PropagationRoute(
         }
         val doing = rememberBatchDoing(app, selected ?: start, active, view.revision, deleted = back)
         if (pages.isNotEmpty()) {
-            OpenPages(app, view, pages, R.string.back) { pages = it }
+            OpenPages(app, view, pages, if (pages.first().startsWith("cutting-import:")) R.string.propagate else R.string.back) { pages = it }
         } else {
             // A split whose propagation wasn't shown before this page was left doesn't open it later. It is in the list.
             val activity = LocalActivity.current
@@ -164,7 +164,10 @@ internal fun PropagationRoute(
                     // A sheet still has to say that its batch was deleted.
                     LaunchedEffect(actions.hasOpenSheet) { if (!actions.hasOpenSheet) selected = null }
                     // The last one was deleted on a page that is about to be left
-                    if (doing?.isDeleting != true) empty(add)
+                    if (doing?.isDeleting != true) Column {
+                        if (add != null && start == null) ImportLink { pages = listOf("cutting-import:") }
+                        empty(add)
+                    }
                     return@Load
                 }
                 val rows = remember(list, progress, search) { list.filter(progress, search) }
@@ -177,6 +180,7 @@ internal fun PropagationRoute(
                             Column(Modifier.weight(1f)) {
                                 BatchList(rows, search, progress, selected, state, text, photos,
                                     Modifier.fillMaxWidth().weight(1f), add,
+                                    onImport = if (add != null && start == null) ({ pages = listOf("cutting-import:") }) else null,
                                     selecting = selecting, picked = picked,
                                     onSelecting = {
                                         selecting = !selecting
@@ -289,7 +293,7 @@ private fun <T : Any> Load(version: Any, read: suspend () -> T, content: @Compos
 private fun BatchList(
     rows: List<Batch>, search: String, progress: Progress, selected: String?,
     state: LazyListState, text: PropagationText, photos: LocalPhotos, modifier: Modifier, add: (() -> Unit)?,
-    selecting: Boolean, picked: List<String>, onSelecting: () -> Unit, onPicked: (String) -> Unit,
+    onImport: (() -> Unit)?, selecting: Boolean, picked: List<String>, onSelecting: () -> Unit, onPicked: (String) -> Unit,
     onFilter: (String, Progress) -> Unit, onOpen: (String) -> Unit,
 ) {
     LazyColumn(modifier, state = state, contentPadding = PaddingValues(16.dp),
@@ -300,6 +304,7 @@ private fun BatchList(
                 Text(stringResource(R.string.prop_list_title), Modifier.semantics { heading() },
                     style = MaterialTheme.typography.headlineLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    if (!selecting && onImport != null) ImportLink(onImport)
                     // Everyone can pick rows for labels, as on the web
                     if (selecting || rows.isNotEmpty()) TextButton(onClick = onSelecting, Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(if (selecting) R.string.label_selection_done else R.string.label_selection_select))
@@ -399,5 +404,12 @@ internal fun Identity(batch: Batch, text: PropagationText, modifier: Modifier, c
             Text(text.stage(batch.stage, p.type == PropagationType.Seed), style = style.labelLarge, color = accent)
         }
         Text(text.summary(batch), style = style.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun ImportLink(open: () -> Unit) {
+    TextButton(onClick = open, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(R.string.r7_transfer_tidy_importpropstitle))
     }
 }

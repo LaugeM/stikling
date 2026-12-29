@@ -52,7 +52,7 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
         val token=rememberSaveable { UUID.randomUUID().toString() }
         val receiptKey=rememberSaveable { UUID.randomUUID().toString() }
         val file=remember(token){TransferDraft(root,token,s.active.sheetOwner+kind.name)}
-        val receiptFile=remember(receiptKey){TransferDraft(root,receiptKey,s.active.sheetOwner+kind.name)}
+        val receiptFile=remember(root,receiptKey,s.active.sheetOwner,kind){importReceiptStore(root,s.active.sheetOwner,kind,receiptKey)}
         var source by remember { mutableStateOf("") };var initial by remember { mutableStateOf(false) }
         var stage by rememberSaveable { mutableIntStateOf(0) };var headings by rememberSaveable { mutableStateOf(true) }
         var custom by diskDraft(root,s.active.sheetOwner,"");var orderName by rememberSaveable { mutableStateOf(ImportCells.defaultOrder(listOf(s.language)).name) }
@@ -63,7 +63,19 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
         var undoSafe by remember { mutableStateOf(false) }
         var uncertain by remember { mutableStateOf<ImportRecovery?>(null) }
         fun fail(ex:Exception){error=if(ex.message=="ImportFileTooBig")"Account.ImportFileTooBig" else "Account.ImportCantRead"}
-        fun reset() { stage=0;custom="";decisions="{}";error="";page=0;source="";receipt=null;undoSafe=false;uncertain=null;file.clear();receiptFile.clear() }
+        fun reset() {
+            if (busy) return
+            busy=true
+            scope.launch {
+                try {
+                    // The receipt can contain many rows. Its compare-and-clear must not block the UI.
+                    withContext(Dispatchers.IO) { receiptFile.clear(); file.clear() }
+                    stage=0;custom="";decisions="{}";error="";page=0;source="";receipt=null;undoSafe=false;uncertain=null
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { initial=false;error="Import.UncertainAdd" }
+                finally { busy=false;refresh++ }
+            }
+        }
         fun keepSource(value:String){if(value.toByteArray().size>ImportSheet.maxBytes){error="Account.ImportFileTooBig";return}
             try{file.save(value);source=value;custom="";decisions="{}";error=""}catch(e:Exception){fail(e)} }
         LaunchedEffect(s,token,refresh,collection.revision){
@@ -82,7 +94,7 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
                             ImportRecovery.Undone->{stage=4;error="";initial=true
                                 if(pending.phase!=ImportPhase.Undone)
                                     withContext(Dispatchers.IO){receiptFile.save(ImportJournal(pending.receipt,ImportPhase.Undone).encode())}}
-                            ImportRecovery.NotWritten->{stage=2;receipt=null;receiptFile.clear()
+                            ImportRecovery.NotWritten->{withContext(Dispatchers.IO){receiptFile.clear()};stage=2;receipt=null
                                 error=if(plants)"Account.ImportAddFailedNone" else "Tidy.ImportAddFailedNone"}
                             ImportRecovery.UnknownAdd,ImportRecovery.UnknownUndo->{stage=5;uncertain=result;error=""}
                         }
@@ -90,9 +102,14 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
                     else if(error=="Import.UncertainAdd"){error=if(plants)"Account.ImportAddFailedNone" else "Tidy.ImportAddFailedNone"}
                     if(stage in 1..2 && source.isEmpty())stage=0
                     initial=true
-                } else if(stage==3){
+                } else if(stage==3 || stage==4){
                     receipt?.let{ result->
-                        undoSafe=withContext(Dispatchers.IO){s.restoreImport(ImportJournal(result,ImportPhase.Imported)).second}
+                        val phase=if(stage==3)ImportPhase.Imported else ImportPhase.Undone
+                        val (recovered,safe)=withContext(Dispatchers.IO){s.restoreImport(ImportJournal(result,phase))}
+                        undoSafe=safe
+                        if(recovered==ImportRecovery.UnknownAdd || recovered==ImportRecovery.UnknownUndo) {
+                            stage=5;uncertain=recovered;error=""
+                        }
                     }
                 }
             }catch(e:CancellationException){throw e}catch(e:Exception){fail(e)}
@@ -134,14 +151,11 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
                 }
                 stage==4 && n!=null->Notice(w.get(if(plants && n==1)"Account.ImportUndone_Plant" else if(plants)"Account.ImportUndone_Plants"
                     else if(n==1)"Tidy.ImportUndone_One" else "Tidy.ImportUndone_Other",n))
-                uncertain==ImportRecovery.UnknownUndo && n!=null->{
-                    Notice(w.count(if(plants)"Account.ImportAdded" else "Tidy.ImportAdded",n))
-                    Notice(w.get("Import.UncertainUndo"))
-                }
+                uncertain==ImportRecovery.UnknownUndo->Notice(w.get("Import.UncertainUndo"))
                 else->Notice(w.get("Import.UncertainAdd"))
             }
             if(stage==5)TButton(w.get("Retry"),!busy){initial=false;refresh++}
-            TButton(w.get("Account.ImportImportMore"),!busy){reset();refresh++}
+            TButton(w.get("Account.ImportImportMore"),!busy){reset()}
             TPrimary(w.get(if(plants)"Account.ImportGoToPlants" else "Tidy.ImportGoToPropagations"),!busy,onBack)
             return@TransferHost
         }
@@ -212,7 +226,7 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
         TPrimary(if(selected.isEmpty())w.get("Account.ImportTickToAdd") else if(plants)w.get("Account.ImportAddPlants",w.count("Common.Plant",selected.size)) else w.count("Tidy.ImportAdd",selected.size),
             selected.isNotEmpty() && !busy){ if(!busy){busy=true;scope.launch{
                 try{ val done=withContext(Dispatchers.IO){
-                        val added=s.add(kind,sheet,matches,actual.order,selected){r->receiptFile.save(ImportJournal(r).encode())}
+                        val added=s.add(kind,sheet,matches,actual.order,selected){r->receiptFile.begin(ImportJournal(r).encode())}
                         receiptFile.save(ImportJournal(added,ImportPhase.Imported).encode())
                         added
                     }

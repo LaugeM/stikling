@@ -142,6 +142,7 @@ internal fun TodayScreen(
     /** The collection [state] was read from, or null while that isn't known. */
     collection: String? = null,
     comingBack: TodayComingBackActions? = null,
+    onPlaceAfterMove: (() -> Unit)? = null,
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
@@ -221,7 +222,7 @@ internal fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack, onPlaceAfterMove)
             }
         }
     }
@@ -247,6 +248,7 @@ private fun LazyListScope.ready(
     missingPhotos: @Composable () -> Unit,
     easyDay: EasyDay?,
     comingBack: TodayComingBackActions?,
+    onPlaceAfterMove: (() -> Unit)?,
 ) {
     item(key = "heading") { Heading(state.date) }
     notice(signInEnded, tooOld, missingPhotos)
@@ -275,7 +277,11 @@ private fun LazyListScope.ready(
     state.away?.let { away -> item(key = "away") { AwayBlock(away, awayActions) } }
     state.back?.let { back -> item(key = "back") { BackPanel(back, onStartRound) } }
     for (section in state.todo) section(section, onStartRound, expanded, careActions)
-    state.worthALook?.let { section(it, onStartRound, expanded, careActions) }
+    state.worthALook?.let {
+        val placement: (@Composable () -> Unit)? = if (state.stillToPlace > 0 && onPlaceAfterMove != null)
+            ({ app.stikling.rooms.WaitingRoomButton(state.stillToPlace, onPlaceAfterMove) }) else null
+        section(it, onStartRound, expanded, careActions, firstRow = placement)
+    }
     // An easy day has no such section, also not for what was said about an answer before it was chosen
     if (state.easyEnd == null) comingBack(state.comingBack, comingBack)
     state.easyEnd?.let { line ->
@@ -465,6 +471,7 @@ private fun LazyListScope.section(
     onStartRound: ((RoundRequest) -> Unit)?,
     expanded: MutableMap<String, Boolean>,
     careActions: TodayCareActions?,
+    firstRow: (@Composable () -> Unit)? = null,
 ) {
     fun careGroups(prefix: String, groups: List<CareGroupUi>) {
         for (group in groups) {
@@ -499,10 +506,11 @@ private fun LazyListScope.section(
             if (onStartRound != null) section.action?.let { RoundButton(it, onStartRound, Modifier.padding(top = 10.dp)) }
         }
     }
+    if (firstRow != null) item(key = "${section.key}:first") { firstRow() }
     if (section.key == "care") careErrorBanner(careActions?.careState?.error)
     rows(section.key, section.rows, onStartRound)
     careGroups(section.key, section.care)
-    if (section.rows.isEmpty() && section.empty != null) {
+    if (section.rows.isEmpty() && firstRow == null && section.empty != null) {
         item(key = "${section.key}:empty") {
             Text(
                 section.empty,

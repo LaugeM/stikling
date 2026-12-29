@@ -43,7 +43,11 @@ internal suspend fun TransferSession.commitPlacement(stamp:String,form:AfterMove
 }
 
 @Composable
-internal fun MovingHouseScreen(collection:CollectionView,onBack:()->Unit,onPlace:()->Unit,onCatalogue:()->Unit) {
+internal fun MovingHouseScreen(collection: CollectionView, onBack: () -> Unit, onPlace: () -> Unit, onCatalogue: () -> Unit) =
+    MovingHouseScreen(collection, onBack, onPlace, onCatalogue, onBack)
+
+@Composable
+internal fun MovingHouseScreen(collection:CollectionView,onBack:()->Unit,onPlace:()->Unit,onCatalogue:()->Unit, onRooms:()->Unit) {
     TransferHost(collection,"moving","Moving.Title",R.string.r7_transfer_layout_rooms,true,onBack) { session,w,root ->
         var reload by remember { mutableIntStateOf(0) }
         var state by remember(session) { mutableStateOf<MoveRead?>(null) }
@@ -71,8 +75,8 @@ internal fun MovingHouseScreen(collection:CollectionView,onBack:()->Unit,onPlace
             }
             if (results[2] > 0) {
                 TPrimary(w.get("Moving.DonePlace"), click=onPlace)
-                TButton(w.get("Moving.DoneBack"), click=onBack)
-            } else TPrimary(w.get("Moving.DoneBack"), click=onBack)
+                TButton(w.get("Moving.DoneBack"), click=onRooms)
+            } else TPrimary(w.get("Moving.DoneBack"), click=onRooms)
             return@TransferHost
         }
         if(failed){Notice(w.get("Moving.SaveError",w.get("Retry")));TButton(w.get("Retry")){reload++}}

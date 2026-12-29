@@ -77,19 +77,19 @@ internal class Words(val res: Resources) {
 }
 
 /** The saved-state bundle holds a random file token, never the person's pasted file or a large map of rows. */
-internal class TransferDraft(root: File, token: String, private val owner: String) {
+internal class TransferDraft(root: File, token: String, private val owner: String) : ReceiptFile {
     private val disk = AtomicFile(File(root, UUID.fromString(token).toString()))
-    fun load(): String? = try {
+    override fun load(): String? = try {
         disk.openRead().bufferedReader(Charsets.UTF_8).use { if (it.readLine() == owner) it.readText() else null }
     } catch (_: java.io.FileNotFoundException) { null }
-    fun save(text: String) {
+    override fun save(text: String) {
         disk.baseFile.parentFile?.mkdirs()
         val out = disk.startWrite()
         try {
             out.write((owner + "\n" + text).toByteArray(Charsets.UTF_8)); disk.finishWrite(out)
         } catch (e: Exception) { disk.failWrite(out); throw e }
     }
-    fun clear() = disk.delete()
+    override fun clear() = disk.delete()
 }
 
 /** Supply only around a destination reached from a different parent (e.g. Wishlist rather than More). */

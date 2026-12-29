@@ -1,6 +1,7 @@
 package app.stikling.core.imports
 
 import app.stikling.core.measurements.idAt
+import app.stikling.core.sync.guid
 import app.stikling.core.model.Place
 import app.stikling.core.model.RecordReader
 import app.stikling.core.today.Places
@@ -32,20 +33,22 @@ class ImportJournal(
             change.records.all { current[it.key] == change.originals[it.key] }
         fun saved(change: ImportChanges) =
             change.records.all { current[it.key] == it }
+        // Every added subject had a fresh id. A later edit or tombstone is evidence
+        // of a completed import, but a completion receipt alone is not evidence that
+        // the subjects still belong to this local store after a removal or reset.
+        val subjects = receipt.records.filter {
+            it.key.kind in setOf("plants", "propagations") && it.key.id in receipt.added &&
+                receipt.originals.containsKey(it.key) && receipt.originals[it.key] == null
+        }
+        val subjectsPresent = receipt.added.isNotEmpty() && subjects.size == receipt.added.size &&
+            subjects.all { current[it.key] != null }
         return when (phase) {
-            ImportPhase.Imported -> ImportRecovery.Imported
-            ImportPhase.Undone -> ImportRecovery.Undone
+            ImportPhase.Imported -> if (subjectsPresent) ImportRecovery.Imported else ImportRecovery.UnknownAdd
+            ImportPhase.Undone -> if (subjectsPresent) ImportRecovery.Undone else ImportRecovery.UnknownUndo
             ImportPhase.Adding -> {
-                // All imported subjects were new IDs in the one atomic transaction. A later
-                // edit or tombstone is not evidence that the earlier import failed.
-                val subjects = receipt.records.filter {
-                    it.key.kind in setOf("plants", "propagations") && it.key.id in receipt.added &&
-                        receipt.originals.containsKey(it.key) && receipt.originals[it.key] == null
-                }
                 when {
                     saved(receipt) -> ImportRecovery.Imported
-                    receipt.added.isNotEmpty() && subjects.size == receipt.added.size &&
-                        subjects.all { current[it.key] != null } -> ImportRecovery.Imported
+                    subjectsPresent -> ImportRecovery.Imported
                     unchanged(receipt) -> ImportRecovery.NotWritten
                     else -> ImportRecovery.UnknownAdd
                 }
@@ -80,6 +83,37 @@ class ImportJournal(
             val guardedKinds = setOf("plants", "propagations", "ownFields", "careLogs", "places")
             if (!receipt.records.filter { it.key.kind in guardedKinds }
                     .all { current[it.key] == it }) return false
+            // Undo removes newly created and reactivated field definitions. The
+            // after-images alone do not prove that an unrelated plant has not
+            // acquired a value in one of those definitions since the import.
+            val removedFields = receipt.records.filter { row ->
+                val before = receipt.originals[row.key]
+                row.key.kind == "ownFields" && receipt.originals.containsKey(row.key) &&
+                    (before == null || before.isDeleted()) && !row.isDeleted()
+            }.mapTo(mutableSetOf()) { it.key.id }
+            if (removedFields.isNotEmpty()) {
+                val importedPlants = receipt.records.filter {
+                    it.key.kind == "plants" && receipt.originals.containsKey(it.key) &&
+                        receipt.originals[it.key] == null
+                }.mapTo(mutableSetOf()) { it.key }
+                // Read every spelling conservatively, including inconsistent
+                // deletion stamps and duplicate field-id casing. Fail closed if
+                // the other plant's stored values cannot be read.
+                for (other in records.filter {
+                    it.key.kind == "plants" && it.key !in importedPlants && !it.data.isDeletedToAll()
+                }) {
+                    for ((name, value) in other.data) {
+                        if (!name.isWebField("ownFields") || value == JsonNull) continue
+                        require(value is JsonObject)
+                        for ((id, item) in value) {
+                            if (guid(id) in removedFields && item != JsonNull) {
+                                require(item is JsonPrimitive && item.isString)
+                                if (item.content.isNotEmpty()) return false
+                            }
+                        }
+                    }
+                }
+            }
             val createdPlaces = receipt.records.filter {
                 it.key.kind == "places" && receipt.originals.containsKey(it.key) && receipt.originals[it.key] == null
             }
