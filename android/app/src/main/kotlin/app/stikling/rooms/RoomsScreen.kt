@@ -67,6 +67,7 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKinds
 import app.stikling.edits.NewerVersion
 import app.stikling.rememberKeptListState
+import app.stikling.plants.OpenPages
 import app.stikling.today.SubjectNames
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
@@ -115,18 +116,25 @@ internal fun RoomsScreen(
     initialPlaceId: String? = null,
     /** What the button back from it says. */
     backLabel: Int = R.string.back,
+    onHistory: ((String) -> Unit)? = null,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
-    RoomsScreen(
-        collection,
-        openStore = { app.records.open() },
-        language = stringResource(R.string.today_language),
-        onBack = onBack,
-        modifier = modifier,
-        initialPlaceId = initialPlaceId,
-        backLabel = backLabel,
-        access = roomsAccess(app, collection),
-    )
+    androidx.compose.runtime.key(collection.space.owner.name, collection.space.id) {
+        // More owns its own room/spot stack. Keep the actual spot (and its scroll) under the history.
+        // On the record stack, push directly onto that stack instead.
+        var related by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        val kept = rememberSaveableStateHolder()
+        if (related.isNotEmpty()) {
+            OpenPages(app, collection, related, R.string.rooms_title) { related = it }
+        } else kept.SaveableStateProvider("places") {
+            RoomsScreen(
+                collection, openStore = { app.records.open() }, language = stringResource(R.string.today_language),
+                onBack = onBack, modifier = modifier, initialPlaceId = initialPlaceId, backLabel = backLabel,
+                access = roomsAccess(app, collection),
+                onHistory = onHistory ?: { placeId -> related = listOf("spot-history:$placeId") },
+            )
+        }
+    }
 }
 
 /** [access] is null when the person may only look. */
@@ -140,6 +148,7 @@ internal fun RoomsScreen(
     initialPlaceId: String? = null,
     backLabel: Int = R.string.back,
     access: RoomsAccess? = null,
+    onHistory: ((String) -> Unit)? = null,
 ) {
     val resources = LocalResources.current
     val names = remember(resources) { SubjectNames(resources) }
@@ -416,7 +425,7 @@ internal fun RoomsScreen(
                         backLabel = if (stack.size == 1) backLabel else R.string.back,
                         onOpen = openPage,
                         onRetry = { retry++ },
-                        onMore = access?.let { { show(Sheet.Menu) } },
+                        onMore = { show(Sheet.Menu) }.takeIf { access != null || onHistory != null },
                         onAddSpot = access?.let {
                             {
                                 draft = ""
@@ -490,8 +499,17 @@ internal fun RoomsScreen(
     }
 
     val here = view ?: return
-    if (access == null) return
     val id = here.place.id
+    val historyRow: @Composable () -> Unit = {
+        if (onHistory != null) {
+            ActionRow(stringResource(R.string.plant_story_spot_history_page_title),
+                stringResource(R.string.plant_story_room_page_history_detail), { show(null); onHistory(id) })
+        }
+    }
+    if (access == null) {
+        if (sheet == Sheet.Menu && onHistory != null) PlaceSheet(here.name, onDismiss = { show(null) }) { historyRow() }
+        return
+    }
     val spot = here.room != null
     val newName = renamed ?: here.place.name
     val savedLight = here.details.light
@@ -522,6 +540,7 @@ internal fun RoomsScreen(
                     ordering = true
                 })
             }
+            historyRow()
             if (!anything && here.spots.isEmpty()) {
                 ActionRow(
                     stringResource(if (spot) R.string.rooms_remove_spot else R.string.rooms_remove_room),

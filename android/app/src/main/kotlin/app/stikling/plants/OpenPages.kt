@@ -34,6 +34,11 @@ import app.stikling.plantform.PlantFormSubject
 import app.stikling.plantform.rememberOpenForms
 import app.stikling.pots.PotsScreen
 import app.stikling.propagations.PropagationRoute
+import android.net.Uri
+import app.stikling.story.FamilyLinks
+import app.stikling.story.PlantFamily
+import app.stikling.story.PlantStoryPage
+import app.stikling.story.SpotHistoryPage
 import app.stikling.rooms.RoomsScreen
 import app.stikling.wishes.WishFormRoute
 import app.stikling.wishes.WishlistScreen
@@ -108,8 +113,21 @@ internal fun OpenPages(
                     PlantLinks(back, label, { open("plant:$it") }, { open("room:$it") }, { open("propagation:$it") },
                         edit = { form("edit", id) }.takeIf { active.canEdit }, young = { form("new", id) }.takeIf { active.canEdit },
                         propagate = { form("newbatch", id) }.takeIf { active.canEdit },
-                        labels = { open(labelsPage(plants = id)) }))
+                        labels = { open(labelsPage(plants = id)) },
+                        story = { open("story:$id") }, family = { open("family:$id") }))
             }
+            "story" -> PlantStoryPage(view, id, back)
+            "family" -> {
+                // A related tree returns to the previous tree, not to the newly focused plant.
+                // Escape the display name so a separator in a nickname cannot turn this into a form route.
+                val parent = id.substringAfter('?', "").takeIf { it.isNotEmpty() }?.let { Uri.decode(it) }
+                PlantFamily(view, id.substringBefore('?'), FamilyLinks(
+                    back, { open("family:$it") }, { open("plant:$it") }, { open("propagation:$it") },
+                    LocalOpenCross.current, { form("newbatch", it) }, { form("edit", it) },
+                    relatedFamily = { related, from -> open("family:$related?${Uri.encode(from)}") },
+                ), backLabel = parent?.let { stringResource(R.string.plant_story_family_title_of, it) })
+            }
+            "spot-history" -> SpotHistoryPage(view, id, back) { open("plant:$it") }
             // "edit" with the plant, or "new" with its parent when it has one
             "edit", "new" -> {
                 val (about, formId) = id.split('|', limit = 2)
@@ -165,7 +183,8 @@ internal fun OpenPages(
                 }, addPlant = { parent -> form("new", parent.orEmpty()) })
             }
             "tag" -> TaggedPlants(app, view, id, label, back) { open("plant:$it") }
-            "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label)
+            "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label,
+                onHistory = { open("spot-history:$it") })
             // For someone who can't edit a wish, who gets the list in place of its form
             "wishlist" -> WishlistScreen(view, back)
             "pot" -> PotsScreen(view, back, shownId = id)

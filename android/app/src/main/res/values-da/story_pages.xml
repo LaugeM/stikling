@@ -90,4 +90,8 @@
   <string name="st_history_medium_water">Vand</string>
   <string name="st_history_medium_other">Andet</string>
   <string name="st_history_batch_summary">%1$s× %2$s · %3$s</string>
+  <string name="story_family_tree_link">slægtstræ</string>
+  <string name="story_see_family_tree">Se slægtstræet</string>
+  <string name="story_share_and_print">Del og udskriv</string>
+  <string name="story_share_print_hint">Etiket og historie</string>
 </resources>

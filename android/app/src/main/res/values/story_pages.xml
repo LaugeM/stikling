@@ -90,4 +90,8 @@
   <string name="st_history_medium_water">Water</string>
   <string name="st_history_medium_other">Other</string>
   <string name="st_history_batch_summary">%1$s× %2$s · %3$s</string>
+  <string name="story_family_tree_link">family tree</string>
+  <string name="story_see_family_tree">See the family tree</string>
+  <string name="story_share_and_print">Share and print</string>
+  <string name="story_share_print_hint">Label and story</string>
 </resources>

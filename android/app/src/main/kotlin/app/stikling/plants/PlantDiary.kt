@@ -227,7 +227,7 @@ internal fun historyEntryOffset(days: List<DiaryDay>, unreadable: Boolean, today
 }
 
 @Composable
-private fun HistoryTarget(isTarget: Boolean, content: @Composable () -> Unit) {
+internal fun HistoryTarget(isTarget: Boolean, content: @Composable () -> Unit) {
     if (!isTarget) { content(); return }
     val bring = remember { BringIntoViewRequester() }
     LaunchedEffect(bring) { bring.bringIntoView() }

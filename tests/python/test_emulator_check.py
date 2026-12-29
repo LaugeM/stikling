@@ -189,7 +189,11 @@ class EmulatorCheckTests(unittest.TestCase):
 
             def to_top(self, text):
                 tops.append(text)
-                self.place = 0
+                if text == check.texts("values")["account"]:
+                    self.place = 0
+
+            def wait_for(self, text, **kwargs):
+                return [text]
 
             def find(self, text, whole=False, wait=4):
                 if text in rows and whole:
@@ -211,7 +215,15 @@ class EmulatorCheckTests(unittest.TestCase):
         walk.pages()
         self.assertEqual(rows, [row for row in opened if row in rows])
         self.assertIn(walk.text["sitter_sheet_away_sitter_sheet"], opened)
-        return len(tops)
+        self.assertEqual([walk.text["plants_back"]], [top for top in tops if top != walk.text["account"]])
+        self.assertEqual([
+            walk.text["plant_form_actions"], walk.text["story_share_and_print"], walk.text["plant_story_menu_title"], walk.text["story_family_tree_link"],
+            walk.text["rooms_more_about"].replace("%1$s", check.ROOM), walk.text["plant_story_spot_history_page_title"],
+        ], [node for node in opened if node in {
+            walk.text["plant_form_actions"], walk.text["story_share_and_print"], walk.text["plant_story_menu_title"], walk.text["story_family_tree_link"],
+            walk.text["rooms_more_about"].replace("%1$s", check.ROOM), walk.text["plant_story_spot_history_page_title"],
+        }])
+        return tops.count(walk.text["account"])
 
     def test_more_is_gone_through_from_the_top_once_when_it_keeps_its_place(self):
         self.assertEqual(1, self.walk_more(forgets=False))

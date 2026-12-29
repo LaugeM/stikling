@@ -22,8 +22,9 @@ import app.stikling.plants.LocalPhoto
 /** The menu host supplies navigation callbacks. No family action writes directly to a collection. */
 internal data class FamilyLinks(
     val back: () -> Unit, val family: (String) -> Unit, val plant: (String) -> Unit,
-    val batch: (String) -> Unit, val cross: (String) -> Unit, val startPropagation: (String)->Unit,
+    val batch: (String) -> Unit, val cross: ((String) -> Unit)?, val startPropagation: (String)->Unit,
     val setOrigin: (String)->Unit,
+    val relatedFamily: ((plantId: String, previousPlantName: String) -> Unit)? = null,
 )
 
 @Composable
@@ -39,6 +40,10 @@ internal fun PlantFamily(
         val go:(String,(String)->Unit)->Unit={ id, action ->
             if(app.sync.state.value.active?.let { it.space==owner.space && it.person==owner.person }==true) action(id)
         }
+        val relative: (String) -> Unit = { id ->
+            go(id) { next -> links.relatedFamily?.invoke(next, page.focus.plant.name) ?: links.family(next) }
+        }
+        val openCross: ((String) -> Unit)? = links.cross?.let { open -> { id -> go(id, open) } }
         StoryList {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -47,14 +52,14 @@ internal fun PlantFamily(
                 }
                 if(page.ancestors.isNotEmpty()) Heading(stringResource(R.string.st_history_family_came_from_label))
                 if(page.moreAbove && page.ancestors.isNotEmpty()) StoryLink(stringResource(R.string.plant_story_family_earlier)){
-                    go(page.ancestors.first().plant.id,links.family)
+                    relative(page.ancestors.first().plant.id)
                 }
             }
             items(page.ancestors.size) { i -> FamilyNode(page.ancestors[i],app,owner,language,
-                {go(it,links.family)},{go(it,links.cross)},ancestor=true) }
+                relative,openCross,ancestor=true) }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FamilyNode(page.focus,app,owner,language,{go(it,links.plant)},{go(it,links.cross)},focus=true)
+                    FamilyNode(page.focus,app,owner,language,{go(it,links.plant)},openCross,focus=true)
                     PrimaryButton(stringResource(R.string.plant_story_family_open_plant), enabled = true,
                         onClick = { go(page.focus.plant.id,links.plant) })
                     if (page.showsEmptyActions) {
@@ -68,16 +73,16 @@ internal fun PlantFamily(
             }
             if(page.pollenPlants.isNotEmpty() || page.pollenGrowing.isNotEmpty()) {
                 item { val n=page.pollenPlants.size+page.pollenGrowing.size; Heading(pluralStringResource(R.plurals.plant_story_family_as_pollen,n,n)) }
-                items(page.pollenPlants.size){i->FamilyNode(page.pollenPlants[i],app,owner,language,{go(it,links.family)},{go(it,links.cross)})}
+                items(page.pollenPlants.size){i->FamilyNode(page.pollenPlants[i],app,owner,language,relative,openCross)}
                 items(page.pollenGrowing.size){i->FamilyBatch(page.pollenGrowing[i],app,owner, dates){go(it,links.batch)}}
             }
             if(page.siblings.isNotEmpty()) {
                 item { val n=page.siblings.size; Heading(pluralStringResource(R.plurals.plant_story_family_siblings,n,n)) }
-                items(page.siblings.size){i->FamilyNode(page.siblings[i],app,owner,language,{go(it,links.family)},{go(it,links.cross)})}
+                items(page.siblings.size){i->FamilyNode(page.siblings[i],app,owner,language,relative,openCross)}
             }
             if(page.children.isNotEmpty()) {
                 item { val n=page.children.size; Heading(pluralStringResource(R.plurals.plant_story_family_grown_from_it,n,n)) }
-                items(page.children.size){i->FamilyNode(page.children[i],app,owner,language,{go(it,links.family)},{go(it,links.cross)})}
+                items(page.children.size){i->FamilyNode(page.children[i],app,owner,language,relative,openCross)}
             }
             if(page.growing.isNotEmpty()) {
                 item {val n=page.growing.size; Heading(pluralStringResource(R.plurals.plant_story_family_on_the_way,n,n))}
@@ -89,7 +94,7 @@ internal fun PlantFamily(
 
 @Composable
 private fun FamilyNode(n:StoryFamilyNode,app:StiklingApplication,owner:ActiveRecords,language:String,
-                       onPlant:(String)->Unit,onCross:(String)->Unit, ancestor:Boolean=false, focus:Boolean=false) {
+                       onPlant:(String)->Unit,onCross:((String)->Unit)?, ancestor:Boolean=false, focus:Boolean=false) {
     val r=LocalResources.current
     Panel {
         n.plant.coverId?.let { id ->
@@ -112,8 +117,9 @@ private fun FamilyNode(n:StoryFamilyNode,app:StiklingApplication,owner:ActiveRec
         if(ancestor && n.guessBelow) Text(stringResource(R.string.st_history_maybe))
         if(n.below>0) Text(pluralStringResource(R.plurals.plant_story_family_below,n.below,n.below))
         n.cross?.let { c ->
-            StoryLink(if(ancestor) stringResource(R.string.plant_story_family_pollen_line,c.pollenName)
-                else stringResource(R.string.plant_story_family_cross_line,c.fullName)) {onCross(c.id)}
+            val label = if (ancestor) stringResource(R.string.plant_story_family_pollen_line,c.pollenName)
+                else stringResource(R.string.plant_story_family_cross_line,c.fullName)
+            if (onCross == null) Text(label) else StoryLink(label) { onCross(c.id) }
         }
     }
 }

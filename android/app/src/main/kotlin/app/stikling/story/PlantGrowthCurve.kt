@@ -29,14 +29,16 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.hypot
 
-/** Inline in the plant view (not a nested scroll). A chart point opens its exact local timeline entry. */
+/** Inline in the plant or propagation profile. A chart point opens its exact local timeline entry. */
 @Composable
-internal fun PlantGrowthCurve(collection: CollectionView, plantId:String,onHistoryEntry:(String)->Unit) {
+internal fun PlantGrowthCurve(
+    collection: CollectionView, id: String, onHistoryEntry: (String) -> Unit, subject: SubjectType = SubjectType.Plant,
+) {
     val r=LocalResources.current
     val lang=stringResource(R.string.today_language)
-    StoryHost(collection,plantId,R.string.plant_story_not_found,null,inline=true,read={s->
+    StoryHost(collection,id,R.string.plant_story_not_found,null,inline=true,read={s->
         GrowthCurveLoader(s.store,s.owner.space,s.owner.person,s.zone)
-            .load(plantId,SubjectType.Plant,s.language.startsWith("da"))
+            .load(id,subject,s.language.startsWith("da"))
     }) { page, owner, app, _ ->
         val charts=remember(page,r,lang){page.charts(GrowthWords(r,lang))}
         GrowthContent(charts) { id ->

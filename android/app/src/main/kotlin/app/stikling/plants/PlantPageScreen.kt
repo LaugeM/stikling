@@ -99,9 +99,11 @@ internal class PlantLinks(
     val propagate: (() -> Unit)? = null,
     /** Makes a label for it. */
     val labels: (() -> Unit)? = null,
+    val story: (() -> Unit)? = null,
+    val family: (() -> Unit)? = null,
 ) {
     /** The same with another way [back]. */
-    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels)
+    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, story, family)
 }
 
 @Composable
@@ -339,7 +341,7 @@ private fun Ready(
         canLog = canLog, canCare = page.row.active, busy = state.busy,
         kind = WateringForms.doneKind(page.form),
         done = page.diary.firstOrNull { it.day == today }?.entries.orEmpty().any { it is DiaryCare && it.isWatering },
-        menu = { doing.open("menu") }.takeIf { links.edit != null },
+        menu = { doing.open("menu") }.takeIf { links.edit != null || links.story != null },
         note = { open("note") }, care = { open("care") }, water = { actions.water(WateringForms.doneKind(page.form)) },
     )
 
@@ -532,6 +534,8 @@ private fun Ready(
         }), busy, state.problem, close) {
             send { actions.delete(entry) }
         }
+        which == "menu" && links.edit == null && links.story != null ->
+            MenuSheet("menu", R.string.plant_form_actions, doing) { PlantReaderMenuRows(doing) }
         isAction(which) && links.edit != null -> if (which.startsWith("act:")) PlantActionSheet(which, doing) else PlantActionsMenu(which, doing, state.departure?.takeIf { canMark }?.let { stored ->
             PlantLeaving({ status ->
                 // One that was sent and not saved is gone on with
@@ -789,7 +793,7 @@ private fun BackRow(row: PlantRow?, links: PlantLinks, menu: (() -> Unit)? = nul
         links.edit?.let {
             IconButton(it) { Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.plant_form_edit), tint = MaterialTheme.colorScheme.primary) }
         }
-        if (menu == null && links.edit == null) links.labels?.let { print ->
+        if (links.edit == null) links.labels?.let { print ->
             IconButton(print) {
                 Icon(painterResource(R.drawable.ic_tag), stringResource(R.string.label_selection_print_label))
             }
@@ -828,6 +832,9 @@ private fun LazyListScope.profile(
         Column(Modifier.padding(bottom = 14.dp)) {
             BackRow(row, links, bar.menu)
             Name(row, names, doing)
+            if (page.hasFamily) links.family?.let {
+                app.stikling.story.StoryLink(stringResource(R.string.story_family_tree_link), it)
+            }
         }
     }
     item(key = "photo") {
@@ -1022,6 +1029,9 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     row.medium?.let { Fact(R.string.plants_medium, text.medium(it)) }
                     doing.standing?.let { movedLine(it, today, text) }?.let { Fact(R.string.plant_actions_moved, it) }
                     if (row.plant.tags.isNotEmpty()) Fact(R.string.plants_tags, row.plant.tags.joinToString(", "))
+                }
+                if (page.hasFamily) links.family?.let {
+                    app.stikling.story.StoryLink(stringResource(R.string.story_see_family_tree), it)
                 }
                 Family(page, names, links)
             }
