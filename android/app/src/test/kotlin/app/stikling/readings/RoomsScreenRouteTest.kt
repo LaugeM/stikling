@@ -56,17 +56,15 @@ class RoomsScreenRouteTest {
         shown("Green room");ui.onNodeWithText("Mark plants").performScrollTo().performClick();shown("Which plant is it?")
     }
 
-    /** Check the unmerged, rendered caption and the merged, spoken button separately. */
+    /** The single back button announces the visible destination in both languages. */
     private fun expectBack(caption:String):SemanticsNodeInteraction {
-        val spoken=ui.activity.getString(R.string.r7_back)
-        val match=hasText(spoken) and hasClickAction()
-        ui.onAllNodesWithText(spoken).assertCountEquals(1)
+        val match=hasText(caption) and hasClickAction()
         ui.onAllNodes(match).assertCountEquals(1)
         val button=ui.onNode(match)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role,Role.Button))
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Text,listOf(AnnotatedString(spoken))))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Text,listOf(AnnotatedString(caption))))
         ui.onNode(hasText(caption) and hasAnyAncestor(hasClickAction()),useUnmergedTree=true).assertExists()
-        ui.onAllNodes(hasText(caption) and hasClickAction()).assertCountEquals(0)
+        ui.onAllNodes(hasText(ui.activity.getString(R.string.r7_back)) and hasClickAction()).assertCountEquals(0)
         return button
     }
 

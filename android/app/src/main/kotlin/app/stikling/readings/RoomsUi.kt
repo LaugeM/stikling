@@ -40,7 +40,7 @@ internal fun RoomsHost(collection:CollectionView,route:String,back:()->Unit,defa
             var formBack by remember { mutableStateOf<(() -> Unit)?>(null) }
             val parent = remember { mutableStateOf<String?>(null) }
             CompositionLocalProvider(RoomBack provides { f -> formBack=f }, RoomParentName provides parent) {
-                BackButton(parent.value ?: defaultParent, stringResource(R.string.r7_back)) { formBack?.invoke() ?: back() }
+                BackButton(parent.value ?: defaultParent) { formBack?.invoke() ?: back() }
                 if(active!=null) {
                     var session by remember(active) { mutableStateOf<RoomsSession?>(null) }
                     var failed by remember(active) { mutableStateOf(false) }
