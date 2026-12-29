@@ -12,6 +12,7 @@ import app.stikling.core.moving.integerText
 import app.stikling.core.plantform.formText
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.serialization.json.*
 
@@ -46,7 +47,7 @@ data class TreatmentStep(val id: String, val daysAfter: Int, val what: String?, 
     })
 }
 
-enum class PlanIssue { NeedsName, RepeatTooShort, NeedsStep, StepsApart, NeedsWhat }
+enum class PlanIssue { NeedsName, RepeatTooShort, NeedsStep, StepsApart, NeedsWhat, DurationTooLong }
 data class TreatmentPlanDraft(val name: String?, val notes: String?, val steps: List<TreatmentStep>, val repeatAfterDays: Int?) {
     fun errors(): List<PlanIssue> = buildList {
         if (formText(name) == null) add(PlanIssue.NeedsName)
@@ -54,13 +55,15 @@ data class TreatmentPlanDraft(val name: String?, val notes: String?, val steps: 
         if (steps.isEmpty()) add(PlanIssue.NeedsStep) else {
             if (steps.first().daysAfter != 0 || steps.drop(1).any { it.daysAfter < 1 }) add(PlanIssue.StepsApart)
             if (steps.any { formText(it.what) == null && it.recipeId == null }) add(PlanIssue.NeedsWhat)
+            if (summary.durationOutOfRange) add(PlanIssue.DurationTooLong)
         }
     }
     /** The screen formats these numbers using the matching singular and plural resources. */
     val summary: PlanSummary get() {
         val days = steps.sumOf { it.daysAfter.toLong() }
-        require(days in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong())
-        return PlanSummary(steps.size, days.toInt().takeIf { it > 0 }, repeatAfterDays?.takeIf { it > 0 })
+        val invalid = days !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()
+        return PlanSummary(steps.size, days.takeIf { !invalid && it > 0 }?.toInt(),
+            repeatAfterDays?.takeIf { it > 0 }, invalid)
     }
     fun addStep(id: String) = copy(steps = steps + TreatmentStep(id, if (steps.isEmpty()) 0 else 7,null,null,null))
     fun repeat(on: Boolean) = copy(repeatAfterDays = if (!on) null else steps.lastOrNull()?.daysAfter?.takeIf { steps.size > 1 && it > 0 } ?: 4)
@@ -77,11 +80,13 @@ data class TreatmentPlanDraft(val name: String?, val notes: String?, val steps: 
         s.daysAfter < 1 -> s.copy(daysAfter = 7)
         else -> s
     } })
-    fun save(context: WriteContext, role: CollectionRole, original: RawRecord? = null) =
-        FeedWrites(context,role).save(FeedCatalogue.TreatmentPlan,buildJsonObject {
+    fun save(context: WriteContext, role: CollectionRole, original: RawRecord? = null): RecordWrite {
+        require(!summary.durationOutOfRange) { "The total plan duration cannot be represented." }
+        return FeedWrites(context,role).save(FeedCatalogue.TreatmentPlan,buildJsonObject {
             put("name",name.planJson()); put("notes",notes.planJson()); put("steps",JsonArray(steps.map { it.wire() }))
             put("repeatAfterDays",JsonPrimitive(repeatAfterDays))
         },original?.withLegacyStepComparisonIds())
+    }
     companion object {
         fun start(id: String) = TreatmentPlanDraft(null,null,emptyList(),null).addStep(id)
         fun read(data: JsonObject) = TreatmentPlanDraft(data.text("name"),data.text("notes"),data.planList("steps").map {
@@ -103,7 +108,7 @@ private fun RawRecord.withLegacyStepComparisonIds(): RawRecord {
     })
     return edit(listOf(JsonEdit.Set(listOf(JsonStep.Field(field)), comparison)))
 }
-data class PlanSummary(val steps: Int, val days: Int?, val repeats: Int?)
+data class PlanSummary(val steps: Int, val days: Int?, val repeats: Int?, val durationOutOfRange: Boolean = false)
 data class TreatmentPlanEntry(val raw: RawRecord, val draft: TreatmentPlanDraft) {
     fun delete(context: WriteContext, role: CollectionRole) = FeedWrites(context,role).delete(FeedCatalogue.TreatmentPlan,raw)
 }
