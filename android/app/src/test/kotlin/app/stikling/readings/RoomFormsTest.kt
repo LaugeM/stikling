@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import app.stikling.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.PhotoSize
+import app.stikling.R
 import app.stikling.photos.TestPhotos
 import app.stikling.edits.SheetCopy
 import app.stikling.plantform.*
