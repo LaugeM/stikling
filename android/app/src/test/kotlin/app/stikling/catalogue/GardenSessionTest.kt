@@ -844,10 +844,31 @@ class GardenSessionTest {
         }.toString())
         memory.saveLocal(listOf(product,supply,mix,purchase))
         val s = session()
+        // The second answer comes from a can that was made already, as in a sheet from before the fixed ids
+        s.saveCan(id(254),mix.data,JsonPrimitive(1),date,false)
         val old = requireNotNull(s.saveCan(id(254),mix.data,JsonPrimitive(1),date,false).nextSheet)
         assertFalse(old.getValue("source").jsonObject.hasStableStockRequest())
         s.acceptStock(old.txt("request"),old.getValue("source").jsonObject,old.getValue("draft").jsonObject.rows("lines"))
         assertEquals("2",memory.list(space,"supplyEntries").single { !it.isDeleted() }.data.txt("amount"))
+    }
+
+    @Test fun whatTheServerHasAsDeletedIsNeitherShownNorTakenFrom() = runBlocking {
+        fun gone(kind: String, n: Int, name: String, more: JsonObject = JsonObject(emptyMap())) = RawRecord.read(space,kind,
+            buildJsonObject {
+                put("id",id(n)); put("name",name); more.forEach { (key,value) -> put(key,value) }
+                put("updatedAt","2026-12-03T12:00:00Z"); put("deletedAt","2026-12-03T12:00:00Z"); put("DeletedAt",JsonNull)
+            }.toString())
+        val product = raw("products",261,buildJsonObject { put("name","Product") })
+        val bottle = buildJsonObject { put("productId",product.key.id); put("unit","Millilitres") }
+        val dose = FeedScreenRules.newDose(product.data).with("amount",JsonPrimitive(2))
+        val feed = gone("feeds",262,"Feed"); val soil = gone("soilMixes",263,"Soil"); val supply = gone("supplies",264,"Bottle",bottle)
+        memory.saveLocal(listOf(product,feed,soil,supply))
+        val s = session()
+        assertTrue(s.load(FeedCatalogue.Feed,"da",labels,emptyList()).feeds!!.feeds.isEmpty())
+        assertTrue(s.load(FeedCatalogue.SoilMix,"da",labels,emptyList()).soil!!.mixes.isEmpty())
+        assertTrue(FeedScreenRules.takeoff(listOf(dose),JsonPrimitive(1),listOf(supply.data)).isEmpty())
+        assertEquals(1,FeedScreenRules.takeoff(listOf(dose),JsonPrimitive(1),
+            listOf(raw("supplies",265,JsonObject(bottle + ("name" to JsonPrimitive("Bottle")))).data)).size)
     }
 
     @Test fun aRestoredFeedLabelCannotOverwriteANewerDoseWhenTheProductIsRemoved() = runBlocking {

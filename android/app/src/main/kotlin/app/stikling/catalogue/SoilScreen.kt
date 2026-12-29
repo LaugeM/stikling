@@ -216,7 +216,7 @@ import kotlinx.serialization.json.*
                     "retire"->{
                         // The button acts on the state it showed. A newer decision stands, as on the web.
                         val row=find("soilMixes",src.txt("id"))
-                        if (row==null || row.data.value("deletedAt").let { it!=null && it!=JsonNull } ||
+                        if (row==null || !row.isLiveForLinks() ||
                             row.data.value("retiredOn") != src.value("retiredOn")) emptyList()
                         else listOf(soil.toggleRetired(row,dayNow()))
                     }

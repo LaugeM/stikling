@@ -264,7 +264,7 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
                         update(i,if(target==null)ColumnMatch(Column.valueOf(id)) else ColumnMatch(Column.OwnField,target))
                     }
                     val own=m.own
-                    if(own!=null && own.existingId==null && own.restoring==null)Choice(w.get("Account.ImportKindOfField"),own.kind.name,FieldKind.entries.map{it.name to w.get("Account.ImportKind"+it.name)}){
+                    if(own!=null && current.definitions.mayChooseKind(own))Choice(w.get("Account.ImportKindOfField"),own.kind.name,FieldKind.entries.map{it.name to w.get("Account.ImportKind"+it.name)}){
                         update(i,m.copy(own=own.copy(kind=FieldKind.valueOf(it))))
                     }
                 }

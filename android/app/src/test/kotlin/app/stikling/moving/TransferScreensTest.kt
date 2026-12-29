@@ -132,7 +132,8 @@ class TransferScreensTest {
         app.onNode(hasSetTextAction()).performTextInput(broken)
         click(use)
         waitFor(words.get("Import.UnclosedQuote"))
-        app.onNodeWithText(words.get("Account.ImportPlantsLabel")).assertDoesNotExist()
+        // The way back is called the same, and can be pressed
+        app.onNode(hasText(words.get("Account.ImportPlantsLabel")) and hasClickAction().not()).assertDoesNotExist()
         Assert.assertTrue(runBlocking { application.records.open().list(MainSpaces.collection, "plants").isEmpty() })
         click(words.get("Common.Back"))
         app.onNode(hasSetTextAction()).assertTextContains(broken)
@@ -160,7 +161,7 @@ class TransferScreensTest {
         waitFor(dates + words.get("Account.ImportDayFirst"))
         val one = words.count("Common.Plant", 1)
         click(words.get("Account.ImportNextCheck", one))
-        waitFor("2024-04-03")
+        waitFor(words.get("Account.ImportGot", dayText("2024-04-03", "en", DateStyle.MonthFirst)))
         click(words.get("Account.ImportAddPlants", one))
         waitFor(words.count("Account.ImportAdded", 1))
         val saved = runBlocking { application.records.open().list(MainSpaces.collection, "plants").single() }
@@ -194,7 +195,7 @@ class TransferScreensTest {
         waitFor(words.get("Account.ImportDatesInFile") + ": " + words.get("Account.ImportDayFirst"))
         val two = words.count("Common.Plant", 2)
         click(words.get("Account.ImportNextCheck", two))
-        waitFor("2024-04-03")
+        waitFor(words.get("Account.ImportGot", dayText("2024-04-03", "da", DateStyle.DayFirst)))
         click(words.get("Account.ImportAddPlants", two))
         waitFor(words.count("Account.ImportAdded", 2))
         val saved = runBlocking { application.records.open().list(MainSpaces.collection, "plants") }

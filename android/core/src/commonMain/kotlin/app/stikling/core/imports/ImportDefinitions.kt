@@ -41,11 +41,17 @@ class ImportDefinitions internal constructor(
         val settings = try { OwnFieldsPageLoader.definition(row) } catch (_: IllegalArgumentException) { return null }
         // A bare tombstone has no settings to reuse. For a full definition keep
         // its actual type, flags and choices rather than overwriting them with guesses.
-        val bare = settings.name.isEmpty() && listOf("kind", "choices", "isLink", "severalPicks").all { row.data.webField(it) == null }
-        return if (bare) requested.copy(restoring = bound)
+        return if (row.isBare()) requested.copy(restoring = bound)
         else OwnTarget(settings.name.ifEmpty { requested.name }, settings.kind, choices = settings.choices,
             link = settings.isLink, several = settings.severalPicks, restoring = bound)
     }
+
+    private fun RawRecord.isBare() = data.text("name").isNullOrEmpty() &&
+        listOf("kind", "choices", "isLink", "severalPicks").all { data.webField(it) == null }
+
+    /** Whether the kind is the person's to choose: for a new field, and for a removed one that sync kept no kind for. */
+    fun mayChooseKind(own: OwnTarget) =
+        own.existingId == null && (own.restoring == null || removedById[own.restoring.id]?.isBare() == true)
 
     /** A heading that can't become a field, for instance since two removed fields have its name, isn't offered as one. */
     fun offersNewField(heading: String, danish: Boolean) =

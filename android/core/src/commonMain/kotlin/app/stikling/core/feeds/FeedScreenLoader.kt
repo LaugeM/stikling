@@ -4,6 +4,7 @@ import app.stikling.core.measurements.bool
 import app.stikling.core.measurements.idAt
 import app.stikling.core.measurements.text
 import app.stikling.core.model.displayNameOrder
+import app.stikling.core.storage.isDeletedByNameOnly
 import app.stikling.core.storage.webField
 import app.stikling.core.model.*
 import app.stikling.core.plantform.formText
@@ -67,7 +68,7 @@ class FeedScreenLoader(private val store: RecordStore, private val space: Record
     companion object {
         internal fun read(rows: Map<String,List<JsonObject>>, zone: TimeZone, language: String, role: CollectionRole,
             labels: FeedScreenLabels): FeedScreenData {
-            fun live(kind: String) = rows[kind].orEmpty().filter { it.text("deletedAt") == null }
+            fun live(kind: String) = rows[kind].orEmpty().filter { it.text("deletedAt") == null && !it.isDeletedByNameOnly() }
             val order=displayNameOrder(language.substringBefore('-').equals("da",true))
             val nullableOrder=nullsFirst(order)
             fun sorted(items: List<JsonObject>)=items.sortedWith { a,b -> nullableOrder.compare(a.text("name"),b.text("name")) }

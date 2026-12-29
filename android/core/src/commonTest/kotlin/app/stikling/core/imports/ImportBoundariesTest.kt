@@ -1,5 +1,6 @@
 package app.stikling.core.imports
 
+import app.stikling.core.fields.FieldKind
 import app.stikling.core.measurements.text
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -182,6 +183,26 @@ class ImportBoundariesTest {
             CollectionRole.Editor, true).records.single { it.key == gone.key }
         assertTrue(undone.isDeleted())
         assertNull(undone.data.webField("name"), "A bare sync tombstone must not retain the imported field settings.")
+    }
+
+    @Test
+    fun aRemovedFieldWithoutAKindGetsTheKindThatWasChosen() {
+        val sheet = ImportSheet.read("Kaldenavn;Mærke\nÆble;Blå")
+        val id = app.stikling.core.fields.fieldId("Mærke")
+        fun gone(more: String) = RawRecord.read(space, "ownFields", """{"id":"$id",$more"deletedAt":"2026-10-12T12:00:00Z"}""")
+        val data = snapshot(plants, gone(""))
+        val match = columns(data, sheet).last()
+        val own = assertNotNull(match.own)
+        assertTrue(data.definitions.mayChooseKind(own))
+        val chosen = columns(data, sheet).dropLast(1) + match.copy(own = own.copy(kind = FieldKind.Choice))
+        assertEquals(chosen, ImportColumns.currentTargets(chosen, data.definitions, true))
+        val field = add(data, sheet, chosen).records.single { it.key.id == id }
+        assertFalse(field.isDeleted())
+        assertEquals("Choice", field.data.text("kind"))
+        assertEquals(listOf("Blå"), field.data.getValue("choices").jsonArray.map { it.jsonPrimitive.content })
+
+        val whole = snapshot(plants, gone(""""name":"Mærke","kind":"Choice","choices":["Rød"],"""))
+        assertFalse(whole.definitions.mayChooseKind(assertNotNull(columns(whole, sheet).last().own)))
     }
 
     @Test

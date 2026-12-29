@@ -3,8 +3,7 @@ package app.stikling.catalogue
 import app.stikling.ActiveRecords
 import app.stikling.core.feeds.*
 import app.stikling.core.edits.EditAnswers
-import app.stikling.core.storage.isDeleted
-import app.stikling.core.storage.isDeletedByNameOnly
+import app.stikling.core.storage.isLiveForLinks
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.latestSettings
@@ -92,7 +91,7 @@ internal class GardenSession(
             val fresh = (write as RecordWrite.New).record
             require(fresh.key.space == owner.space && fresh.key.kind == page.kind)
             val previous = store.find(fresh.key) ?: return listOf(write)
-            if (previous.data.value("deletedAt").let { it != null && it != JsonNull }) throw GardenGone()
+            if (!previous.isLiveForLinks()) throw GardenGone()
             if (CatalogueFormEdits.fields(page,previous.data) != CatalogueFormEdits.fields(page,fresh.data))
                 throw GardenChanged()
             return emptyList()
@@ -109,7 +108,7 @@ internal class GardenSession(
             }
         }
         suspend fun live(kind: String, id: String) =
-            find(kind,id)?.takeUnless { it.isDeleted() || it.data.isDeletedByNameOnly() } ?: throw GardenGone()
+            find(kind,id)?.takeIf { it.isLiveForLinks() } ?: throw GardenGone()
         suspend fun list(kind: String) = store.list(owner.space,kind)
         suspend fun unchanged(kind: String, displayed: JsonObject): RawRecord {
             val row = live(kind,displayed.txt("id"))
@@ -165,7 +164,7 @@ internal class GardenSession(
     suspend fun removeShownMix(request: String, shown: JsonObject, recipe: Boolean, language: String) {
         commit(request) {
             val row = find("feedMixings",shown.txt("id")) ?: return@commit emptyList()
-            if (row.data.value("deletedAt").let { it != null && it != JsonNull }) return@commit emptyList()
+            if (!row.isLiveForLinks()) return@commit emptyList()
             if (row.data != shown) throw GardenChanged()
             // The recipe action promises to undo the LAST bottle; feed history also allows
             // an older can to be removed. Recheck the promised record under the write lock.
@@ -190,7 +189,7 @@ internal class GardenSession(
             val snapshot = shownMixings ?: throw GardenChanged()
             val expected = snapshot.associateBy { guid(it.txt("id")) ?: throw GardenChanged() }
             if (expected.size != snapshot.size) throw GardenChanged()
-            val actual = all.filter { !it.isDeleted() && guid(it.data.txt("batchId")) == b.key.id }
+            val actual = all.filter { it.isLiveForLinks() && guid(it.data.txt("batchId")) == b.key.id }
             if (actual.size != expected.size || actual.any { expected[it.key.id]?.toString() != it.data.toString() })
                 throw GardenChanged()
             soil.batch.deleteBatch(b.key.id,b,all,list("supplyEntries"))
@@ -240,8 +239,8 @@ internal class GardenSession(
      * only suppresses an ambiguous replay, not an offer for a new mixing or a modern form.
      * An entry that still says what it was, such as a purchase, was never a deduction. */
     private fun List<RawRecord>.hasUnidentifiedUndo() = any {
-        (it.isDeleted() || it.data.isDeletedByNameOnly()) && guid(it.data.txt("usedForId")) == null &&
-            it.data.txt("kind") == null
+        !it.isLiveForLinks() && guid(it.data.txt("usedForId")) == null &&
+            it.data.txt("kind").isEmpty()
     }
 
     private fun canOfferStock(entries: List<RawRecord>, mixingId: String, traceable: Boolean) =
@@ -275,7 +274,7 @@ internal class GardenSession(
                 if (!source.hasStableStockRequest() && entries.hasUnidentifiedUndo()) throw GardenStockUncertain()
                 return@commit wanted
             }
-            val live = claims.filterNot { it.isDeleted() || it.data.isDeletedByNameOnly() }.associateBy { it.key }
+            val live = claims.filter { it.isLiveForLinks() }.associateBy { it.key }
             if (wanted.isNotEmpty() && wanted.size == live.size && wanted.all { write ->
                 val next = (write as RecordWrite.New).record
                 live[next.key]?.let { sameDeduction(it.data,next.data) } == true

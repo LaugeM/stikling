@@ -2,6 +2,8 @@ package app.stikling.core.edits
 
 import app.stikling.core.plantform.formStamp
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.isDeletedToAll
+import app.stikling.core.storage.isDeletedToOne
 import app.stikling.core.storage.setEdits
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.SyncRules
@@ -70,7 +72,8 @@ class EditBase private constructor(val row: RawRecord, val comesBack: Boolean) {
     }
 }
 
-internal fun JsonObject.isGone() = webField("deletedAt").let { it != null && it != JsonNull }
+/** Deleted to the web or to sync. Saving onto a record the server has as deleted would only look saved. */
+internal fun JsonObject.isGone() = isDeletedToAll() || isDeletedToOne()
 
 /**
  * Whether a record was changed after it was made. For a form for something new whose first save went through without the
