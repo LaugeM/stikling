@@ -411,7 +411,8 @@ class OwnFieldsScreenTest {
         show(); waitFor("Season"); click("Season")
         ui.onAllNodes(hasSetTextAction())[1].performScrollTo().performTextInput("Gold")
         ui.onAllNodes(hasSetTextAction())[0].performScrollTo().performTextReplacement("Flower colour")
-        click("Rename")
+        // The first says "Rename" for the field, the other is the choice's own.
+        ui.onAllNodesWithText("Rename")[0].performScrollTo().performClick()
         ui.waitUntil(15000) { pump(); saved.get() == 1 && model.writing == null && model.outcome == null &&
             model.rows(editor)?.singleOrNull()?.name == "Flower colour" }
         click("Add")
