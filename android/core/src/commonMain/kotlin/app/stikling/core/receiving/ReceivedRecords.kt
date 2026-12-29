@@ -72,6 +72,7 @@ class ReceivedRecords(private val copy: ShareCopy, private val ctx: WriteContext
             val row = if (copy.plant) newPlantFormDefaults() + fields
                 else PropagationFormRow.read(fields, null, copy.localId, today, original = true)
             row.forEach { (key, value) -> put(key, value) }
+            if (!copy.plant) put("inPlantMedium", copy.propagation?.medium in setOf("Soil", "OrchidBark", "Leca", "Pon"))
         }
         val arrival = record("timeline", copy.arrivalId) {
             put("createdBy", ctx.createdBy)
