@@ -23,9 +23,9 @@ class TidyCatalogueTest {
             editor, false, TidyRemoval(kind,id), TidyRemoval(kind,id))
 
     @Test fun aPlantWithConflictingStorageAndWebIdsCannotBecomeACleanupSuggestion() = runTest {
-        val fields = """ "Id":"abcdef00-1234-4567-89ab-000000000044", "livesElsewhere":true,"tags":["test"] """
+        val fields = """ "Id":"abcdef00-1234-4567-89ab-000000000044", "status":"Sold","tags":["test"] """
         assertFailsWith<IllegalArgumentException> { choices(store("plants", fields)) }
-        val matching = """ "Id":"${id.uppercase()}", "livesElsewhere":true,"tags":["test"] """
+        val matching = """ "Id":"${id.uppercase()}", "status":"Sold","tags":["test"] """
         assertEquals(listOf("test"), choices(store("plants", matching)).unusedTags)
     }
 
