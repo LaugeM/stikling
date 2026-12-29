@@ -15,7 +15,11 @@ import kotlinx.serialization.json.*
 
 data class UsedTag(val name: String, val plants: Int)
 data class TagPlant(val id: String, val name: String)
-data class TagsPage(val tags: List<UsedTag>, val activePlants: List<TagPlant>, val language: String) {
+data class TagsPage(val tags: List<UsedTag>, val activePlants: List<TagPlant>, val language: String,
+    private val assignments: Map<String, List<String>>) {
+    /** Compare only the plants and spellings a global rename would change. */
+    fun renameTargets(name: String): List<String> = assignments[TagPageRules.identity(name)].orEmpty().sorted()
+
     val showSearch get() = activePlants.size > 10
 
     /** Selections survive changing or clearing the search box; it only limits what is shown. */
@@ -81,6 +85,7 @@ class TagsPageLoader(private val store: RecordStore, private val space: RecordSp
         /** The active list and counts come from the same snapshot. Gone plants still count for tags. */
         fun read(rows: List<RawRecord>, zone: TimeZone, language: String): TagsPage {
             val names = linkedMapOf<String, UsedTag>()
+            val assignments = mutableMapOf<String, MutableList<String>>()
             val choices = mutableListOf<TagPlant>()
             for (row in rows) {
                 val data = row.data
@@ -98,6 +103,7 @@ class TagsPageLoader(private val store: RecordStore, private val space: RecordSp
                 for (raw in tags) {
                     val tag = TagPageRules.clean(raw) ?: continue
                     val k = DotNetText.ignoreCaseKey(tag)
+                    assignments.getOrPut(k) { mutableListOf() }.add(row.key.id + tag)
                     if (seen.add(k)) names[k] = names[k]?.let { it.copy(plants = it.plants + 1) } ?: UsedTag(tag, 1)
                 }
                 val plantedWith = data.idAt("pottedWithPlantId")
@@ -111,7 +117,7 @@ class TagsPageLoader(private val store: RecordStore, private val space: RecordSp
             }
             val order = displayNameOrder(danish(language))
             return TagsPage(names.values.sortedWith { a,b -> order.compare(a.name,b.name) },
-                choices.sortedWith { a,b -> order.compare(a.name,b.name) }, language)
+                choices.sortedWith { a,b -> order.compare(a.name,b.name) }, language, assignments)
         }
 
         private val enumNumber = Regex("[+-]?[0-9]+")

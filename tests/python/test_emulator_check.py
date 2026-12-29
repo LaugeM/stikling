@@ -128,6 +128,97 @@ class EmulatorCheckTests(unittest.TestCase):
         dumps = [c for c in calls if "uiautomator" in c]
         self.assertEqual(2, len(dumps))
 
+    def long_page(self, rows):
+        """A phone where each scroll shows the next row and every command takes two seconds."""
+        phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
+        clock, at, reads = [0.0], [0], []
+
+        def adb(*args, **more):
+            clock[0] += 2
+            if "dumpsys" in args[-1]:
+                return "cur=1080x2376"
+            if "input swipe" in args[-1]:
+                at[0] = min(at[0] + 1, rows)
+                return ""
+            reads.append(at[0])
+            return SCREEN.replace("Photo of Test fern", f"Row {at[0]}.")
+
+        phone.adb = adb
+        self.enterContext(unittest.mock.patch.object(check.time, "monotonic", lambda: clock[0]))
+        self.enterContext(unittest.mock.patch.object(check.time, "sleep", lambda seconds: None))
+        return phone, reads
+
+    def test_a_long_page_is_scrolled_for_as_long_as_it_moves(self):
+        phone, reads = self.long_page(40)
+        self.assertEqual(500, phone.find("Row 40.", wait=0)["top"])
+        self.assertEqual(list(range(41)), reads)
+        with self.assertRaises(check.CheckFailed):
+            phone.find("Not there", wait=0)
+
+    def test_a_page_is_scrolled_up_until_its_top_shows(self):
+        phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
+        clock, at, swipes = [0.0], [3], []
+
+        def adb(*args, **more):
+            clock[0] += 2
+            if "dumpsys" in args[-1]:
+                return "cur=1080x2376"
+            if "input swipe" in args[-1]:
+                _, _, _, start, _, stop, _ = args[-1].split()
+                swipes.append(int(stop) - int(start))
+                at[0] = max(at[0] - 1, 0)
+                return ""
+            return SCREEN.replace("Photo of Test fern", f"Row {at[0]}.")
+
+        phone.adb = adb
+        with unittest.mock.patch.object(check.time, "monotonic", lambda: clock[0]), \
+                unittest.mock.patch.object(check.time, "sleep", lambda seconds: None):
+            phone.to_top("Row 0.")
+            self.assertEqual(3, len(swipes))
+            self.assertTrue(all(way > 0 for way in swipes))
+            with self.assertRaises(check.CheckFailed):
+                phone.to_top("Not there")
+
+    def walk_more(self, forgets):
+        """Walks through More on a phone that keeps its place there, or loses it once by jumping to the end."""
+        rows = [check.texts(check.LANGUAGES["en"][0])[row] for _, row, _ in check.MORE]
+        opened, tops = [], []
+
+        class Phone:
+            place, forgotten = 5, not forgets
+
+            def to_top(self, text):
+                tops.append(text)
+                self.place = 0
+
+            def find(self, text, whole=False, wait=4):
+                if text in rows and whole:
+                    if rows.index(text) == 4 and not self.forgotten:
+                        self.forgotten, self.place = True, len(rows)
+                    if rows.index(text) < self.place:
+                        raise check.CheckFailed(text)
+                    self.place = rows.index(text)
+                return text
+
+            def tap(self, node):
+                opened.append(node)
+
+            def __getattr__(self, name):
+                return lambda *args, **more: None
+
+        walk = check.Walk(Phone(), "look", "en")
+        walk.tab = walk.seen = lambda *args: None
+        walk.pages()
+        self.assertEqual(rows, [row for row in opened if row in rows])
+        self.assertIn(walk.text["sitter_sheet_away_sitter_sheet"], opened)
+        return len(tops)
+
+    def test_more_is_gone_through_from_the_top_once_when_it_keeps_its_place(self):
+        self.assertEqual(1, self.walk_more(forgets=False))
+
+    def test_a_row_that_is_above_the_place_is_looked_for_from_the_top(self):
+        self.assertEqual(2, self.walk_more(forgets=True))
+
     def test_the_import_is_started_once_more_but_not_when_the_app_failed(self):
         def prepare(first, crash=""):
             """What the first try shows. A second one works."""
@@ -156,6 +247,17 @@ class EmulatorCheckTests(unittest.TestCase):
             prepare("The import failed: no room")
         with self.assertRaisesRegex(check.CheckFailed, "Oh no"):
             prepare("Importing", "E/AndroidRuntime( 99): Process: app.stikling, PID: 99\nE/AndroidRuntime( 99): Oh no")
+
+    def test_the_example_adds_a_plant_today_so_the_plant_year_has_cards_on_any_date(self):
+        for month, date in ((1, 1), (1, 19), (7, 15), (12, 31)):
+            now = datetime.datetime(2027, month, date, 12, tzinfo=datetime.timezone.utc)
+            created = [plant["createdAt"][:10] for plant in check.example(now)["plants"]]
+            self.assertIn(now.date().isoformat(), created)
+
+    def test_propagation_results_is_known_by_a_text_that_shows_with_the_examples_cutting(self):
+        self.assertTrue(check.example(datetime.datetime(2027, 3, 1, tzinfo=datetime.timezone.utc))["propagations"])
+        looked_for = {route: text for route, _, text in check.MORE}
+        self.assertEqual("plant_stats_stats_hint", looked_for["propagation-results"])
 
     def test_the_example_uses_the_backups_names_and_ids_of_its_own(self):
         example = check.example(datetime.datetime(2026, 11, 1, 12, tzinfo=datetime.timezone.utc))

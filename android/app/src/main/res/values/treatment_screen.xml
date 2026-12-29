@@ -1,0 +1,17 @@
+<resources>
+    <string name="treatment_screen_make_plan">Make a treatment plan</string>
+    <string name="treatment_screen_start">Start today\'s treatment</string>
+    <string name="treatment_screen_continue">Continue today\'s treatment</string>
+    <string name="treatment_screen_other">Log a treatment</string>
+    <string name="treatment_screen_tick_more">Tick off more</string>
+    <plurals name="treatment_screen_treated">
+        <item quantity="one">Treated %1$d of %2$d plant</item>
+        <item quantity="other">Treated %1$d of %2$d plants</item>
+    </plurals>
+    <string name="treatment_screen_plan_too_long">Shorten the plan: the days between steps add up to more than this app can show.</string>
+    <string name="treatment_screen_hint">Tick off the plants on a checklist as you treat them.</string>
+    <plurals name="treatment_screen_today">
+        <item quantity="one">%1$d of %2$d plant ticked off today.</item>
+        <item quantity="other">%1$d of %2$d plants ticked off today.</item>
+    </plurals>
+</resources>

@@ -23,6 +23,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -644,7 +645,7 @@ class OwnKindsScreenTest {
             ))
         }
         app.onNodeWithText("More").performClick()
-        app.onNodeWithText("Kinds of care").performClick()
+        app.onNodeWithText("Kinds of care").performScrollTo().performClick()
         waitFor("Misted")
         app.onNodeWithText("Misted").performClick()
         waitFor("Edit kind of care")
@@ -701,7 +702,7 @@ class OwnKindsScreenTest {
             ))
         }
         app.onNodeWithText("More").performClick()
-        app.onNodeWithText("Kinds of care").performClick()
+        app.onNodeWithText("Kinds of care").performScrollTo().performClick()
         waitFor("Misted")
         app.onNodeWithText("Misted").performClick()
         waitFor("Edit kind of care")
@@ -741,8 +742,8 @@ class OwnKindsScreenTest {
         app.onNodeWithText("Measurements").assertDoesNotExist()
 
         showMore(CollectionRole.Editor)
-        app.onNodeWithText("Kinds of care").assertIsDisplayed()
-        app.onNodeWithText("Measurements").assertIsDisplayed()
+        app.onNodeWithText("Kinds of care").performScrollTo().assertIsDisplayed()
+        app.onNodeWithText("Measurements").performScrollTo().assertIsDisplayed()
     }
 
     private object NoTokens : TokenStore {

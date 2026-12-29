@@ -59,20 +59,25 @@ internal fun MorePage(
         SettingsTitle(R.string.more)
         Account(account, signIn, sync, removal)
         if (sync.signedIn) SyncSection(sync, refresh)
-        HelpRow(R.string.problems_pests_title, onOpenProblems)
-        HelpRow(R.string.rooms_title, { onOpen(MoreDestination.Rooms) })
-        HelpRow(R.string.wishes_wishlist_title, { onOpen(MoreDestination.Wishlist) })
-        if (sync.active?.canEdit == true) HelpRow(R.string.pots_title, { onOpen(MoreDestination.Pots) })
-        HelpRow(R.string.orders_list_title, { onOpen(MoreDestination.Orders) })
-        HelpRow(R.string.supplies_supplies_back_to_supplies, { onOpen(MoreDestination.Supplies) })
-        HelpRow(R.string.ci_title, { onOpen(MoreDestination.CareIntervals) })
-        if (sync.active?.canEdit == true) {
-            HelpRow(R.string.own_kinds_care_title, { onOpen(MoreDestination.CareKinds) })
-            HelpRow(R.string.own_kinds_measure_title, { onOpen(MoreDestination.MeasureKinds) })
-        }
-        HelpRow(R.string.away_title, { onOpen(MoreDestination.Away()) })
-        photos()
         HelpRow(R.string.settings, { onOpen(MoreDestination.Settings) })
+        val groups = moreEntries.filter {
+            (!it.editorOnly || sync.active?.canEdit == true) && (!it.logOnly || sync.active?.canLog == true)
+        }.groupBy { it.group }
+        for (group in MoreGroup.entries) {
+            val rows = groups[group].orEmpty()
+            if (rows.isEmpty()) continue
+            Text(
+                stringResource(group.heading).uppercase(),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            for (row in rows) when (row.title) {
+                R.string.problems_pests_title -> HelpRow(row.title, onOpenProblems)
+                R.string.photos_title -> photos()
+                else -> HelpRow(row.title, { onOpen(checkNotNull(row.page)()) })
+            }
+        }
         MoreHelpRows(onOpen, signedIn = sync.signedIn)
     }
 }

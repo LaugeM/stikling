@@ -74,18 +74,29 @@ open class StiklingApplication : Application() {
             forget = ::forget,
             clearViewerCopies = {
                 val changed = System.currentTimeMillis()
-                appScope.launch(Dispatchers.IO) { app.stikling.orders.cleanOrderCopies(cacheDir, changed) }
+                appScope.launch(Dispatchers.IO) {
+                    app.stikling.orders.cleanOrderCopies(cacheDir, changed)
+                    app.stikling.labels.cleanLabelCopies(cacheDir, changed)
+                    // A save still waiting for the document picker has a copy of its own, and is left alone.
+                    app.stikling.numbers.cleanYearCopies(cacheDir, changed)
+                }
             },
         )
     }
     private val started = System.currentTimeMillis()
 
     /** The part of a removal that isn't in the database or the media folder. */
-    private fun forget(space: RecordSpace) {
+    internal fun forget(space: RecordSpace) {
         readRecords.clear()
         photoCache.evictAll()
         backupDays.forget(space)
         app.stikling.orders.cleanOrderCopies(cacheDir, Long.MAX_VALUE)
+        app.stikling.labels.cleanLabelCopies(cacheDir, Long.MAX_VALUE)
+        app.stikling.numbers.cleanYearCopies(cacheDir, Long.MAX_VALUE)
+        app.stikling.numbers.cleanYearSaves(noBackupFilesDir, Long.MAX_VALUE)
+        if (space.owner == RecordOwner.Collection) {
+            check(app.stikling.sitter.SitterNotes.folder(noBackupFilesDir, space).deleteRecursively())
+        }
         if (space.owner == RecordOwner.Person) {
             check(SheetCopy.folder(noBackupFilesDir, space).deleteRecursively())
             times.edit(commit = true) { remove(space.id) }
@@ -106,6 +117,9 @@ open class StiklingApplication : Application() {
         val started = System.currentTimeMillis()
         appScope.launch(Dispatchers.IO) { SheetCopy.clean(noBackupFilesDir) }
         appScope.launch(Dispatchers.IO) { app.stikling.orders.cleanOrderCopies(cacheDir) }
+        appScope.launch(Dispatchers.IO) { app.stikling.labels.cleanLabelCopies(cacheDir) }
+        appScope.launch(Dispatchers.IO) { app.stikling.numbers.cleanYearCopies(cacheDir) }
+        appScope.launch(Dispatchers.IO) { app.stikling.numbers.cleanYearSaves(noBackupFilesDir) }
         appScope.launch(Dispatchers.IO) { clearOldBackupWork(cacheDir, started) }
         // Ahead of the first history that needs them, so no screen waits for it
         appScope.launch(Dispatchers.Default) { HistoryText.prepare() }

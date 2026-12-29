@@ -54,6 +54,30 @@ class PropagationRouteTest {
     }
 
     @Test
+    fun labelsOpenFromSelectionAndFromThePropagationMenu() {
+        runBlocking { app.records.open().saveLocal(listOf(batch("Basil"))) }
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Basil")
+        ui.onNodeWithText("Select").performClick()
+        ui.onNodeWithText("Basil").performClick()
+        ui.onNode(hasSetTextAction()).performTextInput("Mint")
+        ui.onNodeWithText("Labels").performClick()
+        waitFor("Leave out Basil")
+        ui.onNodeWithText("Back").performClick()
+        waitFor("Done")
+        ui.onNodeWithText("Done").performClick()
+        ui.onNodeWithText("Clear search").performClick()
+        ui.onNodeWithText("Basil").performClick()
+        waitFor("By the window")
+        ui.onNodeWithContentDescription("More for this propagation").performClick()
+        waitFor("Print a label")
+        ui.onNodeWithText("Print a label").performScrollTo().performClick()
+        waitFor("Leave out Basil")
+        ui.onNodeWithText("Back").performClick()
+        waitFor("By the window")
+    }
+
+    @Test
     fun emptySearchProfileAndBackKeepTheQueryAndNeverWrite() {
         ui.onNodeWithText("Propagate").performClick()
         waitFor("No propagations yet")
