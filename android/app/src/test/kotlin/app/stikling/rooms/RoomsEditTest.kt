@@ -149,6 +149,68 @@ class RoomsEditTest {
     }
 
     @Test
+    fun anEditorCanBringBackTheOnlyRoomAndItsSpotsInOneSave() {
+        val settings = RawRecord.read(MainSpaces.person, "settings", """{"id":"${id(50)}","dates":"YearFirst"}""")
+        runBlocking { memory.saveLocal(listOf(settings)) }
+        show(
+            room(1, "Office", ""","leftOn":"2026-12-03" """),
+            room(2, "Sill", ""","roomId":"${id(1)}","leftOn":"2026-12-03" """),
+            record("plants", """{"id":"${id(11)}","nickname":"Fern","placeId":"${id(2)}"}"""),
+        )
+        waitFor("Before the move")
+        app.onNodeWithText("Left 2026-12-03").assertExists()
+        app.onNodeWithText("Sill").assertDoesNotExist()
+        openPage("Office")
+        waitFor("From before the move, left 2026-12-03")
+        app.onNodeWithText("Fern").assertExists()
+        openMenu("Office")
+        app.onNodeWithText("Order for going round").assertDoesNotExist()
+        app.onNodeWithText("Remove the room").assertDoesNotExist()
+        app.pressBackInSheet()
+        app.onNodeWithText("Use this room again").performClick()
+        waitForGone("Use this room again")
+        assertEquals(1, store.saves.get())
+        assertEquals(1, sent)
+        for (place in places()) {
+            assertEquals(JsonNull, place["leftOn"])
+            assertEquals("stays", place.text("future"))
+        }
+        openMenu("Office")
+        waitFor("Order for going round")
+    }
+
+    @Test
+    fun anOldRoomWithNoSpotsOrPlantsCanBeRemoved() {
+        show(room(1, "Office", ""","leftOn":"2026-12-03" """))
+        openPage("Office")
+        openMenu("Office")
+        app.onNodeWithText("Remove the room").performClick()
+        app.onNodeWithText("Remove").performClick()
+        waitFor("No rooms yet.")
+        assertNotEquals(null, named("Office").text("deletedAt"))
+    }
+
+    @Test
+    fun aReaderSeesTheDayOnAnOldRoomAndItsUnmarkedSpot() {
+        show(
+            room(1, "Office", ""","leftOn":"2026-12-03" """),
+            room(2, "Sill", ""","roomId":"${id(1)}" """),
+            room(3, "Kitchen"),
+            edits = false,
+        )
+        waitFor("Left 3 Dec 2026")
+        app.onNodeWithText("Kitchen").assertExists()
+        openPage("Office")
+        waitFor("From before the move, left 3 Dec 2026")
+        app.onNodeWithText("Use this room again").assertDoesNotExist()
+        openPage("Sill")
+        waitFor("Office / Sill")
+        app.onNodeWithText("From before the move, left 3 Dec 2026").assertExists()
+        app.onNodeWithText("Use this room again").assertDoesNotExist()
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
     fun theFirstRoomIsAddedWithoutAnAccountAndItsPageOpens() {
         show()
         waitFor("Add a room")

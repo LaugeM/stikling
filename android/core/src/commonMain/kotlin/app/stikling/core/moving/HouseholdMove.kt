@@ -19,7 +19,7 @@ class HouseholdMove(private val c: WriteContext, private val role: CollectionRol
     fun move(day: LocalDate, plan: List<RoomPlan>, rooms: List<RawRecord>, plants: List<RawRecord>,
              propagations: List<RawRecord>): HouseholdResult {
         authorize(c,role,"places"); authorize(c,role,"plants"); authorize(c,role,"propagations")
-        require(day <= c.now.toLocalDateTime(c.zone).date) { "A move cannot be in the future." }
+        require(day.year in 1..9999 && day <= c.now.toLocalDateTime(c.zone).date) { "A move cannot be in the future." }
         val places = rooms.scoped(c,"places").associateBy { it.key.id }.toMutableMap()
         val subjects = plants.scoped(c,"plants") + propagations.scoped(c,"propagations")
         val dir = roomDirectory(c,places.values)

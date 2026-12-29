@@ -156,6 +156,8 @@ internal fun WishlistScreen(
                     LinkButton(stringResource(R.string.back), onBack)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                         itemVerticalAlignment = Alignment.CenterVertically) {
+                        if (active != null) LinkButton(stringResource(R.string.r7_transfer_compare_entrylink),
+                            onClick = { pages = listOf("compare:") })
                         if (listing?.mayEdit == true) {
                             LinkButton(stringResource(R.string.wishes_wishlist_add),
                                 onClick = { pages = listOf("wish-new:|${Uuid.random()}") })

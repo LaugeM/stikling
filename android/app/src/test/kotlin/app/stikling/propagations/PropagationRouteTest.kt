@@ -164,7 +164,7 @@ class PropagationRouteTest {
         val view = mutableStateOf(CollectionView())
         ui.activityRule.scenario.onActivity {
             it.setContent {
-                StiklingTheme { PropagationRoute(view.value) {} }
+                StiklingTheme { PropagationRoute(view.value) { _, _ -> } }
             }
         }
         waitFor("Basilikum")

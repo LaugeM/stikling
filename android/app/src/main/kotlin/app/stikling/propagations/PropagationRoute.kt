@@ -79,7 +79,7 @@ internal fun PropagationRoute(
     /** Opens the form for a new one, once. [onStarted] is told when that is done. */
     startNew: Boolean = false, onStarted: () -> Unit = {},
     /** Shown while there are none. It gets what starts one, or null for someone who can't. */
-    empty: @Composable (add: (() -> Unit)?) -> Unit,
+    empty: @Composable (add: (() -> Unit)?, openImport: (() -> Unit)?) -> Unit,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     // Discard the selection, search, loaded records and decoded images together on a switch.
@@ -134,6 +134,7 @@ internal fun PropagationRoute(
             pages = listOf("breeding:$route")
         }
         val add = { pages = listOf(newBatchPage()) }.takeIf { active?.canEdit == true }
+        val openImport = { pages = listOf("cutting-import:") }.takeIf { add != null && start == null }
         if (startNew && active != null) LaunchedEffect(Unit) {
             add?.invoke()
             onStarted()
@@ -142,7 +143,7 @@ internal fun PropagationRoute(
         if (pages.isNotEmpty()) {
             val fromBook = pages.first().startsWith("breeding:")
             CompositionLocalProvider(LocalBreedingParentTitle provides batchBackName.takeIf { fromBook }) {
-                OpenPages(app, view, pages, if (fromBook) R.string.propagate else R.string.back) { pages = it }
+                OpenPages(app, view, pages, if (fromBook || pages.first().startsWith("cutting-import:")) R.string.propagate else R.string.back) { pages = it }
             }
         } else {
             // A split whose propagation wasn't shown before this page was left doesn't open it later. It is in the list.
@@ -188,9 +189,9 @@ internal fun PropagationRoute(
                             LazyColumn(Modifier.fillMaxSize()) {
                                 item { PropagateBookLinks(view) { openBook(it) } }
                                 // The empty state can scroll internally: give it a bounded viewport.
-                                item { Box(Modifier.heightIn(max = viewport)) { empty(add) } }
+                                item { Box(Modifier.heightIn(max = viewport)) { empty(add, openImport) } }
                             }
-                        } else empty(add)
+                        } else empty(add, openImport)
                     }
                     return@Load
                 }
@@ -204,6 +205,7 @@ internal fun PropagationRoute(
                             Column(Modifier.weight(1f)) {
                                 BatchList(rows, search, progress, selected, state, text, photos,
                                     Modifier.fillMaxWidth().weight(1f), add,
+                                    onImport = openImport,
                                     breeding = { PropagateBookLinks(view) { openBook(it) } },
                                     selecting = selecting, picked = picked,
                                     onSelecting = {
@@ -321,7 +323,8 @@ private fun <T : Any> Load(version: Any, read: suspend () -> T, content: @Compos
 private fun BatchList(
     rows: List<Batch>, search: String, progress: Progress, selected: String?,
     state: LazyListState, text: PropagationText, photos: LocalPhotos, modifier: Modifier, add: (() -> Unit)?,
-    breeding: @Composable () -> Unit, selecting: Boolean, picked: List<String>, onSelecting: () -> Unit, onPicked: (String) -> Unit,
+    onImport: (() -> Unit)?, breeding: @Composable () -> Unit, selecting: Boolean, picked: List<String>,
+    onSelecting: () -> Unit, onPicked: (String) -> Unit,
     onFilter: (String, Progress) -> Unit, onOpen: (String) -> Unit,
 ) {
     LazyColumn(modifier, state = state, contentPadding = PaddingValues(16.dp),
@@ -332,6 +335,7 @@ private fun BatchList(
                 Text(stringResource(R.string.prop_list_title), Modifier.semantics { heading() },
                     style = MaterialTheme.typography.headlineLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    if (!selecting && onImport != null) ImportLink(onImport)
                     // Everyone can pick rows for labels, as on the web
                     if (selecting || rows.isNotEmpty()) TextButton(onClick = onSelecting, Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(if (selecting) R.string.label_selection_done else R.string.label_selection_select))
@@ -432,5 +436,12 @@ internal fun Identity(batch: Batch, text: PropagationText, modifier: Modifier, c
             Text(text.stage(batch.stage, p.type == PropagationType.Seed), style = style.labelLarge, color = accent)
         }
         Text(text.summary(batch), style = style.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+internal fun ImportLink(open: () -> Unit) {
+    TextButton(onClick = open, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(R.string.r7_transfer_tidy_importpropstitle))
     }
 }

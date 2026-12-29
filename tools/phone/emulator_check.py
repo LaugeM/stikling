@@ -49,10 +49,12 @@ MORE = [
     ("year", "more_year", "numbers_year_leave_out"),
     ("tags", "plant_form_tags", "tags_rooms_tags_hint"),
     ("recently-removed", "recently_removed_removed_title", "recently_removed_removed_empty"),
+    ("compare", "r7_transfer_compare_entrylink", "r7_transfer_compare_intro"),
     ("rooms", "rooms_title", ROOM),
     # The fixture has one room: opening the home map takes its place with the room map.
     ("map", "map_home_title", "map_colours"),
     ("shelf-photos", "shelf_photos_list_title", "shelf_photos_empty_all"),
+    ("moving-house", "r7_transfer_moving_rowtitle", "r7_transfer_moving_dayheading"),
     ("supplies", "more_all_supplies", "supplies_stock_stock_none"),
     ("orders", "orders_list_title", "orders_list_intro"),
     ("sellers", "promises_sellers_supplies_sellers_title", "promises_sellers_supplies_sellers_intro"),

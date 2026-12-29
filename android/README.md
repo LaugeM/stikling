@@ -1,5 +1,7 @@
 # Stikling for Android
 
+More → Compare with a friend opens the same comparison as Wishlist. Editors can open We moved house under the rooms in More or from Rooms, and follow the still-to-place card on Today or Rooms. The Plants and Propagate lists open their own import flows. Pasted imports and comparisons work offline; looking up a public page and the optional website catalogue need a connection. Leaving a screen does not by itself import, undo or move anything.
+
 ## Modules and layout
 
 - `core/` (`app.stikling.core`): Kotlin Multiplatform rules and unit tests in `commonMain`, with no Android or JVM APIs. Packages follow each domain (`backup`, `care`, `edits`, `measurements`, `media`, `model`, `orders`, `pests`, `photos`, `plantform`, `plants`, `pots`, `problems`, `promises`, `propagations`, `reminders`, `rooms`, `search`, `sellers`, `settings`, `stock`, `storage`, `sync`, `timeline`, `today`, `wishes`). `storage/RawRecord.kt` owns raw JSON records and `editToSave`.

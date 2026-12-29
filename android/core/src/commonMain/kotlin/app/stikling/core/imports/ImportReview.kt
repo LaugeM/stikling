@@ -38,6 +38,7 @@ object ImportReview {
     fun undo(receipt:ImportChanges,currentRecords:List<RawRecord>,ctx:WriteContext,role:CollectionRole,danish:Boolean):ImportChanges {
         require(mayOpen(role) && ctx.space.owner==RecordOwner.Collection)
         require(currentRecords.all { it.key.space==ctx.space } && receipt.records.all { it.key.space==ctx.space })
+        require(ImportJournal.mayUndo(receipt,currentRecords,ctx.zone)) { "Import changed since saving." }
         val original=currentRecords.associateBy { it.key }
         require(original.size==currentRecords.size)
         val current=original.toMutableMap();val touched=linkedSetOf<RecordKey>()
@@ -46,8 +47,15 @@ object ImportReview {
             receipt.originals.containsKey(record.key) &&
                 (before==null || record.key.kind=="ownFields" && !before.live(ctx) && record.live(ctx))
         }
+        val createdPlaceKeys=made.filter { it.key.kind=="places" }.mapTo(mutableSetOf()) { it.key }
         fun all(kind:String)=current.values.filter { it.key.kind==kind }
-        fun collect(r:RawRecord) {current[r.key]=r;touched+=r.key}
+        fun collect(r:RawRecord) {
+            // Last guard even if the canonical removal rules change: an import may
+            // never delete or edit a place it didn't create. No writes have been
+            // persisted yet; any failure rejects the entire undo transaction.
+            require(r.key.kind!="places" || r.key in createdPlaceKeys) { "Undo would change another place." }
+            current[r.key]=r;touched+=r.key
+        }
         fun writes(w:List<RecordWrite>)=w.forEach { when(it) {
             is RecordWrite.New -> collect(it.record)
             is RecordWrite.Edit -> collect(current.getValue(it.key).editToSave(it.edits))

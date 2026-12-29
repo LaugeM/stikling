@@ -58,7 +58,7 @@ data class ImportSheet(
                 }
         }
 
-        fun read(content: String, firstRowIsHeadings: Boolean = true): ImportSheet {
+        fun read(content: String, firstRowIsHeadings: Boolean = true, maxRows: Int = Int.MAX_VALUE, maxColumns: Int = Int.MAX_VALUE): ImportSheet {
             val text = content.trimStart('\ufeff')
             val delimiter = detect(text)
             val records = mutableListOf<List<String>>()
@@ -67,13 +67,18 @@ data class ImportSheet(
             val cell = StringBuilder()
             var quoted = false; var atStart = true; var pending = false; var number = 1
             fun endCell() {
+                require(cells.size < maxColumns) { "SheetLimit" }
                 val value = DotNetText.trim(cell.toString())
                 cells += if (value.length > 1 && value[0] == '\'' && value[1] in "=+-@\t\r") DotNetText.trim(value.drop(1)) else value
                 cell.clear(); atStart = true
             }
             fun endRow() {
                 endCell()
-                if (cells.any(String::isNotEmpty)) { records += cells; numbers += number }
+                if (cells.any(String::isNotEmpty)) {
+                    require(records.size < maxRows) { "SheetLimit" }
+                    records += cells
+                    numbers += number
+                }
                 cells = mutableListOf(); number++; pending = false
             }
             var i = 0

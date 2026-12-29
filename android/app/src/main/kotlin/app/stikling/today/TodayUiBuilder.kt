@@ -127,6 +127,10 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         return TodayUi.Ready(
             date = date(day),
             counts = counts,
+            // Same rule as MovingService.CountStillToPlace. Reuse today's local snapshot, including resolved merged spots.
+            stillToPlace = if (role == CollectionRole.Editor && reminders && !sections.holding)
+                app.stikling.core.rooms.countStillToPlace(data.places, plants, propagations)
+            else 0,
             unreadable = data.unreadable.takeIf { it > 0 }?.let { plural(R.plurals.today_unreadable, it) },
             backup = if (reminders) TodayReminders.backup(data, lastBackup, signedIn, day)?.let {
                 TodayReminders.backupText(it, language)

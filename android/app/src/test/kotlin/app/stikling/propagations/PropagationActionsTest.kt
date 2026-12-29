@@ -647,7 +647,7 @@ class PropagationActionsTest {
         ui.activityRule.scenario.onActivity { activity ->
             activity.setContent {
                 StiklingTheme {
-                    if (visiting) PropagationRoute(CollectionView(), start = id) {}
+                    if (visiting) PropagationRoute(CollectionView(), start = id) { _, _ -> }
                 }
             }
         }
