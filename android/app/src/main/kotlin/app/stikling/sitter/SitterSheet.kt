@@ -16,11 +16,6 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import app.stikling.problems.BackButton
-import app.stikling.problems.Title
-import app.stikling.problems.Muted
-import app.stikling.problems.Panel
-import app.stikling.problems.PrimaryButton
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.*
@@ -36,6 +31,11 @@ import app.stikling.labels.TickText
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.GuardForm
 import app.stikling.plantform.GuardFormPlace
+import app.stikling.problems.BackButton
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
+import app.stikling.problems.Title
 import app.stikling.settings.LocalUnits
 import kotlin.time.Clock
 import kotlinx.coroutines.*
@@ -46,7 +46,11 @@ import kotlinx.serialization.json.*
  * Open from Away / Sitter sheet. Host owns back navigation and routes away, away/new or away/{id}.
  */
 @Composable
-internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit, fromAway: Boolean = false) {
+internal fun SitterSheet(
+    onNavigate: (String) -> Unit,
+    onBack: () -> Unit,
+    fromAway: Boolean = false,
+) {
     val context = LocalContext.current
     val app = context.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
@@ -121,7 +125,9 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit, fromA
             }
         fun safe(part: String) =
             Saver<String?, String>(
-                save = { v -> v?.let { copy.saveText(part, "!" + it, privateOnly = true) ?: BAD_DRAFT } },
+                save = { v ->
+                    v?.let { copy.saveText(part, "!" + it, privateOnly = true) ?: BAD_DRAFT }
+                },
                 restore = { t -> copy.readText(part, t)?.removePrefix("!") ?: BAD_DRAFT },
             )
         var field by rememberSaveable { mutableStateOf<String?>(null) }
@@ -134,7 +140,13 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit, fromA
         var saveFailed by remember { mutableStateOf(false) }
         var printFailed by remember { mutableStateOf(false) }
         var printing by remember { mutableStateOf(false) }
-        val q = remember { FormQuestion() }
+        DisposableEffect(copy, active) {
+            onDispose {
+                if (app.sync.state.value.active != active) app.appScope.launch { copy.clear() }
+            }
+        }
+        val prompts = androidx.lifecycle.viewmodel.compose.viewModel<SitterQuestions>()
+        val q = remember(token) { prompts.forToken(token) }
         fun close() {
             val oldCopy = copy
             token = java.util.UUID.randomUUID().toString()
@@ -179,7 +191,7 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit, fromA
         }
         fun begin(k: String, row: String?, old: String?, v: String?, text: Boolean = false) {
             if (busy || field != null || session == null) return
-            q.opened(k)
+            q.opened(token)
             field = k
             opened = row
             before = old
@@ -213,7 +225,11 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit, fromA
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (field == null) BackButton(stringResource(if (fromAway) R.string.away_title else R.string.more), onBack)
+            if (field == null)
+                BackButton(
+                    stringResource(if (fromAway) R.string.away_title else R.string.more),
+                    onBack,
+                )
             Title(stringResource(R.string.sitter_sheet_away_sitter_sheet))
             Muted(stringResource(R.string.sitter_sheet_intro))
             Muted(stringResource(R.string.sitter_private_notes))
@@ -237,7 +253,7 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit, fromA
                     "generalNote" -> R.string.sitter_sheet_general_note
                     else -> R.string.sitter_sheet_options_label
                 }
-            if (current != null) {
+            if (current != null && (editingText || !busy || q.question != null)) {
                 Panel {
                     Column(Modifier.padding(12.dp)) {
                         if (editingText)
@@ -255,7 +271,10 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit, fromA
                                     context.getString(editHeading)
 
                                 override fun value(unit: EditUnit, values: JsonObject) =
-                                    values["value"]?.jsonPrimitive?.contentOrNull
+                                    values["value"]?.jsonPrimitive?.contentOrNull?.let {
+                                        if (editingText) it
+                                        else choiceText(it)?.let(context::getString) ?: it
+                                    }
 
                                 override fun reason(reason: Any) =
                                     context.getString(R.string.ci_save_failed)
@@ -397,7 +416,7 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit, fromA
                     if (c.isPlant && c.topWatered) {
                         val raw = d.extra[SitterSubjectId(SubjectType.Plant, c.id)]
                         if (raw != null) {
-                            Text(stringResource(R.string.sitter_sheet_watered_how))
+                            Text(stringResource(R.string.sitter_sheet_watered_how, c.name))
                             Options(
                                 listOf("none") + SitterMethod.entries.map { it.name },
                                 c.waterBy?.name ?: if (c.waterByNumber == null) "none" else null,
@@ -471,7 +490,9 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit, fromA
                                         sitterHtml(p, words, images)
                                     }
                                 if (app.sync.state.value.active == active)
-                                    printSitter(context, p.title, html) { printFailed = true }
+                                    printSitter(context, p.title, html) {
+                                        app.sync.state.value.active == active
+                                    }
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (_: Exception) {
@@ -499,7 +520,7 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit, fromA
                     } catch (_: Exception) {
                         printFailed = true
                     }
-                }
+                },
             ) {
                 Text(stringResource(R.string.wishes_wishlist_share_as_text))
             }
@@ -612,5 +633,31 @@ private fun methodLabel(v: String) =
             else -> R.string.sitter_sheet_not_said
         }
     )
+
+internal class SitterQuestions : androidx.lifecycle.ViewModel() {
+    private val prompt = FormQuestion()
+
+    fun forToken(token: String): FormQuestion = prompt.apply { opened(token) }
+}
+
+private fun choiceText(value: String): Int? =
+    when (value) {
+        "true" -> R.string.newer_yes
+        "false" -> R.string.newer_no
+        "Labels" -> R.string.sitter_sheet_layout_labels
+        "Visits" -> R.string.sitter_sheet_layout_visits
+        "Chart" -> R.string.sitter_sheet_layout_chart
+        "EveryDay" -> R.string.notify_every_day
+        "EveryTwoDays" -> R.string.sitter_sheet_visits_every_two
+        "EveryThreeDays" -> R.string.sitter_sheet_visits_every_three
+        "TwiceAWeek" -> R.string.sitter_sheet_visits_twice_aweek
+        "Weekly" -> R.string.sitter_sheet_visits_weekly
+        "None" -> R.string.sitter_sheet_visits_none
+        "Top" -> R.string.plant_form_method_top
+        "Bottom" -> R.string.plant_form_method_bottom
+        "Soak" -> R.string.plant_form_method_soak
+        "own" -> R.string.sitter_sheet_own_words
+        else -> null
+    }
 
 private const val BAD_DRAFT = "\u0000SITTER_UNREADABLE\u0000"

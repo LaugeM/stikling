@@ -221,7 +221,11 @@ internal fun PropagationRoute(
                                             Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.batch_form_edit),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
-                                        if (batch != null) doing?.let { BatchMenuButton(it) }
+                                        if (batch != null && active != null && !active.canEdit) {
+                                            IconButton({ pages = listOf(labelsPage(cuttings = batch.id)) }) {
+                                                Icon(painterResource(R.drawable.ic_tag), stringResource(R.string.batch_end_propagations_det_print_label_menu))
+                                            }
+                                        } else if (batch != null) doing?.let { BatchMenuButton(it) }
                                     }
                                     if (batch == null) {
                                         BatchMissing(doing)

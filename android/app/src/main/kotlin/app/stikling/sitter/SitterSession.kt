@@ -113,13 +113,19 @@ internal class SitterSession(
                 )
             val latest = store.find(key)
             check(isCurrent())
+            // Private text never restores or edits a deleted collection record.
             val base =
-                opened?.let { EditBase.of(latest, it, answers, ctx) }
-                    ?: latest?.let { EditBase.of(latest, it, answers, ctx) }
+                if (field in SitterNotes.fields) null
+                else
+                    opened?.let { EditBase.of(latest, it, answers, ctx) }
+                        ?: latest?.let { EditBase.of(latest, it, answers, ctx) }
             val fresh = base?.row
             fun scalar(v: String?) = buildJsonObject { put("value", v) }
             if (field in SitterNotes.fields) {
-                val choices = fresh?.let { SitterChoices.read(it.data) } ?: SitterChoices()
+                val choices =
+                    latest
+                        ?.takeIf { it.data.webField("deletedAt")?.jsonPrimitive?.contentOrNull == null }
+                        ?.let { SitterChoices.read(it.data) } ?: SitterChoices()
                 withContext(Dispatchers.IO) {
                     val now = notes.applyTo(choices).field(field)
                     val result =

@@ -22,7 +22,7 @@ internal fun cleanLabelCopies(
 ) {
     File(cache, "label-pictures")
         .listFiles()
-        ?.filter { it.lastModified() < before }
+        ?.filter { it.lastModified() <= before }
         ?.forEach { it.deleteRecursively() }
 }
 
@@ -188,9 +188,13 @@ internal class LabelPrint(val items: List<LabelItem>, val choices: LabelChoices,
         for (n in 0 until pages) {
             if (signal.isCanceled) break
             if (ranges.none { n in it.start..it.end }) continue
-            val info = PdfDocument.PageInfo.Builder(
-                (width * 72 / 25.4).roundToInt(), (height * 72 / 25.4).roundToInt(), n + 1
-            ).create()
+            val info =
+                PdfDocument.PageInfo.Builder(
+                        (width * 72 / 25.4).roundToInt(),
+                        (height * 72 / 25.4).roundToInt(),
+                        n + 1,
+                    )
+                    .create()
             draw(info) { canvas ->
                 canvas.scale(72f / 25.4f, 72f / 25.4f)
                 for (i in byPage.getValue(n)) {
@@ -213,14 +217,15 @@ internal class LabelPrint(val items: List<LabelItem>, val choices: LabelChoices,
     ): List<PageRange> {
         val doc = PdfDocument()
         try {
-            val done = drawPages(ranges, signal) { info, draw ->
-                val page = doc.startPage(info)
-                try {
-                    draw(page.canvas)
-                } finally {
-                    doc.finishPage(page)
+            val done =
+                drawPages(ranges, signal) { info, draw ->
+                    val page = doc.startPage(info)
+                    try {
+                        draw(page.canvas)
+                    } finally {
+                        doc.finishPage(page)
+                    }
                 }
-            }
             if (!signal.isCanceled) doc.writeTo(out)
             return done
         } finally {
@@ -253,8 +258,11 @@ internal class LabelPrint(val items: List<LabelItem>, val choices: LabelChoices,
                 ) {
                     if (signal.isCanceled) cb.onLayoutCancelled()
                     else if (
-                        new.mediaSize?.widthMils != media.widthMils ||
-                            new.mediaSize?.heightMils != media.heightMils
+                        sheet &&
+                            new.mediaSize?.let {
+                                abs(it.widthMils - media.widthMils) > 10 ||
+                                    abs(it.heightMils - media.heightMils) > 10
+                            } == true
                     )
                         cb.onLayoutFailed(
                             context.getString(app.stikling.R.string.labels_print_actual_size)
@@ -293,13 +301,18 @@ internal class LabelPrint(val items: List<LabelItem>, val choices: LabelChoices,
                     executor.shutdown()
                 }
             }
-        (context.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(
-            title,
-            adapter,
-            PrintAttributes.Builder()
-                .setMediaSize(media)
-                .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
-                .build(),
-        )
+        try {
+            (context.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(
+                title,
+                adapter,
+                PrintAttributes.Builder()
+                    .setMediaSize(media)
+                    .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                    .build(),
+            )
+        } catch (failure: Exception) {
+            executor.shutdown()
+            throw failure
+        }
     }
 }

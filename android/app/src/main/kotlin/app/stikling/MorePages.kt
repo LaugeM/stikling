@@ -80,7 +80,7 @@ internal sealed interface MoreDestination {
     @Serializable data class Away(val fromToday: Boolean = false, val editId: String? = null) : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
             AwayScreen(collection, onBack = back, openEditId = editId, openedFromToday = fromToday,
-                navId = awayNavId, onSitter = { open(Sitter) }, returnToSheet = previous == Sitter)
+                navId = awayNavId, onSitter = { open(Sitter) }, returnToSheet = previous == Sitter && editId != null)
         }
     }
 

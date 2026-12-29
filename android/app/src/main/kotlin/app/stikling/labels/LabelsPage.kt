@@ -18,8 +18,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -317,10 +317,12 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                         if (!working && invalid.isEmpty()) {
                             working = true
                             scope.launch {
+                                var pending: java.io.File? = null
                                 try {
                                     val intent =
                                         withContext(Dispatchers.IO) {
                                             print.pictures(context) { file ->
+                                                pending = file.parentFile
                                                 FileProvider.getUriForFile(
                                                     context,
                                                     context.packageName + ".photos",
@@ -328,14 +330,19 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                                                 )
                                             }
                                         }
-                                    if (app.sync.state.value.active == active)
+                                    if (app.sync.state.value.active == active) {
                                         context.startActivity(Intent.createChooser(intent, null))
+                                        pending = null
+                                    }
                                     outputError = false
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (_: Exception) {
                                     outputError = true
                                 } finally {
+                                    withContext(NonCancellable + Dispatchers.IO) {
+                                        pending?.deleteRecursively()
+                                    }
                                     working = false
                                 }
                             }
@@ -355,7 +362,11 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                 Button(
                     enabled = invalid.isEmpty() && validSticker,
                     onClick = {
-                        if (validSticker && invalid.isEmpty() && app.sync.state.value.active == active)
+                        if (
+                            validSticker &&
+                                invalid.isEmpty() &&
+                                app.sync.state.value.active == active
+                        )
                             try {
                                 print.print(context, context.getString(R.string.labels_title))
                                 outputError = false

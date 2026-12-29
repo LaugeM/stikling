@@ -140,7 +140,13 @@ internal fun imageData(bitmap: Bitmap): String? =
  * Android's spooler provides both a printer and Save as PDF. Keep the webview alive through
  * onFinish.
  */
-internal fun printSitter(context: Context, title: String, html: String, onFailure: () -> Unit) {
+internal suspend fun printSitter(
+    context: Context,
+    title: String,
+    html: String,
+    current: () -> Boolean,
+) {
+    val ready = kotlinx.coroutines.CompletableDeferred<Unit>()
     val web = WebView(context)
     web.settings.apply {
         javaScriptEnabled = false
@@ -150,50 +156,54 @@ internal fun printSitter(context: Context, title: String, html: String, onFailur
     }
     web.webViewClient =
         object : WebViewClient() {
-            private var submitted = false
-
             override fun onPageFinished(v: WebView, url: String?) {
-                if (submitted) return
-                submitted = true
-                try {
-                    val delegate = v.createPrintDocumentAdapter(title)
-                    val adapter =
-                        object : PrintDocumentAdapter() {
-                            override fun onStart() = delegate.onStart()
-
-                            override fun onLayout(
-                                old: PrintAttributes?,
-                                new: PrintAttributes,
-                                signal: android.os.CancellationSignal,
-                                cb: LayoutResultCallback,
-                                bundle: android.os.Bundle?,
-                            ) = delegate.onLayout(old, new, signal, cb, bundle)
-
-                            override fun onWrite(
-                                ranges: Array<out PageRange>,
-                                out: android.os.ParcelFileDescriptor,
-                                signal: android.os.CancellationSignal,
-                                cb: WriteResultCallback,
-                            ) = delegate.onWrite(ranges, out, signal, cb)
-
-                            override fun onFinish() {
-                                try {
-                                    delegate.onFinish()
-                                } finally {
-                                    v.destroy()
-                                }
-                            }
-                        }
-                    (context.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(
-                        title,
-                        adapter,
-                        PrintAttributes.Builder().build(),
-                    )
-                } catch (_: Exception) {
-                    v.destroy()
-                    onFailure()
-                }
+                ready.complete(Unit)
             }
         }
-    web.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+    var handedOff = false
+    try {
+        web.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+        check(kotlinx.coroutines.withTimeoutOrNull(30_000) { ready.await() } != null)
+        val activity =
+            generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
+                .filterIsInstance<android.app.Activity>()
+                .first()
+        if (!current() || activity.isFinishing || activity.isDestroyed) return
+        val delegate = web.createPrintDocumentAdapter(title)
+        val adapter =
+            object : PrintDocumentAdapter() {
+                override fun onStart() = delegate.onStart()
+
+                override fun onLayout(
+                    old: PrintAttributes?,
+                    new: PrintAttributes,
+                    signal: android.os.CancellationSignal,
+                    cb: LayoutResultCallback,
+                    bundle: android.os.Bundle?,
+                ) = delegate.onLayout(old, new, signal, cb, bundle)
+
+                override fun onWrite(
+                    ranges: Array<out PageRange>,
+                    out: android.os.ParcelFileDescriptor,
+                    signal: android.os.CancellationSignal,
+                    cb: WriteResultCallback,
+                ) = delegate.onWrite(ranges, out, signal, cb)
+
+                override fun onFinish() {
+                    try {
+                        delegate.onFinish()
+                    } finally {
+                        web.destroy()
+                    }
+                }
+            }
+        (context.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(
+            title,
+            adapter,
+            PrintAttributes.Builder().build(),
+        )
+        handedOff = true
+    } finally {
+        if (!handedOff) web.destroy()
+    }
 }
