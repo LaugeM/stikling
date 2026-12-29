@@ -122,6 +122,90 @@ class RemovedSessionTest {
         assertEquals(JsonPrimitive(at), store.find(plant.key)!!.data["deletedAt"])
     }
 
+    @Test fun aStalePhotoTapCannotUndoItsNewerSyncDeletionHiddenByAnOlderWebSpelling() = runBlocking {
+        aStaleTapWithMixedDeletionSpellings(changeOwner = false)
+    }
+
+    @Test fun aStalePhotoTapCannotUndoTheOwnersNewerSyncDeletionHiddenByAnOlderWebSpelling() = runBlocking {
+        aStaleTapWithMixedDeletionSpellings(changeOwner = true)
+    }
+
+    @Test fun restoringANewerPhotoRemovalDoesNotBringBackAnIndependentlyRemovedOlderEntry() = runBlocking {
+        photoSet()
+        val newer = "2026-01-15T09:00:00Z"
+        val latestPhoto = raw("photos", 2, """"subjectId":"${id(1)}","subjectType":"Plant","DeletedAt":"$at"""", newer)
+        store.saveLocal(listOf(latestPhoto))
+        val selected = freshRow()
+        val priorNote = store.find(note.key)
+        assertNotNull(session().restore(selected, labels))
+        assertEquals("Its deletion was on the previous day, not the current photo-removal step", priorNote, store.find(note.key))
+        assertEquals(0, selected.daysAgo)
+    }
+
+    private suspend fun aStaleTapWithMixedDeletionSpellings(changeOwner: Boolean) {
+        photoSet()
+        val old = freshRow()
+        val newer = "2026-01-15T09:00:00Z"
+        val changed = if (changeOwner) raw("plants", 1, """"nickname":"Fern","future":12,"DeletedAt":"$at"""", newer)
+            else raw("photos", 2, """"subjectId":"${id(1)}","subjectType":"Plant","DeletedAt":"$at"""", newer)
+        store.saveLocal(listOf(changed))
+        val before = listOf(plant, photo, note).associate { it.key to store.find(it.key) }
+        val pending = store.pending(active.space, setOf("plants", "photos", "timeline"), 10, null)
+        assertEquals(Instant.parse(newer), RecordStamp.read(changed.json, TimeZone.UTC)!!.deletedAt)
+        assertNull("An earlier button must not clear the newer deletion used by sync", session().restore(old, labels))
+        for ((key, record) in before) assertEquals(record, store.find(key))
+        assertEquals(pending, store.pending(active.space, setOf("plants", "photos", "timeline"), 10, null))
+        assertTrue(media.photoUploads(active.space, null, 10).isEmpty())
+
+        // Renewing consent to the current snapshot still works; an ambiguous former snapshot is not a permanent ban.
+        assertNotNull(session().restore(freshRow(), labels))
+        val saved = store.find(changed.key)!!
+        assertEquals(JsonNull, saved.data["DeletedAt"])
+        assertNull(RecordStamp.read(saved.json, TimeZone.UTC)!!.deletedAt)
+        assertEquals(listOf(id(2)), media.photoUploads(active.space, null, 10).map { it.id })
+    }
+
+    @Test fun aFreshPhotoTapCannotRestoreToAnOwnerStillDeletedForSync() = runBlocking {
+        aFreshTapWithHiddenOwnerDeletion(RemovedKind.Photo)
+    }
+
+    @Test fun aFreshNoteTapCannotRestoreToAnOwnerStillDeletedForSync() = runBlocking {
+        aFreshTapWithHiddenOwnerDeletion(RemovedKind.Note)
+    }
+
+    private suspend fun aFreshTapWithHiddenOwnerDeletion(kind: RemovedKind) {
+        photoSet()
+        fun selected(page: RemovedPage) = rows(page).single { it.item.kind == kind }
+        val old = selected(session().load(labels))
+        val newer = "2026-01-15T09:00:00Z"
+        val mixedOwner = raw("plants", 1, """"nickname":"Fern","future":12,"DeletedAt":null""", newer)
+        store.saveLocal(listOf(mixedOwner))
+        val before = listOf(plant, photo, note).associate { it.key to store.find(it.key) }
+        val kinds = setOf("plants", "photos", "timeline")
+        val pending = store.pending(active.space, kinds, 10, null)
+        assertEquals(Instant.parse(newer), RecordStamp.read(mixedOwner.json, TimeZone.UTC)!!.deletedAt)
+        val fresh = selected(session().load(labels))
+        assertFalse(fresh.item.owner!!.isRemoved)
+        assertNull(fresh.alsoPutsBack)
+        assertEquals(RemovalSpellings(null, Instant.parse(newer)), fresh.ownerRemovalSpellings)
+        assertNull(session().restore(old, labels))
+        assertNull("A fresh ${kind.name} tap must not report success while its owner is still deleted for sync",
+            session().restore(fresh, labels))
+        for ((key, record) in before) assertEquals(record, store.find(key))
+        assertEquals(pending, store.pending(active.space, kinds, 10, null))
+        assertTrue(media.photoUploads(active.space, null, 10).isEmpty())
+
+        // The user can retry once an update makes the owner unambiguously live.
+        val live = mixedOwner.edit(listOf(JsonEdit.Set(listOf(JsonStep.Field("deletedAt")), JsonNull)))
+        store.saveLocal(listOf(live))
+        assertNotNull(session().restore(selected(session().load(labels)), labels))
+        assertEquals(live, store.find(live.key))
+        assertNull(RecordStamp.read(store.find(if (kind == RemovedKind.Photo) photo.key else note.key)!!.json,
+            TimeZone.UTC)!!.deletedAt)
+        assertEquals(if (kind == RemovedKind.Photo) listOf(id(2)) else emptyList<String>(),
+            media.photoUploads(active.space, null, 10).map { it.id })
+    }
+
     @Test fun aPhotoClickNeverUndoesAnOwnersNewerRemoval() = runBlocking {
         newerOwnerDeletion(RemovedKind.Photo)
     }
