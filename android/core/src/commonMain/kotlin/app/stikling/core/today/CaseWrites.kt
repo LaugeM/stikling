@@ -4,9 +4,11 @@ import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditChoice
 import app.stikling.core.edits.EditUnit
 import app.stikling.core.edits.FormEdits
+import app.stikling.core.feeds.storedObjectList
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.storage.webField
+import app.stikling.core.storage.isWebField
 import app.stikling.core.model.Pest
 import app.stikling.core.model.PestCase
 import app.stikling.core.model.PestCaseStatus
@@ -304,8 +306,13 @@ object CaseWrites {
         require(plan.key.space == context.space && plan.key.kind == RecordKinds.treatmentPlans.name)
         val data = plan.data
         require(!data.present("deletedAt")) { "A deleted plan cannot be followed." }
-        val steps = JsonArray(steps(data, "steps").map { step ->
-            JsonObject(step.toMap() + ("id" to JsonPrimitive(requireNotNull(guid(context.newId())))))
+        // As in the plan catalogue, skip only genuine nulls. A malformed non-null
+        // template row must prevent plan start instead of being silently dropped.
+        val steps = JsonArray(data.storedObjectList("steps").map { step ->
+            // The plan step is a template. A copy on a case always gets a fresh id, also
+            // when older devices left both "id" and "Id" in the template.
+            JsonObject(step.filterKeys { !it.isWebField("id") } +
+                ("id" to JsonPrimitive(requireNotNull(guid(context.newId())))))
         })
         val repeat = data.number("repeatAfterDays")?.takeIf { it >= 1 }
         return listOf(
