@@ -1,10 +1,22 @@
 package app.stikling.core.model
 
+import app.stikling.core.today.sortName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class DisplayNameOrderTest {
+    @Test
+    fun todayAndOtherListsFollowCurrentCultureIgnoreCase() {
+        val names = listOf("Aal", "aAl", "Z", "œ", "oe", "ß", "ss", "a-b", "a b", "ab")
+        fun check(language: String, expected: List<String>) {
+            assertEquals(expected, names.sortedWith(displayNameOrder(language == "da-DK")), language)
+            assertEquals(expected, names.sortedBy { it.sortName(language) }, language)
+        }
+        check("en-US", listOf("a b", "a-b", "Aal", "aAl", "ab", "oe", "œ", "ss", "ß", "Z"))
+        check("da-DK", listOf("a b", "a-b", "aAl", "ab", "oe", "œ", "ss", "ß", "Z", "Aal"))
+    }
+
     @Test
     fun accentsBreakTiesAfterPunctuationAndLetters() {
         val order = displayNameOrder(danish = false)
