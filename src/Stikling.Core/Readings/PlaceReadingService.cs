@@ -81,18 +81,16 @@ public sealed class PlaceReadingService(IPlaceReadingRepository readings, IPlace
 
     /// <summary>Tidies the text and the temperature, then saves. The repository checks the rest.</summary>
     /// <param name="edit">The reading as the form opened it, to ask first when it was changed or deleted elsewhere. Null for a new one.</param>
-    public Task<EditOutcome> SaveAsync(PlaceReading reading, RecordEdit<PlaceReading>? edit = null)
+    /// <param name="opened">The original reading, so editing just the note never normalizes untouched values.</param>
+    public Task<EditOutcome> SaveAsync(PlaceReading reading, RecordEdit<PlaceReading>? edit = null, PlaceReading? opened = null)
     {
-        Tidy(reading);
+        if (opened is null || reading.Window != opened.Window)
+            reading.Window = Tidy(reading.Window);
+        if (opened is null || reading.Notes != opened.Notes)
+            reading.Notes = Tidy(reading.Notes);
+        if (reading.TemperatureC is { } c && (opened is null || opened.TemperatureC != c))
+            reading.TemperatureC = Math.Round(c, 1, MidpointRounding.AwayFromZero);
         return readings.SaveAsync(reading, edit);
-    }
-
-    /// <summary>What saving does to a reading by itself.</summary>
-    public static void Tidy(PlaceReading reading)
-    {
-        reading.Window = Tidy(reading.Window);
-        reading.Notes = Tidy(reading.Notes);
-        reading.TemperatureC = reading.TemperatureC is { } c ? Math.Round(c, 1, MidpointRounding.AwayFromZero) : null;
     }
 
     public Task DeleteAsync(Guid id) => readings.DeleteAsync(id);

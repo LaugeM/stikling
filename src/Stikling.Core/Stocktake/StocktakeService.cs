@@ -40,13 +40,48 @@ public sealed class StocktakeService(
             Today);
     }
 
+    /// <summary>Checks an old room card before recording its answer. The page reloads when the card no longer matches.</summary>
+    public async Task<bool> AnswerAsync(StocktakePlantRow row, StocktakeAnswer? answer, DateOnly shownDay)
+    {
+        var entries = await stocktakeEntries.GetAllAsync();
+        if (shownDay != Today || await plants.GetAsync(row.Plant.Id) is not { IsDeleted: false, InCollection: true } plant
+            || !await MatchesAsync(plant, row.Card, entries))
+            return false;
+        if (answer is { } mark)
+            await RecordAsync(plant.Id, mark, entries);
+        else
+            await ClearTodayAsync(plant.Id, entries);
+        return true;
+    }
+
+    /// <summary>Read through the normal guarded departure save, including its retry after a competing plant write.</summary>
+    public async Task<Plant?> ReadForDepartureAsync(Guid id, StocktakeCard card, bool fromNoPhoto)
+    {
+        var plant = await plants.GetWithDeletedAsync(id);
+        // Keep the ordinary, explicit questions about a plant that was deleted or already left another way.
+        if (plant is { IsDeleted: false, IsGone: false, InCollection: false })
+            throw new StocktakeChangedException();
+        if (plant is not { IsDeleted: false, InCollection: true })
+            return plant;
+        if (!await MatchesAsync(plant, card, await stocktakeEntries.GetAllAsync())
+            || fromNoPhoto && (await photos.GetForAsync(id)).Any(p => !p.IsDeleted && !p.IsReference && p.SubjectType == SubjectType.Plant))
+            throw new StocktakeChangedException();
+        return plant;
+    }
+
+    private async Task<bool> MatchesAsync(Plant plant, StocktakeCard card, IReadOnlyList<StocktakeEntry> entries) =>
+        StocktakeCard.For(plant, await rooms.GetPlacesAsync(),
+            StocktakeRules.LatestAnswers(entries.Where(e => e.PlantId == plant.Id), Today).GetValueOrDefault(plant.Id)) == card;
+
     /// <summary>
     /// Marks a plant for today. When it was already marked today, the answer is changed; otherwise
     /// a new record is added, so different days are separate records and sync adds them cleanly.
     /// </summary>
-    public async Task RecordAsync(Guid plantId, StocktakeAnswer answer)
+    public async Task RecordAsync(Guid plantId, StocktakeAnswer answer) =>
+        await RecordAsync(plantId, answer, await stocktakeEntries.GetAllAsync());
+
+    private async Task RecordAsync(Guid plantId, StocktakeAnswer answer, IReadOnlyList<StocktakeEntry> all)
     {
-        var all = await stocktakeEntries.GetAllAsync();
         var existing = all
             .Where(e => !e.IsDeleted && e.PlantId == plantId && e.On == Today)
             .OrderByDescending(e => e.UpdatedAt)
@@ -64,9 +99,10 @@ public sealed class StocktakeService(
     }
 
     /// <summary>Takes today's mark off a plant, so a mis-tap is easy to undo.</summary>
-    public async Task ClearTodayAsync(Guid plantId)
+    public async Task ClearTodayAsync(Guid plantId) => await ClearTodayAsync(plantId, await stocktakeEntries.GetAllAsync());
+
+    private async Task ClearTodayAsync(Guid plantId, IReadOnlyList<StocktakeEntry> all)
     {
-        var all = await stocktakeEntries.GetAllAsync();
         foreach (var entry in all.Where(e => !e.IsDeleted && e.PlantId == plantId && e.On == Today))
             await stocktakeEntries.DeleteAsync(entry.Id);
     }
@@ -75,3 +111,6 @@ public sealed class StocktakeService(
     public async Task<DateOnly?> GetLastSeenAsync(Guid plantId) =>
         StocktakeRules.LastSeen(await stocktakeEntries.GetAllAsync(), plantId);
 }
+
+/// <summary>The reason for a stocktake action or the place it referred to has changed.</summary>
+public sealed class StocktakeChangedException : Exception;

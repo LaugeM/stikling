@@ -63,6 +63,40 @@ public class KeepNewerCareIntervalTests : KeepNewerFormTests<CareInterval>
 
 public class KeepNewerCrossTests : KeepNewerFormTests<Cross>
 {
+    [Theory]
+    [InlineData("7,5", true)]
+    [InlineData("7,5,,", false)]
+    public async Task The_seed_amount_accepts_a_comma_but_invalid_typing_does_not_submit(string typed, bool valid)
+    {
+        var (id, page) = await OpenFormAsync();
+        Type(page, "Updated");
+        page.Find("#cross-amount").Change(typed);
+        Save(page);
+        if (valid)
+        {
+            page.WaitForAssertion(() => Assert.Equal(7.5m, Stored.Record(Kind, id)["seedAmount"]?.GetValue<decimal>()));
+            AssertAt($"crosses/{id}");
+        }
+        else
+        {
+            Assert.Equal("Before", Stored.Text(Kind, id, Mine));
+            Assert.NotEmpty(page.FindAll("[role=alert]"));
+        }
+    }
+
+    [Theory]
+    [InlineData("cross-pods")]
+    [InlineData("cross-flowers")]
+    public async Task An_unreadable_count_does_not_save_other_changes_or_clear_the_count(string input)
+    {
+        var (id, page) = await OpenFormAsync();
+        Type(page, "Updated");
+        page.Find("#" + input).Change("7,5,,");
+        Save(page);
+        Assert.Equal("Before", Stored.Text(Kind, id, Mine));
+        Assert.NotEmpty(page.FindAll("[role=alert]"));
+    }
+
     protected override RecordKind<Cross> Kind => RecordKinds.Crosses;
     protected override string Mine => "name";
     protected override string Other => "note";
@@ -85,6 +119,27 @@ public class KeepNewerCrossTests : KeepNewerFormTests<Cross>
 
 public class KeepNewerSeedLotTests : KeepNewerFormTests<SeedLot>
 {
+    [Theory]
+    [InlineData("7,5", true)]
+    [InlineData("7,5,,", false)]
+    public async Task The_seed_amount_accepts_a_comma_but_invalid_typing_does_not_submit(string typed, bool valid)
+    {
+        var (id, page) = await OpenFormAsync();
+        Type(page, "Updated");
+        page.Find("#lot-amount").Change(typed);
+        Save(page);
+        if (valid)
+        {
+            page.WaitForAssertion(() => Assert.Equal(7.5m, Stored.Record(Kind, id)["amount"]?.GetValue<decimal>()));
+            AssertAt($"seedlots/{id}");
+        }
+        else
+        {
+            Assert.Equal("Before", Stored.Text(Kind, id, Mine));
+            Assert.NotEmpty(page.FindAll("[role=alert]"));
+        }
+    }
+
     protected override RecordKind<SeedLot> Kind => RecordKinds.SeedLots;
     protected override string Mine => "note";
     protected override string Other => "collectedOn";
@@ -454,6 +509,33 @@ public abstract class KeepNewerSheetTests<T> : KeepNewerFormTests<T> where T : S
 
 public class KeepNewerGrowLightTests : KeepNewerSheetTests<GrowLight>
 {
+    [Fact]
+    public async Task Changing_a_lamp_note_does_not_trim_its_untouched_stored_name()
+    {
+        var lamp = await SeedAsync(Get<IGrowLightRepository>(), new GrowLight { Name = "  Kitchen  ", Notes = "old" });
+        var page = Render<GrowLightSheet>(p => p.Add(x => x.Light, lamp).Add(x => x.Open, true).Add(x => x.OnSaved, WhenDone));
+        page.Find("textarea").Input("new");
+        Save(page);
+        Assert.Equal(1, Done);
+        Assert.Equal("  Kitchen  ", Stored.Text(Kind, lamp.Id, "name"));
+    }
+
+    [Theory]
+    [InlineData("7,5", true)]
+    [InlineData("7,5,,", false)]
+    [InlineData("-", false)]
+    public async Task Hours_are_read_with_either_decimal_separator_and_bad_input_does_not_clear_them(string typed, bool valid)
+    {
+        var lamp = await SeedAsync(Get<IGrowLightRepository>(), new GrowLight { Name = "Kitchen", HoursPerDay = 9 });
+        var page = Render<GrowLightSheet>(p => p.Add(x => x.Light, lamp).Add(x => x.Open, true).Add(x => x.OnSaved, WhenDone));
+        page.Find("input[id^=lamp-hours]").Input(typed);
+        Save(page);
+        Assert.Equal(valid ? 1 : 0, Done);
+        Assert.Equal(valid ? 7.5m : 9m, Stored.Record(Kind, lamp.Id)["hoursPerDay"]!.GetValue<decimal>());
+        if (!valid)
+            Assert.NotEmpty(page.FindAll("[role=alert]"));
+    }
+
     protected override RecordKind<GrowLight> Kind => RecordKinds.GrowLights;
     protected override string Mine => "name";
     protected override string Other => "notes";
@@ -488,6 +570,49 @@ public class KeepNewerReadingTests : KeepNewerSheetTests<PlaceReading>
     }
 
     protected override void Type(IRenderedComponent<IComponent> page, string text) => page.Find("textarea").Input(text);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Changing_only_the_note_preserves_precise_measurements(bool synced)
+    {
+        var (id, page) = await OpenFormAsync();
+        if (synced)
+        {
+            Stored.ChangeElsewhere(Kind, id, "temperatureC", 18.375m);
+            Stored.ChangeElsewhere(Kind, id, "window", "  East  ");
+        }
+        Type(page, "New note");
+        Save(page);
+        page.WaitForAssertion(() => AssertClosed(page));
+        Assert.Equal(synced ? 18.375m : 21.37m, Stored.Record(Kind, id)["temperatureC"]!.GetValue<decimal>());
+        Assert.Equal(synced ? "  East  " : "Before", Stored.Text(Kind, id, "window"));
+    }
+
+    [Theory]
+    [InlineData("7,5", "7.5")]
+    [InlineData("7.5", "7.5")]
+    [InlineData("", null)]
+    [InlineData("7,5,,", "invalid")]
+    [InlineData("-", "invalid")]
+    public async Task Typed_temperature_never_confuses_unreadable_with_empty(string typed, string? expected)
+    {
+        var (id, page) = await OpenFormAsync();
+        page.Find("input[id^=reading-temp]").Input(typed);
+        Type(page, "Updated");
+        Save(page);
+        if (expected == "invalid")
+        {
+            Assert.Equal(0, Done);
+            Assert.Equal("Before", Stored.Text(Kind, id, "notes"));
+            Assert.NotEmpty(page.FindAll("[role=alert]"));
+        }
+        else
+        {
+            page.WaitForAssertion(() => AssertClosed(page));
+            Assert.Equal(expected, Stored.Text(Kind, id, "temperatureC"));
+        }
+    }
 }
 
 public class KeepNewerLeafTests : KeepNewerSheetTests<Leaf>

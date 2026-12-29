@@ -24,7 +24,7 @@
                     <div class="measure-field">
                         <label for="@id">@field.Label</label>
                         <div class="measure-input">
-                            <input id="@id" type="number" inputmode="decimal" step="@(field.IsLength ? "any" : "1")" min="0"
+                            <input id="@id" type="text" inputmode="@(field.IsLength ? "decimal" : "numeric")"
                                    class="form-control form-control-sm" value="@Draft.Get(key)" disabled="@Disabled"
                                    @oninput="e => TypedAsync(key, e)" />
                             @if (field.IsLength)

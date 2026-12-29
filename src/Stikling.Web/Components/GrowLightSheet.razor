@@ -36,7 +36,7 @@
         <div class="mb-3">
             <label class="form-label" for="@wattsId">@LightStrings.LampWattsLabel</label>
             <div class="input-group">
-                <input id="@wattsId" type="number" step="1" min="1" max="@GrowLight.MaxWatts" inputmode="numeric" class="form-control"
+                <input id="@wattsId" type="text" inputmode="numeric" class="form-control"
                        @bind="wattsText" @bind:event="oninput" />
                 <span class="input-group-text">W</span>
             </div>
@@ -44,7 +44,7 @@
 
         <div class="mb-3">
             <label class="form-label" for="@hoursId">@LightStrings.LampHoursLabel</label>
-            <input id="@hoursId" type="number" step="0.5" min="0" max="24" inputmode="decimal" class="form-control"
+            <input id="@hoursId" type="text" inputmode="decimal" class="form-control"
                    @bind="hoursText" @bind:event="oninput" />
             <DaylightLine Class="form-text" />
         </div>
@@ -125,7 +125,7 @@
                 name = light.Name;
                 placeText = light.PlaceId?.ToString() ?? "";
                 wattsText = light.Watts?.ToString(CultureInfo.InvariantCulture);
-                hoursText = light.HoursPerDay?.ToString("0.#", CultureInfo.InvariantCulture);
+                hoursText = TypedNumber.Show(light.HoursPerDay);
                 note = light.Notes;
             }
             else
@@ -137,9 +137,6 @@
         }
         wasOpen = Open;
     }
-
-    private static decimal? Number(string? text) =>
-        decimal.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
 
     /// <summary>Closes the sheet of a light that was deleted elsewhere and stays that way.</summary>
     private Task LeaveDeletedAsync() => ReloadAfterSaveAsync(() => OnSaved.InvokeAsync());
@@ -160,10 +157,16 @@
                 busy = false;
                 return;
             }
-            light.Watts = Number(wattsText) is { } watts ? (int)Math.Round(Math.Clamp(watts, -1m, 100000m), MidpointRounding.AwayFromZero) : null;
-            light.HoursPerDay = Number(hoursText);
+            if (!TypedNumber.TryRead(wattsText, out var watts) || !TypedNumber.TryRead(hoursText, out var hours))
+            {
+                error = Strings.Shared.TypeNumber;
+                busy = false;
+                return;
+            }
+            light.Watts = watts is { } w ? (int)Math.Round(Math.Clamp(w, -1m, 100000m), MidpointRounding.AwayFromZero) : null;
+            light.HoursPerDay = hours;
             light.Notes = note;
-            var outcome = await Lights.SaveAsync(light, edit);
+            var outcome = await Lights.SaveAsync(light, edit, opened);
             error = outcome.Errors.FirstOrDefault();
             saved = outcome.Saved;
         }
