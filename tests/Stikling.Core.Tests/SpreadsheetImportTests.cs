@@ -256,6 +256,11 @@ public class SpreadsheetImportTests
     [InlineData("1.23.456,78 kr")]
     [InlineData("-€7,50")]
     [InlineData("7 5 kr")]
+    [InlineData("7,50.-")]
+    [InlineData("1,234,-")]
+    [InlineData("250,--")]
+    [InlineData("50 kr-")]
+    [InlineData("(50)")]
     public void An_ambiguous_spreadsheet_price_keeps_the_original_cell_in_the_review(string price)
     {
         var row = One(["Name", "Price"], ["Basil", price], [ImportField.Name, ImportField.Price]);
@@ -270,6 +275,13 @@ public class SpreadsheetImportTests
     [InlineData("kr.7,50", 7.5)]
     [InlineData("50,- kr", 50)]
     [InlineData("1.234,-", 1234)]
+    [InlineData("50.-", 50)]
+    [InlineData("50:-", 50)]
+    [InlineData("50,–", 50)]
+    [InlineData("ca.50", 50)]
+    [InlineData("12,50 kr/stk", 12.5)]
+    [InlineData("50 kr (brugt)", 50)]
+    [InlineData("50,-/stk", 50)]
     [InlineData("1 234,50 kr", 1234.5)]
     [InlineData("1,234,567", 1234567)]
     public void A_readable_spreadsheet_price_still_reaches_the_review(string price, double expected)

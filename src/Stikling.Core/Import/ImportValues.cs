@@ -98,20 +98,20 @@ public static partial class ImportValues
         var start = first;
         while (start > 0 && text[start - 1] is '.' or ',')
             start--;
-        // In “kr.50” the point belongs to the currency label, not to the amount.
+        // In “kr.50” and “ca.50” the point belongs to the currency label, not to the amount.
         if (start < first && start > 0 && char.IsLetter(text[start - 1]))
         {
             var label = start;
             while (label > 0 && char.IsLetter(text[label - 1]))
                 label--;
-            if (text[start] != '.' || !text.AsSpan(label, start - label).Equals("kr", StringComparison.OrdinalIgnoreCase))
+            if (text[start] != '.' || text[label..start].ToLowerInvariant() is not ("kr" or "ca"))
                 return null;
             start++;
         }
         var suffix = text[(last + 1)..];
-        // The conventional “250,-” is a whole number, not a trailing negative sign.
-        var wholeKroner = suffix.StartsWith(",-", StringComparison.Ordinal);
-        if (!CurrencyLabel(text[..start], allowPlus: true) || !CurrencyLabel(wholeKroner ? suffix[2..] : suffix))
+        // The conventional “250,-”, “250.-” or “250:-” is a whole number, not a trailing negative sign.
+        var wholeKroner = suffix.Length > 1 && suffix[0] is ',' or '.' or ':' && IsDash(suffix[1]);
+        if (!CurrencyLabel(text[..start]) || !Remark(wholeKroner ? suffix[2..] : suffix))
             return null;
 
         var number = text[start..(last + 1)].Replace(' ', ' ').Replace(' ', ' ');
@@ -122,7 +122,11 @@ public static partial class ImportValues
             at == number.IndexOf(number[at]) && number.Length - at - 1 is 1 or 2);
         var integer = hasFraction ? number[..at] : number;
         var fraction = hasFraction ? number[(at + 1)..] : "";
-        if (hasFraction && (wholeKroner || !fraction.All(char.IsAsciiDigit) || integer.Contains(number[at])))
+        if (hasFraction && (!fraction.All(char.IsAsciiDigit) || integer.Contains(number[at])))
+            return null;
+
+        // Before the dash the number is whole, and a comma there is not a Danish group separator.
+        if (wholeKroner && (hasFraction || comma >= 0))
             return null;
 
         // If a group separator is used, every group after the first has three digits.
@@ -141,8 +145,19 @@ public static partial class ImportValues
         return decimal.TryParse(normalized, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var price) ? price : null;
     }
 
-    private static bool CurrencyLabel(string label, bool allowPlus = false)
+    private static bool IsDash(char c) => c is '-' or '–' or '—' or '−';
+
+    /// <summary>After the amount a currency, a unit or a remark can follow, but not a loose separator or a trailing sign.</summary>
+    private static bool Remark(string suffix)
     {
+        var text = suffix.Trim();
+        return text.Length == 0 || !IsDash(text[^1]) &&
+            (char.IsLetter(text[0]) || char.GetUnicodeCategory(text[0]) == UnicodeCategory.CurrencySymbol || text[0] is '(' or '/');
+    }
+
+    private static bool CurrencyLabel(string label)
+    {
+        var allowPlus = true;
         for (var i = 0; i < label.Length; ++i)
         {
             var c = label[i];
