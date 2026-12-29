@@ -3,6 +3,9 @@ package app.stikling.core.crosses
 import app.stikling.core.edits.*
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.webField
+import app.stikling.core.storage.isDeletedByNameOnly
+import app.stikling.core.storage.setEdits
+import app.stikling.core.sync.updatedToPass
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.*
 import kotlinx.datetime.LocalDate
@@ -21,9 +24,21 @@ private fun shape(kind: SeedRecordKind) = EditShape(groups = when(kind) {
     SeedRecordKind.Pollen -> listOf(listOf("fromPlantId","fromName","genus","species"))
     SeedRecordKind.Test -> emptyList()
 })
+/** The same field groups the user reviews after a destructive confirmation went stale. */
+fun breedingReviewUnits(kind: SeedRecordKind): List<EditUnit> {
+    val groups = shape(kind).groups
+    return fieldNames.getValue(kind).map { field -> EditUnit(groups.firstOrNull { field in it } ?: listOf(field)) }.distinct()
+}
+
 fun breedingFields(kind: SeedRecordKind, obj: JsonObject) = buildJsonObject {
     fieldNames.getValue(kind).forEach { put(it,obj.webField(it) ?: JsonNull) }
 }
+fun SeedRecordKind.quantityField(): String? = when (this) {
+    SeedRecordKind.Cross -> "seedAmount"
+    SeedRecordKind.Lot -> "amount"
+    else -> null // A pollen amount is text (for example "one tube").
+}
+
 class InvalidBreedingFields(val keys: List<String>): Exception()
 
 /** The grouped three-way form merge used by the web RecordGroups. The caller holds the pull lock.
@@ -32,13 +47,45 @@ object BreedingEditRules {
     /** Compare a changed tombstone with the actual prior opening, not just its collection id. */
     fun previousLotJson(start: BreedingForms.LotStart?) = start?.derived?.stored?.json
 
+    private fun enteredQuantity(kind: SeedRecordKind, fields: JsonObject, before: RawRecord?, latest: RawRecord?): JsonObject {
+        val key = kind.quantityField() ?: return fields
+        val input = fields[key] as? JsonPrimitive ?: return fields
+        val original = before?.data?.webField(key)
+        if (!input.isString || input == original) return fields
+        val token = JsonPrimitive(input.content.trim().replace(',', '.'))
+        if (!BreedingForms.validAmount(token)) throw InvalidBreedingFields(listOf("amount"))
+        val number = requireNotNull(breedingAmountNumber(token))
+        // Retyping the same number does not create a conflict with a newer change to the group.
+        val equivalent = listOfNotNull(original, latest?.data?.webField(key)).firstOrNull {
+            BreedingForms.validAmount(it) && breedingAmountNumber(it) == number
+        }
+        return JsonObject(fields + (key to (equivalent ?: Json.parseToJsonElement(number))))
+    }
+
     fun save(kind: SeedRecordKind, before: RawRecord?, stored: RawRecord?, id: String, fields: JsonObject,
              pages: BreedingPages, start: BreedingForms.LotStart?, context: WriteContext, today: LocalDate,
-             role: CollectionRole, answers: EditAnswers): List<RecordWrite> {
+             role: CollectionRole, answers: EditAnswers, sourceAtOpen: String? = before?.word("source")): List<RecordWrite> {
         require(role == CollectionRole.Editor && pages.space == context.space)
-        val base = before?.let { EditBase.of(stored, it, answers, context) }
+        // A web alias can look live while the exact wire stamp still says deleted. Use a
+        // read-only view for the shared deletion question; do not repair storage until answered.
+        val seen = if (stored != null && stored.data.isDeletedByNameOnly()) {
+            if (!answers.bringBack || before == null) throw AskFirst(EditQuestion.Deleted)
+            val deletion = stored.data.getValue("deletedAt")
+            val previous = updatedToPass(stored.data, JsonObject(mapOf("updatedAt" to deletion)), now = context.now, zone = context.zone)
+            stored.edit(stored.data.setEdits("deletedAt", deletion) + previous?.let {
+                stored.data.setEdits("updatedAt", JsonPrimitive(it))
+            }.orEmpty())
+        } else stored
+        val base = before?.let { EditBase.of(seen, it, answers, context) }
         val latest = base?.row
-        val normalized = breedingFields(kind, fields)
+        val draft = breedingFields(kind, fields)
+        // TypedSeller.FindAsync: returning to the opening text is not a new identity. Merge the
+        // original pair so a concurrent seller change remains newer, even if names coincide.
+        val sellerFields = if (kind == SeedRecordKind.Lot && before != null && draft["sellerId"] == JsonNull &&
+            pages.cleanSeller(draft["source"]?.jsonPrimitive?.contentOrNull) == pages.cleanSeller(sourceAtOpen)) {
+            JsonObject(draft + listOf("source", "sellerId").associateWith { before.data.webField(it) ?: JsonNull })
+        } else draft
+        val normalized = enteredQuantity(kind, sellerFields, before, latest)
         fun errors(v: JsonObject) = BreedingForms.errors(kind,null,v,today)
         val mine = if (before == null) normalized else shape(kind).merge(
             breedingFields(kind,before.data),normalized,breedingFields(kind,requireNotNull(latest).data),answers,errors=::errors)

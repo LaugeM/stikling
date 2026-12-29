@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.KeyboardType
 import app.stikling.R
 import app.stikling.core.compare.*
 import app.stikling.core.crosses.*
@@ -41,6 +42,7 @@ import kotlinx.datetime.LocalDate
                 Text(w.day(c.pollinated.toString()).orEmpty())
                 c.outcome?.let{ Fact(t("Outcome"),t("Outcome"+it)) }
                 c.pods?.let{Text(w.get("PairPods",it,listOf(it.toString())))}
+                if (c.unreadablePods) Fact(t("PodsSet"), t("ErrCount"))
                 c.amount?.let{Text(t("PairSeed",it.show(w,w.language=="da")))}
                 c.counts.positive().forEach{(key,n)->Text(t(key,n))}
             }
@@ -123,14 +125,16 @@ import kotlinx.datetime.LocalDate
         }
     }
     confirm?.let{json -> if(p.mayEdit)Confirm(t("TestDeleteConfirm"),t("Delete"),t("Cancel"),{
-        confirm=null;run({session.remove(SeedRecordKind.Test,RawRecord.read(p.space,SeedRecordKind.Test.wire,json))},{})
+        confirm=null;remove(SeedRecordKind.Test,RawRecord.read(p.space,SeedRecordKind.Test.wire,json)) { }
     },{confirm=null})}
     if(p.mayEdit && opening==null)Command(t("TestAdd"),!job.busy,start)
     opening?.let { token->if(p.mayEdit){
         Panel {
             Heading(t("TestFormHeading"))
             if(job.busy)Fact(t("TestedOn"),w.day(day)) else DayField(t("TestedOn"),w.day(day).orEmpty(),LocalDate.parse(day),now,now){day=it.toString()}
-            Input(t("TestSown"),sown,!job.busy){sown=it};Input(t("TestCameUp"),up,!job.busy){up=it};Input(t("Note"),note,!job.busy,false){note=it}
+            Input(t("TestSown"),sown,!job.busy,keyboard = KeyboardType.Number){sown=it}
+            Input(t("TestCameUp"),up,!job.busy,keyboard = KeyboardType.Number){up=it}
+            Input(t("Note"),note,!job.busy,false){note=it}
             Muted(t("TestFormHint"))
             MainAction(t("Save"),!job.busy){
                 val d=runCatching{ LocalDate.parse(day) }.getOrNull();val n=sown.toIntOrNull();val count=up.toIntOrNull()

@@ -23,6 +23,10 @@ internal fun RawRecord.day(field: String) = word(field)?.let { LocalDate.parse(i
 internal fun RawRecord.number(field: String, default: Int = 0): Int =
     data.seedField(field)?.takeUnless { it == JsonNull }?.let { it.jsonPrimitive.content.toInt() } ?: default
 internal fun RawRecord.stamp(field: String, zone: TimeZone) = word(field)?.let { requireNotNull(timestamp(it, zone)) } ?: MIN_INSTANT
+/** Canonical display value. Keep the original JSON for edits, including an unreadable old amount. */
+fun breedingAmountNumber(value: JsonElement?): String? =
+    try { storedDecimal(value) } catch (_: IllegalArgumentException) { null }
+
 internal fun String?.clean() = this?.let(DotNetText::trim)?.ifEmpty { null }
 
 data class BreedingParent(val plant: RawRecord?, val label: String, val known: Boolean)
@@ -46,14 +50,15 @@ enum class BreedingFilter { All, Took, DidNotTake, NotKnown }
 
 /** A single read of the sources used by the eight pages; reuse the result when changing a local filter. */
 class BreedingPageLoader(private val store: RecordStore, private val space: RecordSpace, private val zone: TimeZone) {
-    suspend fun load(language: String, role: CollectionRole): BreedingPages {
+    suspend fun load(language: String, role: CollectionRole, withCovers: Boolean = false): BreedingPages {
         val records = BreedingPages.kinds.flatMap { store.list(space, it) }
-        return BreedingPages(space, records, zone, language, role)
+        return BreedingPages(space, records, zone, language, role, if (withCovers) store.list(space, "photos") else emptyList())
     }
 }
 
 class BreedingPages(
     val space: RecordSpace, records: List<RawRecord>, val zone: TimeZone, val language: String, role: CollectionRole,
+    coverRows: List<RawRecord> = emptyList(),
 ) {
     companion object {
         val kinds = listOf("plants", "propagations", "crosses", "seedLots", "germinationTests", "pollen", "sellers")
@@ -62,12 +67,18 @@ class BreedingPages(
         require(space.owner == RecordOwner.Collection && records.all { it.key.space == space && it.key.kind in kinds })
         require(records.distinctBy { it.key }.size == records.size)
     }
+    private val photos = coverRows.onEach { require(it.key.space == space && it.key.kind == "photos") }.associateBy { it.key.id }
+    fun childCard(row: RawRecord): BreedingChildCard = breedingCard(row, language, photos)
     private val byKind = records.groupBy { it.key.kind }
     internal fun all(kind: String) = byKind[kind].orEmpty()
     internal fun live(kind: String) = all(kind).filter { it.word("deletedAt") == null }
     val mayEdit = role == CollectionRole.Editor
     private val da = language.startsWith("da", ignoreCase = true)
-    private val names = FieldNames(da)
+    // CrossBook.SameParent and Cross.IsSelf compare names ignoring case. The Danish JVM
+    // display order alone still distinguishes Bud from BUD. Fold Danish double-a first.
+    private val names = FieldNames(false)
+    private val doubleA = Regex("aa|Aa|AA")
+    private fun parentKey(name: String) = DotNetText.lower(if (da) name.replace(doubleA, "å") else name)
     private fun plantModel(p: RawRecord) = Plant(p.key.id, nickname = p.word("nickname"), genus = p.word("genus"),
         species = p.word("species"), cultivar = p.word("cultivar"), nameNote = p.word("nameNote"),
         nameQualifier = p.data.seedField("nameQualifier").string?.let { DotNetEnum.parse(it, NameQualifier.entries) })
@@ -81,11 +92,13 @@ class BreedingPages(
         val label = p?.let(::plantName) ?: row.word(name).clean()
         return BreedingParent(p, label ?: TodayStrings.format(language, "ParentGone"), label != null)
     }
-    private fun same(a: RawRecord, af: String, b: RawRecord, bf: String): Boolean {
-        val x = a.ref(af + "PlantId"); val y = b.ref(bf + "PlantId")
+    fun isSelf(fields: JsonObject) = same(fields, "podParent", fields, "pollenParent")
+    private fun same(a: RawRecord, af: String, b: RawRecord, bf: String) = same(a.data, af, b.data, bf)
+    private fun same(a: JsonObject, af: String, b: JsonObject, bf: String): Boolean {
+        val x = guid(a.seedField(af + "PlantId").string); val y = guid(b.seedField(bf + "PlantId").string)
         if (x != null || y != null) return x != null && x == y
-        val s = a.word(af + "Name").clean() ?: return false
-        return b.word(bf + "Name").clean()?.let { names.equal(s, it) } == true
+        val s = a.seedField(af + "Name").string.clean() ?: return false
+        return b.seedField(bf + "Name").string.clean()?.let { names.equal(parentKey(s), parentKey(it)) } == true
     }
     private fun cross(row: RawRecord): BreedingCross {
         val a = parent(row, "podParentPlantId", "podParentName")
@@ -172,10 +185,11 @@ class BreedingPages(
         val showEmptyOutcome: Boolean, val canPickForCompare: Boolean, val usedPollen: BreedingPollen?)
     fun detail(c: BreedingCross): CrossDetail {
         val young = seedlings(c)
-        val amount = storedDecimal(c.raw.data.seedField("seedAmount"))
+        val savedAmount = c.raw.data.webField("seedAmount")
+        val amount = breedingAmountNumber(savedAmount)
         val hasSeed = c.raw.day("seedRipeOn") != null || (amount != null && amount != "0" && !amount.startsWith('-'))
         val edited = c.outcome != null || c.raw.data.seedField("podsSet")?.let { it != JsonNull } == true ||
-            c.raw.day("seedRipeOn") != null || amount != null
+            c.raw.day("seedRipeOn") != null || savedAmount != null && savedAmount != JsonNull
         return CrossDetail(c, young, pair(c).size, mayEdit && c.outcome == null,
             mayEdit && hasSeed && young.lots.isEmpty(), mayEdit && young.lots.isNotEmpty(), !edited,
             young.batches.size + young.plants.size >= 2, pollen.firstOrNull { it.raw.key.id == c.raw.ref("pollenId") })
@@ -189,7 +203,7 @@ class BreedingPages(
     private val liveSellers = authoredFirstByCreatedAt(live("sellers"), { it.stamp("createdAt", zone) }, { it.key.id })
     val sellerNames = liveSellers.mapNotNull { it.word("name") }.sortedWith(nameOrder)
     // SellerWrites only exposes its editor command; these lookups must also work for readers.
-    private fun cleanSeller(input: String?) = input?.map { if (DotNetText.isWhiteSpace(it)) ' ' else it }
+    internal fun cleanSeller(input: String?) = input?.map { if (DotNetText.isWhiteSpace(it)) ' ' else it }
         ?.joinToString("")?.split(' ')?.filter(String::isNotEmpty)?.joinToString(" ")?.ifEmpty { null }
     fun knownSeller(text: String?): RawRecord? = cleanSeller(text)?.let { name ->
         liveSellers.firstOrNull { DotNetText.ignoreCaseKey(cleanSeller(it.word("name")).orEmpty()) == DotNetText.ignoreCaseKey(name) } }

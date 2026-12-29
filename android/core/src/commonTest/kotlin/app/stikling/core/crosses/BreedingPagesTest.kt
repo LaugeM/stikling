@@ -169,6 +169,24 @@ class BreedingPagesTest {
     }
 
     @Test
+    fun parentPickerShowsThePlantsOwnerButNeverWritesTheOwnerIntoTheSavedDonorName() {
+        val home = raw("plants", 1, "nickname" to JsonPrimitive("Alfa"))
+        val away = raw("plants", 2, "nickname" to JsonPrimitive("Alfa"),
+            "livesElsewhere" to JsonPrimitive(true), "livesWith" to JsonPrimitive("  Jo  "))
+        val unknown = raw("plants", 3, "nickname" to JsonPrimitive("Alfa"),
+            "livesElsewhere" to JsonPrimitive(true), "livesWith" to JsonNull)
+        val p = pages(home, away, unknown)
+        val empty = buildJsonObject {}
+        for (field in listOf("fromPlantId", "podParentPlantId", "pollenParentPlantId")) {
+            val choices = BreedingForms.parentOptions(p, empty, field, "Gone") { name, owner -> "$name / ${owner ?: "away"}" }
+            assertEquals(mapOf(id(1) to "Alfa", id(2) to "Alfa / Jo", id(3) to "Alfa / away"), choices.toMap())
+            val selected = BreedingForms.chooseParent(p, empty, field, id(2))
+            assertEquals(id(2), selected[field].string)
+            assertEquals("Alfa", selected[BreedingForms.parentNameField(field)].string)
+        }
+    }
+
+    @Test
     fun logAndLotCardsSeparateSowingsFromSeedsAndExposeEveryTestInBothLanguages() {
         val cross=raw("crosses",1,"podParentName" to JsonPrimitive("Alfa"),"pollenParentName" to JsonPrimitive("Beta"),
             "pollinatedOn" to JsonPrimitive("2026-12-10"))

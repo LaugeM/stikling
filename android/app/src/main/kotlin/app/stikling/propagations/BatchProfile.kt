@@ -59,16 +59,13 @@ internal class ProfileActions(
 @Composable
 internal fun BatchProfile(
     batch: Batch, history: BatchHistory, text: PropagationText, photos: LocalPhotos, actions: ProfileActions,
-    growth: (@Composable ((String) -> Unit) -> Unit)? = null,
+    list: LazyListState = rememberLazyListState(), growth: (@Composable ((String) -> Unit) -> Unit)? = null,
 ) = Column(Modifier.fillMaxSize()) {
     val latest = remember(history) { history.entries.firstOrNull { it.kind == TimelineKind.Note && it.text != null } }
     val otherEntries = remember(history) { history.entries.filterNot { it == latest } }
     val details = remember(batch, text) { text.details(batch) }
-    val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var selectedEntry by rememberSaveable(batch.id) { mutableStateOf<String?>(null) }
-    // The line about what was just done is at the top, so it is brought into view
-    LaunchedEffect(actions.notice) { if (actions.notice != null) list.scrollToItem(0) }
     // Outside the list, so a sheet stays when the card scrolls away
     val promises = rememberPromises(PromiseOf.Propagation, batch.id, asksCount = true, showWhenEmpty = true)
     PromisesSheets(promises)

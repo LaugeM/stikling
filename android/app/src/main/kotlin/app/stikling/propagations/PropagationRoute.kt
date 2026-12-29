@@ -118,6 +118,11 @@ internal fun PropagationRoute(
             factory = PropagationActionsViewModel.Factory,
         )
         SideEffect { actions.visit(visit, selected) }
+        // Keep the detail's own place while its links cover it. A different batch starts at the top.
+        val profileList = key(selected) { rememberLazyListState() }
+        val notice = actions.notice?.takeIf { it.batchId == selected }
+        // A newly completed action is shown at the top, but returning from a link is not a new action.
+        LaunchedEffect(profileList, notice) { if (notice != null) profileList.scrollToItem(0) }
         val status by app.sync.state.collectAsStateWithLifecycle()
         // The two can arrive in different frames while the account changes
         val active = status.active?.takeIf { it.space == view.space }
@@ -260,7 +265,7 @@ internal fun PropagationRoute(
                                                 canLog = active?.canLog == true,
                                                 canEdit = active?.canEdit == true,
                                                 breeding = { BatchCrossLinks(view, batch.id) { openBook(it, batch.displayName) } },
-                                                notice = actions.notice?.takeIf { it.batchId == batch.id },
+                                                notice = notice,
                                                 open = { actions.open(it, batch.id, view.space) },
                                                 openPlant = openPlant ?: { pages = listOf("plant:$it") },
                                                 dismissNotice = actions::dismissNotice,
@@ -270,7 +275,7 @@ internal fun PropagationRoute(
                                                 doing = doing,
                                                 correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
                                                 delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
-                                            )) { select -> PlantGrowthCurve(view, batch.id, select, SubjectType.Propagation) }
+                                            ), list = profileList) { select -> PlantGrowthCurve(view, batch.id, select, SubjectType.Propagation) }
                                         }
                                     }
                                 }

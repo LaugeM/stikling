@@ -2,6 +2,11 @@ package app.stikling.crosses
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -13,11 +18,9 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import app.stikling.R
 import app.stikling.core.crosses.*
-import app.stikling.core.edits.EditUnit
 import app.stikling.core.model.PromiseOf
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.guid
-import app.stikling.edits.EditWords
 import app.stikling.edits.NewerVersion
 import app.stikling.plantform.GuardForm
 import app.stikling.plants.DayField
@@ -44,12 +47,25 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
     },confirmButton={},dismissButton={TextButton(onClick={show=false}){Text(androidx.compose.ui.res.stringResource(android.R.string.cancel))}})
 }
 @Composable internal fun SwitchRow(label:String,on:Boolean,enabled:Boolean,change:(Boolean)->Unit){
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
-        Checkbox(on,onCheckedChange=change,enabled=enabled,modifier=Modifier.semantics{contentDescription=label});Text(label)
+    Row(Modifier.fillMaxWidth().toggleable(value = on, enabled = enabled, role = Role.Checkbox, onValueChange = change)
+        .heightIn(min = 48.dp), horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+        Checkbox(on,onCheckedChange=null,enabled=enabled);Text(label)
     }
 }
-@Composable internal fun Input(label:String,value:String,enabled:Boolean,single:Boolean=true,onValue:(String)->Unit){
-    OutlinedTextField(value=value,onValueChange=onValue,enabled=enabled,singleLine=single,label={Text(label)},modifier=Modifier.fillMaxWidth())
+@Composable internal fun Input(
+    label: String, value: String, enabled: Boolean, single: Boolean = true,
+    keyboard: KeyboardType = KeyboardType.Text, placeholder: String? = null, problem: String? = null, onValue: (String) -> Unit,
+) {
+    val feedback = if (problem == null) Modifier else {
+        val show = remember { BringIntoViewRequester() }
+        LaunchedEffect(problem) { show.bringIntoView() }
+        Modifier.bringIntoViewRequester(show).semantics { error(problem); liveRegion = LiveRegionMode.Polite }
+    }
+    OutlinedTextField(value = value, onValueChange = onValue, enabled = enabled, singleLine = single,
+        label = { Text(label) }, placeholder = placeholder?.let { { Text(it) } },
+        isError = problem != null, supportingText = problem?.let { { Text(it) } },
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        modifier = Modifier.fillMaxWidth().then(feedback))
 }
 
 @Composable internal fun BreedingEdit(ui:BreedingUi):Unit = with(ui) {
@@ -70,11 +86,13 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
         else -> requireNotNull(lotStart).fields
     }}
     val original=rememberSaveable{defaults.toString()}
+    val openingFields = remember(original) { Json.parseToJsonElement(original).jsonObject }
+    val sourceAtOpen by rememberSaveable { mutableStateOf(snap?.takeIf { kind == SeedRecordKind.Lot }?.let(p::lotSource)) }
     val derivedAtOpen by rememberSaveable { mutableStateOf(lotStart?.derived?.id) }
     val tombstoneAtOpen by rememberSaveable { mutableStateOf(BreedingEditRules.previousLotJson(lotStart)) }
     var draft by rememberSaveable{mutableStateOf(original)}
     var more by rememberSaveable{mutableStateOf(BreedingForms.more(kind,defaults))}
-    var discard by rememberSaveable{mutableStateOf(false)};var deleting by rememberSaveable{mutableStateOf(false)}
+    var discard by rememberSaveable{mutableStateOf(false)};var deleteSnapshot by rememberSaveable { mutableStateOf<String?>(null) }
     val obj=Json.parseToJsonElement(draft).jsonObject
     val changed=draft!=original
     val enabled=!job.busy
@@ -87,7 +105,7 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
     fun value(k:String)=obj.word(k)
     fun putAll(add:Map<String,JsonElement>) {draft=JsonObject(obj+add).toString();job.error=null}
     fun setText(k:String,v:String?) {putAll(mapOf(k to (v?.takeIf{it.isNotBlank()}?.let(::JsonPrimitive) ?: JsonNull)))}
-    fun label(k:String)=t(fieldLabels[k] ?: "NotSaid")
+    fun label(k:String)=t(fieldLabel(kind, k))
     val save:()->Unit={
         val invalidInput=when{
             listOf("pollinatedOn","collectedOn","usedUpOn","sowBy","seedRipeOn").any{ key->value(key)?.let{runCatching{ LocalDate.parse(it) }.isFailure}==true } -> "BadDate"
@@ -98,16 +116,12 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
             val dateFields=JsonObject(obj.mapValues{(k,v)->if(k in setOf("flowersPollinated","podsSet") && v!=JsonNull) JsonPrimitive(v.jsonPrimitive.int) else v})
             val safe=job.question.answers
             var id:String?=null
-            run({id=session.save(kind,opened,token,dateFields,route,safe,original,derivedAtOpen,tombstoneAtOpen)},{
+            run({id=session.save(kind,opened,token,dateFields,route,safe,original,derivedAtOpen,tombstoneAtOpen,sourceAtOpen)},{
                 if(snap!=null || kind==SeedRecordKind.Pollen) back() else open((if(kind==SeedRecordKind.Cross)"crosses/" else "seedlots/")+id)
             })
         }
     }
-    val words=object:EditWords {
-        override fun heading(unit:EditUnit)=unit.fields.map(::label).distinct().joinToString(" / ")
-        override fun value(unit:EditUnit,values:JsonObject)=unit.fields.mapNotNull{values.word(it)}.distinct().joinToString(" · ").ifBlank{null}
-        override fun reason(reason:Any)=t(errorKey(reason.toString()))
-    }
+    val words = editWords(kind)
     PageBack(enabled, click = leave)
     Title(t(when(kind){SeedRecordKind.Cross->if(snap==null)"EditNewTitle" else "EditTitle";SeedRecordKind.Lot->if(snap==null)"LotEditNewTitle" else "LotEditTitle";else->if(snap==null)"PollenEditNewTitle" else "PollenEditTitle"}))
     if (kind == SeedRecordKind.Cross && snap == null) Muted(t("EditIntro"))
@@ -118,10 +132,10 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
     }))
     NewerVersion(job.question,words,enabled,{job.question.bringBack();save()},back)
     val fields=@Composable { k:String ->
-        val heading=if(kind==SeedRecordKind.Pollen && k=="amount")t("PollenAmount") else label(k)
+        val heading=label(k)
         when(k){
             "podParentPlantId","pollenParentPlantId","fromPlantId"->{
-                val options=BreedingForms.parentOptions(p,obj,k,t("ParentGone"))
+                val options = BreedingForms.parentOptions(p, obj, k, t("ParentGone"), w::parentElsewhere)
                 FieldChoice(heading,guid(value(k)),options,enabled,t("NotInApp")) { chosen ->
                     putAll(BreedingForms.chooseParent(p,obj,k,chosen))
                 }
@@ -129,27 +143,28 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
             "podParentName","pollenParentName","fromName" -> {
                 val idField=if(k=="fromName") "fromPlantId" else k.removeSuffix("Name")+"PlantId"
                 if(BreedingForms.canTypeParent(obj,idField)) {
-                    Input(t("TypedNameLabel",heading),value(k).orEmpty(),enabled){typed->if(typed.length<=100)setText(k,typed)}
+                    Input(t("TypedNameLabel",heading),value(k).orEmpty(),enabled,placeholder=t("TypedNamePlaceholder")){typed->if(typed.length<=100)setText(k,typed)}
                 }
             }
-            "crossId"-> FieldChoice(heading,value(k),p.lotCrossOptions.map{it.raw.key.id to it.fullName},enabled,t("LotNoCross")){setText(k,it)}
-            "pollenId"->FieldChoice(heading,value(k),p.storedPollen(snap).map{it.raw.key.id to it.from.label+" · "+pollenLine(it)},enabled,t("NotFromStore")){id->putAll(BreedingForms.pickPollen(p.pollen.firstOrNull{it.raw.key.id==id}))}
+            "crossId"-> FieldChoice(heading,BreedingForms.referenceId(obj,k),p.lotCrossOptions.map{it.raw.key.id to it.fullName},enabled,t("LotNoCross")){setText(k,it)}
+            "pollenId"->FieldChoice(heading,BreedingForms.referenceId(obj,k),p.storedPollen(snap).map{it.raw.key.id to it.from.label+" · "+pollenLine(it)},enabled,t("NotFromStore")){id->putAll(BreedingForms.pickPollen(p.pollen.firstOrNull{it.raw.key.id==id}))}
             "pollenIsStored"->SwitchRow(t("PollenStored"),value(k)=="true",enabled){putAll(BreedingForms.setStored(it))}
             "seedAmountIsAbout","amountIsAbout"->SwitchRow(heading,value(k)=="true",enabled){putAll(mapOf(k to JsonPrimitive(it)))}
             "bagged"->FieldChoice(heading,value(k),listOf("true" to t("Yes"),"false" to t("No")),enabled,t("NotSaid")){putAll(mapOf(k to (it?.let{v->JsonPrimitive(v=="true")} ?: JsonNull)))}
             "keptIn","method","outcome","amountUnit","seedAmountUnit"->{
-                val (prefix,options)=when(k){"keptIn"->"Kept" to listOf("Freezer","Fridge","Room");"method"->"Method" to listOf("Brush","ByHand","Other");"outcome"->"Outcome" to listOf("Took","DidNotTake");else->"Unit" to listOf("Seeds","Grams")}
-                val wire=value(k)?.let{options.getOrNull(it.toIntOrNull() ?: -1) ?: it} ?: if(k.endsWith("Unit")) "Seeds" else null
-                FieldChoice(heading,wire,options.map{it to t(prefix+it)},enabled,t("NotSaid")){setText(k,it)}
+                val (prefix, options) = breedingChoices.getValue(k)
+                val empty = when (k) { "outcome" -> t("OutcomeNotKnown"); "seedAmountUnit", "amountUnit" -> null; else -> t("NotSaid") }
+                FieldChoice(heading, breedingOption(k, value(k)), options.map { it to t(prefix+it) }, enabled, empty) { setText(k,it) }
             }
             "source"->{
-                val sourceShown=if(snap!=null && value("sellerId")!=null && value(k)==snap.data.word(k))
-                    p.lotSource(snap) ?: value(k) else value(k)
-                Input(heading,sourceShown.orEmpty(),enabled){typed->putAll(mapOf("source" to JsonPrimitive(typed),"sellerId" to JsonNull))}
-                if(p.sellerNames.isNotEmpty())FieldChoice(heading,value(k),p.sellerNames.distinct().map{it to it},enabled,t("NotSaid")){choice->
-                    putAll(mapOf("source" to (choice?.let(::JsonPrimitive) ?: JsonNull),"sellerId" to (p.knownSeller(choice)?.let{JsonPrimitive(it.key.id)} ?: JsonNull)))}
+                val sameSource = snap != null && obj["sellerId"] == openingFields["sellerId"] && obj[k] == openingFields[k]
+                val sourceShown = if (sameSource) sourceAtOpen ?: value(k) else value(k)
+                Input(heading,sourceShown.orEmpty(),enabled,placeholder=t("LotSourcePlaceholder")){typed->putAll(mapOf("source" to JsonPrimitive(typed),"sellerId" to JsonNull))}
+                if(p.sellerNames.isNotEmpty())FieldChoice(heading,sourceShown,p.sellerNames.distinct().map{it to it},enabled,t("NotSaid")){choice->
+                    // The web datalist selects text, not an arbitrary identity among namesakes.
+                    putAll(mapOf("source" to (choice?.let(::JsonPrimitive) ?: JsonNull),"sellerId" to JsonNull))}
             }
-            in dateFields -> {
+            in breedingDates -> {
                 val currentDate=value(k)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
                 val desc=w.day(value(k)) ?: t("NotSaid")
                 if(!enabled)Fact(heading,desc) else {
@@ -160,7 +175,22 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
                     if(currentDate!=null && !required)Command(heading+": "+t("NotSaid")){setText(k,null)}
                 }
             }
-            else -> Input(heading,value(k).orEmpty(),enabled,k!="note"){input->
+            kind.quantityField() -> {
+                // Localise the saved value, never reformat the partial number as it is being typed.
+                val stored = if (obj[k] == openingFields[k]) BreedingForms.displayedAmount(obj, k, w.language) else null
+                val shown = stored ?: value(k).orEmpty()
+                Input(heading, shown, enabled, keyboard = KeyboardType.Decimal, problem = job.amountError) {
+                    job.amountError = null; setText(k, it)
+                }
+            }
+            else -> Input(heading,value(k).orEmpty(),enabled,k!="note",
+                keyboard = if (k == "flowersPollinated" || k == "podsSet") KeyboardType.Number else KeyboardType.Text,
+                placeholder = when {
+                    k == "name" -> t("WorkingNamePlaceholder")
+                    kind == SeedRecordKind.Cross && k == "note" -> t("NotePlaceholder")
+                    kind == SeedRecordKind.Pollen && k == "amount" -> t("PollenAmountPlaceholder")
+                    else -> null
+                }){input->
                 val lim=when {k=="name" || kind==SeedRecordKind.Pollen && k=="amount"->80; else->Int.MAX_VALUE}
                 if(input.length<=lim)setText(k,input)
             }
@@ -170,7 +200,10 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
         SeedRecordKind.Cross -> {
             Panel {
                 Heading(t("EditParents"))
-                for (k in listOf("podParentPlantId", "podParentName", "pollenParentPlantId", "pollenParentName", "name", "pollinatedOn")) fields(k)
+                for (k in listOf("podParentPlantId", "podParentName", "pollenParentPlantId", "pollenParentName")) fields(k)
+                if (p.isSelf(obj)) Muted(t("SelfNote"))
+                fields("name"); Muted(t("WorkingNameHint"))
+                fields("pollinatedOn")
                 Command(t("EditMore"), enabled) { more = !more }
                 if (more) {
                     for (k in listOf("method", "pollenIsStored")) fields(k)
@@ -185,21 +218,40 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
         }
         SeedRecordKind.Lot -> Panel {
             Heading(t("LotWhat"))
-            for (k in listOf("genus", "species", "cultivar", "crossId", "source", "collectedOn", "sowBy", "amount", "amountUnit", "amountIsAbout", "usedUpOn", "note")) fields(k)
+            for (k in listOf("genus", "species", "cultivar")) fields(k)
+            Muted(t("LotNameHint")); fields("crossId"); Muted(t("LotCrossHint"))
+            for (k in listOf("source", "collectedOn", "sowBy", "amount", "amountUnit", "amountIsAbout")) fields(k)
+            if (snap != null) { fields("usedUpOn"); Muted(t("LotUsedUpHint")) }
+            fields("note")
         }
         SeedRecordKind.Pollen -> Panel {
             Heading(t("PollenWhat"))
-            for (k in listOf("fromPlantId", "fromName", "genus", "species", "collectedOn", "keptIn")) fields(k)
+            fields("fromPlantId"); fields("fromName"); fields("genus"); Muted(t("PollenGenusHint"))
+            for (k in listOf("species", "collectedOn", "keptIn")) fields(k)
             Command(t("PollenMore"), enabled) { more = !more }
-            if (more) for (k in listOf("amount", "usedUpOn", "note")) fields(k)
+            if (more) { fields("amount"); fields("usedUpOn"); Muted(t("PollenUsedUpHint")); fields("note") }
         }
         else -> Unit
     }
     MainAction(t("Save"), enabled, save)
-    if(snap!=null) Command(t("Delete"),enabled){deleting=true}
+    if (snap != null) Command(t("Delete"), enabled) {
+        deleteSnapshot = job.nextDelete?.takeIf { it.key == snap.key }?.json ?: existing?.json ?: snap.json
+        job.nextDelete = null
+    }
     if(discard) Confirm(t("DiscardChanges"),t("Discard"),t("Cancel"),{discard=false;back()},{discard=false})
-    if(deleting && snap!=null) Confirm(t(when(kind){SeedRecordKind.Cross->"DeleteConfirm";SeedRecordKind.Lot->"LotDeleteConfirm";else->"PollenDeleteConfirm"}),t("Delete"),t("Cancel"),{
-        deleting=false;run({session.remove(kind,snap)},back)},{deleting=false})
+    deleteSnapshot?.let { json ->
+        val shown = RawRecord.read(p.space, kind.wire, json)
+        val title = t(when(kind){SeedRecordKind.Cross->"DeleteConfirm";SeedRecordKind.Lot->"LotDeleteConfirm";else->"PollenDeleteConfirm"})
+        val yes = { deleteSnapshot = null; remove(kind, shown, back) }
+        val no = { deleteSnapshot = null }
+        if (opened == json) Confirm(title, t("Delete"), t("Cancel"), yes, no)
+        else AlertDialog(onDismissRequest = no, title = { Text(title) }, text = {
+            LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                item { Text(stringResource(R.string.newer_title)) }
+                items(breedingReviewUnits(kind)) { unit -> Fact(words.heading(unit), words.value(unit, shown.data)) }
+            }
+        }, confirmButton = { TextButton(onClick = yes) { Text(t("Delete")) } },
+            dismissButton = { TextButton(onClick = no) { Text(t("Cancel")) } })
+    }
     if(kind==SeedRecordKind.Pollen && snap!=null){val promises=rememberPromises(PromiseOf.Pollen,snap.key.id,true,true);PromisesCard(promises);PromisesSheets(promises)}
 }
-private val dateFields=setOf("pollinatedOn","seedRipeOn","sowBy","collectedOn","usedUpOn")

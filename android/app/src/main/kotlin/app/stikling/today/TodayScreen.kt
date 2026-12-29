@@ -533,7 +533,7 @@ private fun LazyListScope.rows(prefix: String, rows: List<RowUi>, onStartRound: 
         RowCard(row, onStartRound, Modifier.padding(bottom = RowGap))
         val open = LocalOpenProblem.current
         row.recordCross?.let { route ->
-            if (open != null) OutlineButton(onClick = { open(route) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            if (open != null) OutlineButton(onClick = { open(route) }, Modifier.fillMaxWidth().padding(bottom = RowGap).heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.breeding_nav_record))
             }
         }

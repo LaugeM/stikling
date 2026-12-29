@@ -257,4 +257,22 @@
     <string name="r7_cross_intro_log" formatted="false">En krydsning er en bestøvning: pollen fra én plante lagt på blomsten på en anden.</string>
     <string name="r7_cross_intro_lots" formatted="false">Et frøparti er frø du endnu ikke har sået, fra en krydsning, et bytte eller en butik.</string>
     <string name="r7_cross_intro_pollen" formatted="false">Gem det til en senere krydsning</string>
+    <string name="r7_cross_compare_leaf_line" formatted="false">{0} · {1}</string>
+    <string name="r7_cross_working_name_hint" formatted="false">Vises på frøplanterne indtil de får et kaldenavn eller et kultivarnavn.</string>
+    <string name="r7_cross_working_name_placeholder" formatted="false">For eksempel: Mørk Stjerne</string>
+    <string name="r7_cross_note_placeholder" formatted="false">Andet om hvordan du gjorde det</string>
+    <string name="r7_cross_lot_name_hint" formatted="false">Frø fra en krydsning får frøforælderens navn når du laver partiet fra krydsningen.</string>
+    <string name="r7_cross_lot_cross_hint" formatted="false">Du kan også angive forældrene til købte frø: registrer en krydsning, og skriv forældrene ind.</string>
+    <string name="r7_cross_lot_source_placeholder" formatted="false">En sælger, et bytte, en frøkapsel fra en ven</string>
+    <string name="r7_cross_lot_used_up_hint" formatted="false">Lad feltet stå tomt så længe der er frø tilbage.</string>
+    <string name="r7_cross_pollen_genus_hint" formatted="false">Slægten bruges på I dag til at vise dette pollen når en anden plante af samme slægt begynder at blomstre.</string>
+    <string name="r7_cross_pollen_genus" formatted="false">Slægt</string>
+    <string name="r7_cross_pollen_collected_on" formatted="false">Samlet den</string>
+    <string name="r7_cross_pollen_amount_placeholder" formatted="false">For eksempel: et lille rør</string>
+    <string name="r7_cross_pollen_used_up_hint" formatted="false">Lad feltet stå tomt så længe der er pollen tilbage.</string>
+    <string name="r7_cross_make_lot_hint" formatted="false">Frøene er modne. Lav et frøparti for at holde styr på dem og så fra det.</string>
+    <string name="r7_cross_typed_name_placeholder" formatted="false">Skriv et navn</string>
+    <string name="r7_cross_delete_error" formatted="false">Krydsningen kunne ikke slettes: {0}</string>
+    <string name="r7_cross_test_delete_error" formatted="false">Testen kunne ikke slettes: {0}</string>
+    <string name="r7_cross_age_started_today" formatted="false">startet i dag</string>
 </resources>

@@ -10,6 +10,7 @@
     <string name="breeding_nav_donor">Registrer en krydsning, som pollenforælder</string>
     <string name="breeding_nav_donor_hint">Denne plante giver pollenet</string>
     <string name="breeding_nav_from_cross">Fra krydsningen %1$s</string>
+    <string name="breeding_nav_pollen_parent">Pollenforælder: %1$s</string>
     <string name="breeding_nav_section">Krydsninger</string>
     <string name="breeding_nav_record">Registrer en krydsning</string>
     <string name="breeding_nav_no_lots">Frøpartier</string>

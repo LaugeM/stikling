@@ -10,6 +10,7 @@
     <string name="breeding_nav_donor">Record a cross, as pollen parent</string>
     <string name="breeding_nav_donor_hint">This plant gives the pollen</string>
     <string name="breeding_nav_from_cross">From the cross %1$s</string>
+    <string name="breeding_nav_pollen_parent">Pollen parent: %1$s</string>
     <string name="breeding_nav_section">Crosses</string>
     <string name="breeding_nav_record">Record a cross</string>
     <string name="breeding_nav_no_lots">Seed lots</string>

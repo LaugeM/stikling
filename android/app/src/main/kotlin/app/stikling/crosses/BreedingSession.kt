@@ -14,7 +14,9 @@ import kotlinx.datetime.*
 import kotlinx.serialization.json.*
 
 internal fun JsonObject.word(name: String): String? = (webField(name) as? JsonPrimitive)?.contentOrNull
-internal class RowGone: Exception()
+internal open class RowGone: Exception()
+internal class DeleteChanged(val latest: RawRecord): RowGone()
+internal class BreedingDeleteFailed(val kind: SeedRecordKind, cause: Exception): Exception(cause)
 
 /** Real reads and atomic writes for one collection; never opens a network connection. */
 internal class BreedingSession(
@@ -26,18 +28,18 @@ internal class BreedingSession(
     val today get() = clock.now().toLocalDateTime(zone).date
     private val role = if(active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
     private fun fresh() { if (!current()) throw RowGone() }
-    suspend fun load(): BreedingPages { fresh(); return BreedingPageLoader(store,space,zone).load(language,role).also { fresh() } }
+    suspend fun load(withCovers: Boolean = false): BreedingPages { fresh(); return BreedingPageLoader(store,space,zone).load(language,role,withCovers).also { fresh() } }
     suspend fun compare(details: Boolean) = CrossComparisonLoader(store,space,zone).load(details,language,role).also { fresh() }
     private fun ctx(ids: () -> String = { Uuid.random().toString() }) = WriteContext(space,clock.now(),zone,createdBy=active.personId,newId=ids)
     private suspend fun row(kind: SeedRecordKind,id: String) = store.find(RecordKey(space,kind.wire,id))
-    private fun live(r: RawRecord?) = r?.takeUnless { it.data.word("deletedAt") != null }
+    private fun live(r: RawRecord?) = r?.takeUnless { it.isDeleted() || it.data.isDeletedByNameOnly() }
     private suspend fun <T> write(build: suspend () -> Pair<List<RecordWrite>,T>) =
         store.saveWrites({ current() && active.canEdit },saved,::RowGone,build).second
 
     /** [opened] and [newId] belong to this opening, not to the most recent refresh. */
     suspend fun save(kind: SeedRecordKind, opened: String?, newId: String, fields: JsonObject, route: BreedingRoute,
                      answers: EditAnswers, lotOpening: String? = null, derivedAtOpen: String? = null,
-                     tombstoneAtOpen: String? = null): String = write {
+                     tombstoneAtOpen: String? = null, sourceAtOpen: String? = null): String = write {
         val pages = load()
         var before = opened?.let { RawRecord.read(space,kind.wire,it) }
         val start = if (before == null && kind == SeedRecordKind.Lot)
@@ -58,13 +60,13 @@ internal class BreedingSession(
         }
         // SellerWrites can create a seller before the lot. Never give both records the form's id.
         val context = ctx()
-        BreedingEditRules.save(kind,before,stored,id,fields,pages,if(contested)null else start,context,today,role,answers) to id
+        BreedingEditRules.save(kind,before,stored,id,fields,pages,if(contested)null else start,context,today,role,answers,sourceAtOpen ?: before?.data?.word("source")) to id
     }
 
     /** Reject a stale destructive confirmation or stale quick action; re-read and show the new record first. */
     suspend fun remove(kind: SeedRecordKind, shown: RawRecord) = write {
-        val latest = live(row(kind,shown.key.id)) ?: return@write emptyList<RecordWrite>() to Unit
-        if (latest.json != shown.json) throw RowGone()
+        val latest = row(kind,shown.key.id)?.takeUnless { it.isDeleted() } ?: return@write emptyList<RecordWrite>() to Unit
+        if (latest.json != shown.json) throw DeleteChanged(latest)
         BreedingForms.delete(kind,latest,shown.key.id,ctx(),role) to Unit
     }
     suspend fun outcome(shown: RawRecord,took: Boolean) = write {

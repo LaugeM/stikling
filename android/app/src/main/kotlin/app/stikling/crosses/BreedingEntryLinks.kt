@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.core.crosses.BreedingCross
 import app.stikling.core.crosses.BreedingPageLoader
 import app.stikling.core.crosses.BreedingPages
 import app.stikling.core.sync.CollectionRole
@@ -62,6 +63,15 @@ private fun NavLine(label: String, onClick: () -> Unit) {
     TextButton(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(label) }
 }
 
+/** The working name need not say which parent gave the pollen. Keep that role next to the link. */
+@Composable
+private fun OriginLink(cross: BreedingCross, open: (String) -> Unit) {
+    Column {
+        NavLine(stringResource(R.string.breeding_nav_from_cross, cross.fullName)) { open("crosses/" + cross.raw.key.id) }
+        Text(stringResource(R.string.breeding_nav_pollen_parent, cross.pollen.label))
+    }
+}
+
 /** Family on a plant: origin, then pod-parent crosses, then distinct pollen-parent crosses (as on the web). */
 @Composable
 internal fun PlantCrossLinks(plantId: String, open: (String) -> Unit) = LinkedBook(LocalBreedingView.current) { book ->
@@ -69,7 +79,7 @@ internal fun PlantCrossLinks(plantId: String, open: (String) -> Unit) = LinkedBo
     val plant = book.plantOptions.firstOrNull { it.key.id == normalized }
     val batch = plant?.data?.word("fromPropagationId")?.let(::guid)
     book.lots.firstOrNull { lot -> lot.sowings.any { it.key.id == batch } }?.cross?.let { origin ->
-        NavLine(stringResource(R.string.breeding_nav_from_cross, origin.fullName)) { open("crosses/" + origin.raw.key.id) }
+        OriginLink(origin, open)
     }
     val parents = book.crosses.filter { it.pod.plant != null && it.pod.plant?.key?.id == normalized } +
         book.crosses.filter { !it.self && it.pollen.plant != null && it.pollen.plant?.key?.id == normalized }
@@ -81,9 +91,7 @@ internal fun PlantCrossLinks(plantId: String, open: (String) -> Unit) = LinkedBo
 @Composable
 internal fun BatchCrossLinks(view: CollectionView, batchId: String, open: (String) -> Unit) = LinkedBook(view) { book ->
     book.lots.firstOrNull { lot -> lot.sowings.any { it.key.id == batchId } }?.let { lot ->
-        lot.cross?.let { cross ->
-            NavLine(stringResource(R.string.breeding_nav_from_cross, cross.fullName)) { open("crosses/" + cross.raw.key.id) }
-        }
+        lot.cross?.let { OriginLink(it, open) }
         NavLine(lot.title) { open("seedlots/" + lot.raw.key.id) }
     }
 }

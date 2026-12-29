@@ -17,6 +17,8 @@ import app.stikling.core.compare.ComparePhrase
 import app.stikling.core.compare.CrossComparison
 import app.stikling.core.crosses.BreedingPages
 import app.stikling.core.crosses.InvalidBreedingFields
+import app.stikling.core.crosses.SeedRecordKind
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.edits.AskFirst
 import app.stikling.edits.FormQuestion
 import app.stikling.problems.Page
@@ -28,6 +30,9 @@ import kotlinx.coroutines.*
 
 internal class BreedingWords(private val context: android.content.Context, val language: String) : ComparePhrase {
     private val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(language))
+    fun parentElsewhere(name: String, owner: String?): String =
+        if (owner == null) context.getString(R.string.plant_form_parent_not_yours, name)
+        else context.getString(R.string.plant_form_parent_lives_with, name, owner)
     fun day(value: String?) = value?.let { runCatching { java.time.LocalDate.parse(it).format(dateFormat) }.getOrDefault(it) }
     override fun get(name: String,count: Int?,args: List<String>): String {
         val key=if(count == null) name else name + if(count==1) "_One" else "_Other"
@@ -47,6 +52,8 @@ internal class BreedingUi(val app: StiklingApplication, val session: BreedingSes
 internal class BreedingJob(val question: FormQuestion = FormQuestion()) {
     var busy by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
+    var amountError by mutableStateOf<String?>(null)
+    var nextDelete by mutableStateOf<RawRecord?>(null)
 }
 internal class BreedingOriginModel : ViewModel() {
     val handoff = BreedingOrigin()
@@ -102,7 +109,7 @@ private fun BreedingContent(
         try {
             val result=withContext(Dispatchers.IO){
                 val s=BreedingSession(app.records.open(),active,lang,{app.sync.state.value.active==active},{app.sync.localWrite(active)})
-                val read=s.load()
+                val read=s.load(withCovers = route.name == "cross")
                 Triple(s,read,if(route.name in setOf("compare","pair")) s.compare(route.name=="compare") else null)
             }
             ensureActive()
@@ -113,13 +120,25 @@ private fun BreedingContent(
     }
     val run: (suspend ()->Unit,()->Unit)->Unit = { action,done ->
         if(!job.busy) {
-            job.busy=true; job.error=null
+            job.busy=true; job.error=null; job.amountError=null
             scope.launch {
                 try{
                     withContext(Dispatchers.IO){action()}
                     if(app.sync.state.value.active==active){ job.question.clear(); tick++; done() }
                 } catch(e: CancellationException){ throw e } catch(e: AskFirst){job.question.ask(e.question)}
-                catch(e: InvalidBreedingFields){job.error=e.keys.joinToString("\n"){ w.t(errorKey(it)) }}
+                catch(e: InvalidBreedingFields){
+                    if ("amount" in e.keys) job.amountError = w.t("ErrAmount")
+                    job.error = e.keys.filterNot { it == "amount" }.joinToString("\n") { w.t(errorKey(it)) }.ifEmpty { null }
+                }
+                catch(e: BreedingDeleteFailed) {
+                    job.nextDelete = (e.cause as? DeleteChanged)?.latest
+                    job.error = when (e.kind) {
+                        SeedRecordKind.Cross -> w.t("DeleteError", w.t("TryAgain"))
+                        SeedRecordKind.Test -> w.t("TestDeleteError", w.t("TryAgain"))
+                        else -> ctx.getString(R.string.away_edit_delete_failed)
+                    }
+                    tick++
+                }
                 catch(_: Exception){job.error=w.t("SaveError",w.t("TryAgain"));tick++}
                 finally {job.busy=false}
             }

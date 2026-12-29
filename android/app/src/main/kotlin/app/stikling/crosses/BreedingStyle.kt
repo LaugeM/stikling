@@ -8,6 +8,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -63,7 +64,7 @@ internal fun BreedingBack(
         else -> words.t("PollenTitle")
     }
     if (enabled) {
-        BackButton(destination, onBack)
+        Box(Modifier.testTag("breedingBack")) { BackButton(destination, onBack) }
     } else {
         // The shared BackButton is always enabled. Keep its appearance and label while
         // presenting a genuinely disabled button during a save, without a callable Back action.
@@ -83,9 +84,9 @@ internal fun BreedingBack(
 internal fun BreedingUi.PageBack(enabled: Boolean = true, returningToDraftOwner: String? = null, click: () -> Unit = back) =
     BreedingBack(route, w, p, enabled, returningToDraftOwner, click)
 
-/** A visual introduction when the same context is already explained by the title, fields and actions below. */
+/** Introductory copy is content for screen-reader users too. */
 @Composable
-internal fun VisualIntro(text: String) = Muted(text, Modifier.clearAndSetSemantics { })
+internal fun VisualIntro(text: String) = Muted(text)
 
 @Composable
 internal fun MainAction(text: String, enabled: Boolean = true, onClick: () -> Unit) =

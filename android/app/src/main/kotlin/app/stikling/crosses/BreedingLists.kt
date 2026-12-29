@@ -19,8 +19,11 @@ import app.stikling.problems.Title
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 
-internal fun BreedingUi.amount(row:RawRecord, field:String):String? = row.data.word(field)?.let {
-    SeedQuantity(it,row.data.word(field+"Unit") in setOf("Grams","1"),row.data.word(field+"IsAbout")=="true").show(w, w.language=="da")
+internal fun BreedingUi.amount(row:RawRecord, field:String):String? {
+    val raw = row.data.webField(field)?.takeUnless { it == kotlinx.serialization.json.JsonNull } ?: return null
+    val number = breedingAmountNumber(raw) ?: return t("ErrAmount")
+    if (number == "0" || number.startsWith('-')) return null
+    return SeedQuantity(number,row.data.word(field+"Unit") in setOf("Grams","1"),row.data.word(field+"IsAbout")=="true").show(w, w.language=="da")
 }
 internal fun BreedingUi.pollenLine(sample: BreedingPollen):String = listOfNotNull(
     sample.raw.data.word("collectedOn")?.let { runCatching { BreedingForms.pollenAge(LocalDate.parse(it),now) }.getOrNull() }
@@ -128,9 +131,11 @@ internal fun BreedingUi.pollenLine(sample: BreedingPollen):String = listOfNotNul
     Panel {
         Heading(t("LotsHeading"))
         d.young.lots.forEach{Command(it.title){open("seedlots/"+it.raw.key.id)}}
-        if(d.showFirstLot) Command(t("MakeLot")){open("seedlots/new?cross="+id)}
-        if(d.showAnotherLot) Command(t("AnotherLot")){open("seedlots/new?cross="+id+"&another=true")}
-        if(d.young.lots.isEmpty())Text(t("NoLotYet"))
+        when {
+            d.showFirstLot -> { Muted(t("MakeLotHint")); Command(t("MakeLot")) { open("seedlots/new?cross="+id) } }
+            d.showAnotherLot -> Command(t("AnotherLot")){open("seedlots/new?cross="+id+"&another=true")}
+            p.mayEdit -> Muted(t("NoLotYet"))
+        }
     }
     Heading(t("SeedlingsHeading"))
     val y=d.young
@@ -144,9 +149,10 @@ internal fun BreedingUi.pollenLine(sample: BreedingPollen):String = listOfNotNul
         if(picking) Command(t("CompareGo",picks.size),picks.size>=2){open("crosses/"+id+"/compare?ids="+picks.joinToString(","))}
     }
     for(r in rows) {
-        val batch=r.key.kind=="propagations"
-        val label=listOfNotNull(r.data.word("nickname"),r.data.word("genus"),r.data.word("species"),r.data.word("cultivar")).joinToString(" ").ifBlank { t(if(batch)"CompareKindSeedling" else "CompareKindPlant") }
-        if(picking) SwitchRow(label,r.key.id in picks,true){set->selected=(if(set) picks+r.key.id else picks-r.key.id).distinct().joinToString(",")}
-        else RecordRow(label){open(r.key.kind+"/"+r.key.id)}
+        val card = p.childCard(r)
+        SeedlingCard(card, picking, card.id in picks) {
+            if (!picking) open(card.href)
+            else selected = (if (card.id in picks) picks-card.id else picks+card.id).joinToString(",")
+        }
     }
 }

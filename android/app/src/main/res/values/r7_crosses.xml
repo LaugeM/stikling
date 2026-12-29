@@ -257,4 +257,22 @@
     <string name="r7_cross_intro_log" formatted="false">A cross is a pollination: the pollen of one plant put on the flower of another.</string>
     <string name="r7_cross_intro_lots" formatted="false">A seed lot is seed you have before it is sown, from a cross, a swap or a shop.</string>
     <string name="r7_cross_intro_pollen" formatted="false">Keep it for a later cross</string>
+    <string name="r7_cross_compare_leaf_line" formatted="false">{0} · {1}</string>
+    <string name="r7_cross_working_name_hint" formatted="false">Shows on the seedlings until they get a nickname or a cultivar name of their own.</string>
+    <string name="r7_cross_working_name_placeholder" formatted="false">For example: Dark Star</string>
+    <string name="r7_cross_note_placeholder" formatted="false">Anything else about how it was done</string>
+    <string name="r7_cross_lot_name_hint" formatted="false">Seed from a cross is named after the pod parent when you make the lot from the cross.</string>
+    <string name="r7_cross_lot_cross_hint" formatted="false">Bought seed can name its parents too: record a cross with the parents typed in.</string>
+    <string name="r7_cross_lot_source_placeholder" formatted="false">A seller, a swap, a pod from a friend</string>
+    <string name="r7_cross_lot_used_up_hint" formatted="false">Leave it empty while there is seed left.</string>
+    <string name="r7_cross_pollen_genus_hint" formatted="false">Today uses it to show this pollen when another plant of the same genus comes into flower.</string>
+    <string name="r7_cross_pollen_genus" formatted="false">Genus</string>
+    <string name="r7_cross_pollen_collected_on" formatted="false">Collected on</string>
+    <string name="r7_cross_pollen_amount_placeholder" formatted="false">For example: a small tube</string>
+    <string name="r7_cross_pollen_used_up_hint" formatted="false">Leave it empty while there is pollen left.</string>
+    <string name="r7_cross_make_lot_hint" formatted="false">The seed is ripe. Make a seed lot to keep track of it and sow from it.</string>
+    <string name="r7_cross_typed_name_placeholder" formatted="false">Type a name</string>
+    <string name="r7_cross_delete_error" formatted="false">The cross could not be deleted: {0}</string>
+    <string name="r7_cross_test_delete_error" formatted="false">The test could not be deleted: {0}</string>
+    <string name="r7_cross_age_started_today" formatted="false">started today</string>
 </resources>

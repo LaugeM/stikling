@@ -173,6 +173,196 @@ class BreedingScreenTest {
         }
     }
 
+    @Test fun theSeedQuantityBoxesShowStoredDecimalsInTheReadersLanguageAndKeepUnfinishedInput() {
+        for (lang in listOf("da", "en")) for ((route, field, label) in listOf(
+                Triple("lotEdit", "amount", "LotAmount"), Triple("crossEdit", "seedAmount", "SeedAmount"))) {
+            val kind = if (route == "lotEdit") "seedLots" else "crosses"
+            val old = record(kind, 1, field to JsonPrimitive(7.5),
+                "genus" to JsonPrimitive("Hoya"), "podParentName" to JsonPrimitive("North"),
+                "pollenParentName" to JsonPrimitive("South"), "pollinatedOn" to JsonPrimitive("2026-01-03"))
+            val edit = page(BreedingRoute(route, id(1)), listOf(old), lang)
+            render { key(route, lang) { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { BreedingEdit(edit) } } } }
+            val box = ui.onNode(hasSetTextAction() and hasText(edit.t(label)))
+            box.performScrollTo().assert(hasText(if (lang == "da") "7,5" else "7.5"))
+            box.performTextReplacement("7,5,,")
+            box.assert(hasText("7,5,,"))
+        }
+    }
+
+    @Test fun thePollenPickerDistinguishesThreePlantsWithTheSameName() {
+        val rows = listOf(
+            record("plants", 31, "nickname" to JsonPrimitive("Alfa")),
+            record("plants", 32, "nickname" to JsonPrimitive("Alfa"), "livesElsewhere" to JsonPrimitive(true),
+                "livesWith" to JsonPrimitive("  Jo  ")),
+            record("plants", 33, "nickname" to JsonPrimitive("Alfa"), "livesElsewhere" to JsonPrimitive(true)),
+        )
+        val edit = page(BreedingRoute("pollenEdit"), rows)
+        render { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { BreedingEdit(edit) } } }
+        val from = edit.t("PollenFrom")
+        ui.onNodeWithText(from + ": " + edit.t("NotInApp")).performScrollTo().performClick()
+        ui.onNodeWithText("Alfa").assertExists()
+        ui.onNodeWithText("Alfa · not yours").assertExists()
+        ui.onNodeWithText("Alfa · lives with Jo").performClick()
+        ui.onNodeWithText(from + ": Alfa · lives with Jo").assertExists()
+    }
+
+    @Test fun pickingDoesNotLoseTheFactsThatDistinguishTwoSeedlingsWithTheSameName() {
+        val batch = { n: Int, date: String, stage: String, count: Int ->
+            record("propagations", n, "nickname" to JsonPrimitive("Twins"), "type" to JsonPrimitive("Seed"),
+                "seedLotId" to JsonPrimitive(id(2)), "startedOn" to JsonPrimitive(date),
+                "stage" to JsonPrimitive(stage), "initialCount" to JsonPrimitive(count),
+                "coverPhotoId" to JsonPrimitive(id(20 + n)))
+        }
+        val rows = syntheticRows().filterNot { it.key.kind == "propagations" } + listOf(
+            batch(3, "2026-02-01", "Rooting", 9), batch(4, "2026-03-03", "Rooted", 4))
+        val screen = page(BreedingRoute("cross", id(1)), rows)
+        render { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { CrossDetails(screen) } } }
+        fun twin(day: String, stage: String, count: Int) = hasText("Twins") and
+            hasText(requireNotNull(screen.w.day(day)), substring = true) and hasText(screen.t(stage), substring = true) and
+            hasText(app.getString(R.string.prop_det_count_started, count), substring = true)
+        val early = twin("2026-02-01", "StageGerminating", 9)
+        val late = twin("2026-03-03", "StageSprouted", 4)
+        ui.onNode(early and hasClickAction()).assertExists()
+        ui.onNode(late and hasClickAction()).assertExists()
+        ui.onNodeWithText(screen.t("CompareStart")).performScrollTo().performClick()
+        ui.onNode(early and isToggleable()).performScrollTo().performClick()
+        ui.onNode(late and isToggleable()).assertIsOff()
+        ui.onNode(early and isToggleable()).assertIsOn()
+        ui.onNodeWithText(screen.t("CompareGo", 1)).assertIsNotEnabled()
+    }
+
+    @Test fun ripeSeedHasAnEditorsHintAndReadOnlyRolesNeverGetTheEmptyLotInvitation() {
+        val cross = record("crosses", 1, "pollinatedOn" to JsonPrimitive("2026-01-03"),
+            "podParentName" to JsonPrimitive("Alfa"), "pollenParentName" to JsonPrimitive("Beta"),
+            "seedRipeOn" to JsonPrimitive("2026-01-20"))
+        for (role in listOf(CollectionRole.Viewer, CollectionRole.Helper, CollectionRole.Editor)) {
+            val p = page(BreedingRoute("cross", id(1)), listOf(cross))
+            val screen = BreedingUi(p.app, p.session, p.route,
+                BreedingPages(MainSpaces.collection, listOf(cross), TimeZone.UTC, "en", role),
+                null, p.w, {}, {}, p.job, p.run)
+            render { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { CrossDetails(screen) } } }
+            ui.onNodeWithText(screen.t("NoLotYet")).assertDoesNotExist()
+            if (role == CollectionRole.Editor) {
+                ui.onNodeWithText(screen.t("MakeLotHint")).assertExists()
+                ui.onNodeWithText(screen.t("MakeLot")).assertExists()
+            } else {
+                ui.onNodeWithText(screen.t("MakeLotHint")).assertDoesNotExist()
+                ui.onNodeWithText(screen.t("MakeLot")).assertDoesNotExist()
+            }
+        }
+    }
+
+    @Test fun conflictChoicesUseTheReadersFormLabelsInsteadOfWireValues() {
+        for (language in listOf("en", "da")) {
+            val rows = syntheticRows() + listOf(record("plants", 22, "nickname" to JsonPrimitive("Window fern")),
+                record("plants", 25, "nickname" to JsonPrimitive("Window fern"), "livesElsewhere" to JsonPrimitive(true), "livesWith" to JsonPrimitive("Jo")),
+                record("sellers", 23, "name" to JsonPrimitive("Green swap")),
+                record("pollen", 24, "fromName" to JsonPrimitive("North window")))
+            val screen = page(BreedingRoute("crossEdit", id(1)), rows, language)
+            val words = screen.editWords(SeedRecordKind.Cross)
+            fun pretty(field: String, value: JsonElement) = words.value(EditUnit(listOf(field)), buildJsonObject { put(field, value) })
+            assertEquals(screen.t("OutcomeTook"), pretty("outcome", JsonPrimitive("Took")))
+            assertEquals(screen.t("UnitGrams"), pretty("seedAmountUnit", JsonPrimitive(1)))
+            assertEquals(screen.t("MethodBrush"), pretty("method", JsonPrimitive(0)))
+            assertEquals(screen.t("Yes"), pretty("bagged", JsonPrimitive(true)))
+            assertEquals(screen.t("PollenStored"), pretty("pollenIsStored", JsonPrimitive(true)))
+            assertEquals(screen.w.day("2026-03-01"), pretty("pollinatedOn", JsonPrimitive("2026-03-01")))
+            assertEquals(if (language == "da") "1,5" else "1.5", pretty("seedAmount", JsonPrimitive(1.5)))
+            assertEquals("Window fern", pretty("podParentPlantId", JsonPrimitive(id(22))))
+            assertEquals(screen.w.parentElsewhere("Window fern", "Jo"), pretty("podParentPlantId", JsonPrimitive(id(25))))
+            assertEquals("Green swap", pretty("sellerId", JsonPrimitive(id(23))))
+            assertEquals("North window", pretty("pollenId", JsonPrimitive(id(24))))
+            assertEquals(screen.p.crosses.single().fullName, pretty("crossId", JsonPrimitive(id(1))))
+            assertEquals(screen.p.crosses.single().fullName, pretty("crossId", JsonPrimitive(id(1).uppercase())))
+            assertEquals("North window", pretty("pollenId", JsonPrimitive(id(24).uppercase())))
+            assertEquals(screen.p.lots.single().title, pretty("seedLotId", JsonPrimitive(id(2).uppercase())))
+            assertEquals(screen.t("ParentGone"), pretty("fromPlantId", JsonPrimitive(id(91))))
+            assertEquals(screen.t("PollenNotFound"), pretty("pollenId", JsonPrimitive(id(92))))
+            assertEquals(screen.t("NotFound"), pretty("crossId", JsonPrimitive(id(93))))
+            val grouped = buildJsonObject { put("podParentPlantId", id(91)); put("podParentName", "Saved parent") }
+            assertEquals("Saved parent", words.value(EditUnit(listOf("podParentPlantId", "podParentName")), grouped))
+        }
+    }
+
+    @Test fun anUppercaseReferenceInAnExistingCrossShowsTheSelectedPollenWithoutChangingTheDraft() {
+        val sampleId = "abcdef21-0000-4000-8000-000000000021"
+        val sample = RawRecord.read(MainSpaces.collection, "pollen",
+            """{"id":"$sampleId","fromName":"South window","amount":"one tube"}""")
+        val cross = record("crosses", 1, "podParentName" to JsonPrimitive("Alpha"),
+            "pollenParentName" to JsonPrimitive("Beta"), "pollinatedOn" to JsonPrimitive("2026-01-03"),
+            "pollenIsStored" to JsonPrimitive(true), "PollenId" to JsonPrimitive(sampleId.uppercase()))
+        val screen = page(BreedingRoute("crossEdit", id(1)), listOf(cross, sample))
+        render { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { BreedingEdit(screen) } } }
+        val label = screen.t("WhichPollen") + ": South window · one tube"
+        ui.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText(screen.t("WhichPollen") + ": " + screen.t("NotFromStore")).assertDoesNotExist()
+        assertEquals(JsonPrimitive(sampleId.uppercase()), cross.data["PollenId"])
+    }
+
+    @Test fun formIntroductionsHelpAndSwitchesRemainInTheSpokenTree() {
+        val p = page(BreedingRoute("lotEdit"), syntheticRows())
+        render { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { BreedingEdit(p) } } }
+        ui.onNodeWithText(app.getString(R.string.r7_cross_intro_lots)).assertExists()
+        ui.onNodeWithText(p.t("LotNameHint")).assertExists()
+        ui.onNodeWithText(p.t("LotCrossHint")).assertExists()
+        ui.onAllNodes(hasText(p.t("AmountIsAbout")) and isToggleable()).assertCountEquals(1)
+        ui.onNodeWithContentDescription(p.t("AmountIsAbout")).assertDoesNotExist()
+    }
+
+    @Test fun quantitiesAndCountsRequestTheRightImeButPollenAmountRemainsText() {
+        val x = id(1)
+        val rows = syntheticRows()
+        fun show(route: BreedingRoute): BreedingUi {
+            val p = page(route, rows)
+            render { key(route) { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (route.name == "lot") LotDetails(p) else BreedingEdit(p)
+            } } } }
+            return p
+        }
+        fun wants(label: String, numeric: Boolean, decimal: Boolean = false) {
+            ui.onNode(hasSetTextAction() and hasText(label)).performScrollTo().performClick()
+            var type: Int? = null
+            ui.waitUntil(5_000) {
+                ui.runOnIdle {
+                    val info = android.view.inputmethod.EditorInfo()
+                    if (ui.activity.window.decorView.findFocus()?.onCreateInputConnection(info) != null) type = info.inputType
+                    type != null
+                }
+            }
+            val flags = requireNotNull(type)
+            assertEquals(if (numeric) android.text.InputType.TYPE_CLASS_NUMBER else android.text.InputType.TYPE_CLASS_TEXT,
+                flags and android.text.InputType.TYPE_MASK_CLASS)
+            if (numeric) assertEquals(decimal, (flags and android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL) != 0)
+        }
+        val c = show(BreedingRoute("crossEdit", x))
+        ui.onNodeWithText(c.t("EditMore")).performScrollTo().performClick()
+        wants(c.t("FlowersPollinated"), true); wants(c.t("PodsSet"), true); wants(c.t("SeedAmount"), true, true)
+        val lot = show(BreedingRoute("lotEdit", id(2))); wants(lot.t("LotAmount"), true, true)
+        val detail = show(BreedingRoute("lot", id(2)))
+        ui.onNodeWithText(detail.t("TestAdd")).performScrollTo().performClick()
+        wants(detail.t("TestSown"), true); wants(detail.t("TestCameUp"), true)
+        val pollen = show(BreedingRoute("pollenEdit"))
+        ui.onNodeWithText(pollen.t("PollenMore")).performScrollTo().performClick()
+        wants(pollen.t("PollenAmount"), false)
+    }
+
+    @Test fun aSameDaySeedlingAndItsLatestLeafActuallyUseTheirComparisonText() {
+        for (lang in listOf("da", "en")) {
+            val p = page(BreedingRoute("compare", id(1)), syntheticRows(), lang)
+            val day = p.now
+            val rows = syntheticRows().filter { it.key.kind in CrossComparison.base && it.key.kind != "propagations" } +
+                (3..4).map { record("propagations", it, "startedOn" to JsonPrimitive(day.toString()), "type" to JsonPrimitive("Seed"),
+                    "seedLotId" to JsonPrimitive(id(2))) } +
+                record("leaves", 8, "subjectId" to JsonPrimitive(id(3)), "on" to JsonPrimitive(day.toString()), "rating" to JsonPrimitive("High"))
+            val compare = CrossComparison(MainSpaces.collection, rows, TimeZone.UTC, lang, CollectionRole.Viewer)
+            val screen = BreedingUi(p.app, p.session, p.route.copy(ids = id(3) + "," + id(4)),
+                p.p, compare, p.w, {}, {}, p.job, p.run)
+            render { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { Comparisons(screen) } } }
+            ui.onAllNodesWithText(p.t("CompareAge") + ": " + p.t("AgeStartedToday")).assertCountEquals(2)
+            ui.onNodeWithText(p.t("CompareLeaf") + ": " + p.w.day(day.toString()) + " · " + p.t("VariegationHigh")).assertExists()
+        }
+    }
+
     @Test fun listCardsDescribeSowingsTestsAndCrossCountsInBothLanguages(){
         for(lang in listOf("da","en")){
             val rows=syntheticRows()
