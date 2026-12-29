@@ -2,7 +2,10 @@ package app.stikling.labels
 
 import app.stikling.core.labels.LabelChoices
 
-/** Keep the edited text and the last usable starting cell together. No output is allowed with an invalid draft. */
+/**
+ * Keep the edited text and the last usable starting cell together. No output is allowed with an
+ * invalid draft.
+ */
 internal data class StickerStartInput(val start: Int = 1, val text: String = "1") {
     fun edit(typed: String, choices: LabelChoices): StickerStartInput {
         val n = typed.toIntOrNull()?.takeIf { it in 1..choices.stickersPerSheet }

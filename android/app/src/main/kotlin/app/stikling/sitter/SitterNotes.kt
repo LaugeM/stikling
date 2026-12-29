@@ -11,10 +11,11 @@ import java.util.UUID
 internal class SitterNotes(base: File, space: RecordSpace) {
     private val folder = folder(base, space)
 
-    fun applyTo(choices: SitterChoices): SitterChoices = fields.fold(choices) { result, field ->
-        val file = File(folder, field)
-        if (file.exists()) result.withField(field, file.readText()) else result
-    }
+    fun applyTo(choices: SitterChoices): SitterChoices =
+        fields.fold(choices) { result, field ->
+            val file = File(folder, field)
+            if (file.exists()) result.withField(field, file.readText()) else result
+        }
 
     fun save(field: String, text: String) {
         require(field in fields)
@@ -22,8 +23,12 @@ internal class SitterNotes(base: File, space: RecordSpace) {
         val temp = File.createTempFile("note", null, folder)
         try {
             temp.writeText(text)
-            Files.move(temp.toPath(), File(folder, field).toPath(),
-                StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            Files.move(
+                temp.toPath(),
+                File(folder, field).toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
         } finally {
             temp.delete()
         }
@@ -31,7 +36,11 @@ internal class SitterNotes(base: File, space: RecordSpace) {
 
     companion object {
         val fields = setOf("ownWords", "meterWhere", "generalNote")
+
         fun folder(base: File, space: RecordSpace) =
-            File(File(base, "sitter-notes"), UUID.nameUUIDFromBytes(space.id.toByteArray()).toString())
+            File(
+                File(base, "sitter-notes"),
+                UUID.nameUUIDFromBytes(space.id.toByteArray()).toString(),
+            )
     }
 }

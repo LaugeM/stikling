@@ -10,7 +10,8 @@ class StickerStartInputTest {
     private val id = "abcdef00-1234-4567-89ab-000000000001"
     private val item = LabelItem(id, true, "17", "Hoya", null, null, LabelRoutes.forId(id))
 
-    @Test fun changingA4ToLetterKeepsTheFifthStickerInTheFieldAndPrintCell() {
+    @Test
+    fun changingA4ToLetterKeepsTheFifthStickerInTheFieldAndPrintCell() {
         val state = StickerStartInput().edit("5", a4).forPaper(letter)
         assertTrue(state.valid(letter))
         assertEquals("5", state.text)
@@ -22,7 +23,8 @@ class StickerStartInputTest {
         assertEquals(38.1f, first.y, .01f)
     }
 
-    @Test fun movingFromFullyUsedLetterToA4ClampsBothVisibleAndPrintedCell() {
+    @Test
+    fun movingFromFullyUsedLetterToA4ClampsBothVisibleAndPrintedCell() {
         val state = StickerStartInput().edit("30", letter).forPaper(a4)
         assertTrue(state.valid(a4))
         assertEquals("21", state.text)
@@ -33,7 +35,8 @@ class StickerStartInputTest {
         assertEquals(PrintCell(1, 7.25f, 15.15f), print.cell(1))
     }
 
-    @Test fun invalidInputBlocksOutputAndPaperChangeUsesLastValidCell() {
+    @Test
+    fun invalidInputBlocksOutputAndPaperChangeUsesLastValidCell() {
         val state = StickerStartInput().edit("5", a4).edit("", a4)
         assertFalse(state.valid(a4))
         assertEquals(StickerStartInput(5, "5"), state.forPaper(letter))
