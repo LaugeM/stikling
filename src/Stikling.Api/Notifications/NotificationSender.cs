@@ -217,9 +217,12 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
             """).ToListAsync(cancellationToken);
     }
 
-    /// <summary>Undoes the claim for these people, except where the schedule has changed since.
-    /// EF Core doesn't try raw SQL again on its own, and batches that give back at the same moment can deadlock.
-    /// Without another try a whole batch would miss the day. A second run of it changes nothing.</summary>
+    /// <summary>
+    /// Undoes the claim for these people, except where the schedule has changed since. EF Core doesn't try
+    /// <c>ExecuteSqlAsync</c> again on its own, and batches that give back at the same moment can deadlock.
+    /// Without another try a whole batch would miss the day. A second try after a first that went through
+    /// finds the claim gone and changes nothing, unless another run has claimed the same day in between.
+    /// </summary>
     private static Task GiveBackAsync(StiklingDbContext db, List<Turn> turns, CancellationToken cancellationToken)
     {
         var json = Json(turns);
