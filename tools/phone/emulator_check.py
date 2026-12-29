@@ -414,7 +414,6 @@ class Walk:
         self.seen("stocktake", self.text["stocktake_intro"])
         back_to("stocktake_intro", "today_stocktake")  # The same row, with no swipe.
         self.phone.tap(self.phone.find(self.text["tidy_up_title"], whole=True))
-    ("public-page", "publish_title", "publish_intro"),
         self.seen("tidy-up", self.text["tidy_up_intro"])
         self.phone.tap(self.phone.find(self.text["tidy_up_removed_title"], whole=True))
         self.phone.wait_for(self.text["recently_removed_removed_empty"])
