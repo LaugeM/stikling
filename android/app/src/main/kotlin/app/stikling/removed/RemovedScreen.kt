@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -76,7 +77,12 @@ internal fun RemovedContent(
     thumbnail: @Composable (RemovedPageRow) -> Unit = {}, denied: String? = null,
 ) {
     val heading = Modifier.semantics { heading() }
-    LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(16.dp),
+    val list = rememberLazyListState()
+    // A restore can start far down the list. Bring the result and its Open button into view.
+    LaunchedEffect(notice, readError) {
+        if (notice != null || readError) list.scrollToItem(0)
+    }
+    LazyColumn(Modifier.fillMaxSize().imePadding(), state = list, contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { OutlineButton(stringResource(R.string.back), back, enabled = !busy) }
         item { Text(stringResource(R.string.recently_removed_removed_title), heading,
