@@ -66,7 +66,7 @@ import app.stikling.R
 import kotlinx.datetime.LocalDate
 
 private val CardShape = RoundedCornerShape(12.dp)
-private val ButtonShape = RoundedCornerShape(10.dp)
+internal val ButtonShape = RoundedCornerShape(10.dp)
 
 /** One page: a column that scrolls, no wider than is comfortable to read. */
 @Composable

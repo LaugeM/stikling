@@ -17,10 +17,10 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -31,6 +31,9 @@ import app.stikling.core.labels.*
 import app.stikling.core.settings.DateStyle
 import app.stikling.core.settings.SettingsReader
 import app.stikling.core.sync.latestSettings
+import app.stikling.problems.BackButton
+import app.stikling.problems.ButtonShape
+import app.stikling.problems.Title
 import java.time.Month
 import java.time.format.TextStyle
 import kotlinx.coroutines.*
@@ -125,8 +128,9 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
         ) {
             val loaded = content
             val back = loaded?.items?.filterNot { (it.isPlant.toString() + it.id) in omitted }
-            Button(
-                onClick = {
+            BackButton(
+                stringResource(R.string.back),
+                {
                     onNavigate(
                         if (
                             if (omitted.isEmpty()) loaded?.backToCuttings == true
@@ -135,15 +139,9 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                             "propagations"
                         else "plants"
                     )
-                }
-            ) {
-                Text(stringResource(R.string.back))
-            }
-            Text(
-                stringResource(R.string.labels_title),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineMedium,
+                },
             )
+            Title(stringResource(R.string.labels_title))
             if (loaded == null) {
                 if (failed) {
                     Text(stringResource(R.string.ci_load_failed))
@@ -315,6 +313,8 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
             val print = remember(items, choices, first) { LabelPrint(items, choices, first) }
             if (choices.tab == LabelTab.App) {
                 Button(
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = ButtonShape,
                     enabled = !working && invalid.isEmpty(),
                     onClick = {
                         if (!working && invalid.isEmpty()) {
@@ -363,6 +363,8 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                 Text(stringResource(R.string.labels_share_note))
             } else {
                 Button(
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = ButtonShape,
                     enabled = invalid.isEmpty() && validSticker,
                     onClick = {
                         if (
@@ -448,6 +450,11 @@ internal fun <T> Options(
                 selected = o == selected,
                 onClick = { choose(o) },
                 label = { Text(name(o)) },
+                // So color isn't the only sign of what is picked
+                leadingIcon =
+                    if (o == selected) {
+                        { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp)) }
+                    } else null,
                 modifier = Modifier.heightIn(min = 48.dp),
             )
         }
