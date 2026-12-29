@@ -194,7 +194,9 @@ internal fun StocktakeScreen(
         val card = { id: String -> shown.rooms.firstNotNullOfOrNull { it.cards.find { c -> c.raw.key.id == id } } }
         val again = tap
         StocktakeContent(shown, part, roomId, unchecked, busy || again != null, notice,
-            error?.takeIf { draft == null }, again != null, back = ::closePart,
+            // An answer that was still being saved when Android stopped the app comes back without its error.
+            (error ?: SaveProblem.Failed.takeIf { again != null && !busy })?.takeIf { draft == null },
+            again != null, back = ::closePart,
             retry = {
                 if (again != null && (error == null || error == SaveProblem.Failed)) answer(again, card(again.plantId)?.name.orEmpty())
                 else { tap = null; error = null; page = null; reload++ }
@@ -226,7 +228,7 @@ internal fun StocktakeScreen(
         val close = {
             if (!busy) {
                 // Refused departure sources cannot be used to open the next sheet.
-                if (error == SaveProblem.Changed) { page = null; reload++ }
+                if (error == SaveProblem.Changed || error == SaveProblem.PlantGone) { page = null; reload++ }
                 draft = null
                 error = null
                 scope.launch { SheetCopy(folder, d.receipt).clear() }

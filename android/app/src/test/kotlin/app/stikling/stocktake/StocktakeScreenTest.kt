@@ -136,6 +136,7 @@ class StocktakeScreenTest {
         ui.waitForIdle()
         ui.runOnIdle { registry = SaveableStateRegistry(saved) { true }; drawn = true }
         waitForText("Try again")
+        ui.onNodeWithText(app.getString(R.string.plant_page_problem_failed)).assertExists()
         ui.onNodeWithText("Try again").performClick()
         waitForText("Garden mint no longer marked today")
         assertEquals(2, attempts)

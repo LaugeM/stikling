@@ -595,6 +595,7 @@ internal fun StiklingApp(
                         // Keep the menu while a page covers it. Entering More from another tab
                         // starts a fresh tab, including this holder and the menu's scroll position.
                         val menu = rememberSaveableStateHolder()
+                        val settingsState = "settings|${collection.space.owner.name}|${collection.space.id}|${sync.active?.role?.name}"
                         when {
                             current == Tab.Today && pagesOnToday.isNotEmpty() -> OpenPages(
                                 LocalContext.current.applicationContext as StiklingApplication, collection, pagesOnToday, R.string.round_back_today_button,
@@ -667,6 +668,8 @@ internal fun StiklingApp(
                             current != Tab.More -> EmptyPage(current)
                             else -> when (val destination = more.current) {
                                 null -> menu.SaveableStateProvider("menu") {
+                                    // Settings keeps its place under a page opened from it, and starts over from the menu.
+                                    LaunchedEffect(settingsState) { menu.removeState(settingsState) }
                                     MorePage(
                                         account, signIn, sync, refresh,
                                         onOpen = ::openMore,
@@ -678,9 +681,7 @@ internal fun StiklingApp(
                                 MoreDestination.Migration -> MigrationGuide(::closeMore)
                                 MoreDestination.Report -> ReportProblemPage(::closeMore)
                                 MoreDestination.Backup -> backup(::closeMore)
-                                MoreDestination.Settings -> menu.SaveableStateProvider(
-                                    "settings|${collection.space.owner.name}|${collection.space.id}|${sync.active?.role?.name}",
-                                ) {
+                                MoreDestination.Settings -> menu.SaveableStateProvider(settingsState) {
                                     AppearanceSettings(
                                         systemColours,
                                         systemColoursAvailable,
