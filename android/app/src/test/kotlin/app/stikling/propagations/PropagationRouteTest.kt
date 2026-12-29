@@ -69,7 +69,9 @@ class PropagationRouteTest {
         }
         runBlocking { app.records.open().saveLocal(entries + listOf(seedling, cross, lot)) }
         ui.onNodeWithText("Propagate").performClick()
-        waitFor("Seedling 17")
+        // The cross links load above the list and can move the seedling while it is being tapped.
+        waitFor("Window pair (Alfa × Beta)")
+        ui.onNode(hasScrollToIndexAction()).performScrollToKey(id)
         ui.onNodeWithText("Seedling 17").performClick()
         waitFor("By the window")
         val list = ui.onNode(hasScrollToIndexAction())
