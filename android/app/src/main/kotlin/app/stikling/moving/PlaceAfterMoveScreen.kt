@@ -34,7 +34,7 @@ internal fun PlaceAfterMoveScreen(collection:CollectionView, onBack:()->Unit, on
         val read=snapshot?:return@TransferHost
         val page=read.page
         if(count>0)Notice(w.count("Moving.PlaceSaveCount",count))
-        if (stamp.isNotEmpty() && stamp!=read.stamp) {Notice(w.get("Changed"));TButton(w.get("Retry")) { choices="{}";stamp="" };return@TransferHost}
+        if (choices == LostDraft || stamp.isNotEmpty() && stamp!=read.stamp) {Notice(w.get(if(choices == LostDraft) "DraftLost" else "Changed"));TButton(w.get("Retry")) { choices="{}";stamp="" };return@TransferHost}
         when(page.placementView){
             PlacementView.AllPlaced -> Panel {
                 Body(w.get("Moving.PlaceEmpty")); Muted(w.get("Moving.PlaceEmptyHint"))

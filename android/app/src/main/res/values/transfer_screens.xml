@@ -334,4 +334,6 @@
   <string name="r7_transfer_import_undoconflict" formatted="false">"Some imported records or their rooms have changed. Undo is no longer safe; review them in your collection."</string>
   <string name="r7_transfer_import_uncertainadd" formatted="false">"Could not establish whether the import was saved. Check your collection before importing again."</string>
   <string name="r7_transfer_import_uncertainundo" formatted="false">"Could not establish whether Undo finished. Check your collection; no further changes will be made here."</string>
+  <string name="transfer_draft_lost">Your choices could not be restored. Please start again.</string>
+  <string name="transfer_sheet_limit">Split the file into smaller lists with at most 2,000 rows including headings and 100 columns.</string>
 </resources>

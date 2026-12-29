@@ -111,6 +111,8 @@ class TransferScreensTest {
         runBlocking{application.records.open().saveLocal(listOf(RawRecord.read(MainSpaces.collection,"places",
             """{"id":"10000000-0000-4000-8000-000000000001","name":"Synthetic Shelf"}""")))}
         show{MovingHouseScreen(it,{},{},{})}
+        waitFor(words.get("Moving.DayLabel"))
+        app.onAllNodes(hasSetTextAction()).assertCountEquals(0)
         click(words.get("Moving.Next"));waitFor("Synthetic Shelf");click(words.get("Moving.Next"));waitFor(words.get("Moving.SummaryHeading"))
     }
     @Test @Config(sdk=[34],qualifiers="da-rDK-w640dp-h360dp-land",fontScale=2f)
@@ -119,6 +121,26 @@ class TransferScreensTest {
         show{ImportPlantsScreen(it,{})};waitFor(words.get("Account.ImportUseCells"))
         app.onNode(hasSetTextAction()).performTextInput("Name\nSynthetic Ficus")
         click(words.get("Account.ImportUseCells"));click(words.get("Account.ImportNextCheck",words.count("Common.Plant",1)));waitFor(words.get("Account.ImportPlantsLabel"))
+    }
+    @Test fun startAgainResetsHeadingsAndDateOrder() {
+        show { ImportPlantsScreen(it,{}) }
+        val dates=words.get("Account.ImportDatesInFile")+": "
+        val headings="✓ "+words.get("Account.ImportFirstRowHeadings")
+        fun paste() {
+            waitFor(words.get("Account.ImportUseCells"))
+            app.onNode(hasSetTextAction()).performTextInput("Name;Acquired\nMint;03/04/2025")
+            click(words.get("Account.ImportUseCells"))
+        }
+        paste()
+        click(dates+words.get("Account.ImportDayFirst"))
+        click(words.get("Account.ImportMonthFirst"))
+        waitFor(dates+words.get("Account.ImportMonthFirst"))
+        click(headings)
+        waitFor(words.get("Account.ImportFirstRowHeadings"))
+        click(words.get("Account.ImportStartAgain"))
+        paste()
+        waitFor(headings)
+        waitFor(dates+words.get("Account.ImportDayFirst"))
     }
     @Test fun propagationImportHasItsOwnEntry(){show{ImportPropagationsScreen(it,{})};waitFor(words.get("Tidy.ImportPropsIntro"))}
     @Test fun compareHasAnOfflinePublicPageFallbackWithoutNetwork(){

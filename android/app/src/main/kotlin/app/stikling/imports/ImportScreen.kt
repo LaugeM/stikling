@@ -28,7 +28,6 @@ import app.stikling.moving.*
 import java.io.ByteArrayOutputStream
 import java.util.UUID
 import kotlinx.coroutines.*
-import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
 
 internal fun readSheet(resolver:ContentResolver,uri:Uri):String {
@@ -55,7 +54,15 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
         val receiptFile=remember(root,receiptKey,s.active.sheetOwner,kind){importReceiptStore(root,s.active.sheetOwner,kind,receiptKey)}
         var source by remember { mutableStateOf("") };var initial by remember { mutableStateOf(false) }
         var stage by rememberSaveable { mutableIntStateOf(0) };var headings by rememberSaveable { mutableStateOf(true) }
-        var custom by diskDraft(root,s.active.sheetOwner,"");var orderName by rememberSaveable { mutableStateOf(ImportCells.defaultOrder(listOf(s.language)).name) }
+        val defaultOrder = ImportCells.defaultOrder(listOf(s.language)).name
+        var custom by diskDraft(root,s.active.sheetOwner,"")
+        var orderName by rememberSaveable { mutableStateOf(defaultOrder) }
+        var reviewed by rememberSaveable { mutableStateOf("") }
+        fun newSource() {
+            headings=true
+            orderName=defaultOrder
+            reviewed=""
+        }
         var decisions by diskDraft(root,s.active.sheetOwner,"{}");var page by rememberSaveable { mutableIntStateOf(0) }
         var error by rememberSaveable { mutableStateOf("") };var busy by remember { mutableStateOf(false) }
         var refresh by remember { mutableIntStateOf(0) };var data by remember(s) { mutableStateOf<ImportData?>(null) }
@@ -70,25 +77,31 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
                 try {
                     // The receipt can contain many rows. Its compare-and-clear must not block the UI.
                     withContext(Dispatchers.IO) { receiptFile.clear(); file.clear() }
-                    stage=0;custom="";decisions="{}";error="";page=0;source="";receipt=null;undoSafe=false;uncertain=null
+                    newSource();stage=0;custom="";decisions="{}";error="";page=0;source="";receipt=null;undoSafe=false;uncertain=null
                 } catch (e: CancellationException) { throw e }
                 catch (_: Exception) { initial=false;error="Import.UncertainAdd" }
                 finally { busy=false;refresh++ }
             }
         }
         fun keepSource(value:String){if(value.toByteArray().size>ImportSheet.maxBytes){error="Account.ImportFileTooBig";return}
-            try{file.save(value);source=value;custom="";decisions="{}";error=""}catch(e:Exception){fail(e)} }
+            try{file.save(value);newSource();source=value;custom="";decisions="{}";error=""}catch(e:Exception){fail(e)} }
         LaunchedEffect(s,token,refresh,collection.revision){
             try{
                 data=withContext(Dispatchers.IO){s.importing(kind)}
                 if(!initial) {
                     source=withContext(Dispatchers.IO){file.load().orEmpty()}
-                    val pending=withContext(Dispatchers.IO){receiptFile.load()?.let{ImportJournal.decode(s.active.space,it)}}
+                    val pending=withContext(Dispatchers.IO){
+                        val journal=receiptFile.load()?.let{ImportJournal.decode(s.active.space,it)}
+                        if (journal != null && journal.finishedOnEarlierVisit(stage)) {
+                            receiptFile.clear()
+                            null
+                        } else journal
+                    }
                     if(pending!=null){
                         val (result,safe)=withContext(Dispatchers.IO){s.restoreImport(pending)}
                         receipt=pending.receipt;undoSafe=safe;uncertain=null
                         when(result){
-                            ImportRecovery.Imported->{stage=3;error="";initial=true
+                            ImportRecovery.Imported->{stage=3;error=importResultError(error,result);initial=true
                                 if(pending.phase!=ImportPhase.Imported)
                                     withContext(Dispatchers.IO){receiptFile.save(ImportJournal(pending.receipt,ImportPhase.Imported).encode())}}
                             ImportRecovery.Undone->{stage=4;error="";initial=true
@@ -100,7 +113,10 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
                         }
                     } else if(stage in 3..5){stage=5;receipt=null;uncertain=ImportRecovery.UnknownAdd}
                     else if(error=="Import.UncertainAdd"){error=if(plants)"Account.ImportAddFailedNone" else "Tidy.ImportAddFailedNone"}
-                    if(stage in 1..2 && source.isEmpty())stage=0
+                    if(stage in 1..2 && source.isEmpty()) {
+                        stage=0
+                        error="DraftLost"
+                    }
                     initial=true
                 } else if(stage==3 || stage==4){
                     receipt?.let{ result->
@@ -116,7 +132,23 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
         }
         val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
             if(uri!=null && !busy){busy=true;scope.launch{
-                try { val text=withContext(Dispatchers.IO){readSheet(resolver,uri)};keepSource(text);if(source==text && text.isNotBlank())stage=1 }
+                try {
+                    val text=withContext(Dispatchers.IO){
+                        val value=readSheet(resolver,uri)
+                        if (value.isNotBlank()) file.save(value)
+                        value
+                    }
+                    val problem = pickedSheetError(text,plants)
+                    if(problem != null) error=problem
+                    else {
+                        newSource()
+                        source=text
+                        custom=""
+                        decisions="{}"
+                        error=""
+                        stage=1
+                    }
+                }
                 catch(e:CancellationException){throw e}catch(e:Exception){fail(e)}finally{busy=false}
             }}
         }
@@ -159,13 +191,40 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
             TPrimary(w.get(if(plants)"Account.ImportGoToPlants" else "Tidy.ImportGoToPropagations"),!busy,onBack)
             return@TransferHost
         }
-        val sheet=remember(source,headings){runCatching {ImportSheet.read(source,headings)}.getOrNull()}
-        if(sheet==null || sheet.rows.isEmpty()){Notice(w.get(if(plants)"Account.ImportNoPlantsInFile" else "Tidy.ImportNoRowsInFile"));TPrimary(w.get("Account.ImportStartAgain")){reset()};return@TransferHost}
-        val order=DateOrder.valueOf(orderName);val ctx=s.context()
-        val suggested=remember(current,sheet,order){ImportColumns.suggest(kind,sheet,current.definitions,order,ctx.now.toLocalDateTime(ctx.zone).date,current.danish)}
-        val matches=remember(custom,suggested){ if(custom.isEmpty())suggested else Json.parseToJsonElement(custom).jsonArray.map(::decodeMatch) }
+        if (custom == LostDraft || decisions == LostDraft) {
+            Notice(w.get("DraftLost"))
+            TPrimary(w.get("Account.ImportStartAgain")) { reset() }
+            return@TransferHost
+        }
+        // Discard the previous result immediately when any input changes. In particular
+        // a slow preview must never leave the old confirmation button on screen.
+        val review = stage == 2
+        val computed = key(current,source,headings,custom,orderName,review) {
+            produceState<Result<ImportPlan>?>(null) {
+                value = withContext(Dispatchers.Default) {
+                    runCatching { s.planImport(current,source,headings,custom,DateOrder.valueOf(orderName),review) }
+                }
+            }.value
+        }
+        if (computed == null) {
+            Notice(w.get("Shared.Loading"))
+            return@TransferHost
+        }
+        val plan = computed.getOrNull()
+        if (plan == null || plan.sheet.rows.isEmpty()) {
+            val message = when {
+                computed.exceptionOrNull()?.message == "SheetLimit" -> "SheetLimit"
+                plan == null -> "Account.ImportCantRead"
+                else -> emptySheetMessage(plants)
+            }
+            Notice(w.get(message))
+            TPrimary(w.get("Account.ImportStartAgain")) { reset() }
+            return@TransferHost
+        }
+        val sheet=plan.sheet
+        val matches=plan.matches
+        val actual=plan.dates
         fun update(i:Int,m:ColumnMatch){custom=JsonArray(ImportActions.change(matches,i,m).map(::encodeMatch)).toString();decisions="{}"}
-        val actual=ImportReview.dateChoice(sheet,matches,order)
         if(stage==1){
             Text(w.get("Account.ImportYourColumns"),style=MaterialTheme.typography.titleLarge)
             TButton((if(headings)"✓ " else "")+w.get("Account.ImportFirstRowHeadings")){headings=!headings;custom="";decisions="{}"}
@@ -196,7 +255,21 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
             TButton(w.get("Account.ImportStartAgain")){reset()}
             return@TransferHost
         }
-        val rows=remember(current,sheet,matches,actual.order){s.preview(current,sheet,matches,actual.order)}
+        if (reviewed.isEmpty()) {
+            LaunchedEffect(plan.stamp) { reviewed=plan.stamp }
+            return@TransferHost
+        }
+        if (reviewed != plan.stamp) {
+            Notice(w.get("Changed"))
+            TPrimary(w.get("Account.ImportBackToColumns"), !busy) {
+                reviewed=""
+                page=0
+                decisions="{}"
+                stage=1
+            }
+            return@TransferHost
+        }
+        val rows=plan.rows
         val overrides=Json.parseToJsonElement(decisions).jsonObject
         val selected=rows.filter{it.canChoose && (overrides[it.id]?.jsonPrimitive?.boolean ?: it.tickedByDefault)}
         fun tick(id:String,t:Boolean){decisions=JsonObject(overrides+(id to JsonPrimitive(t))).toString()}
@@ -233,7 +306,7 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
                     receipt=done;stage=3;undoSafe=true }
                 catch(e:CancellationException){throw e}catch(_:Exception){error="Import.UncertainAdd";initial=false;refresh++}finally{busy=false}
             }} }
-        TButton(w.get("Account.ImportBackToColumns"),!busy){stage=1}
+        TButton(w.get("Account.ImportBackToColumns"),!busy){reviewed="";stage=1}
     }
 }
 /** Separate the lead from the instructions visually, keeping the complete original paragraph as one spoken line. */

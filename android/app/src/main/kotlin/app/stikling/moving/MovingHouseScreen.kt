@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
 import app.stikling.edits.sheetOwner
 import app.stikling.CollectionView
+import app.stikling.plants.DayField
+import app.stikling.plants.DiaryText
 import app.stikling.R
 import app.stikling.problems.Body
 import app.stikling.problems.Muted
@@ -83,8 +85,8 @@ internal fun MovingHouseScreen(collection:CollectionView,onBack:()->Unit,onPlace
         val read=state ?: return@TransferHost
         val page=read.page
         val initial=MovingDayForm.start(page)
-        if(stamp.isNotEmpty() && stamp!=read.stamp){
-            Notice(w.get("Changed"));TPrimary(w.get("Account.ImportStartAgain")){
+        if(changed == LostDraft || stamp.isNotEmpty() && stamp!=read.stamp){
+            Notice(w.get(if (changed == LostDraft) "DraftLost" else "Changed"));TPrimary(w.get("Account.ImportStartAgain")){
                 changed="{}";day="";stage=0;stamp=read.stamp;failed=false
             };return@TransferHost
         }
@@ -98,7 +100,9 @@ internal fun MovingHouseScreen(collection:CollectionView,onBack:()->Unit,onPlace
             changed=JsonObject(typed + (room to buildJsonObject { put("move",move.name);put("name",name.orEmpty()) })).toString()
         }
         val dayText=day.ifEmpty { initial.day.toString() }
-        val date=runCatching { LocalDate.parse(dayText) }.getOrNull()
+        val date=runCatching { LocalDate.parse(dayText) }.getOrNull()?.takeIf { it.year in 1..9999 }
+        val shown = date ?: page.today
+        val diary = remember(w,session.language) { DiaryText(w.res,session.language) }
         val form=initial.copy(day=date?:initial.day,answers=initial.answers.map { answer ->
             typed[answer.roomId]?.jsonObject?.let { row -> RoomPlan(answer.roomId,RoomMove.valueOf(row.getValue("move").jsonPrimitive.content),row.getValue("name").jsonPrimitive.content) } ?: answer
         })
@@ -109,10 +113,14 @@ internal fun MovingHouseScreen(collection:CollectionView,onBack:()->Unit,onPlace
                 Panel {
                     Text(w.get("Moving.DayHeading"), style=MaterialTheme.typography.titleLarge)
                     Muted(w.get("Moving.DayHint"))
-                    OutlinedTextField(dayText,{ day=it;stamp=read.stamp },Modifier.fillMaxWidth(),label={Text(w.get("Moving.DayLabel"))},singleLine=true)
+                    DayField(w.get("Moving.DayLabel"), diary.picked(shown,page.today), shown, page.today, page.today) {
+                        day=it.toString()
+                        stamp=read.stamp
+                    }
                 }
+                if(date==null)Notice(w.get("DraftLost"))
                 if(date!=null && date>page.today)Notice(w.get("Moving.DayFuture"))
-                TPrimary(w.get("Moving.Next"),date!=null && date<=page.today){stamp=read.stamp;stage++}
+                TPrimary(w.get("Moving.Next"),date!=null && date<=page.today){day=dayText;stamp=read.stamp;stage++}
             }
             1->{Text(w.get("Moving.RoomsHeading"), style=MaterialTheme.typography.titleLarge); Muted(w.get("Moving.RoomsHint"))
                 page.rooms.zip(form.answers).forEach { (r,a)->

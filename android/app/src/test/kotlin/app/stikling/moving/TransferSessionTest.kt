@@ -38,6 +38,74 @@ class TransferSessionTest {
         override fun clear() { text = null }
     }
 
+    @Test fun failedOrMissingDraftNeverRestoresDefaultSelections() {
+        val full = object : ReceiptFile {
+            override fun save(text: String) = throw java.io.IOException()
+            override fun load(): String = throw java.io.IOException()
+            override fun clear() = Unit
+        }
+        assertEquals(LostDraft, full.saveDraft("selected", "key"))
+        assertEquals(LostDraft, full.restoreDraft("key", "key"))
+        assertEquals(LostDraft, SyntheticFile().restoreDraft("key", "key"))
+        assertEquals(LostDraft, SyntheticFile("old").restoreDraft(LostDraft, "key"))
+    }
+
+    @Test fun emptyDocumentsAndLargeSheetsHaveExplicitErrors() {
+        assertEquals("Account.ImportNoPlantsInFile", pickedSheetError("", true))
+        assertEquals("Tidy.ImportNoRowsInFile", pickedSheetError(" \n", false))
+        for (text in listOf("x;".repeat(100)+"x", "x\n".repeat(2001))) {
+            assertEquals("SheetLimit", runCatching { readPhoneSheet(text,true) }.exceptionOrNull()?.message)
+        }
+        assertEquals("a;b", readPhoneSheet("Name;Acquired\n\"a;b\";20/12/2026",true).rows.single().first())
+    }
+
+    @Test fun changedParentWithIdenticalNameRequiresAnotherReview() = runBlocking {
+        val s=session()
+        val kind=ImportKind.Propagations
+        suspend fun plan() = s.planImport(s.importing(kind),"Name;Parent\nCutting;Mint",true,"",DateOrder.DayFirst,true)
+        store.saveLocal(listOf(rec("plants",plantId,"nickname" to "Mint")))
+        val before=plan()
+        store.saveLocal(listOf(rec("plants",plantId,"nickname" to "Old"),rec("plants",roomId,"nickname" to "Mint")))
+        val after=plan()
+        assertEquals(before.rows.single().parentName,after.rows.single().parentName)
+        assertNotEquals(before.stamp,after.stamp)
+        assertTrue(runCatching { s.add(kind,before.sheet,before.matches,before.dates.order,before.rows){} }.isFailure)
+        assertTrue(store.list(dst,"propagations").isEmpty())
+    }
+
+    @Test fun laterReferencesPreventUndoEvenWhenTheSubjectIsUnchanged() = runBlocking {
+        val s=session()
+        for (kind in ImportKind.entries) {
+            val plan=s.planImport(s.importing(kind),"Name\nMint",true,"",DateOrder.DayFirst,true)
+            val added=s.add(kind,plan.sheet,plan.matches,plan.dates.order,plan.rows) {}
+            val journal=ImportJournal(added,ImportPhase.Imported)
+            assertTrue(journal.finishedOnEarlierVisit(0))
+            assertFalse(journal.finishedOnEarlierVisit(3))
+            assertFalse(ImportJournal(added).finishedOnEarlierVisit(0))
+            assertEquals("Account.ImportUndoFailed",importResultError("Account.ImportUndoFailed",ImportRecovery.Imported))
+            assertTrue(s.restoreImport(journal).second)
+            for (table in listOf("photos","timeline","careLogs","propagations","measurements")) {
+                val key = if (kind == ImportKind.Plants) plantId else roomId
+                val child=rec(table,key,"parentPlantId" to added.added.single().uppercase())
+                store.saveLocal(listOf(child))
+                assertFalse(s.restoreImport(journal).second)
+                assertTrue(runCatching { s.undo(added) }.isFailure)
+                store.saveLocal(listOf(rec(table,key,"nickname" to "Unrelated")))
+                assertTrue(s.restoreImport(journal).second)
+            }
+        }
+    }
+
+    @Test fun yearZeroCannotBeWrittenToAnEmptyRoom() = runBlocking {
+        val s=session()
+        store.saveLocal(listOf(rec("places",roomId,"name" to "Shelf")))
+        val opened=s.moveRead()
+        val form=MovingDayForm.start(opened.page).copy(day=LocalDate(0,1,1))
+        assertFalse(form.ready(opened.page))
+        assertTrue(runCatching { s.commitMove(opened.stamp,form) }.isFailure)
+        assertEquals(0,notified)
+    }
+
     @Test fun coldStartFindsCommittedBatchWithoutSavedNavigationAndRejectsDuplicateOrStaleReset() = runBlocking {
         val s = session()
         val kind = ImportKind.Plants

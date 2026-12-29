@@ -140,6 +140,8 @@ internal val transferStrings:Map<String,Int> = mapOf(
     "Import.UndoConflict" to R.string.r7_transfer_import_undoconflict,
     "Import.UncertainAdd" to R.string.r7_transfer_import_uncertainadd,
     "Import.UncertainUndo" to R.string.r7_transfer_import_uncertainundo,
+    "DraftLost" to R.string.transfer_draft_lost,
+    "SheetLimit" to R.string.transfer_sheet_limit,
     "Changed" to R.string.r7_transfer_changed,
     "Common.Back" to R.string.r7_transfer_common_back,
     "Common.Cancel" to R.string.r7_transfer_common_cancel,

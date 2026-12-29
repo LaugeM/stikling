@@ -151,12 +151,23 @@ internal fun TransferHost(view: CollectionView, page: String, title: String, def
 }
 
 
+internal const val LostDraft = "!lost"
+
+internal fun ReceiptFile.saveDraft(value: String, token: String): String = try {
+    save(value)
+    if (load() == value) token else LostDraft
+} catch (_: Exception) { LostDraft }
+
+internal fun ReceiptFile.restoreDraft(saved: String, token: String): String = try {
+    if (saved == token) load() ?: LostDraft else LostDraft
+} catch (_: Exception) { LostDraft }
+
 /** Large transient selections are not parcelled in the activity's transaction. Only their UUID is. */
 @Composable internal fun diskDraft(root:File,owner:String,default:String):MutableState<String> {
     val token=rememberSaveable { UUID.randomUUID().toString() }
     val disk=remember(root,token,owner){ TransferDraft(root,token,owner) }
     return rememberSaveable(token,stateSaver=androidx.compose.runtime.saveable.Saver<String,String>(
-        save={ value->disk.save(value);token },
-        restore={ saved->if(saved==token)disk.load()?:default else default }
+        save={ value->disk.saveDraft(value,token) },
+        restore={ saved->disk.restoreDraft(saved,token) }
     )) { mutableStateOf(default) }
 }
