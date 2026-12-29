@@ -37,6 +37,8 @@ MORE = [
     ("problems", "problems_pests_title", "problems_open_acase"),
     ("away", "away_title", "away_empty"),
     ("wishlist", "wishes_wishlist_title", WISH),
+    ("tags", "plant_form_tags", "tags_rooms_tags_hint"),
+    ("recently-removed", "recently_removed_removed_title", "recently_removed_removed_empty"),
     ("rooms", "rooms_title", ROOM),
     ("supplies", "more_all_supplies", "supplies_stock_stock_none"),
     ("orders", "orders_list_title", "orders_list_intro"),
