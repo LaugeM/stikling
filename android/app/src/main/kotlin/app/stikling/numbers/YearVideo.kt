@@ -23,7 +23,7 @@ private fun chooseEncoder(width: Int,height: Int): Pair<String,Int>? =
     MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.asSequence().filter { it.isEncoder && AVC in it.supportedTypes }.mapNotNull { info ->
         runCatching {
             val cap = info.getCapabilitiesForType(AVC)
-            if (!cap.videoCapabilities.areSizeAndRateSupported(width,height,FPS.toDouble())) return@runCatching null
+            if (cap.videoCapabilities?.areSizeAndRateSupported(width,height,FPS.toDouble()) != true) return@runCatching null
             val color = listOf(planar,semiplanar).firstOrNull { it in cap.colorFormats } ?: return@runCatching null
             info.name to color
         }.getOrNull()
