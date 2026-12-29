@@ -38,7 +38,7 @@ internal class BreedingWords(private val context: android.content.Context, val l
         val key=if(count == null) name else name + if(count==1) "_One" else "_Other"
         val id = breedingTextIds[key] ?: breedingTextIds[name] ?: breedingTextIds.getValue("NotSaid")
         val raw=context.getString(id)
-        return Regex("""\{(\d+)(?::[^}]+)?}""").replace(raw) { args.getOrNull(it.groupValues[1].toInt()) ?: it.value }
+        return Regex("""\{(\d+)(?::[^}]+)?\}""").replace(raw) { args.getOrNull(it.groupValues[1].toInt()) ?: it.value }
     }
     fun t(key: String,vararg args: Any?) = get(key,null,args.map { it?.toString().orEmpty() })
 }
@@ -93,6 +93,7 @@ private fun BreedingContent(
     origin: BreedingOrigin, onOpen: (String) -> Unit, onBack: () -> Unit,
 ) {
     val ctx=LocalContext.current
+    val deleteFailed=stringResource(R.string.away_edit_delete_failed)
     val w=remember(ctx,lang){ BreedingWords(ctx,lang) }
     if(route.name.endsWith("Edit") && !active.canEdit) {
         Page { BreedingBack(route, w, null, true, onBack = onBack); Title(w.t("ReadOnly")) }
@@ -135,7 +136,7 @@ private fun BreedingContent(
                     job.error = when (e.kind) {
                         SeedRecordKind.Cross -> w.t("DeleteError", w.t("TryAgain"))
                         SeedRecordKind.Test -> w.t("TestDeleteError", w.t("TryAgain"))
-                        else -> ctx.getString(R.string.away_edit_delete_failed)
+                        else -> deleteFailed
                     }
                     tick++
                 }
