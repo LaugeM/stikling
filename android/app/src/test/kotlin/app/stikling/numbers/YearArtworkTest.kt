@@ -33,7 +33,7 @@ class YearArtworkTest {
         } finally { picture.recycle() }
     }
 
-    @Test fun ownPhotoIsDrawnAndMissingPhotoIsReportedWithoutNetwork()=runBlocking {
+    @Test fun ownPhotoIsDrawnAndMissingPhotoIsReportedWithoutNetwork(): Unit=runBlocking {
         val owner=ActiveRecords()
         app.media.putFetchedPhoto(owner.space,photoId,PhotoSize.Thumbnail,fixture())
         val access=YearMediaAccess(app,owner,{owner})
@@ -47,7 +47,7 @@ class YearArtworkTest {
         try { assertEquals(1,absent.missing) } finally { absent.bitmap.recycle() }
     }
 
-    @Test fun onlyIncludedCardsAreFilesAndShareGrantsOnlyThoseUris()=runBlocking {
+    @Test fun onlyIncludedCardsAreFilesAndShareGrantsOnlyThoseUris(): Unit=runBlocking {
         val owner=ActiveRecords()
         val files=YearFiles(YearMediaAccess(app,owner,{owner}))
         val cards=listOf(words,words.copy(id="plants-added"),words.copy(id="collage"))
@@ -64,13 +64,13 @@ class YearArtworkTest {
         rendered.first().parentFile!!.deleteRecursively()
     }
 
-    @Test fun changedOwnerCannotStartAnExportEvenWithAlreadySelectedPhotos()=runBlocking {
+    @Test fun changedOwnerCannotStartAnExportEvenWithAlreadySelectedPhotos(): Unit=runBlocking {
         val owner=ActiveRecords()
         val access=YearMediaAccess(app,owner,{null})
         assertTrue(runCatching { YearFiles(access).images(2026,listOf(YearArtwork(words,emptyList(),YearCardFormat.Square))) }.isFailure)
     }
 
-    @Test fun durablePickerPayloadSurvivesFreshStoreAndRejectsChangedContentBeforeOpeningDestination()=runBlocking {
+    @Test fun durablePickerPayloadSurvivesFreshStoreAndRejectsChangedContentBeforeOpeningDestination(): Unit=runBlocking {
         val root=kotlin.io.path.createTempDirectory("year-save-test").toFile()
         try {
             val files=java.io.File(root,"files").apply { mkdir() }
