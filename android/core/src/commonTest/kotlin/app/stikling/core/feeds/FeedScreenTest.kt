@@ -75,13 +75,6 @@ class FeedScreenTest {
     }
 
     @Test
-    fun aStoredNullInADoseMeansTheUsualValue() {
-        fun form(dose: String)=FeedScreenRules.initial(FeedCatalogue.TreatmentRecipe,row("""{"name":"Ficta","ingredients":[$dose]}"""))
-        val usual=form("""{"name":"Soap","amount":2}""")
-        for(key in listOf("unit","perUnit","per")) assertEquals(usual,form("""{"name":"Soap","amount":2,"$key":null}"""),key)
-    }
-
-    @Test
     fun stockUsesTheLatestStatementButAnExhaustedCountOverridesIt() {
         fun entry(n:Int, kind:String, amount:String)=row("""{"id":"${id(n)}","kind":"$kind","at":"2026-03-01T00:00:00Z","createdAt":"2026-03-01T00:00:00Z","amount":$amount}""")
         val entries=listOf(entry(1,"Counted","9007199254740993"),entry(2,"Used","9007199254740992.99"))

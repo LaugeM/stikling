@@ -45,9 +45,8 @@ internal fun nutrientRows(fields: List<Pair<String,String>>, stored: JsonObject?
 
 private fun JsonObject.enumValue(key: String, allowed: List<String>): JsonElement {
     val value = webField(key) ?: return JsonPrimitive(allowed.first())
-    // The web leaves out a stored null before it reads the record, so the default applies.
-    if (value == JsonNull) return JsonPrimitive(allowed.first())
     val p = value as? JsonPrimitive ?: throw IllegalArgumentException(key)
+    require(p != JsonNull)
     val text = DotNetText.trim(p.content)
     val index = text.toIntOrNull() ?: run {
         // JsonStringEnumConverter combines named values even for enums without Flags.
@@ -66,7 +65,7 @@ private fun JsonObject.integer(key: String): Int? =
     webField(key)?.takeUnless { it == JsonNull }?.let { requireNotNull((it as? JsonPrimitive)?.content?.toIntOrNull()) }
 
 internal fun number(raw: JsonElement?, fallback: Int? = null): JsonElement {
-    if ((raw == null || raw == JsonNull) && fallback != null) return JsonPrimitive(fallback)
+    if (raw == null && fallback != null) return JsonPrimitive(fallback)
     val canonical = storedDecimal(raw) ?: return JsonNull
     require(raw is JsonPrimitive)
     // Keep the source scale, including quoted +01.2500. When .NET rounds the coefficient,
