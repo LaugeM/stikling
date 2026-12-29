@@ -29,12 +29,12 @@ internal sealed interface TagNotice {
 /** A read, a pending form and its result belong to one account, collection and role. */
 internal class TagsViewModel(application: Application) : AndroidViewModel(application) {
     private val app get() = getApplication<StiklingApplication>()
+    val syncState get() = app.sync.state
     var openStore: suspend () -> RecordStore = { app.records.open() }
     private var owner by mutableStateOf<ActiveRecords?>(null)
     private var snapshot by mutableStateOf<TagsPage?>(null)
     private var session: TagsSession? = null
     private var reading: Job? = null
-    private var saving: Job? = null
     private var requestedOwner: ActiveRecords? = null
     private var requestedLanguage = "en"
     private var failedOwner by mutableStateOf<ActiveRecords?>(null)
@@ -50,7 +50,7 @@ internal class TagsViewModel(application: Application) : AndroidViewModel(applic
     fun load(active: ActiveRecords, language: String) {
         reading?.cancel()
         if (requestedOwner != active || !active.canEdit) {
-            saving?.cancel()
+            // A committed write must still notify sync even if its form has gone away.
             writing = false
             outcome = null
             failedOwner = null
@@ -88,11 +88,11 @@ internal class TagsViewModel(application: Application) : AndroidViewModel(applic
     fun save(active: ActiveRecords, form: String, from: String?, name: String, selected: Set<String>, language: String,
              targets: List<String>) {
         val currentSession = session ?: return
-        fun current() = owner == active && app.sync.state.value.active == active && active.canEdit
+        fun current() = session === currentSession && owner == active && app.sync.state.value.active == active && active.canEdit
         if (writing || !current()) return
         writing = true
         outcome = null
-        saving = viewModelScope.launch {
+        viewModelScope.launch {
             try {
                 val result = withContext(Dispatchers.Default) { currentSession.save(from, name, selected, language, targets) }
                 if (current()) {

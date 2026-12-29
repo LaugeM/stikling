@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
@@ -153,6 +154,16 @@ class TagsScreenTest {
         click("Save"); waitFor("2 plants now tagged Existing, which you were already using.")
         val changed = runBlocking { memory.list(MainSpaces.collection, "plants") }
         assertEquals(setOf(tagId(2),tagId(11)), changed.filter { it.data["tags"].toString().contains("Existing") }.map { it.key.id }.toSet())
+    }
+
+    @Test fun aRenameAtTheEndOfALongListShowsTheReceipt() {
+        show(*(1..30).map { tagPlant(it, ""","tags":["Tag $it"]""") }.toTypedArray())
+        ui.onNodeWithTag("tags-page").performScrollToNode(hasText("Tag 9"))
+        ui.onNodeWithContentDescription("Rename Tag 9").performScrollTo().performClick()
+        ui.onNode(hasSetTextAction() and hasText("New name for Tag 9")).performTextReplacement("Window")
+        click("Save")
+        waitFor("Renamed to Window on 1 plant.")
+        ui.onNodeWithText("Renamed to Window on 1 plant.").assertIsDisplayed()
     }
 
     @Test fun aTagChangedElsewhereAsksBeforeRenaming() {

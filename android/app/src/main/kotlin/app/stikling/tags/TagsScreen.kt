@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.Announced
@@ -57,14 +59,14 @@ internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBac
     LaunchedEffect(collection, active, language) { model.load(active, language) }
     val page = model.data(active)
     val busy = model.busy(active)
-    var form by rememberSaveable { mutableStateOf<String?>(null) }
-    var opened by rememberSaveable { mutableStateOf<String?>(null) }
-    var targets by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
-    var name by rememberSaveable { mutableStateOf("") }
-    var search by rememberSaveable { mutableStateOf("") }
-    var picked by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
-    var ask by rememberSaveable { mutableStateOf(false) }
-    var receiptForm by rememberSaveable { mutableStateOf<String?>(null) }
+    var form by rememberSaveable(active.space.id) { mutableStateOf<String?>(null) }
+    var opened by rememberSaveable(active.space.id) { mutableStateOf<String?>(null) }
+    var targets by rememberSaveable(active.space.id) { mutableStateOf(arrayListOf<String>()) }
+    var name by rememberSaveable(active.space.id) { mutableStateOf("") }
+    var search by rememberSaveable(active.space.id) { mutableStateOf("") }
+    var picked by rememberSaveable(active.space.id) { mutableStateOf(arrayListOf<String>()) }
+    var ask by rememberSaveable(active.space.id) { mutableStateOf(false) }
+    var receiptForm by rememberSaveable(active.space.id) { mutableStateOf<String?>(null) }
     fun close() { form = null; ask = false }
     fun start(tag: String?) {
         model.clear()
@@ -78,16 +80,29 @@ internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBac
         form = Uuid.random().toString()
     }
     val notice = model.notice(active, form ?: receiptForm)
+    val list = rememberLazyListState()
     LaunchedEffect(form, notice) {
-        if (form != null && notice is TagNotice.Saved) { receiptForm = form; close() }
+        if (form != null && notice is TagNotice.Saved) {
+            receiptForm = form
+            close()
+            list.scrollToItem(0)
+        }
     }
-    LazyColumn(Modifier.fillMaxSize().testTag("tags-page"), contentPadding = PaddingValues(16.dp),
+    LazyColumn(Modifier.fillMaxSize().testTag("tags-page"), state = list, contentPadding = PaddingValues(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { OutlineButton(stringResource(R.string.plant_actions_back), onBack, enabled = !busy) }
         item { Heading(stringResource(R.string.plant_form_tags)) }
         if (!active.canEdit) {
-            item { Text(stringResource(R.string.tags_cant_change_title)) }
+            item {
+                Text(stringResource(R.string.tags_cant_change_title))
+                val sync by model.syncState.collectAsStateWithLifecycle()
+                sync.memberships.firstOrNull { it.id == active.collectionId && !it.gone }?.let {
+                    Text(if (it.ownerName.isNullOrBlank()) stringResource(R.string.tags_cant_change_here_no_owner, it.name)
+                        else stringResource(R.string.tags_cant_change_here, it.name, it.ownerName.orEmpty()))
+                }
+            }
         } else {
+            if (notice is TagNotice.Saved && form == null) item { Announced(line) { Receipt(notice.receipt) } }
             if (model.failed(active)) {
                 item { Announced { Text(stringResource(R.string.tags_read_failed)) } }
                 item { OutlineButton(stringResource(R.string.photos_retry), { model.load(active, language) }) }
@@ -108,7 +123,6 @@ internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBac
                     }
                 }
                 item { OutlineButton(stringResource(R.string.plant_form_tag_new_label), { start(null) }, line, enabled = !busy) }
-                item { Announced(line) { if (notice is TagNotice.Saved && form == null) Receipt(notice.receipt) } }
             } else if (!model.failed(active)) item { Text(stringResource(R.string.tags_loading)) }
         }
     }
