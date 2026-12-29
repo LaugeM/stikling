@@ -214,6 +214,7 @@ private fun Heading(label: String, modifier: Modifier = line) {
 
 @Composable
 private fun Receipt(result: TagReceipt) {
+    if (result.pageFailed) Text(stringResource(R.string.tags_public_failed))
     val plants = pluralStringResource(R.plurals.ci_plants, result.count, result.count)
     Text(when (result.message) {
         TagMessage.Already -> stringResource(R.string.tags_rooms_tag_already, plants, result.name)

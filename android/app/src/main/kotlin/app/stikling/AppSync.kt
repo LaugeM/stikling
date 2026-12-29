@@ -158,6 +158,7 @@ internal class AppSync(
         Log.w("AppSync", "Seller or container adoption failed: ${it.javaClass.name}")
     },
     private val clearViewerCopies: () -> Unit = {},
+    private val sendPageRenames: suspend (Login, String, String) -> Unit = { _, _, _ -> },
 ) {
     private val status = MutableStateFlow(SyncStatus())
     val state = status.asStateFlow()
@@ -794,7 +795,12 @@ internal class AppSync(
                 update(expected) { it.copy(settingsReady = true) }
                 reschedule()
             }
-            if (run.complete()) success = run.syncedAt.toEpochMilliseconds()
+            if (run.complete()) {
+                for (member in me.collections) {
+                    if (member.role == CollectionRole.Editor) sendPageRenames(expected, me.personId, member.id)
+                }
+                success = run.syncedAt.toEpochMilliseconds()
+            }
             // A move that failed is tried again soon. One that waits for a role would only fail again.
             done = run.settled() && moved != Moved.Failed
             val refused = run.collections.values.sumOf { it.media?.refused ?: 0 }

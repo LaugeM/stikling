@@ -3,7 +3,8 @@
     <string name="tags_loading">Loading tags…</string>
     <string name="tags_selection_gone">A plant or tag in this form is no longer available. Nothing was saved.</string>
     <string name="tags_unselect_missing">Remove unavailable plants from the selection</string>
-    <string name="tags_public_note">This changes the tags on your plants. If you have public pages filtered by this tag, rename it in the web app instead so those pages follow the new name.</string>
+    <string name="tags_public_note">Public pages for this tag follow the new name after sync. If you merge tags, the pages will show plants with either tag.</string>
+    <string name="tags_public_failed">The plants were updated, but we could not save the change for public pages. Check their filters.</string>
     <string name="tags_changed">The spelling of “%1$s” or the plants with that tag have changed. Rename it on all plants that have it now?</string>
     <string name="tags_rename_anyway">Rename anyway</string>
     <string name="tags_rename_named">Rename %1$s</string>
