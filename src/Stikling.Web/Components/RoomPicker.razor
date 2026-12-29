@@ -6,12 +6,12 @@
     <div class="form-label">@LabelText</div>
 
     <div class="room-chips" role="group" aria-label="@LabelText">
-        <button type="button" class="room-chip @Picked(Value is null && !typingRoom)"
+        <button type="button" class="room-chip @Picked(PlaceText is null && !typingRoom)"
                 @onclick="() => PickRoomAsync(null)">@Strings.Shared.RoomPickerNoRoom</button>
-        @foreach (var room in RoomNames)
+        @foreach (var room in RoomChoices)
         {
-            <button type="button" class="room-chip @Picked(!typingRoom && RoomName.Same(room, PickedRoom))"
-                    @onclick="() => PickRoomAsync(room)">@room</button>
+            <button type="button" class="room-chip @Picked(!typingRoom && (TracksIds && room.Id is not null ? room.Id == Selection.RoomId : RoomName.Same(room.Name, PickedRoom)))"
+                    @onclick="() => PickRoomAsync(room.Name, room.Id)">@room.Name</button>
         }
         <button type="button" class="room-chip new @Picked(typingRoom)" @onclick="StartNewRoomAsync">@Strings.Shared.RoomPickerNewRoom</button>
     </div>
@@ -28,10 +28,10 @@
         <div class="room-chips spots" role="group" aria-label="@F(Strings.Shared.RoomPickerSpotIn, room1)">
             <button type="button" class="room-chip @Picked(PickedSpot is null && !typingSpot)"
                     @onclick="() => PickSpotAsync(null)">@F(Strings.Shared.RoomPickerAnywhere, room1)</button>
-            @foreach (var spot in SpotNames)
+            @foreach (var spot in SpotChoices)
             {
-                <button type="button" class="room-chip @Picked(!typingSpot && RoomName.Same(spot, PickedSpot))"
-                        @onclick="() => PickSpotAsync(spot)">@spot</button>
+                <button type="button" class="room-chip @Picked(!typingSpot && (TracksIds && spot.Id is not null ? spot.Id == Selection.SpotId : RoomName.Same(spot.Name, PickedSpot)))"
+                        @onclick="() => PickSpotAsync(spot.Name, spot.Id)">@spot.Name</button>
             }
             <button type="button" class="room-chip new @Picked(typingSpot)" @onclick="StartNewSpotAsync">@Strings.Shared.RoomPickerNewSpot</button>
         </div>
@@ -53,6 +53,12 @@
 
     [Parameter]
     public EventCallback<string?> ValueChanged { get; set; }
+
+    /// <summary>For forms that must distinguish a chip from a name that was typed.</summary>
+    [Parameter] public PickedPlace Selection { get; set; }
+    [Parameter] public EventCallback<PickedPlace> SelectionChanged { get; set; }
+    private bool TracksIds => SelectionChanged.HasDelegate;
+    private string? PlaceText => TracksIds ? Selection.Text : Value;
 
     /// <summary>The rooms to pick from, including empty ones made on the Rooms and tags page.</summary>
     [Parameter]
@@ -77,42 +83,48 @@
     private ElementReference draftInput;
     private bool focusDraft;
 
-    private string? PickedRoom => RoomName.RoomOf(Value);
-    private string? PickedSpot => RoomName.SpotOf(Value);
-
+    private Room? SelectedRoom => TracksIds && Selection.RoomId is { } id
+        ? Rooms.FirstOrDefault(r => r.Id == id)
+        : Rooms.FirstOrDefault(r => RoomName.Same(r.Name, RoomName.RoomOf(PlaceText)));
+    private string? PickedRoom => SelectedRoom?.Name ?? RoomName.RoomOf(PlaceText);
+    private string? PickedSpot => TracksIds && Selection.SpotId is { } id
+        ? SelectedRoom?.Spots.FirstOrDefault(s => s.Id == id)?.Name ?? RoomName.SpotOf(PlaceText)
+        : RoomName.SpotOf(PlaceText);
     private static string? Picked(bool picked) => picked ? "picked" : null;
 
-    /// <summary>
-    /// The known rooms, plus the room this thing is already in when it isn't one of them, so
-    /// editing an old plant doesn't quietly drop where it lives.
-    /// </summary>
-    private IEnumerable<string> RoomNames =>
-        !typingRoom && PickedRoom is { } picked && !Rooms.Any(r => RoomName.Same(r.Name, picked))
-            ? Rooms.Select(r => r.Name).Append(picked)
-            : Rooms.Select(r => r.Name);
+    // Keep an old text-only value on forms that have not chosen a record.
+    // A chosen record that isn't listed, like a room left behind in a move, gets a chip too, so it shows
+    // what was picked
+    private IEnumerable<(Guid? Id, string Name)> RoomChoices =>
+        Choices(Rooms.Select(r => ((Guid?)r.Id, r.Name)), PickedRoom, TracksIds ? Selection.RoomId : null, !typingRoom);
 
-    private IEnumerable<string> SpotNames
+    private IEnumerable<(Guid? Id, string Name)> SpotChoices =>
+        Choices((SelectedRoom?.Spots ?? []).Select(s => ((Guid?)s.Id, s.Name)), PickedSpot,
+            TracksIds ? Selection.SpotId : null, !typingSpot);
+
+    private static IEnumerable<(Guid? Id, string Name)> Choices(
+        IEnumerable<(Guid? Id, string Name)> known, string? picked, Guid? pickedId, bool keepTyped)
     {
-        get
+        var found = false;
+        foreach (var choice in known)
         {
-            var known = Rooms.FirstOrDefault(r => RoomName.Same(r.Name, PickedRoom))?.Spots.Select(s => s.Name) ?? [];
-            return !typingSpot && PickedSpot is { } picked && !known.Any(s => RoomName.Same(s, picked))
-                ? known.Append(picked)
-                : known;
+            found |= pickedId is null ? RoomName.Same(choice.Name, picked) : choice.Id == pickedId;
+            yield return choice;
         }
+        if (!found && keepTyped && picked is not null)
+            yield return (pickedId, picked);
     }
 
-    private Task PickRoomAsync(string? room)
+    private Task PickRoomAsync(string? room, Guid? id = null)
     {
         typingRoom = typingSpot = false;
-        return SetAsync(RoomName.Combine(room, null));
+        return SetAsync(RoomName.Combine(room, null), id);
     }
 
-    private Task PickSpotAsync(string? spot)
+    private Task PickSpotAsync(string? spot, Guid? id = null)
     {
-        // Moving on to the spot settles the room that was being typed, which stays as a chip
         typingRoom = typingSpot = false;
-        return SetAsync(RoomName.Combine(PickedRoom, spot));
+        return SetAsync(RoomName.Combine(PickedRoom, spot), Selection.RoomId ?? (id is null ? null : SelectedRoom?.Id), id);
     }
 
     private Task StartNewRoomAsync()
@@ -130,7 +142,7 @@
         typingSpot = true;
         draft = "";
         focusDraft = true;
-        return SetAsync(RoomName.Combine(PickedRoom, null));
+        return SetAsync(RoomName.Combine(PickedRoom, null), Selection.RoomId);
     }
 
     private Task TypeRoomAsync(ChangeEventArgs e)
@@ -142,11 +154,13 @@
     private Task TypeSpotAsync(ChangeEventArgs e)
     {
         draft = e.Value?.ToString() ?? "";
-        return SetAsync(RoomName.Combine(PickedRoom, draft));
+        return SetAsync(RoomName.Combine(PickedRoom, draft), Selection.RoomId);
     }
 
-    private Task SetAsync(string? place)
+    private Task SetAsync(string? place, Guid? roomId = null, Guid? spotId = null)
     {
+        if (TracksIds)
+            return SelectionChanged.InvokeAsync(new(place, roomId, spotId));
         Value = place;
         return ValueChanged.InvokeAsync(place);
     }

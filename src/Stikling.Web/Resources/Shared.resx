@@ -2245,4 +2245,16 @@ Maybe</value>
     <value>This photo was deleted somewhere else, so the description can't be saved.</value>
     <comment>Shown when saving the description of a photo that another device deleted.</comment>
   </data>
+  <data name="TypeNumber" xml:space="preserve">
+    <value>Enter a number using a decimal point or comma.</value>
+  </data>
+  <data name="TypeCount" xml:space="preserve">
+    <value>{0}: enter a whole number.</value>
+  </data>
+  <data name="NumberGrouped" xml:space="preserve">
+    <value>Write the number without a comma or point for thousands.</value>
+  </data>
+  <data name="NumberTooSmall" xml:space="preserve">
+    <value>Enter {0} or more.</value>
+  </data>
 </root>

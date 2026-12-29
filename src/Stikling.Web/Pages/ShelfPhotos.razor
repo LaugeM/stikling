@@ -63,7 +63,7 @@ else
                     <li>
                         <a class="shelf-tile" href="shelf/@tile.Photo.Id" aria-label="@F(Strings.Shelf.TileLabel, day)" title="@F(Strings.Shelf.TileLabel, day)">
                             <span class="shelf-tile-photo">
-                                <PhotoImage PhotoId="tile.Photo.Id" Framed="false" />
+                                <PhotoImage PhotoId="tile.Photo.Id" Framed="false" UseLocalOriginal />
                             </span>
                             <span class="shelf-tile-meta">@day · @(tile.Marks == 0 ? Strings.Shelf.TileNoneMarked : Plural.Of(tile.Marks, Strings.Shelf.TileMarked_One, Strings.Shelf.TileMarked_Other))</span>
                         </a>
@@ -81,7 +81,7 @@ else
 </IfCan>
 
 <Sheet Title="@Strings.Shelf.AddTitle" @bind-Open="addOpen">
-    <RoomPicker @bind-Value="placeValue" Rooms="rooms" Label="@Strings.Shelf.AddPlaceLabel" />
+    <RoomPicker @bind-Selection="placePick" Rooms="rooms" Label="@Strings.Shelf.AddPlaceLabel" />
     @if (!HasPlace)
     {
         <p class="text-body-secondary small mt-2" role="status">@Strings.Shelf.AddPlaceHint</p>
@@ -119,14 +119,14 @@ else
     private IReadOnlyList<Room> rooms = [];
     private Places places = Places.None;
     private bool addOpen;
-    private string? placeValue;
+    private PickedPlace placePick;
     private bool busy;
     private string? message;
     private Guid? presetFor;
     private ElementReference cameraInput;
     private ElementReference galleryInput;
 
-    private bool HasPlace => !string.IsNullOrWhiteSpace(placeValue);
+    private bool HasPlace => !string.IsNullOrWhiteSpace(placePick.Text);
     private bool CanAdd => HasPlace && !busy;
 
     // The groups the filter lets through. A room includes its spots.
@@ -147,7 +147,7 @@ else
         if (presetFor != PlaceFilter)
         {
             presetFor = PlaceFilter;
-            placeValue = places.NameOf(PlaceFilter);
+            placePick = PickedPlace.At(places, PlaceFilter);
         }
     }
 
@@ -159,7 +159,7 @@ else
 
     private async Task AddAsync(ElementReference input)
     {
-        if (!HasPlace)
+        if (!CanAdd)
             return;
 
         busy = true;
@@ -167,9 +167,12 @@ else
         try
         {
             // The room or spot is made here when it was typed in the sheet
-            var placeId = await RoomService.PlaceIdAsync(placeValue);
+            var placeId = await placePick.ResolveAsync(RoomService);
             if (placeId is null)
+            {
+                message = Strings.Shared.SpotHistoryGone;
                 return;
+            }
 
             var result = await Photos.SaveFromInputAsync(input, SubjectType.Place, placeId.Value);
             message = result.Message(guessesMatter: false);

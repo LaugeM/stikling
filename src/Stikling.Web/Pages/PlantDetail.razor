@@ -2029,7 +2029,9 @@ else
                     {
                         <div class="mb-3">
                             <label class="form-label" for="sold-price">@Strings.PlantDetail.SoldPrice <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
-                            <InputNumber id="sold-price" class="form-control" @bind-Value="soldPrice" min="0" step="any" inputmode="decimal" aria-describedby="sold-price-help" />
+                            <CascadingValue Value="numbers" IsFixed="true">
+                            <DecimalInput id="sold-price" class="form-control" @bind-Value="soldPrice" Min="0" NoGrouping="true" aria-describedby="sold-price-help" />
+                            </CascadingValue>
                             <div class="form-text" id="sold-price-help">@Strings.PlantDetail.SoldPriceHint</div>
                         </div>
                     }
@@ -2087,6 +2089,8 @@ else
 }
 
 @code {
+    private readonly DecimalBoxes numbers = new();
+
     [CascadingParameter]
     private MemberAccess Access { get; set; } = MemberAccess.Full(Guid.Empty);
 
@@ -3981,6 +3985,9 @@ else
     // Giving it away or selling it offers to send its history right away, where links are available
     private async Task SaveStatusAsync()
     {
+        if (!await numbers.CheckAsync())
+            return;
+
         if (await SaveStatusChangesAsync() && plant is { HasLeft: true } && Account.IsAvailable)
             more = More.PassOn;
     }

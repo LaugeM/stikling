@@ -21,6 +21,11 @@
     flex: 0 0 5.5rem;
 }
 
+/* Room for the message when the price can't be read */
+.order-form-price:has(.form-text) {
+    flex-basis: 9rem;
+}
+
 .order-form-price .form-control {
     text-align: right;
     font-variant-numeric: tabular-nums;

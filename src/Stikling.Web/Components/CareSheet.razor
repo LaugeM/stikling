@@ -10,6 +10,7 @@
 @inject RoomService RoomService
 @inject TimeProvider Time
 
+<CascadingValue Value="numbers" IsFixed="true">
 <div class="care-sheet">
     @if (error is not null)
     {
@@ -86,13 +87,13 @@
                     <label class="form-label" for="care-harvest">@Strings.Weighing.HarvestAmount</label>
                     @if (harvestUnit == HarvestUnit.Grams)
                     {
-                        <WeightInput id="care-harvest" class="form-control form-control-sm" min="0"
+                        <WeightInput id="care-harvest" class="form-control form-control-sm" Min="0"
                                      placeholder="@Strings.Weighing.HarvestOptional" @bind-Value="harvestAmount" />
                     }
                     else
                     {
-                        <input type="number" id="care-harvest" class="form-control form-control-sm" min="0" step="any" inputmode="decimal"
-                               placeholder="@Strings.Weighing.HarvestOptional" @bind="harvestAmount" />
+                        <DecimalInput id="care-harvest" class="form-control form-control-sm" Min="0"
+                               placeholder="@Strings.Weighing.HarvestOptional" @bind-Value="harvestAmount" />
                     }
                 </div>
                 <div class="col-6">
@@ -159,13 +160,13 @@
             <div class="row g-2 mt-1">
                 <div class="col-6">
                     <label class="form-label" for="care-ec">@Strings.Care.CareEc</label>
-                    <input type="number" id="care-ec" class="form-control form-control-sm"
-                           min="0" max="20" step="0.1" inputmode="decimal" placeholder="@Strings.Care.CareOptional" @bind="ec" />
+                    <DecimalInput id="care-ec" class="form-control form-control-sm" Min="0"
+                           placeholder="@Strings.Care.CareOptional" @bind-Value="ec" />
                 </div>
                 <div class="col-6">
                     <label class="form-label" for="care-ph">@Strings.Care.CarePh</label>
-                    <input type="number" id="care-ph" class="form-control form-control-sm"
-                           min="0" max="14" step="0.1" inputmode="decimal" placeholder="@Strings.Care.CareOptional" @bind="ph" />
+                    <DecimalInput id="care-ph" class="form-control form-control-sm" Min="0"
+                           placeholder="@Strings.Care.CareOptional" @bind-Value="ph" />
                 </div>
             </div>
         }
@@ -194,7 +195,7 @@
                     {
                         var dose = doses[i];
                         var id = $"care-dose-{i}";
-                        <div class="care-dose">
+                        <div @key="dose" class="care-dose">
                             <div class="care-dose-head">
                                 <label for="@id">@dose.Name</label>
                                 @if (water > 0)
@@ -227,8 +228,11 @@
         }
     </div>
 </div>
+</CascadingValue>
 
 @code {
+    private readonly DecimalBoxes numbers = new();
+
     [CascadingParameter]
     private MemberAccess Access { get; set; } = MemberAccess.Full(Guid.Empty);
 
@@ -506,6 +510,9 @@
 
     private async Task LogAsync()
     {
+        if (!await numbers.CheckAsync())
+            return;
+
         busy = true;
         error = null;
         var saved = false;

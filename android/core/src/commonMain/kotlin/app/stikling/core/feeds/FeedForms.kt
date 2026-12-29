@@ -96,8 +96,10 @@ private fun String?.clean() = formText(this)
 private fun dose(row: JsonObject, product: Boolean, rename: Map<String,String>, trim: Boolean): JsonObject {
     val known = buildJsonObject {
         if (product) put("productId",row.idAt("productId").j())
-        val typedName = if (row.webField("name") == null) "" else row.text("name")
-        val n = if (product) row.idAt("productId")?.let(rename::get) ?: typedName else if (trim) DotNetText.trim(requireNotNull(typedName)) else typedName
+        // ProductDose.Name and RecipeIngredient.Name both default to "" with StoredJson.WithoutNulls.
+        // An empty recipe row with no amount is tidied away, including a legacy explicit null.
+        val typedName = row.text("name").orEmpty()
+        val n = if (product) row.idAt("productId")?.let(rename::get) ?: typedName else if (trim) DotNetText.trim(typedName) else typedName
         put("name",n.j())
         put("amount",number(row.webField("amount")))
         put("unit",row.enumValue("unit",doseUnits))

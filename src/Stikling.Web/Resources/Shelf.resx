@@ -176,4 +176,7 @@
     <value>Take a photo of this place</value>
     <comment>Quiet link on the Plants page when the list is filtered on a room or spot that has no shelf photos.</comment>
   </data>
+  <data name="ChoiceChanged" xml:space="preserve">
+    <value>This choice is no longer available. No mark was added.</value>
+  </data>
 </root>

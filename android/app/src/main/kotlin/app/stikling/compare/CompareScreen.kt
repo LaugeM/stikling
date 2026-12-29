@@ -116,7 +116,7 @@ internal fun CompareScreen(collection:CollectionView,onBack:()->Unit,onSubject:(
                         if(own.mayEdit && item.mayMark && !item.spare)TButton(w.get("Compare.MarkLabel",item.display),!busy){
                             write("Compare.MarkedUpForSwap",item.display){s.write{
                                 val fresh=s.comparing()
-                                val m=fresh.compare(p.list,s.dictionary).forThem.singleOrNull {it.id==item.id && it.mayMark && !it.spare && it.wish==item.wish}
+                                val m=fresh.compare(p.list,s.dictionary).markablePlantFor(item)
                                 check(m!=null);fresh.markForSwap(m,s.context()) to Unit
                             }}
                         }

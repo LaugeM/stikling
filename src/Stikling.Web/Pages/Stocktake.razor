@@ -6,10 +6,16 @@
 @inject PlantService PlantService
 @inject ScreenAwake Awake
 @inject Announcer Announcer
+@inject PageScripts Scripts
 
 <PageTitle>@Strings.Stocktake.Title</PageTitle>
 
 @* No ReloadOnSync here: the cards must not jump around while plants are being checked off *@
+
+@if (needsReview)
+{
+    <p id="stocktake-review" class="alert alert-warning" role="alert" tabindex="-1">@Strings.Stocktake.ReviewChanged</p>
+}
 
 @if (overview is null)
 {
@@ -78,7 +84,7 @@ else if (showingResults)
                                 <div class="item-meta">@F(Strings.Stocktake.MarkedOn, Labels.Date(markedOn))</div>
                             }
                         </div>
-                        <button type="button" class="btn btn-outline-danger btn-sm mark-gone" @onclick="() => OpenGone(row.Plant, LeftBecause.LostTrack)">@Strings.Stocktake.MarkAsGone</button>
+                        <button type="button" class="btn btn-outline-danger btn-sm mark-gone" @onclick="() => OpenGone(row, LeftBecause.LostTrack)">@Strings.Stocktake.MarkAsGone</button>
                     </li>
                 }
             </ul>
@@ -103,7 +109,7 @@ else if (showingResults)
                             }
                             <div class="item-meta"><a class="link-action" href="plants/@row.Plant.Id/edit">@Strings.Common.Edit</a></div>
                         </div>
-                        <button type="button" class="btn btn-outline-danger btn-sm mark-gone" @onclick="() => OpenGone(row.Plant, null)">@Strings.Stocktake.MarkAsGone</button>
+                        <button type="button" class="btn btn-outline-danger btn-sm mark-gone" @onclick="() => OpenGone(row, null)">@Strings.Stocktake.MarkAsGone</button>
                     </li>
                 }
             </ul>
@@ -123,7 +129,7 @@ else if (showingResults)
                             </div>
                             <div class="item-meta">@(row.Location ?? Strings.Stocktake.NoRoom)</div>
                         </div>
-                        <button type="button" class="btn btn-outline-danger btn-sm mark-gone" @onclick="() => OpenGone(row.Plant, null)">@Strings.Stocktake.MarkAsGone</button>
+                        <button type="button" class="btn btn-outline-danger btn-sm mark-gone" @onclick="() => OpenGone(row, null)">@Strings.Stocktake.MarkAsGone</button>
                     </li>
                 }
             </ul>
@@ -274,10 +280,6 @@ else
         {
             <NewerVersion Edit="goneEdit.Edit" Busy="goneBusy" OnBringBack="SaveGoneAsync" OnLeave="LeaveDeletedAsync" />
         }
-        @foreach (var error in goneErrors)
-        {
-            <div class="alert alert-danger" role="alert">@error</div>
-        }
         <p class="gone-plant mb-3"><a href="plants/@gonePlant.Id?from=stocktake">@gonePlant.DisplayName</a></p>
 
         <div class="btn-group segmented mb-3 w-100" role="radiogroup" aria-label="@Strings.PlantDetail.WhatHappenedGroup">
@@ -326,7 +328,7 @@ else
             {
                 <div class="mb-3">
                     <label class="form-label" for="gone-sold-price">@Strings.PlantDetail.SoldPrice <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
-                    <InputNumber id="gone-sold-price" class="form-control" @bind-Value="goneSoldPrice" min="0" step="any" inputmode="decimal" aria-describedby="gone-sold-price-help" />
+                    <input id="gone-sold-price" class="form-control" type="text" @bind="gonePriceText" inputmode="decimal" aria-describedby="gone-sold-price-help" />
                     <div class="form-text" id="gone-sold-price-help">@Strings.PlantDetail.SoldPriceHint</div>
                 </div>
             }
@@ -371,6 +373,16 @@ else
             }
         </div>
 
+        @if (goneErrors.Count > 0)
+        {
+            <div id="gone-errors" tabindex="-1">
+                @foreach (var error in goneErrors)
+                {
+                    <div class="alert alert-danger" role="alert">@error</div>
+                }
+            </div>
+        }
+
         <div class="form-actions">
             <button type="button" class="btn @(goneStatus == PlantStatus.Died ? "btn-danger" : "btn-primary")" disabled="@goneBusy" @onclick="SaveGoneAsync">@GoneButtonText</button>
             <button type="button" class="btn btn-link" @onclick="() => goneOpen = false">@Strings.Common.Back</button>
@@ -380,6 +392,10 @@ else
 
 @code {
     private StocktakeOverview? overview;
+    private bool needsReview;
+    // The id of a refusal to bring into view once it is on the page, since the person may be far down
+    private string? toShow;
+    private StocktakeCard departureCard;
     private bool walking;
     private Guid? openRoomId;
     private bool showingResults;
@@ -396,7 +412,7 @@ else
     private string? goneCauseOfDeath;
     private string? goneLeftTo;
     private string? goneLeftFor;
-    private decimal? goneSoldPrice;
+    private string? gonePriceText;
     private PotsTaken gonePotsTaken;
     private GetAgain? goneGetAgain;
     private string? goneGetAgainWhy;
@@ -444,6 +460,11 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (toShow is { } id)
+        {
+            toShow = null;
+            await Scripts.ShowAlertAsync(id);
+        }
         if (firstRender)
         {
             keeper ??= Awake.Keeper();
@@ -511,15 +532,22 @@ else
         answerBusy = true;
         try
         {
-            // Tapping the answer that is already marked today takes the mark off again
-            if (IsPicked(row, answer) && row.CurrentAnswer!.On == overview!.Today)
+            needsReview = false;
+            var clear = IsPicked(row, answer) && row.CurrentAnswer!.On == StocktakeService.Today;
+            if (!await StocktakeService.AnswerAsync(row, clear ? null : answer))
             {
-                await StocktakeService.ClearTodayAsync(row.Plant.Id);
+                needsReview = true;
+                await LoadAsync();
+                toShow = "stocktake-review";
+                return;
+            }
+            // Tapping the answer that is already marked today takes the mark off again
+            if (clear)
+            {
                 Announcer.Say(F(Strings.Stocktake.AnnouncedCleared, row.Plant.DisplayName));
             }
             else
             {
-                await StocktakeService.RecordAsync(row.Plant.Id, answer);
                 Announcer.Say(answer switch
                 {
                     StocktakeAnswer.Here => F(Strings.Stocktake.AnnouncedHere, row.Plant.DisplayName),
@@ -550,8 +578,11 @@ else
         return parts.Count == 0 ? null : string.Join(", ", parts);
     }
 
-    private void OpenGone(Plant plant, LeftBecause? because)
+    private void OpenGone(StocktakeSummaryRow row, LeftBecause? because)
     {
+        var plant = row.Plant;
+        needsReview = false;
+        departureCard = row.Card;
         gonePlant = plant;
         goneEdit = new(plant);
         goneErrors = [];
@@ -560,7 +591,7 @@ else
         goneCauseOfDeath = null;
         goneLeftTo = null;
         goneLeftFor = null;
-        goneSoldPrice = null;
+        gonePriceText = null;
         gonePotsTaken = plant.Fit(plant.PotsTaken);
         goneGetAgain = null;
         goneGetAgainWhy = null;
@@ -569,8 +600,21 @@ else
 
     private async Task SaveGoneAsync()
     {
-        if (gonePlant is null || goneEdit is null)
+        if (goneBusy || gonePlant is null || goneEdit is null)
             return;
+        decimal? soldPrice = null;
+        if (goneStatus == PlantStatus.Sold && !TypedNumber.TryRead(gonePriceText, out soldPrice))
+        {
+            goneErrors = [F(Strings.Measurements.FieldError, Strings.PlantDetail.SoldPrice)];
+            toShow = "gone-errors";
+            return;
+        }
+        if (goneStatus == PlantStatus.Sold && TypedNumber.LooksGrouped(gonePriceText))
+        {
+            goneErrors = [Strings.Shared.NumberGrouped];
+            toShow = "gone-errors";
+            return;
+        }
         goneBusy = true;
         try
         {
@@ -583,12 +627,15 @@ else
                 p.GetAgainWhy = goneGetAgainWhy;
                 p.LeftTo = goneLeftTo;
                 p.LeftFor = goneLeftFor;
-                p.SoldPrice = goneSoldPrice;
+                p.SoldPrice = soldPrice;
                 p.PotsTaken = gonePotsTaken;
-            }, Labels.For);
+            }, Labels.For, id => StocktakeService.ReadForDepartureAsync(id, departureCard));
             goneErrors = outcome.Errors;
             if (!outcome.Saved)
+            {
+                toShow = goneErrors.Count > 0 ? "gone-errors" : null;
                 return;
+            }
             Announcer.Say(F(Strings.Stocktake.AnnouncedGone, gonePlant.DisplayName));
             goneOpen = false;
             await ReloadAfterSaveAsync(LoadAsync);
@@ -597,10 +644,20 @@ else
         {
             // Saving again finishes what is left, like the plants potted with it
             goneErrors = [F(Strings.Shared.SavedButNotAll, ex.Message)];
+            toShow = "gone-errors";
+        }
+        catch (StocktakeChangedException)
+        {
+            // The sheet stays open with what was typed. Saving again is against what is there now.
+            await LoadAsync();
+            departureCard = await StocktakeService.CardAsync(gonePlant.Id) ?? departureCard;
+            goneErrors = [Strings.Stocktake.GoneChanged];
+            toShow = "gone-errors";
         }
         catch (RecordChangedException ex)
         {
             goneErrors = [ex.Message];
+            toShow = "gone-errors";
         }
         finally
         {

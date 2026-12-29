@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.core.feeds.*
+import app.stikling.core.storage.isLiveForLinks
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.datetime.LocalDate
@@ -79,7 +80,8 @@ import kotlinx.serialization.json.*
                 Action(R.string.soil_mixes_batch_top_up){ui.open("topUp",r,volumeForm().with("batch",record))}
                 Action(if(b.usedUp)R.string.soil_mixes_batch_use_again else R.string.soil_mixes_batch_mark_used_up){
                     ui.open("used",record,buildJsonObject{put("used",!b.usedUp)})}
-                Action(R.string.ci_delete){ui.open("removeBatch",record,buildJsonObject{put("message",prompt)})}
+                Action(R.string.ci_delete){ui.open("removeBatch",record,buildJsonObject { put("message",prompt) },
+                    shownMixings=JsonArray(b.mixings.map { it.record.data }))}
             }
         }
     }}
@@ -172,7 +174,7 @@ import kotlinx.serialization.json.*
         Action(if(batch==null)R.string.soil_mixes_batch_save else R.string.soil_mixes_batch_top_up_save,
             date!=null&&SoilMixPageRules.canSaveBatch(ui.saving,v,date,dayNow())) {
             val n=requireNotNull(v);val d=requireNotNull(date)
-            ui.submitWithResult { GardenSave(nextSheet=saveSoilMixing(r,src,batch,JsonPrimitive(n),d,ui.language)) }
+            ui.submitWithResult { GardenSave(nextSheet=saveSoilMixing(r,src,batch,JsonPrimitive(n),d,ui.language,ui.form.hasStableStockRequest())) }
         }
     }
 }
@@ -206,17 +208,19 @@ import kotlinx.serialization.json.*
     Header(ui.draft.txt("message").ifEmpty{src.txt("name").ifEmpty{ui.day(src.txt("mixedOn"))}})
     FormButtons {
         Action(button,!ui.saving){ui.submit {
-            commit(r) {
+            if (op == "removeBatch") {
+                val shown = (ui.form?.get("shownMixings") as? JsonArray)?.map { it.jsonObject }
+                removeShownBatch(r,src,shown)
+            } else commit(r) {
                 when(op){
                     "used"->listOfNotNull(soil.batch.setUsedUp(unchanged("soilBatches",src),used))
                     "retire"->{
                         // The button acts on the state it showed. A newer decision stands, as on the web.
                         val row=find("soilMixes",src.txt("id"))
-                        if (row==null || row.data.value("deletedAt").let { it!=null && it!=JsonNull } ||
+                        if (row==null || !row.isLiveForLinks() ||
                             row.data.value("retiredOn") != src.value("retiredOn")) emptyList()
                         else listOf(soil.toggleRetired(row,dayNow()))
                     }
-                    "removeBatch"->{val b=unchanged("soilBatches",src);soil.batch.deleteBatch(b.key.id,b,list("batchMixings"),list("supplyEntries"))}
                     else->{val m=unchanged("batchMixings",src);soil.batch.deleteMixing(m.key.id,m,list("supplyEntries"))}
                 }
             }

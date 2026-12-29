@@ -8,7 +8,11 @@ import app.stikling.core.measurements.edit
 import app.stikling.core.measurements.idAt
 import app.stikling.core.measurements.text
 import app.stikling.core.plantform.formText
+import app.stikling.core.storage.JsonEdit
+import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.isDeletedByNameOnly
+import app.stikling.core.storage.isWebField
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.RecordWrite
@@ -61,7 +65,13 @@ object CatalogueFormEdits {
              proposed: (RawRecord) -> RecordWrite): List<RecordWrite> {
         require(opened.key.space == context.space && opened.key.kind == page.kind)
         authorize(context, role, page.kind)
-        val base = EditBase.of(latest, opened, answers, context)
+        // The server can have a record as deleted while its last spelling is null. The lists leave it out, so the form
+        // asks before it comes back, as for any other deleted one.
+        val seen = if (latest != null && latest.data.isDeletedByNameOnly()) {
+            latest.edit(latest.data.keys.filter { it != "deletedAt" && it.isWebField("deletedAt") }
+                .map { JsonEdit.Remove(listOf(JsonStep.Field(it))) })
+        } else latest
+        val base = EditBase.of(seen, opened, answers, context)
         val write = proposed(opened) as RecordWrite.Edit
         require(write.key == opened.key)
         val names = if (page == FeedCatalogue.Feed) products.mapNotNull { p ->

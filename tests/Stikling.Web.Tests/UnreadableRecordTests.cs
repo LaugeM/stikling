@@ -8,10 +8,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using Stikling.Core.Backup;
+using Stikling.Core.Lights;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
 using Stikling.Core.Rooms;
+using Stikling.Core.Shelves;
 using Stikling.Core.Settings;
 using Stikling.Core.Sync;
 using Stikling.Core.Timeline;
@@ -41,6 +43,83 @@ public class UnreadableRecordTests
         browser.Store(RecordKinds.Plants.Name,
             $$"""{"id":"{{Good}}","nickname":"Monstera"}""",
             $$"""{"id":"{{Bad}}","nickname":"A secret name","createdAt":"some day"}""");
+    }
+
+    [Fact]
+    public async Task A_grow_light_follows_a_room_merge_even_when_only_sync_sees_the_deletion()
+    {
+        var kept = Guid.Parse(Good);
+        var merged = Guid.Parse(Bad);
+        browser.Store("places",
+            $$"""{"id":"{{kept}}","name":"Kitchen","updatedAt":"2026-01-02T00:00:00Z","createdAt":"2025-01-01T00:00:00Z","deletedAt":"2026-01-01T00:00:00Z","mergedIntoId":"{{merged}}"}""",
+            $$"""{"id":"{{merged}}","name":"Old kitchen","updatedAt":"2026-01-02T00:00:00Z","createdAt":"2025-02-01T00:00:00Z","deletedAt":"2026-01-01T00:00:00Z","mergedIntoId":"{{kept}}","DeletedAt":null}""");
+        var places = await new IndexedDbPlaceRepository(db, TimeProvider.System).GetPlacesAsync();
+        Assert.Equal(kept, Assert.Single(places.Rooms).Id);
+        Assert.True(places.IsIn(merged, kept));
+    }
+
+    [Fact]
+    public async Task Arrival_order_does_not_resurrect_a_synced_tombstone_on_the_stocktake_or_an_edit()
+    {
+        browser.Store("plants",
+            $$"""{"id":"{{Bad}}","nickname":"Deleted","updatedAt":"2026-01-02T00:00:00Z","deletedAt":"2026-01-01T00:00:00Z","DeletedAt":null}""",
+            $$"""{"id":"{{Good}}","nickname":"Kept","updatedAt":"2026-01-02T00:00:00Z","DELETEDAT":"2026-01-01T00:00:00Z","deletedAt":null}""");
+        var repo = new IndexedDbPlantRepository(db, TimeProvider.System);
+        Assert.Equal(Guid.Parse(Good), Assert.Single(await repo.GetAllAsync()).Id);
+        Assert.Null(await repo.GetAsync(Guid.Parse(Bad)));
+        Assert.True((await repo.GetWithDeletedAsync(Guid.Parse(Bad)))!.IsDeleted);
+        Assert.False((await repo.GetWithDeletedAsync(Guid.Parse(Good)))!.IsDeleted);
+    }
+
+    [Fact]
+    public async Task A_retired_plant_with_an_unreadable_old_flag_does_not_block_live_plants_for_light_history()
+    {
+        var room = Guid.NewGuid();
+        browser.Store("places", $$"""{"id":"{{room}}","name":"Kitchen"}""");
+        browser.Store("plants",
+            $$"""{"id":"{{Bad}}","nickname":"Deleted","updatedAt":"2026-01-02T00:00:00Z","livesElsewhere":null,"deletedAt":"2026-01-01T00:00:00Z","placeId":"{{room}}"}""",
+            $$"""{"id":"{{Good}}","nickname":"Under the light","placeId":"{{room}}"}""");
+        var clock = TimeProvider.System;
+        var repo = new IndexedDbPlantRepository(db, clock);
+        var timeline = new InMemoryTimeline();
+        var lights = new GrowLightService(new IndexedDbGrowLightRepository(db, clock), repo,
+            new IndexedDbPropagationRepository(db, clock), new IndexedDbPlaceRepository(db, clock), timeline, clock);
+        await lights.SaveAsync(new GrowLight { Name = "Lamp", PlaceId = room });
+
+        Assert.Equal(Guid.Parse(Good), Assert.Single(await timeline.GetAllAsync()).SubjectId);
+        // It was not repaired, stripped or omitted from normal reads.
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => repo.GetAllAsync());
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => repo.GetWithDeletedAsync(Guid.Parse(Bad)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Only_a_deleted_plant_that_cannot_be_read_is_passed_over_by_shelf_photos_and_the_room_list(bool deleted)
+    {
+        var deletion = deleted ? ""","updatedAt":"2026-01-02T00:00:00Z","deletedAt":"2026-01-01T00:00:00Z" """ : "";
+        browser.Store("plants",
+            $$"""{"id":"{{Bad}}","nickname":"Broken","livesElsewhere":null{{deletion}}}""",
+            $$"""{"id":"{{Good}}","nickname":"Kept"}""");
+        var clock = TimeProvider.System;
+        var plants = new IndexedDbPlantRepository(db, clock);
+        var propagations = new IndexedDbPropagationRepository(db, clock);
+        var places = new IndexedDbPlaceRepository(db, clock);
+        var shelf = new ShelfService(new IndexedDbPhotoMarkRepository(db, clock), new InMemoryPhotos(), plants, propagations, places);
+        var rooms = new RoomService(places, plants, propagations);
+        var view = new ShelfPhotoView(new Photo { SubjectType = SubjectType.Place, SubjectId = Guid.NewGuid() }, null, null, []);
+
+        if (!deleted)
+        {
+            await Assert.ThrowsAsync<UnreadableRecordException>(() => shelf.GetGroupsAsync());
+            await Assert.ThrowsAsync<UnreadableRecordException>(() => shelf.PickListAsync(view, null));
+            await Assert.ThrowsAsync<UnreadableRecordException>(() => rooms.GetAllAsync());
+            return;
+        }
+
+        await shelf.GetGroupsAsync();
+        await rooms.GetAllAsync();
+        Assert.Equal("Kept", Assert.Single(await shelf.PickListAsync(view, null)).Name);
     }
 
     [Fact]

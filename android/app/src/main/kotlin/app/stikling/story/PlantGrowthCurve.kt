@@ -101,10 +101,9 @@ internal fun GrowthContent(data: GrowthCharts, onHistoryEntry:(String)->Unit) {
                         val width=(size.width-24.dp.toPx()).coerceAtLeast(1f)
                         fun x(at:Double) = 12.dp.toPx()+width*at.toFloat()/300f
                         // A static point remains the nearest hit even when another entry is within reach.
-                        val candidates=chart.points.map { p ->
-                            p.entryId to hypot(position.x-x(p.x),position.y-size.height*p.y.toFloat()/100f)
-                        }+chart.markers.map { m -> m.entryId to hypot(position.x-x(m.x),position.y-size.height*.95f) }
-                        candidates.minByOrNull { it.second }?.takeIf { it.second<=24.dp.toPx() }?.first?.let(action)
+                        chart.entryAt(24.dp.toPx()) { px, py ->
+                            hypot(position.x-x(px),position.y-size.height*py.toFloat()/100f)
+                        }?.let(action)
                     }}) {
                     val inset=12.dp.toPx()
                     fun x(at:Double)=inset+(size.width-2*inset).coerceAtLeast(1f)*at.toFloat()/300f
