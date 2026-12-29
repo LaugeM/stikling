@@ -24,6 +24,9 @@ import app.stikling.orders.OrderForm
 import app.stikling.orders.OrderPage
 import app.stikling.orders.ordersModel
 import app.stikling.batchform.BatchFormRoute
+import app.stikling.labels.LabelSelectionHost
+import app.stikling.labels.labelRouteIds
+import app.stikling.labels.labelsPage
 import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalOpenForms
 import app.stikling.plantform.PlantFormRoute
@@ -31,10 +34,15 @@ import app.stikling.plantform.PlantFormSubject
 import app.stikling.plantform.rememberOpenForms
 import app.stikling.pots.PotsScreen
 import app.stikling.propagations.PropagationRoute
+import app.stikling.readings.RoomGrowLightsScreen
+import app.stikling.readings.RoomReadingsScreen
 import app.stikling.rooms.RoomsScreen
+import app.stikling.shelves.ShelfPhotoScreen
+import app.stikling.shelves.ShelfPhotosScreen
 import app.stikling.wishes.WishFormRoute
 import app.stikling.wishes.WishlistScreen
 import app.stikling.wishes.WishFormSubject
+import app.stikling.core.care.SubjectType
 import kotlin.uuid.Uuid
 
 /** The page for adding a plant. */
@@ -104,7 +112,8 @@ internal fun OpenPages(
                 else PlantPageRoute(app, id, active, view.revision,
                     PlantLinks(back, label, { open("plant:$it") }, { open("room:$it") }, { open("propagation:$it") },
                         edit = { form("edit", id) }.takeIf { active.canEdit }, young = { form("new", id) }.takeIf { active.canEdit },
-                        propagate = { form("newbatch", id) }.takeIf { active.canEdit }))
+                        propagate = { form("newbatch", id) }.takeIf { active.canEdit },
+                        labels = { open(labelsPage(plants = id)) }))
             }
             // "edit" with the plant, or "new" with its parent when it has one
             "edit", "new" -> {
@@ -161,7 +170,21 @@ internal fun OpenPages(
                 }, addPlant = { parent -> form("new", parent.orEmpty()) })
             }
             "tag" -> TaggedPlants(app, view, id, label, back) { open("plant:$it") }
-            "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label)
+            "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label, openPage = open)
+            "readings" -> RoomReadingsScreen(view, id, back)
+            "lights" -> RoomGrowLightsScreen(view, id, back)
+            "shelf" -> ShelfPhotosScreen(view, back, { photoId, marking ->
+                open((if (marking) "shelfphoto-mark" else "shelfphoto") + ":$photoId")
+            }, placeFilter = id.ifEmpty { null },
+                // From a room its own name is said, which the list of plants is not
+                backLabel = label.takeIf { it == R.string.plants_back })
+            "shelfphoto", "shelfphoto-mark" -> {
+                val marking = page.startsWith("shelfphoto-mark:")
+                ShelfPhotoScreen(view, id, onBack = { back() }, openSubject = { subject ->
+                    if (subject.kind == SubjectType.Plant) open("plant:${subject.id}")
+                    else open("propagation:${subject.id}")
+                }, marking = marking)
+            }
             // For someone who can't edit a wish, who gets the list in place of its form
             "wishlist" -> WishlistScreen(view, back)
             "pot" -> PotsScreen(view, back, shownId = id)
@@ -174,6 +197,11 @@ internal fun OpenPages(
                 val subject = if (isNew) WishFormSubject(formId, true) else WishFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
                 else WishFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = { close() })
+            }
+            // The labels for picked plants or cuttings, in place of what opened them
+            "labels" -> {
+                val (plants, cuttings) = labelRouteIds(page)
+                LabelSelectionHost(view, plants, cuttings, close = back)
             }
             else -> PropagationRoute(view, start = id, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }) {
                 Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))

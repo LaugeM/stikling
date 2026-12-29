@@ -24,6 +24,7 @@
     <string name="plants_gone">Gone</string>
     <string name="plants_all">All</string>
     <string name="plants_rooms">All rooms</string>
+    <string name="plants_about_room">About %1$s</string>
     <string name="plants_list">List view</string>
     <string name="plants_grid">Grid view</string>
     <string name="plants_quarantine">Quarantine</string>

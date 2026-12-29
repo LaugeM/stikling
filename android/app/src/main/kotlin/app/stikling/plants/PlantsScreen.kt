@@ -3,6 +3,7 @@ package app.stikling.plants
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.items
@@ -38,6 +39,8 @@ import app.stikling.R
 import app.stikling.SignedOutLeftCard
 import app.stikling.StiklingApplication
 import app.stikling.largeText
+import app.stikling.labels.LabelSelectionBar
+import app.stikling.labels.labelsPage
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.plants.*
 import app.stikling.today.SubjectNames
@@ -84,6 +87,15 @@ internal fun PlantsScreen(
     key(view.space, language, attempt) {
         var plants by remember { mutableStateOf<PlantList?>(null) }
         var failed by remember { mutableStateOf(false) }
+        // Picked for labels. The key above drops them with the collection, and they survive a turn of the phone
+        var selecting by rememberSaveable { mutableStateOf(false) }
+        var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        LaunchedEffect(canEdit) {
+            if (!canEdit && sync.value.active?.space == view.space) {
+                selecting = false
+                picked = emptyList()
+            }
+        }
         LaunchedEffect(view.revision) {
             try {
                 val reader = PlantReader(app.records.open(), view.space, TimeZone.currentSystemDefault())
@@ -104,88 +116,141 @@ internal fun PlantsScreen(
             else -> {
                 LaunchedEffect(list) {
                     if (query.room != null && list.rooms.none { it.id == query.room }) query = query.copy(room = null)
+                    // A picked plant that is gone is dropped, and an empty list leaves select mode
+                    picked = picked.filter { pick -> list.rows.any { it.plant.id == pick } }
+                    if (list.rows.isEmpty()) selecting = false
                 }
                 val visible = remember(list, query) { list.filter(query) }
                 // Wider tiles for larger text, so a name in the grid has room
                 val tile = 144.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(if (grid) tile else 320.dp),
-                    state = scroll,
-                    contentPadding = PaddingValues(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.widthIn(max = 1240.dp).fillMaxSize().imePadding(),
-                ) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        // The view button drops under the title when large text leaves no room beside it.
-                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                            itemVerticalAlignment = Alignment.CenterVertically) {
-                            Column {
-                                Text(stringResource(R.string.plants), Modifier.semantics { heading() },
-                                    style = MaterialTheme.typography.headlineLarge)
-                                // Said when a filter or a search changes it
-                                if (list.rows.isNotEmpty()) Box(Modifier.semantics(mergeDescendants = true) {
-                                    liveRegion = LiveRegionMode.Polite
-                                }) {
-                                    Meta(pluralStringResource(
-                                        R.plurals.today_plants, visible.size, visible.size.toString(),
-                                    ))
-                                }
-                            }
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                                if (list.rows.isNotEmpty()) TextButton(onClick = { grid = !grid }) {
-                                    Text(stringResource(if (grid) R.string.plants_list else R.string.plants_grid))
-                                }
-                                // The one button here with an empty collection too, since a name is all it takes
-                                if (canEdit) Button({ pages = listOf(newPlantPage()) }, Modifier.heightIn(min = 48.dp), shape = ControlShape,
-                                    contentPadding = PaddingValues(start = 12.dp, end = 16.dp)) {
-                                    Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(20.dp))
-                                    Text(stringResource(R.string.plant_form_add), Modifier.padding(start = 6.dp))
-                                }
-                            }
-                        }
-                    }
-                    if (signedOutLeft) item(span = { GridItemSpan(maxLineSpan) }) { SignedOutLeftCard() }
-                    if (list.rows.isEmpty()) {
+                Column(Modifier.widthIn(max = 1240.dp).fillMaxSize().imePadding()) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(if (grid) tile else 320.dp),
+                        state = scroll,
+                        contentPadding = PaddingValues(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                    ) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            FirstRunCard(stringResource(R.string.plants_title), stringResource(R.string.plants_text))
-                        }
-                    } else {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            Filters(list, query, expanded, { expanded = !expanded }) { query = it }
-                        }
-                        if (visible.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                            Column {
-                                Text(stringResource(R.string.plants_no_match))
-                                TextButton(onClick = { query = PlantQuery(status = PlantGroup.All) }) {
-                                    Text(stringResource(R.string.plants_clear))
+                            // The view button drops under the title when large text leaves no room beside it.
+                            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                                itemVerticalAlignment = Alignment.CenterVertically) {
+                                Column {
+                                    Text(stringResource(R.string.plants), Modifier.semantics { heading() },
+                                        style = MaterialTheme.typography.headlineLarge)
+                                    // Said when a filter or a search changes it
+                                    if (list.rows.isNotEmpty()) Box(Modifier.semantics(mergeDescendants = true) {
+                                        liveRegion = LiveRegionMode.Polite
+                                    }) {
+                                        Meta(pluralStringResource(
+                                            R.plurals.today_plants, visible.size, visible.size.toString(),
+                                        ))
+                                    }
+                                }
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                                    // Picking rows for labels is for someone who can change plants, as on the web
+                                    if (canEdit && list.rows.isNotEmpty()) TextButton(onClick = {
+                                        selecting = !selecting
+                                        if (!selecting) picked = emptyList()
+                                    }, Modifier.heightIn(min = 48.dp)) {
+                                        Text(stringResource(if (selecting) R.string.label_selection_done else R.string.label_selection_select))
+                                    }
+                                    if (list.rows.isNotEmpty()) TextButton(onClick = { grid = !grid }) {
+                                        Text(stringResource(if (grid) R.string.plants_list else R.string.plants_grid))
+                                    }
+                                    // The one button here with an empty collection too, since a name is all it takes
+                                    if (canEdit && !selecting) Button({ pages = listOf(newPlantPage()) }, Modifier.heightIn(min = 48.dp), shape = ControlShape,
+                                        contentPadding = PaddingValues(start = 12.dp, end = 16.dp)) {
+                                        Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(20.dp))
+                                        Text(stringResource(R.string.plant_form_add), Modifier.padding(start = 6.dp))
+                                    }
                                 }
                             }
                         }
-                        items(visible, key = { it.plant.id }) { row ->
-                            Surface(
-                                onClick = { pages = listOf("plant:${row.plant.id}") },
-                                shape = MaterialTheme.shapes.medium,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            ) {
+                        if (signedOutLeft) item(span = { GridItemSpan(maxLineSpan) }) { SignedOutLeftCard() }
+                        if (list.rows.isEmpty()) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                FirstRunCard(stringResource(R.string.plants_title), stringResource(R.string.plants_text))
+                            }
+                        } else {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                Filters(list, query, expanded, { expanded = !expanded }) { query = it }
+                            }
+                            // What else there is about the picked room, as on the web
+                            val room = list.rooms.find { it.id == query.room }
+                            if (room != null && !selecting) item(span = { GridItemSpan(maxLineSpan) }) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TextButton(onClick = { pages = listOf("room:${room.id}") }) {
+                                        Text(stringResource(R.string.plants_about_room, room.name))
+                                    }
+                                    TextButton(onClick = { pages = listOf("shelf:${room.id}") }) {
+                                        Text(stringResource(R.string.shelf_photos_list_title))
+                                    }
+                                }
+                            }
+                            if (visible.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                                Column {
+                                    Text(stringResource(R.string.plants_no_match))
+                                    TextButton(onClick = { query = PlantQuery(status = PlantGroup.All) }) {
+                                        Text(stringResource(R.string.plants_clear))
+                                    }
+                                }
+                            }
+                            items(visible, key = { it.plant.id }) { row ->
+                                val id = row.plant.id
                                 val name = names.plant(row.plant)
-                                if (grid) {
-                                    Column {
-                                        LocalPhoto(app.media, view.space, row.cover, name.text,
-                                            Modifier.fillMaxWidth().aspectRatio(1f), inRow = true)
-                                        Identity(row, names, Modifier.padding(12.dp))
-                                    }
-                                } else {
-                                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        LocalPhoto(app.media, view.space, row.cover, name.text, Modifier.size(64.dp),
-                                            inRow = true)
-                                        Identity(row, names, Modifier.weight(1f))
+                                val checked = id in picked
+                                val body: @Composable () -> Unit = {
+                                    if (grid) {
+                                        Column {
+                                            Box(Modifier.fillMaxWidth()) {
+                                                LocalPhoto(app.media, view.space, row.cover, name.text,
+                                                    Modifier.fillMaxWidth().aspectRatio(1f), inRow = true)
+                                                if (selecting) Checkbox(checked, null, Modifier.align(Alignment.TopEnd))
+                                            }
+                                            Identity(row, names, Modifier.padding(12.dp))
+                                        }
+                                    } else {
+                                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            if (selecting) Checkbox(checked, null)
+                                            LocalPhoto(app.media, view.space, row.cover, name.text, Modifier.size(64.dp),
+                                                inRow = true)
+                                            Identity(row, names, Modifier.weight(1f))
+                                        }
                                     }
                                 }
+                                if (selecting) {
+                                    // While picking, a row is ticked instead of opened
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth().toggleable(
+                                            value = checked, role = Role.Checkbox,
+                                            onValueChange = { picked = if (it) picked + id else picked - id },
+                                        ),
+                                        shape = MaterialTheme.shapes.medium,
+                                        color = if (checked) MaterialTheme.colorScheme.primaryContainer
+                                        else MaterialTheme.colorScheme.surface,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    ) { body() }
+                                } else Surface(
+                                    onClick = { pages = listOf("plant:$id") },
+                                    shape = MaterialTheme.shapes.medium,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                ) { body() }
                             }
                         }
                     }
+                    if (selecting) LabelSelectionBar(
+                        count = picked.size,
+                        selectAllShown = { picked = (picked + visible.map { it.plant.id }).distinct() },
+                        clear = { picked = emptyList() },
+                        labels = {
+                            // Every picked plant in the order of the list, as the web app sends them
+                            pages = listOf(labelsPage(plants = list.rows.filter { it.plant.id in picked }
+                                .map { it.plant.id }.joinToString(",")))
+                        },
+                    )
                 }
             }
         }

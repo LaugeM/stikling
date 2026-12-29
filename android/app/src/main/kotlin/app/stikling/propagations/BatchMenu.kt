@@ -126,7 +126,7 @@ internal fun BatchMissing(doing: BatchDoing?) {
 }
 
 @Composable
-internal fun BatchMenuSheets(doing: BatchDoing) {
+internal fun BatchMenuSheets(doing: BatchDoing, printLabel: (String) -> Unit = {}) {
     val which = doing.sheet ?: return
     // Someone who became a helper or a viewer has nothing to do here any more
     if (!doing.canEdit) {
@@ -135,12 +135,12 @@ internal fun BatchMenuSheets(doing: BatchDoing) {
     }
     // After the app was stopped the propagation is read again before its sheet can be shown
     if (which != "menu" && doing.state.reading == BatchReading.Loading) return
-    if (which == "menu") MenuSheet(which, R.string.batch_end_propagations_det_more_label, doing) { Rows(doing) }
+    if (which == "menu") MenuSheet(which, R.string.batch_end_propagations_det_more_label, doing) { Rows(doing, printLabel) }
     else ActionSheets(which, doing)
 }
 
 @Composable
-private fun Rows(doing: BatchDoing) {
+private fun Rows(doing: BatchDoing, printLabel: (String) -> Unit) {
     val standing = doing.standing
     if (standing == null) {
         when (doing.state.reading) {
@@ -178,6 +178,11 @@ private fun Rows(doing: BatchDoing) {
         BatchEndMenu.Wake -> MenuRow(R.drawable.ic_sun, stringResource(R.string.plant_actions_woken),
             doing.restingSince?.let { stringResource(R.string.plant_actions_dormant_for, doing.text.days(maxOf(0, it.daysUntil(doing.today)))) }, !doing.busy) {
             doing.now(BatchAction.WakeUp)
+        }
+        BatchEndMenu.PrintLabel -> MenuRow(R.drawable.ic_tag, stringResource(R.string.batch_end_propagations_det_print_label_menu),
+            stringResource(R.string.batch_end_propagations_det_print_label_hint), true) {
+            doing.close()
+            printLabel(standing.data.batch.id)
         }
         BatchEndMenu.Delete -> MenuRow(R.drawable.ic_bin, stringResource(R.string.batch_end_propagations_det_delete), null, true, danger = true) { doing.open("act:delete") }
         else -> {}

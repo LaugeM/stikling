@@ -408,6 +408,13 @@ internal fun StiklingApp(
     var startPropagation by rememberSaveable { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     val more = rememberMoreStack()
+    val context = LocalContext.current.applicationContext
+    var lastWeekVisit by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(more.weekVisit) {
+        val visit = more.weekVisit
+        lastWeekVisit?.takeIf { it != visit }?.let { app.stikling.week.WeekModel.leave(context, it) }
+        lastWeekVisit = visit
+    }
     // Goes up each time the away page is opened, so it can tell a fresh opening from a turn of the phone
     var awayNavId by rememberSaveable { mutableIntStateOf(0) }
     // Pests and problems, over whichever tab it was opened from: "" for the list, else one of its pages.
@@ -438,6 +445,7 @@ internal fun StiklingApp(
     UnsavedFormsDialog(unsaved)
     var seenToday by rememberSaveable { mutableIntStateOf(0) }
     fun openMore(page: MoreDestination) {
+        if (current != Tab.More) covered.removeState(Tab.More.name)
         if (page is MoreDestination.Away) awayNavId++
         more.push(page)
         current = Tab.More
@@ -583,6 +591,9 @@ internal fun StiklingApp(
                         }
                     }
                     else -> covered.KeepPage(current.name) { CompositionLocalProvider(LocalFormPlace provides current.forms) {
+                        // Keep the menu while a page covers it. Entering More from another tab
+                        // starts a fresh tab, including this holder and the menu's scroll position.
+                        val menu = rememberSaveableStateHolder()
                         when {
                             current == Tab.Today && pagesOnToday.isNotEmpty() -> OpenPages(
                                 LocalContext.current.applicationContext as StiklingApplication, collection, pagesOnToday, R.string.round_back_today_button,
@@ -650,13 +661,15 @@ internal fun StiklingApp(
                             }
                             current != Tab.More -> EmptyPage(current)
                             else -> when (val destination = more.current) {
-                                null -> MorePage(
-                                    account, signIn, sync, refresh,
-                                    onOpen = ::openMore,
-                                    removal = removal,
-                                    photos = photos,
-                                    onOpenProblems = { problems = "" },
-                                )
+                                null -> menu.SaveableStateProvider("menu") {
+                                    MorePage(
+                                        account, signIn, sync, refresh,
+                                        onOpen = ::openMore,
+                                        removal = removal,
+                                        photos = photos,
+                                        onOpenProblems = { problems = "" },
+                                    )
+                                }
                                 MoreDestination.Migration -> MigrationGuide(::closeMore)
                                 MoreDestination.Report -> ReportProblemPage(::closeMore)
                                 MoreDestination.Backup -> backup(::closeMore)
@@ -675,6 +688,8 @@ internal fun StiklingApp(
                                     key(collection.space.owner.name, collection.space.id, route) {
                                         destination.Content(MorePageContext(
                                             collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
+                                            addPlant = { selectTab(Tab.Plants, newPlant = true) },
+                                            addBatch = { selectTab(Tab.Propagate, newPropagation = true) },
                                         ))
                                     }
                                 }

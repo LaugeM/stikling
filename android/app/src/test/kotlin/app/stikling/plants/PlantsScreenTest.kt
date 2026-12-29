@@ -56,6 +56,37 @@ class PlantsScreenTest {
     }
 
     @Test
+    fun labelsIncludeBothPicksAndBackKeepsTheSelection() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Select").performClick()
+        ui.onNodeWithText("Select all shown").performClick()
+        ui.onNodeWithText("Labels").performClick()
+        await("How to print")
+        ui.onNodeWithText("Leave out Aloe").assertExists()
+        ui.onNodeWithText("Leave out Mint").assertExists()
+        ui.onNodeWithText("Back").performClick()
+        await("2 selected")
+    }
+
+    @Test
+    fun aSinglePlantLabelReturnsToItsProfile() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Aloe").performClick()
+        await("About this plant")
+        ui.onNodeWithContentDescription("More about this plant").performClick()
+        await("Print a label")
+        ui.onNodeWithText("Print a label").performScrollTo().performClick()
+        await("Leave out Aloe")
+        ui.onNodeWithText("Leave out Mint").assertDoesNotExist()
+        ui.onNodeWithText("Back").performClick()
+        await("About this plant")
+    }
+
+    @Test
     fun profileAndTabNavigationKeepSearchAndGrid() {
         seed(MainSpaces.collection, "Aloe")
         ui.onNodeWithText("Plants").performClick()
@@ -102,6 +133,23 @@ class PlantsScreenTest {
         ui.onNodeWithText("All rooms").performClick()
         ui.onNode(hasText("All rooms") and hasAnyAncestor(isPopup())).assertIsSelected()
         ui.onNode(hasText("Kitchen") and hasAnyAncestor(isPopup())).assertIsNotSelected()
+    }
+
+    @Test
+    fun aPickedRoomLeadsToItsPageAndItsShelfPhotos() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Shelf photos").assertDoesNotExist()
+        ui.onNodeWithText("Filters").performClick()
+        ui.onNodeWithText("All rooms").performClick()
+        ui.onNode(hasText("Kitchen") and hasAnyAncestor(isPopup())).performClick()
+        ui.onNodeWithText("Shelf photos").performClick()
+        await("Back to plants")
+        ui.onNodeWithText("Back to plants").performClick()
+        await("About Kitchen")
+        ui.onNodeWithText("About Kitchen").performClick()
+        await("About the room")
     }
 
     @Test

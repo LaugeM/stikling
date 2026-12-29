@@ -8,7 +8,7 @@ import app.stikling.orders.OrdersScreen
 import app.stikling.ownkinds.KindsOfCareScreen
 import app.stikling.ownkinds.MeasurementKindsScreen
 import app.stikling.pots.PotsScreen
-import app.stikling.rooms.RoomsScreen
+import app.stikling.sitter.SitterSheet
 import app.stikling.sellers.SellersScreen
 import app.stikling.supplies.SuppliesScreen
 import app.stikling.treatments.TreatmentRoute
@@ -27,22 +27,38 @@ internal enum class MoreGroup(@StringRes val heading: Int) {
 internal data class MoreEntry(
     val group: MoreGroup,
     @StringRes val title: Int,
-    val page: MoreDestination.CollectionPage,
     val editorOnly: Boolean = false,
-)
+    val logOnly: Boolean = false,
+    val page: (() -> MoreDestination.CollectionPage)? = null,
+) {
+    constructor(group: MoreGroup, @StringRes title: Int, page: MoreDestination.CollectionPage, editorOnly: Boolean = false) :
+        this(group, title, editorOnly, page = { page })
+}
 
 internal val moreEntries = listOf(
+    MoreEntry(MoreGroup.Care, R.string.week_flowering_week_title, logOnly = true) { WeekPage(kotlin.uuid.Uuid.random().toString()) },
+    MoreEntry(MoreGroup.Care, R.string.problems_pests_title),
     MoreEntry(MoreGroup.Care, R.string.treatment_plans_plans_title, MoreDestination.TreatmentPlans),
     MoreEntry(MoreGroup.Care, R.string.away_title, MoreDestination.Away()),
+    MoreEntry(MoreGroup.Care, R.string.sitter_sheet_away_sitter_sheet, MoreDestination.Sitter, editorOnly = true),
     MoreEntry(MoreGroup.Collection, R.string.wishes_wishlist_title, MoreDestination.Wishlist),
+    MoreEntry(MoreGroup.Collection, R.string.more_propagation_results, PropagationResultsDestination),
+    MoreEntry(MoreGroup.Collection, R.string.photos_title),
+    MoreEntry(MoreGroup.Collection, R.string.prop_tl_kind_flowering, FloweringPage),
+    MoreEntry(MoreGroup.Collection, R.string.more_year, YearDestination),
+    MoreEntry(MoreGroup.Collection, R.string.plant_form_tags, TagsPage, editorOnly = true),
+    MoreEntry(MoreGroup.Collection, R.string.recently_removed_removed_title, RecentlyRemovedPage, editorOnly = true),
     MoreEntry(MoreGroup.Rooms, R.string.rooms_title, MoreDestination.Rooms),
+    MoreEntry(MoreGroup.Rooms, R.string.shelf_photos_list_title, ShelfPhotosDestination),
     MoreEntry(MoreGroup.Supplies, R.string.more_all_supplies, MoreDestination.Supplies),
     MoreEntry(MoreGroup.Supplies, R.string.orders_list_title, MoreDestination.Orders),
     MoreEntry(MoreGroup.Supplies, R.string.promises_sellers_supplies_sellers_title, MoreDestination.Sellers),
+    MoreEntry(MoreGroup.Supplies, R.string.money_title, MoneyDestination),
     MoreEntry(MoreGroup.Supplies, R.string.pots_title, MoreDestination.Pots, editorOnly = true),
     MoreEntry(MoreGroup.Settings, R.string.own_kinds_care_title, MoreDestination.CareKinds, editorOnly = true),
     MoreEntry(MoreGroup.Settings, R.string.ci_title, MoreDestination.CareIntervals),
     MoreEntry(MoreGroup.Settings, R.string.own_kinds_measure_title, MoreDestination.MeasureKinds, editorOnly = true),
+    MoreEntry(MoreGroup.Settings, R.string.plant_form_fields, OwnFieldsDestination, editorOnly = true),
 )
 
 internal class MorePageContext(
@@ -52,6 +68,8 @@ internal class MorePageContext(
     val open: (MoreDestination) -> Unit,
     val previous: MoreDestination?,
     val awayNavId: Int,
+    val addPlant: () -> Unit,
+    val addBatch: () -> Unit,
 )
 
 // The nested names are also the type names in stacks saved by earlier versions.
@@ -75,7 +93,20 @@ internal sealed interface MoreDestination {
 
     @Serializable data class Away(val fromToday: Boolean = false, val editId: String? = null) : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            AwayScreen(collection, onBack = back, openEditId = editId, openedFromToday = fromToday, navId = awayNavId)
+            AwayScreen(collection, onBack = back, openEditId = editId, openedFromToday = fromToday,
+                navId = awayNavId, onSitter = { open(Sitter) }, returnToSheet = previous == Sitter && editId != null)
+        }
+    }
+
+    @Serializable data object Sitter : CollectionPage {
+        @Composable override fun Content(context: MorePageContext) = with(context) {
+            SitterSheet(onNavigate = { route ->
+                when {
+                    route != "away" -> open(Away(editId = route.removePrefix("away/")))
+                    previous is Away -> back()
+                    else -> open(Away())
+                }
+            }, onBack = back, fromAway = previous is Away)
         }
     }
 
@@ -87,7 +118,7 @@ internal sealed interface MoreDestination {
 
     @Serializable data object Rooms : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            RoomsScreen(collection, onBack = back)
+            RoomsWithPages(collection, back)
         }
     }
 

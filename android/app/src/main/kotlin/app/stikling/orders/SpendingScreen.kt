@@ -2,14 +2,13 @@ package app.stikling.orders
 
 import android.util.Log
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import app.stikling.core.money.MoneyLink
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -20,14 +19,12 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -47,13 +44,10 @@ import app.stikling.Loading
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.money.MoneyLine
-import app.stikling.core.money.MoneyLoader
 import app.stikling.core.money.MoneyPage
 import app.stikling.core.money.MoneyPart
 import app.stikling.core.money.MoneyYear
 import app.stikling.core.money.showMoney
-import app.stikling.core.propagations.potChoice
-import app.stikling.core.propagations.usesInches
 import app.stikling.core.storage.RecordStore
 import app.stikling.plants.DiaryText
 import app.stikling.plants.Retry
@@ -64,7 +58,6 @@ import app.stikling.problems.Label
 import app.stikling.problems.Muted
 import app.stikling.problems.Panel
 import app.stikling.problems.Title
-import app.stikling.propagations.potName
 import app.stikling.rememberKeptGridState
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -77,7 +70,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 /**
- * Keeps the totals for one sign-in and collection while the phone is turned. [MoneyLoader] does the sums.
+ * Keeps the totals for one sign-in and collection while the phone is turned. [readSpendingPage] reads the shared totals.
  */
 internal class SpendingViewModel(
     private val app: StiklingApplication, private val active: ActiveRecords, private val language: String,
@@ -104,11 +97,7 @@ internal class SpendingViewModel(
                 val now = clock.now().toLocalDateTime(zone()).date
                 val store = open()
                 val read = withContext(Dispatchers.Default) {
-                    // The same pot names the stock page uses, in the units the person has chosen
-                    val inches = store.usesInches(active.person)
-                    MoneyLoader(store, active.space, zone(), language) { pot ->
-                        potName(potChoice(pot.key.id, pot.data), inches, app.resources)
-                    }.load(now)
+                    readSpendingPage(store, active, app.resources, language, zone(), now)
                 }
                 today = now
                 data = read
@@ -163,7 +152,7 @@ internal fun SpendingScreen(collection: CollectionView, active: ActiveRecords, o
     ) {
         whole(null) {
             Column {
-                BackButton(stringResource(R.string.back), onBack)
+                BackButton(stringResource(R.string.orders_list_title), onBack)
                 Title(stringResource(R.string.money_title))
                 Muted(stringResource(R.string.money_intro), Modifier.padding(top = 4.dp))
                 if (page != null && year != null && page.showPicker) {
@@ -203,7 +192,8 @@ private fun SpentPanel(year: MoneyYear, language: String) {
         Label(stringResource(R.string.money_spent_in, year.year))
         Text(showMoney(year.spent, language), style = MaterialTheme.typography.titleLarge)
         for (part in year.spentParts) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            // Give each text the full line: a large amount must never squeeze the label to zero width.
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Muted(partLabel(part))
                 Text(showMoney(year.totals.getValue(part), language), style = MaterialTheme.typography.bodyMedium)
             }
@@ -221,13 +211,7 @@ private fun BroughtInPanel(year: MoneyYear, language: String) {
 }
 
 @Composable
-private fun partLabel(part: MoneyPart): String = stringResource(when (part) {
-    MoneyPart.Plants -> R.string.money_part_plants
-    MoneyPart.Shipping -> R.string.money_part_shipping
-    MoneyPart.Supplies -> R.string.money_part_supplies
-    MoneyPart.Other -> R.string.money_part_other
-    MoneyPart.BroughtIn -> R.string.money_brought_in
-})
+private fun partLabel(part: MoneyPart): String = stringResource(part.spendingLabel)
 
 @Composable
 private fun yearLabel(page: MoneyPage, year: Int): String =
@@ -245,29 +229,14 @@ private fun MoneyLineRow(line: MoneyLine, days: DiaryText, today: LocalDate, lan
         }
     }
     val row = if (page == null) Modifier else Modifier.clickable(role = Role.Button) { open(page) }
-    Surface(
-        row.fillMaxWidth().semantics(mergeDescendants = true) {},
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Row(
-            Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    line.name?.ifEmpty { null } ?: stringResource(R.string.money_order_fallback),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    days.date(line.date, today),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+    Box(row.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {}) {
+        Panel {
+            Text(
+                line.name?.ifEmpty { null } ?: stringResource(R.string.money_order_fallback),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Muted(days.date(line.date, today))
             Text(
                 showMoney(line.amount, language),
                 style = MaterialTheme.typography.labelLarge,

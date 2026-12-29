@@ -1,0 +1,36 @@
+<resources>
+    <string name="shelf_photos_list_page_title">Hyldebilleder · Stikling</string>
+    <string name="shelf_photos_list_title">Hyldebilleder</string>
+    <string name="shelf_photos_list_intro">Billeder af en hylde eller et rum med en prik på hver plante. Tryk på en prik for at se hvilken plante det er. En plads beholder sine billeder, så du kan se hvordan en hylde har ændret sig.</string>
+    <string name="shelf_photos_add_photo">Tilføj billede</string>
+    <string name="shelf_photos_show_all">Vis alle</string>
+    <string name="shelf_photos_place_removed">Plads fjernet</string>
+    <plurals name="shelf_photos_tile_marked">
+        <item quantity="one">%1$d plante markeret</item>
+        <item quantity="other">%1$d planter markeret</item>
+    </plurals>
+    <string name="shelf_photos_tile_none_marked">Ingen markeret</string>
+    <string name="shelf_photos_tile_label">Hyldebillede fra %1$s</string>
+    <string name="shelf_photos_empty_all">Et hyldebillede er et billede af en hylde eller et rum med en prik på hver plante, så du kan se hvilken der er hvilken, og hvordan hylden har ændret sig.</string>
+    <string name="shelf_photos_empty_place">Der er ingen hyldebilleder af denne plads endnu. Et hyldebillede er et billede af den med en prik på hver plante.</string>
+    <string name="shelf_photos_add_title">Tilføj hyldebillede</string>
+    <string name="shelf_photos_add_place_label">Hvad er der på billedet?</string>
+    <string name="shelf_photos_add_place_hint">Vælg først det rum eller den plads, billedet er af.</string>
+    <string name="shelf_photos_add_gallery">Vælg billeder</string>
+    <string name="shelf_photos_photo_page_title">Hyldebillede · Stikling</string>
+    <string name="shelf_photos_gone">Det hyldebillede findes ikke mere.</string>
+    <string name="shelf_photos_photo_alt">Hyldebillede af %1$s</string>
+    <string name="shelf_photos_show_names">Vis navne</string>
+    <string name="shelf_photos_mark_plants">Markér planter</string>
+    <string name="shelf_photos_mark_hint">Tryk på en plante i billedet</string>
+    <string name="shelf_photos_mark_keys_label">Billede til markering. Flyt krydset med piletasterne, og tryk på Enter for at markere en plante der.</string>
+    <string name="shelf_photos_marked_heading">Markeret på billedet</string>
+    <string name="shelf_photos_none_marked">Ingen planter markeret endnu</string>
+    <string name="shelf_photos_none_marked_hint">Tryk på Markér planter, og tryk så på hver plante i billedet.</string>
+    <string name="shelf_photos_pick_title">Hvilken plante er det?</string>
+    <string name="shelf_photos_pick_search">Søg i dine planter</string>
+    <string name="shelf_photos_pick_none">Ingen planter eller stiklinger at vælge imellem.</string>
+    <string name="shelf_photos_pick_more">Viser de første %1$d. Skriv for at begrænse listen.</string>
+    <string name="shelf_photos_delete_photo">Slet billede</string>
+    <string name="shelf_photos_delete_confirm">Slet dette billede? Markeringerne på det forsvinder med det. Planterne bliver ikke berørt.</string>
+</resources>
