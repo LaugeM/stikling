@@ -124,6 +124,7 @@ internal class WeekSession(
                     changes += planned.writes
                     next = next.after(single, planned.entryIds)
                 }
+            }
             writer()
             val companions = changes.filterIsInstance<RecordWrite.New>().map { it.record.key }
                 .filter { it.kind == "careLogs" && it.id !in next.waterings && it.id !in next.care }

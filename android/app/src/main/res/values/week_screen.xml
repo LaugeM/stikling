@@ -4,4 +4,6 @@
     <string name="week_screen_day_year">d MMM yyyy</string>
     <string name="week_screen_changed">One or more care actions changed. Review the current choices before logging.</string>
     <string name="week_screen_review">Review updated choices</string>
+    <string name="week_screen_expanded">Expanded</string>
+    <string name="week_screen_collapsed">Collapsed</string>
 </resources>

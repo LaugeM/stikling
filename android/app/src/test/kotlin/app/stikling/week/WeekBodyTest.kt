@@ -70,6 +70,15 @@ class WeekBodyTest {
         waitForPage("Nothing has flowered yet")
     }
 
+    @Test fun emptyDaysHaveNoLoggingButton() {
+        val empty = WeekDay(today, emptyList(), emptyList(), false)
+        val read = WeekRead(today, WeekPageData(listOf(empty, day(1)), true, emptyMap()))
+        show { WeekBody(read, false, "en", true, "guest", false, false, false, null,
+            {}, {}, {}, {}, {}, clear = {}, mark = {}, undo = {}) }
+        ui.onNodeWithText("Nothing").assertExists()
+        ui.onAllNodesWithText("Mark day as done").assertCountEquals(1)
+    }
+
     @Test fun emptyShowsCareLinkAndReadErrorCanBeRetried() {
         var retries = 0
         var opened = 0
@@ -93,7 +102,7 @@ class WeekBodyTest {
         restore()
         ui.onNode(isToggleable()).assertIsOff().performClick()
         ui.onNodeWithText("Log 1").performScrollTo().performClick()
-        ui.onNodeWithText("Couldn't log it:", substring=true).assertExists()
+        ui.onNodeWithText("Couldn't log that.", substring=true).assertExists()
         ui.onNodeWithText("Log 1").performClick()
         assertEquals(sent[0], sent[1])
         ui.runOnIdle { saving=true }

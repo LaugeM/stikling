@@ -445,6 +445,7 @@ internal fun StiklingApp(
     UnsavedFormsDialog(unsaved)
     var seenToday by rememberSaveable { mutableIntStateOf(0) }
     fun openMore(page: MoreDestination) {
+        if (current != Tab.More) covered.removeState(Tab.More.name)
         if (page is MoreDestination.Away) awayNavId++
         more.push(page)
         current = Tab.More
