@@ -108,6 +108,7 @@ import app.stikling.settings.LocalUnits
 import app.stikling.settings.PersonalSetting
 import app.stikling.settings.PersonalSettings
 import app.stikling.settings.PersonalSettingsViewModel
+import app.stikling.settings.SettingsHeading
 import app.stikling.settings.unitsOf
 import app.stikling.today.ComingBackUi
 import app.stikling.today.EasyDay
@@ -594,11 +595,12 @@ internal fun StiklingApp(
                         // Keep the menu while a page covers it. Entering More from another tab
                         // starts a fresh tab, including this holder and the menu's scroll position.
                         val menu = rememberSaveableStateHolder()
+                        val settingsState = "settings|${collection.space.owner.name}|${collection.space.id}|${sync.active?.role?.name}"
                         when {
                             current == Tab.Today && pagesOnToday.isNotEmpty() -> OpenPages(
                                 LocalContext.current.applicationContext as StiklingApplication, collection, pagesOnToday, R.string.round_back_today_button,
                             ) { todayPages = it }
-                            current == Tab.Today -> {
+                            current == Tab.Today -> menu.SaveableStateProvider("today") {
                                 val photosLine = @Composable {
                                     missingPhotos {
                                         todayPagesIn = collection.space.id
@@ -635,6 +637,10 @@ internal fun StiklingApp(
                                         settings.choose(PersonalSetting.EasyDay) { today -> setEasyDay(today.takeIf { on }) }
                                     }
                                 }
+                                val openStocktake: (() -> Unit)? = if (sync.active?.canEdit == true) ({
+                                    todayPagesIn = collection.space.id
+                                    todayPages = listOf("stocktake")
+                                }) else null
                                 val addNewPlant: (() -> Unit)? = if (sync.active?.canEdit == true) ({ selectTab(Tab.Plants, newPlant = true) }) else null
                                 val startNew: (() -> Unit)? = if (sync.active?.canEdit == true) ({ selectTab(Tab.Propagate, newPropagation = true) }) else null
                                 if (sync.signedIn) {
@@ -643,7 +649,7 @@ internal fun StiklingApp(
                                         else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                             canEdit = canEdit, careActions = careActions, awayActions = awayActions, tooOld = sync.tooOld,
                                             missingPhotos = photosLine, easyDay = easyDay, collection = sync.active?.space?.id,
-                                            comingBack = comingBackActions)
+                                            comingBack = comingBackActions, onStocktake = openStocktake)
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                     canEdit = canEdit, onBackup = {
@@ -651,7 +657,7 @@ internal fun StiklingApp(
                                     openMore(MoreDestination.Backup)
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay,
-                                    collection = sync.active?.space?.id, comingBack = comingBackActions)
+                                    collection = sync.active?.space?.id, comingBack = comingBackActions, onStocktake = openStocktake)
                             }
                             sync.active == null && (current != Tab.More || more.current is MoreDestination.CollectionPage) ->
                                 CollectionUnavailable(sync)
@@ -662,6 +668,8 @@ internal fun StiklingApp(
                             current != Tab.More -> EmptyPage(current)
                             else -> when (val destination = more.current) {
                                 null -> menu.SaveableStateProvider("menu") {
+                                    // Settings keeps its place under a page opened from it, and starts over from the menu.
+                                    LaunchedEffect(settingsState) { menu.removeState(settingsState) }
                                     MorePage(
                                         account, signIn, sync, refresh,
                                         onOpen = ::openMore,
@@ -673,15 +681,24 @@ internal fun StiklingApp(
                                 MoreDestination.Migration -> MigrationGuide(::closeMore)
                                 MoreDestination.Report -> ReportProblemPage(::closeMore)
                                 MoreDestination.Backup -> backup(::closeMore)
-                                MoreDestination.Settings -> AppearanceSettings(
-                                    systemColours,
-                                    systemColoursAvailable,
-                                    onSystemColoursChanged,
-                                    onBack = ::closeMore,
-                                    collections = { collections { more.push(MoreDestination.Backup) } },
-                                    personal = personalSettings,
-                                    notifications = notificationSettings,
-                                )
+                                MoreDestination.Settings -> menu.SaveableStateProvider(settingsState) {
+                                    AppearanceSettings(
+                                        systemColours,
+                                        systemColoursAvailable,
+                                        onSystemColoursChanged,
+                                        onBack = ::closeMore,
+                                        collections = {
+                                            collections { more.push(MoreDestination.Backup) }
+                                            if (sync.active?.canEdit == true) {
+                                                SettingsHeading(R.string.tidy_screen_your_data)
+                                                HelpRow(R.string.tidy_up_title, { openMore(MoreDestination.Tidy) }, R.string.tidy_screen_settings_detail)
+                                                HelpRow(R.string.recently_removed_removed_title, { openMore(RecentlyRemovedPage) })
+                                            }
+                                        },
+                                        personal = personalSettings,
+                                        notifications = notificationSettings,
+                                    )
+                                }
                                 is MoreDestination.CollectionPage -> {
                                     // Keep drafts across role changes. The keys must also match after a process restart.
                                     val route = remember(destination) { Json.encodeToString(MoreDestination.serializer(), destination) }

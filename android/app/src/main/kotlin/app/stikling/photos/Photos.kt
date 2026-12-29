@@ -49,7 +49,7 @@ import kotlinx.datetime.TimeZone
 internal data class PhotoTarget(val space: RecordSpace, val type: SubjectType, val id: String, val draft: Boolean = false) {
     init {
         require(space.owner == RecordOwner.Collection)
-        require(type == SubjectType.Plant || type == SubjectType.Propagation || type == SubjectType.Wish || type == SubjectType.Pot)
+        require(type == SubjectType.Plant || type == SubjectType.Propagation || type == SubjectType.Wish || type == SubjectType.Pot || type == SubjectType.Place)
     }
 
     val draftId = id.takeIf { draft }
@@ -58,7 +58,8 @@ internal data class PhotoTarget(val space: RecordSpace, val type: SubjectType, v
         SubjectType.Propagation -> RecordKinds.propagations.name
         SubjectType.Wish -> RecordKinds.wishes.name
         SubjectType.Pot -> RecordKinds.pots.name
-        else -> throw IllegalArgumentException("Photos are for a plant, propagation, pot or wish.")
+        SubjectType.Place -> "places"
+
     }, id)
 }
 
@@ -293,7 +294,7 @@ internal class Photos(
      * start goes to the record then. Its id is [savedAs], when that isn't the target's own.
      */
     suspend fun saveWith(
-        target: PhotoTarget, who: ActiveRecords, savedAs: String = target.id, plan: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord>,
+        target: PhotoTarget, who: ActiveRecords, savedAs: String = target.id, resolvedOwner: () -> String = { savedAs }, plan: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord>,
     ) {
         require(target.draft && who.space == target.space)
         // Its own photos have to be here first, also those of a round that was cut off. Others don't matter.
@@ -308,7 +309,7 @@ internal class Photos(
                     store.withPullLock {
                         val records = plan(store, photos.map { it.photo })
                         if (records.isNotEmpty()) {
-                            val noted = inbox.rounds.saved(target.id, savedAs)
+                            val noted = inbox.rounds.saved(target.id, resolvedOwner())
                             try {
                                 saveImagesAnd(records, photos, who, store)
                             } catch (e: Exception) {
@@ -589,7 +590,7 @@ internal class Photos(
         }
         val result = PhotoResult(target, problems = problems.groupingBy { it }.eachCount(), keptByCamera = keptByCamera)
         // A pot or wish has no dated history entries.
-        if (target?.draft == true && (target.type == SubjectType.Wish || target.type == SubjectType.Pot)) return result
+        if (target?.draft == true && (target.type in setOf(SubjectType.Wish, SubjectType.Pot, SubjectType.Place))) return result
         if (target?.draft == true) {
             val now = clock.now()
             return result.copy(undated = inbox.list().count { it.id in ids && it.isGuess(now, zone()) })
@@ -619,7 +620,7 @@ internal class Photos(
         signInRead()
         val who = active()
         if (who == null || who.space != target.space) return result.copy(failure = PhotoFailure.OtherCollection)
-        if (!who.canLog || (target.type == SubjectType.Pot && !who.canEdit)) return result.copy(failure = PhotoFailure.NotAllowed)
+        if (!who.canLog || (target.type in setOf(SubjectType.Pot,SubjectType.Place) && !who.canEdit)) return result.copy(failure = PhotoFailure.NotAllowed)
         val wanted = ids.toSet()
         val photos = inbox.list().filter { it.id in wanted && it.full.length() > 0 && it.thumbnail.length() > 0 }
         val lost = ids.size - photos.size
@@ -683,10 +684,13 @@ internal class Photos(
             // A photo whose record was saved just before the app was stopped is already where it belongs
             fresh = photos.filter { store.find(photoKey(target.space, it.id)) == null }
             val context = WriteContext(target.space, clock.now(), zone(), who.personId, newId)
-            val writes = PhotoWrites(context, who.role ?: CollectionRole.Editor).add(subject, fresh.map { it.photo }, note, day, became)
+            val writes = if (target.type == SubjectType.Place)
+                app.stikling.core.shelves.ShelfPhotoRules.recordPhotos(target.id,fresh.map {it.photo},emptyList(),
+                    if(who.canEdit) CollectionRole.Editor else who.role ?: CollectionRole.Viewer,context)
+            else PhotoWrites(context, who.role ?: CollectionRole.Editor).add(subject, fresh.map { it.photo }, note, day, became)
             // The cover is saved with the photo's record, so if it fails the photo still waits and both are tried again.
             check(writes.filterIsInstance<RecordWrite.Edit>().all { it.key == subject.key })
-            val guesses = if (day != null || target.type == SubjectType.Wish || target.type == SubjectType.Pot) 0 else fresh.count { it.isGuess(context.now, context.zone) }
+            val guesses = if (day != null || target.type in setOf(SubjectType.Wish, SubjectType.Pot, SubjectType.Place)) 0 else fresh.count { it.isGuess(context.now, context.zone) }
             writes to guesses
         }.second
     }

@@ -1,0 +1,36 @@
+<resources>
+    <string name="shelf_photos_list_page_title">Shelf photos · Stikling</string>
+    <string name="shelf_photos_list_title">Shelf photos</string>
+    <string name="shelf_photos_list_intro">Photos of a shelf or a room, with a dot on each plant. Tap a dot to see which plant it is. A place keeps its photos, so you can see how a shelf changed.</string>
+    <string name="shelf_photos_add_photo">Add a photo</string>
+    <string name="shelf_photos_show_all">Show all</string>
+    <string name="shelf_photos_place_removed">Place removed</string>
+    <plurals name="shelf_photos_tile_marked">
+        <item quantity="one">%1$d plant marked</item>
+        <item quantity="other">%1$d plants marked</item>
+    </plurals>
+    <string name="shelf_photos_tile_none_marked">None marked</string>
+    <string name="shelf_photos_tile_label">Shelf photo from %1$s</string>
+    <string name="shelf_photos_empty_all">A shelf photo is a picture of a shelf or a room with a dot on each plant, so you can see which is which and how the shelf changed.</string>
+    <string name="shelf_photos_empty_place">No shelf photos of this place yet. A shelf photo is a picture of it with a dot on each plant.</string>
+    <string name="shelf_photos_add_title">Add a shelf photo</string>
+    <string name="shelf_photos_add_place_label">What is in the photo?</string>
+    <string name="shelf_photos_add_place_hint">Pick the room or spot the photo is of first.</string>
+    <string name="shelf_photos_add_gallery">Choose photos</string>
+    <string name="shelf_photos_photo_page_title">Shelf photo · Stikling</string>
+    <string name="shelf_photos_gone">This shelf photo isn\'t here any more.</string>
+    <string name="shelf_photos_photo_alt">Shelf photo of %1$s</string>
+    <string name="shelf_photos_show_names">Show names</string>
+    <string name="shelf_photos_mark_plants">Mark plants</string>
+    <string name="shelf_photos_mark_hint">Tap a plant in the photo</string>
+    <string name="shelf_photos_mark_keys_label">Photo to mark. Move the cross with the arrow keys, then press Enter to mark a plant there.</string>
+    <string name="shelf_photos_marked_heading">Marked in this photo</string>
+    <string name="shelf_photos_none_marked">No plants marked yet</string>
+    <string name="shelf_photos_none_marked_hint">Tap Mark plants, then tap each plant in the photo.</string>
+    <string name="shelf_photos_pick_title">Which plant is it?</string>
+    <string name="shelf_photos_pick_search">Search your plants</string>
+    <string name="shelf_photos_pick_none">No plants or cuttings to pick from.</string>
+    <string name="shelf_photos_pick_more">Showing the first %1$d. Type to narrow it down.</string>
+    <string name="shelf_photos_delete_photo">Delete photo</string>
+    <string name="shelf_photos_delete_confirm">Delete this photo? The marks on it go with it. The plants aren\'t affected.</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="tidy_screen_load_failed">This version of Stikling can\'t read everything it needs here. The records it can\'t read are still saved.</string>
+    <string name="tidy_screen_no_access">Not available here</string>
+    <string name="tidy_screen_changed">There is a newer version</string>
+    <string name="tidy_screen_no_longer_unused">Nothing changed, %1$s stays as it is.</string>
+    <string name="tidy_screen_your_data">Your data</string>
+    <string name="tidy_screen_settings_detail">Gaps, doubles and things nothing uses</string>
+</resources>

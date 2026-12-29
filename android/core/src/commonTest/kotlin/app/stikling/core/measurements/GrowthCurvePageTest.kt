@@ -235,6 +235,25 @@ open class GrowthCurvePageTest {
     }
 
     @Test
+    fun previousPropagationReadingsStayOnTheChartWithoutOfferingAnUnreachableHistoryRow() = runTest {
+        val input = cases().first().jsonObject.getValue("input").jsonObject
+        val plant = input.s("plant"); val batch = input.s("batch")
+        val onPlant = input.arr("timeline").filter { it.optional("subjectId") == plant }
+            .map { it.s("id") }.toSet()
+        val data = loader(TodayStore(input), mapOf(plant to profile(plant,batch), batch to profile(batch,null)))
+            .load(plant, SubjectType.Plant, false, onPlant)!!
+        val series = data.series.first { it.kind == MeasureKind.Height }
+        val chart = data.charts(Words(false)).charts.first { it.name == "Height" }
+        assertTrue(series.points.any { it.entryId !in onPlant })
+        assertTrue(series.points.any { it.entryId in onPlant })
+        assertEquals(series.points.size, chart.points.size)
+        series.points.zip(chart.points).forEach { (reading, draw) ->
+            assertEquals(reading.entryId.takeIf { it in onPlant }, draw.entryId)
+            assertEquals(reading.entryId in onPlant, "Show it in the history" in draw.label)
+        }
+    }
+
+    @Test
     fun roundingAPlottedPointDoesNotChangeTheExactLatestValueReadOutForTheCurve() {
         val data = page((1..3).map { GrowthPoint(day(it),"0.114300000000000000001","entry$it") }).copy(inches=true)
         val chart = data.charts(Words(false)).charts.single()

@@ -318,9 +318,9 @@ private fun Quarantine(ui: FormUi) {
 @Composable
 private fun OwnFieldBox(ui: FormUi, field: FormField) {
     val danish = ui.text.danish
-    val value = ui.draft.ownField(field.id)
+    val value = ui.draft.ownFieldBox(field, danish)
     val error = field.problem(value, danish)?.let { ui.text.problem(it) }
-    fun set(text: String) = ui.update { it.ownField(field.id, text) }
+    fun set(text: String) = ui.update { it.typeOwnField(field, text, danish) }
     when {
         field.several && field.kind == FieldKind.Choice -> {
             ChipLabel(field.name)

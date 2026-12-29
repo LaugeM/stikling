@@ -161,13 +161,52 @@ internal fun AboutContent(
     actions: AboutActions?,
     message: String?,
     busy: Boolean,
+    openPage: ((String) -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth()) {
         NoteSection(view, note, editable = actions != null, busy = busy)
         message?.let { Message(it, error = true) }
         WindowsSection(view, actions, busy)
         LightSection(view, actions, busy)
+        if (openPage != null) {
+            ToolRows(view, openPage)
+        }
         Switches(view, actions, busy)
+    }
+}
+
+/** Rows that open the readings, grow lights and shelf photos of the place. Everyone sees them. */
+@Composable
+private fun ToolRows(view: RoomPageView, openPage: (String) -> Unit) {
+    val id = view.place.id
+    Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ToolRow(stringResource(R.string.room_tools_readings)) { openPage("readings:$id") }
+        ToolRow(stringResource(R.string.r7_lampsheading)) { openPage("lights:$id") }
+        ToolRow(stringResource(R.string.shelf_photos_list_title)) { openPage("shelf:$id") }
+    }
+}
+
+/** A row that opens a page, at least 48 dp high and read as a button by TalkBack. */
+@Composable
+private fun ToolRow(label: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier.fillMaxWidth()
+            .clip(shape)
+            .background(colors.surface)
+            .border(1.dp, colors.outlineVariant, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { }
+            .heightIn(min = 48.dp)
+            .padding(11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.onSurface,
+        )
     }
 }
 

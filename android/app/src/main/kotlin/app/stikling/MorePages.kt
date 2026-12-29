@@ -8,10 +8,12 @@ import app.stikling.orders.OrdersScreen
 import app.stikling.ownkinds.KindsOfCareScreen
 import app.stikling.ownkinds.MeasurementKindsScreen
 import app.stikling.pots.PotsScreen
-import app.stikling.rooms.RoomsScreen
+import app.stikling.removed.RemovedScreen
 import app.stikling.sitter.SitterSheet
 import app.stikling.sellers.SellersScreen
+import app.stikling.stocktake.StocktakeScreen
 import app.stikling.supplies.SuppliesScreen
+import app.stikling.tidy.TidyScreen
 import app.stikling.treatments.TreatmentRoute
 import app.stikling.wishes.WishlistScreen
 import kotlinx.serialization.Serializable
@@ -47,10 +49,12 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Collection, R.string.more_propagation_results, PropagationResultsDestination),
     MoreEntry(MoreGroup.Collection, R.string.photos_title),
     MoreEntry(MoreGroup.Collection, R.string.prop_tl_kind_flowering, FloweringPage),
+    MoreEntry(MoreGroup.Collection, R.string.today_stocktake, MoreDestination.Stocktake, editorOnly = true),
     MoreEntry(MoreGroup.Collection, R.string.more_year, YearDestination),
     MoreEntry(MoreGroup.Collection, R.string.plant_form_tags, TagsPage, editorOnly = true),
     MoreEntry(MoreGroup.Collection, R.string.recently_removed_removed_title, RecentlyRemovedPage, editorOnly = true),
     MoreEntry(MoreGroup.Rooms, R.string.rooms_title, MoreDestination.Rooms),
+    MoreEntry(MoreGroup.Rooms, R.string.shelf_photos_list_title, ShelfPhotosDestination),
     MoreEntry(MoreGroup.Supplies, R.string.more_all_supplies, MoreDestination.Supplies),
     MoreEntry(MoreGroup.Supplies, R.string.orders_list_title, MoreDestination.Orders),
     MoreEntry(MoreGroup.Supplies, R.string.promises_sellers_supplies_sellers_title, MoreDestination.Sellers),
@@ -63,6 +67,7 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Settings, R.string.ci_title, MoreDestination.CareIntervals),
     MoreEntry(MoreGroup.Settings, R.string.own_kinds_measure_title, MoreDestination.MeasureKinds, editorOnly = true),
     MoreEntry(MoreGroup.Settings, R.string.plant_form_fields, OwnFieldsDestination, editorOnly = true),
+    MoreEntry(MoreGroup.Settings, R.string.tidy_up_title, MoreDestination.Tidy, editorOnly = true),
 )
 
 internal class MorePageContext(
@@ -114,6 +119,21 @@ internal sealed interface MoreDestination {
         }
     }
 
+    @Serializable data object Stocktake : CollectionPage {
+        @Composable override fun Content(context: MorePageContext) = with(context) {
+            StocktakeScreen(collection, active, R.string.more, back = back)
+        }
+    }
+
+    @Serializable data object Tidy : CollectionPage {
+        @Composable override fun Content(context: MorePageContext) = with(context) {
+            val parent = if (previous == Settings) R.string.settings else R.string.more
+            TidyScreen(collection, parent, back) { view, returnToTidy ->
+                RemovedScreen(view, R.string.tidy_up_title, returnToTidy)
+            }
+        }
+    }
+
     @Serializable data object Wishlist : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
             WishlistScreen(collection, onBack = back)
@@ -122,7 +142,7 @@ internal sealed interface MoreDestination {
 
     @Serializable data object Rooms : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            RoomsScreen(collection, onBack = back)
+            RoomsWithPages(collection, back)
         }
     }
 

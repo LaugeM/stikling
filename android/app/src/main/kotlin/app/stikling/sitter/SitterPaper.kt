@@ -10,6 +10,9 @@ import java.io.ByteArrayOutputStream
 
 /** No remote images, javascript, base URL pointing at an external site, or raw user markup. */
 internal fun sitterHtml(page: SitterPage, w: SitterWords, photos: Map<String, String>): String =
+    publicSitterHtml(page.forSitter(w), w, photos)
+
+private fun publicSitterHtml(page: SitterPage, w: SitterWords, photos: Map<String, String>): String =
     buildString {
         fun e(s: String) = TextUtils.htmlEncode(s)
         fun tag(t: String, s: String?) {
@@ -147,7 +150,7 @@ internal suspend fun printSitter(
     title: String,
     html: String,
     current: () -> Boolean,
-) {
+): Boolean {
     val ready = kotlinx.coroutines.CompletableDeferred<Unit>()
     val web = WebView(context)
     web.settings.apply {
@@ -170,7 +173,7 @@ internal suspend fun printSitter(
             generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
                 .filterIsInstance<android.app.Activity>()
                 .first()
-        if (!current() || activity.isFinishing || activity.isDestroyed) return
+        if (!current() || activity.isFinishing || activity.isDestroyed) return false
         val delegate = web.createPrintDocumentAdapter(title)
         val adapter =
             object : PrintDocumentAdapter() {
@@ -205,6 +208,7 @@ internal suspend fun printSitter(
             PrintAttributes.Builder().build(),
         )
         handedOff = true
+        return true
     } finally {
         if (!handedOff) web.destroy()
     }

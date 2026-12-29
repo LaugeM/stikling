@@ -136,6 +136,23 @@ class PlantsScreenTest {
     }
 
     @Test
+    fun aPickedRoomLeadsToItsPageAndItsShelfPhotos() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Shelf photos").assertDoesNotExist()
+        ui.onNodeWithText("Filters").performClick()
+        ui.onNodeWithText("All rooms").performClick()
+        ui.onNode(hasText("Kitchen") and hasAnyAncestor(isPopup())).performClick()
+        ui.onNodeWithText("Shelf photos").performClick()
+        await("Back to plants")
+        ui.onNodeWithText("Back to plants").performClick()
+        await("About Kitchen")
+        ui.onNodeWithText("About Kitchen").performClick()
+        await("About the room")
+    }
+
+    @Test
     fun roomFilterSurvivesSystemBack() {
         seed(MainSpaces.collection, "Aloe")
         ui.onNodeWithText("Plants").performClick()

@@ -9,6 +9,8 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.webField
+import app.stikling.core.storage.isDeleted
+import app.stikling.core.sync.guid
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.Places
 import app.stikling.core.today.displayName
@@ -21,7 +23,11 @@ import kotlinx.serialization.json.*
 
 /** The card keeps the original row for the existing departure writer. */
 data class StocktakeCard(val raw: RawRecord, val plant: Plant, val name: String, val number: String?,
-    val coverId: String?, val spot: String?, val location: String?, val mark: StocktakeEntry?)
+    val coverId: String?, val spot: String?, val location: String?, val mark: StocktakeEntry?,
+    /** Other plants in this pot as the walk saw them, from the same read. */
+    val companions: List<RawRecord> = emptyList(),
+    /** Clear today affects every live matching row, including tied or superseded answers. */
+    val todayRows: List<RawRecord> = emptyList())
 data class WalkRoom(val id: String?, val name: String?, val cards: List<StocktakeCard>) {
     val checked get() = cards.count { it.mark?.answer != null }
     val done get() = cards.isNotEmpty() && checked == cards.size
@@ -62,9 +68,11 @@ class StocktakePageLoader(private val store: RecordStore, private val space: Rec
                 "mergedIntoId","createdAt","updatedAt","deletedAt","leftOn"), keepMerges = true) })
             val from = today.minus(30, DateTimeUnit.DAY)
             val answers = mutableMapOf<String,StocktakeEntry>()
+            val marksToday = mutableMapOf<String, MutableList<RawRecord>>()
             val byDate = compareBy<StocktakeEntry>({it.on},{it.updatedAt},{it.id})
             for (row in entries) {
                 val e = reader.decode<StocktakeEntry>(row.data.fields("id","plantId","on","answer","updatedAt","deletedAt")) ?: continue
+                if (e.on == today) marksToday.getOrPut(e.plantId) { mutableListOf() } += row
                 if (e.answer == null || e.on !in from..today) continue
                 val old = answers[e.plantId]
                 if (old == null || byDate.compare(old,e) < 0) answers[e.plantId] = e
@@ -78,6 +86,12 @@ class StocktakePageLoader(private val store: RecordStore, private val space: Rec
                 val reference = if (f.webField("isReference") == null) false else requireNotNull(f.bool("isReference"))
                 if (reference && (type == SubjectType.Plant || type == SubjectType.Propagation)) notCovers += row.key.id
                 if (!reference && type == SubjectType.Plant) f.requiredGuid("subjectId")?.let(withPhoto::add)
+            }
+            val potted = mutableMapOf<String, MutableList<RawRecord>>()
+            for (p in plants) {
+                if (p.isDeleted()) continue
+                val host = guid((p.data.webField("pottedWithPlantId") as? JsonPrimitive)?.contentOrNull) ?: continue
+                potted.getOrPut(host) { mutableListOf() } += p
             }
             val cards = plants.mapNotNull { row ->
                 val f = row.data
@@ -95,7 +109,7 @@ class StocktakePageLoader(private val store: RecordStore, private val space: Rec
                 val place = places.find(p.placeId)
                 val display = p.copy(nickname=p.nickname?.let(DotNetText::trim)).displayName(language)
                 StocktakeCard(row, p, display, f.text("collectionNumber"), f.idAt("coverPhotoId")?.takeUnless(notCovers::contains),
-                    place?.name?.takeIf { place.roomId != null }, places.nameOf(p.placeId), answers[p.id])
+                    place?.name?.takeIf { place.roomId != null }, places.nameOf(p.placeId), answers[p.id], potted[row.key.id].orEmpty(), marksToday[row.key.id].orEmpty())
             }
             val names = displayNameOrder(language.substringBefore('-').equals("da",true))
             val nullable = nullsFirst(names)
