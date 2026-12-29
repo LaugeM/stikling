@@ -19,6 +19,8 @@ import app.stikling.R
 import app.stikling.account.Login
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
+import app.stikling.plants.SaveProblem
+import app.stikling.plants.inForm
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -48,12 +50,159 @@ class StocktakeScreenTest {
     private fun waitForText(label: String) {
         ui.waitUntil(12_000) { ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
     }
-    private fun page(owner: ActiveRecords, store: RecordStore? = null) {
+    private fun page(owner: ActiveRecords, store: RecordStore? = null, back: () -> Unit = {}) {
         ui.activityRule.scenario.onActivity { activity ->
             activity.setContent { StiklingTheme {
-                StocktakeScreen(CollectionView(space), owner, openStore = store?.let { { it } }) {}
+                StocktakeScreen(CollectionView(space), owner, openStore = store?.let { { it } }, back = back)
             } }
         }
+    }
+    private fun systemBack() = ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+
+    /** The screen as Android can restore it: only what was saved comes back. */
+    private inner class Restorable(private val openStore: suspend () -> RecordStore, private val back: () -> Unit = {}) {
+        private var drawn by mutableStateOf(true)
+        private var registry by mutableStateOf(SaveableStateRegistry(null) { true })
+        init {
+            ui.activityRule.scenario.onActivity { activity ->
+                activity.setContent {
+                    if (drawn) CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
+                        StiklingTheme { StocktakeScreen(CollectionView(space), ActiveRecords(), openStore, back) }
+                    }
+                }
+            }
+        }
+        fun restore() {
+            val saved = ui.runOnIdle { registry.performSave() }
+            ui.runOnIdle { drawn = false }
+            ui.waitForIdle()
+            ui.runOnIdle { registry = SaveableStateRegistry(saved) { true }; drawn = true }
+        }
+    }
+
+    private val markId = "abcdef00-1234-4567-89ab-000000000002"
+    /** Another device answers after the room was read, so the tap on Here is refused. */
+    private fun tapAnAnswerThatChangedElsewhere() {
+        waitForText("No room")
+        ui.onNodeWithText("No room").performClick()
+        waitForText("Here")
+        val day = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        runBlocking {
+            app.records.open().saveLocal(listOf(RawRecord.read(space, "stocktakeEntries",
+                """{"id":"$markId","plantId":"$plantId","on":"$day","answer":"NotFound"}""")))
+        }
+        ui.onNodeWithText("Here").performClick()
+        waitForText(app.getString(SaveProblem.Changed.inForm))
+    }
+    private fun tryingAgainReloadsAndSendsNothing() {
+        ui.onNodeWithText("Try again").performClick()
+        ui.waitUntil(12_000) {
+            ui.onAllNodesWithText("Try again").fetchSemanticsNodes().isEmpty() &&
+                ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNodeWithText(app.getString(SaveProblem.Changed.inForm)).assertDoesNotExist()
+        val stored = runBlocking { app.records.open().list(space, "stocktakeEntries") }.single()
+        assertEquals(JsonPrimitive("NotFound"), stored.data["answer"])
+    }
+
+    @Test fun backAfterARefusedAnswerStillSaysWhyAndReloadsInsteadOfSendingItAgain() {
+        seed()
+        page(ActiveRecords())
+        tapAnAnswerThatChangedElsewhere()
+        ui.onNodeWithText(app.getString(R.string.today_stocktake)).performClick()
+        waitForText(app.getString(R.string.stocktake_intro))
+        ui.onNodeWithText(app.getString(SaveProblem.Changed.inForm)).assertExists()
+        tryingAgainReloadsAndSendsNothing()
+        ui.onNodeWithText("No room").performClick()
+        waitForText("Here")
+        ui.onNodeWithText("Here").assertIsEnabled()
+    }
+
+    @Test fun aRefusedAnswerIsStillRefusedAfterRestoringOnlySavedScreenState() {
+        seed()
+        val real = runBlocking { app.records.open() }
+        val screen = Restorable({ real })
+        tapAnAnswerThatChangedElsewhere()
+        screen.restore()
+        waitForText("Try again")
+        ui.onNodeWithText(app.getString(SaveProblem.Changed.inForm)).assertExists()
+        ui.onNodeWithText(app.getString(R.string.plant_page_problem_failed)).assertDoesNotExist()
+        tryingAgainReloadsAndSendsNothing()
+    }
+
+    @Test fun aRoomThatEmptiesShowsTheRoomListAndOneBackLeaves() {
+        seed()
+        var backs = 0
+        page(ActiveRecords(), back = { backs++ })
+        waitForText("No room")
+        ui.onNodeWithText("No room").performClick()
+        waitForText("Here")
+        val window = "abcdef00-1234-4567-89ab-000000000003"
+        runBlocking {
+            val store = app.records.open()
+            store.saveLocal(listOf(RawRecord.read(space, "places", """{"id":"$window","name":"Window"}""")))
+            store.saveLocal(listOf(RawRecord.read(space, "plants",
+                """{"id":"$plantId","nickname":"Garden mint","placeId":"$window"}""")))
+        }
+        ui.onNodeWithText("Here").performClick()
+        waitForText("Window")
+        ui.onNodeWithText(app.getString(R.string.more)).assertExists()
+        systemBack()
+        ui.waitForIdle()
+        assertEquals(1, backs)
+    }
+
+    @Test fun markingTheLastPlantAsGoneShowsTheEmptyPageNotTheResults() {
+        seed()
+        var backs = 0
+        page(ActiveRecords(), back = { backs++ })
+        waitForText("See results")
+        ui.onNodeWithText("See results").performClick()
+        waitForText("Mark as gone")
+        ui.onNodeWithText("Mark as gone").performScrollTo().performClick()
+        waitForText("Sold")
+        ui.onNodeWithText("Sold").performClick()
+        ui.onNodeWithText("Mark as sold").assertIsDisplayed().performClick()
+        waitForText("Add a plant")
+        ui.onNodeWithText(app.getString(R.string.stocktake_empty_body)).assertExists()
+        ui.onNodeWithText(app.getString(R.string.stocktake_results_empty)).assertDoesNotExist()
+        systemBack()
+        ui.waitForIdle()
+        assertEquals(1, backs)
+    }
+
+    @Test fun backAsksBeforeDroppingAChosenDepartureThatCannotBeDrawnYet() {
+        seed()
+        val real = runBlocking { app.records.open() }
+        var broken = false
+        var backs = 0
+        val screen = Restorable({ if (broken) error("The records can't be read yet.") else real }, { backs++ })
+        waitForText("See results")
+        ui.onNodeWithText("See results").performClick()
+        waitForText("Mark as gone")
+        ui.onNodeWithText("Mark as gone").performScrollTo().performClick()
+        waitForText("Sold")
+        ui.onNodeWithText("Sold").performClick()
+        val buyer = app.getString(R.string.plant_form_optional, app.getString(R.string.plant_form_gone_bought))
+        ui.onNode(hasSetTextAction() and hasText(buyer)).performScrollTo().performTextInput("A friend")
+        broken = true
+        screen.restore()
+        waitForText(app.getString(R.string.plants_failed))
+        val leave = app.getString(R.string.plant_form_leave_title)
+        val stay = app.getString(R.string.plant_form_leave_no)
+
+        systemBack()
+        waitForText(leave)
+        ui.onNodeWithText(stay).performClick()
+        ui.onNodeWithText(app.getString(R.string.today_stocktake)).performClick()
+        waitForText(leave)
+        ui.onNodeWithText(stay).performClick()
+        assertEquals(0, backs)
+
+        // What was chosen is still there once the page can be read.
+        broken = false
+        ui.onNodeWithText("Try again").performClick()
+        waitForText("A friend")
     }
 
     @After fun finish() = runBlocking { app.records.close() }

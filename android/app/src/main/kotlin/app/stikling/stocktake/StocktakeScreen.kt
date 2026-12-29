@@ -88,7 +88,8 @@ internal fun StocktakeScreen(
     var reload by remember { mutableIntStateOf(0) }
     var failed by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<SaveProblem?>(null) }
+    // Saved, so that an answer which must not be sent again still isn't after Android stopped the app.
+    var error by rememberSaveable { mutableStateOf<SaveProblem?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     val doubleTapMillis = LocalViewConfiguration.current.doubleTapTimeoutMillis
     var lastTap by remember { mutableStateOf<Triple<String, StocktakeAnswer, Long>?>(null) }
@@ -171,9 +172,19 @@ internal fun StocktakeScreen(
         }
         write(context.getString(message, name)) { it.answer(action); true }
     }
+    // The sheet is only drawn over a loaded page. Until then Back would leave with what was chosen on it.
+    var leaveAsked by rememberSaveable { mutableStateOf(false) }
+    val hidden = draft?.let { it.form != it.initial } == true && (page == null || session == null)
+    LaunchedEffect(hidden) { if (!hidden) leaveAsked = false }
     fun closePart() {
         if (busy) return
-        if (part != "rooms") { part = "rooms"; unchecked = false; error = null } else back()
+        if (hidden) leaveAsked = true
+        else if (part != "rooms") {
+            part = "rooms"
+            unchecked = false
+            // An answer that didn't go through keeps the walk locked, so what says why stays with it.
+            if (tap == null) error = null
+        } else back()
     }
     if (places.isNotEmpty()) {
         OpenPages(app, view, places, R.string.today_stocktake) { next ->
@@ -182,8 +193,16 @@ internal fun StocktakeScreen(
         }
         return@RecordsPage
     }
-    BackHandler(enabled = draft == null) { closePart() }
+    BackHandler(enabled = draft == null || hidden) { closePart() }
     val shown = page
+    // A walk or results with nothing left on it draws the room list, so Back has to agree. As on the web,
+    // a collection with no plants has no results.
+    val emptied = shown != null && when (part) {
+        "walk" -> shown.rooms.none { it.id == roomId }
+        "results" -> shown.summary.total == 0
+        else -> false
+    }
+    LaunchedEffect(emptied) { if (emptied) { part = "rooms"; unchecked = false } }
     if (shown == null) Column(Modifier.fillMaxSize().padding(16.dp)) {
         BackButton(
             stringResource(if (part == "rooms") parentTitle else R.string.today_stocktake),
@@ -193,7 +212,7 @@ internal fun StocktakeScreen(
     } else {
         val card = { id: String -> shown.rooms.firstNotNullOfOrNull { it.cards.find { c -> c.raw.key.id == id } } }
         val again = tap
-        StocktakeContent(shown, part, roomId, unchecked, busy || again != null, notice,
+        StocktakeContent(shown, if (emptied) "rooms" else part, roomId, unchecked, busy || again != null, notice,
             // An answer that was still being saved when Android stopped the app comes back without its error.
             (error ?: SaveProblem.Failed.takeIf { again != null && !busy })?.takeIf { draft == null },
             again != null, back = ::closePart,
@@ -243,6 +262,7 @@ internal fun StocktakeScreen(
             write(context.getString(R.string.stocktake_announced_gone, d.name), question) { it.depart(attempt, answers) }
         }
         GuardForm(d.receipt, active.space.id, null, d.form != d.initial, false, close, saving = busy)
+        if (leaveAsked && hidden) LeaveDialog(stay = { leaveAsked = false }) { leaveAsked = false; close() }
         if (shown != null && session != null) GoneSheet(d.form, busy, error, { if (!busy) draft = d.copy(form = it) },
             d.form != d.initial, close, stocktakePlant = d.name, newer = {
                 NewerVersion(question, LeavingWords(context, language == "da"), !busy, ::save, {
