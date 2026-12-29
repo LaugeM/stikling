@@ -64,6 +64,13 @@ internal fun returningToComparedCross(path: String, href: String): Boolean {
     return from.name == "compare" && to.name == "cross" && from.id == to.id
 }
 
+/** How many pages at the top of [pages] are about the record that [path] removed. Below them is where it was opened from. */
+internal fun pagesOfRemoved(pages: List<String>, path: String): Int {
+    fun record(of: String) = breedingPagePath(of)?.id?.let { of.removePrefix("/").substringBefore('/') to it }
+    val gone = record(path) ?: return 1
+    return pages.takeLastWhile { it.startsWith("breeding:") && record(it.removePrefix("breeding:")) == gone }.size.coerceAtLeast(1)
+}
+
 /** Close completed forms; discard invalid comparisons; other read-only links push once. */
 internal fun followBreedingLink(
     path: String, href: String, newFormId: () -> String, push: (String) -> Unit,

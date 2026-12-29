@@ -47,7 +47,8 @@ internal class BreedingWords(private val context: android.content.Context, val l
 
 internal class BreedingUi(val app: StiklingApplication, val session: BreedingSession, val route: BreedingRoute,
     val p: BreedingPages, val compare: CrossComparison?, val w: BreedingWords,
-    val open: (String)->Unit, val back: ()->Unit, val job: BreedingJob, val run: (suspend ()->Unit,()->Unit)->Unit) {
+    val open: (String)->Unit, val back: ()->Unit, val job: BreedingJob, val run: (suspend ()->Unit,()->Unit)->Unit,
+    val removed: ()->Unit = back) {
     val now get() = session.today
     fun t(key: String,vararg args: Any?) = w.t(key,*args)
 }
@@ -83,7 +84,7 @@ internal fun breedingJob(active: ActiveRecords, route: BreedingRoute): BreedingJ
 
 @Composable
 internal fun BreedingPage(app: StiklingApplication, active: ActiveRecords, revision: Long, route: BreedingRoute,
-                         onOpen: (String)->Unit, onBack: ()->Unit) = key(active.person.id,active.space.id,active.login!=null,active.role?.name,route) {
+                         onOpen: (String)->Unit, onBack: ()->Unit, onRemoved: ()->Unit = onBack) = key(active.person.id,active.space.id,active.login!=null,active.role?.name,route) {
     val lang = stringResource(R.string.today_language)
     // Keep only the title of the page that opened this one, never a second navigation stack.
     // The title survives recreation with the destination; collection, role and language scope the handoff.
@@ -94,14 +95,14 @@ internal fun BreedingPage(app: StiklingApplication, active: ActiveRecords, revis
     DisposableEffect(route, origin) { origin.settled(arrivedWith); onDispose {} }
     val parent = LocalBreedingParentTitle.current ?: from.takeIf(String::isNotEmpty)
     CompositionLocalProvider(LocalBreedingParentTitle provides parent) {
-        BreedingContent(app, active, revision, route, lang, origin, onOpen, onBack)
+        BreedingContent(app, active, revision, route, lang, origin, onOpen, onBack, onRemoved)
     }
 }
 
 @Composable
 private fun BreedingContent(
     app: StiklingApplication, active: ActiveRecords, revision: Long, route: BreedingRoute, lang: String,
-    origin: BreedingOrigin, onOpen: (String) -> Unit, onBack: () -> Unit,
+    origin: BreedingOrigin, onOpen: (String) -> Unit, onBack: () -> Unit, onRemoved: () -> Unit,
 ) {
     val ctx=LocalContext.current
     val deleteFailed=stringResource(R.string.away_edit_delete_failed)
@@ -174,7 +175,7 @@ private fun BreedingContent(
                 if (!returningToComparedCross(breedingLocalPath(route.name, route.id), path)) origin.note(path, source)
                 onOpen(path)
             }
-            val ui=BreedingUi(app,read.first,route,read.second,comp,w,open,onBack,job,run)
+            val ui=BreedingUi(app,read.first,route,read.second,comp,w,open,onBack,job,run,onRemoved)
             if(!route.name.endsWith("Edit") && route.name!="lot") ui.PageBack(!job.busy)
             job.error?.let { JobError(it,job.errors) }
             when(route.name){

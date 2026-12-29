@@ -63,6 +63,15 @@ class BreedingPathsTest {
         assertEquals(listOf("breeding:crosses"), pages)
     }
 
+    @Test fun removingARecordAlsoLeavesItsOwnPage() {
+        val list = "breeding:seedlots"
+        assertEquals(2, pagesOfRemoved(listOf(list, "breeding:seedlots/a", "breeding:seedlots/a/edit"), "seedlots/a/edit"))
+        // Opened from a plant, from another record, and straight into the form
+        assertEquals(2, pagesOfRemoved(listOf("plant:p", "breeding:crosses/a", "breeding:crosses/a/edit"), "crosses/a/edit"))
+        assertEquals(1, pagesOfRemoved(listOf("breeding:crosses/a", "breeding:seedlots/a/edit"), "seedlots/a/edit"))
+        assertEquals(1, pagesOfRemoved(listOf("breeding:pollen", "breeding:pollen/a/edit"), "pollen/a/edit"))
+    }
+
     @Test fun unknownAndMalformedDestinationsNeverFallIntoTheBatchRouter() {
         for (bad in listOf("https://example.invalid", "crosses/", "pollen/p/edit/extra", "crosses/../pair",
             "seedlots/new/not-valid", "propagations/new?lot=", "sellers/a|b", "pollen/p/trash", "not-a-page")) {

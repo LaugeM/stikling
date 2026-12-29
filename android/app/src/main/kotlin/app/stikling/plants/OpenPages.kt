@@ -21,6 +21,7 @@ import app.stikling.crosses.LocalBreedingParentRecord
 import app.stikling.crosses.LocalBreedingParentTitle
 import app.stikling.crosses.followBreedingLink
 import app.stikling.crosses.breedingPagePath
+import app.stikling.crosses.pagesOfRemoved
 import app.stikling.sellers.SellersScreen
 import app.stikling.CollectionView
 import app.stikling.LeaveDialog
@@ -224,7 +225,10 @@ internal fun OpenPages(
                         BreedingPage(app, active, view.revision, route, onOpen = { href ->
                             if (current.value.lastOrNull() == page)
                                 followBreedingLink(id, href, { Uuid.random().toString() }, open, { close(it) }, previousPage)
-                        }, onBack = back)
+                        }, onBack = back, onRemoved = {
+                            // Its own page would only say that it is gone
+                            repeat(pagesOfRemoved(current.value, id)) { close() }
+                        })
                     }
                 }
             }

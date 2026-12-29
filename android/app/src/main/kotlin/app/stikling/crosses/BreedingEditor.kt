@@ -242,7 +242,7 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
     deleteSnapshot?.let { json ->
         val shown = RawRecord.read(p.space, kind.wire, json)
         val title = t(when(kind){SeedRecordKind.Cross->"DeleteConfirm";SeedRecordKind.Lot->"LotDeleteConfirm";else->"PollenDeleteConfirm"})
-        val yes = { deleteSnapshot = null; remove(kind, shown, back) }
+        val yes = { deleteSnapshot = null; remove(kind, shown, removed) }
         val no = { deleteSnapshot = null }
         if (opened == json) Confirm(title, t("Delete"), t("Cancel"), yes, no)
         else AlertDialog(onDismissRequest = no, title = { Text(title) }, text = {
