@@ -194,7 +194,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** The session, after the read that opens it has ended. Null when that read failed. */
+    /** The session, after the read that opens it has ended. Null when the store could not be opened. */
     private suspend fun openedSession(): PotsSession? {
         while (session == null) {
             val reading = loading ?: return null
