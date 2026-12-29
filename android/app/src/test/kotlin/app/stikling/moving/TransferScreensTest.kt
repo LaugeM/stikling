@@ -161,7 +161,7 @@ class TransferScreensTest {
         waitFor(dates + words.get("Account.ImportDayFirst"))
         val one = words.count("Common.Plant", 1)
         click(words.get("Account.ImportNextCheck", one))
-        waitFor(words.get("Account.ImportGot", dayText("2024-04-03", "en", DateStyle.MonthFirst)))
+        waitFor(words.get("Account.ImportGot", dayText("2024-04-03", "en", DateStyle.DayFirst)))
         click(words.get("Account.ImportAddPlants", one))
         waitFor(words.count("Account.ImportAdded", 1))
         val saved = runBlocking { application.records.open().list(MainSpaces.collection, "plants").single() }
