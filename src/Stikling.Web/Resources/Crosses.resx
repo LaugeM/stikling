@@ -24,6 +24,14 @@
     <value>All {0} crosses</value>
     <comment>Link from the Crosses section to the cross log. {0} is how many crosses there are.</comment>
   </data>
+  <data name="LineCrosses_One" xml:space="preserve">
+    <value>{0} cross</value>
+    <comment>How many crosses there are, exactly one, on the line that opens Crosses and seeds from Propagations on a phone. {0} is the number.</comment>
+  </data>
+  <data name="LineCrosses_Other" xml:space="preserve">
+    <value>{0} crosses</value>
+    <comment>How many crosses there are, on the line that opens Crosses and seeds from Propagations on a phone. {0} is the number.</comment>
+  </data>
   <data name="SectionLots_One" xml:space="preserve">
     <value>{0} seed lot</value>
     <comment>Link from the Crosses section to the seed lots, exactly one in stock. {0} is the number.</comment>

@@ -31,12 +31,15 @@ import kotlinx.datetime.TimeZone
 
 internal val LocalBreedingView = staticCompositionLocalOf<CollectionView?> { null }
 
-/** These are read-only, optional links. Their loader must never display another collection's records. */
+/**
+ * These are read-only, optional links. Their loader must never display another collection's records.
+ * [waiting] is shown for as long as there is no book to show.
+ */
 @Composable
-private fun LinkedBook(view: CollectionView?, content: @Composable (BreedingPages) -> Unit) {
-    val app = LocalContext.current.applicationContext as? StiklingApplication ?: return
+private fun LinkedBook(view: CollectionView?, waiting: @Composable () -> Unit = {}, content: @Composable (BreedingPages) -> Unit) {
+    val app = LocalContext.current.applicationContext as? StiklingApplication ?: return waiting()
     val sync by app.sync.state.collectAsStateWithLifecycle()
-    val active = sync.active?.takeIf { it.space == view?.space } ?: return
+    val active = sync.active?.takeIf { it.space == view?.space } ?: return waiting()
     val language = stringResource(R.string.today_language)
     key(active, language) {
         var book by remember { mutableStateOf<BreedingPages?>(null) }
@@ -52,6 +55,7 @@ private fun LinkedBook(view: CollectionView?, content: @Composable (BreedingPage
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { book = null; failed = true }
         }
+        if (book == null) waiting()
         if (failed) {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                 Text(stringResource(R.string.r7_cross_read_error))
@@ -98,27 +102,30 @@ internal fun BatchCrossLinks(view: CollectionView, batchId: String, open: (Strin
     }
 }
 
+/**
+ * One row above the propagations, with how much is in the book. The page it opens has the lists and the button for
+ * a new cross, so the propagations stay on the first screen.
+ */
 @Composable
 internal fun PropagateBookLinks(view: CollectionView, open: (String) -> Unit) {
-    Surface(shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
-        Column {
-            // The permanent list/heading link remains available before there is a cross or even a propagation.
-            Relative(stringResource(R.string.breeding_nav_book), null, divider = false) { open("crosses") }
-            LinkedBook(view) { book ->
-                val count = book.crosses.size
-                val lots = book.lots.count { !it.isUsedUp }
-                val pollen = book.pollen.count { it.raw.data.word("usedUpOn") == null }
-                if (count > 0 || book.lots.isNotEmpty() || pollen > 0) {
-                    SmallHeading(stringResource(R.string.breeding_nav_section))
-                    if (book.mayEdit) Relative(stringResource(R.string.breeding_nav_record), null) { open("crosses/new") }
-                    book.crosses.take(3).forEach { cross -> Relative(cross.fullName, null) { open("crosses/" + cross.raw.key.id) } }
-                    Relative(stringResource(if (count == 1) R.string.breeding_nav_all_one else R.string.breeding_nav_all_other, count), null) { open("crosses") }
-                    val lotText = if (book.lots.isEmpty()) stringResource(R.string.breeding_nav_no_lots)
-                        else stringResource(if (lots == 1) R.string.breeding_nav_lots_one else R.string.breeding_nav_lots_other, lots)
-                    Relative(lotText, null) { open("seedlots") }
-                    Relative(stringResource(if (pollen == 1) R.string.breeding_nav_pollen_one else R.string.breeding_nav_pollen_other, pollen), null) { open("pollen") }
-                }
-            }
-        }
+    val row: @Composable (String?) -> Unit = { counts ->
+        Relative(stringResource(R.string.breeding_nav_book), counts, divider = false) { open("crosses") }
     }
+    Surface(shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+        Column { LinkedBook(view, waiting = { row(null) }) { book -> row(bookCounts(book)) } }
+    }
+}
+
+/** "2 crosses · 1 seed lot · 1 pollen kept", without what there is none of, or null when there is nothing. */
+@Composable
+private fun bookCounts(book: BreedingPages): String? {
+    val lots = book.lots.count { !it.isUsedUp }
+    val pollen = book.pollen.count { it.raw.data.word("usedUpOn") == null }
+    return listOf(
+        Triple(book.crosses.size, R.string.breeding_nav_all_one, R.string.breeding_nav_all_other),
+        Triple(lots, R.string.breeding_nav_lots_one, R.string.breeding_nav_lots_other),
+        Triple(pollen, R.string.breeding_nav_pollen_one, R.string.breeding_nav_pollen_other),
+    ).filter { it.first > 0 }
+        .map { (count, one, other) -> stringResource(if (count == 1) one else other, count) }
+        .joinToString(" · ").ifEmpty { null }
 }
