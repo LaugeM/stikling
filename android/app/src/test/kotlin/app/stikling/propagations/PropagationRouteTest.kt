@@ -82,8 +82,8 @@ class PropagationRouteTest {
 
     @Test
     fun aSeedlingsCrossLinkNamesItsPollenParent() {
-        openSeedlingsLinks()
-        ui.onNodeWithText("Pollen parent: Beta").assertExists()
+        val link = openSeedlingsLinks()
+        ui.onNode(hasText(link) and hasText("Pollen parent: Beta") and hasClickAction()).assertIsEnabled()
     }
 
     @Test

@@ -32,7 +32,7 @@ internal class BreedingSession(
     suspend fun compare(details: Boolean) = CrossComparisonLoader(store,space,zone).load(details,language,role).also { fresh() }
     private fun ctx(ids: () -> String = { Uuid.random().toString() }) = WriteContext(space,clock.now(),zone,createdBy=active.personId,newId=ids)
     private suspend fun row(kind: SeedRecordKind,id: String) = store.find(RecordKey(space,kind.wire,id))
-    private fun live(r: RawRecord?) = r?.takeUnless { it.isDeleted() || it.data.isDeletedByNameOnly() }
+    private fun live(r: RawRecord?) = r?.takeIf { it.isLiveForLinks() }
     private suspend fun <T> write(build: suspend () -> Pair<List<RecordWrite>,T>) =
         store.saveWrites({ current() && active.canEdit },saved,::RowGone,build).second
 
@@ -47,8 +47,9 @@ internal class BreedingSession(
         val id = before?.key?.id ?: derivedAtOpen ?: start?.derived?.id ?: start?.redirect ?: newId
         if(derivedAtOpen != null && id !in listOf(start?.derived?.id,start?.redirect)) throw RowGone()
         val stored = row(kind,id)
+        // Only a deletion both readers agree on can be reused without a restore question.
         val contested = before == null && derivedAtOpen != null && lotOpening != null && stored != null &&
-            (live(stored) != null || tombstoneAtOpen != stored.json)
+            (!stored.data.isDeletedToAll() || tombstoneAtOpen != stored.json)
         if(contested){
             // The very first lot has the same id on every device. Merge against what this user opened, not
             // against the changed parent or against the other device's already-completed lot.

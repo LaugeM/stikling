@@ -3,7 +3,9 @@ package app.stikling.crosses
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.crosses.*
+import app.stikling.core.edits.AskFirst
 import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.storage.contract.MemoryRecordStore
@@ -60,6 +62,28 @@ class BreedingSessionTest {
         repeat(2){s.test(lot,id(5),s.today,12,9,"synthetic")}
         assertEquals(1,store.list(s.space,"germinationTests").size)
         assertEquals(75,BreedingForms.testPercent(s.load().lots.first{it.raw.key.id==lot}.tests.single()))
+    }
+    @Test fun aDisputedFirstLotNeedsOneExplicitRestoreAndKeepsUnknownFields() = runBlocking<Unit> {
+        val s = session()
+        s.save(SeedRecordKind.Cross, null, id(1), cross, route, EditAnswers())
+        val lotRoute = BreedingRoute("lotEdit", cross = id(1))
+        val lotId = BreedingForms.newLot(s.load(), s.today, id(1), false).derived!!.id
+        val gone = RawRecord.read(s.space, "seedLots",
+            """{"id":"$lotId","crossId":"${id(1)}","deletedAt":"2026-12-30T00:00:00Z","DeletedAt":null,"future":7}""")
+        store.saveLocal(listOf(gone))
+        val start = BreedingForms.newLot(s.load(), s.today, id(1), false)
+        val fields = JsonObject(start.fields + ("note" to JsonPrimitive("New sowing")))
+        suspend fun submit(answers: EditAnswers) = s.save(SeedRecordKind.Lot, null, id(2), fields, lotRoute,
+            answers, start.fields.toString(), start.derived!!.id, BreedingEditRules.previousLotJson(start))
+        val question = runCatching { submit(EditAnswers()) }.exceptionOrNull() as AskFirst
+        assertEquals(EditQuestion.Deleted, question.question)
+        assertEquals(gone.json, store.find(gone.key)!!.json)
+        assertEquals(lotId, submit(EditAnswers(bringBack = true)))
+        val saved = s.load().lots.single().raw.data
+        assertEquals(JsonNull, saved["deletedAt"])
+        assertEquals(JsonNull, saved["DeletedAt"])
+        assertEquals(JsonPrimitive(7), saved["future"])
+        assertEquals("New sowing", saved.word("note"))
     }
     @Test fun anIndependentDeviceCreatingTheFirstLotCannotSwallowTheOpenDraft()=runBlocking<Unit>{
         val s=session();s.save(SeedRecordKind.Cross,null,id(1),cross,route,EditAnswers())

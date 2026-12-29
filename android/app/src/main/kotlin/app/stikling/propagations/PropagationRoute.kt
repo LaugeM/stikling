@@ -187,7 +187,9 @@ internal fun PropagationRoute(
                         if (start == null) BoxWithConstraints(Modifier.fillMaxSize()) {
                             val viewport = maxHeight
                             LazyColumn(Modifier.fillMaxSize()) {
-                                item { PropagateBookLinks(view) { openBook(it) } }
+                                item {
+                                    Box(Modifier.padding(16.dp)) { PropagateBookLinks(view) { openBook(it) } }
+                                }
                                 // The empty state can scroll internally: give it a bounded viewport.
                                 item { Box(Modifier.heightIn(max = viewport)) { empty(add, openImport) } }
                             }

@@ -331,9 +331,9 @@
     <string name="plant_form_search">Search</string>
     <string name="plant_form_nothing_found">Nothing by that name.</string>
     <string name="plant_form_feed_none">Save a feed on the Feed mixes page first, then it can be given with the water here.</string>
-    <string name="plant_form_pots_none">No pots yet. You can add them on stikling.app, under Supplies.</string>
-    <string name="plant_form_fields_empty">Add a field of your own on stikling.app</string>
-    <string name="plant_form_fields_help">You can add, rename and remove fields on stikling.app, under Settings.</string>
+    <string name="plant_form_pots_none">No pots yet. To add one, open More and choose Pots.</string>
+    <string name="plant_form_fields_empty">Add a field under Your fields in More</string>
+    <string name="plant_form_fields_help">To add, rename or remove fields, open More and choose Your fields.</string>
     <string name="plant_form_optional">%1$s (optional)</string>
     <string name="plant_form_clear">Clear</string>
     <string name="plant_form_info">What is %1$s?</string>

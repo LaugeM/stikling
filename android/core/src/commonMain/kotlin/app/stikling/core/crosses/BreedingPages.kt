@@ -71,7 +71,10 @@ class BreedingPages(
     fun childCard(row: RawRecord): BreedingChildCard = breedingCard(row, language, photos)
     private val byKind = records.groupBy { it.key.kind }
     internal fun all(kind: String) = byKind[kind].orEmpty()
-    internal fun live(kind: String) = all(kind).filter { it.word("deletedAt") == null }
+    // Only offer seed records that the quick actions can use. Sync and the web can disagree on a deletion.
+    internal fun live(kind: String) = if (SeedRecordKind.entries.any { it.wire == kind })
+        all(kind).filter { it.isLiveForLinks() }
+    else all(kind).filter { it.word("deletedAt") == null }
     val mayEdit = role == CollectionRole.Editor
     private val da = language.startsWith("da", ignoreCase = true)
     // CrossBook.SameParent and Cross.IsSelf compare names ignoring case. The Danish JVM
