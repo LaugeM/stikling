@@ -91,6 +91,7 @@ class TidyUpLoader(private val store: RecordStore, private val space: RecordSpac
             val usedProducts = mutableSetOf<String>()
             for (kind in listOf("careLogs", "propagationCareLogs", "feeds")) {
                 for (row in live(kind)) for (value in row.data.array("products")) {
+                    if (value == JsonNull) continue
                     val dose = value.jsonObject
                     storedDecimal(dose.webField("amount"))
                     dose.webField("per")?.let { requireNotNull(storedDecimal(it)) }
@@ -125,7 +126,9 @@ private enum class TidyWaterUnit { Litres, Millilitres }
 
 private data class PlantLine(val raw: RawRecord, val item: TidyItem, val room: Place?)
 
-private fun JsonObject.array(name: String): JsonArray = webField(name)?.let { it.jsonArray } ?: JsonArray(emptyList())
+// A stored null is an empty list, as the web reads it.
+private fun JsonObject.array(name: String): JsonArray =
+    webField(name)?.takeUnless { it == JsonNull }?.jsonArray ?: JsonArray(emptyList())
 
 private fun RawRecord.item(language: String, batch: Boolean): TidyItem = with(data) {
     val n = clean(text("nickname"))

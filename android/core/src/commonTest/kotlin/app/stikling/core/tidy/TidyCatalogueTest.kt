@@ -2,6 +2,7 @@ package app.stikling.core.tidy
 
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.TodayStore
 import app.stikling.core.today.WriteContext
 import kotlin.test.*
@@ -121,6 +122,22 @@ class TidyCatalogueTest {
             val action = if (target == "products") TidyRemovalKind.Product else TidyRemovalKind.Mix
             assertFailsWith<IllegalArgumentException>(kind) { choices(fixture()) }
             assertFailsWith<IllegalArgumentException>(kind) { remove(action,fixture()) }
+        }
+    }
+
+    @Test fun aStoredNullDoseListOrDoseReadsAsNoneAndIsLeftAsItIs() = runTest {
+        for (kind in listOf("careLogs", "propagationCareLogs", "feeds")) {
+            for (fields in listOf(""" "products":null """, """ "products":[null] """)) {
+                fun unused() = withRef("products", kind, fields)
+                assertEquals(id, choices(unused()).unusedProducts.single().id, "$kind $fields")
+                val result = remove(TidyRemovalKind.Product, unused())
+                assertTrue(result.removed, "$kind $fields")
+                // Only the product is written, so the log or feed keeps its stored null.
+                assertEquals(listOf("products"), result.writes.map { (it as RecordWrite.Edit).key.kind })
+            }
+            fun used() = withRef("products", kind, """ "products":[null,{"productId":"$id"}] """)
+            assertTrue(choices(used()).unusedProducts.isEmpty(), kind)
+            assertFalse(remove(TidyRemovalKind.Product, used()).removed, kind)
         }
     }
 

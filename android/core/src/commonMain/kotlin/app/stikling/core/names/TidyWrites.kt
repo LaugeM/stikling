@@ -55,7 +55,7 @@ object TidyWrites {
     }
 
     private fun array(row: RawRecord, name: String): JsonArray {
-        val raw=row.data.webField(name) ?: return JsonArray(emptyList())
+        val raw=row.data.webField(name)?.takeUnless { it == JsonNull } ?: return JsonArray(emptyList())
         return requireNotNull(raw as? JsonArray) { "Cannot read "+name }
     }
 
@@ -122,7 +122,7 @@ object TidyWrites {
         // The web loads the typed dose before deciding whether its product id is still in use.
         // In particular, a bad amount must never be treated like an unrelated or missing reference.
         val doseIds = doses.onEach(RawRecord::checkTidyReferences).filter { it.live(c) }.flatMap { row ->
-            array(row, "products").map { entry ->
+            array(row, "products").filterNot { it == JsonNull }.map { entry ->
                 val dose = requireNotNull(entry as? JsonObject)
                 storedDecimal(dose.webField("amount"))
                 dose.webField("per")?.let { requireNotNull(storedDecimal(it)) }
