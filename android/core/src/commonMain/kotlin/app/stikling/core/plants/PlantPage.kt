@@ -38,7 +38,13 @@ class PlantPage internal constructor(
     val pottedWith: PlantRow?,
     val choices: CareChoices,
     val ownMeasureKinds: List<OwnKindChoice> = emptyList(),
+    private val isCrossParent: Boolean = false,
+    private val hasStoredRelatives: Boolean = false,
 ) {
+    /** The family tree includes plants living elsewhere and crosses without seedlings, as on the web. */
+    val hasFamily: Boolean get() = parent != null || cameFrom != null || youngPlants.isNotEmpty() ||
+        propagations.isNotEmpty() || isCrossParent || hasStoredRelatives
+
     // The diary orders entries by their display time. A backdated entry still has its original creation time.
     private fun latestCare(matches: (DiaryCare) -> Boolean) = diary.firstNotNullOfOrNull { day ->
         day.entries.asSequence().filterIsInstance<DiaryCare>().filter(matches).maxWithOrNull(compareBy { it.createdAt })
@@ -210,6 +216,15 @@ private suspend fun PlantReader.read(
         parent = plant("parentPlantId"),
         cameFrom = link("fromPropagationId")?.let { key -> batches.firstOrNull { it.id == key } },
         pottedWith = plant("pottedWithPlantId"),
+        // The ordinary plant list excludes other people's plants. Only the presence of the family link
+        // uses the set of non-deleted plants instead, just like PlantLineage on the web.
+        hasStoredRelatives = children.isNotEmpty() || link("parentPlantId")?.let { parentId ->
+            stored.any { it.key.id == parentId }
+        } == true,
+        isCrossParent = all.mentioning(space, RecordKinds.crosses.name, id).any { cross ->
+            !cross.data.isDeleted() && (guid(cross.data.text("podParentPlantId")) == id ||
+                guid(cross.data.text("pollenParentPlantId")) == id)
+        },
         choices = careChoices(reader, language, cases.map { it.id }.toSet()),
         ownMeasureKinds = MeasurementForm.ownKinds(store.list(space, RecordKinds.ownMeasureKinds.name), language == "da"),
     )
