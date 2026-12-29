@@ -403,6 +403,60 @@ public class ApiNetworkAndBatchPerfTests(ApiFactory api)
         Assert.All((await Schedules()).Values, s => Assert.Equal(SendTime, s.NextSendAt));
     }
 
+    /// <summary>Lets the claim go through and then loses the answer, the way a dropped connection does.</summary>
+    private sealed class LoseClaimAnswers(int times) : DbCommandInterceptor
+    {
+        private int claims;
+
+        public int Claims => claims;
+
+        public override ValueTask<DbDataReader> ReaderExecutedAsync(
+            DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("SET s.[LastSentOn] = t.[Day]") && Interlocked.Increment(ref claims) <= times)
+            {
+                result.Dispose();
+                throw new TimeoutException();
+            }
+            return new(result);
+        }
+    }
+
+    private WebApplicationFactory<Program> Losing(LoseClaimAnswers lose) =>
+        api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.ConfigureDbContext<StiklingDbContext>(options => options.AddInterceptors(lose))));
+
+    [Fact]
+    public async Task A_claim_whose_answer_is_lost_is_still_sent_and_only_once()
+    {
+        var due = await SeedDue(3, devices: 1);
+        var lose = new LoseClaimAnswers(times: 1);
+        using var factory = Losing(lose);
+        var push = new FakePushSender();
+
+        await Send(factory.Services, push, SendTime);
+        await Send(api.Services, push, SendTime.AddMinutes(15));
+
+        Assert.Equal(2, lose.Claims);
+        Assert.All(due, id => Assert.Single(push.To(EndpointOf(id, 0))));
+    }
+
+    [Fact]
+    public async Task A_claim_that_never_gets_an_answer_is_given_back_for_the_next_run()
+    {
+        var due = await SeedDue(3, devices: 1);
+        using var factory = Losing(new LoseClaimAnswers(times: int.MaxValue));
+        var push = new FakePushSender();
+
+        await Send(factory.Services, push, SendTime);
+
+        Assert.Empty(push.Messages);
+        Assert.All((await Schedules()).Values, s => Assert.Equal(SendTime, s.NextSendAt));
+
+        await Send(api.Services, push, SendTime.AddMinutes(15));
+        Assert.All(due, id => Assert.Single(push.To(EndpointOf(id, 0))));
+    }
+
     [Fact]
     public async Task Stopping_during_a_push_finishes_all_devices_for_started_people()
     {

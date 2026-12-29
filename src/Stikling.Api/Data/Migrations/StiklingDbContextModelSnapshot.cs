@@ -385,6 +385,9 @@ namespace Stikling.Api.Data.Migrations
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("ClaimId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("DaysJson")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
