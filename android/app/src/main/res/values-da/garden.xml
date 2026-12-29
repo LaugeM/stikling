@@ -4,6 +4,8 @@
     <string name="garden_gone">Posten er fjernet. Den er ikke blevet gemt igen.</string>
     <string name="garden_changed">Posten er ændret på en anden enhed. Luk formularen, og åbn den igen for at se den nyeste udgave.</string>
     <string name="garden_legacy_ingredient_rows">Denne kladde blev åbnet i en ældre udgave af appen. Ændringerne af ingredienserne kan ikke gemmes sikkert. Luk formularen, åbn opskriften igen, og lav ændringerne. Intet er gemt.</string>
+    <string name="garden_stock_uncertain">Det gamle lagerark kan ikke vise, om der allerede er trukket fra. Lageret er uændret.</string>
+    <string name="garden_stock_recorded">Lageret er allerede opdateret for denne blanding. Der er ikke ændret noget.</string>
     <string name="garden_remove_named">Fjern %1$s</string>
     <string name="garden_remove_dated">Fjern, %1$s</string>
     <string name="garden_pick_past_day">Vælg i dag eller en tidligere dato.</string>

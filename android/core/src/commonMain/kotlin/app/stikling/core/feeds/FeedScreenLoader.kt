@@ -101,7 +101,10 @@ class FeedScreenLoader(private val store: RecordStore, private val space: Record
                 }.sortedWith(compareByDescending<FeedPlantHistory> { it.dates.first() }.thenBy(order) { it.displayName })
                 FeedCard(feed,count(ls),history,cans[id].orEmpty(),feedDoses(feed,names))
             }
-            val recipes=live("treatmentRecipes")
+            // The raw recipe is kept for editing; first read its typed doses under the same
+            // retry/error boundary as products. Neither a list card nor a read-only calculator
+            // should be the first place that discovers an unreadable quantity or enum.
+            val recipes=live("treatmentRecipes").onEach { FeedScreenRules.initial(FeedCatalogue.TreatmentRecipe,it) }
             val ingredients=(labels.commonIngredients + recipes.flatMap { it.screenRows("ingredients") }.mapNotNull { formText(it.text("name")) })
                 .distinctBy(DotNetText::ignoreCaseKey)
             val treatments=live("pestTreatments").groupBy { it.idAt("recipeId") }
