@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.stikling.*
+import app.stikling.R
 import app.stikling.core.shelves.*
 import app.stikling.core.sync.PhotoSize
 import app.stikling.readings.*

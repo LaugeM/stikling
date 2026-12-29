@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.*
+import app.stikling.R
 import app.stikling.core.edits.*
 import app.stikling.core.storage.RawRecord
 import app.stikling.edits.*

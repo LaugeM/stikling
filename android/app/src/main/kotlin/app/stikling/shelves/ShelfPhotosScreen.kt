@@ -10,6 +10,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.*
+import app.stikling.R
 import app.stikling.core.care.SubjectType
 import app.stikling.core.lights.RoomScreenEdits
 import app.stikling.core.shelves.*
