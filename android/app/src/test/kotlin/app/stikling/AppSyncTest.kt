@@ -282,6 +282,44 @@ class AppSyncTest {
     }
 
     @Test
+    fun interruptedPlantUploadResumesAfterSwitchAndTemporaryReadOnlyAccess() = exercise {
+        role = "editor"
+        joined = """,{"id":"$home","name":"Home","role":"editor","isOwner":true}"""
+        shown()
+        choose(checkNotNull(finished().active), shared)
+        val work = active()
+        assertEquals(collectionSpace(person, shared), work.space)
+        assertTrue(work.canEdit)
+        val plant = record("plants", """{"id":"${id(7)}","updatedAt":"2026-01-02T00:00:00Z","nickname":"Blue fern"}""", work.space)
+        val post = "first POST /collections/$shared/records"
+        store.saveLocal(listOf(plant))
+        before = { call -> if (call == post) throw IOException("offline before receipt") else null }
+        assertTrue(refreshed().failed)
+        assertTrue(post in requests)
+        assertTrue(store.isPending(plant.key))
+
+        choose(work, home)
+        before = { null }
+        role = "viewer"
+        requests.clear()
+        val readOnly = refreshed()
+        assertEquals(home, readOnly.active?.collectionId)
+        assertEquals(CollectionRole.Viewer, readOnly.memberships.single { it.id == shared }.role)
+        assertTrue(requests.none { it.endsWith("/records") && " POST " in it })
+        assertEquals(plant.json, store.find(plant.key)?.json)
+        assertTrue(store.list(own, "plants").isEmpty())
+
+        role = "editor"
+        choose(active(), shared)
+        val restored = refreshed()
+        assertEquals(shared, restored.active?.collectionId)
+        assertEquals(CollectionRole.Editor, restored.active?.role)
+        assertEquals(listOf(post), requests.filter { it.endsWith("/records") && " POST " in it })
+        assertTrue(pushes.single().contains(plant.json))
+        assertFalse(store.isPending(plant.key))
+    }
+
+    @Test
     fun signedInRestoreChecksMeAgainEvenAfterASuccessfulSync() = exercise {
         shown()
         val editor = checkNotNull(finished().active)
