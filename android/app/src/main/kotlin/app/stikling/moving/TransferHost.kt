@@ -24,6 +24,7 @@ import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditBase
 import app.stikling.core.imports.*
 import app.stikling.core.moving.*
+import app.stikling.imports.ReceiptFile
 import app.stikling.core.names.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
