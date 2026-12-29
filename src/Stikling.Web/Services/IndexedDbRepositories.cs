@@ -122,6 +122,8 @@ public sealed class IndexedDbSitterSheetRepository(IndexedDb db, TimeProvider ti
     : IndexedDbEntityRepository<SitterSheet>(db, time, RecordKinds.SitterSheets), ISitterSheetRepository
 {
     protected override IReadOnlyList<string> Validate(SitterSheet sheet) => [];
+
+    public Task<bool> CreateIfMissingAsync(SitterSheet sheet) => SaveIfNewAsync(sheet);
 }
 
 public sealed class IndexedDbReceivedHistoryRepository(IndexedDb db, TimeProvider time)

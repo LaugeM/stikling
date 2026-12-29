@@ -1,5 +1,6 @@
 package app.stikling.core.stock
 
+import app.stikling.core.today.sortName
 import app.stikling.core.measurements.*
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.MIN_INSTANT
@@ -123,7 +124,7 @@ object ShelfReader {
             ShelfRow(supply, name, form, level, amount, countedOn,
                 known.lastOrNull { it.mark() == StockMark.Bought }, useBy(form.openedOn, form.keepsMonths),
                 hasMarks = known.any { it.mark() == StockMark.Bought || it.mark() == StockMark.Counted })
-        }.sortedWith(compareBy({ it.name.shelfOrder(language) }, { it.raw.key.id }))
+        }.sortedWith(compareBy({ it.name.sortName(language) }, { it.raw.key.id }))
         val byId = statuses.associateBy { it.raw.key.id }
         val loose = live(items)
         fun looseLine(item: RawRecord) = ShoppingLine(pot[item.data.idAt("potId")]?.let(potName) ?: item.data.text("text").orEmpty(), null, item, null)

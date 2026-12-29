@@ -176,7 +176,7 @@ class MeasurementWrites(private val c: WriteContext, private val role: Collectio
     private fun line(rows: List<Draft>): Pair<String, JsonArray> {
         val sorted = rows.sortedWith { a, b ->
             (a.kind?.ordinal ?: Int.MAX_VALUE).compareTo(b.kind?.ordinal ?: Int.MAX_VALUE)
-                .takeIf { it != 0 } ?: compareNames(DotNetText.lower(a.name.orEmpty()), DotNetText.lower(b.name.orEmpty()), danish)
+                .takeIf { it != 0 } ?: compareNames(a.name.orEmpty(), b.name.orEmpty(), danish)
         }
         fun argument(text: String? = null, tag: String? = null, number: JsonElement = JsonNull) = buildJsonObject {
             put("text", JsonPrimitive(text)); put("enum", JsonPrimitive(tag)); put("enums", JsonNull); put("number", number); put("day", JsonNull)

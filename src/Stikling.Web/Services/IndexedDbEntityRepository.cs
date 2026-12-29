@@ -49,6 +49,22 @@ public abstract class IndexedDbEntityRepository<T>(IndexedDb db, TimeProvider ti
 
     public async Task SaveAsync(T entity)
     {
+        await PrepareSaveAsync(entity);
+        await db.PutAsync(kind, entity);
+    }
+
+    /// <summary>A first save under a known id must not replace a record created elsewhere in the meantime.</summary>
+    protected async Task<bool> SaveIfNewAsync(T entity)
+    {
+        await PrepareSaveAsync(entity);
+        if (!await db.InsertAsync(kind, entity))
+            return false;
+        RecordAction.Wrote();
+        return true;
+    }
+
+    private async Task PrepareSaveAsync(T entity)
+    {
         Check(entity);
         var now = time.GetUtcNow();
         if (entity.CreatedAt == default)
@@ -60,8 +76,6 @@ public abstract class IndexedDbEntityRepository<T>(IndexedDb db, TimeProvider ti
         // Later than the version already stored, also when the clock here is behind the one that wrote it, so
         // this edit doesn't lose to it
         entity.TouchUpdatedAt(now);
-
-        await db.PutAsync(kind, entity);
     }
 
     public async Task DeleteAsync(Guid id)

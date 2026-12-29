@@ -1,0 +1,99 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="st_history_loading">Loading…</string>
+  <string name="st_history_family_start_propagation">Start a propagation</string>
+  <string name="st_history_family_came_from_label">Where it came from</string>
+  <string name="st_history_sitter_print">Print or save as PDF</string>
+  <string name="st_history_spot_history_from_to">%1$s to %2$s</string>
+  <string name="st_history_spot_history_from">From %1$s</string>
+  <string name="st_history_spot_history_since">Since %1$s</string>
+  <string name="st_history_spot_history_gone">This room or spot is gone.</string>
+  <string name="st_history_photos">Photos</string>
+  <string name="st_history_notes">Notes</string>
+  <string name="st_history_came_from">Where it came from</string>
+  <string name="st_history_choose_all">All</string>
+  <string name="st_history_choose_none">None</string>
+  <string name="st_history_picked_of">%1$s of %2$s</string>
+  <string name="st_history_about_it">About it</string>
+  <string name="st_history_list_and">%1$s and %2$s</string>
+  <string name="st_history_given_away">%1$s given away</string>
+  <string name="st_history_sold_count">%1$s sold</string>
+  <string name="st_history_origin_purchased">Purchased</string>
+  <string name="st_history_origin_propagated">Propagated</string>
+  <string name="st_history_origin_grown_from_seed">Grown from seed</string>
+  <string name="st_history_origin_gift">Gift</string>
+  <string name="st_history_origin_swap">Swap</string>
+  <string name="st_history_origin_unknown">Unknown</string>
+  <string name="st_history_raised_nursery_grown">Nursery grown</string>
+  <string name="st_history_raised_tissue_culture">Tissue culture</string>
+  <string name="st_history_raised_seed">From seed</string>
+  <string name="st_history_raised_cutting">From a cutting or division</string>
+  <string name="st_history_raised_wild_collected">Wild collected</string>
+  <string name="st_history_type_cutting">Cutting</string>
+  <string name="st_history_type_corm">Corm</string>
+  <string name="st_history_type_offset">Offset / pup</string>
+  <string name="st_history_type_seed">Seed</string>
+  <string name="st_history_type_division">Division</string>
+  <string name="st_history_type_air_layer">Air layer</string>
+  <string name="st_history_type_leaf">Leaf</string>
+  <string name="st_history_type_other">Other</string>
+  <string name="st_history_status_died">Died</string>
+  <string name="st_history_status_given_away">Given away</string>
+  <string name="st_history_status_sold">Sold</string>
+  <string name="st_history_status_not_yours">Not yours</string>
+  <string name="st_history_status_potted_with_other">Potted with another plant</string>
+  <string name="st_history_status_lives_with">Lives with %1$s</string>
+  <plurals name="st_history_duration_day">
+    <item quantity="one">%1$s day</item>
+    <item quantity="other">%1$s days</item>
+  </plurals>
+  <plurals name="st_history_duration_week">
+    <item quantity="one">%1$s week</item>
+    <item quantity="other">%1$s weeks</item>
+  </plurals>
+  <plurals name="st_history_duration_month">
+    <item quantity="one">%1$s month</item>
+    <item quantity="other">%1$s months</item>
+  </plurals>
+  <plurals name="st_history_duration_year">
+    <item quantity="one">%1$s year</item>
+    <item quantity="other">%1$s years</item>
+  </plurals>
+  <plurals name="st_history_taken_cutting">
+    <item quantity="one">%1$d cutting</item>
+    <item quantity="other">%1$d cuttings</item>
+  </plurals>
+  <plurals name="st_history_taken_seed">
+    <item quantity="one">%1$d seed</item>
+    <item quantity="other">%1$d seeds</item>
+  </plurals>
+  <string name="st_history_load_failed">Couldn\'t load this right now.</string>
+  <string name="st_history_print_failed">Couldn\'t get the page ready to print. Press the button above to try again.</string>
+  <string name="st_history_maybe">Not sure</string>
+  <string name="st_history_measurements">Measurements</string>
+  <string name="st_history_close">Close</string>
+  <string name="st_history_card_from">from %1$s</string>
+  <string name="st_history_card_to_swap">%1$s to swap</string>
+  <string name="st_history_card_left">%1$s left</string>
+  <plurals name="st_history_rooted_in">
+    <item quantity="one">rooted in %1$d day</item>
+    <item quantity="other">rooted in %1$d days</item>
+  </plurals>
+  <string name="st_history_card_in_pot">%1$s in the pot</string>
+  <string name="st_history_cuttings_to_spare">Cuttings to spare</string>
+  <string name="st_history_up_for_swap">Up for swap</string>
+  <string name="st_history_medium_orchidbark">Orchid bark</string>
+  <string name="st_history_medium_leca">LECA</string>
+  <string name="st_history_medium_pon">PON</string>
+  <string name="st_history_medium_sphagnum">Sphagnum moss</string>
+  <string name="st_history_medium_cormriser">Corm riser</string>
+  <string name="st_history_medium_soil">Soil</string>
+  <string name="st_history_medium_perlite">Perlite</string>
+  <string name="st_history_medium_water">Water</string>
+  <string name="st_history_medium_other">Other</string>
+  <string name="st_history_batch_summary">%1$s× %2$s · %3$s</string>
+  <string name="story_family_tree_link">family tree</string>
+  <string name="story_see_family_tree">See the family tree</string>
+  <string name="story_share_and_print">Share and print</string>
+  <string name="story_share_print_hint">Label and story</string>
+</resources>

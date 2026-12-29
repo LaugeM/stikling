@@ -287,7 +287,9 @@ private fun Watering(ui: FormUi) {
     val feeds = ui.choices.feeds
     if (feeds.isEmpty()) {
         ChipLabel(stringResource(R.string.plant_form_feed))
-        return Hint(stringResource(R.string.plant_form_feed_none))
+        Hint(stringResource(R.string.plant_form_feed_none))
+        if (!draft.isNew) ui.openFeeds?.let { LinkButton(stringResource(R.string.feeds_feeds_title), it) }
+        return
     }
     val shown = feed.takeIf { feeds.any { it.id == feed } }
     Dropdown(stringResource(R.string.plant_form_feed), shown, listOf(null to stringResource(R.string.plant_form_feed_off)) + feeds.map { it.id to it.name },
@@ -316,9 +318,9 @@ private fun Quarantine(ui: FormUi) {
 @Composable
 private fun OwnFieldBox(ui: FormUi, field: FormField) {
     val danish = ui.text.danish
-    val value = ui.draft.ownField(field.id)
+    val value = ui.draft.ownFieldBox(field, danish)
     val error = field.problem(value, danish)?.let { ui.text.problem(it) }
-    fun set(text: String) = ui.update { it.ownField(field.id, text) }
+    fun set(text: String) = ui.update { it.typeOwnField(field, text, danish) }
     when {
         field.several && field.kind == FieldKind.Choice -> {
             ChipLabel(field.name)

@@ -142,6 +142,7 @@ internal fun TodayScreen(
     /** The collection [state] was read from, or null while that isn't known. */
     collection: String? = null,
     comingBack: TodayComingBackActions? = null,
+    onStocktake: (() -> Unit)? = null,
     onPlaceAfterMove: (() -> Unit)? = null,
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
@@ -222,7 +223,7 @@ internal fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack, onPlaceAfterMove)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove)
             }
         }
     }
@@ -248,6 +249,7 @@ private fun LazyListScope.ready(
     missingPhotos: @Composable () -> Unit,
     easyDay: EasyDay?,
     comingBack: TodayComingBackActions?,
+    canEdit: Boolean, onStocktake: (() -> Unit)?,
     onPlaceAfterMove: (() -> Unit)?,
 ) {
     item(key = "heading") { Heading(state.date) }
@@ -276,7 +278,13 @@ private fun LazyListScope.ready(
     state.upcoming?.let { item(key = "upcoming") { Reminder(it) } }
     state.away?.let { away -> item(key = "away") { AwayBlock(away, awayActions) } }
     state.back?.let { back -> item(key = "back") { BackPanel(back, onStartRound) } }
-    for (section in state.todo) section(section, onStartRound, expanded, careActions)
+    for (section in state.todo) {
+        // A role can change before the board is rebuilt.
+        if (section.key != "stocktake" || canEdit) {
+            section(section, onStartRound, expanded, careActions,
+                onStocktake = onStocktake.takeIf { section.key == "stocktake" && canEdit })
+        }
+    }
     state.worthALook?.let {
         val placement: (@Composable () -> Unit)? = if (state.stillToPlace > 0 && onPlaceAfterMove != null)
             ({ app.stikling.rooms.WaitingRoomButton(state.stillToPlace, onPlaceAfterMove) }) else null
@@ -471,6 +479,7 @@ private fun LazyListScope.section(
     onStartRound: ((RoundRequest) -> Unit)?,
     expanded: MutableMap<String, Boolean>,
     careActions: TodayCareActions?,
+    onStocktake: (() -> Unit)? = null,
     firstRow: (@Composable () -> Unit)? = null,
 ) {
     fun careGroups(prefix: String, groups: List<CareGroupUi>) {
@@ -508,7 +517,7 @@ private fun LazyListScope.section(
     }
     if (firstRow != null) item(key = "${section.key}:first") { firstRow() }
     if (section.key == "care") careErrorBanner(careActions?.careState?.error)
-    rows(section.key, section.rows, onStartRound)
+    rows(section.key, section.rows, onStartRound, onStocktake)
     careGroups(section.key, section.care)
     if (section.rows.isEmpty() && firstRow == null && section.empty != null) {
         item(key = "${section.key}:empty") {
@@ -536,9 +545,9 @@ private fun LazyListScope.section(
     item(key = "${section.key}:gap") { Spacer(Modifier.height(SectionGap - RowGap)) }
 }
 
-private fun LazyListScope.rows(prefix: String, rows: List<RowUi>, onStartRound: ((RoundRequest) -> Unit)?) {
+private fun LazyListScope.rows(prefix: String, rows: List<RowUi>, onStartRound: ((RoundRequest) -> Unit)?, onStocktake: (() -> Unit)? = null) {
     items(rows, key = { "$prefix:${it.key}" }, contentType = { "row" }) { row ->
-        RowCard(row, onStartRound, Modifier.padding(bottom = RowGap))
+        RowCard(row, onStartRound, Modifier.padding(bottom = RowGap), onStocktake)
     }
 }
 
@@ -559,13 +568,14 @@ private fun RoundButton(action: SectionAction, onStartRound: (RoundRequest) -> U
 
 /** The List Row: a tile, then the name and one meta line, on Surface with a hairline. */
 @Composable
-private fun RowCard(row: RowUi, onStartRound: ((RoundRequest) -> Unit)?, modifier: Modifier = Modifier) {
+private fun RowCard(row: RowUi, onStartRound: ((RoundRequest) -> Unit)?, modifier: Modifier = Modifier, onStocktake: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
     val openProblem = LocalOpenProblem.current
     // A row starts a round, opens its case, problem or order, or does nothing.
     val tap: (() -> Unit)? = row.round?.let { round -> onStartRound?.let { start -> { start(round) } } }
         ?: row.open?.let { page -> openProblem?.let { open -> { open(page) } } }
+        ?: onStocktake?.takeIf { row.key == "stocktake" }
     Row(
         modifier.fillMaxWidth()
             .clip(shape)

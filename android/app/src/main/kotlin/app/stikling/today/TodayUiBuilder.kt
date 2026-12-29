@@ -140,7 +140,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
             } else null,
             away = away?.let { away(it, day, SitterVisits.forDay(data, day)) },
             back = back(data, sections),
-            todo = if (away == null) todo(data, sections, fahrenheit) else emptyList(),
+            todo = if (away == null) todo(data, sections, fahrenheit, role == CollectionRole.Editor) else emptyList(),
             worthALook = if (reminders && !sections.holding) worthALook(sections, active) else null,
             onePlant = away == null,
             easyEnd = if (sections.isEasyDay && away == null) easyEnd(sections) else null,
@@ -246,7 +246,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         )
     }
 
-    private fun todo(data: TodayData, sections: TodaySections, fahrenheit: Boolean): List<SectionUi> {
+    private fun todo(data: TodayData, sections: TodaySections, fahrenheit: Boolean, canEdit: Boolean): List<SectionUi> {
         val day = sections.day
         val result = mutableListOf<SectionUi>()
         fun add(key: String, heading: String, rows: List<RowUi>, lead: String? = null) {
@@ -453,7 +453,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
             )
         }
 
-        if (!sections.holding && sections.stocktakeShows) {
+        if (canEdit && !sections.isEasyDay && !sections.holding && sections.stocktakeShows) {
             val total = sections.stocktakeTotal
             val meta = if (sections.stocktakeRemaining == total) {
                 plural(R.plurals.today_stocktake_all, total)

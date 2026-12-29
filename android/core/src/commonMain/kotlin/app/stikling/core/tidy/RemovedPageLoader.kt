@@ -100,7 +100,9 @@ private class RemovedSnapshot(private val space: RecordSpace, records: Map<Strin
         // The web reads the last spelling; sync reads exactly "deletedAt". A new deletion
         // may have replaced just one. Keep both versions for stale taps. When both say
         // removed, show the later event and match only its same-step timeline entries.
-        // A live web record remains live; a bare or malformed alias never makes it removed.
+        // For plants and cuttings, an exact sync tombstone hidden by an explicit web null
+        // is a real removal: offer it on its own and disclose it on each removed child.
+        // Leave apparently live photos/entries alone; never infer a deletion from a malformed date.
         val webValue = data.webField("deletedAt")
         val syncValue = data["deletedAt"]
         var deleteValue = webValue
@@ -108,7 +110,10 @@ private class RemovedSnapshot(private val space: RecordSpace, records: Map<Strin
             val web = timestamp(webValue.string, zone)
             val sync = timestamp(syncValue.string, zone)
             if (web != sync) differingRemovals[row.key] = RemovalSpellings(web, sync)
-            if (web != null && sync != null && sync > web) deleteValue = syncValue
+            val subject = row.key.kind == RecordKinds.plants.name || row.key.kind == RecordKinds.propagations.name
+            if (sync != null && ((web != null && sync > web) || (subject && webValue == JsonNull))) {
+                deleteValue = syncValue
+            }
         }
         val common = listOf("deletedAt", "updatedAt")
         val fields = when (row.key.kind) {

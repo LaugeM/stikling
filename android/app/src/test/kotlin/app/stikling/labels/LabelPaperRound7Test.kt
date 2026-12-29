@@ -132,6 +132,13 @@ class LabelPaperRound7Test {
         assertEquals("content", intent.clipData!!.getItemAt(0).uri.scheme)
         cleanLabelCopies(context.cacheDir)
         val directory = parent.listFiles()!!.single()
+        // The URI path must remain valid after the accepted handoff, even after a process restart.
+        assertTrue(LabelCopyCache(context.cacheDir).offer(directory, { true }) {
+            assertEquals(2, intent.clipData!!.itemCount)
+        })
+        LabelCopyCache(context.cacheDir, "new-process").clean(System.currentTimeMillis() - 86_400_000L)
+        assertTrue(directory.isDirectory)
+        assertTrue(context.contentResolver.openInputStream(intent.clipData!!.getItemAt(0).uri)!!.use { it.read() } >= 0)
         assertTrue(directory.setLastModified(1L))
         cleanLabelCopies(context.cacheDir)
         assertFalse(directory.exists())

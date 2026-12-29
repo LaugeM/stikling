@@ -28,13 +28,20 @@ import app.stikling.batchform.BatchFormRoute
 import app.stikling.labels.LabelSelectionHost
 import app.stikling.labels.labelRouteIds
 import app.stikling.labels.labelsPage
+import app.stikling.CatalogueDestination
 import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalOpenForms
 import app.stikling.plantform.PlantFormRoute
 import app.stikling.plantform.PlantFormSubject
 import app.stikling.plantform.rememberOpenForms
 import app.stikling.pots.PotsScreen
+import app.stikling.stocktake.StocktakeScreen
 import app.stikling.propagations.PropagationRoute
+import android.net.Uri
+import app.stikling.story.FamilyLinks
+import app.stikling.story.PlantFamily
+import app.stikling.story.PlantStoryPage
+import app.stikling.story.SpotHistoryPage
 import app.stikling.readings.RoomGrowLightsScreen
 import app.stikling.readings.RoomReadingsScreen
 import app.stikling.rooms.RoomsScreen
@@ -120,6 +127,14 @@ internal fun OpenPages(
                     else -> label
                 }, back, open)
             "room-list" -> RoomsScreen(view, onBack = back, backLabel = label, openPage = open)
+            "stocktake" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else StocktakeScreen(view, active,
+                    if (backLabel == R.string.round_back_today_button) R.string.today else R.string.plants,
+                    back = back)
+            }
             "plant" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 // For a moment after a change of collection the two can differ
@@ -129,8 +144,21 @@ internal fun OpenPages(
                     PlantLinks(back, label, { open("plant:$it") }, { open("room:$it") }, { open("propagation:$it") },
                         edit = { form("edit", id) }.takeIf { active.canEdit }, young = { form("new", id) }.takeIf { active.canEdit },
                         propagate = { form("newbatch", id) }.takeIf { active.canEdit },
-                        labels = { open(labelsPage(plants = id)) }))
+                        labels = { open(labelsPage(plants = id)) },
+                        story = { open("story:$id") }, family = { open("family:$id") }))
             }
+            "story" -> PlantStoryPage(view, id, back)
+            "family" -> {
+                // A related tree returns to the previous tree, not to the newly focused plant.
+                // Escape the display name so a separator in a nickname cannot turn this into a form route.
+                val parent = id.substringAfter('?', "").takeIf { it.isNotEmpty() }?.let { Uri.decode(it) }
+                PlantFamily(view, id.substringBefore('?'), FamilyLinks(
+                    back, { open("family:$it") }, { open("plant:$it") }, { open("propagation:$it") },
+                    LocalOpenCross.current, { form("newbatch", it) }, { form("edit", it) },
+                    relatedFamily = { related, from -> open("family:$related?${Uri.encode(from)}") },
+                ), backLabel = parent?.let { stringResource(R.string.plant_story_family_title_of, it) })
+            }
+            "spot-history" -> SpotHistoryPage(view, id, back) { open("plant:$it") }
             // "edit" with the plant, or "new" with its parent when it has one
             "edit", "new" -> {
                 val (about, formId) = id.split('|', limit = 2)
@@ -139,7 +167,7 @@ internal fun OpenPages(
                 val isNew = page.startsWith("new:")
                 val subject = if (isNew) PlantFormSubject(formId, true, about.ifEmpty { null }) else PlantFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
-                else PlantFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = {
+                else PlantFormRoute(app, subject, formId, active, view.revision, label, openFeeds = { open("feeds:") }, leave = back, saved = {
                     // A new plant is shown where its form was
                     close(if (isNew) "plant:$formId" else null)
                 })
@@ -203,6 +231,12 @@ internal fun OpenPages(
             }
             // For someone who can't edit a wish, who gets the list in place of its form
             "wishlist" -> WishlistScreen(view, back)
+            "soil-mixes" -> CatalogueDestination.Soil.Open(view, label, id, back)
+            "products" -> CatalogueDestination.Products.Open(view, label, id, back)
+            "feeds" -> CatalogueDestination.Feeds.Open(view,
+                if (current.value.getOrNull(current.value.lastIndex - 1)?.startsWith("edit:") == true) R.string.plant_form_edit else label,
+                id.ifBlank { null }, back)
+            "treatment-recipes" -> CatalogueDestination.Recipes.Open(view, label, id, back)
             "pot" -> PotsScreen(view, back, shownId = id)
             // "wish-edit" with the wish, or "wish-new" for a new one with the id its photos wait for
             "wish-edit", "wish-new" -> {

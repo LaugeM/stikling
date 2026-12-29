@@ -70,7 +70,9 @@ internal data class Batch(val id:String, val medium:Int, val type:Int, val stage
 internal fun JsonObject.readBatch(language:String):Batch {
     val type = enumCode<PropagationType>(webField("type"),0)
     val rawAids = webField("rootingAids")
-    val aids = if (rawAids == null) emptyList() else rawAids.jsonArray.map { enumCode<Aid>(it,0) }
+    // StoredJson.WithoutNulls defaults a null list to [] and drops null members, not valid aids beside them.
+    val aids = if (rawAids == null || rawAids == JsonNull) emptyList()
+        else rawAids.jsonArray.filterNot { it == JsonNull }.map { enumCode<Aid>(it,0) }
     val potted = integer("pottedUpCount",0)!!; val failed = integer("failedCount",0)!!
     val id = id()
     val name = Propagation(id, nickname=text("nickname"), genus=text("genus"), species=text("species"), cultivar=text("cultivar"),

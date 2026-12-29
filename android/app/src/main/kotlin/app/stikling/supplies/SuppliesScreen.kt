@@ -53,7 +53,13 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.Announced
+import app.stikling.CatalogueDestination
 import app.stikling.CollectionView
+import app.stikling.numbers.NumbersMoneyScreen
+import app.stikling.orders.OrdersScreen
+import app.stikling.pots.PotsScreen
+import app.stikling.sellers.SellersScreen
+import app.stikling.plantform.KeepPage
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -77,14 +83,13 @@ internal fun suppliesViewModelKey(space: RecordSpace) = "supplies|${space.owner.
 
 /** The supplies under More, and the pages opened from there. */
 @Composable
-internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, onOpenSellers: () -> Unit = {}) {
-    SuppliesScreen(collection, onBack, initialPage = null, onOpenSellers = onOpenSellers)
+internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit) {
+    SuppliesScreen(collection, onBack, initialPage = null)
 }
 
 /** The stock and shopping links in spending open a specific page instead of the overview. */
 @Composable
-internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, initialPage: String?,
-    onOpenSellers: () -> Unit = {}) {
+internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, initialPage: String?) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
@@ -103,10 +108,11 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, init
     }
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active = sync.active?.takeIf { it.space == collection.space }
+    val related = open?.substringBefore(':')?.takeUnless { it == SHOPPING || it == STOCK }
     val load = { model.load(collection, page, language, text.mixing, text.pests) }
     // Also when the app comes to the front again, since "Bought today" and the use by texts go by the day
-    LifecycleStartEffect(collection, active, page, language) {
-        load()
+    LifecycleStartEffect(collection, active, page, language, related) {
+        if (related == null) load()
         onStopOrDispose {}
     }
 
@@ -132,14 +138,28 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, init
         Announced {
             model.said?.let { said -> Spacer(Modifier.size(1.dp).semantics { contentDescription = said }) }
         }
-        holder.SaveableStateProvider(pages.size) {
+        holder.KeepPage(pages.size) {
             val stock = read?.stock
             val shopping = read?.shopping
+            val parent = if (pages.dropLast(1).lastOrNull()?.substringBefore(':') == STOCK || (pages.size == 1 && initialPage?.substringBefore(':') == STOCK))
+                R.string.supplies_stock_shopping_stock_link else R.string.supplies_supplies_back_to_supplies
+            val showId = open?.substringAfter(':', "")?.ifEmpty { null }
             when {
+                related != null && active == null -> Loading()
+                related in setOf("soil-mixes", "products", "pots") && active?.canEdit != true ->
+                    LaunchedEffect(related, active) { back() }
+                related == "orders" -> OrdersScreen(collection, checkNotNull(active), back, parent)
+                related == "sellers" -> SellersScreen(collection, onBack = back, fromSupplies = true)
+                related == "money" -> NumbersMoneyScreen(collection, onBack = back, onSupplies = back)
+                related == "pots" -> PotsScreen(collection, onBack = back, backLabel = parent)
+                related == "soil-mixes" -> CatalogueDestination.Soil.Open(collection, parent, null, back)
+                related == "products" -> CatalogueDestination.Products.Open(collection, parent, null, back)
+                related == "feeds" -> CatalogueDestination.Feeds.Open(collection, parent, showId, back)
+                related == "treatment-recipes" -> CatalogueDestination.Recipes.Open(collection, parent, showId, back)
                 page == SuppliesPage.Stock && stock != null ->
-                    StockPage(model, stock, text, back, show = open?.substringAfter(':', "")?.ifEmpty { null }) { go(SHOPPING) }
+                    StockPage(model, stock, text, back, show = showId, openPots = { go("pots") }) { go(SHOPPING) }
                 page == SuppliesPage.Shopping && shopping != null -> ShoppingPage(model, shopping, text, back) { go(STOCK) }
-                else -> Overview(collection.space.id, model, read?.overview.takeIf { page == SuppliesPage.Overview }, page, text, back, load, ::go, onOpenSellers)
+                else -> Overview(collection.space.id, model, read?.overview.takeIf { page == SuppliesPage.Overview }, page, text, back, load, ::go, active?.canEdit == true)
             }
         }
     }
@@ -148,7 +168,7 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, init
 @Composable
 private fun Overview(
     collection: String, model: SuppliesViewModel, data: SuppliesPageData?, page: SuppliesPage, text: StockText, back: () -> Unit, retry: () -> Unit, open: (String) -> Unit,
-    onOpenSellers: () -> Unit,
+    canEdit: Boolean,
 ) {
     val title = when (page) {
         SuppliesPage.Overview -> R.string.supplies_supplies_back_to_supplies
@@ -163,8 +183,12 @@ private fun Overview(
                 if (data.due.isNotEmpty()) {
                     wide { SectionLabel(stringResource(R.string.supplies_supplies_use_up_soon_heading, data.due.size)) }
                     for (line in data.due) item(key = "due:${line.kind}:${line.id}") {
-                        // Feeds and treatment recipes have no page in the app yet
-                        DueRow(line, text.due(line, model.today()), if (line.kind == DueKind.Supply) ({ open("$STOCK:${line.id}") }) else null)
+                        val dest = when (line.kind) {
+                            DueKind.Supply -> STOCK
+                            DueKind.Feed -> "feeds"
+                            DueKind.Recipe -> "treatment-recipes"
+                        }
+                        DueRow(line, text.due(line, model.today())) { open("$dest:${line.id}") }
                     }
                 }
                 // The groups of the web, with a row for each page the app has
@@ -174,17 +198,47 @@ private fun Overview(
                 }
                 item { SuppliesRow(R.drawable.ic_box, R.string.supplies_stock_shopping_stock_link, text.stockRow(data.stock)) { open(STOCK) } }
                 item {
+                    val detail = if (data.ordersOnWay == 0) stringResource(R.string.supplies_orders_supplies_orders_none)
+                        else stringResource(R.string.supplies_orders_supplies_orders_on_the_way, data.ordersOnWay)
+                    SuppliesRow(R.drawable.ic_parcel, R.string.orders_list_title, detail) { open("orders") }
+                }
+                item {
                     val sellers = data.sellers
                     val detail = if (sellers == 0) stringResource(R.string.promises_sellers_supplies_supplies_sellers_none)
                         else pluralStringResource(R.plurals.promises_sellers_supplies_supplies_seller, sellers, sellers)
-                    SuppliesRow(R.drawable.ic_tag, R.string.promises_sellers_supplies_supplies_sellers, detail, onOpenSellers)
+                    SuppliesRow(R.drawable.ic_tag, R.string.promises_sellers_supplies_supplies_sellers, detail) { open("sellers") }
                 }
+                item { SuppliesRow(R.drawable.ic_box, R.string.money_title, stringResource(R.string.catalog_nav_money)) { open("money") } }
+                wide { SectionLabel(stringResource(R.string.supplies_supplies_supplies_group_potting)) }
+                if (canEdit) {
+                    item {
+                        val parts = mutableListOf<String>()
+                        if (data.plainTypes > 0) parts += stringResource(R.string.supplies_supplies_pots_free,
+                            pluralStringResource(R.plurals.supplies_supplies_pot, data.potsHere, data.potsHere), data.potsFree)
+                        if (data.containers > 0) parts += pluralStringResource(R.plurals.supplies_supplies_container, data.containers, data.containers)
+                        SuppliesRow(R.drawable.ic_pot, R.string.pots_title, parts.joinToString(", ").ifEmpty { stringResource(R.string.supplies_supplies_pots_none) }) { open("pots") }
+                    }
+                    item {
+                        val count = catalogueCount(data.mixes, R.plurals.catalog_nav_mix, R.string.catalog_nav_mixes_none)
+                        val detail = if (data.retired > 0) stringResource(R.string.catalog_nav_retired, count, data.retired) else count
+                        SuppliesRow(R.drawable.ic_care_repot, R.string.soil_mixes_mixes_title, detail) { open("soil-mixes") }
+                    }
+                    item { SuppliesRow(R.drawable.ic_box, R.string.feeds_products_title,
+                        catalogueCount(data.products, R.plurals.catalog_nav_product, R.string.catalog_nav_products_none)) { open("products") } }
+                }
+                item { SuppliesRow(R.drawable.ic_care_feed, R.string.feeds_feeds_title,
+                    catalogueCount(data.feeds, R.plurals.catalog_nav_feed, R.string.catalog_nav_feeds_none)) { open("feeds") } }
+                item { SuppliesRow(R.drawable.ic_pest, R.string.feeds_treat_recipes_link,
+                    catalogueCount(data.recipes, R.plurals.catalog_nav_recipe, R.string.catalog_nav_recipes_none)) { open("treatment-recipes") } }
             }
             model.failed -> wide { Retry(R.string.supplies_failed, retry) }
             else -> wide { Loading(Modifier.padding(32.dp)) }
         }
     }
 }
+
+@Composable private fun catalogueCount(count: Int, plural: Int, empty: Int): String =
+    if (count == 0) stringResource(empty) else pluralStringResource(plural, count, count)
 
 /** A row that opens a page, with what is on it. */
 @Composable

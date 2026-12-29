@@ -327,6 +327,10 @@
     <value>Looking after the plants</value>
     <comment>The title of the plant-sitter sheet.</comment>
   </data>
+  <data name="SitterListTitle" xml:space="preserve">
+    <value>Plants on the sheet</value>
+    <comment>Heading of the owner's plant picker and of the sheet when room and spot names are hidden.</comment>
+  </data>
   <data name="SitterElsewhere" xml:space="preserve">
     <value>Elsewhere</value>
     <comment>The heading for plants and cuttings that are in no room, on the plant-sitter sheet.</comment>

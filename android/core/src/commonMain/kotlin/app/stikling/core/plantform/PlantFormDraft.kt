@@ -254,6 +254,15 @@ data class PlantFormDraft(
         return with("goodMonths" to withMonths(values["goodMonths"], kind.name, if (month in now) now - month else (now + month).sorted()))
     }
 
+    /** What the form displays, distinct from the invariant text saved with the record. */
+    fun ownFieldBox(field: FormField, danish: Boolean): String =
+        ownFields[field.id] ?: field.boxed(ownField(opened, field.id), danish)
+
+    fun typeOwnField(field: FormField, text: String, danish: Boolean): PlantFormDraft {
+        val stored = ownField(opened, field.id)
+        return ownField(field.id, if (text == field.boxed(stored, danish)) stored else text)
+    }
+
     fun ownField(id: String): String = ownFields[id] ?: ownField(opened, id)
     fun ownField(id: String, text: String) = copy(ownFields = if (text == ownField(opened, id)) ownFields - id else ownFields + (id to text))
 

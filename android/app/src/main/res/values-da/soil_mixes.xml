@@ -70,6 +70,8 @@
   <string name="soil_mixes_mixes_measure_out">Mål op</string>
   <string name="soil_mixes_mixes_mixing_again">Blander den igen</string>
   <string name="soil_mixes_mixes_name_placeholder">fx Grov jord</string>
+  <string name="soil_mixes_mixes_move_down">Flyt %1$s ned</string>
+  <string name="soil_mixes_mixes_move_up">Flyt %1$s op</string>
   <string name="soil_mixes_mixes_no_longer_mixed">Blandes ikke længere</string>
   <string name="soil_mixes_mixes_no_longer_mixing">Blander den ikke længere</string>
   <string name="soil_mixes_mixes_no_plants_in_it">ingen planter i den</string>

@@ -149,6 +149,10 @@ internal fun PlantsScreen(
                                     }
                                 }
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                                    if (canEdit && !selecting) TextButton(
+                                        onClick = { pages = listOf("stocktake") },
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                    ) { Text(stringResource(R.string.today_stocktake)) }
                                     if (canEdit && !selecting) TextButton(onClick = { pages = listOf("plant-import:") },
                                         modifier = Modifier.heightIn(min = 48.dp)) {
                                         Text(stringResource(R.string.r7_transfer_account_importtitle))
