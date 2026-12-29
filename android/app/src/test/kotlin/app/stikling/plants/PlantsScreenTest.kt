@@ -71,6 +71,22 @@ class PlantsScreenTest {
     }
 
     @Test
+    fun aSinglePlantLabelReturnsToItsProfile() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Aloe").performClick()
+        await("About this plant")
+        ui.onNodeWithContentDescription("More about this plant").performClick()
+        await("Print a label")
+        ui.onNodeWithText("Print a label").performScrollTo().performClick()
+        await("Leave out Aloe")
+        ui.onNodeWithText("Leave out Mint").assertDoesNotExist()
+        ui.onNodeWithText("Back").performClick()
+        await("About this plant")
+    }
+
+    @Test
     fun profileAndTabNavigationKeepSearchAndGrid() {
         seed(MainSpaces.collection, "Aloe")
         ui.onNodeWithText("Plants").performClick()
