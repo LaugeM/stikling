@@ -16,8 +16,11 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import app.stikling.problems.BackButton
+import app.stikling.problems.Title
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.*
@@ -43,7 +46,7 @@ import kotlinx.serialization.json.*
  * Open from Away / Sitter sheet. Host owns back navigation and routes away, away/new or away/{id}.
  */
 @Composable
-internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit) {
+internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit, fromAway: Boolean = false) {
     val context = LocalContext.current
     val app = context.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
@@ -210,16 +213,10 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TextButton(onClick = onBack, enabled = !busy && field == null) {
-                Text(stringResource(R.string.back))
-            }
-            Text(
-                stringResource(R.string.sitter_sheet_page_title),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            Text(stringResource(R.string.sitter_sheet_intro))
-            Text(stringResource(R.string.sitter_private_notes))
+            if (field == null) BackButton(stringResource(if (fromAway) R.string.away_title else R.string.more), onBack)
+            Title(stringResource(R.string.sitter_sheet_away_sitter_sheet))
+            Muted(stringResource(R.string.sitter_sheet_intro))
+            Muted(stringResource(R.string.sitter_private_notes))
             if (loadFailed) {
                 Text(stringResource(R.string.ci_load_failed))
                 Button(onClick = { seq++ }) { Text(stringResource(R.string.plants_retry)) }
@@ -241,7 +238,7 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                     else -> R.string.sitter_sheet_options_label
                 }
             if (current != null) {
-                ElevatedCard {
+                Panel {
                     Column(Modifier.padding(12.dp)) {
                         if (editingText)
                             OutlinedTextField(
@@ -431,7 +428,8 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                     )
                 )
             if (p.showNoPace) Text(stringResource(R.string.sitter_sheet_no_pace))
-            Button(
+            PrimaryButton(
+                text = stringResource(R.string.sitter_sheet_print),
                 enabled = !printing && current == null,
                 onClick = {
                     if (!printing) {
@@ -484,9 +482,7 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         }
                     }
                 },
-            ) {
-                Text(stringResource(R.string.sitter_sheet_print))
-            }
+            )
             TextButton(
                 enabled = current == null,
                 onClick = {
@@ -530,7 +526,7 @@ internal fun SitterSheet(onNavigate: (String) -> Unit, onBack: () -> Unit) {
             p.groups.forEach { g ->
                 Text(g.heading, style = MaterialTheme.typography.titleMedium)
                 g.cards.forEach { c ->
-                    ElevatedCard(Modifier.fillMaxWidth()) {
+                    Panel {
                         Column(Modifier.padding(12.dp)) {
                             Text(c.label, style = MaterialTheme.typography.titleMedium)
                             if (p.showPhotos && c.photoId != null) {

@@ -35,6 +35,7 @@ internal data class MoreEntry(
 internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Care, R.string.treatment_plans_plans_title, MoreDestination.TreatmentPlans),
     MoreEntry(MoreGroup.Care, R.string.away_title, MoreDestination.Away()),
+    MoreEntry(MoreGroup.Care, R.string.sitter_sheet_away_sitter_sheet, MoreDestination.Sitter, editorOnly = true),
     MoreEntry(MoreGroup.Collection, R.string.wishes_wishlist_title, MoreDestination.Wishlist),
     MoreEntry(MoreGroup.Rooms, R.string.rooms_title, MoreDestination.Rooms),
     MoreEntry(MoreGroup.Supplies, R.string.more_all_supplies, MoreDestination.Supplies),
@@ -84,8 +85,12 @@ internal sealed interface MoreDestination {
     @Serializable data object Sitter : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
             SitterSheet(onNavigate = { route ->
-                if (route == "away") back() else open(Away(editId = route.removePrefix("away/")))
-            }, onBack = back)
+                when {
+                    route != "away" -> open(Away(editId = route.removePrefix("away/")))
+                    previous is Away -> back()
+                    else -> open(Away())
+                }
+            }, onBack = back, fromAway = previous is Away)
         }
     }
 
