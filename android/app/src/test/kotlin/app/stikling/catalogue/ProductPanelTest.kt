@@ -28,13 +28,13 @@ import org.robolectric.annotation.GraphicsMode
 class ProductPanelTest : GardenUiHarness() {
     @Test fun savedProductIsListedWithItsNameAndDose(){
         add("products","Synthetic A", ""","defaultDose":1,"per":1,"unit":"Grams","perUnit":"Litres" """)
-        show{ProductsScreen(it,{})}; waitFor("Synthetic A");rule.onNodeWithText("Synthetic A").assertExists()
+        show{ProductsScreen(it,back={})}; waitFor("Synthetic A");rule.onNodeWithText("Synthetic A").assertExists()
         rule.onNodeWithText("1 g per 1 L",substring=true).assertExists()
     }
 
     @Test fun saveAsksAboutTheChangedNameAndKeepsTheRemoteNoteAfterMineIsChosen() {
         add("products","Opening")
-        show { ProductsScreen(it,{}) };waitFor("Opening")
+        show { ProductsScreen(it,back={}) };waitFor("Opening")
         rule.onNodeWithText(app.getString(R.string.rooms_edit)).performScrollTo().performClick()
         val field=hasSetTextAction() and hasText(app.getString(R.string.plant_form_name))
         rule.waitUntil(12000) { rule.onAllNodes(field).fetchSemanticsNodes().isNotEmpty() }
@@ -52,7 +52,7 @@ class ProductPanelTest : GardenUiHarness() {
     }
     @Test fun anUnreadableProductShowsTheReadingErrorAndRetryCanRecover() {
         add("products","Synthetic unreadable", ""","per":null""")
-        show { ProductsScreen(it,{}) }
+        show { ProductsScreen(it,back={}) }
         val error=app.getString(R.string.problems_app_read_failed)
         waitFor(error)
         rule.onNodeWithText("Synthetic unreadable").assertDoesNotExist()

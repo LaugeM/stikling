@@ -36,13 +36,13 @@ class FeedPanelTest : GardenUiHarness() {
     @Test fun feedEntryOpensProductsAndReturnsWithoutRequiringAMoreMenu() {
         show { collection ->
             var products by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-            if (products) ProductsScreen(collection) { products = false }
+            if (products) ProductsScreen(collection, R.string.feeds_feeds_title) { products = false }
             else FeedsScreen(collection, {}, toProducts = { products = true })
         }
         waitFor("No feeds yet.")
         rule.onNodeWithText("Fertiliser and products").performScrollTo().performClick()
         waitFor("+ Add a product")
-        rule.onNodeWithText("Back").performScrollTo().performClick()
+        rule.onNode(hasClickAction() and hasText("Feed mixes")).performScrollTo().performClick()
         waitFor("No feeds yet.")
     }
 

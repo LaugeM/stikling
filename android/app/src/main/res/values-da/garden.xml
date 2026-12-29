@@ -3,4 +3,5 @@
     <string name="garden_save_failed">Kunne ikke gemme. Dine ændringer står her stadig. Prøv igen.</string>
     <string name="garden_gone">Posten er fjernet. Den er ikke blevet gemt igen.</string>
     <string name="garden_changed">Posten er ændret på en anden enhed. Luk formularen, og åbn den igen for at se den nyeste udgave.</string>
+    <string name="garden_legacy_ingredient_rows">Denne kladde blev åbnet i en ældre udgave af appen. Ændringerne af ingredienserne kan ikke gemmes sikkert. Luk formularen, åbn opskriften igen, og lav ændringerne. Intet er gemt.</string>
 </resources>

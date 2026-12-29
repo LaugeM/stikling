@@ -43,6 +43,36 @@ internal fun volume(draft:JsonObject)=runCatching {
     SoilMixPageRules.litres(draft.txt("volume").replace(',','.'),draft.txt("unit")=="Millilitres")
 }.getOrNull()?.takeIf { it.toBigDecimalOrNull()?.signum()==1 }
 
+/** Doses.Symbol has two distinct fallback units. Never relabel an unknown water unit
+ * as millilitres: the shared calculation interprets only Millilitres as a 1:1000 dilution. */
+internal fun displayWaterUnit(raw: String) = if (raw == "Millilitres") raw else "Litres"
+internal fun displayDoseUnit(raw: String) = if (raw == "Grams" || raw == "Drops") raw else "Millilitres"
+internal fun measuredNumber(value: String): String =
+    value.toBigDecimal().setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+
+/** Row origins live only in the saveable edit envelope, never in the wire record. */
+internal fun ingredientOrigins(draft: JsonObject, source: JsonObject): List<Int?>? {
+    val rows = draft.rows("ingredients")
+    val saved = draft["_origins"] as? JsonArray ?: return null
+    if (saved.size != rows.size) return null
+    val known = source.rows("ingredients").indices
+    val positions = saved.map { element ->
+        if (element == JsonNull) null
+        else (element as? JsonPrimitive)?.intOrNull?.takeIf { it in known } ?: return null
+    }
+    val used = positions.filterNotNull()
+    // Absence/invalidity is a legacy draft, not an array of intentionally new ingredients.
+    return positions.takeIf { used.size == used.distinct().size }
+}
+
+/** More editing of a restored legacy form must not manufacture origins that were never saved. */
+internal fun withIngredientRows(draft: JsonObject, source: JsonObject, rows: List<JsonObject>,
+                                oldPositions: List<Int?>): JsonObject {
+    val next = draft.with("ingredients", JsonArray(rows))
+    val origins = ingredientOrigins(draft, source) ?: return JsonObject(next - "_origins")
+    return next.with("_origins", JsonArray(oldPositions.map { pos -> JsonPrimitive(pos?.let(origins::getOrNull)) }))
+}
+
 internal fun stockLine(id:String,name:String,what:String,amount:String?,unit:String?)=buildJsonObject {
     put("id",id);put("name",name);put("what",what);put("amount",amount.orEmpty());put("unit",unit.orEmpty());put("selected",true)
 }

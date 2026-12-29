@@ -33,41 +33,54 @@ import kotlinx.serialization.json.*
 
 @Composable private fun FeedList(ui:GardenUi,toProducts:()->Unit) {
     val page=ui.data.feeds!!
-    Header(stringResource(R.string.feeds_feeds_title));Text(stringResource(R.string.feeds_feeds_intro))
+
     if(ui.editor) {
-        Action(R.string.feeds_feeds_add_button){ui.edit()}
+        CataloguePrimary(R.string.feeds_feeds_add_button, !ui.saving){ui.edit()}
         Action(R.string.feeds_products_link){toProducts()}
     }
     if(page.feeds.isEmpty()) {
-        Header(stringResource(R.string.feeds_feeds_empty_title));Text(stringResource(R.string.feeds_feeds_empty_hint))
+        CatalogueEmpty(R.string.feeds_feeds_empty_title, R.string.feeds_feeds_empty_hint)
     }
     page.feeds.forEach { card -> key(card.feed.txt("id")) {
         val row=card.feed
-        HorizontalDivider();Header(row.txt("name"))
-        val n=card.use.count
-        var showPlants by rememberSaveable { mutableStateOf(false) }
-        val usage=if(n==0) stringResource(R.string.feeds_feeds_not_given) else stringResource(R.string.feeds_feeds_given,
-            plantCount(n),ui.day(card.use.lastUsed.toString()))
-        if (n>0) Action(usage){showPlants=!showPlants} else Text(usage)
-        if(showPlants) card.plants.forEach { plant ->
-            if(plant.inCollection) Action(plant.displayName){ui.plant(plant.plant.txt("id"))} else Text(plant.displayName)
-            val dates=plant.dates.joinToString(", ") {ui.day(it.toString())}
-            Text(if(plant.more>0)stringResource(R.string.feeds_feeds_dates_more,dates,plant.more) else dates)
+        CatalogueCard(ui, row.txt("id")) {
+            Header(row.txt("name"))
+            val n=card.use.count
+            var showPlants by rememberSaveable { mutableStateOf(false) }
+            val usage=if(n==0) stringResource(R.string.feeds_feeds_not_given) else stringResource(R.string.feeds_feeds_given,
+                plantCount(n),ui.day(card.use.lastUsed.toString()))
+            if (n>0) Action(usage){showPlants=!showPlants} else Text(usage)
+            if(showPlants) card.plants.forEach { plant ->
+                if(plant.inCollection) Action(plant.displayName){ui.plant(plant.plant.txt("id"))} else Text(plant.displayName)
+                val dates=plant.dates.joinToString(", ") {ui.day(it.toString())}
+                Text(if(plant.more>0)stringResource(R.string.feeds_feeds_dates_more,dates,plant.more) else dates)
+            }
+            History(ui,row,card.cans,false)
+            card.doses.forEach { DoseLine(it) }
+            if(row.txt("notes").isNotBlank()) Text(row.txt("notes"))
+            val measure = { ui.open("measure", row, volumeForm()) }
+            if (!ui.editor && card === page.feeds.first())
+                CataloguePrimary(R.string.feeds_feeds_mix_batch, true, measure)
+            else Action(R.string.feeds_feeds_mix_batch, click = measure)
+            EditDelete(ui,row,if(n>0) stringResource(R.string.feeds_feeds_delete_given,row.txt("name"),plantCount(n))
+                else stringResource(R.string.feeds_feeds_delete_confirm,row.txt("name")))
         }
-        History(ui,row,card.cans,false)
-        card.doses.forEach { DoseLine(it) }
-        if(row.txt("notes").isNotBlank()) Text(row.txt("notes"))
-        Action(R.string.feeds_feeds_mix_batch){ui.open("measure",row,volumeForm())}
-        EditDelete(ui,row,if(n>0) stringResource(R.string.feeds_feeds_delete_given,row.txt("name"),plantCount(n))
-            else stringResource(R.string.feeds_feeds_delete_confirm,row.txt("name")))
     }}
 }
 
 @Composable internal fun plantCount(n:Int)=androidx.compose.ui.res.pluralStringResource(R.plurals.ci_plants,n,n)
 @Composable internal fun DoseLine(row:JsonObject) {
-    val rate=FeedScreenRules.rate(row)
-    Text(listOfNotNull(row.txt("name"),rate?.let { it.amount+" "+unitName(it.unit)+" "+stringResource(R.string.feeds_dose_per)+" "+it.per+" "+unitName(it.perUnit) }).joinToString(" · "))
+    val rate = FeedScreenRules.rate(row)
+    val label = rate?.let {
+        val quantity = doseText(it.amount, it.unit, it.singleDrop)
+        quantity + " " + stringResource(R.string.feeds_dose_per) + " " + it.per + " " + unitName(displayWaterUnit(it.perUnit))
+    }
+    Text(listOfNotNull(row.txt("name"), label).joinToString(" · "))
 }
+@Composable private fun doseText(value: String, unit: String, one: Boolean): String =
+    if (unit == "Drops") androidx.compose.ui.res.pluralStringResource(R.plurals.feeds_dose_drops, if (one) 1 else 2, value)
+    else value + " " + unitName(displayDoseUnit(unit))
+
 @Composable internal fun EditDelete(ui:GardenUi,row:JsonObject,warning:String) {
     if(ui.editor) {
         Action(R.string.rooms_edit){ui.edit(row)}
@@ -97,7 +110,7 @@ import kotlinx.serialization.json.*
     val item=ui.source;val request=ui.request
     Header(stringResource(R.string.rooms_remove));Text(ui.day(item.txt("mixedOn")))
     Action(R.string.rooms_remove,!ui.saving){ ui.submit {
-        commit(request) { feed.removeMix(unchanged("feedMixings",item),list("supplyEntries")) }
+        removeShownMix(request, item, ui.owner.page == FeedCatalogue.TreatmentRecipe, ui.language)
     }}
 }
 @Composable internal fun SizeFields(ui:GardenUi,day:Boolean=true,label:Int=R.string.soil_mixes_batch_volume) {
@@ -116,10 +129,17 @@ import kotlinx.serialization.json.*
     if(v!=null) {
         val n=JsonPrimitive(v)
         doses.forEach { row ->
-            val amount=FeedScreenRules.measure(row,n)
-            Text(listOfNotNull(row.txt("name"),amount?.let{it+" "+unitName(FeedScreenRules.rate(row)?.unit.orEmpty())}).joinToString(" · "))
+            val amount = FeedScreenRules.measure(row,n,places=28)
+            val qty = amount?.let { doseText(measuredNumber(it), FeedScreenRules.rate(row)?.unit.orEmpty(),
+                it.toBigDecimal().compareTo(java.math.BigDecimal.ONE) == 0) }
+            Text(listOfNotNull(row.txt("name"), qty).joinToString(" · "))
         }
-        if(isRecipe) Text(stringResource(R.string.feeds_recipes_fill_up,v+" "+unitName("Litres")))
+        if (isRecipe) {
+            val l = v.toBigDecimal()
+            val ml = l < java.math.BigDecimal.ONE
+            val water = measuredNumber((if (ml) l.movePointRight(3) else l).toPlainString()) + " " + unitName(if (ml) "Millilitres" else "Litres")
+            Text(stringResource(R.string.feeds_recipes_fill_up, water))
+        }
         if(!isRecipe) OrderHint(r,ui.data.feeds!!.products)
     }
     if(r.txt("method").isNotBlank()) Text(r.txt("method"))

@@ -46,11 +46,18 @@ object CatalogueFormEdits {
         return JsonObject(values + ("ingredients" to JsonArray(rows)))
     }
 
+    /** Match the normalized editor rows to the same rows the recipe writer keeps. Kotlin's
+     * isBlank() differs from the web on some characters, including U+0085. */
+    fun retainedIngredientPositions(form: JsonObject): List<Int> =
+        form.screenRows("ingredients").mapIndexedNotNull { i, row ->
+            i.takeIf { formText(row.text("name")) != null || row.webField("amount")?.let { it != JsonNull } == true }
+        }
+
     /** Called under the same pull lock as the eventual single transaction. [proposed] is the
      * normal validated screen write applied to the opened copy, never directly to the newer row. */
     fun save(page: FeedCatalogue, opened: RawRecord, latest: RawRecord?, answers: EditAnswers,
              context: WriteContext, role: CollectionRole, products: List<JsonObject> = emptyList(),
-             tidy: Boolean = true,
+             tidy: Boolean = true, ingredientOrigins: List<Int?>? = null,
              proposed: (RawRecord) -> RecordWrite): List<RecordWrite> {
         require(opened.key.space == context.space && opened.key.kind == page.kind)
         authorize(context, role, page.kind)
@@ -60,7 +67,9 @@ object CatalogueFormEdits {
         val names = if (page == FeedCatalogue.Feed) products.mapNotNull { p ->
             if (p.text("deletedAt") != null) null else p.idAt("id")?.let { id -> formText(p.text("name"))?.let { id to it } }
         }.toMap() else emptyMap()
+        val nested = EditableCatalogueRows.forPage(page)
         fun projected(raw: JsonObject): JsonObject {
+            if (nested != null) return nested.forComparison(raw)
             val values = fields(page,raw)
             // Linking stock changes only supplyId. Keep the same raw non-null rows as the
             // action, including key spellings, decimal spelling and unknown row metadata.
@@ -69,7 +78,8 @@ object CatalogueFormEdits {
         }
         fun shown(raw: JsonObject) = projected(raw).let { if(tidy) compare(page,it,names) else it }
         val was = shown(opened.data)
-        val mine = shown(opened.editToSave(write.edits).data)
+        val edited = opened.editToSave(write.edits).data
+        val mine = shown(edited)
         val stored = projected(base.row.data)
         val now = if(tidy) compare(page,stored,names) else stored
         val shape = when (page) {
@@ -86,8 +96,11 @@ object CatalogueFormEdits {
         val wanted = shape.merge(was, mine, now, answers, errors = ::errors)
         // Write raw, already-validated values onto the latest row. Unknown top-level fields, a
         // newer timestamp and untouched high-precision values do not pass through a typed model.
-        val changed = JsonObject(wanted.filter { (k, v) -> !sameTyped(v, stored[k]) })
-        val writes = if (changed.isEmpty()) emptyList() else listOf(edit(base.row, changed, context))
+        val changed = wanted.filter { (k, v) -> !sameTyped(v, stored[k]) }.toMutableMap()
+        if (nested != null && nested.array in changed) {
+            changed[nested.array] = nested.restoreRows(opened.data, edited, base.row.data, ingredientOrigins)
+        }
+        val writes = if (changed.isEmpty()) emptyList() else listOf(edit(base.row, JsonObject(changed), context))
         return base.writes(writes, context)
     }
 }

@@ -3,4 +3,5 @@
     <string name="garden_save_failed">Couldn\'t save. Your changes are still here. Try again.</string>
     <string name="garden_gone">This item was removed. It hasn\'t been saved again.</string>
     <string name="garden_changed">This item changed on another device. Close this form and open it again to see the latest version.</string>
+    <string name="garden_legacy_ingredient_rows">This draft was opened in an older version of the app. Its ingredient changes cannot be saved safely. Close the form, open the recipe again and make the changes. Nothing was saved.</string>
 </resources>

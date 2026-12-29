@@ -21,7 +21,7 @@ internal fun EditSave(ui: GardenUi, label: Int, enabled: Boolean, save: (EditAns
         NewerVersion(question, GardenWords(LocalContext.current, ui), enabled,
             onBringBack = { save(question.answers) }, onLeave = ui::skip)
     }
-    Action(label, enabled) { save(question.answers) }
+    CataloguePrimary(label, enabled) { save(question.answers) }
 }
 
 private class GardenWords(private val context: Context, private val ui: GardenUi) : EditWords {
@@ -63,7 +63,9 @@ private class GardenWords(private val context: Context, private val ui: GardenUi
         null, JsonNull -> null
         is JsonPrimitive -> when {
             key == "supplyId" -> ui.data.soil?.supplies?.firstOrNull { it.id.equals(e.content,true) }?.name ?: e.content
-            key in setOf("kind","unit","perUnit","nutrient") -> name(e.content)
+            key == "perUnit" -> name(displayWaterUnit(e.content))
+            key == "unit" && ui.owner.page != app.stikling.core.feeds.FeedCatalogue.SoilMix -> name(displayDoseUnit(e.content))
+            key in setOf("kind","unit","nutrient") -> name(e.content)
             key == "retiredOn" -> ui.day(e.content)
             else -> e.content
         }

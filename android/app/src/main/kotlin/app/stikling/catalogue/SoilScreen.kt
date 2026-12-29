@@ -15,10 +15,10 @@ import kotlinx.serialization.json.*
 
 @Composable internal fun SoilScreen(view:CollectionView,back:()->Unit) = CataloguePage(view,FeedCatalogue.SoilMix,back,{ui ->
     val data=ui.data.soil!!
-    Header(stringResource(R.string.soil_mixes_mixes_title));Text(stringResource(R.string.soil_mixes_mixes_intro))
-    Action(R.string.soil_mixes_mixes_add_button){ui.open("edit",emptyForm,emptyForm)}
-    if(data.mixes.isEmpty()){Header(stringResource(R.string.soil_mixes_mixes_empty_title));Text(stringResource(R.string.soil_mixes_mixes_empty_hint))}
-    data.mixes.forEach { use -> key(use.record.key.id) { SoilCard(ui,use) } }
+
+    CataloguePrimary(R.string.soil_mixes_mixes_add_button, !ui.saving){ui.open("edit",emptyForm,emptyForm)}
+    if(data.mixes.isEmpty()){CatalogueEmpty(R.string.soil_mixes_mixes_empty_title, R.string.soil_mixes_mixes_empty_hint)}
+    data.mixes.forEach { use -> key(use.record.key.id) { CatalogueCard(ui, use.record.key.id) { SoilCard(ui,use) } } }
 },{ui -> when(ui.op) {
     "edit"->SoilEditor(ui)
     "delete"->DeleteEntry(ui)
@@ -29,7 +29,7 @@ import kotlinx.serialization.json.*
 }})
 @Composable private fun SoilCard(ui:GardenUi,use:SoilUse) {
     val r=use.record.data;val mix=use.mix
-    HorizontalDivider();Header(mix.name.orEmpty());Text(mix.recipe)
+    Header(mix.name.orEmpty());Text(mix.recipe)
     mix.notes?.takeIf{it.isNotBlank()}?.let{Text(it)}
     if(mix.retiredOn!=null) Text(stringResource(R.string.soil_mixes_mixes_no_longer_mixed)+" · "+ui.day(mix.retiredOn.toString()))
     var plants by rememberSaveable { mutableStateOf(false) }
@@ -178,7 +178,7 @@ import kotlinx.serialization.json.*
     Action(button,!ui.saving){ui.submit {
         commit(r) {
             when(op){
-                "used"->listOf(soil.batch.setUsedUp(unchanged("soilBatches",src),used))
+                "used"->listOfNotNull(soil.batch.setUsedUp(unchanged("soilBatches",src),used))
                 "retire"->{
                     // The button acts on the state it showed. A newer decision stands, as on the web.
                     val row=find("soilMixes",src.txt("id"))

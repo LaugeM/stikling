@@ -8,27 +8,34 @@ import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.core.feeds.*
 
-@Composable internal fun RecipesScreen(view:CollectionView,back:()->Unit) =
+@Composable internal fun RecipesScreen(view: CollectionView, backLabel: Int = R.string.more, shownId: String? = null, back: () -> Unit) =
     CataloguePage(view,FeedCatalogue.TreatmentRecipe,back,{ui ->
         val data=ui.data.recipes!!
-        Header(stringResource(R.string.feeds_treat_recipes_link));Text(stringResource(R.string.feeds_recipes_intro))
-        if(ui.editor) Action(R.string.feeds_recipes_add_button){ui.edit()}
+
+        if(ui.editor) CataloguePrimary(R.string.feeds_recipes_add_button, !ui.saving){ui.edit()}
         if(data.recipes.isEmpty()){
-            Header(stringResource(R.string.feeds_recipes_none));Text(stringResource(R.string.feeds_recipes_none_hint))
+            CatalogueEmpty(R.string.feeds_recipes_none, R.string.feeds_recipes_none_hint)
         }
+        val firstReadable = if (!ui.editor) data.recipes.firstOrNull { FeedScreenRules.canMeasureRecipe(it.recipe) } else null
         data.recipes.forEach { card -> key(card.recipe.txt("id")) {
             val r=card.recipe;val n=card.use.count
-            HorizontalDivider();Header(r.txt("name"))
-            val uses=pluralStringResource(R.plurals.feeds_recipes_time,n,n)
-            Text(if(n>0) stringResource(R.string.feeds_recipes_used,uses,ui.day(card.use.lastUsed.toString()))
-                else stringResource(R.string.feeds_recipes_not_used))
-            r.rows("ingredients").forEach { DoseLine(it) }
-            if(r.txt("method").isNotBlank()) { Header(stringResource(R.string.feeds_recipes_how_to_use));Text(r.txt("method")) }
-            r.txt("daysBeforeEating").toIntOrNull()?.takeIf{it>0}?.let {Text(pluralStringResource(R.plurals.feeds_wait_days,it,it))}
-            History(ui,r,card.bottles,true)
-            if(FeedScreenRules.canMeasureRecipe(r)) Action(R.string.feeds_recipes_mix_batch){ui.open("measure",r,volumeForm())}
-            EditDelete(ui,r,if(n>0)stringResource(R.string.feeds_recipes_delete_used,r.txt("name"),uses)
-                else stringResource(R.string.feeds_recipes_delete,r.txt("name")))
+            CatalogueCard(ui, r.txt("id")) {
+                Header(r.txt("name"))
+                val uses=pluralStringResource(R.plurals.feeds_recipes_time,n,n)
+                Text(if(n>0) stringResource(R.string.feeds_recipes_used,uses,ui.day(card.use.lastUsed.toString()))
+                    else stringResource(R.string.feeds_recipes_not_used))
+                r.rows("ingredients").forEach { DoseLine(it) }
+                if(r.txt("method").isNotBlank()) { Header(stringResource(R.string.feeds_recipes_how_to_use));Text(r.txt("method")) }
+                r.txt("daysBeforeEating").toIntOrNull()?.takeIf{it>0}?.let {Text(pluralStringResource(R.plurals.feeds_wait_days,it,it))}
+                History(ui,r,card.bottles,true)
+                if (FeedScreenRules.canMeasureRecipe(r)) {
+                    val measure = { ui.open("measure", r, volumeForm()) }
+                    if (card === firstReadable) CataloguePrimary(R.string.feeds_recipes_mix_batch, true, measure)
+                    else Action(R.string.feeds_recipes_mix_batch, click = measure)
+                }
+                EditDelete(ui,r,if(n>0)stringResource(R.string.feeds_recipes_delete_used,r.txt("name"),uses)
+                    else stringResource(R.string.feeds_recipes_delete,r.txt("name")))
+            }
         }}
     },{ui -> when(ui.op) {
         "edit"->{
@@ -46,4 +53,4 @@ import app.stikling.core.feeds.*
         "delete"->DeleteEntry(ui)
         "measure"->MeasureFeed(ui)
         "removeMix"->RemoveCan(ui)
-    }})
+    }}, backLabel = backLabel, shownId = shownId)

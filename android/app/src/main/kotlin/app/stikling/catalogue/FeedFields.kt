@@ -11,7 +11,11 @@ import kotlinx.serialization.json.*
 
 internal fun draftFor(page:FeedCatalogue,src:JsonObject) =
     if(page == FeedCatalogue.SoilMix) CatalogueFormEdits.fields(page,src)
-    else FeedScreenRules.initial(page,src)
+    else FeedScreenRules.initial(page,src).let { values ->
+        if (page == FeedCatalogue.TreatmentRecipe)
+            values.with("_origins", JsonArray(values.rows("ingredients").indices.map(::JsonPrimitive)))
+        else values
+    }
 internal fun GardenUi.edit(src:JsonObject=emptyForm) = open("edit",src,draftFor(owner.page,src))
 
 @Composable internal fun unitName(wire:String):String = when(wire) {
@@ -34,25 +38,28 @@ private fun androidx.compose.ui.Modifier.heightInTouch() = this.heightIn(min=48.
 
 @Composable internal fun DoseFields(row:JsonObject, amountKey:String,enabled:Boolean,changed:(JsonObject)->Unit) {
     Field(stringResource(R.string.feeds_dose_placeholder),row.txt(amountKey),true,enabled) { changed(row.with(amountKey,JsonPrimitive(it))) }
-    Choice(stringResource(R.string.feeds_dose_unit_label),row.txt("unit"),FeedScreenRules.doseUnits,enabled,{unitName(it)}) {
+    Choice(stringResource(R.string.feeds_dose_unit_label),displayDoseUnit(row.txt("unit")),FeedScreenRules.doseUnits,enabled,{unitName(it)}) {
         changed(row.with("unit",JsonPrimitive(it))) }
     Field(stringResource(R.string.feeds_dose_for_water_default),row.txt("per"),true,enabled) { changed(row.with("per",JsonPrimitive(it))) }
-    Choice(stringResource(R.string.plant_form_water),row.txt("perUnit"),FeedScreenRules.waterUnits,enabled,{unitName(it)}) {
+    Choice(stringResource(R.string.plant_form_water),displayWaterUnit(row.txt("perUnit")),FeedScreenRules.waterUnits,enabled,{unitName(it)}) {
         changed(row.with("perUnit",JsonPrimitive(it))) }
 }
 @Composable internal fun RowsEditor(ui:GardenUi, products:List<JsonObject>,suggestions:List<String>,isFeed:Boolean) {
     val k=if(isFeed) "products" else "ingredients"
     val rows=ui.draft.rows(k)
-    val put={ a:List<JsonObject> -> ui.set(k,JsonArray(a)) }
+    fun put(a: List<JsonObject>, oldPositions: List<Int?> = a.indices.map { it.takeIf(rows.indices::contains) }) {
+        ui.set(if (isFeed) ui.draft.with(k, JsonArray(a)) else withIngredientRows(ui.draft, ui.source, a, oldPositions))
+    }
+    fun moved(index: Int, by: Int) = rows.indices.toMutableList().apply { add(index + by, removeAt(index)) }
     rows.forEachIndexed { index,row ->
         val title=if(isFeed) row.txt("name") else stringResource(R.string.feeds_recipes_ingredient_n,index+1)
         Header(title)
         val change={ v:JsonObject -> put(rows.toMutableList().apply { set(index,v) }) }
         if(!isFeed) Field(stringResource(R.string.plant_form_name),row.txt("name"),enabled=!ui.saving) { change(row.with("name",JsonPrimitive(it))) }
         DoseFields(row,"amount",!ui.saving,change)
-        Action(stringResource(R.string.treatment_plans_plans_move_up,index+1),!ui.saving && index>0){ put(FeedScreenRules.move(rows,index,-1)) }
-        Action(stringResource(R.string.treatment_plans_plans_move_down,index+1),!ui.saving && index<rows.lastIndex){ put(FeedScreenRules.move(rows,index,1)) }
-        Action(R.string.rooms_remove,!ui.saving){ put(rows.toMutableList().apply {removeAt(index)}) }
+        Action(stringResource(R.string.treatment_plans_plans_move_up,index+1),!ui.saving && index>0){ put(FeedScreenRules.move(rows,index,-1), moved(index,-1)) }
+        Action(stringResource(R.string.treatment_plans_plans_move_down,index+1),!ui.saving && index<rows.lastIndex){ put(FeedScreenRules.move(rows,index,1), moved(index,1)) }
+        Action(R.string.rooms_remove,!ui.saving){ put(rows.toMutableList().apply {removeAt(index)}, rows.indices.filterNot { it == index }) }
     }
     if(isFeed) {
         Text(stringResource(R.string.feeds_feeds_products_to_add))
@@ -108,7 +115,7 @@ internal fun validationMessage(key: String) = when(key.substringBefore(':')) {
 @Composable internal fun SaveFeedForm(ui:GardenUi,products:List<JsonObject>) {
     val page=ui.owner.page;val request=ui.request;val src=ui.source
     val nu=if(page==FeedCatalogue.Product) nutrientsOf(ui.draft,src) else null
-    val recipe=runCatching { tidyFields(JsonObject(ui.draft.filterKeys { it!="_nutrients" })) }
+    val recipe=runCatching { tidyFields(JsonObject(ui.draft.filterKeys { it!="_nutrients" && it!="_origins" })) }
     val errors=recipe.mapCatching { FeedScreenRules.errors(page,it,nu,products) }.getOrElse { listOf("InvalidNumber") }
     if(ui.draft!=ui.start) errors.forEach { Validation(it) }
     EditSave(ui,R.string.feeds_save_changes,enabled=!ui.saving&&errors.isEmpty()) { answers ->
@@ -116,7 +123,11 @@ internal fun validationMessage(key: String) = when(key.substringBefore(':')) {
         ui.submit {
             commit(request) {
                 val currentProducts = if (page == FeedCatalogue.Feed) list("products") else emptyList()
-                saveForm(page, src, answers) { prior ->
+                val origins = if (page == FeedCatalogue.TreatmentRecipe) {
+                    val tracked = ingredientOrigins(ui.draft, src)
+                    tracked?.let { CatalogueFormEdits.retainedIngredientPositions(wanted).map(it::getOrNull) }
+                } else null
+                saveForm(page, src, answers, ingredientOrigins = origins) { prior ->
                     when(page) {
                         FeedCatalogue.Feed -> feed.saveFeed(wanted,prior,currentProducts)
                         FeedCatalogue.Product -> feed.saveProduct(wanted,requireNotNull(nu),prior)

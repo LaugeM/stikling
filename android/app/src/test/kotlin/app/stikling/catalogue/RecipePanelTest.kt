@@ -25,8 +25,32 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk=[34],qualifiers="en-rGB-w412dp-h907dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class RecipePanelTest : GardenUiHarness() {
+    @Test
+    @Config(sdk=[34],qualifiers="en-rGB-w640dp-h360dp-land")
+    fun aLongRecipeAtDoubleTextSizeKeepsTheDoseActionAndNamedReturnReachable() {
+        val name = "Synthetic recipe with a long plant name"
+        add("treatmentRecipes", name, ""","ingredients":[{"name":"First","amount":1,"unit":"Drops","per":1,"perUnit":"Litres"},{"name":"Second","amount":2,"unit":"Drops","per":1,"perUnit":"Litres"}]""")
+        var returned by mutableStateOf(false)
+        show { v ->
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides
+                androidx.compose.ui.unit.Density(density.density,2f)) {
+                if (returned) androidx.compose.material3.Text("Parent page reached")
+                else RecipesScreen(v,R.string.feeds_back_to_supplies,"22222222-2222-4222-a222-222222222222") { returned=true }
+            }
+        }
+        waitFor(name)
+        rule.onNodeWithText("1 drop per",substring=true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("2 drops per",substring=true).performScrollTo().assertIsDisplayed()
+        val measure = rule.activity.getString(R.string.feeds_recipes_mix_batch)
+        rule.onNode(hasClickAction() and hasText(measure)).performScrollTo().assertIsDisplayed()
+        rule.onNode(hasClickAction() and hasText("Supplies")).performScrollTo().performClick()
+        waitFor("Parent page reached")
+        Assert.assertEquals(1,runBlocking { app.records.open().list(space,"treatmentRecipes") }.size)
+    }
+
     @Test fun recipesSheetAcceptsANameAndSaveClosesOnlyAfterTheRecordIsWritten(){
-        show{RecipesScreen(it,{})};waitFor("Add recipe")
+        show{RecipesScreen(it,back={})};waitFor("Add recipe")
         rule.onNodeWithText("Add recipe").performScrollTo().performClick()
         rule.waitUntil(12000){rule.onAllNodes(hasSetTextAction() and hasText("Name")).fetchSemanticsNodes().isNotEmpty()}
         rule.onNode(hasSetTextAction() and hasText("Name")).performTextReplacement("Synthetic recipe")
@@ -46,7 +70,7 @@ class RecipePanelTest : GardenUiHarness() {
         show{ v -> if(alive) CompositionLocalProvider(
             androidx.compose.runtime.saveable.LocalSaveableStateRegistry provides registry,
             androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner
-        ) { RecipesScreen(v,{}) } }
+        ) { RecipesScreen(v,back={}) } }
         waitFor("Add recipe");rule.onNodeWithText("Add recipe").performScrollTo().performClick()
         val field=hasSetTextAction() and hasText("Name")
         rule.waitUntil(12000){rule.onAllNodes(field).fetchSemanticsNodes().isNotEmpty()}
@@ -78,7 +102,7 @@ class RecipePanelTest : GardenUiHarness() {
         }
         app.collectionView.value=v
         rule.activityRule.scenario.onActivity{a->a.setContent{StiklingTheme {
-            if(recipe) RecipesScreen(v,{}) else FeedsScreen(v,{}, {})
+            if(recipe) RecipesScreen(v,back={}) else FeedsScreen(v,{}, {})
         }}}
         if(recipe){
             waitFor("Synthetic calculation")

@@ -9,26 +9,28 @@ import app.stikling.core.feeds.*
 import app.stikling.core.stock.StockWrites
 import kotlinx.serialization.json.*
 
-@Composable internal fun ProductsScreen(view:CollectionView,back:()->Unit) =
+@Composable internal fun ProductsScreen(view: CollectionView, backLabel: Int = R.string.more, shownId: String? = null, back: () -> Unit) =
     CataloguePage(view,FeedCatalogue.Product,back,{ui ->
-        Header(stringResource(R.string.feeds_products_title));Text(stringResource(R.string.feeds_products_intro))
-        Action(R.string.feeds_product_add_button){ui.edit()}
+
+        CataloguePrimary(R.string.feeds_product_add_button, !ui.saving){ui.edit()}
         if(ui.data.products.isEmpty()) {
-            Header(stringResource(R.string.feeds_products_empty_title));Text(stringResource(R.string.feeds_products_empty_hint))
+            CatalogueEmpty(R.string.feeds_products_empty_title, R.string.feeds_products_empty_hint)
         }
         ui.data.products.forEach { card -> key(card.product.txt("id")) {
             val p=card.product;val f=FeedScreenRules.initial(FeedCatalogue.Product,p);val n=card.use.count
-            HorizontalDivider();Header(p.txt("name"));Text(kindText(f.txt("kind")))
-            if(card.level!=FeedSupplyLevel.Have) Text(stringResource(if(card.level==FeedSupplyLevel.Low)R.string.feeds_level_low else R.string.feeds_level_out))
-            Text(if(n==0) stringResource(R.string.feeds_product_not_logged) else stringResource(R.string.feeds_product_used,
-                plantCount(n),ui.day(card.use.lastUsed.toString())))
-            FeedScreenRules.nutrientLabel(f)?.let {Text(it)}
-            if(f.txt("defaultDose").isEmpty()) Text(stringResource(R.string.feeds_product_no_usual_dose))
-            else DoseLine(FeedScreenRules.newDose(p))
-            if(f.txt("notes").isNotBlank()) Text(f.txt("notes"))
-            if(card.level==FeedSupplyLevel.Have) Action(R.string.feeds_product_running_low){ui.open("low",p)}
-            EditDelete(ui,p,if(n>0)stringResource(R.string.feeds_product_delete_logged,p.txt("name"),plantCount(n))
-                else stringResource(R.string.feeds_product_delete_confirm,p.txt("name")))
+            CatalogueCard(ui, p.txt("id")) {
+                Header(p.txt("name"));Text(kindText(f.txt("kind")))
+                if(card.level!=FeedSupplyLevel.Have) Text(stringResource(if(card.level==FeedSupplyLevel.Low)R.string.feeds_level_low else R.string.feeds_level_out))
+                Text(if(n==0) stringResource(R.string.feeds_product_not_logged) else stringResource(R.string.feeds_product_used,
+                    plantCount(n),ui.day(card.use.lastUsed.toString())))
+                FeedScreenRules.nutrientLabel(f)?.let {Text(it)}
+                if(f.txt("defaultDose").isEmpty()) Text(stringResource(R.string.feeds_product_no_usual_dose))
+                else DoseLine(FeedScreenRules.newDose(p))
+                if(f.txt("notes").isNotBlank()) Text(f.txt("notes"))
+                if(card.level==FeedSupplyLevel.Have) Action(R.string.feeds_product_running_low){ui.open("low",p)}
+                EditDelete(ui,p,if(n>0)stringResource(R.string.feeds_product_delete_logged,p.txt("name"),plantCount(n))
+                    else stringResource(R.string.feeds_product_delete_confirm,p.txt("name")))
+            }
         }}
     },{ui -> when(ui.op) {
         "edit"->ProductForm(ui)
@@ -47,7 +49,7 @@ import kotlinx.serialization.json.*
                 }
             }}
         }
-    }})
+    }}, backLabel = backLabel, shownId = shownId)
 
 @Composable private fun kindText(s:String):String=when(s) {
     "Fertiliser"->stringResource(R.string.feeds_product_fertiliser)

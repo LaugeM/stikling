@@ -1,5 +1,7 @@
 package app.stikling.catalogue
 
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import org.junit.Rule
 import android.os.Looper
 import app.stikling.*
 import app.stikling.core.feeds.*
@@ -19,14 +21,17 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class GardenModelTest {
+    @get:Rule val mainLoop = createEmptyComposeRule()
     private val app=RuntimeEnvironment.getApplication() as StiklingApplication
     private val model=GardenModel(app)
     private val owner=GardenOwner(ActiveRecords(),FeedCatalogue.Product)
     private val req="10101010-2222-4333-a444-555555555555"
     private val db=MemoryRecordStore()
     private fun until(f:()->Boolean) {
-        val deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(12)
-        while(!f() && System.nanoTime()<deadline){shadowOf(Looper.getMainLooper()).idle();Thread.sleep(8)}
+        mainLoop.waitUntil(12_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            f()
+        }
         assertTrue("The requested state did not arrive",f())
     }
     private fun save() {

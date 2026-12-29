@@ -21,7 +21,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 
 internal data class GardenOwner(val active: ActiveRecords,val page: FeedCatalogue)
-internal enum class Trouble { Read, Save, Gone, Changed }
+internal enum class Trouble { Read, Save, Gone, Changed, LegacyIngredientRows }
 
 internal class GardenModel(application: Application) : AndroidViewModel(application) {
     companion object {
@@ -91,6 +91,12 @@ internal class GardenModel(application: Application) : AndroidViewModel(applicat
                 if (live(owner)) error = owner to when (e) {
                     is GardenGone -> Trouble.Gone
                     is GardenChanged -> Trouble.Changed
+                    is app.stikling.core.edits.EditsDontFit ->
+                        when {
+                            "LegacyIngredientRows" in e.reasons -> Trouble.LegacyIngredientRows
+                            "RowsChanged" in e.reasons -> Trouble.Changed
+                            else -> Trouble.Save
+                        }
                     else -> Trouble.Save
                 }
             } finally { writing = null }

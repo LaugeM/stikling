@@ -1,6 +1,18 @@
 package app.stikling.catalogue
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.border
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.RoundedCornerShape
+import app.stikling.core.sync.guid
+import app.stikling.problems.BackButton
+import app.stikling.problems.Heading
+import app.stikling.problems.Muted
+import app.stikling.problems.Page
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
+import app.stikling.problems.Title
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -32,7 +44,7 @@ import kotlinx.serialization.json.*
 /** The form is one versioned, saveable wire envelope (source + edited values + stable request), never a stored row. */
 internal class GardenUi(
     val owner: GardenOwner, val data: GardenData, val model: GardenModel, val language: String,
-    val form: JsonObject?, private val openPlant: (String) -> Unit, private val measurement: JsonObject,
+    val form: JsonObject?, val shownId: String?, private val openPlant: (String) -> Unit, private val measurement: JsonObject,
     private val keepMeasurement: (JsonObject) -> Unit, private val show: (JsonObject?) -> Unit,
 ) {
     fun plant(id: String) = openPlant(id.lowercase())
@@ -70,7 +82,21 @@ internal class GardenUi(
 
 @Composable
 internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: () -> Unit,
-                          list: @Composable (GardenUi) -> Unit, sheet: @Composable (GardenUi) -> Unit) {
+                          list: @Composable (GardenUi) -> Unit, sheet: @Composable (GardenUi) -> Unit, backLabel: Int = R.string.more, shownId: String? = null) {
+    val pageTitle = when (page) {
+        FeedCatalogue.Feed -> R.string.feeds_feeds_title
+        FeedCatalogue.Product -> R.string.feeds_products_title
+        FeedCatalogue.TreatmentRecipe -> R.string.feeds_treat_recipes_link
+        FeedCatalogue.SoilMix -> R.string.soil_mixes_mixes_title
+        FeedCatalogue.TreatmentPlan -> error("Treatment plans have their own screen")
+    }
+    val introduction = when (page) {
+        FeedCatalogue.Feed -> R.string.feeds_feeds_intro
+        FeedCatalogue.Product -> R.string.feeds_products_intro
+        FeedCatalogue.TreatmentRecipe -> R.string.feeds_recipes_intro
+        FeedCatalogue.SoilMix -> R.string.soil_mixes_mixes_intro
+        FeedCatalogue.TreatmentPlan -> error("Treatment plans have their own screen")
+    }
     val app = LocalContext.current.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active = sync.active?.takeIf { it.space == collection.space } ?: return
@@ -125,22 +151,25 @@ internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: 
             }
             if(leavingUnloaded) LeaveDialog(stay={leavingUnloaded=false}) { leavingUnloaded=false;closeForm() }
             if(plantPages.isNotEmpty()){
-                OpenPages(app,collection,plantPages,R.string.back){plantPages=it}
+                OpenPages(app,collection,plantPages,pageTitle){plantPages=it}
             } else {
                 val data=model.data(owner)
                 val trouble=model.trouble(owner)
-                Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
-                    verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                    OutlineButton(stringResource(R.string.back),{
-                        if(form==null) back() else if(!busy){if(dirty) leavingUnloaded=true else closeForm()}
-                    },enabled=!busy)
+                Page {
+                    val destination = stringResource(if (form == null) backLabel else pageTitle)
+                    if (busy) OutlineButton(destination, {}, enabled = false)
+                    else BackButton(destination) {
+                        if (form == null) back() else if (dirty) leavingUnloaded = true else closeForm()
+                    }
+                    Title(stringResource(pageTitle))
+                    Muted(stringResource(introduction))
                     if (trouble==Trouble.Read) {
                         Feedback(stringResource(R.string.problems_app_read_failed))
                         OutlineButton(stringResource(R.string.plants_retry),{tryRead++})
                     }
                     if(data==null && trouble!=Trouble.Read) CircularProgressIndicator()
                     if(data!=null) {
-                        val ui=GardenUi(owner,data,model,lang,form,{ plantPages=listOf("plant:"+it) }, Json.parseToJsonElement(measurement).jsonObject,{measurement=it.toString()}) { savedWire=it?.toString().orEmpty() }
+                        val ui=GardenUi(owner,data,model,lang,form,shownId,{ plantPages=listOf("plant:"+it) }, Json.parseToJsonElement(measurement).jsonObject,{measurement=it.toString()}) { savedWire=it?.toString().orEmpty() }
                         list(ui)
                         if(form!=null) {
                             val dirty=ui.start!=ui.draft
@@ -153,6 +182,7 @@ internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: 
                                             Feedback(stringResource(when(trouble) {
                                                 Trouble.Gone -> R.string.garden_gone
                                                 Trouble.Changed -> R.string.garden_changed
+                                                Trouble.LegacyIngredientRows -> R.string.garden_legacy_ingredient_rows
                                                 else -> R.string.garden_save_failed
                                             }))
                                         }
@@ -172,7 +202,29 @@ internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: 
     }
 }
 
-@Composable internal fun Header(text: String) = Text(text,Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
+@Composable internal fun Header(text: String) = Heading(text)
+
+@Composable internal fun CatalogueEmpty(title: Int, hint: Int) = Panel {
+    Heading(stringResource(title))
+    Muted(stringResource(hint))
+}
+
+@Composable internal fun CataloguePrimary(label: Int, enabled: Boolean, click: () -> Unit) =
+    PrimaryButton(stringResource(label), enabled, click)
+
+/** A search result scrolls its own card into view without opening its form or changing any data. */
+@Composable internal fun CatalogueCard(ui: GardenUi, id: String, content: @Composable ColumnScope.() -> Unit) {
+    val selected = guid(ui.shownId)?.let { it == guid(id) } == true
+    val target = remember { BringIntoViewRequester() }
+    // A long card can be taller than a large-text viewport. Bring its heading into view,
+    // not its bottom half, and leave the card's remembered expansion state in place.
+    Box(Modifier.fillMaxWidth().then(if (selected)
+        Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)) else Modifier)) {
+        Panel(content)
+        if (selected) Spacer(Modifier.size(1.dp).bringIntoViewRequester(target))
+    }
+    LaunchedEffect(ui.shownId, id) { if (selected) target.bringIntoView() }
+}
 @Composable internal fun Feedback(text: String) = Text(text,Modifier.semantics { liveRegion=LiveRegionMode.Assertive },
     color=MaterialTheme.colorScheme.error)
 @Composable internal fun Field(label: String,text: String,numeric: Boolean=false,enabled: Boolean=true,onChange:(String)->Unit) =

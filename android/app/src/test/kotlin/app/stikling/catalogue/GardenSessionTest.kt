@@ -41,6 +41,156 @@ class GardenSessionTest {
     }.toString())
     private fun volume()=JsonPrimitive("1.5")
     private val date=LocalDate.parse("2026-12-01")
+    @Test fun exactUnitAndDoseSemanticsSurviveTheRestoredRecipeDraft() {
+        val source = Json.parseToJsonElement("""{"ingredients":[{"name":"A","amount":2,"unit":99,"perUnit":99},{"name":"B","amount":1,"unit":"Drops"}]}""").jsonObject
+        val form = app.stikling.core.feeds.FeedScreenRules.initial(FeedCatalogue.TreatmentRecipe, source)
+        val rows = form.rows("ingredients")
+        val reordered = form.with("ingredients", JsonArray(listOf(rows[1],rows[0].with("name",JsonPrimitive("Renamed")))))
+            .with("_origins", JsonArray(listOf(JsonPrimitive(1),JsonPrimitive(0))))
+        val restored = Json.parseToJsonElement(reordered.toString()).jsonObject
+        assertEquals(listOf(1,0), ingredientOrigins(restored, source))
+        val row = restored.rows("ingredients").last()
+        val rate = requireNotNull(FeedScreenRules.rate(row))
+        assertEquals("Litres", displayWaterUnit(rate.perUnit))
+        assertEquals("Millilitres", displayDoseUnit(rate.unit))
+        assertEquals("1", FeedScreenRules.measure(row, JsonPrimitive("0.5"), places=28))
+        assertEquals("1.01", measuredNumber("1.005"))
+        assertEquals("99", row.txt("perUnit"))
+    }
+
+    @Test fun legacyRenamedRecipeDraftCannotEraseANewerIngredientExtension() = runBlocking {
+        val page = FeedCatalogue.TreatmentRecipe
+        val opened = raw(page.kind,90,Json.parseToJsonElement("""{"name":"Mix","ingredients":[{"name":"A","amount":2,"futureColumn":"before"}]}""").jsonObject)
+        val latest = raw(page.kind,90,Json.parseToJsonElement("""{"name":"Mix","ingredients":[{"name":"A","amount":2,"futureColumn":"after"}]}""").jsonObject)
+        memory.saveLocal(listOf(latest))
+        val form = FeedScreenRules.initial(page,opened.data)
+        val legacyDraft = Json.parseToJsonElement(form.with("ingredients",
+            JsonArray(listOf(form.rows("ingredients").single().with("name",JsonPrimitive("X"))))).toString()).jsonObject
+        assertNull(legacyDraft["_origins"])
+        val furtherEdited = withIngredientRows(legacyDraft,opened.data,
+            listOf(legacyDraft.rows("ingredients").single().with("amount",JsonPrimitive(3))),listOf(0))
+        assertNull(furtherEdited["_origins"])
+        assertNull(ingredientOrigins(furtherEdited,opened.data))
+        val error = runCatching {
+            session().commit(id(91)) {
+                saveForm(page,opened.data,EditAnswers(),ingredientOrigins=ingredientOrigins(legacyDraft,opened.data)) {
+                    feed.saveRecipe(legacyDraft,it)
+                }
+            }
+        }.exceptionOrNull()
+        assertTrue("An old rename without identity cannot silently write",error is EditsDontFit)
+        assertEquals(listOf("LegacyIngredientRows"),(error as EditsDontFit).reasons)
+        assertEquals(0,saves)
+        assertEquals(0,notices)
+        assertEquals(latest.data,memory.list(space,page.kind).single().data)
+    }
+
+    @Test fun legacyReorderKeepsUniqueExistingRowsAndAReallyNewRowHasNoMetadata() = runBlocking {
+        val page = FeedCatalogue.TreatmentRecipe
+        val opened = raw(page.kind,92,Json.parseToJsonElement("""{"name":"Mix","ingredients":[{"name":"A","amount":2,"noteA":"original A"},{"name":"B","amount":3}]}""").jsonObject)
+        val latest = raw(page.kind,92,Json.parseToJsonElement("""{"name":"Mix","ingredients":[{"Name":"A","Amount":"2.00","noteA":"new A"},{"name":"B","amount":3,"noteB":"new B"}]}""").jsonObject)
+        memory.saveLocal(listOf(latest))
+        val form = FeedScreenRules.initial(page,opened.data)
+        val rows = form.rows("ingredients")
+        val ordered = listOf(rows[1],FeedScreenRules.newIngredient("C").with("amount",JsonPrimitive(2)),rows[0])
+        val draft = withIngredientRows(form,opened.data,ordered,listOf(1,null,0))
+        assertNull(ingredientOrigins(draft,opened.data))
+        suspend fun submit(source: JsonObject, wanted: JsonObject, request: Int) = session().commit(id(request)) {
+            saveForm(page,source,EditAnswers(),ingredientOrigins=ingredientOrigins(wanted,source)) {
+                feed.saveRecipe(wanted,it)
+            }
+        }
+        // An apparent addition in an untracked draft is indistinguishable from a rename
+        // followed by creation of a new row with the old name. Never infer that identity.
+        val error = runCatching { submit(opened.data,draft,93) }.exceptionOrNull() as EditsDontFit
+        assertEquals(listOf("LegacyIngredientRows"),error.reasons)
+        assertEquals(0,saves)
+        assertEquals(latest.data,memory.list(space,page.kind).single().data)
+        submit(opened.data,withIngredientRows(form,opened.data,listOf(rows[1],rows[0]),listOf(1,0)),93)
+        val reopened = memory.list(space,page.kind).single().data
+        assertEquals(listOf("B","A"),reopened.rows("ingredients").map { it.txt("name") })
+        // Reopening now gives actual origins. Add a new ingredient without borrowing metadata.
+        val currentDraft = FeedScreenRules.initial(page,reopened)
+            .with("_origins",JsonArray(listOf(JsonPrimitive(0),JsonPrimitive(1))))
+        val tracked = currentDraft.rows("ingredients")
+        val added = withIngredientRows(currentDraft,reopened,listOf(tracked[0],ordered[1],tracked[1]),listOf(0,null,1))
+        assertEquals(listOf(0,null,1),ingredientOrigins(added,reopened))
+        submit(reopened,added,96)
+        val saved = memory.list(space,page.kind).single().data.rows("ingredients")
+        assertEquals(listOf("B","C","A"),saved.map { it.txt("name") })
+        assertEquals(JsonPrimitive("new B"),saved[0]["noteB"])
+        assertNull(saved[1]["noteB"])
+        assertNull(saved[1]["noteA"])
+        assertEquals(JsonPrimitive("new A"),saved[2]["noteA"])
+        assertEquals(JsonPrimitive("2.00"),saved[2]["Amount"])
+        assertEquals(2,saves)
+    }
+
+    @Test fun legacyRenameAndReusingTheOriginalNameDoesNotPretendToKnowWhichRowSurvived() = runBlocking {
+        val page = FeedCatalogue.TreatmentRecipe
+        val opened = raw(page.kind,97,Json.parseToJsonElement("""{"name":"Mix","ingredients":[{"name":"A","amount":2}]}""").jsonObject)
+        val latest = raw(page.kind,97,Json.parseToJsonElement("""{"name":"Mix","ingredients":[{"name":"A","amount":2,"extension":"new"}]}""").jsonObject)
+        memory.saveLocal(listOf(latest))
+        val form = FeedScreenRules.initial(page,opened.data)
+        val old = form.rows("ingredients").single()
+        val renamed = withIngredientRows(form,opened.data,listOf(old.with("name",JsonPrimitive("X")),old),listOf(0,null))
+        val error = runCatching {
+            session().commit(id(98)) {
+                saveForm(page,opened.data,EditAnswers(),ingredientOrigins=ingredientOrigins(renamed,opened.data)) {
+                    feed.saveRecipe(renamed,it)
+                }
+            }
+        }.exceptionOrNull() as EditsDontFit
+        assertEquals(listOf("LegacyIngredientRows"),error.reasons)
+        assertEquals(0,saves)
+        assertEquals(latest.data,memory.list(space,page.kind).single().data)
+    }
+
+    @Test fun legacyReorderOfIndistinguishableRowsIsRefusedButAnUnrelatedEditCanSave() = runBlocking {
+        val page = FeedCatalogue.TreatmentRecipe
+        val opened = raw(page.kind,94,Json.parseToJsonElement("""{"name":"Mix","ingredients":[{"name":"A","extension":1},{"name":"A","extension":2},{"name":"B"}]}""").jsonObject)
+        val latest = raw(page.kind,94,Json.parseToJsonElement("""{"name":"Mix","ingredients":[{"name":"A","extension":11},{"name":"A","extension":22},{"name":"B","extension":33}]}""").jsonObject)
+        memory.saveLocal(listOf(latest))
+        val form = FeedScreenRules.initial(page,opened.data)
+        val rows = form.rows("ingredients")
+        val reordered = form.with("ingredients",JsonArray(listOf(rows[1],rows[2],rows[0])))
+        suspend fun submit(draft: JsonObject) = session().commit(id(95)) {
+            saveForm(page,opened.data,EditAnswers(),ingredientOrigins=ingredientOrigins(draft,opened.data)) {
+                feed.saveRecipe(draft,it)
+            }
+        }
+        val error = runCatching { submit(reordered) }.exceptionOrNull() as EditsDontFit
+        assertEquals(listOf("LegacyIngredientRows"),error.reasons)
+        assertEquals(0,saves)
+        assertEquals(latest.data,memory.list(space,page.kind).single().data)
+        submit(form.with("method",JsonPrimitive("New method")))
+        val saved = memory.list(space,page.kind).single().data
+        assertEquals(JsonPrimitive("New method"),saved.value("method"))
+        assertEquals(latest.data.value("ingredients"),saved.value("ingredients"))
+        assertEquals(1,saves)
+    }
+
+    @Test fun removingLastBottleRechecksItsIdentityAndRetryCannotRemoveAnotherBottle() = runBlocking {
+        val recipe = raw("treatmentRecipes",78,buildJsonObject { put("name","Synthetic mix") })
+        memory.saveLocal(listOf(recipe))
+        val session = session()
+        suspend fun bottles() = session.load(FeedCatalogue.TreatmentRecipe,"da",labels,emptyList())
+            .recipes!!.recipes.single().bottles
+        session.saveCan(id(81),recipe.data,volume(),date,true)
+        val displayed = bottles().single()
+        session.saveCan(id(82),recipe.data,volume(),LocalDate.parse("2026-12-02"),true)
+        val latest = bottles().first()
+        val before = saves
+        assertTrue(runCatching { session.removeShownMix(id(83),displayed,true,"da") }.exceptionOrNull() is GardenChanged)
+        assertEquals(before,saves)
+        assertEquals(listOf(latest,displayed),bottles())
+        session.removeShownMix(id(84),latest,true,"en")
+        session.removeShownMix(id(84),latest,true,"en")
+        assertEquals(before+1,saves)
+        assertEquals(listOf(displayed),bottles())
+        assertTrue(memory.list(space,"supplyEntries").isEmpty())
+    }
+
     @Test fun failedProductSaveCanBeRetriedAfterRecreationAndDoubleSubmitOnlyQueuesOnce()=runBlocking {
         val request=id(1)
         suspend fun submit()=session().commit(request,"products") {

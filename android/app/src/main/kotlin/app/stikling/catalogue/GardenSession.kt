@@ -91,12 +91,13 @@ internal class GardenSession(
             return emptyList()
         }
         suspend fun saveForm(page: FeedCatalogue, source: JsonObject, answers: EditAnswers, tidy: Boolean = true,
+                             ingredientOrigins: List<Int?>? = null,
                              proposed: (RawRecord?) -> RecordWrite): List<RecordWrite> {
             if (source.isEmpty()) return newOrReceipt(page,proposed(null))
             val opened = RawRecord.read(owner.space, page.kind, source.toString())
             val latest = store.find(opened.key)
             val products = if (page == FeedCatalogue.Feed) list("products").map { it.data } else emptyList()
-            return CatalogueFormEdits.save(page, opened, latest, answers, context, role, products, tidy, proposed).also { writes ->
+            return CatalogueFormEdits.save(page, opened, latest, answers, context, role, products, tidy, ingredientOrigins, proposed).also { writes ->
                 if (writes.any { it is RecordWrite.New && it.record.key == opened.key }) broughtBack = opened.key
             }
         }
@@ -138,6 +139,24 @@ internal class GardenSession(
                 stockLine(it.supplyId,it.supplyName,it.doseName,it.amount,it.unit)
             }
             stockOffer("feedMixings",saved,lines)
+        }
+    }
+
+    suspend fun removeShownMix(request: String, shown: JsonObject, recipe: Boolean, language: String) {
+        commit(request) {
+            val row = find("feedMixings",shown.txt("id")) ?: return@commit emptyList()
+            if (row.data.value("deletedAt").let { it != null && it != JsonNull }) return@commit emptyList()
+            if (row.data != shown) throw GardenChanged()
+            // The recipe action promises to undo the LAST bottle; feed history also allows
+            // an older can to be removed. Recheck the promised record under the write lock.
+            if (recipe) {
+                val recipeId = guid(shown.txt("recipeId")) ?: throw GardenChanged()
+                val newest = FeedScreenLoader(store,owner.space,zone)
+                    .recipes(language,role,FeedScreenLabels(emptyList(),"","")).recipes
+                    .firstOrNull { guid(it.recipe.txt("id")) == recipeId }?.bottles?.firstOrNull()
+                if (newest != shown) throw GardenChanged()
+            }
+            feed.removeMix(row,list("supplyEntries"))
         }
     }
 

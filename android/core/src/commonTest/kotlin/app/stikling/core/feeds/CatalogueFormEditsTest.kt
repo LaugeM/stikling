@@ -30,6 +30,53 @@ class CatalogueFormEditsTest {
         assertTrue(save(page,opened,latest,obj("{}")).isEmpty())
     }
 
+    @Test fun changingNutrientsKeepsCurrentExtensionsOnlyOnTheSameNutrient() {
+        val page = FeedCatalogue.Product
+        val opened = raw(page, """ "name":"A","nutrients":[null,{"nutrient":"Iron","percent":2,"ironOnly":true},{"nutrient":"Zinc","percent":3}] """)
+        val current = raw(page, """ "name":"A","nutrients":[null,{"nutrient":"Iron","percent":2,"ironOnly":true},{"Nutrient":"Zinc","Percent":"3.000","newReaderFlag":47}] """)
+        val mine = obj("""{"nutrients":[{"nutrient":"Calcium","percent":2},{"nutrient":"Zinc","percent":3}]}""")
+        val edit = save(page, opened, current, mine).single() as RecordWrite.Edit
+        val rows = current.editToSave(edit.edits).data.webField("nutrients")!!.jsonArray
+        assertEquals(2, rows.size)
+        assertNull(rows[0].jsonObject["ironOnly"])
+        assertEquals(JsonPrimitive("Calcium"), rows[0].jsonObject.webField("nutrient"))
+        assertEquals(current.data.webField("nutrients")!!.jsonArray.last(), rows.last())
+    }
+
+    @Test fun newerIngredientExtensionFollowsItsOriginThroughRenameAndReorderButNotReplacement() {
+        val page = FeedCatalogue.TreatmentRecipe
+        val opened = raw(page, """ "name":"Mix","ingredients":[{"name":"A","amount":2},{"name":"B","amount":1}] """)
+        val current = raw(page, """ "name":"Mix","ingredients":[null,{"Name":"A","Amount":"2.00","addedLater":17},{"name":"B","amount":1,"droppedWithB":true}] """)
+        val mine = obj("""{"ingredients":[{"name":"Fresh","amount":4},{"name":"Renamed","amount":2}]}""")
+        val candidate = CatalogueFormEdits.save(page, opened, current, EditAnswers(), ctx, role,
+            ingredientOrigins = listOf(null, 0)) { old -> FeedWrites(ctx, role).save(page, mine, old) }
+        val rows = current.editToSave((candidate.single() as RecordWrite.Edit).edits).data.webField("ingredients")!!.jsonArray
+        assertEquals(2, rows.size)
+        assertNull(rows[0].jsonObject["droppedWithB"])
+        assertNull(rows[0].jsonObject["addedLater"])
+        val kept = rows[1].jsonObject
+        assertEquals(JsonPrimitive("Renamed"), kept["Name"])
+        assertEquals(JsonPrimitive("2.00"), kept["Amount"])
+        assertEquals(JsonPrimitive(17), kept["addedLater"])
+    }
+
+    @Test fun aBlankLegacyRowCannotShiftTheOriginsOfLaterIngredients() {
+        val form = obj("""{"ingredients":[{"name":"\u0085","amount":null},{"name":"A"},{"name":" ","amount":1}]}""")
+        assertEquals(listOf(1,2), CatalogueFormEdits.retainedIngredientPositions(form))
+    }
+
+    @Test fun cannotAttachAnUnseenExtensionToTheWrongOneOfTwoIdenticalIngredients() {
+        val page = FeedCatalogue.TreatmentRecipe
+        fun mix(first: Int, second: Int) = raw(page, """ "name":"Mix","ingredients":[{"name":"A","extension":$first},{"name":"A","extension":$second}] """)
+        val edited = obj("""{"ingredients":[{"name":"Renamed"},{"name":"A"}]}""")
+        val changed = assertFailsWith<EditsDontFit> {
+            CatalogueFormEdits.save(page,mix(1,2),mix(2,1),EditAnswers(),ctx,role,ingredientOrigins=listOf(0,1)) { old ->
+                FeedWrites(ctx, role).save(page,edited,old)
+            }
+        }
+        assertEquals(listOf("RowsChanged"),changed.reasons)
+    }
+
     @Test fun productDoseConflictsAsAGroupAndAChangedAnswerIsAskedAgain() {
         val page = FeedCatalogue.Product
         val opened = raw(page,""" "name":"A","defaultDose":1,"per":1 """)
