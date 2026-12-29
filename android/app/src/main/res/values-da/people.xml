@@ -1,4 +1,5 @@
 <resources>
+    <string name="people_invalid_name">Tjek dit navn og længden på invitationsnoten, og prøv igen.</string>
     <string name="people_paste">Indsæt invitationslink</string>
     <string name="people_title">Personer og invitationer</string>
     <string name="people_intro">Se, hvem du deler den åbne samling med. Du skal være på nettet for at se personer og lave ændringer.</string>
@@ -20,7 +21,7 @@
     <string name="people_full">Der er allerede 20 personer i samlingen.</string>
     <string name="people_invite">Inviter en person</string>
     <string name="people_private">Den første, der bruger linket, kan komme med. Send det privat. Det udløber efter syv dage.</string>
-    <string name="people_for">Privat note om modtageren (valgfri, højst 60 tegn)</string>
+    <string name="people_for">Privat note om modtageren (højst 60 tegn)</string>
     <string name="people_make">Lav invitationslink</string>
     <string name="people_by">Inviteret af %1$s</string>
     <string name="people_expires">Udløber %1$s</string>

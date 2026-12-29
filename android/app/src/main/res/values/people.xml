@@ -1,4 +1,5 @@
 <resources>
+    <string name="people_invalid_name">Check your name and the length of the invitation note, then try again.</string>
     <string name="people_paste">Paste invitation link</string>
     <string name="people_title">People and invitations</string>
     <string name="people_intro">See who shares the open collection. You need an internet connection to see people and make changes.</string>
@@ -20,7 +21,7 @@
     <string name="people_full">There are already 20 people in this collection.</string>
     <string name="people_invite">Invite someone</string>
     <string name="people_private">The first person to use the link can join. Send it privately. It expires after seven days.</string>
-    <string name="people_for">Private note about the recipient (optional, up to 60 characters)</string>
+    <string name="people_for">Private note about the recipient (up to 60 characters)</string>
     <string name="people_make">Make invitation link</string>
     <string name="people_by">Invited by %1$s</string>
     <string name="people_expires">Expires %1$s</string>

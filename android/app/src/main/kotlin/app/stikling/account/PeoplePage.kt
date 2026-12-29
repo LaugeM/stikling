@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 internal typealias PersonRow = CollectionMember
 
 private fun failure(e: Exception) = when ((e as? SyncHttpException)?.status) {
+    400 -> R.string.people_invalid_name
     403, 404, 409 -> R.string.people_changed
     429 -> R.string.people_limit
     426 -> R.string.people_update
@@ -55,8 +56,8 @@ internal fun PeoplePage(account: AccountSession, signIn: SignIn, sync: SyncStatu
             return@Page
         }
         if (login != null && id != null && person != null && membership != null && appSync != null) {
-            key(login, id, membership.role, membership.managesPeople, membership.isOwner) {
-                val api = remember { Accounts.api(account, login).people }
+            key(person, id, membership.role, membership.managesPeople, membership.isOwner) {
+                val api = remember(login) { Accounts.api(account, login).people }
                 PeoplePanel(api, id, person, refresh, { appSync.beforeLeaving(active) }, { appSync.leave(active, it) }, back)
             }
         } else {
@@ -70,8 +71,8 @@ internal fun PeoplePanel(
     api: PeopleApi, id: String, person: String, refresh: () -> Unit,
     checkLeave: suspend () -> Waiting, leave: suspend (Waiting) -> Waiting?, back: () -> Unit,
 ) {
-    var people by remember { mutableStateOf<CollectionPeople?>(null) }
-    var invites by remember { mutableStateOf(emptyList<OpenInvite>()) }
+    var people by remember(api) { mutableStateOf<CollectionPeople?>(null) }
+    var invites by remember(api) { mutableStateOf(emptyList<OpenInvite>()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableIntStateOf(0) }
     var leaving by remember { mutableStateOf<Waiting?>(null) }
@@ -81,6 +82,7 @@ internal fun PeoplePanel(
         val result = api.people(id)
         val me = result.members.single { it.id == person }
         people = result
+        invites = emptyList()
         invites = if (me.canManage) api.invites(id) else emptyList()
     }
 
@@ -116,7 +118,7 @@ internal fun PeoplePanel(
         load()
     }
 
-    LaunchedEffect(Unit) { runAction { load() } }
+    LaunchedEffect(api) { runAction { load() } }
     if (busy) Muted(stringResource(R.string.people_wait))
     if (error != 0) ErrorLine(stringResource(error))
     SecondaryButton(stringResource(R.string.people_refresh), !busy, { runAction { refresh(); load() } })
@@ -213,8 +215,11 @@ private fun InvitePanel(invite: OpenInvite, owner: Boolean, busy: Boolean, withd
         Heading(roleLabel(invite.role, invite.manages))
         invite.forName?.let { Body(it) }
         invite.by?.let { Muted(stringResource(R.string.people_by, it)) }
-        val date = OffsetDateTime.parse(invite.expires).atZoneSameInstant(ZoneId.systemDefault())
-        Muted(stringResource(R.string.people_expires, date.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM))))
+        val date = runCatching {
+            OffsetDateTime.parse(invite.expires).atZoneSameInstant(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM))
+        }.getOrDefault(invite.expires)
+        Muted(stringResource(R.string.people_expires, date))
         if (link != null) {
             SecondaryButton(stringResource(R.string.people_copy), !busy, {
                 val clip = ClipData.newPlainText(context.getString(R.string.people_invite), link)

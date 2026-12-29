@@ -62,10 +62,17 @@ private fun openJoin(context: Context, token: String): Boolean {
     }
 }
 
+// Retained across rotation only. No token goes into the saved state bundle.
+internal class IncomingInvite : androidx.lifecycle.ViewModel() {
+    var token: String? = null
+}
+
 class JoinActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val token = inviteToken(intent.dataString)
+        val incoming = androidx.lifecycle.ViewModelProvider(this)[IncomingInvite::class.java]
+        if (savedInstanceState == null) incoming.token = inviteToken(intent.dataString)
+        val token = incoming.token
         intent = Intent()
         enableEdgeToEdge()
         val systemColours = DeviceAppearancePreferences(applicationContext).systemColours

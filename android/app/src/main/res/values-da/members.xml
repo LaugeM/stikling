@@ -13,7 +13,7 @@
     <string name="member_role_manage">Kan redigere og tilføje personer</string>
     <string name="member_role_for">Rolle for %1$s</string>
     <string name="member_remove">Fjern</string>
-    <string name="member_remove_confirm">Fjern %1$s? Personen beholder ikke noget af samlingen på serveren, men det vedkommende har logget, bliver i den.</string>
+    <string name="member_remove_confirm">Fjern %1$s? Personen mister adgang til samlingen. Registreringerne bliver i samlingen, og åbne invitationer fra personen holder op med at virke.</string>
     <string name="member_raise_confirm">Skal %1$s kunne redigere og tilføje personer? Så kan vedkommende også invitere andre og bestemme hvem der må hvad.</string>
     <string name="member_raise_yes">Ja, giv lov</string>
     <string name="member_hand_over">Giv samlingen videre</string>
