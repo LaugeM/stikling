@@ -16,7 +16,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.serialization.json.JsonNull
+import app.stikling.storage.recordsForWrites
 
 /** A write-ahead list of IDs only. A receipt is shown only for rows that actually exist. */
 internal interface WeekReceipts {
@@ -76,9 +76,7 @@ internal class WeekSession(
         return WeekLogReceipt(r.waterings.distinct().filter { unchanged(it) }, r.care.distinct().filter { unchanged(it) })
     }
 
-    suspend fun receipt(): WeekLogReceipt = store.withPullLock {
-        writer()
-        finishPending()
+    suspend fun receipt(): WeekLogReceipt = locked {
         committed().also { owner() }
     }
 
@@ -98,9 +96,7 @@ internal class WeekSession(
     suspend fun mark(day: LocalDate, selected: Set<WeekTick>, language: String, token: String,
         expected: Map<WeekTick, WeekAction>) {
         require(selected.isNotEmpty())
-        store.withPullLock {
-            writer()
-            finishPending()
+        locked {
             // WeekPageLoader normally takes the pull lock itself. Here its entire read
             // already belongs to this critical section, including the subsequent writes.
             val locked = object : RecordStore by store {
@@ -109,39 +105,36 @@ internal class WeekSession(
             val fresh = WeekPageLoader(locked, active.person).load(space, role, today(), zone, language)
             val found = fresh.days.find { it.day == day && !it.away }
             val already = selected.filter { store.find(RecordKey(space, "careLogs", logId(token, it, 0))) != null }.toSet()
-            if (already == selected) return@withPullLock
+            if (already == selected) return@locked
             if (found == null) throw WeekChoicesChanged()
             val todo = selected - already
             val actions = found.actions()
             if (todo.any { it !in expected || actions[it] != expected[it] }) throw WeekChoicesChanged()
+            val rows = kinds.flatMap { store.list(space, it) }.toMutableList()
+            val changes = mutableListOf<RecordWrite>()
+            var next = committed()
+            val now = clock.now()
             for (step in WeekPageRules.steps(found, todo, language)) {
-                writer()
-                val rows = kinds.flatMap { store.list(space, it) }
-                val changes = mutableListOf<RecordWrite>()
-                var next = committed()
                 for ((key, single) in step.entries()) {
                     var index = 0
-                    val ctx = WriteContext(space, clock.now(), zone, active.personId) { logId(token, key, index++) }
+                    val ctx = WriteContext(space, now, zone, active.personId) { logId(token, key, index++) }
                     val planned = single.writes(rows, ctx, role)
+                    // Later steps see the earlier logs, but the whole day commits together.
+                    rows += planned.writes.map { (it as RecordWrite.New).record }
                     changes += planned.writes
                     next = next.after(single, planned.entryIds)
                 }
-                // Store the prospective IDs before the transaction. An interrupted or
-                // failed step is filtered out by committed(); earlier steps remain undoable.
-                writer()
-                val companions = changes.filterIsInstance<RecordWrite.New>().map { it.record.key }
-                    .filter { it.kind == "careLogs" && it.id !in next.waterings && it.id !in next.care }
-                    .map { it.id }
-                receipts.replace(next, receipts.companions + companions)
-                apply(changes)
-            }
+            writer()
+            val companions = changes.filterIsInstance<RecordWrite.New>().map { it.record.key }
+                .filter { it.kind == "careLogs" && it.id !in next.waterings && it.id !in next.care }
+                .map { it.id }
+            receipts.replace(next, receipts.companions + companions)
+            apply(changes)
         }
     }
 
     suspend fun undo() {
-        store.withPullLock {
-            writer()
-            finishPending()
+        locked {
             val receipt = committed()
             // The shared watering rule pairs feeds by time. Only offer it this visit's
             // own entries, even if another feed was logged in the same second.
@@ -154,43 +147,43 @@ internal class WeekSession(
         }
     }
 
-    // Only the confirmed outcome is announced. If a transaction committed but its return was
-    // lost, this same durable marker is checked here or by a later receipt/read/retry.
-    private suspend fun finishPending() {
-        val signal = receipts.pending ?: return
-        val committed = signal.ids.all { id ->
-            val row = store.find(RecordKey(space, "careLogs", id)) ?: return@all false
-            val deleted = row.data.entries.lastOrNull { it.key.equals("deletedAt", true) }?.value
-            (deleted != null && deleted != JsonNull) == signal.deleted
+    // A save can throw after committing. Check the journal under the pull lock,
+    // then tell sync about the original collection only after releasing the lock.
+    private suspend fun <T> locked(block: suspend () -> T): T {
+        var changed = false
+        try {
+            return store.withPullLock {
+                writer()
+                changed = finishPending()
+                try {
+                    block()
+                } finally {
+                    withContext(NonCancellable) {
+                        changed = finishPending() || changed
+                    }
+                }
+            }
+        } finally {
+            if (changed) notify()
         }
-        if (committed) notify()
+    }
+
+    private suspend fun finishPending(): Boolean {
+        val signal = receipts.pending ?: return false
+        val committed = signal.ids.all { id ->
+            store.find(RecordKey(space, "careLogs", id))?.isDeleted() == signal.deleted
+        }
         receipts.pending = null
+        return committed
     }
 
     private suspend fun apply(writes: List<RecordWrite>) {
-        val changed = linkedMapOf<RecordKey, RawRecord>()
-        for (write in writes) when (write) {
-            is RecordWrite.New -> changed[write.record.key] = write.record
-            is RecordWrite.Edit -> changed[write.key] = (changed[write.key] ?: checkNotNull(store.find(write.key))).edit(write.edits)
-        }
+        val changed = store.recordsForWrites(writes) { IllegalStateException() }
         writer()
         if (changed.isEmpty()) return
-        val logs = changed.values.filter { it.key.kind == "careLogs" }
+        val logs = changed.filter { it.key.kind == "careLogs" }
         check(logs.isNotEmpty())
-        receipts.pending = WeekSignal(logs.mapTo(mutableSetOf()) { it.key.id },
-            logs.all { log -> log.data.entries.lastOrNull { it.key.equals("deletedAt", true) }?.value
-                .let { it != null && it != JsonNull } })
-        try {
-            store.saveLocal(changed.values.toList())
-        } catch (failure: Exception) {
-            // A storage error can arrive after the write. A failed verification keeps pending.
-            withContext(NonCancellable) {
-                try { finishPending() } catch (verification: Exception) { failure.addSuppressed(verification) }
-            }
-            throw failure
-        }
-        // AppSync receives the owner that actually wrote, even after a collection change.
-        notify()
-        receipts.pending = null
+        receipts.pending = WeekSignal(logs.mapTo(mutableSetOf()) { it.key.id }, logs.all { it.isDeleted() })
+        store.saveLocal(changed)
     }
 }

@@ -20,12 +20,17 @@ class WeekSessionTest {
     private val space = MainSpaces.collection
     private fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
     private val memory = MemoryRecordStore()
+    private var locked = false
     private var calls = 0
     private var afterSave: () -> Unit = {}
     private var failOn = 0
     private var open = true
     private var notified = 0
     private val store = object : RecordStore by memory {
+        override suspend fun <T> withPullLock(block: suspend () -> T): T = memory.withPullLock {
+            locked = true
+            try { block() } finally { locked = false }
+        }
         override suspend fun saveLocal(records: List<RawRecord>) {
             if (++calls == failOn) error("synthetic write interruption")
             memory.saveLocal(records)
@@ -44,7 +49,7 @@ class WeekSessionTest {
     }
     private fun session(role: CollectionRole = CollectionRole.Editor) = WeekSession(store,
         if (role == CollectionRole.Editor) ActiveRecords() else ActiveRecords(Login("synthetic"), personId = id(8), role = role),
-        clock, TimeZone.UTC, { open }, receipts) { notified++ }
+        clock, TimeZone.UTC, { open }, receipts) { assertFalse(locked); notified++ }
     // A direct session test acts like a sheet that has just read its choices.
     private suspend fun WeekSession.mark(day: LocalDate, ticks: Set<WeekTick>, lang: String, token: String) =
         mark(day, ticks, lang, token, week(lang).days.firstOrNull { it.day == day }?.actions().orEmpty())
@@ -65,27 +70,27 @@ class WeekSessionTest {
         row("careIntervals", 30, """"kind":"Rotated","every":1,"unit":"Days","startsOn":"2026-04-19"""")
     }
 
-    @Test fun failedSecondStepRestoresOnlySavedIdsAndRetryDoesNotDuplicate() = runBlocking {
+    @Test fun failedDaySavesNeitherStepAndRetryDoesNotDuplicate() = runBlocking {
         seed()
         val s = session()
         val day = s.week("en").days.first()
         val both = WeekPageRules.initialTicks(day, date)
         assertEquals(2, both.size)
-        failOn = 2
+        failOn = 1
         assertTrue(runCatching { s.mark(date, both, "en", "one") }.isFailure)
-        assertEquals(1, s.receipt().count)
+        assertEquals(0, s.receipt().count)
         // Recreated session: same selected sheet, same operation token, persistent journal.
         val next = session()
         next.mark(date, both, "en", "one")
         next.mark(date, both, "en", "one")
         assertEquals(2, next.receipt().count)
-        assertEquals(3, calls)
-        failOn = 4
+        assertEquals(2, calls)
+        failOn = 3
         assertTrue(runCatching { next.undo() }.isFailure)
         assertEquals(2, next.receipt().count)
         next.undo()
         assertEquals(0, next.receipt().count)
-        assertEquals(3, notified)
+        assertEquals(2, notified)
     }
 
     @Test fun concurrentDoubleTapLogsOneAndDeletedSelectionsNeverWrite() = runBlocking {
