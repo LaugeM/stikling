@@ -163,6 +163,27 @@ class RoomFormsTest {
         shown("Add a photo");assertTrue(left)
     }
 
+    @Config(qualifiers="da-rDK-w412dp-h907dp")
+    @Test fun aStoredHalfHourHasADecimalCommaInDanishAndIsKeptWhenAnotherFieldChanges() {
+        store(lamp("\"placeId\":\""+id(1)+"\",\"hoursPerDay\":7.5"))
+        lights()
+        ui.waitUntil("Shows the lamp",20_000) { ui.onAllNodesWithText("Desk lamp",substring=true).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(hasText("Desk lamp",substring=true) and hasClickAction()).performScrollTo().performClick()
+        shown("7,5")
+        box("Navn").performScrollTo().performTextReplacement("Hyldelampe")
+        ui.onNode(hasText("Gem") and hasClickAction()).performScrollTo().performClick()
+        ui.waitUntil("The lamp is saved",20_000) { stored("growLights",2)!!.json.contains("Hyldelampe") }
+        assertTrue(stored("growLights",2)!!.json.contains("\"hoursPerDay\":7.5"))
+    }
+
+    @Test fun theMessageOfAFailedSaveGoesWithItsForm() {
+        val actions=ScreenActions(CoroutineScope(Dispatchers.IO)) { true }
+        actions.run { error("The database is full") }
+        ui.waitUntil(20_000) { actions.error && !actions.busy }
+        actions.forgetError()
+        assertTrue(!actions.error)
+    }
+
     @Test fun theNewerVersionQuestionNamesPlacesAndStaysWhenThePhoneIsTurned() {
         store(row("places",8,"\"name\":\"Bay window\""),row("places",9,"\"name\":\"Hall\""),
             lamp("\"placeId\":\""+id(1)+"\""))
