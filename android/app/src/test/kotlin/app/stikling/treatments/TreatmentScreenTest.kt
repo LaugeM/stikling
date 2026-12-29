@@ -69,6 +69,29 @@ class TreatmentScreenTest {
         assertTrue(runBlocking { memory.list(MainSpaces.collection, "treatmentPlans").isEmpty() })
     }
 
+    @Test fun removingAnotherStepLeavesAnInvalidIntervalVisibleAndDoesNotSave() {
+        val plan = raw("treatmentPlans", 20,
+            """"name":"Inspect","steps":[{"id":"${tid(21)}","daysAfter":0,"what":"First"},{"id":"${tid(22)}","daysAfter":10,"what":"Second"},{"id":"${tid(23)}","daysAfter":4,"what":"Third"}]""")
+        runBlocking { memory.saveLocal(listOf(plan)) }
+        show("plans")
+        waitFor("Inspect")
+        tap("Edit")
+        val days = app.onAllNodes(hasText("Days after the step before") and hasSetTextAction())
+        days.assertCountEquals(2)
+        days[0].performScrollTo().performTextReplacement("7,5")
+        tap("Remove step 3")
+        tap("Save changes")
+        waitFor("A step after the first comes at least a day later.")
+        field("Days after the step before").assertTextContains("7,5")
+        assertEquals(plan.data, runBlocking { memory.find(plan.key) }!!.data)
+
+        type("Days after the step before", "10")
+        tap("Save changes")
+        waitFor("2. Second, 10 days later")
+        val saved = runBlocking { memory.find(plan.key) }!!.data.field("steps")!!.jsonArray
+        assertEquals(listOf(0, 10), saved.map { it.jsonObject.field("daysAfter")!!.jsonPrimitive.int })
+    }
+
     @Test fun aWriteFailureKeepsTheNoteAndRetryCommitsJustOneTick() {
         runBlocking { seedRound(memory) }
         var fails = true

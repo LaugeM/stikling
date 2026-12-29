@@ -33,7 +33,7 @@ class RemovedPageLoader internal constructor(
 
     suspend fun load(role: CollectionRole, now: Instant, zone: TimeZone, labels: RemovedPageLabels): RemovedPage {
         require(RemovedPageRules.mayOpen(role)) { "This page needs edit access." }
-        val s = snapshot()
+        val s = snapshot(zone)
         val withImages = mutableSetOf<String>()
         for (photo in s.views(RecordKinds.photos.name)) {
             val at = photo.data.webField("deletedAt")?.takeUnless { it == JsonNull } ?: continue
@@ -42,13 +42,13 @@ class RemovedPageLoader internal constructor(
             if (owner != null && owner != EMPTY_ID && hasOriginalPhoto(photo.key.id)) withImages += photo.key.id
         }
         val report = RecentlyRemoved.list(s.plants, s.cuttings, s.photos, s.timeline, withImages, now, zone)
-        return RemovedPageRules.show(report, role, now, zone, labels)
+        return RemovedPageRules.show(report, role, now, zone, labels, s::spellings)
     }
 
     /** Prepare writes on the latest records inside the caller's media/pull locks, not the displayed snapshot. */
     suspend fun preparePutBack(item: RemovedItem, role: CollectionRole, personId: String?, now: Instant, zone: TimeZone): PutBackResult {
         require(RemovedPageRules.mayOpen(role)) { "This page needs edit access." }
-        val s = snapshot()
+        val s = snapshot(zone)
         val images = if (item.kind == RemovedKind.Photo && hasOriginalPhoto(item.id)) setOf(item.id) else emptySet()
         val answer = RecentlyRemoved.putBack(item.kind, item.id, s.plants, s.cuttings, s.photos, s.timeline,
             images, now, zone, personId, role)
@@ -63,17 +63,29 @@ class RemovedPageLoader internal constructor(
         })
     }
 
-    private suspend fun snapshot(): RemovedSnapshot {
+    private suspend fun snapshot(zone: TimeZone): RemovedSnapshot {
         val records = listOf(RecordKinds.plants, RecordKinds.propagations, RecordKinds.photos, RecordKinds.timeline)
             .associate { kind -> kind.name to read(kind.name).also { rows ->
                 require(rows.all { it.key.space == space && it.key.kind == kind.name })
                 require(rows.distinctBy { it.key }.size == rows.size)
             } }
-        return RemovedSnapshot(records)
+        return RemovedSnapshot(space, records, zone)
     }
 }
 
-private class RemovedSnapshot(records: Map<String, List<RawRecord>>) {
+private class RemovedSnapshot(private val space: RecordSpace, records: Map<String, List<RawRecord>>, private val zone: TimeZone) {
+    private val differingRemovals = mutableMapOf<RecordKey, RemovalSpellings>()
+
+    fun spellings(kind: RemovedKind, id: String): RemovalSpellings? {
+        val records = when (kind) {
+            RemovedKind.Plant -> RecordKinds.plants
+            RemovedKind.Propagation -> RecordKinds.propagations
+            RemovedKind.Photo -> RecordKinds.photos
+            RemovedKind.Note -> RecordKinds.timeline
+        }
+        return differingRemovals[RecordKey(space, records.name, id)]
+    }
+
     val originals = records.values.flatten().associateBy { it.key }
     private val view = records.mapValues { (_, rows) -> rows.map(::readView) }
     fun views(kind: String): List<RawRecord> = view.getValue(kind)
@@ -85,6 +97,19 @@ private class RemovedSnapshot(records: Map<String, List<RawRecord>>) {
     /** The shared restore rules consume named enums and canonical field names. This is a read view only. */
     private fun readView(row: RawRecord): RawRecord {
         val data = row.data
+        // The web reads the last spelling; sync reads exactly "deletedAt". A new deletion
+        // may have replaced just one. Keep both versions for stale taps. When both say
+        // removed, show the later event and match only its same-step timeline entries.
+        // A live web record remains live; a bare or malformed alias never makes it removed.
+        val webValue = data.webField("deletedAt")
+        val syncValue = data["deletedAt"]
+        var deleteValue = webValue
+        if (webValue != syncValue) {
+            val web = timestamp(webValue.string, zone)
+            val sync = timestamp(syncValue.string, zone)
+            if (web != sync) differingRemovals[row.key] = RemovalSpellings(web, sync)
+            if (web != null && sync != null && sync > web) deleteValue = syncValue
+        }
         val common = listOf("deletedAt", "updatedAt")
         val fields = when (row.key.kind) {
             RecordKinds.plants.name, RecordKinds.propagations.name -> common +
@@ -94,7 +119,7 @@ private class RemovedSnapshot(records: Map<String, List<RawRecord>>) {
         }
         val view = buildJsonObject {
             put("id", row.key.id)
-            for (field in fields) data.webField(field)?.let { value ->
+            for (field in fields) (if (field == "deletedAt") deleteValue else data.webField(field))?.let { value ->
                 put(field, when (field) {
                     "kind" -> enumName<TimelineKind>(data, field)
                     "subjectType" -> {

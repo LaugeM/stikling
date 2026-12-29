@@ -96,7 +96,8 @@ class TagsPageLoader(private val store: RecordStore, private val space: RecordSp
                     continue
                 }
                 val listed = data.webField("tags")
-                val tags = if (listed == null) emptyList() else requireNotNull(listed as? JsonArray).map {
+                // StoredJson reads a null collection as its empty default, not an unreadable plant.
+                val tags = if (listed == null || listed == JsonNull) emptyList() else requireNotNull(listed as? JsonArray).map {
                     if (it == JsonNull) null else requireNotNull(it.string)
                 }
                 val seen = mutableSetOf<String>()
