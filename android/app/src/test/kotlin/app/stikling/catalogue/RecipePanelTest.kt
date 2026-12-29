@@ -41,8 +41,8 @@ class RecipePanelTest : GardenUiHarness() {
             }
         }
         waitFor(name)
-        rule.onNodeWithText("1 drop per",substring=true).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("2 drops per",substring=true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("First · 1 drop/L").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Second · 2 drops/L").performScrollTo().assertIsDisplayed()
         val measure = rule.activity.getString(R.string.feeds_recipes_mix_batch)
         rule.onNode(hasClickAction() and hasText(measure)).performScrollTo().assertIsDisplayed()
         rule.onNode(hasClickAction() and hasText("Supplies")).performScrollTo().performClick()

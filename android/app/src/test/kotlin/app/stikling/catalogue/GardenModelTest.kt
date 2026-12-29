@@ -58,7 +58,7 @@ class GardenModelTest {
         assertTrue(model.saving(owner));gate.complete(Unit);until{!model.saving(owner)}
         assertEquals(Trouble.Save,model.trouble(owner));assertNull(model.saved(owner))
         broken=false;save();until{!model.saving(owner)}
-        assertEquals(2,attempts.get());assertEquals(req,model.saved(owner))
+        assertEquals(2,attempts.get());assertEquals(req,model.saved(owner)?.request)
         assertEquals(1,runBlocking{db.list(owner.active.space,"products")}.size)
     }
 }

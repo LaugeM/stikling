@@ -76,7 +76,7 @@ import kotlinx.serialization.json.*
     val kind=ui.draft.txt("kind")
     Choice(stringResource(R.string.feeds_what_it_is),kind,FeedScreenRules.productKinds,!ui.saving,{kindText(it)}){ui.set("kind",JsonPrimitive(it))}
     Header(stringResource(R.string.feeds_product_usual_dose));Text(stringResource(R.string.feeds_product_dose_hint))
-    DoseFields(ui.draft,"defaultDose",!ui.saving,ui::set)
+    DoseFields(ui.draft,"defaultDose",!ui.saving,changed = ui::set)
     Header(stringResource(R.string.feeds_whats_in_it));Text(stringResource(R.string.feeds_product_label_hint))
     val nu=nutrientsOf(ui.draft,ui.source)
     val update={v:FeedNutrients->ui.set("_nutrients",fromNutrients(v))}
@@ -85,7 +85,7 @@ import kotlinx.serialization.json.*
     }
     FeedScreenRules.nutrientRows(kind,nu.listed).forEach { name ->
         Field(nutrientText(name)+" (%)",nu.text[name].orEmpty(),true,!ui.saving){ update(nu.copy(text=nu.text+(name to it))) }
-        Action(R.string.rooms_remove,!ui.saving){update(nu.remove(name))}
+        RemoveAction(nutrientText(name),enabled = !ui.saving){update(nu.remove(name))}
     }
     Text(stringResource(R.string.feeds_product_nutrients_to_add))
     FeedScreenRules.addableNutrients(kind,nu.listed).forEach { name -> Action(nutrientText(name),!ui.saving){update(nu.add(name))} }

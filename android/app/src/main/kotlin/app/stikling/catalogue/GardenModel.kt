@@ -18,9 +18,9 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.*
 import kotlinx.datetime.TimeZone
-import kotlinx.serialization.json.JsonObject
 
 internal data class GardenOwner(val active: ActiveRecords,val page: FeedCatalogue)
+internal data class GardenReceipt(val owner: GardenOwner, val request: String, val result: GardenSave)
 internal enum class Trouble { Read, Save, Gone, Changed, LegacyIngredientRows }
 
 internal class GardenModel(application: Application) : AndroidViewModel(application) {
@@ -37,15 +37,13 @@ internal class GardenModel(application: Application) : AndroidViewModel(applicat
     private var writing: GardenOwner? by mutableStateOf(null)
     private var result: Pair<GardenOwner,GardenData>? by mutableStateOf(null)
     private var error: Pair<GardenOwner,Trouble>? by mutableStateOf(null)
-    private var receipt: Pair<GardenOwner,String>? by mutableStateOf(null)
-    private var next: JsonObject? = null
-    fun nextSheet(owner: GardenOwner, request: String) = next.takeIf { saved(owner) == request }
+    private var receipt: GardenReceipt? by mutableStateOf(null)
     fun data(owner: GardenOwner) = result?.takeIf { it.first == owner }?.second
     fun trouble(owner: GardenOwner) = error?.takeIf { it.first == owner }?.second
     fun saving(owner: GardenOwner) = writing == owner
-    fun saved(owner: GardenOwner) = receipt?.takeIf { it.first == owner }?.second
+    fun saved(owner: GardenOwner) = receipt?.takeIf { it.owner == owner }
     fun clear(owner: GardenOwner) { if (error?.first == owner) error = null }
-    fun acknowledge(owner: GardenOwner) { if (receipt?.first == owner) { receipt = null; next = null } }
+    fun acknowledge(owner: GardenOwner) { if (receipt?.owner == owner) receipt = null }
 
     var activeOwner: () -> ActiveRecords? = { app.sync.state.value.active }
     private fun live(owner: GardenOwner) = activeOwner() == owner.active
@@ -72,17 +70,17 @@ internal class GardenModel(application: Application) : AndroidViewModel(applicat
         }
     }
     fun write(owner: GardenOwner, request: String, operation: suspend GardenSession.() -> Unit) {
-        writeForStock(owner,request) { operation(); null }
+        writeWithResult(owner,request) { operation(); GardenSave() }
     }
 
-    fun writeForStock(owner: GardenOwner, request: String, operation: suspend GardenSession.() -> JsonObject?) {
+    fun writeWithResult(owner: GardenOwner, request: String, operation: suspend GardenSession.() -> GardenSave) {
         if (writing != null || !live(owner) || !owner.active.canEdit) return
         writing = owner; clear(owner); acknowledge(owner)
         viewModelScope.launch {
             try {
                 val session = session(owner)
-                val sheet = withContext(Dispatchers.Default) { session.operation() }
-                if (live(owner)) { next = sheet; receipt = owner to request }
+                val result = withContext(Dispatchers.Default) { session.operation() }
+                if (live(owner)) receipt = GardenReceipt(owner,request,result)
             } catch (e: CancellationException) { throw e }
             catch (e: AskFirst) {
                 if (live(owner) && question.form == request) question.ask(e.question)

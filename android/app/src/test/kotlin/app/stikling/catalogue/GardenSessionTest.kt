@@ -310,11 +310,11 @@ class GardenSessionTest {
         val supply=raw("supplies",12,buildJsonObject {put("name","Synthetic stock");put("productId",product.key.id);put("unit","3")})
         memory.saveLocal(listOf(product,f,supply))
         val s=session(); val req=id(13)
-        val first=s.saveCan(req,f.data,JsonPrimitive(1),date,false)!!
+        val first=requireNotNull(s.saveCan(req,f.data,JsonPrimitive(1),date,false).nextSheet)
         assertTrue(runCatching { s.saveCan(req,f.data,JsonPrimitive(5),date,false) }.exceptionOrNull() is GardenChanged)
         val newer=RawRecord.read(space,"feeds",f.data.with("products",JsonArray(listOf(dose.with("amount",JsonPrimitive(9))))).toString())
         memory.saveLocal(listOf(newer))
-        val retried=s.saveCan(req,f.data,JsonPrimitive("1.0"),LocalDate.parse("2026-12-02"),false)!!
+        val retried=requireNotNull(s.saveCan(req,f.data,JsonPrimitive("1.0"),LocalDate.parse("2026-12-02"),false).nextSheet)
         fun choices(sheet:JsonObject)=sheet.getValue("draft").jsonObject.rows("lines")
         assertEquals("2",choices(first).single().txt("amount"))
         assertEquals("2",choices(retried).single().txt("amount"))
@@ -348,6 +348,144 @@ class GardenSessionTest {
         assertTrue(memory.list(space,"supplyEntries").isEmpty())
     }
 
+    @Test fun aSoilCopyDoesNotParseAnExtensionThatIsNumericInTheFeedEditor() = runBlocking {
+        val page = FeedCatalogue.SoilMix
+        for ((index, text) in listOf("007,50", "handful").withIndex()) {
+            val row = buildJsonObject { put("name","Bark"); put("amount",2); put("per",text); put("extra","keep") }
+            val original = raw(page.kind,110 + index,buildJsonObject {
+                put("name","Before"); put("unit","Parts"); put("ingredients",JsonArray(listOf(row)))
+            })
+            memory.saveLocal(listOf(original))
+            val draft = CatalogueFormEdits.fields(page,original.data).with("name",JsonPrimitive("After"))
+            val request = id(120 + index)
+            session().saveSoilCopy(request,original.data,tidyFields(FeedCatalogue.SoilMix,draft),"Dec 2026")
+            val copy = memory.find(RecordKey(space,page.kind,request))!!.data
+            assertEquals("Extension in soil is text, including its spelling",row["per"],copy.rows("ingredients").single()["per"])
+            assertEquals("keep",copy.rows("ingredients").single().txt("extra"))
+            assertEquals(original.data,memory.find(original.key)!!.data)
+        }
+    }
+
+    @Test fun reviewingANewerMixAfterALostReceiptConfirmsTheSavedCanDayAndDosesInstead() = runBlocking {
+        val page = FeedCatalogue.Feed
+        val product = raw("products",131,buildJsonObject { put("name","Product") })
+        val supply = raw("supplies",132,buildJsonObject { put("name","Bottle on shelf"); put("productId",product.key.id); put("unit","Millilitres") })
+        fun feed(name: String, amount: Int) = raw(page.kind,133,buildJsonObject {
+            put("name",name); put("products",JsonArray(listOf(buildJsonObject {
+                put("productId",product.key.id); put("name","Product"); put("amount",amount)
+                put("unit","Millilitres"); put("per",1); put("perUnit","Litres")
+            })))
+        })
+        val old = feed("Old",2)
+        memory.saveLocal(listOf(product,supply,old))
+        val opened = formFor("measure",old.data,volumeForm()).with("draft",
+            buildJsonObject { put("volume","1"); put("unit","Litres") })
+        val restored = Json.parseToJsonElement(opened.toString()).jsonObject
+        suspend fun save(form: JsonObject, day: LocalDate): GardenSave {
+            val litres = requireNotNull(volume(form.getValue("draft").jsonObject))
+            return session().saveCan(form.txt("request"),form.getValue("source").jsonObject,JsonPrimitive(litres),day,false)
+        }
+        // Database succeeded; restore the OS snapshot taken before it was acknowledged.
+        val first = requireNotNull(save(opened,date).mixNotice)
+        assertEquals("Old",first.txt("name")); assertEquals("false",first.txt("alreadySaved"))
+        memory.saveLocal(listOf(feed("New",4)))
+        val card = session().load(page,"en",labels,emptyList()).feeds!!.feeds.single()
+        val reviewed = restored.with("source",card.feed)
+        assertEquals("4",FeedScreenRules.measure(card.doses.single(),JsonPrimitive(1)))
+        val result = save(reviewed,LocalDate.parse("2026-12-02"))
+        val notice = requireNotNull(result.mixNotice)
+        val stock = result.nextSheet
+        val saved = memory.list(space,"feedMixings").single().data
+        assertEquals("Old",saved.txt("feedName"))
+        assertEquals("2",requireNotNull(stock).getValue("draft").jsonObject.rows("lines").single().txt("amount"))
+        assertTrue(memory.list(space,"supplyEntries").isEmpty())
+        assertEquals("The spoken confirmation must name the only saved can","Old",notice.txt("name"))
+        assertEquals("1",notice.txt("litres"))
+        assertEquals(date.toString(),notice.txt("mixedOn"))
+        assertEquals(saved.value("doses"),notice.value("doses"))
+        assertEquals("true",notice.txt("alreadySaved"))
+        assertEquals(1,notices)
+    }
+
+    @Test fun reviewingBeforeTheFirstBottleSaveCreatesItButAReplayOnlyReturnsThatBottle() = runBlocking {
+        val page = FeedCatalogue.TreatmentRecipe
+        fun recipe(name: String, amount: Int) = raw(page.kind,141,buildJsonObject {
+            put("name",name); put("ingredients",JsonArray(listOf(buildJsonObject { put("name","Soap"); put("amount",amount) })))
+        })
+        val before = recipe("First version",1)
+        memory.saveLocal(listOf(before))
+        val form = formFor("measure",before.data,volumeForm()).with("draft",
+            buildJsonObject { put("volume","375"); put("unit","Millilitres") })
+        suspend fun save(shown: JsonObject, day: LocalDate) = session().saveCan(shown.txt("request"),
+            shown.getValue("source").jsonObject,JsonPrimitive(requireNotNull(volume(shown.getValue("draft").jsonObject))),day,true)
+        suspend fun review() = form.with("source",session().load(page,"en",labels,emptyList()).recipes!!.recipes.single().recipe)
+        memory.saveLocal(listOf(recipe("Version at first save",2)))
+        assertTrue(runCatching { save(form,date) }.exceptionOrNull() is GardenChanged)
+        assertTrue(memory.list(space,"feedMixings").isEmpty())
+        val first = save(review(),date)
+        assertNull(first.nextSheet)
+        val fresh = requireNotNull(first.mixNotice)
+        assertEquals("false",fresh.txt("alreadySaved")); assertEquals("Version at first save",fresh.txt("name"))
+        assertEquals("0.375",fresh.txt("litres"))
+        memory.saveLocal(listOf(recipe("Later recipe",4)))
+        val replay = save(review(),LocalDate.parse("2026-12-02"))
+        assertNull(replay.nextSheet)
+        val notice = requireNotNull(replay.mixNotice)
+        assertEquals("true",notice.txt("alreadySaved")); assertEquals("Version at first save",notice.txt("name"))
+        assertEquals(date.toString(),notice.txt("mixedOn")); assertEquals("0.375",notice.txt("litres"))
+        // As on the web, a bottle records its recipe ID but no ingredient-dose snapshot.
+        assertEquals(JsonArray(emptyList()),notice.value("doses"))
+        assertEquals(before.key.id,memory.list(space,"feedMixings").single().data.txt("recipeId"))
+        assertTrue(memory.list(space,"supplyEntries").isEmpty()); assertEquals(1,notices)
+    }
+
+    @Test fun eachEditorOnlyParsesItsOwnNumericInputsNotAnotherFormsFieldOrAnExtensionArray() {
+        val extension = Json.parseToJsonElement("""["opaque",{"amount":"future format"}]""")
+        val row = buildJsonObject {
+            put("amount","2,50"); put("per","0,75"); put("defaultDose","future text"); put("products",extension)
+        }
+        val draft = buildJsonObject {
+            put("ingredients",JsonArray(listOf(row))); put("products",JsonArray(listOf(row))); put("amount","future root")
+            put("defaultDose","3,5"); put("per","0,5"); put("keepsMonths","07"); put("daysBeforeEating","03")
+        }
+        val product = tidyFields(FeedCatalogue.Product,draft)
+        assertEquals(JsonPrimitive(3.5),product["defaultDose"]); assertEquals(JsonPrimitive(0.5),product["per"])
+        assertEquals(draft["products"],product["products"]); assertEquals(JsonPrimitive("07"),product["keepsMonths"])
+        val feed = tidyFields(FeedCatalogue.Feed,draft)
+        assertEquals(JsonPrimitive(7),feed["keepsMonths"]); assertEquals(JsonPrimitive("03"),feed["daysBeforeEating"])
+        val dose = feed.rows("products").single()
+        assertEquals("2.50",dose.getValue("amount").toString()); assertEquals(JsonPrimitive(0.75),dose["per"])
+        assertEquals(JsonPrimitive("future text"),dose["defaultDose"]); assertEquals(extension,dose["products"])
+        val recipe = tidyFields(FeedCatalogue.TreatmentRecipe,draft)
+        assertEquals(JsonPrimitive(3),recipe["daysBeforeEating"]); assertEquals(dose,recipe.rows("ingredients").single())
+        val soil = tidyFields(FeedCatalogue.SoilMix,draft)
+        assertEquals(row.with("amount",Json.parseToJsonElement("2.50")),soil.rows("ingredients").single())
+        assertEquals(JsonPrimitive("future root"),soil["amount"]); assertEquals(draft["products"],soil["products"])
+    }
+
+    @Test fun copyingTheProjectedEditorFormPreservesUnknownFieldsButGetsFreshStamps() = runBlocking {
+        val future = Json.parseToJsonElement("""{"deep":[null,{"text":" 7,5 "}]}""")
+        val source = raw("soilMixes", 99, buildJsonObject {
+            put("NaMe","Before"); put("Unit","Parts"); put("FutureMix",future)
+            put("createdAt","2020-01-02T00:00:00Z"); put("UPDATEDAT","2021-02-03T00:00:00Z")
+            put("RetiredOn","2022-03-04")
+            put("Ingredients",JsonArray(listOf(buildJsonObject { put("name","Bark"); put("amount",1); put("futureIngredient",future) })))
+        })
+        memory.saveLocal(listOf(source))
+        val draft = CatalogueFormEdits.fields(FeedCatalogue.SoilMix,source.data).with("name",JsonPrimitive("After"))
+        session().saveSoilCopy(id(100),source.data,tidyFields(FeedCatalogue.SoilMix,draft),"Dec 2026")
+        val copy = memory.list(space,"soilMixes").single { it.key != source.key }.data
+        assertEquals(future,copy["FutureMix"])
+        assertEquals(future,copy.rows("ingredients").single()["futureIngredient"])
+        assertEquals("After (Dec 2026)",copy.txt("name"))
+        assertEquals(id(100),copy.txt("id"))
+        assertNotEquals(source.data.txt("createdAt"),copy.txt("createdAt"))
+        assertNotEquals(source.data.txt("updatedAt"),copy.txt("updatedAt"))
+        assertEquals(JsonNull,copy.value("retiredOn"))
+        assertEquals(JsonNull,copy.value("deletedAt"))
+        assertEquals(source.data,memory.find(source.key)!!.data)
+    }
+
     @Test fun saveSoilAsNewKeepsRemotelyEditedOriginalAndOnlyCreatesOneCopy()=runBlocking {
         val opened=raw("soilMixes",91,buildJsonObject {
             put("name","Synthetic mix");put("notes","Opened note");put("unit","Parts")
@@ -359,15 +497,26 @@ class GardenSessionTest {
             .with("future",JsonPrimitive(42)).with("updatedAt",JsonPrimitive("2026-12-01T10:01:00Z")).toString())
         memory.saveLocal(listOf(newer))
         val s=session()
-        s.saveSoilCopy(id(92),draft,"Dec 2026"); s.saveSoilCopy(id(92),draft,"Dec 2026")
+        s.saveSoilCopy(id(92),opened.data,draft,"Dec 2026"); s.saveSoilCopy(id(92),opened.data,draft,"Dec 2026")
         assertEquals(2,memory.list(space,"soilMixes").size)
         assertEquals(newer.data,memory.find(newer.key)!!.data)
         val copy=memory.find(RecordKey(space,"soilMixes",id(92)))!!.data
         assertEquals("2",copy.rows("ingredients").single().txt("amount"))
         assertEquals(1,notices)
         assertTrue(runCatching{ session(ActiveRecords(login=Login("synthetic"),role=CollectionRole.Helper))
-            .saveSoilCopy(id(93),draft,"Dec 2026") }.isFailure)
+            .saveSoilCopy(id(93),opened.data,draft,"Dec 2026") }.isFailure)
         assertEquals(2,memory.list(space,"soilMixes").size)
+    }
+
+    @Test fun storedDoseUsesTheReadersDecimalSeparatorWithoutChangingPrecisionOrHalfTypedText() {
+        val stored = Json.parseToJsonElement("""{"amount":7.500,"per":0.75}""").jsonObject
+        assertEquals("7,500",stored.numberField("amount","da"))
+        assertEquals("0,75",stored.numberField("per","da-DK"))
+        assertEquals("7.500",stored.numberField("amount","en"))
+        val bad = stored.with("amount",JsonPrimitive("7,5,,"))
+        assertEquals("7,5,,",bad.numberField("amount","da"))
+        assertTrue(runCatching { tidyFields(FeedCatalogue.Feed,buildJsonObject { put("products",JsonArray(listOf(bad))) }) }.isFailure)
+        assertEquals("7.500",stored.txt("amount"))
     }
 
     @Test fun catalogueFollowsPersonDateStyleInBothLanguagesWithoutChangingWireDates()=runBlocking {

@@ -9,7 +9,8 @@ import androidx.compose.ui.res.stringResource
 import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.core.feeds.*
-import app.stikling.core.stock.SupplyTakeoff
+import app.stikling.core.sync.guid
+import app.stikling.plants.DayField
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
 
@@ -58,7 +59,7 @@ import kotlinx.serialization.json.*
                 Text(if(plant.more>0)stringResource(R.string.feeds_feeds_dates_more,dates,plant.more) else dates)
             }
             History(ui,row,card.cans,false)
-            card.doses.forEach { DoseLine(it) }
+            card.doses.forEach { DoseLine(it, showNoDose = true) }
             if(row.txt("notes").isNotBlank()) Text(row.txt("notes"))
             val measure = { ui.open("measure", row, volumeForm()) }
             if (!ui.editor && card === page.feeds.first())
@@ -71,17 +72,22 @@ import kotlinx.serialization.json.*
 }
 
 @Composable internal fun plantCount(n:Int)=androidx.compose.ui.res.pluralStringResource(R.plurals.ci_plants,n,n)
-@Composable internal fun DoseLine(row:JsonObject) {
+@Composable internal fun DoseLine(row: JsonObject, showNoDose: Boolean = false) {
     val rate = FeedScreenRules.rate(row)
-    val label = rate?.let {
-        val quantity = doseText(it.amount, it.unit, it.singleDrop)
-        quantity + " " + stringResource(R.string.feeds_dose_per) + " " + it.per + " " + unitName(displayWaterUnit(it.perUnit))
+    val label = if (rate == null) {
+        if (showNoDose) stringResource(R.string.feeds_feeds_no_dose) else null
+    } else {
+        val quantity = doseText(rate.amount,rate.unit,rate.singleDrop)
+        if (rate.perLitre) "$quantity/L"
+        else stringResource(R.string.plant_page_dose_rate,quantity,catalogueNumbers().number(rate.per),unitName(displayWaterUnit(rate.perUnit)))
     }
     Text(listOfNotNull(row.txt("name"), label).joinToString(" · "))
 }
-@Composable private fun doseText(value: String, unit: String, one: Boolean): String =
-    if (unit == "Drops") androidx.compose.ui.res.pluralStringResource(R.plurals.feeds_dose_drops, if (one) 1 else 2, value)
-    else value + " " + unitName(displayDoseUnit(unit))
+@Composable private fun doseText(value: String, unit: String, one: Boolean): String {
+    val number = catalogueNumbers().number(value)
+    return if (unit == "Drops") androidx.compose.ui.res.pluralStringResource(R.plurals.feeds_dose_drops, if (one) 1 else 2, number)
+        else number + " " + unitName(displayDoseUnit(unit))
+}
 
 @Composable internal fun EditDelete(ui:GardenUi,row:JsonObject,warning:String) {
     if(ui.editor) {
@@ -104,53 +110,73 @@ import kotlinx.serialization.json.*
     val limit=FeedScreenRules.useBy(runCatching {LocalDate.parse(day)}.getOrNull(),source.txt("keepsMonths").toIntOrNull())
     if(limit!=null) Text(stringResource(if(limit<dayNow())R.string.feeds_throw_away_passed else R.string.feeds_throw_away_day,ui.day(limit.toString())))
     if(show) (if(bottle) items.take(1) else items).forEach { item ->
-        Text(ui.day(item.txt("mixedOn"))+" · "+item.txt("litres")+" "+unitName("Litres"))
-        if(ui.editor) Action(R.string.rooms_remove){ui.open("removeMix",item)}
+        val date = ui.day(item.txt("mixedOn"))
+        Text(date + " · " + catalogueNumbers().water(item.txt("litres")))
+        if(ui.editor) RemoveAction(date,dated = true){ui.open("removeMix",item)}
     }
 }
 @Composable internal fun RemoveCan(ui:GardenUi) {
     val item=ui.source;val request=ui.request
     Header(stringResource(R.string.rooms_remove));Text(ui.day(item.txt("mixedOn")))
-    Action(R.string.rooms_remove,!ui.saving){ ui.submit {
+    RemoveAction(ui.day(item.txt("mixedOn")),dated = true,enabled = !ui.saving){ ui.submit {
         removeShownMix(request, item, ui.owner.page == FeedCatalogue.TreatmentRecipe, ui.language)
     }}
 }
+/** Use the same measured amounts for the open recipe and for a recovered journal snapshot. */
+@Composable internal fun measuredDoseLine(row: JsonObject, litres: JsonPrimitive): String {
+    val amount = FeedScreenRules.measure(row,litres,places=28)
+    val qty = amount?.let { doseText(measuredNumber(it),FeedScreenRules.rate(row)?.unit.orEmpty(),
+        it.toBigDecimal().compareTo(java.math.BigDecimal.ONE) == 0) }
+    return listOfNotNull(row.txt("name"),qty).joinToString(" · ")
+}
+
 @Composable internal fun SizeFields(ui:GardenUi,day:Boolean=true,label:Int=R.string.soil_mixes_batch_volume) {
     Field(stringResource(label),ui.draft.txt("volume"),true,!ui.saving) {ui.set("volume",JsonPrimitive(it))}
     Choice(stringResource(R.string.plant_page_water_unit),ui.draft.txt("unit"),FeedScreenRules.waterUnits,!ui.saving,{unitName(it)}){ui.set("unit",JsonPrimitive(it))}
-    if(day && ui.editor) FormField(ui,"day",R.string.soil_mixes_batch_day)
+    if (day && ui.editor) {
+        val today = dayNow()
+        val picked = runCatching { LocalDate.parse(ui.draft.txt("day")) }.getOrNull()?.takeIf { it <= today }
+        val label = stringResource(R.string.soil_mixes_batch_day)
+        val shown = picked?.let { ui.day(it.toString()) } ?: stringResource(R.string.plant_page_pick_date)
+        if (ui.saving) Action("$label · $shown",false) {}
+        else DayField(label,shown,picked ?: today,today,today) { chosen ->
+            if (chosen <= today) ui.set("day",JsonPrimitive(chosen.toString()))
+        }
+        // A saved draft from the old text input may have an unreadable or future day.
+        if (picked == null) Feedback(stringResource(R.string.garden_pick_past_day))
+    }
 }
 @Composable internal fun MeasureFeed(ui:GardenUi) {
     val r=ui.source;val isRecipe=ui.owner.page==FeedCatalogue.TreatmentRecipe
-    val current=if(isRecipe) ui.data.recipes?.recipes?.firstOrNull{ it.recipe.txt("id")==r.txt("id") }?.recipe
-        else ui.data.feeds?.feeds?.firstOrNull{ it.feed.txt("id")==r.txt("id") }?.feed
+    val id = guid(r.txt("id"))
+    val card = ui.data.feeds?.feeds?.firstOrNull { guid(it.feed.txt("id")) == id }
+    val current = ui.currentMix
     Header(r.txt("name"));AwakeWhileMixing()
     SizeFields(ui,day=false,label=if(isRecipe)R.string.feeds_recipes_bottle else R.string.plant_form_water)
     val v=volume(ui.draft)
-    val doses=if(isRecipe)r.rows("ingredients") else ui.data.feeds?.feeds?.find{it.feed.txt("id")==r.txt("id")}?.doses.orEmpty()
-    if(v!=null) {
+    if (current != r) {
+        Feedback(stringResource(if (current == null) R.string.garden_measure_gone else R.string.garden_measure_changed))
+        if (current == null) Action(R.string.garden_measure_choose_another,!ui.saving) { ui.skip() }
+        else Action(R.string.garden_measure_review,!ui.saving) { ui.reviewMix(current) }
+    }
+    // Never combine stale instructions or a title with fresh doses. A review keeps the size
+    // and request id but changes the source snapshot that will be checked under the write lock.
+    val doses = if (isRecipe) r.rows("ingredients") else card?.doses.orEmpty()
+    if(v!=null && current==r) {
         val n=JsonPrimitive(v)
-        doses.forEach { row ->
-            val amount = FeedScreenRules.measure(row,n,places=28)
-            val qty = amount?.let { doseText(measuredNumber(it), FeedScreenRules.rate(row)?.unit.orEmpty(),
-                it.toBigDecimal().compareTo(java.math.BigDecimal.ONE) == 0) }
-            Text(listOfNotNull(row.txt("name"), qty).joinToString(" · "))
-        }
+        doses.forEach { row -> Text(measuredDoseLine(row,n)) }
         if (isRecipe) {
-            val l = v.toBigDecimal()
-            val ml = l < java.math.BigDecimal.ONE
-            val water = measuredNumber((if (ml) l.movePointRight(3) else l).toPlainString()) + " " + unitName(if (ml) "Millilitres" else "Litres")
-            Text(stringResource(R.string.feeds_recipes_fill_up, water))
+            Text(stringResource(R.string.feeds_recipes_fill_up, catalogueNumbers().water(v)))
         }
         if(!isRecipe) OrderHint(r,ui.data.feeds!!.products)
     }
-    if(r.txt("method").isNotBlank()) Text(r.txt("method"))
+    if(current==r && r.txt("method").isNotBlank()) Text(r.txt("method"))
     if(!ui.editor) return
     val request=ui.request
     Action(if(isRecipe) R.string.feeds_recipes_mixed_bottle else R.string.rooms_save,
         !ui.saving&&v!=null&&current==r) {
         val n=JsonPrimitive(requireNotNull(v));val mixed=dayNow()
-        ui.submitForStock {
+        ui.submitWithResult {
             saveCan(request, r, n, mixed, isRecipe)
         }
     }

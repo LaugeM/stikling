@@ -1,5 +1,6 @@
 package app.stikling.catalogue
 
+import app.stikling.core.feeds.FeedCatalogue
 import app.stikling.core.feeds.SoilMixPageRules
 import java.math.BigDecimal
 import java.util.UUID
@@ -26,16 +27,34 @@ internal fun numeric(input:String,integer:Boolean=false): JsonElement {
     require(s.matches(Regex("[+-]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)")) && s.length<=64)
     return Json.parseToJsonElement(BigDecimal(s).toPlainString())
 }
-internal fun tidyFields(data: JsonObject):JsonObject = JsonObject(data.mapValues { (k,v) ->
-    when {
-        k in listOf("amount","defaultDose","per","keepsMonths","daysBeforeEating") && v is JsonPrimitive && v.isString ->
-            numeric(v.content,integer=k=="keepsMonths"||k=="daysBeforeEating")
-        k in listOf("products","ingredients") && v is JsonArray ->
-            JsonArray(v.map { tidyFields(it.jsonObject) })
-        else -> v
-    }
-})
 
+/** Only parse inputs shown by this editor. For example, "per" on a soil ingredient is
+ * extension data, not a dose field: its value and JSON type must survive a copy. */
+internal fun tidyFields(page: FeedCatalogue, data: JsonObject): JsonObject = when (page) {
+    FeedCatalogue.SoilMix -> data.editRows("ingredients") { it.typed("amount") }
+    FeedCatalogue.Product -> data.typed("defaultDose").typed("per")
+    FeedCatalogue.Feed -> data.typed("keepsMonths",integer=true).editRows("products") { it.typed("amount").typed("per") }
+    FeedCatalogue.TreatmentRecipe -> data.typed("keepsMonths",integer=true).typed("daysBeforeEating",integer=true)
+        .editRows("ingredients") { it.typed("amount").typed("per") }
+    FeedCatalogue.TreatmentPlan -> error("Not a catalogue form")
+}
+
+private fun JsonObject.typed(key: String, integer: Boolean = false): JsonObject {
+    val raw = this[key] as? JsonPrimitive ?: return this
+    return if (raw.isString) with(key,numeric(raw.content,integer)) else this
+}
+
+private fun JsonObject.editRows(key: String, tidy: (JsonObject) -> JsonObject): JsonObject {
+    val rows = this[key] as? JsonArray ?: return this
+    return with(key,JsonArray(rows.map { if (it is JsonObject) tidy(it) else it }))
+}
+
+/** A stored number is shown in the editor's language. Never rewrite a partially typed string. */
+internal fun JsonObject.numberField(key: String, language: String): String {
+    val value = value(key) as? JsonPrimitive ?: return ""
+    val text = value.contentOrNull.orEmpty()
+    return if (!value.isString && language.substringBefore('-') == "da") text.replace('.', ',') else text
+}
 
 internal fun volumeForm()=buildJsonObject { put("volume","");put("day",dayNow().toString());put("unit","Litres") }
 

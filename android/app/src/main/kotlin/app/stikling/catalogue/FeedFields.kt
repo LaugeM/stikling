@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
 import app.stikling.R
 import app.stikling.core.feeds.*
+import app.stikling.core.sync.guid
 import kotlinx.serialization.json.*
 
 internal fun draftFor(page:FeedCatalogue,src:JsonObject) =
@@ -36,11 +37,20 @@ internal fun GardenUi.edit(src:JsonObject=emptyForm) = open("edit",src,draftFor(
 }
 private fun androidx.compose.ui.Modifier.heightInTouch() = this.heightIn(min=48.dp)
 
-@Composable internal fun DoseFields(row:JsonObject, amountKey:String,enabled:Boolean,changed:(JsonObject)->Unit) {
-    Field(stringResource(R.string.feeds_dose_placeholder),row.txt(amountKey),true,enabled) { changed(row.with(amountKey,JsonPrimitive(it))) }
-    Choice(stringResource(R.string.feeds_dose_unit_label),displayDoseUnit(row.txt("unit")),FeedScreenRules.doseUnits,enabled,{unitName(it)}) {
-        changed(row.with("unit",JsonPrimitive(it))) }
-    Field(stringResource(R.string.feeds_dose_for_water_default),row.txt("per"),true,enabled) { changed(row.with("per",JsonPrimitive(it))) }
+@Composable internal fun DoseFields(row: JsonObject, amountKey: String, enabled: Boolean, pickDoseUnit: Boolean = true,
+                                    changed: (JsonObject) -> Unit) {
+    val language = stringResource(R.string.today_language)
+    val unit = displayDoseUnit(row.txt("unit"))
+    Field(stringResource(R.string.feeds_dose_placeholder),row.numberField(amountKey,language),true,enabled) { changed(row.with(amountKey,JsonPrimitive(it))) }
+    if (pickDoseUnit) {
+        Choice(stringResource(R.string.feeds_dose_unit_label),unit,FeedScreenRules.doseUnits,enabled,{unitName(it)}) {
+            changed(row.with("unit",JsonPrimitive(it))) }
+    } else {
+        // A feed keeps the unit copied from the product. A later change of the product must
+        // not reinterpret an existing dose, but the amount of water is still editable.
+        Text(unitName(unit))
+    }
+    Field(stringResource(R.string.feeds_dose_for_water_default),row.numberField("per",language),true,enabled) { changed(row.with("per",JsonPrimitive(it))) }
     Choice(stringResource(R.string.plant_form_water),displayWaterUnit(row.txt("perUnit")),FeedScreenRules.waterUnits,enabled,{unitName(it)}) {
         changed(row.with("perUnit",JsonPrimitive(it))) }
 }
@@ -51,15 +61,22 @@ private fun androidx.compose.ui.Modifier.heightInTouch() = this.heightIn(min=48.
         ui.set(if (isFeed) ui.draft.with(k, JsonArray(a)) else withIngredientRows(ui.draft, ui.source, a, oldPositions))
     }
     fun moved(index: Int, by: Int) = rows.indices.toMutableList().apply { add(index + by, removeAt(index)) }
+    val productNames = remember(products) {
+        products.associate { guid(it.txt("id")) to it.txt("name") }
+    }
     rows.forEachIndexed { index,row ->
-        val title=if(isFeed) row.txt("name") else stringResource(R.string.feeds_recipes_ingredient_n,index+1)
+        val savedName = row.txt("name")
+        val position = stringResource(R.string.feeds_recipes_ingredient_n,index+1)
+        val title = if (isFeed) SoilMixPageRules.ingredientName(productNames[guid(row.txt("productId"))],
+            SoilMixPageRules.ingredientName(savedName,position)) else position
         Header(title)
         val change={ v:JsonObject -> put(rows.toMutableList().apply { set(index,v) }) }
         if(!isFeed) Field(stringResource(R.string.plant_form_name),row.txt("name"),enabled=!ui.saving) { change(row.with("name",JsonPrimitive(it))) }
-        DoseFields(row,"amount",!ui.saving,change)
+        DoseFields(row,"amount",!ui.saving,pickDoseUnit = !isFeed,changed = change)
         Action(stringResource(R.string.treatment_plans_plans_move_up,index+1),!ui.saving && index>0){ put(FeedScreenRules.move(rows,index,-1), moved(index,-1)) }
         Action(stringResource(R.string.treatment_plans_plans_move_down,index+1),!ui.saving && index<rows.lastIndex){ put(FeedScreenRules.move(rows,index,1), moved(index,1)) }
-        Action(R.string.rooms_remove,!ui.saving){ put(rows.toMutableList().apply {removeAt(index)}, rows.indices.filterNot { it == index }) }
+        val removeName = if (isFeed) title else SoilMixPageRules.ingredientName(savedName,title)
+        RemoveAction(removeName,enabled = !ui.saving) { put(rows.toMutableList().apply {removeAt(index)}, rows.indices.filterNot { it == index }) }
     }
     if(isFeed) {
         Text(stringResource(R.string.feeds_feeds_products_to_add))
@@ -115,7 +132,7 @@ internal fun validationMessage(key: String) = when(key.substringBefore(':')) {
 @Composable internal fun SaveFeedForm(ui:GardenUi,products:List<JsonObject>) {
     val page=ui.owner.page;val request=ui.request;val src=ui.source
     val nu=if(page==FeedCatalogue.Product) nutrientsOf(ui.draft,src) else null
-    val recipe=runCatching { tidyFields(JsonObject(ui.draft.filterKeys { it!="_nutrients" && it!="_origins" })) }
+    val recipe=runCatching { tidyFields(page,JsonObject(ui.draft.filterKeys { it!="_nutrients" && it!="_origins" })) }
     val errors=recipe.mapCatching { FeedScreenRules.errors(page,it,nu,products) }.getOrElse { listOf("InvalidNumber") }
     if(ui.draft!=ui.start) errors.forEach { Validation(it) }
     EditSave(ui,R.string.feeds_save_changes,enabled=!ui.saving&&errors.isEmpty()) { answers ->

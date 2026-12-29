@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
+import app.stikling.core.settings.DateStyle
 import app.stikling.core.sync.guid
 import app.stikling.problems.BackButton
 import app.stikling.problems.Heading
@@ -21,6 +22,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import app.stikling.plants.DiaryText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.KeyboardType
@@ -71,12 +74,24 @@ internal class GardenUi(
         }
     }
     fun set(k: String,v: JsonElement) = set(draft.with(k,v))
+    val currentMix: JsonObject?
+        get() {
+            val id = guid(source.txt("id")) ?: return null
+            return if (owner.page == FeedCatalogue.TreatmentRecipe)
+                data.recipes?.recipes?.firstOrNull { guid(it.recipe.txt("id")) == id }?.recipe
+            else data.feeds?.feeds?.firstOrNull { guid(it.feed.txt("id")) == id }?.feed
+        }
+    fun reviewMix(current: JsonObject) {
+        if (saving || op != "measure" || guid(current.txt("id")) != guid(source.txt("id"))) return
+        model.clear(owner)
+        show(form?.with("source",current))
+    }
     fun skip() { if (!saving) { model.clear(owner);show(null) } }
     fun submit(operation: suspend GardenSession.() -> Unit) {
         if (!saving && editor) model.write(owner,request,operation)
     }
-    fun submitForStock(operation: suspend GardenSession.() -> JsonObject?) {
-        if (!saving && editor) model.writeForStock(owner,request,operation)
+    fun submitWithResult(operation: suspend GardenSession.() -> GardenSave) {
+        if (!saving && editor) model.writeWithResult(owner,request,operation)
     }
 }
 
@@ -123,18 +138,33 @@ internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: 
             var measurement by rememberSaveable(scopeKey) { mutableStateOf("{}") }
             val token = rememberSaveable(scopeKey) { UUID.randomUUID().toString() }
             val cache = remember(scopeKey, token) { SheetCopy(SheetCopy.folder(app.noBackupFilesDir, active.person), token) }
-            val wireSaver = remember(cache) {
-                Saver<String, String>(save = { cache.saveText("draft", it) }, restore = { cache.readText("draft", it) })
-            }
+            fun textSaver(part: String) = Saver<String, String>(
+                save = { cache.saveText(part,it) }, restore = { cache.readText(part,it) },
+            )
+            val wireSaver = remember(cache) { textSaver("draft") }
             var savedWire by rememberSaveable(scopeKey, stateSaver=wireSaver) { mutableStateOf("") }
             val form=remember(savedWire) { savedWire.takeIf { it.isNotEmpty() }?.let { Json.parseToJsonElement(it).jsonObject } }
             LaunchedEffect(form?.txt("request")) { form?.let { model.question.opened(it.txt("request")) } }
+            // The saved name and dose list can be large. Keep them out of the activity bundle
+            // on the same terms as the draft, with a different slot so neither can replace it.
+            val noticeSaver = remember(cache) { textSaver("shown") }
+            var mixedWire by rememberSaveable(scopeKey, stateSaver=noticeSaver) { mutableStateOf("") }
+            val mixed = remember(mixedWire) { mixedWire.takeIf { it.isNotEmpty() }?.let { Json.parseToJsonElement(it).jsonObject } }
             val receipt=model.saved(owner)
             LaunchedEffect(receipt) {
                 if (receipt!=null) {
-                    if(form?.txt("request")==receipt) savedWire=model.nextSheet(owner,receipt)?.toString().orEmpty()
+                    if (form?.txt("request") == receipt.request) {
+                        receipt.result.mixNotice?.let { mixedWire = it.toString() }
+                        savedWire = receipt.result.nextSheet?.toString().orEmpty()
+                    }
                     model.acknowledge(owner);tryRead++
                 }
+            }
+            val trouble=model.trouble(owner)
+            // A pull can win after composition but before Save acquires its lock. Read again
+            // so the still-open measuring sheet can offer the new version without a new draft.
+            LaunchedEffect(form?.txt("request"),trouble) {
+                if (form?.txt("op") == "measure" && trouble in listOf(Trouble.Changed,Trouble.Gone)) tryRead++
             }
             var plantPages by rememberSaveable(scopeKey) { mutableStateOf(emptyList<String>()) }
             var leavingUnloaded by rememberSaveable(scopeKey) { mutableStateOf(false) }
@@ -154,7 +184,6 @@ internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: 
                 OpenPages(app,collection,plantPages,pageTitle){plantPages=it}
             } else {
                 val data=model.data(owner)
-                val trouble=model.trouble(owner)
                 Page {
                     val destination = stringResource(if (form == null) backLabel else pageTitle)
                     if (busy) OutlineButton(destination, {}, enabled = false)
@@ -163,13 +192,17 @@ internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: 
                     })
                     Title(stringResource(pageTitle))
                     Muted(stringResource(introduction))
+                    if (form == null && mixed != null && data != null) SavedMixNotice(page,mixed,lang,data.dateStyle)
                     if (trouble==Trouble.Read) {
                         Feedback(stringResource(R.string.problems_app_read_failed))
                         OutlineButton(stringResource(R.string.plants_retry),{tryRead++})
                     }
                     if(data==null && trouble!=Trouble.Read) CircularProgressIndicator()
                     if(data!=null) {
-                        val ui=GardenUi(owner,data,model,lang,form,shownId,{ plantPages=listOf("plant:"+it) }, Json.parseToJsonElement(measurement).jsonObject,{measurement=it.toString()}) { savedWire=it?.toString().orEmpty() }
+                        val ui=GardenUi(owner,data,model,lang,form,shownId,{ plantPages=listOf("plant:"+it) }, Json.parseToJsonElement(measurement).jsonObject,{measurement=it.toString()}) { next ->
+                            if (next != null && next.txt("request") != form?.txt("request")) mixedWire = ""
+                            savedWire=next?.toString().orEmpty()
+                        }
                         list(ui)
                         if(form!=null) {
                             val dirty=ui.start!=ui.draft
@@ -178,7 +211,10 @@ internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: 
                                 FormSheet(close=close,changed=dirty,saving=ui.saving) {
                                     Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
                                         verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                                        if(trouble!=null && trouble!=Trouble.Read) {
+                                        if (ui.op == "stock" && mixed != null) SavedMixNotice(page,mixed,lang,data.dateStyle)
+                                        val measureChanged = ui.op == "measure" && ui.currentMix != ui.source
+                                        if(trouble!=null && trouble!=Trouble.Read &&
+                                            !(measureChanged && trouble in listOf(Trouble.Gone,Trouble.Changed))) {
                                             Feedback(stringResource(when(trouble) {
                                                 Trouble.Gone -> R.string.garden_gone
                                                 Trouble.Changed -> R.string.garden_changed
@@ -203,6 +239,39 @@ internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: 
 }
 
 @Composable internal fun Header(text: String) = Heading(text)
+
+@Composable internal fun catalogueNumbers(): DiaryText {
+    val resources = LocalResources.current
+    val language = stringResource(R.string.today_language)
+    return remember(resources,language) { DiaryText(resources,language) }
+}
+
+/** Show the same short button on the card, but identify its target in TalkBack's actions. */
+@Composable internal fun RemoveAction(target: String, dated: Boolean = false, enabled: Boolean = true, click: () -> Unit) {
+    val description = stringResource(if (dated) R.string.garden_remove_dated else R.string.garden_remove_named, target)
+    OutlineButton(stringResource(R.string.rooms_remove),click,Modifier.semantics { contentDescription = description },enabled)
+}
+
+@Composable private fun SavedMixNotice(page: FeedCatalogue, receipt: JsonObject, language: String, dates: DateStyle) {
+    val name = receipt.txt("name")
+    val water = catalogueNumbers().water(receipt.txt("litres"))
+    val bottle = page == FeedCatalogue.TreatmentRecipe
+    val message = if (receipt.txt("alreadySaved") == "true") {
+        val day = dayText(receipt.txt("mixedOn"),language,dates)
+        val lines = mutableListOf(stringResource(
+            if (bottle) R.string.garden_bottle_already_saved else R.string.garden_can_already_saved, name,water,day))
+        val litres = receipt.getValue("litres").jsonPrimitive
+        for (dose in receipt.rows("doses")) lines += measuredDoseLine(dose,litres)
+        lines.joinToString("\n")
+    } else stringResource(if (bottle) R.string.garden_bottle_saved else R.string.feeds_can_saved,name,water)
+    val target = remember { BringIntoViewRequester() }
+    Box(Modifier.fillMaxWidth()) {
+        Text(message,Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        // A large-text receipt can be taller than the screen. Scroll to its first line.
+        Spacer(Modifier.size(1.dp).bringIntoViewRequester(target))
+    }
+    LaunchedEffect(message) { target.bringIntoView() }
+}
 
 @Composable internal fun CatalogueEmpty(title: Int, hint: Int) = Panel {
     Heading(stringResource(title))

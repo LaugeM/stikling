@@ -18,7 +18,11 @@ import kotlinx.serialization.json.*
 
     CataloguePrimary(R.string.soil_mixes_mixes_add_button, !ui.saving){ui.open("edit",emptyForm,emptyForm)}
     if(data.mixes.isEmpty()){CatalogueEmpty(R.string.soil_mixes_mixes_empty_title, R.string.soil_mixes_mixes_empty_hint)}
-    data.mixes.forEach { use -> key(use.record.key.id) { CatalogueCard(ui, use.record.key.id) { SoilCard(ui,use) } } }
+    val groups = remember(data.mixes) { data.mixes.groupBy { it.mix.retiredOn != null } }
+    groups.forEach { (retired, mixes) ->
+        Header(stringResource(if (retired) R.string.soil_mixes_mixes_no_longer_mixed else R.string.soil_mixes_mixes_your))
+        mixes.forEach { use -> key(use.record.key.id) { CatalogueCard(ui, use.record.key.id) { SoilCard(ui,use) } } }
+    }
 },{ui -> when(ui.op) {
     "edit"->SoilEditor(ui)
     "delete"->DeleteEntry(ui)
@@ -31,7 +35,7 @@ import kotlinx.serialization.json.*
     val r=use.record.data;val mix=use.mix
     Header(mix.name.orEmpty());Text(mix.recipe)
     mix.notes?.takeIf{it.isNotBlank()}?.let{Text(it)}
-    if(mix.retiredOn!=null) Text(stringResource(R.string.soil_mixes_mixes_no_longer_mixed)+" · "+ui.day(mix.retiredOn.toString()))
+    if(mix.retiredOn!=null) Text(stringResource(R.string.soil_mixes_mixes_last_mixed, ui.day(mix.retiredOn.toString())))
     var plants by rememberSaveable { mutableStateOf(false) }
     if(use.plantCount>0){
         Action(stringResource(R.string.soil_mixes_plant_count_in_use,plantCount(use.plantCount))){plants=!plants}
@@ -55,7 +59,7 @@ import kotlinx.serialization.json.*
         if(open) {
             b.mixings.forEach { line ->
                 Text(ui.day(line.day.toString())+" · "+SoilMixPageRules.volumeLabel(line.litres))
-                Action(R.string.rooms_remove){ui.open("removeSoilMixing",line.record.data)}
+                RemoveAction(ui.day(line.day.toString()),dated = true){ui.open("removeSoilMixing",line.record.data)}
             }
             Action(R.string.soil_mixes_batch_top_up){ui.open("topUp",r,volumeForm().with("batch",record))}
             Action(if(b.usedUp)R.string.soil_mixes_batch_use_again else R.string.soil_mixes_batch_mark_used_up){
@@ -93,16 +97,16 @@ import kotlinx.serialization.json.*
         val change={v:JsonObject -> ui.set(SoilMixPageRules.editRows(shape,rows.toMutableList().apply { set(index,v) })) }
         Field(title,row.txt("name"),enabled=!ui.saving){change(row.with("name",JsonPrimitive(it)))}
         if(shape.txt("unit").ifEmpty{"None"}!="None")
-            Field(stringResource(R.string.soil_mixes_mixes_how_much,row.txt("name").ifEmpty{title}),row.txt("amount"),true,!ui.saving){change(row.with("amount",JsonPrimitive(it)))}
+            Field(stringResource(R.string.soil_mixes_mixes_how_much,row.txt("name").ifEmpty{title}),row.numberField("amount",ui.language),true,!ui.saving){change(row.with("amount",JsonPrimitive(it)))}
         Action(stringResource(R.string.treatment_plans_plans_move_up,index+1),!ui.saving&&index>0){ui.set(SoilMixPageRules.move(shape,index,-1))}
         Action(stringResource(R.string.treatment_plans_plans_move_down,index+1),!ui.saving&&index<rows.lastIndex){ui.set(SoilMixPageRules.move(shape,index,1))}
-        Action(R.string.rooms_remove,!ui.saving){ui.set(SoilMixPageRules.remove(shape,index))}
+        RemoveAction(SoilMixPageRules.ingredientName(row.txt("name"),title),enabled = !ui.saving){ui.set(SoilMixPageRules.remove(shape,index))}
     }
     Text(stringResource(R.string.soil_mixes_mixes_ingredients_to_add))
     page.suggestions.forEach {name->Action(name,!ui.saving){ui.set(SoilMixPageRules.add(shape,name))}}
     Action(R.string.soil_mixes_mixes_something_else,!ui.saving){ui.set(SoilMixPageRules.add(shape,null))}
     FormField(ui,"notes",R.string.plant_page_notes)
-    val normalized=runCatching { tidyFields(shape) }.getOrNull()
+    val normalized=runCatching { tidyFields(FeedCatalogue.SoilMix,shape) }.getOrNull()
     val mix=normalized?.let { runCatching { SoilMixDraft(it) }.getOrNull() }
     val errors=mix?.let { SoilMixPageRules.problems(it) }
     if(shape!=ui.start) {
@@ -126,7 +130,7 @@ import kotlinx.serialization.json.*
         Action(R.string.soil_mixes_mixes_save_as_new,enabled) {
             val label=java.time.LocalDate.parse(dayNow().toString()).format(DateTimeFormatter.ofPattern("MMM yyyy",Locale.forLanguageTag(ui.language)))
             val wanted=requireNotNull(normalized)
-            ui.submit { saveSoilCopy(request,wanted,label) }
+            ui.submit { saveSoilCopy(request,source,wanted,label) }
         }
     }
 }
@@ -144,7 +148,7 @@ import kotlinx.serialization.json.*
     Action(if(batch==null)R.string.soil_mixes_batch_save else R.string.soil_mixes_batch_top_up_save,
         date!=null&&SoilMixPageRules.canSaveBatch(ui.saving,v,date,dayNow())) {
         val n=requireNotNull(v);val d=requireNotNull(date)
-        ui.submitForStock { saveSoilMixing(r, src, batch, JsonPrimitive(n), d, ui.language) }
+        ui.submitWithResult { GardenSave(nextSheet=saveSoilMixing(r,src,batch,JsonPrimitive(n),d,ui.language)) }
     }
 }
 

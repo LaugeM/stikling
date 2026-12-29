@@ -46,6 +46,9 @@ internal fun requestId(request: String, index: Int = 0): String =
     if (index == 0) UUID.fromString(request).toString()
     else UUID.nameUUIDFromBytes(("$request:$index").toByteArray(Charsets.UTF_8)).toString()
 
+/** Only state for the UI, never part of a record to sync. A bottle can have a notice without a stock sheet. */
+internal data class GardenSave(val nextSheet: JsonObject? = null, val mixNotice: JsonObject? = null)
+
 internal class GardenGone : IllegalStateException()
 internal class GardenChanged : IllegalStateException()
 
@@ -124,21 +127,32 @@ internal class GardenSession(
         return n
     }
 
-    suspend fun saveCan(request: String, source: JsonObject, litres: JsonPrimitive, day: LocalDate, recipe: Boolean): JsonObject? {
+    suspend fun saveCan(request: String, source: JsonObject, litres: JsonPrimitive, day: LocalDate, recipe: Boolean): GardenSave {
         val sourceKind = if (recipe) "treatmentRecipes" else "feeds"
-        commit(request,"feedMixings") {
+        val created = commit(request,"feedMixings") {
             val row=unchanged(sourceKind,source)
             listOf(if (recipe) feed.newBottle(row,litres,day) else feed.newCan(row,litres,day,list("products")))
         }
         return readSaved {
             val saved=live("feedMixings",requestId(request)).data
             if (!saved.txt(if (recipe) "recipeId" else "feedId").equals(source.txt("id"),true)) throw GardenChanged()
-            val n=savedVolume(saved,litres)
-            if (recipe) return@readSaved null
-            val lines=FeedScreenRules.takeoff(saved.rows("doses"),n,list("supplies").map { it.data }).map {
-                stockLine(it.supplyId,it.supplyName,it.doseName,it.amount,it.unit)
+            val n = savedVolume(saved,litres)
+            val notice = buildJsonObject {
+                put("name",saved.txt("feedName")); put("litres",n); put("alreadySaved",!created)
+                // A restored form can show a NEW recipe for a can already in the journal.
+                // Its acknowledgement and its stock offer must both describe the stored can.
+                if (!created) {
+                    put("mixedOn",saved.txt("mixedOn"))
+                    saved.value("doses")?.let { put("doses",it) }
+                }
             }
-            stockOffer("feedMixings",saved,lines)
+            val stock = if (recipe) null else {
+                val lines = FeedScreenRules.takeoff(saved.rows("doses"),n,list("supplies").map { it.data }).map {
+                    stockLine(it.supplyId,it.supplyName,it.doseName,it.amount,it.unit)
+                }
+                stockOffer("feedMixings",saved,lines)
+            }
+            GardenSave(nextSheet=stock,mixNotice=notice)
         }
     }
 
@@ -207,11 +221,18 @@ internal class GardenSession(
 
     /** A copy writes only a new record. The original can have changed elsewhere, since nothing
      * is applied to it. The stable request also identifies the copy on a lost acknowledgement. */
-    suspend fun saveSoilCopy(request: String, draft: JsonObject, monthAndYear: String) =
-        commit(request) { newOrReceipt(FeedCatalogue.SoilMix,soil.saveAsNew(draft,monthAndYear)) }
+    suspend fun saveSoilCopy(request: String, source: JsonObject, draft: JsonObject, monthAndYear: String) =
+        commit(request) {
+            // Copy the version the person opened, not a later edit to the original. Append
+            // the form fields last so they win over any older casing of a known field.
+            // FeedWrites discards all id/stamp spellings and stamps the new record.
+            val copy = JsonObject((source - draft.keys) + draft)
+            newOrReceipt(FeedCatalogue.SoilMix,soil.saveAsNew(copy,monthAndYear))
+        }
 
-    suspend fun commit(request: String, creates: String? = null, build: suspend Transaction.() -> List<RecordWrite>) {
-        store.saveWrites(isCurrent = { current() && role == CollectionRole.Editor },
+    /** True only when this call wrote records; an already committed request is not a new save. */
+    suspend fun commit(request: String, creates: String? = null, build: suspend Transaction.() -> List<RecordWrite>): Boolean {
+        val (writes, _) = store.saveWrites(isCurrent = { current() && role == CollectionRole.Editor },
             saved = { if (current()) changed() }, gone = ::GardenGone) {
             var counter = 0
             val tx = Transaction(WriteContext(owner.space,clock.now(),zone,createdBy=owner.personId,newId={ requestId(request,counter++) }))
@@ -232,5 +253,6 @@ internal class GardenSession(
             }
             writes to Unit
         }
+        return writes.isNotEmpty()
     }
 }

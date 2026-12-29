@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.*
 import app.stikling.R
 import app.stikling.core.storage.*
+import app.stikling.core.settings.DateStyle
 import app.stikling.core.sync.CollectionRole
 import app.stikling.pots.PotViewerApplication
 import app.stikling.pots.PotHelperApplication
@@ -46,12 +47,15 @@ class FeedPanelTest : GardenUiHarness() {
         waitFor("No feeds yet.")
     }
 
-    @Test fun restoringTheUnacknowledgedCanAndChangingItsVolumeDoesNotQuoteTheWrongStock() {
-        val product="22222222-2222-4222-a222-222222222222"
+    private val product = "22222222-2222-4222-a222-222222222222"
+    private fun feed(name: String, amount: Int) =
+        add("feeds",name, ""","products":[{"productId":"$product","name":"Synthetic product",
+            "amount":$amount,"unit":"Millilitres","per":1,"perUnit":"Litres"}] """)
+
+    private fun restoreCanBeforeItsAcknowledgement(whileClosed: () -> Unit = {}) {
         add("products","Synthetic product")
         add("supplies","Synthetic stock", ""","productId":"$product","unit":"3","kind":"Mixing" """)
-        add("feeds","Synthetic feed", ""","products":[{"productId":"$product","name":"Synthetic product",
-            "amount":2,"unit":"Millilitres","per":1,"perUnit":"Litres"}] """)
+        feed("Old",2)
         var registry by mutableStateOf(androidx.compose.runtime.saveable.SaveableStateRegistry(null) { true })
         var alive by mutableStateOf(true)
         var owner by mutableStateOf<androidx.lifecycle.ViewModelStoreOwner>(rule.activity)
@@ -59,7 +63,7 @@ class FeedPanelTest : GardenUiHarness() {
             androidx.compose.runtime.saveable.LocalSaveableStateRegistry provides registry,
             androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner
         ) { FeedsScreen(v,{},{}) } }
-        waitFor("Synthetic feed")
+        waitFor("Old")
         rule.onNodeWithText("Mix a batch").performScrollTo().performClick()
         val field=hasSetTextAction()
         rule.waitUntil(12000) { rule.onAllNodes(field).fetchSemanticsNodes().size == 1 }
@@ -73,6 +77,7 @@ class FeedPanelTest : GardenUiHarness() {
         waitFor("Take it off the stock?")
         assertOneLitreWithoutTakeoff()
         rule.runOnUiThread { alive=false }; rule.waitForIdle()
+        whileClosed()
         rule.runOnUiThread {
             owner=object:androidx.lifecycle.ViewModelStoreOwner,androidx.lifecycle.HasDefaultViewModelProviderFactory {
                 override val viewModelStore=androidx.lifecycle.ViewModelStore()
@@ -93,6 +98,12 @@ class FeedPanelTest : GardenUiHarness() {
             rule.onAllNodes(field and hasText("1")).fetchSemanticsNodes().size==1
         }
         rule.onNodeWithText("Take it off the stock?").assertDoesNotExist()
+    }
+
+    @Test fun restoringTheUnacknowledgedCanAndChangingItsVolumeDoesNotQuoteTheWrongStock() {
+        restoreCanBeforeItsAcknowledgement()
+        val field=hasSetTextAction()
+        val save=hasClickAction() and hasText("Save")
         rule.onNode(field).performTextReplacement("5")
         rule.onNode(save).performScrollTo().performClick()
         val changed=app.getString(R.string.garden_changed)
@@ -101,6 +112,32 @@ class FeedPanelTest : GardenUiHarness() {
             seen(changed) || seen("Take it off the stock?")
         }
         rule.onNodeWithText(changed).assertExists()
+        rule.onNodeWithText("Take it off the stock?").assertDoesNotExist()
+        assertOneLitreWithoutTakeoff()
+    }
+
+    @Test fun reviewingARenamedFeedAfterLosingTheReceiptAnnouncesTheOriginalCanAndDose() {
+        restoreCanBeforeItsAcknowledgement { feed("New",4) }
+        waitFor("Review updated mix")
+        val save = hasClickAction() and hasText("Save")
+        rule.onNode(save).assertIsNotEnabled()
+        rule.onNodeWithText("Review updated mix").performScrollTo().performClick()
+        waitFor("Synthetic product · 4 ml")
+        rule.onNode(hasSetTextAction()).assertTextContains("1")
+        rule.onNode(save).performScrollTo().performClick()
+        waitFor("Take it off the stock?")
+        val stored = runBlocking { app.records.open().list(space,"feedMixings").single().data }
+        val day = dayText(stored.txt("mixedOn"),"en",DateStyle.DayFirst)
+        val receipt = "This can was already saved: Old, 1 L of water, mixed on $day. No new can was added.\nSynthetic product · 2 ml"
+        waitFor(receipt)
+        rule.onNodeWithText(receipt).assert(SemanticsMatcher.expectValue(
+            androidx.compose.ui.semantics.SemanticsProperties.LiveRegion,androidx.compose.ui.semantics.LiveRegionMode.Polite))
+        rule.onNode(hasSetTextAction() and hasText("2")).assertExists()
+        Assert.assertEquals("Old",stored.txt("feedName"))
+        Assert.assertEquals("2",stored.rows("doses").single().txt("amount"))
+        assertOneLitreWithoutTakeoff()
+        rule.onNodeWithText("Leave the stock as it is").performScrollTo().performClick()
+        waitFor(receipt)
         rule.onNodeWithText("Take it off the stock?").assertDoesNotExist()
         assertOneLitreWithoutTakeoff()
     }
