@@ -351,7 +351,11 @@ private fun RoundBody(page: TreatmentChecklistPage, box: RoundBox, enabled: Bool
                 if (page.canEdit && enabled)
                     CheckRow(row.label, on, { desired -> save(box, TickChange(listOf(row.id), desired)) })
                 else androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .semantics(mergeDescendants = true) { }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    .semantics(mergeDescendants = true) {
+                        role = Role.Checkbox
+                        toggleableState = androidx.compose.ui.state.ToggleableState(on)
+                        disabled()
+                    }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     androidx.compose.material3.Checkbox(on, onCheckedChange = null, enabled = false)
                     Spacer(Modifier.width(8.dp))
                     Body(row.label)

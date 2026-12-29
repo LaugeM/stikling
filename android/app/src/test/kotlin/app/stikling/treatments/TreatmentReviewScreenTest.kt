@@ -141,4 +141,21 @@ class TreatmentReviewScreenTest {
         waitFor("1 of 2 plants")
         assertEquals("Elsewhere", currentRound().data.field("notes")!!.jsonPrimitive.content)
     }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w360dp-h720dp-night", fontScale = 2f)
+    fun aRoomCanBeTickedAndUntickedInDanishAtDoubleTextSize() {
+        runBlocking { seedRound(memory) }
+        val danish = TreatmentSession(memory, owner, "da", { true }, {}, fixedClock, TimeZone.UTC)
+        app.activityRule.scenario.onActivity { activity ->
+            activity.setContent { StiklingTheme { TreatmentScreen(danish, "round:${tid(1)}", 0) {} } }
+        }
+        waitFor("0 af 2 planter")
+        tap("Kryds alle 2 af · Intet rum")
+        waitFor("2 af 2 planter")
+        app.onNodeWithText("Fern").performScrollTo().assertIsOn()
+        tap("Fjern krydsene · Intet rum")
+        waitFor("0 af 2 planter")
+        app.onNodeWithText("Fig").performScrollTo().assertIsOff()
+    }
 }
