@@ -163,6 +163,14 @@ class RoomFormsTest {
         shown("Add a photo");assertTrue(left)
     }
 
+    @Test fun theMessageOfAFailedSaveGoesWithItsForm() {
+        val actions=ScreenActions(CoroutineScope(Dispatchers.IO)) { true }
+        actions.run { error("The database is full") }
+        ui.waitUntil(20_000) { actions.error && !actions.busy }
+        actions.forgetError()
+        assertTrue(!actions.error)
+    }
+
     @Test fun theNewerVersionQuestionNamesPlacesAndStaysWhenThePhoneIsTurned() {
         store(row("places",8,"\"name\":\"Bay window\""),row("places",9,"\"name\":\"Hall\""),
             lamp("\"placeId\":\""+id(1)+"\""))
