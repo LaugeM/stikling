@@ -157,8 +157,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
     fun load(view: CollectionView, language: String, generatedName: (LibraryPot) -> String) {
         // A save that ends after a change of collection must not stop the read of the new one
         val active = app.sync.state.value.active?.takeIf { it.space == view.space } ?: return
-        // An older read that ends late would put back what a newer one has replaced
-        loading?.cancel()
+        val older = loading
         loading = viewModelScope.launch {
             try {
                 val current = if (owner != active) {
@@ -192,6 +191,9 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
                 failed = data(view.space) == null
             }
         }
+        // An older read that ends late would put back what a newer one has replaced. It is stopped after
+        // the newer one is known, since a save that waits for it looks for the newer one at once.
+        older?.cancel()
     }
 
     /** The session, after the read that opens it has ended. Null when the store could not be opened. */
