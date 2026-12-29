@@ -159,6 +159,9 @@ class StoryScreensTest {
         assertEquals(PrintAttributes.MediaSize.NA_LETTER, pdf.mediaSize)
         assertEquals(PrintAttributes.Margins(472, 900, 472, 600),
             withPaperMargins(asked(PrintAttributes.Margins(100, 900, 200, 600))).minMargins)
+        val label = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize("label", "Label", 1000, 2000))
+            .setMinMargins(PrintAttributes.Margins.NO_MARGINS).build()
+        assertEquals(PrintAttributes.Margins(100, 200, 100, 200), withPaperMargins(label).minMargins)
     }
 
     @Test fun absentPlantDoesNotTurnIntoAnEmptyDraft() {

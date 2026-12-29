@@ -141,14 +141,20 @@ internal class StoryPrint(
 /** 12 mm in thousandths of an inch, the margin the web app prints with. */
 private const val PAPER_MARGIN = 472
 
-/** Save as PDF asks for no margins, which would put the text on the edge of the paper. */
+/**
+ * Save as PDF asks for no margins, which would put the text on the edge of the paper. On small paper, such as a
+ * label, the margin is a tenth of the side, so there is room left to write.
+ */
 internal fun withPaperMargins(wanted: PrintAttributes): PrintAttributes {
     val least = wanted.minMargins ?: PrintAttributes.Margins.NO_MARGINS
+    val paper = wanted.mediaSize ?: PrintAttributes.MediaSize.ISO_A4
+    val side = minOf(PAPER_MARGIN, paper.widthMils / 10)
+    val end = minOf(PAPER_MARGIN, paper.heightMils / 10)
     return PrintAttributes.Builder()
-        .setMediaSize(wanted.mediaSize ?: PrintAttributes.MediaSize.ISO_A4)
+        .setMediaSize(paper)
         .setMinMargins(PrintAttributes.Margins(
-            maxOf(least.leftMils, PAPER_MARGIN), maxOf(least.topMils, PAPER_MARGIN),
-            maxOf(least.rightMils, PAPER_MARGIN), maxOf(least.bottomMils, PAPER_MARGIN)))
+            maxOf(least.leftMils, side), maxOf(least.topMils, end),
+            maxOf(least.rightMils, side), maxOf(least.bottomMils, end)))
         .build()
 }
 
