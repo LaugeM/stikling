@@ -22,6 +22,7 @@ import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.SignInStore
 import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.adoptSettings
+import app.stikling.core.storage.countPending
 import app.stikling.core.storage.forSubject
 import app.stikling.core.storage.signedInCollection
 import app.stikling.core.sync.CollectionDirectory
@@ -204,6 +205,7 @@ abstract class RecordStoreContract {
         val photo = record(old, "photos", id = secondId)
         store.saveFromServer(listOf(ServerCopy(sent, null), ServerCopy(photo, null)))
         store.saveLocal(listOf(record(old, id = secondId)))
+        store.blockPending(store.pending(old, setOf("plants"), 10, null))
 
         assertEquals(listOf(photo.key), store.readableKeys(old, setOf("photos")))
         assertEquals(0, store.moveSignedOut(old, collection, TimeZone.UTC))
@@ -347,18 +349,52 @@ abstract class RecordStoreContract {
     }
 
     @Test
-    fun droppingAnOldMarkKeepsANewerEditAndNeverDeletesARecord() = runTest {
+    fun blockingAnOldMarkKeepsANewerEditAndNeverDeletesARecord() = runTest {
         val store = newStore()
         val a = record(collection)
         val b = record(collection, id = secondId)
         store.saveLocal(listOf(a, b))
         val before = store.pending(collection, setOf("plants"), 10, null)
         store.edit(a.key, listOf(set("nickname", "Fern")))
-        store.dropPending(before)
-        val pending = store.pending(collection, setOf("plants"), 10, null).single()
-        assertEquals(a.key, pending.key)
-        assertNotEquals(before.first().mark, pending.mark)
+        store.blockPending(before)
+        val pending = store.pending(collection, setOf("plants"), 10, null)
+        assertEquals(listOf(a.key, b.key), pending.map { it.key })
+        assertNotEquals(before.first().mark, pending.first().mark)
+        assertFalse(pending.first().blocked)
+        assertEquals(before.last().copy(blocked = true), pending.last())
+        assertEquals(1, store.countPending(collection, setOf("plants")))
+        assertTrue(store.isPending(b.key))
         assertEquals(b.json, store.find(b.key)?.json)
+        store.markSent(before)
+        assertEquals(listOf(pending.first()), store.pending(collection, setOf("plants"), 10, null))
+        assertFalse(store.isPending(b.key))
+        assertTrue(store.onlyHere(collection).turnedAway.isEmpty())
+    }
+
+    @Test
+    fun blockedAndNewChangesShareOneCursorAndKeepTheirMarks() = runTest {
+        val store = newStore()
+        val plants = setOf("plants")
+        val rows = (1..1003).map { record(collection, id = firstId.dropLast(4) + it.toString().padStart(4, '0')) }
+        store.saveLocal(rows)
+        val original = store.pending(collection, plants, rows.size, null)
+        val blocked = original.filterIndexed { i, _ -> i != 500 && i != 1001 }
+        store.blockPending(blocked)
+        val first = store.pending(collection, plants, 500, null)
+        val second = store.pending(collection, plants, 500, first.last().key)
+        val last = store.pending(collection, plants, 500, second.last().key)
+        val all = first + second + last
+        assertEquals(original, all.map { it.copy(blocked = false) })
+        assertEquals(1001, all.count { it.blocked })
+        assertEquals(2, store.countPending(collection, plants))
+        assertEquals(1001, store.onlyHere(collection).turnedAway.size)
+        val refused = first.first()
+        store.noteRefused(listOf(WaitingItem(refused.key, refused.mark)))
+        assertEquals(3, store.countPending(collection, plants))
+        assertEquals(1001, store.onlyHere(collection).turnedAway.size)
+        store.markSent(all)
+        assertTrue(store.pending(collection, plants, 1, null).isEmpty())
+        assertTrue(store.onlyHere(collection).records.isEmpty())
     }
 
     @Test
@@ -927,20 +963,25 @@ abstract class RecordStoreContract {
         val first = store.pending(home, kinds, 10, null)
         store.edit(plant.key, listOf(set("nickname", "Ivy")))
         // Changed again since, so it is still waiting and hasn't been turned away.
-        store.dropPending(first)
+        store.blockPending(first)
         assertEquals(listOf(1, 0, 0), store.counts(home))
-        store.dropPending(store.pending(home, kinds, 10, null))
+        store.blockPending(store.pending(home, kinds, 10, null))
         assertEquals(listOf(0, 1, 0), store.counts(home))
-        assertTrue(store.pending(home, kinds, 10, null).isEmpty())
+        val blocked = store.pending(home, kinds, 10, null).single()
+        assertTrue(blocked.blocked)
+        assertEquals(blocked.mark, store.turnedAwayMark(plant.key))
+        assertEquals(setOf(WaitingItem(plant.key, blocked.mark)), store.onlyHere(home).blocked)
+        assertEquals(0, store.countPending(home, kinds))
         assertFalse(store.removePerson("sam", emptySet()))
 
         // Changed once more it waits again, and is counted once.
         store.edit(plant.key, listOf(set("nickname", "Palm")))
+        store.markSent(listOf(blocked))
         assertEquals(listOf(1, 0, 0), store.counts(home))
-        store.dropPending(store.pending(home, kinds, 10, null))
+        store.blockPending(store.pending(home, kinds, 10, null))
         store.queueAll(home)
         assertEquals(listOf(2, 0, 0), store.counts(home))
-        store.dropPending(store.pending(home, kinds, 10, null))
+        store.blockPending(store.pending(home, kinds, 10, null))
         assertEquals(listOf(0, 2, 0), store.counts(home))
         store.saveFromServer(listOf(ServerCopy(plant, null), ServerCopy(record(home, "photos"), null)))
         assertEquals(listOf(0, 0, 0), store.counts(home))
@@ -957,6 +998,7 @@ abstract class RecordStoreContract {
         assertEquals(listOf(0, 0, 1), store.counts(home))
         store.saveFromServer(listOf(ServerCopy(photo, null)))
         assertEquals(listOf(WaitingItem(photo.key, "")), store.onlyHere(home).media)
+        assertEquals(listOf(photo.key), store.mediaOnlyHere(home))
         assertTrue(store.onlyHere(signedInCollection("alex", "home")).media.isEmpty())
         store.removePerson("sam", emptySet())
         assertTrue(store.onlyHere(home).media.isEmpty())
@@ -1024,7 +1066,7 @@ abstract class RecordStoreContract {
         assertEquals(null, store.turnedAwayMark(change.key))
         store.noteRefused(listOf(WaitingItem(change.key, change.mark)))
         assertEquals(change.mark, store.turnedAwayMark(change.key))
-        store.dropPending(listOf(change))
+        store.blockPending(listOf(change))
         assertEquals(store.onlyHere(home).turnedAway.single().mark, store.turnedAwayMark(change.key))
         store.edit(change.key, listOf(set("x", "3")))
         assertEquals(null, store.turnedAwayMark(change.key))

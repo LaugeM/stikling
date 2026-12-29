@@ -144,7 +144,8 @@ jobs:
           - phone: side-da-large
             parts: danish-large-text-on-its-side
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # The longest one takes 24 minutes on an ordinary day.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

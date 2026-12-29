@@ -81,6 +81,30 @@ class UnreadableRecordSyncTest {
     fun close() = driver.close()
 
     @Test
+    fun marksLeftByOlderVersionsSendOnlyTheCurrentRecordsAfterThePull() = runBlocking {
+        synced()
+        // The old app kept the record but moved its only change mark to a separate owner.
+        for (n in 1..3) {
+            queries.putRaw("collection", home.id, "plants", id(n), plant(n, "Original", 2).json, null)
+            queries.putMark("dropped-collection", home.id, "plants", id(n), "old$n")
+        }
+        assertEquals(3, store.onlyHere(home).turnedAway.size)
+        val local = plant(2, "Edited again", 3)
+        val remote = plant(3, "Edited elsewhere", 4)
+        store.saveLocal(listOf(local))
+        changes += SyncRecord("plants", plant(1, "Older", 1).json)
+        changes += SyncRecord("plants", remote.json)
+        syncHome()
+
+        assertEquals(listOf(plant(1, "Original", 2).json, local.json), pushed.map { it.data })
+        assertEquals(local, store.find(local.key))
+        assertEquals(remote, store.find(remote.key))
+        assertTrue(store.onlyHere(home).records.isEmpty())
+        syncHome()
+        assertEquals(2, pushed.size)
+    }
+
+    @Test
     fun theServersCopyTakesThePlaceOfAnUnreadableRowAndTheRestOfThePageIsSaved() = runBlocking {
         for (body in damaged) for (waiting in listOf(true, false)) {
             changes.clear()

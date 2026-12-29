@@ -81,13 +81,15 @@ interface RecordStore {
     suspend fun markSent(sent: List<PendingChange>)
 
     /**
-     * The same mark check applies when a role no longer permits these changes. A store on a device
-     * remembers that the server never took them, until the record is changed again or replaced by
-     * the server's copy.
+     * Keep these changes in [pending] for the next role check. Exclude them from the count of work
+     * a background job can send. As with [markSent], a newer mark is a different change.
      */
-    suspend fun dropPending(dropped: List<PendingChange>) = markSent(dropped)
+    suspend fun blockPending(blocked: List<PendingChange>) {}
 
-    /** Remembers photos and files the server turned away for good, whose bytes may be only here. */
+    /** Uploads left off the list because the role could not send them, or the record looked deleted. */
+    suspend fun mediaOnlyHere(space: RecordSpace): List<RecordKey> = emptyList()
+
+    /** Remembers photos and files left off the upload lists whose bytes may be only here. */
     suspend fun noteMediaOnlyHere(keys: List<RecordKey>) {}
 
     /** The server has these now, or they are gone from here. [queueAll] forgets all of a space's notes. */
@@ -126,6 +128,8 @@ data class PendingChange(
     val record: RawRecord?,
     /** A missing record can be cleared. An unreadable one must stay pending. */
     val unreadable: Boolean = false,
+    /** The last sync could not send this change with the role it had. */
+    val blocked: Boolean = false,
 )
 
 /** The stored updatedAt text a ServerCopy is compared with: null when the record or the field is missing or JSON null. */

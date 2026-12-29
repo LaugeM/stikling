@@ -12,6 +12,7 @@ import app.stikling.core.storage.isDeletedByNameOnly
 import app.stikling.core.storage.isDeletedToAll
 import app.stikling.core.storage.personId
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.SyncKinds
 import app.stikling.core.sync.sendsFiles
@@ -81,13 +82,15 @@ internal class LocalRemoval(
             // Without the list of collections it isn't known whether the account can open this one.
             val unknown = space.owner == RecordOwner.Person || directory == null
             val role = roles[space]
+            val disowned = if (role == CollectionRole.Helper) here.disowned else emptySet()
             // A viewer sends nothing to a collection, so signing in again wouldn't either.
             val sendable = unknown || role != null && role != CollectionRole.Viewer
             waiting = waiting.copy(
                 changes = waiting.changes + here.changes.size,
                 unreadable = waiting.unreadable + here.unreadable.size,
                 turnedAway = waiting.turnedAway + here.turnedAway.size,
-                canSend = waiting.canSend || sendable && here.changes.isNotEmpty(),
+                canSend = waiting.canSend || sendable && here.changes.isNotEmpty() ||
+                    couldGo(space, person, role, unknown, (here.blocked - disowned).map { it.key }),
                 items = waiting.items + here.records,
             )
             if (space.owner != RecordOwner.Collection) continue
@@ -114,12 +117,30 @@ internal class LocalRemoval(
                 deletedOnServer = waiting.deletedOnServer + deleted.size,
                 // Signing in again wouldn't bring it back.
                 gone = if (space in roles) waiting.gone else waiting.gone + gone(space, names[space]),
-                canSend = waiting.canSend || goes,
+                canSend = waiting.canSend || goes || couldGo(space, person, role, unknown, (refused - disowned).map { it.key }, media = true),
                 items = waiting.items + refused + deleted,
                 uploads = waiting.uploads + uploads,
             )
         }
         return OnPhone(person, directory?.name, waiting)
+    }
+
+    /** Whether the role now lets sync send any of what an earlier one held back. Sync asks the same before it sends. */
+    private suspend fun couldGo(
+        space: RecordSpace, person: String, role: CollectionRole?, unknown: Boolean, keys: List<RecordKey>, media: Boolean = false,
+    ): Boolean {
+        if (!unknown && role == null) return false
+        for ((kind, ofKind) in keys.groupBy { it.kind }) {
+            for (record in store.findReadable(space, kind, ofKind.map { it.id })) {
+                // The images of a deleted record are never sent.
+                if (media && (record.data.isDeletedToAll() || record.data.isDeletedByNameOnly())) continue
+                if (role == null) return true
+                if (if (media && kind == SyncKinds.FILES) role.sendsFiles else HelperSync.maySend(kind, record.json, person, role)) {
+                    return true
+                }
+            }
+        }
+        return false
     }
 
     /** The mark changes with the record, so one changed since it was accepted counts as new. */

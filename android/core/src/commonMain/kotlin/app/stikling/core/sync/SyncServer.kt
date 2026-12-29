@@ -49,7 +49,8 @@ data class SyncResult(
     val received: Int,
     val sent: Int,
     val refused: Int,
-    val dropped: Int = 0,
+    /** Changes kept for a later sync because the current role could not send them. */
+    val blocked: Int = 0,
     /** What moved of photo images and files, or null when they didn't sync. */
     val media: MediaSyncResult? = null,
     /** True when paging could not finish. The next run tries again. */

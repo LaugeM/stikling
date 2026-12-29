@@ -220,8 +220,9 @@ class SyncEngine(
     }
 
     private suspend fun startOver(space: RecordSpace): SyncState {
-        store.queueAll(space)
+        // The media first. Queueing the records clears the notes of what is only here, so the uploads have to be listed by then.
         if (space.owner == SpaceOwner.Collection) media?.queueAll(space)
+        store.queueAll(space)
         return SyncState(0, knownKinds).also { store.saveSyncState(space, it) }
     }
 
@@ -239,7 +240,7 @@ class SyncEngine(
         var sent = 0
         var newer = 0
         var refused = 0
-        var dropped = 0
+        var blocked = 0
         var more = true
         while (more) {
             currentCoroutineContext().ensureActive()
@@ -256,6 +257,7 @@ class SyncEngine(
             val done = mutableListOf<PendingChange>()
             val denied = mutableListOf<PendingChange>()
             val refusals = mutableListOf<PendingChange>()
+            val disowned = mutableListOf<PendingChange>()
             val outgoing = mutableListOf<Pair<PendingChange, SyncRecord>>()
             for (change in batch) {
                 val record = change.record
@@ -289,7 +291,11 @@ class SyncEngine(
                             done += change
                             sent++
                         }
-                        HelperSync.isHelperReason(reason) -> denied += change
+                        HelperSync.isHelperReason(reason) -> {
+                            denied += change
+                            // The phone thought a helper could send it, so for a helper it isn't waiting for a role.
+                            if (role == CollectionRole.Helper) disowned += change
+                        }
                         else -> refusals += change
                     }
                 }
@@ -300,12 +306,13 @@ class SyncEngine(
                 refused += refusals.size
                 store.noteRefused(refusals.map { WaitingItem(it.key, it.mark) })
             }
-            if (denied.isNotEmpty()) {
-                dropped += denied.size
-                store.dropPending(denied)
-            }
+            blocked += denied.size
+            // The note puts a blocked one back among the ordinary changes, and then it is blocked again.
+            if (disowned.isNotEmpty()) store.noteRefused(disowned.map { WaitingItem(it.key, it.mark) })
+            val newlyBlocked = denied.filter { !it.blocked || it in disowned }
+            if (newlyBlocked.isNotEmpty()) store.blockPending(newlyBlocked)
         }
-        return SyncResult(received + newer, sent, refused, dropped, more = more)
+        return SyncResult(received + newer, sent, refused, blocked, more = more)
     }
 
     private suspend fun saveSettings(space: RecordSpace, data: String) =
@@ -322,11 +329,24 @@ class SyncEngine(
             }
 
             val here = store.findReadable(space, kind, winners.keys).associateBy { it.key.id }
+            val acknowledged = mutableListOf<ServerCopy>()
             val copies = winners.mapNotNull { (id, version) ->
                 val local = here[id]
+                if (local != null && SyncRules.sameStoredCopy(kind, version, local, zone)) {
+                    // The server has what is here, so nothing waits. A deletion keeps its full copy, and
+                    // a live record takes the server's, which knows who made it.
+                    if (version.stamp.deletedAt != null || kind !in HelperSync.kinds ||
+                        version.data["createdBy"] == local.data["createdBy"]
+                    ) {
+                        acknowledged += ServerCopy(local, storedUpdatedAt(local))
+                        return@mapNotNull null
+                    }
+                    return@mapNotNull ServerCopy(RawRecord.read(space, kind, version.json, version.data), storedUpdatedAt(local))
+                }
                 if (!SyncRules.shouldApplyPull(version, local?.json, zone)) return@mapNotNull null
                 ServerCopy(RawRecord.read(space, kind, version.json, version.data), storedUpdatedAt(local))
             }
+            if (acknowledged.isNotEmpty()) store.saveFromServer(acknowledged)
             // SyncService counts the winners even if a concurrent edit prevents a write.
             if (copies.isNotEmpty()) {
                 val written = store.saveFromServer(copies)

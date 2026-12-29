@@ -79,6 +79,8 @@ internal interface RecordReader {
 
     fun people(): Set<String>
 
+    fun mediaOnlyHere(space: RecordSpace): List<RecordKey>
+
     fun onlyHere(space: RecordSpace): OnlyHere
 
     /** Every space id in any table, also those of other owner keys. */
@@ -112,8 +114,8 @@ internal interface RecordWriter : RecordReader {
 
     fun deleteMarkIfMark(key: RecordKey, mark: String)
 
-    /** Swap the mark for a note that the server never took the change. */
-    fun dropMark(key: RecordKey, mark: String)
+    /** Keep the same mark on the list blocked by the role. */
+    fun blockMark(key: RecordKey, mark: String)
 
     fun noteMedia(key: RecordKey)
 
@@ -205,13 +207,15 @@ internal class RecordTransactions(
             queries.selectRaw(key.space.owner.storedKey, key.space.id, key.kind, key.id)
                 .executeAsOneOrNull()?.let { checked(key, it) }
 
-        override fun mark(key: RecordKey): String? = mark(key.space.owner.storedKey, key)
+        override fun mark(key: RecordKey): String? =
+            storedMark(key.space.owner.storedKey, key) ?: storedMark(key.space.droppedKey, key)
 
-        private fun mark(list: String, key: RecordKey) =
+        protected fun storedMark(list: String, key: RecordKey) =
             queries.selectMark(list, key.space.id, key.kind, key.id).executeAsOneOrNull()
 
         override fun turnedAwayMark(key: RecordKey): String? =
-            mark(key)?.takeIf { it == mark(key.space.refusedKey, key) } ?: mark(key.space.droppedKey, key)
+            storedMark(key.space.droppedKey, key)
+                ?: storedMark(key.space.owner.storedKey, key)?.takeIf { it == storedMark(key.space.refusedKey, key) }
 
         override fun rows(space: RecordSpace, kind: String, mentioning: String?): List<StoredRow> {
             val owner = space.owner.storedKey
@@ -242,17 +246,31 @@ internal class RecordTransactions(
 
         override fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): List<PendingChange> {
             if (max <= 0 || kinds.isEmpty()) return emptyList()
-            val owner = space.owner.storedKey
-            val rows = if (after == null) {
-                queries.pendingChanges(owner, space.id, kinds.toList(), max.toLong()) { kind, recordId, mark, body ->
-                    row(space, kind, recordId, mark, body)
+            fun entry(kind: String, id: String, mark: String, body: String?) = row(space, kind, id, mark, body)
+            fun page(owner: String): List<PendingChange> {
+                val query = if (after == null) {
+                    queries.pendingChanges(owner, space.id, kinds.toList(), max.toLong(), ::entry)
+                } else {
+                    queries.pendingChangesAfter(owner, space.id, kinds.toList(), after.kind, after.id, max.toLong(), ::entry)
                 }
-            } else {
-                queries.pendingChangesAfter(owner, space.id, kinds.toList(), after.kind, after.id, max.toLong()) { kind, recordId, mark, body ->
-                    row(space, kind, recordId, mark, body)
-                }
+                return query.executeAsList()
             }
-            return rows.executeAsList()
+
+            val active = page(space.owner.storedKey)
+            // Older versions moved the mark to this list and never read it again. The record itself
+            // still belongs to the collection, so the join for these marks has no body.
+            val blocked = page(space.droppedKey)
+            if (blocked.isEmpty()) return active
+            val batch = (active + blocked.map { it.copy(blocked = true) })
+                .sortedWith(compareBy({ it.key.kind }, { it.key.id })).take(max)
+            val bodies = batch.filter { it.blocked }.groupBy { it.key.kind }.mapValues { (kind, changes) ->
+                rowsOf(space, kind, changes.map { it.key.id }).associate { it.id to it.body }
+            }
+            return batch.map { change ->
+                if (!change.blocked) return@map change
+                val key = change.key
+                entry(key.kind, key.id, change.mark, bodies.getValue(key.kind)[key.id]).copy(blocked = true)
+            }
         }
 
         override fun recordSpaces(): Set<RecordSpace> =
@@ -260,6 +278,8 @@ internal class RecordTransactions(
                 .mapNotNull { row -> storedOwner(row.owner_key)?.let { RecordSpace(it, row.space_id) } }.toSet()
 
         override fun people(): Set<String> = queries.directoryPeople().executeAsList().toSet()
+
+        override fun mediaOnlyHere(space: RecordSpace) = listed(MEDIA_NOTES, space).map { it.key }
 
         override fun onlyHere(space: RecordSpace): OnlyHere {
             val owner = space.owner.storedKey
@@ -275,14 +295,20 @@ internal class RecordTransactions(
             }.executeAsList().partition { it.second }
             val refused = listed(space.refusedKey, space).toSet()
             val (turnedAway, changes) = readable.map { it.first }.partition { it in refused }
+            val blocked = queries.changedRecords(space.droppedKey, space.id, owner) { kind, id, mark, _ ->
+                WaitingItem(RecordKey(space, kind, id), mark)
+            }.executeAsList()
+            val collection = space.owner == RecordOwner.Collection
+            val notes = if (collection) listed(MEDIA_NOTES, space) else emptyList()
+            val refusedUploads = if (collection) listed(REFUSED_UPLOADS, space).toSet() else emptySet()
             return OnlyHere(
                 changes = changes,
                 unreadable = unreadable.map { it.first },
-                turnedAway = turnedAway + queries.changedRecords(space.droppedKey, space.id, owner) { kind, id, mark, _ ->
-                    WaitingItem(RecordKey(space, kind, id), mark)
-                }.executeAsList(),
-                media = if (space.owner == RecordOwner.Collection) listed(MEDIA_NOTES, space) else emptyList(),
-                refusedUploads = if (space.owner == RecordOwner.Collection) listed(REFUSED_UPLOADS, space).toSet() else emptySet(),
+                turnedAway = turnedAway + blocked,
+                blocked = blocked.toSet(),
+                disowned = blocked.filter { it in refused }.toSet() + notes.filter { it in refusedUploads },
+                media = notes,
+                refusedUploads = refusedUploads,
             )
         }
 
@@ -367,11 +393,11 @@ internal class RecordTransactions(
 
         override fun deleteMarkIfMark(key: RecordKey, mark: String) {
             queries.deleteMarkIfMark(key.space.owner.storedKey, key.space.id, key.kind, key.id, mark)
+            queries.deleteMarkIfMark(key.space.droppedKey, key.space.id, key.kind, key.id, mark)
         }
 
-        override fun dropMark(key: RecordKey, mark: String) {
-            val current = queries.selectMark(key.space.owner.storedKey, key.space.id, key.kind, key.id).executeAsOneOrNull()
-            if (current != mark) return
+        override fun blockMark(key: RecordKey, mark: String) {
+            if (storedMark(key.space.owner.storedKey, key) != mark) return
             queries.deleteMark(key.space.owner.storedKey, key.space.id, key.kind, key.id)
             queries.putMark(key.space.droppedKey, key.space.id, key.kind, key.id, mark)
         }
@@ -381,7 +407,10 @@ internal class RecordTransactions(
         }
 
         override fun noteRefused(change: WaitingItem) {
-            queries.putMark(change.key.space.refusedKey, change.key.space.id, change.key.kind, change.key.id, change.mark)
+            // A refusal of the data itself is no longer a role block.
+            val (key, mark) = change
+            if (storedMark(key.space.droppedKey, key) == mark) putMark(key, mark)
+            queries.putMark(key.space.refusedKey, key.space.id, key.kind, key.id, mark)
         }
 
         override fun noteRefusedUpload(upload: WaitingItem) {
@@ -463,7 +492,7 @@ internal class WrittenRecords {
 
 private const val MAX_WRITTEN = 1_000
 
-// Like the restore receipt, these are rows with an owner key of their own, which no sync reads.
+// These lists use their own owner keys in the same tables as ordinary changes and cursors.
 private const val REMOVED = "removed"
 private const val REMOVED_UPLOADS = "removed-uploads"
 private const val REFUSED_UPLOADS = "refused-uploads"

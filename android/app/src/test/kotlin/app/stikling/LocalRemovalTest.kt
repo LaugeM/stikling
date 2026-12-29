@@ -209,15 +209,76 @@ class LocalRemovalTest {
     @Test
     fun whatTheServerTurnedAwayStopsTheRemovalWhileItIsHere() = runBlocking {
         synced()
+        directory(Membership(id(3), "Home", CollectionRole.Viewer), Membership(id(4), "Work", CollectionRole.Viewer))
         val photo = RecordKey(home, "photos", id(5))
         store.noteMediaOnlyHere(listOf(photo))
         checkRefused(Waiting(turnedAway = 1))
         store.edit(photo, listOf(JsonEdit.Set(listOf(JsonStep.Field("caption")), JsonPrimitive("x"))))
-        store.dropPending(store.pending(home, kinds, 10, null))
+        store.blockPending(store.pending(home, kinds, 10, null))
         checkRefused(Waiting(turnedAway = 2))
         // Its image has been freed since, so only the record is left to lose.
         images().removePhoto(home, id(5))
         assertEquals(Waiting(turnedAway = 1), removal().remove(person).inNumbers())
+    }
+
+    @Test
+    fun whatARoleHeldBackCanBeSentOnceTheRoleAllowsIt() = runBlocking {
+        suspend fun canSend(role: CollectionRole?): Boolean {
+            val work = Membership(id(4), "Work", CollectionRole.Viewer)
+            if (role == null) directory(work) else directory(Membership(id(3), "Home", role), work)
+            val shown = removal().check(person).waiting
+            if (shown.canSend) assertEquals(shown, removal().remove(person, shown))
+            return shown.canSend
+        }
+        suspend fun checkRoles(viewer: Boolean, helper: Boolean, editor: Boolean) {
+            assertFalse(canSend(null))
+            assertEquals(viewer, canSend(CollectionRole.Viewer))
+            assertEquals(helper, canSend(CollectionRole.Helper))
+            assertEquals(editor, canSend(CollectionRole.Editor))
+        }
+        suspend fun start() {
+            synced()
+            store.markSent(store.pending(home, kinds, 100, null))
+            store.forgetMediaOnlyHere(store.mediaOnlyHere(home))
+        }
+        suspend fun block(record: RawRecord) {
+            start()
+            store.saveLocal(listOf(record))
+            store.blockPending(store.pending(home, kinds, 100, null))
+        }
+        val mine = "\"createdBy\":\"$person\""
+
+        block(record("plants", """{"id":"${id(8)}"}""", home))
+        checkRoles(viewer = false, helper = false, editor = true)
+        // A helper sends only their own photos.
+        block(record("photos", """{"id":"${id(5)}","createdBy":"${id(2)}"}""", home))
+        checkRoles(viewer = false, helper = false, editor = true)
+        block(record("photos", """{"id":"${id(5)}",$mine}""", home))
+        checkRoles(viewer = false, helper = true, editor = true)
+        // The server knows it as someone else's, so only an editor can send it.
+        val turnedDown = store.pending(home, kinds, 100, null)
+        store.noteRefused(turnedDown.map { WaitingItem(it.key, it.mark) })
+        store.blockPending(turnedDown)
+        checkRoles(viewer = false, helper = false, editor = true)
+        // The server refuses the record itself, so a role changes nothing.
+        refuse(home)
+        checkRoles(viewer = false, helper = false, editor = false)
+
+        // The images and files have their own notes.
+        suspend fun note(kind: String, json: String) {
+            start()
+            store.saveLocal(listOf(record(kind, json, home)))
+            store.markSent(store.pending(home, kinds, 100, null))
+            store.noteMediaOnlyHere(listOf(RecordKey(home, kind, id(5))))
+        }
+        note("photos", """{"id":"${id(5)}",$mine}""")
+        checkRoles(viewer = false, helper = true, editor = true)
+        store.noteRefusedUploads(listOf(WaitingItem(RecordKey(home, "photos", id(5)), "")))
+        checkRoles(viewer = false, helper = false, editor = true)
+        note("files", """{"id":"${id(5)}",$mine}""")
+        checkRoles(viewer = false, helper = false, editor = true)
+        note("photos", """{"id":"${id(5)}",$mine,"deletedAt":"2026-12-01T10:00:00Z"}""")
+        checkRoles(viewer = false, helper = false, editor = false)
     }
 
     @Test
@@ -261,7 +322,7 @@ class LocalRemovalTest {
         images().putPhoto(home, id(6), byteArrayOf(2), byteArrayOf(1))
         images().queueFileUpload(work, id(5))
         store.edit(RecordKey(home, "photos", id(5)), listOf(JsonEdit.Set(listOf(JsonStep.Field("caption")), JsonPrimitive("x"))))
-        store.dropPending(store.pending(home, kinds, 10, null))
+        store.blockPending(store.pending(home, kinds, 10, null))
         changeSettings(1)
         refuse(settings)
         refuse(home)
@@ -301,7 +362,7 @@ class LocalRemovalTest {
             // The same number of changes, but one of them is newer than what was shown.
             { changeSettings(2); refuse(settings) },
             { images().queueFileUpload(work, id(5)) },
-            { store.noteMediaOnlyHere(listOf(RecordKey(home, "photos", id(7)))) },
+            { store.noteMediaOnlyHere(listOf(RecordKey(work, "photos", id(6)))) },
             { directory(Membership(id(4), "Work", CollectionRole.Viewer, gone = true)) },
         )
         var accepted = shown

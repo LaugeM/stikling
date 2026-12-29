@@ -1,5 +1,7 @@
 package app.stikling.storage.contract
 
+import app.stikling.core.media.MediaStore
+import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.FileSyncResult
 import app.stikling.core.sync.Me
@@ -97,6 +99,33 @@ class SyncEngineMediaTest {
     }
 
     @Test
+    fun anEditorCanSendTheRecordsAndBytesThatWaitedWhileTheyWereAHelper() = runTest {
+        synced()
+        records.saveLocal(listOf(record("photos", 1, createdBy = SOMEONE), record("files", 2)))
+        media.putPhoto(home, id(1), bytes, bytes)
+        media.putFile(home, id(2), bytes)
+        role = CollectionRole.Helper
+        repeat(2) {
+            val result = engine().syncAll().collections.getValue(COLLECTION)
+            assertEquals(2, result.blocked)
+            assertFalse(result.more)
+            assertEquals(2, records.onlyHere(home).turnedAway.size)
+            assertEquals(1, records.onlyHere(home).media.size)
+            assertTrue(server.calls.none { it.startsWith("put ") || it == "push records" })
+        }
+
+        role = CollectionRole.Editor
+        val result = engine().syncAll().collections.getValue(COLLECTION)
+        assertEquals(2, result.sent)
+        assertEquals(1, result.media?.photos?.uploaded)
+        assertEquals(1, result.media?.files?.uploaded)
+        assertTrue(records.onlyHere(home).records.isEmpty())
+        assertTrue(records.onlyHere(home).media.isEmpty())
+        assertEquals(0, engine().syncAll().collections.getValue(COLLECTION).sent)
+        assertEquals(3, server.calls.count { it.startsWith("put ") })
+    }
+
+    @Test
     fun startingOverQueuesTheImagesAndFiles() = runTest {
         records.saveLocal(listOf(record("photos", 1), record("files", 2)))
         media.putPhoto(home, id(1), bytes, bytes, queue = false)
@@ -107,6 +136,20 @@ class SyncEngineMediaTest {
         assertEquals(MediaSyncResult(PhotoSyncResult(1, 0, false), FileSyncResult(1, false)), result.media)
         assertEquals(setOf(id(2)), server.files.keys)
         assertTrue((id(1) to PhotoSize.Full) in server.photos)
+    }
+
+    @Test
+    fun startingOverStoppedHalfwayKeepsTheNotesOfWhatIsOnlyHere() = runTest {
+        val photo = record("photos", 1)
+        records.saveLocal(listOf(photo))
+        media.putPhoto(home, id(1), bytes, bytes, queue = false)
+        records.noteMediaOnlyHere(listOf(photo.key))
+        val stopped = object : MediaStore by media {
+            override suspend fun queueAll(space: RecordSpace) = throw IllegalStateException("Stopped")
+        }
+        SyncEngine(records, api, TimeZone.UTC, MediaSync(records, stopped, server, TimeZone.UTC) { start }) { start }.syncAll()
+
+        assertEquals(listOf(photo.key), records.mediaOnlyHere(home))
     }
 
     @Test
