@@ -40,7 +40,8 @@
     <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="Cancel" />
 }
 
-<CascadingValue Value="numbers" IsFixed="true">
+@* The key gives each record its own boxes, so text that was refused in one never stands in the next *@
+<CascadingValue Value="numbers" IsFixed="true" @key="draft?.Id">
 @if (draft is not null)
 {
     <section class="settings-section supply-form">
@@ -138,13 +139,13 @@
         </div>
     </section>
 }
-</CascadingValue>
 else
 {
     <div class="form-actions mb-3">
         <IfCan Edit><button type="button" class="btn btn-primary" @onclick="StartNew">@Strings.Supplies.FeedsAddButton</button></IfCan>
     </div>
 }
+</CascadingValue>
 
 @if (loading)
 {
