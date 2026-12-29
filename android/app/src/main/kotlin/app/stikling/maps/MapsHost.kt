@@ -41,18 +41,6 @@ import kotlinx.coroutines.*
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 
-/** The host opens these destinations in its existing stack. No changes to the shared menu. */
-internal sealed interface MapLink {
-    data class Home(val room:String?=null,val plant:String?=null,val cutting:String?=null):MapLink
-    data object ArrangeHome:MapLink
-    data class Room(val room:String,val subject:String?=null):MapLink
-    data class Arrange(val room:String,val spot:String?=null):MapLink
-    data class Place(val id:String?):MapLink
-    data class Subject(val id:String,val cutting:Boolean):MapLink
-    data class Round(val id:String,val start:String?):MapLink
-    data class Case(val id:String):MapLink
-}
-
 /** When the same screen can open from different stacks, its host supplies the actual
  * previous screen's localized name (including More for a direct menu entry). */
 internal val LocalMapParentLabel = compositionLocalOf<String?> { null }
@@ -81,7 +69,7 @@ internal fun MapPage(content: @Composable ColumnScope.() -> Unit) = Page(content
 @Composable internal fun Action(title: String, enabled: Boolean = true, go: () -> Unit) =
     SecondaryButton(title, enabled, go)
 @Composable internal fun OpenMaps(active:ActiveRecords,path:String,revision:Long,edit:Boolean,back:()->Unit,unloadedParent:String,body:@Composable (MapsSession,MapBook)->Unit)=
-    RecordsPage(active) { key(active.space.id,active.personId,active.role,path) {
+    RecordsPage(active) { key(active.space.id,active.personId,active.role?.name,path) {
         val app=LocalContext.current.applicationContext as StiklingApplication
         val language=stringResource(R.string.today_language)
         var retry by remember{mutableIntStateOf(0)}
@@ -102,11 +90,21 @@ internal fun MapPage(content: @Composable ColumnScope.() -> Unit) = Page(content
             }
         }
         val s=session;val b=book
-        if(s!=null&&b!=null&&!error&&(!edit||active.canEdit)) body(s,b) else MapPage {
-            MapBack(unloadedParent,go=back)
-            when{edit&&!active.canEdit->Notice(stringResource(R.string.map_not_editor))
-                error->{Notice(stringResource(R.string.problems_app_read_failed));Action(stringResource(R.string.rooms_try_again)){retry++}}
-                else->CircularProgressIndicator()}
+        val parentLabel = LocalMapParent.current?.label(b) ?: LocalMapParentLabel.current
+        CompositionLocalProvider(LocalMapParentLabel provides parentLabel) {
+            if (s != null && b != null && !error && (!edit || active.canEdit)) {
+                body(s, b)
+            } else MapPage {
+                MapBack(unloadedParent, go = back)
+                when {
+                    edit && !active.canEdit -> Notice(stringResource(R.string.map_not_editor))
+                    error -> {
+                        Notice(stringResource(R.string.problems_app_read_failed))
+                        Action(stringResource(R.string.rooms_try_again)) { retry++ }
+                    }
+                    else -> CircularProgressIndicator()
+                }
+            }
         }
     } }
 

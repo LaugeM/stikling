@@ -24,6 +24,8 @@ Money shows what was spent and brought in each year from the prices typed. Propa
 
 Under More, editors can open Tags to add a tag to several plants, rename a tag or merge two tags. Use the web app when a public page filter needs to follow the new name. Recently removed lets editors put back plants, cuttings, photos and notes removed in the last 30 days. Putting back a photo or note also brings back its plant or cutting if needed. The phone queues restored photos for upload.
 
+More → Rooms lists the rooms; More → Map of the home opens their map, before Shelf photos. Open a room or spot for its map, or choose Show on map on a placed plant or active propagation to find it there. With one current room the home map goes straight to its room map. Viewers and helpers can look; editing the layout needs permission to edit. Back returns to the same place in the menu or room page. The maps also have a list and buttons for moving and turning without dragging.
+
 ## Adding a page under More
 
 In a new file in the `app.stikling` package, declare an internal `@Serializable data object` that implements `MoreDestination.CollectionPage`. Use a serializable data class if it takes arguments. Keep the name stable because Android saves it with the stack. Its `@Composable override fun Content(context: MorePageContext)` calls the screen with `context.collection`, `context.active` as needed and `context.back`. To open another page, call `context.open(otherPage)`.

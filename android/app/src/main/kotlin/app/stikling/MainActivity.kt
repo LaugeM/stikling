@@ -100,6 +100,7 @@ import app.stikling.problems.ProblemsRoute
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
 import app.stikling.round.OnePlantRoute
+import app.stikling.maps.LocalMapRound
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundRoute
 import app.stikling.round.RoundVisit
@@ -570,6 +571,7 @@ internal fun StiklingApp(
             }
             val report: (String) -> Unit = { plantId -> openProblems("report:$plantId") }
             CompositionLocalProvider(
+                LocalMapRound provides { request -> if (sync.active?.canRound == true) onStartRound(request) },
                 LocalUnsavedForms provides unsaved,
                 LocalOpenProblem provides ::openProblems,
                 LocalRowPhotos provides rowPhotos(sync.active?.space, collection.revision),

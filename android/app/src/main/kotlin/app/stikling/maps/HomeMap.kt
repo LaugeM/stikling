@@ -33,10 +33,11 @@ internal fun HomeView(active: ActiveRecords, book: MapBook, plant: String? = nul
     val subject = book.items.find { it.id == (plant ?: cutting) }
     val found = book.room(subject?.at)?.takeUnless { it.left }
     fun roomLink(id: String) = MapLink.Room(id, subject?.takeIf { found?.id == id }?.id)
+    val forward = LocalMapForward.current ?: open
     LaunchedEffect(home.size) {
         if (home.size == 1 && !redirected) {
             redirected = true
-            open(MapLink.Room(home.single().at.id, plant ?: cutting))
+            forward(MapLink.Room(home.single().at.id, plant ?: cutting))
         }
     }
     MapPage {

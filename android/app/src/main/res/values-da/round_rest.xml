@@ -1,4 +1,6 @@
 <resources>
+    <!-- Care.WaterBackTo in the web, with the name of the room/place on the map. -->
+    <string name="round_back_to">Tilbage til %1$s</string>
     <string name="round_one">Bare én plante</string>
     <string name="round_no_plant">Der er ingen planter at se til endnu.</string>
     <string name="one_plant_hint">Én plante at se på, ingen liste</string>

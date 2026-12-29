@@ -51,6 +51,7 @@ internal class ProfileActions(
     /** Behind the three dots on an entry of the history that the person may change. */
     val correct: (BatchEntry) -> Unit = {},
     val delete: (BatchEntry) -> Unit = {},
+    val onMap: ((String) -> Unit)? = null,
 )
 
 @Composable
@@ -101,6 +102,12 @@ internal fun BatchProfile(
             }
         }
         item { Section(R.string.prop_det_details) }
+        val placeId = batch.propagation.placeId
+        if (batch.propagation.isActive && batch.place != null && placeId != null && actions.onMap != null) {
+            item(key = "room-map") {
+                OutlineButton(stringResource(R.string.map_show_on_map), { actions.onMap.invoke(placeId) })
+            }
+        }
         items(details) { (label, value) ->
             Column {
                 Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)

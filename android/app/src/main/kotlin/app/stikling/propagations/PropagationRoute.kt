@@ -39,6 +39,7 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.propagations.*
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
+import app.stikling.maps.MapPageRoute
 import app.stikling.labels.LabelSelectionBar
 import app.stikling.labels.labelsPage
 import app.stikling.photos.AddPhoto
@@ -241,6 +242,7 @@ internal fun PropagationRoute(
                                                 open = { actions.open(it, batch.id, view.space) },
                                                 openPlant = openPlant ?: { pages = listOf("plant:$it") },
                                                 dismissNotice = actions::dismissNotice,
+                                                onMap = { place -> pages = listOf(MapPageRoute.forSubject(place, batch.id)) },
                                                 addPhoto = {
                                                     AddPhoto(PhotoTarget(view.space, SubjectType.Propagation, batch.id))
                                                 },

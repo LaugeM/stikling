@@ -242,6 +242,43 @@ class RoundUiBuilderTest {
     }
 
     @Test
+    fun mapBackNameFollowsTheOriginalRoomOrSpotThroughTheLiveRoundAndRestoreInBothLanguages() = runBlocking {
+        seed()
+        store.put("places", """{"id":"${id(51)}","name":"Windowsill","roomId":"${id(50)}"}""")
+        store.put("plants", """{"id":"${id(5)}","nickname":"Pothos","placeId":"${id(51)}"}""")
+        store.weeklyWatering(plant = 5)
+        for (language in listOf("en", "da")) {
+            RuntimeEnvironment.setQualifiers(language)
+            for ((start, name) in listOf(null to "Kitchen", id(51) to "Kitchen / Windowsill")) {
+                val opened = RoundRequest.Room(id(50), start = start, fromMap = true)
+                val restored = checkNotNull(RoundRequest.restore(opened.save()))
+                val (session, builder) = round(restored, language)
+                val going = builder.build(session.snapshot) as RoundUi.Going
+                assertEquals(name, going.mapBackName)
+                assertEquals(2, going.total)
+                if (start != null) assertEquals(id(5), going.card.key)
+                session.skip()
+                assertEquals(name, builder.build(session.snapshot).mapBackName)
+                session.skip()
+                assertEquals(name, (builder.build(session.snapshot) as RoundUi.Done).mapBackName)
+            }
+            val (daily, builder) = round(RoundRequest.Room(id(50), daily = true), language)
+            assertNull(builder.build(daily.snapshot).mapBackName)
+        }
+    }
+
+    @Test
+    fun emptyMapRoundsDoNotLoseTheirNamedOrigin() = runBlocking {
+        seed()
+        store.put("places", """{"id":"${id(60)}","name":"Attic"}""",
+            """{"id":"${id(61)}","name":"Shelf","roomId":"${id(60)}"}""")
+        for ((start, name) in listOf(null to "Attic", id(61) to "Attic / Shelf")) {
+            val (session, builder) = round(RoundRequest.Room(id(60), start = start, fromMap = true))
+            assertEquals(name, (builder.build(session.snapshot) as RoundUi.Empty).mapBackName)
+        }
+    }
+
+    @Test
     fun theTextsAreDanishInDanish() = runBlocking {
         seed()
         RuntimeEnvironment.setQualifiers("da")

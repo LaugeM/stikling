@@ -171,6 +171,22 @@ class MapsScreenTest {
         tap("Open plant");assertEquals(MapLink.Subject(mid(9),false),to)
     }
 
+    /** A helper may read the entire map, but the native round also changes put-offs (editor only). */
+    @Test fun helperCanOpenThePlantButHasNeitherMapEditingNorFullRound() {
+        val s = session(ActiveRecords(Login("synthetic"), mid(10), mid(11), CollectionRole.Helper))
+        val book = sample(s)
+        val room = book.place(mid(1))!!
+        var destination: MapLink? = null
+        app.activityRule.scenario.onActivity { activity -> activity.setContent {
+            StiklingTheme { RoomView(s, book, room, room.id, mid(9), null, {}, { destination = it }, {}) }
+        } }
+        headingOnScreen("Map of Hall")
+        app.onNodeWithText(text(R.string.map_arrange)).assertDoesNotExist()
+        app.onNodeWithText(text(R.string.map_go_round_from_here)).assertDoesNotExist()
+        tap(text(R.string.map_open_plant))
+        assertEquals(MapLink.Subject(mid(9), false), destination)
+    }
+
     @Test fun emptyHomeShowsRoomCreationOnlyToEditorAndOwner() {
         val owners=listOf(ActiveRecords(),ActiveRecords(Login("synthetic"),mid(10),mid(11),CollectionRole.Editor),
             ActiveRecords(Login("synthetic"),mid(10),mid(11),CollectionRole.Helper),ActiveRecords(Login("synthetic"),mid(10),mid(11),CollectionRole.Viewer))

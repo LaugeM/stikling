@@ -20,6 +20,10 @@ import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.maps.MapPageRoute
+import app.stikling.maps.NativeMapPage
+import app.stikling.problems.Pages
+import app.stikling.problems.ProblemsRoute
 import app.stikling.orders.OrderForm
 import app.stikling.orders.OrderPage
 import app.stikling.orders.ordersModel
@@ -102,6 +106,8 @@ internal fun OpenPages(
     // Each form gets an id of its own, also when the same plant is edited again. A new plant keeps it as its own.
     val form = { kind: String, id: String -> open("$kind:$id|${Uuid.random()}") }
     val id = page.substringAfter(':')
+    val caller = current.value.getOrNull(current.value.lastIndex - 1)
+    val mapCaller = caller?.takeIf { it.startsWith("map:") }?.let { MapPageRoute.read(it).kind }
     CompositionLocalProvider(LocalOpenForms provides forms) { holder.KeepPage(top) {
         when (page.substringBefore(':')) {
             "plant" -> {
@@ -113,7 +119,8 @@ internal fun OpenPages(
                     PlantLinks(back, label, { open("plant:$it") }, { open("room:$it") }, { open("propagation:$it") },
                         edit = { form("edit", id) }.takeIf { active.canEdit }, young = { form("new", id) }.takeIf { active.canEdit },
                         propagate = { form("newbatch", id) }.takeIf { active.canEdit },
-                        labels = { open(labelsPage(plants = id)) }))
+                        labels = { open(labelsPage(plants = id)) },
+                        roomMap = { room -> open(MapPageRoute.forSubject(room, id)) }))
             }
             // "edit" with the plant, or "new" with its parent when it has one
             "edit", "new" -> {
@@ -170,7 +177,15 @@ internal fun OpenPages(
                 }, addPlant = { parent -> form("new", parent.orEmpty()) })
             }
             "tag" -> TaggedPlants(app, view, id, label, back) { open("plant:$it") }
-            "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label, openPage = open)
+            "map", "mapcase" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else if (page.startsWith("mapcase:")) ProblemsRoute(Pages.case(id), active, view, back)
+                else NativeMapPage(MapPageRoute.read(page), active, view.revision, back, open) { close(it) }
+            }
+            "rooms" -> RoomsScreen(view, back, backLabel = label, openPage = open, mapCaller = mapCaller)
+            "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label, openPage = open, mapCaller = mapCaller)
             "readings" -> RoomReadingsScreen(view, id, back)
             "lights" -> RoomGrowLightsScreen(view, id, back)
             "shelf" -> ShelfPhotosScreen(view, back, { photoId, marking ->

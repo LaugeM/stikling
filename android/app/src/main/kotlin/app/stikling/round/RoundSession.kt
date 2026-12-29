@@ -61,6 +61,7 @@ internal enum class RoundPhase {
 internal data class RoundSnapshot(
     val phase: RoundPhase = RoundPhase.Loading,
     val roomName: String? = null,
+    val mapBackName: String? = null,
     val cards: List<RoundCard> = emptyList(),
     val days: List<RoundDay> = emptyList(),
     /** Care logs of the plants on the cards, read again after every write. */
@@ -185,7 +186,7 @@ internal class RoundSession(
                 data = loaded
                 val room = request as? RoundRequest.Room
                 if (room != null && loaded.places.find(room.placeId) == null) {
-                    update { it.copy(phase = RoundPhase.RoomGone, today = day) }
+                    update { it.copy(phase = RoundPhase.RoomGone, today = day, mapBackName = null) }
                     return@withContext
                 }
                 val on = loaded.settings.wateringReminder
@@ -199,7 +200,10 @@ internal class RoundSession(
                         val sections = TodaySections.forDay(loaded, day, zone, language = language)
                         if (sections.holding) GoingRound.forBack(sections.backRows, loaded, day, zone) else emptyList()
                     }
-                    is RoundRequest.Room -> GoingRound.forPlace(request.placeId, loaded, day, zone, language)
+                    is RoundRequest.Room -> GoingRound.forPlace(request.placeId, loaded, day, zone, language).let { cards ->
+                        val start = request.startSpot(loaded.places)
+                        if (start == null) cards else GoingRound.startingAt(cards, start, loaded.places)
+                    }
                 }
                 val days = GoingRound.days(cards, loaded.careLogs, readTimeline(cards), day, zone)
                 val covers = store.covers(space, cards.map { it.subject }, zone, failed)
@@ -207,6 +211,7 @@ internal class RoundSession(
                     it.copy(
                         phase = if (cards.isEmpty()) RoundPhase.Empty else RoundPhase.Round,
                         roomName = room?.let { r -> loaded.places.nameOf(r.placeId) },
+                        mapBackName = room?.mapBackName(loaded.places),
                         cards = cards,
                         days = days,
                         careLogs = loaded.careLogs,
