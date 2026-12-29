@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.core.feeds.*
+import app.stikling.core.storage.isLiveForLinks
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.datetime.LocalDate
