@@ -538,4 +538,320 @@ class GardenSessionTest {
         }
         assertEquals("YearFirst",memory.list(editor.person,"settings").single().data.txt("dates"))
     }
+
+    @Test fun restoringAnOlderStockSheetCannotEraseAConfirmedAmountOrQuoteTheCanAgain() = runBlocking {
+        val product = raw("products",150,buildJsonObject { put("name","Synthetic drops") })
+        val dose = FeedScreenRules.newDose(product.data).with("amount",JsonPrimitive(2))
+        val mix = raw("feeds",151,buildJsonObject { put("name","Mix"); put("products",JsonArray(listOf(dose))) })
+        val supply = raw("supplies",152,buildJsonObject { put("name","Stock"); put("productId",product.key.id); put("unit","Millilitres") })
+        memory.saveLocal(listOf(product,mix,supply))
+        val s = session()
+        suspend fun open() = s.saveCan(id(153),mix.data,JsonPrimitive(1),date,false).nextSheet
+        val sheet = requireNotNull(open())
+        val source = sheet.getValue("source").jsonObject
+        val quoted = sheet.getValue("draft").jsonObject.rows("lines").single()
+        val accepted = listOf(quoted.with("amount",JsonPrimitive("1,25")))
+        s.acceptStock(sheet.txt("request"),source,accepted)
+        s.acceptStock(sheet.txt("request"),source,listOf(quoted.with("amount",JsonPrimitive("1.250"))))
+        val original = memory.list(space,"supplyEntries").single()
+        assertEquals("1.25",original.data.txt("amount"))
+        val writes = saves
+        // Android can restore a UI snapshot from before either the stock or the can acknowledgement.
+        val changed = runCatching { s.acceptStock(sheet.txt("request"),source,listOf(quoted)) }.exceptionOrNull()
+        val cleared = runCatching { s.acceptStock(sheet.txt("request"),source,emptyList()) }.exceptionOrNull()
+        val next = open()
+        val after = memory.list(space,"supplyEntries")
+        assertEquals("Restored sheet must not undo the saved 1,25 ml",listOf(original),after)
+        assertTrue("A different amount is not a receipt",changed is GardenChanged)
+        assertTrue("A blank confirmation is not an undo action",cleared is GardenChanged)
+        assertNull("Already deducted: do not propose the original 2 ml again",next)
+        assertEquals(writes,saves)
+        assertEquals(1,memory.list(space,"feedMixings").size)
+    }
+
+    @Test fun stockForASoilTopUpIsNotTakenAfterItsBatchDisappearsFirstInSync() = runBlocking {
+        val supply = raw("supplies",161,buildJsonObject { put("name","Bark"); put("unit","Litres") })
+        val soil = raw("soilMixes",162,buildJsonObject {
+            put("name","Jar"); put("unit","Parts")
+            put("ingredients",JsonArray(listOf(buildJsonObject { put("name","Bark"); put("amount",1); put("supplyId",supply.key.id) })))
+        })
+        memory.saveLocal(listOf(supply,soil))
+        val s = session()
+        s.saveSoilMixing(id(163),soil.data,null,JsonPrimitive(1),date,"da")
+        val batch = memory.list(space,"soilBatches").single()
+        val offer = requireNotNull(s.saveSoilMixing(id(164),soil.data,batch.data,JsonPrimitive("1.5"),date,"da"))
+        // Pulling just the parent tombstone before the mixings is valid. Its children's stock
+        // no longer counts; the old sheet must not create even a hidden deduction.
+        memory.saveLocal(listOf(RawRecord.read(space,"soilBatches",batch.data.with("deletedAt",JsonPrimitive("2026-12-02T10:00:00Z")).toString())))
+        val writes = saves
+        val error = runCatching { s.acceptStock(offer.txt("request"),offer.getValue("source").jsonObject,
+            offer.getValue("draft").jsonObject.rows("lines")) }.exceptionOrNull()
+        assertEquals("No deduction for a removed batch",emptyList<RawRecord>(),memory.list(space,"supplyEntries"))
+        assertTrue(error is GardenGone)
+        assertEquals(writes,saves)
+        assertEquals(2,memory.list(space,"batchMixings").size)
+    }
+
+    @Test fun anOldRecipeWithAnEmptyNullNamedRowCanSaveANewMethodWithoutLosingItsOtherIngredients() = runBlocking {
+        val page = FeedCatalogue.TreatmentRecipe
+        val row = raw(page.kind,171,Json.parseToJsonElement("""{"name":"Test","ingredients":[null,{"name":null},{"name":"A","amount":"0.7500","extension":"keep"}]}""").jsonObject)
+        memory.saveLocal(listOf(row))
+        val s = session()
+        val src = s.load(page,"da",labels,emptyList()).recipes!!.recipes.single().recipe
+        val draft = FeedScreenRules.initial(page,src).with("method",JsonPrimitive("Changed"))
+        assertTrue(FeedScreenRules.errors(page,draft).isEmpty())
+        s.commit(id(172)) {
+            saveForm(page,src,EditAnswers(),ingredientOrigins=CatalogueFormEdits.retainedIngredientPositions(draft)) {
+                feed.saveRecipe(draft,it)
+            }
+        }
+        val saved = memory.find(row.key)!!.data
+        assertEquals("Changed",saved.txt("method"))
+        assertEquals(listOf(row.data.rows("ingredients").last()),saved.rows("ingredients"))
+    }
+
+    @Test fun theRecipeListHandlesAnUnreadableDoseInItsLoadErrorBoundaryNotOnTheComposeThread() = runBlocking {
+        val page = FeedCatalogue.TreatmentRecipe
+        for (invalid in listOf("""{"name":"A","amount":{}}""","""{"name":"A","amount":2,"perUnit":"unknown"}""")) {
+            val row = raw(page.kind,175,Json.parseToJsonElement("""{"name":"Damaged","ingredients":[$invalid]}""").jsonObject)
+            memory.saveLocal(listOf(row))
+            val read = runCatching { session().load(page,"en",labels,emptyList()) }
+            assertTrue("An unreadable dose must not reach the list renderer: $invalid",read.exceptionOrNull() is IllegalArgumentException)
+            assertEquals(row,memory.find(row.key))
+        }
+    }
+
+    @Test fun anOpenDeleteConfirmationCannotRemoveASyncedTopUpAndItsStock() = runBlocking {
+        val supply = raw("supplies",180,buildJsonObject { put("name","Bark"); put("unit","Litres") })
+        val soil = raw("soilMixes",181,buildJsonObject {
+            put("name","Jar"); put("unit","Parts")
+            put("ingredients",JsonArray(listOf(buildJsonObject { put("name","Bark"); put("amount",1); put("supplyId",supply.key.id) })))
+        })
+        memory.saveLocal(listOf(supply,soil))
+        val s = session()
+        suspend fun batch() = s.load(FeedCatalogue.SoilMix,"da",labels,emptyList()).soil!!.mixes.single().batches.single()
+        s.saveSoilMixing(id(182),soil.data,null,JsonPrimitive(1),date,"da")
+        val shown = batch()
+        val offer = requireNotNull(s.saveSoilMixing(id(183),soil.data,shown.record.data,JsonPrimitive("1.5"),date,"da"))
+        s.acceptStock(offer.txt("request"),offer.getValue("source").jsonObject,offer.getValue("draft").jsonObject.rows("lines"))
+        val newer = batch()
+        assertEquals("2.5",newer.litres)
+        assertEquals("A top-up need not change the parent row",shown.record,newer.record)
+        val before = saves
+        val error = runCatching { s.removeShownBatch(id(184),shown.record.data,shown.mixings.map { it.record.data }) }.exceptionOrNull()
+        val stock = memory.list(space,"supplyEntries").single()
+        assertFalse("The unseen 1.5 L top-up lost its confirmed stock",stock.isDeleted())
+        assertTrue(error is GardenChanged)
+        assertEquals(before,saves)
+        assertEquals(newer.mixings.map { it.record },batch().mixings.map { it.record })
+        // A pre-upgrade saved sheet has no evidence of what was shown. A fresh confirmation does.
+        assertTrue(runCatching { s.removeShownBatch(id(184),shown.record.data,null) }.exceptionOrNull() is GardenChanged)
+        s.removeShownBatch(id(185),newer.record.data,newer.mixings.map { it.record.data })
+        assertEquals(before + 1,saves)
+        assertTrue(memory.list(space,"soilBatches").single().isDeleted())
+        assertTrue(memory.list(space,"batchMixings").all { it.isDeleted() })
+        assertTrue(memory.list(space,"supplyEntries").single().isDeleted())
+    }
+
+    @Test fun anOlderTwoLineSoilCheckCannotRedistributeStockEvenAfterEntriesAreStrippedTombstones() = runBlocking {
+        val a = raw("supplies",190,buildJsonObject { put("name","First"); put("unit","Litres") })
+        val b = raw("supplies",191,buildJsonObject { put("name","Second"); put("unit","Grams") })
+        val dirt = raw("soilMixes",192,buildJsonObject {
+            put("name","Test soil"); put("unit","Parts")
+            put("ingredients",JsonArray(listOf(a,b).map { supply -> buildJsonObject {
+                put("name",supply.data.txt("name")); put("amount",1); put("supplyId",supply.key.id)
+            } }))
+        })
+        memory.saveLocal(listOf(a,b,dirt))
+        val s = session()
+        suspend fun offer() = s.saveSoilMixing(id(193),dirt.data,null,JsonPrimitive(1),date,"da")
+        val sheet = requireNotNull(offer())
+        val source = sheet.getValue("source").jsonObject
+        val choices = sheet.getValue("draft").jsonObject.rows("lines")
+        assertEquals(listOf("0.5",""),choices.map { it.txt("amount") }) // grams need a person to enter the weight
+        val filled = listOf(choices.first(),choices.last().with("amount",JsonPrimitive("7,5")))
+        s.acceptStock(sheet.txt("request"),source,filled)
+        val posted = memory.list(space,"supplyEntries")
+        val amounts = posted.associate { it.data.txt("supplyId") to it.data.txt("amount") }
+        assertEquals(mapOf(a.key.id to "0.5", b.key.id to "7.5"),amounts)
+        assertTrue(runCatching { s.acceptStock(sheet.txt("request"),source,filled.takeLast(1)) }.exceptionOrNull() is GardenStockRecorded)
+        assertEquals(posted,memory.list(space,"supplyEntries"))
+        assertNull(offer())
+        // A later explicit undo has synced. Such tombstones may carry only id and timestamps.
+        memory.saveLocal(posted.map { row -> RawRecord.read(space,"supplyEntries",buildJsonObject {
+            put("id",row.key.id); put("updatedAt","2026-12-03T11:00:00Z"); put("deletedAt","2026-12-03T11:00:00Z")
+        }.toString()) })
+        val before = saves
+        assertNull(offer())
+        assertTrue(runCatching { s.acceptStock(sheet.txt("request"),source,filled) }.exceptionOrNull() is GardenStockRecorded)
+        assertEquals(before,saves)
+        assertTrue(memory.list(space,"supplyEntries").all { it.isDeleted() })
+    }
+
+    @Test fun aRestoredFeedEditorKeepsDoseOrderCommaAndFallbackNameAfterAProductGoesAway() = runBlocking {
+        val a = raw("products",201,buildJsonObject { put("name","Old A"); put("unit","Grams") })
+        val b = raw("products",202,buildJsonObject { put("name","Old B"); put("defaultDose",2) })
+        memory.saveLocal(listOf(a,b))
+        val s = session()
+        val type = FeedCatalogue.Feed
+        val page = s.load(type,"da",labels,emptyList()).feeds!!
+        val ab = listOf(a,b).map { row -> FeedScreenRules.newDose(page.products.single { it.txt("id") == row.key.id }) }
+        val ordered = FeedScreenRules.move(listOf(ab[1],ab[0].with("amount",JsonPrimitive("7,5"))),1,-1)
+        val draft = FeedScreenRules.initial(type).with("name",JsonPrimitive("Mix")).with("products",JsonArray(ordered))
+        val wire = formFor("edit",emptyForm,draft).toString()
+        memory.saveLocal(listOf(
+            RawRecord.read(space,"products",a.data.with("deletedAt",JsonPrimitive("2026-12-02T10:00:00Z")).toString()),
+            RawRecord.read(space,"products",b.data.with("name",JsonPrimitive("New B")).toString()),
+        ))
+        val restored = Json.parseToJsonElement(wire).jsonObject
+        val rows = restored.getValue("draft").jsonObject
+        assertEquals("7,5",rows.rows("products").first().numberField("amount","da"))
+        val wanted = tidyFields(type,rows)
+        s.commit(restored.txt("request")) {
+            val current = list("products")
+            saveForm(type,emptyForm,EditAnswers()) { feed.saveFeed(wanted,it,current) }
+        }
+        val saved = s.load(type,"da",labels,emptyList()).feeds!!.feeds.single()
+        assertEquals(listOf("Old A","New B"),saved.doses.map { it.txt("name") })
+        assertEquals(listOf("Grams","Millilitres"),saved.doses.map { it.txt("unit") })
+        assertEquals(listOf(a.key.id,b.key.id),saved.doses.map { it.txt("productId") })
+        assertEquals(listOf("7.5","2"),saved.doses.map { it.txt("amount") })
+        val litres = requireNotNull(volume(buildJsonObject { put("volume","250"); put("unit","Millilitres") }))
+        s.saveCan(id(203),saved.feed,JsonPrimitive(litres),date,false)
+        val mixed = memory.list(space,"feedMixings").single().data
+        assertEquals("0.25",mixed.txt("litres"))
+        assertEquals(listOf("1.875","0.5"),mixed.rows("doses").map { FeedScreenRules.measure(it,JsonPrimitive(litres),places=3) })
+        assertTrue(memory.list(space,"supplyEntries").isEmpty())
+    }
+    @Test fun anOpenStockCheckDoesNotDebitABatchDeletedOnlyInTheSyncSpelling() = runBlocking {
+        val supply = raw("supplies",211,buildJsonObject { put("name","Test bark"); put("unit","Litres") })
+        val soil = raw("soilMixes",212,buildJsonObject {
+            put("name","Test jar"); put("unit","Parts")
+            put("ingredients",JsonArray(listOf(buildJsonObject { put("name","Test bark"); put("amount",1); put("supplyId",supply.key.id) })))
+        })
+        memory.saveLocal(listOf(supply,soil))
+        val s = session()
+        val offer = requireNotNull(s.saveSoilMixing(id(213),soil.data,null,JsonPrimitive(1),date,"da"))
+        val batch = memory.list(space,"soilBatches").single()
+        val mixed = batch.data.with("deletedAt",JsonPrimitive("2026-12-02T10:00:00Z")).with("DeletedAt",JsonNull)
+        val removed = RawRecord.read(space,"soilBatches",mixed.toString())
+        memory.saveLocal(listOf(removed))
+        assertTrue(removed.data.isDeletedByNameOnly())
+        val before = saves
+        val error = runCatching { s.acceptStock(offer.txt("request"),offer.getValue("source").jsonObject,
+            offer.getValue("draft").jsonObject.rows("lines")) }.exceptionOrNull()
+        assertTrue("The old button should explain that the source has gone",error is GardenGone)
+        assertTrue(memory.list(space,"supplyEntries").isEmpty())
+        assertEquals(removed,memory.find(batch.key))
+        assertEquals(before,saves)
+    }
+
+    @Test fun aLegacyMeasuringSheetNeverRepeatsAnUndoneRandomIdTakeoff() = runBlocking {
+        val product = raw("products",221,buildJsonObject { put("name","Test product") })
+        val feed = raw("feeds",222,buildJsonObject { put("name","Test feed")
+            put("products",JsonArray(listOf(FeedScreenRules.newDose(product.data).with("amount",JsonPrimitive(2))))) })
+        val supply = raw("supplies",223,buildJsonObject { put("name","Bottle"); put("productId",product.key.id); put("unit","Millilitres") })
+        memory.saveLocal(listOf(product,supply,feed))
+        val s = session()
+        suspend fun measure() = s.saveCan(id(224),feed.data,JsonPrimitive(1),date,false)
+        val fresh = requireNotNull(measure().nextSheet)
+        // The pre-upgrade stock sheet had a random ID unrelated to the can.
+        s.acceptStock(id(225),fresh.getValue("source").jsonObject,fresh.getValue("draft").jsonObject.rows("lines"))
+        val saved = memory.list(space,"supplyEntries").single()
+        assertEquals(id(225),saved.key.id); assertEquals("2",saved.data.txt("amount"))
+        val undone = RawRecord.read(space,"supplyEntries",buildJsonObject {
+            put("id",saved.key.id); put("updatedAt","2026-12-03T11:00:00Z"); put("deletedAt","2026-12-03T11:00:00Z")
+        }.toString())
+        memory.saveLocal(listOf(undone))
+        val before = saves
+        val replay = measure()
+        assertEquals("true",requireNotNull(replay.mixNotice).txt("alreadySaved"))
+        assertNull("The measuring form lacks proof of a first deduction",replay.nextSheet)
+        assertEquals(listOf(undone),memory.list(space,"supplyEntries")); assertEquals(before,saves)
+    }
+
+    @Test fun anExistingFeedKeepsTheDoseNameShownOnOpeningWhenTheProductIsRemoved() = runBlocking {
+        val product = raw("products",231,buildJsonObject { put("name","Shown name") })
+        val dose = FeedScreenRules.newDose(product.data).with("name",JsonPrimitive("Before rename"))
+            .with("amount",JsonPrimitive(2)).with("unknown",JsonPrimitive(42))
+        val feed = raw("feeds",232,buildJsonObject { put("name","Test feed")
+            put("products",JsonArray(listOf(dose))) })
+        memory.saveLocal(listOf(product,feed))
+        val s = session(); val page = FeedCatalogue.Feed
+        val card = s.load(page,"da",labels,emptyList()).feeds!!.feeds.single()
+        assertEquals("Shown name",card.doses.single().txt("name"))
+        val wire = formFor("edit",card.feed,draftFor(page,card.feed,card.doses))
+        val savedState = Json.parseToJsonElement(wire.toString()).jsonObject
+        val draft = savedState.getValue("draft").jsonObject.with("notes",JsonPrimitive("New note"))
+        memory.saveLocal(listOf(RawRecord.read(space,"products",product.data
+            .with("deletedAt",JsonPrimitive("2026-12-02T10:00:00Z")).toString())))
+        s.commit(savedState.txt("request")) {
+            val current = list("products")
+            saveForm(page,savedState.getValue("source").jsonObject,EditAnswers()) {
+                this.feed.saveFeed(tidyFields(page,draft),it,current)
+            }
+        }
+        val record = requireNotNull(memory.find(feed.key)).data
+        assertEquals("New note",record.txt("notes"))
+        val kept = record.rows("products").single()
+        assertEquals("Shown name",kept.txt("name")); assertEquals(product.key.id,kept.txt("productId"))
+        assertEquals(JsonPrimitive(42),kept["unknown"]); assertEquals("2",kept.txt("amount"))
+    }
+
+    @Test fun anAnonymousUndoArrivingBetweenAnOldOfferAndItsTapIsNotAFirstDeduction() = runBlocking {
+        val product = raw("products",241,buildJsonObject { put("name","Test product") })
+        val mix = raw("feeds",242,buildJsonObject { put("name","Test feed")
+            put("products",JsonArray(listOf(FeedScreenRules.newDose(product.data).with("amount",JsonPrimitive(2))))) })
+        val supply = raw("supplies",243,buildJsonObject { put("name","Bottle"); put("productId",product.key.id); put("unit","Millilitres") })
+        memory.saveLocal(listOf(product,supply,mix))
+        val s = session()
+        val legacyRequest = id(244)
+        s.saveCan(legacyRequest,mix.data,JsonPrimitive(1),date,false)
+        val old = requireNotNull(s.saveCan(legacyRequest,mix.data,JsonPrimitive(1),date,false).nextSheet)
+        val oldSource = old.getValue("source").jsonObject
+        assertFalse(oldSource.hasStableStockRequest())
+        val removed = RawRecord.read(space,"supplyEntries",buildJsonObject {
+            put("id",id(245)); put("updatedAt","2026-12-03T11:00:00Z"); put("deletedAt","2026-12-03T11:00:00Z")
+        }.toString())
+        memory.saveLocal(listOf(removed))
+        val before = saves
+        val error = runCatching { s.acceptStock(old.txt("request"),oldSource,old.getValue("draft").jsonObject.rows("lines")) }.exceptionOrNull()
+        assertTrue(error is GardenStockUncertain)
+        assertEquals(listOf(removed),memory.list(space,"supplyEntries")); assertEquals(before,saves)
+
+        // A different modern measuring form has a traceable request. An unrelated old
+        // tombstone must not prevent its legitimate first deduction on a lost acknowledgement.
+        val modern = formFor("measure",mix.data,volumeForm(),id(246))
+        assertTrue(Json.parseToJsonElement(modern.toString()).jsonObject.hasStableStockRequest())
+        assertFalse(JsonObject(modern - "stableStock").hasStableStockRequest())
+        suspend fun modernSave() = s.saveCan(modern.txt("request"),mix.data,JsonPrimitive(1),date,false,modern.hasStableStockRequest())
+        assertNotNull(modernSave().nextSheet)
+        val retry = requireNotNull(modernSave().nextSheet)
+        s.acceptStock(retry.txt("request"),retry.getValue("source").jsonObject,retry.getValue("draft").jsonObject.rows("lines"))
+        assertNull(modernSave().nextSheet)
+        assertEquals(removed,memory.find(removed.key))
+        assertEquals("2",memory.list(space,"supplyEntries").single { !it.isDeleted() }.data.txt("amount"))
+    }
+
+    @Test fun aRestoredFeedLabelCannotOverwriteANewerDoseWhenTheProductIsRemoved() = runBlocking {
+        val product = raw("products",251,buildJsonObject { put("name","Displayed") })
+        val dose = FeedScreenRules.newDose(product.data).with("name",JsonPrimitive("Original")).with("amount",JsonPrimitive(2))
+        val mix = raw("feeds",252,buildJsonObject { put("name","Test feed"); put("products",JsonArray(listOf(dose))) })
+        memory.saveLocal(listOf(product,mix))
+        val s = session(); val page = FeedCatalogue.Feed
+        val card = s.load(page,"da",labels,emptyList()).feeds!!.feeds.single()
+        val draft = draftFor(page,card.feed,card.doses).with("notes",JsonPrimitive("Note"))
+        val newerDose = dose.with("amount",JsonPrimitive(9)).with("name",JsonPrimitive("Another version"))
+        val newer = RawRecord.read(space,"feeds",mix.data.with("products",JsonArray(listOf(newerDose)))
+            .with("updatedAt",JsonPrimitive("2026-12-02T10:00:00Z")).toString())
+        memory.saveLocal(listOf(newer,RawRecord.read(space,"products",product.data
+            .with("deletedAt",JsonPrimitive("2026-12-02T10:00:00Z")).toString())))
+        val result = runCatching { s.commit(id(253)) {
+            val current = list("products")
+            saveForm(page,card.feed,EditAnswers()) { prior -> feed.saveFeed(tidyFields(page,draft),prior,current) }
+        } }
+        if (result.isFailure) assertTrue(result.exceptionOrNull() is AskFirst)
+        assertEquals(listOf(newerDose),requireNotNull(memory.find(mix.key)).data.rows("products"))
+    }
+
 }

@@ -70,7 +70,7 @@ import kotlinx.serialization.json.*
                 if (!ui.editor && card === page.feeds.first())
                     CataloguePrimary(R.string.feeds_feeds_mix_batch, true, measure)
                 else Action(R.string.feeds_feeds_mix_batch, click = measure)
-                EditDelete(ui,row,warning)
+                EditDelete(ui,row,warning,card.doses)
             }
         }
     }}
@@ -94,9 +94,9 @@ import kotlinx.serialization.json.*
         else number + " " + unitName(displayDoseUnit(unit))
 }
 
-@Composable internal fun EditDelete(ui:GardenUi,row:JsonObject,warning:String) {
+@Composable internal fun EditDelete(ui:GardenUi,row:JsonObject,warning:String,shownDoses: List<JsonObject>? = null) {
     if(ui.editor) {
-        Action(R.string.rooms_edit){ui.edit(row)}
+        Action(R.string.rooms_edit){ui.edit(row,shownDoses)}
         Action(R.string.ci_delete){ui.open("delete",row,buildJsonObject { put("message",warning) })}
     }
 }
@@ -186,7 +186,7 @@ import kotlinx.serialization.json.*
             !ui.saving&&v!=null&&current==r) {
             val n=JsonPrimitive(requireNotNull(v));val mixed=dayNow()
             ui.submitWithResult {
-                saveCan(request, r, n, mixed, isRecipe)
+                saveCan(request, r, n, mixed, isRecipe, ui.form.hasStableStockRequest())
             }
         }
     }

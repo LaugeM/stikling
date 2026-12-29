@@ -4,6 +4,8 @@
     <string name="garden_gone">This item was removed. It hasn\'t been saved again.</string>
     <string name="garden_changed">This item changed on another device. Close this form and open it again to see the latest version.</string>
     <string name="garden_legacy_ingredient_rows">This draft was opened in an older version of the app. Its ingredient changes cannot be saved safely. Close the form, open the recipe again and make the changes. Nothing was saved.</string>
+    <string name="garden_stock_uncertain">This older stock check cannot tell whether stock was already taken off. No stock was changed.</string>
+    <string name="garden_stock_recorded">Stock has already been updated for this mix. This confirmation changed nothing.</string>
     <string name="garden_remove_named">Remove %1$s</string>
     <string name="garden_remove_dated">Remove, %1$s</string>
     <string name="garden_pick_past_day">Choose today or an earlier date.</string>
