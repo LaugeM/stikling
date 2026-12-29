@@ -74,6 +74,8 @@ internal fun ShelfPhotosScreen(collection:CollectionView,onBack:()->Unit,openPho
             val done=a.finished ?: return@LaunchedEffect
             a.taken()
             if(adding && done.form==token){
+                // The photo's page can cover this one at once, and a covered form is still asked about
+                unsavedForms?.forget(token)
                 submitted=arrayListOf();adding=false
                 val outcome=ShelfPhotoRules.afterAdd(done.added,done.failed)
                 if(outcome is ShelfAddResult.OpenForMarking) openPhoto(outcome.photoId,true)
@@ -114,6 +116,7 @@ internal fun ShelfPhotosScreen(collection:CollectionView,onBack:()->Unit,openPho
                                     (r.data.webField("subjectType") as? JsonPrimitive)?.content?.equals("Place",true)==true}==true}
                             }}
                             if(s.current() && committed && adding && a.finished==null){
+                                unsavedForms?.forget(token)
                                 val ids=submitted;submitted=arrayListOf();adding=false
                                 // The save ended without anyone hearing of it, so the sync hasn't either
                                 s.saved()
