@@ -1,6 +1,9 @@
 package app.stikling.stocktake
 
+import android.view.ViewGroup
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.Role
@@ -47,7 +50,7 @@ class StocktakeTidyEntryTest {
     private fun goBack() = ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
     private fun todayCard() = ui.onNodeWithContentDescription(text(R.string.today_stocktake), substring = true)
 
-    private fun start(role: CollectionRole? = null) {
+    private fun start(role: CollectionRole? = null, restore: StateRestorationTester? = null) {
         ui.waitUntil(12_000) {
             ui.onAllNodes(isRoot()).fetchSemanticsNodes()
             app.sync.state.value.localLoaded
@@ -63,19 +66,24 @@ class StocktakeTidyEntryTest {
                 RowUi("stocktake", label, thumb = Thumb(ThumbKind.Stocktake), description = label)
             ))), null)
         val owner = if (role == null) ActiveRecords() else ActiveRecords(Login(null), role = role)
-        ui.activityRule.scenario.onActivity { activity ->
-            app.testStatus().value = SyncStatus(signedIn = role != null, localLoaded = true, active = owner)
-            activity.setContent {
-                val sync by app.sync.state.collectAsState()
-                val view = CollectionView(space)
-                StiklingTheme {
-                    StiklingApp(app.account, board, sync, refresh = {}, collection = view,
-                        plants = { add, added -> PlantsScreen(app, view, add, added) },
-                        onStartRound = {}, systemColours = false, systemColoursAvailable = false,
-                        onSystemColoursChanged = {})
-                }
+        val application = app
+        val content: @Composable () -> Unit = {
+            val sync by application.sync.state.collectAsState()
+            val view = CollectionView(space)
+            StiklingTheme {
+                StiklingApp(application.account, board, sync, refresh = {}, collection = view,
+                    plants = { add, added -> PlantsScreen(application, view, add, added) },
+                    onStartRound = {}, systemColours = false, systemColoursAvailable = false,
+                    onSystemColoursChanged = {})
             }
         }
+        ui.activityRule.scenario.onActivity { activity ->
+            application.testStatus().value = SyncStatus(signedIn = role != null, localLoaded = true, active = owner)
+            if (restore == null) activity.setContent(content = content)
+            // MainActivity drew its own content; let the tester install the same host with the seasonal fixture.
+            else activity.findViewById<ViewGroup>(android.R.id.content).removeAllViews()
+        }
+        restore?.setContent(content)
     }
 
     // Just navigating or going Back must not create marks or change the plant, including its unknown field.
@@ -107,6 +115,39 @@ class StocktakeTidyEntryTest {
         goBack()
         waitFor("Garden mint")
         row(R.string.today_stocktake).assertIsDisplayed()
+        noPlantWrite()
+    }
+
+    @Test fun savedTodayWalkFindsItsPlantRowAndThenItsRoomRowWithoutScrolling() {
+        val restore = StateRestorationTester(ui)
+        start(restore = restore)
+        fun id(n: Int) = TodayRecords.id(n)
+        fun room(n: Int) = "Room " + n.toString().padStart(2, '0')
+        val rooms = (1..25).map { n -> RawRecord.read(space, "places",
+            """{"id":"${id(n)}","name":"${room(n)}"}""") }
+        val each = (1..25).map { n -> RawRecord.read(space, "plants",
+            """{"id":"${id(100+n)}","nickname":"One fern $n","placeId":"${id(n)}"}""") }
+        val longRoom = (1..30).map { n -> RawRecord.read(space, "plants",
+            """{"id":"${id(200+n)}","nickname":"Mint ${n.toString().padStart(2, '0')}","placeId":"${id(25)}"}""") }
+        runBlocking { app.records.open().saveLocal(rooms + each + longRoom) }
+
+        todayCard().performClick()
+        waitFor(text(R.string.stocktake_intro))
+        val roomRow = ui.scrollFar(hasText(room(25)))
+        ui.onNode(roomRow).performClick()
+        waitFor(text(R.string.stocktake_filter_unchecked))
+        val plantRow = ui.scrollFar(hasText("Mint 30"))
+        ui.onNode(plantRow).performClick()
+        val plantMenu = hasContentDescription(text(R.string.plant_form_actions))
+        ui.awaitNode(plantMenu)
+        restore.emulateSavedInstanceStateRestore()
+        ui.awaitNode(plantMenu)
+        goBack()
+        ui.assertKept(plantRow)
+        goBack()
+        ui.assertKept(roomRow)
+        goBack()
+        todayCard().assertIsDisplayed()
         noPlantWrite()
     }
 

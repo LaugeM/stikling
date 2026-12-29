@@ -8,6 +8,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -87,21 +88,28 @@ internal fun PropagationRoute(
         var selected by rememberSaveable { mutableStateOf(start) }
         var search by rememberSaveable { mutableStateOf("") }
         var progress by rememberSaveable { mutableStateOf(Progress.Active) }
-        // The propagation a split opened came from, so Back from it returns there once
+        // A chain of split origins, oldest first. A single ID saved by an earlier version still fits.
         var splitFrom by rememberSaveable { mutableStateOf<String?>(null) }
         // Picked for labels, dropped with the collection
         var selecting by rememberSaveable { mutableStateOf(false) }
         var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
         val state = rememberLazyListState()
+        // The diary can be covered by labels, an edit, a plant or a split without leaving this visit.
+        val profiles = rememberSaveableStateHolder()
+        fun forgetSplitOrigins() {
+            splitFrom?.split('\n')?.forEach(profiles::removeState)
+            splitFrom = null
+        }
         val scope = rememberCoroutineScope()
         val visit = rememberSaveable { Uuid.random().toString() }
         val guard = LocalUnsavedForms.current
         val formId = "propagation-sheet|$visit"
         val leave = {
+            selected?.let(profiles::removeState)
             val from = splitFrom
             if (from != null) {
-                splitFrom = null
-                selected = from
+                splitFrom = from.substringBeforeLast('\n', "").ifEmpty { null }
+                selected = from.substringAfterLast('\n')
             } else if (start == null) selected = null else onBack()
         }
         val back = {
@@ -119,11 +127,7 @@ internal fun PropagationRoute(
             factory = PropagationActionsViewModel.Factory,
         )
         SideEffect { actions.visit(visit, selected) }
-        // Keep the detail's own place while its links cover it. A different batch starts at the top.
-        val profileList = key(selected) { rememberLazyListState() }
         val notice = actions.notice?.takeIf { it.batchId == selected }
-        // A newly completed action is shown at the top, but returning from a link is not a new action.
-        LaunchedEffect(profileList, notice) { if (notice != null) profileList.scrollToItem(0) }
         val status by app.sync.state.collectAsStateWithLifecycle()
         // The two can arrive in different frames while the account changes
         val active = status.active?.takeIf { it.space == view.space }
@@ -174,14 +178,22 @@ internal fun PropagationRoute(
                     if (created.from != selected) {
                         actions.createdBatchOpened()
                     } else if (list.filter(Progress.All).any { it.id == created.id }) {
-                        splitFrom = created.from
+                        splitFrom = listOfNotNull(splitFrom, created.from).joinToString("\n")
                         selected = created.id
                         actions.createdBatchOpened()
                     }
                 }
-                if (list.isEmpty) {
+                // A direct link still owns a detail page (and a Back button) if its last batch
+                // disappears. Only the Propagate tab should switch to the empty collection here.
+                if (list.isEmpty && start == null) {
                     // A sheet still has to say that its batch was deleted.
-                    LaunchedEffect(actions.hasOpenSheet) { if (!actions.hasOpenSheet) selected = null }
+                    LaunchedEffect(actions.hasOpenSheet) {
+                        if (!actions.hasOpenSheet) {
+                            selected?.let(profiles::removeState)
+                            forgetSplitOrigins()
+                            selected = null
+                        }
+                    }
                     // The last one was deleted on a page that is about to be left
                     if (doing?.isDeleting != true) {
                         if (start == null) BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -220,9 +232,12 @@ internal fun PropagationRoute(
                                         progress = filter
                                         scope.launch { state.scrollToItem(0) }
                                     },
-                                    onOpen = {
-                                        splitFrom = null
-                                        selected = it
+                                    onOpen = { next ->
+                                        if (next != selected) {
+                                            selected?.let(profiles::removeState)
+                                            forgetSplitOrigins()
+                                            selected = next
+                                        }
                                     })
                                 if (selecting) LabelSelectionBar(
                                     count = picked.size,
@@ -238,7 +253,7 @@ internal fun PropagationRoute(
                         }
                         if (selected != null) {
                             if (split) VerticalDivider()
-                            key(selected) {
+                            profiles.SaveableStateProvider(checkNotNull(selected)) {
                                 Column(Modifier.weight(1.2f)) {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                         Box(Modifier.weight(1f)) {
@@ -283,7 +298,7 @@ internal fun PropagationRoute(
                                                 doing = doing,
                                                 correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
                                                 delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
-                                            ), list = profileList, growth = growth)
+                                            ), growth = growth)
                                         }
                                     }
                                 }

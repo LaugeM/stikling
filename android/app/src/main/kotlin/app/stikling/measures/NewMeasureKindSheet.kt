@@ -47,16 +47,17 @@ internal fun NewMeasureKindSheet(space: RecordSpace, close: () -> Unit) {
     val done = cleared && (result is OwnKindsResult.Saved || result is OwnKindsResult.AlreadyExists)
     LaunchedEffect(done) { if (done) close() }
 
-    GuardForm("new-measure-kind", space.id, makes = null, unsaved = !done && (name.isNotEmpty() || model.busy), photos = false,
+    val changed = name.isNotEmpty() || !isLength
+    GuardForm("new-measure-kind", space.id, makes = null, unsaved = !done && (changed || model.busy), photos = false,
         leave = close, saving = model.busy)
-    PlaceSheet(stringResource(R.string.own_kinds_measure_sheet_add), onDismiss = close, changed = name.isNotEmpty(), saving = model.busy) {
+    PlaceSheet(stringResource(R.string.own_kinds_measure_sheet_add), onDismiss = close, changed = changed, saving = model.busy) {
         KindNameField(name, !model.busy) { name = it }
         MeasuredAs(isLength, !model.busy) { isLength = it }
         if (!done) MeasureResultMessage(result)
         FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MainButton(stringResource(R.string.own_kinds_add), { model.addMeasure(view, name, isLength, danish) },
                 enabled = !model.busy && name.isNotBlank() && view.space == space && model.data(space) != null)
-            LinkButton(stringResource(R.string.cancel), !model.busy) { if (name.isNotEmpty()) asking = true else close() }
+            LinkButton(stringResource(R.string.cancel), !model.busy) { if (changed) asking = true else close() }
         }
     }
     if (asking) LeaveDialog(stay = { asking = false }) {

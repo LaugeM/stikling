@@ -64,9 +64,10 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
     val open = model.sheet?.takeIf { it.owner.space == view.space } ?: return
     LaunchedEffect(open, view.revision) { model.reload() }
     key(open) {
-        val typed = open.kind == SheetKind.Note || open.kind == SheetKind.Correct
-        GuardForm(formId,
-            view.space.id, makes = null, unsaved = typed && open.isChanged, photos = false, leave = model::close, saving = model.busy)
+        // The widget and tabs drop the same choices as Back, including stage, pot-up and care.
+        // Only notes and corrections are restored by PropagationActionsViewModel after process death.
+        GuardForm(formId, view.space.id, makes = null, unsaved = open.isChanged, photos = false, leave = model::close,
+            saving = model.busy, submission = open.submission, keptByModelOnly = open.kind != SheetKind.Note && open.kind != SheetKind.Correct)
         val entry = open.entry
         val cleared = open.cleared
         when {
@@ -297,33 +298,38 @@ private fun NoteSheet(model: PropagationActionsViewModel, open: SheetState, text
     Title(stringResource(R.string.act_note_title))
     Problem(model, open)
     OutlinedTextField(
-        input.text, { input.text = it }, Modifier.fillMaxWidth(), minLines = 3,
+        input.text, { if (!model.busy) input.text = it }, Modifier.fillMaxWidth(), minLines = 3, enabled = !model.busy,
         label = { Text(stringResource(R.string.prop_tl_kind_note)) },
         placeholder = { Text(stringResource(R.string.act_note_hint)) },
     )
     if (input.earlier) {
         val today = model.today()
-        DateField(stringResource(R.string.act_note_happened_on), input.day ?: today, null, today, text) { input.day = it }
-        LinkButton(stringResource(R.string.act_note_use_today)) {
+        DateField(stringResource(R.string.act_note_happened_on), input.day ?: today, null, today, text, enabled = !model.busy) {
+            if (!model.busy) input.day = it
+        }
+        LinkButton(stringResource(R.string.act_note_use_today), enabled = !model.busy) {
             input.earlier = false
             input.day = null
         }
     } else {
-        LinkButton(stringResource(R.string.act_note_earlier)) { input.earlier = true }
+        LinkButton(stringResource(R.string.act_note_earlier), enabled = !model.busy) { input.earlier = true }
     }
     // Measurements are records of their own, which only an editor can send
     val measures = if (!open.owner.canEdit) null else rememberMeasureBoxes(
-        open.data?.ownMeasureKinds.orEmpty(), emptyList(), input.measure) { input.measure = it }
+        open.data?.ownMeasureKinds.orEmpty(), emptyList(), input.measure) { if (!model.busy) input.measure = it }
     measures?.let { MeasureFields(it, open.owner.space, !model.busy) }
     val measured = measures?.draft?.hasInput == true
     val noteDay = input.day.takeIf { input.earlier } ?: model.today()
     if (input.text.isNotBlank()) {
-        BringItBack(input.bringBack, noteDay, null, model.today(), diaryWords(), !model.busy) { input.bringBack = it }
+        BringItBack(input.bringBack, noteDay, null, model.today(), diaryWords(), !model.busy) { if (!model.busy) input.bringBack = it }
     }
     // Only a note with words can come back, so the choice doesn't hold up an entry of measurements
     val dayPicked = input.text.isBlank() || input.bringBack.isValid(noteDay, model.today())
+    var askingCancel by rememberSaveable { mutableStateOf(false) }
+    if (askingCancel && open.isChanged && !model.busy) LeaveDialog(stay = { askingCancel = false }, leave = model::close)
     Actions {
-        TextButton(onClick = model::close, enabled = !model.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+        TextButton(onClick = { if (open.isChanged) askingCancel = true else model.close() },
+            enabled = !model.busy, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.cancel))
         }
         Button(
@@ -593,14 +599,14 @@ internal fun FormBack(changed: Boolean, enabled: Boolean, back: () -> Unit) {
 @Composable
 internal fun DateField(
     label: String, day: LocalDate, from: LocalDate?, to: LocalDate, text: PropagationText,
-    onPick: (LocalDate) -> Unit,
+    enabled: Boolean = true, onPick: (LocalDate) -> Unit,
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val shown = text.date(day)
     Column {
         Text(label, style = MaterialTheme.typography.labelLarge)
         OutlineButton(
-            onClick = { picking = true },
+            onClick = { picking = true }, enabled = enabled,
             modifier = Modifier.semantics { contentDescription = "$label: $shown" },
         ) { Text(shown, Modifier.clearAndSetSemantics {}) }
     }

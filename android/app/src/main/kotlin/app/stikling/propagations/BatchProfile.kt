@@ -69,6 +69,16 @@ internal fun BatchProfile(
     var hadGrowth by rememberSaveable(batch.id) { mutableStateOf(false) }
     LaunchedEffect(growth != null) { if (growth != null) hadGrowth = true }
     val (selectedEntry, historyJump) = rememberHistoryJump(batch.id)
+    // Bring a new notice into view once. This state returns with the profile's saved list position,
+    // so covering the diary with another page (or turning the phone there) does not jump to it again.
+    var shownNoticeId by rememberSaveable(batch.id) { mutableStateOf<String?>(null) }
+    val notice = actions.notice
+    LaunchedEffect(notice?.id) {
+        if (notice != null && notice.id != shownNoticeId) {
+            list.scrollToItem(0)
+            shownNoticeId = notice.id
+        }
+    }
     // Outside the list, so a sheet stays when the card scrolls away
     val promises = rememberPromises(PromiseOf.Propagation, batch.id, asksCount = true, showWhenEmpty = true)
     PromisesSheets(promises)

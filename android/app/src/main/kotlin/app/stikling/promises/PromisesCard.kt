@@ -223,6 +223,9 @@ internal fun PromisesSheets(promises: Promises) {
             submit = { model.save(then ?: card, draft.toCardDraft(danish), row, draft.newId) },
         )
     } else if (sheet == "handover" && then != null && row != null) {
+        GuardForm("handover-${promises.of}-${promises.subjectId}", promises.view.space.id, makes = null,
+            unsaved = promises.paid.value && model.done != PromiseAction.HandedOver, photos = false,
+            leave = promises::close, saving = model.busy)
         PromiseHandOverSheet(
             row = row,
             danish = danish,
@@ -234,6 +237,8 @@ internal fun PromisesSheets(promises: Promises) {
             submit = { model.handOver(then, row, promises.paid.value) },
         )
     } else if (sheet == "delete" && then != null && row != null) {
+        GuardForm("delete-promise-${promises.of}-${promises.subjectId}", promises.view.space.id, makes = null,
+            unsaved = false, photos = false, leave = promises::close, saving = model.busy)
         PromiseDeleteDialog(
             busy = model.busy,
             problem = problem?.takeIf { it.action == PromiseAction.Deleted },

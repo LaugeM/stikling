@@ -169,6 +169,7 @@ internal fun TidyBody(
     val canOpen = !busy && pending == null
     val report = data?.report
     LazyColumn(Modifier.widthIn(max = 600.dp).fillMaxSize().imePadding(),
+        state = rememberKeptListState(space, ready = report != null && !failed),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
