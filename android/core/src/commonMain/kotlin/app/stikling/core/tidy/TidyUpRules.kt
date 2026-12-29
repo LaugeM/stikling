@@ -39,10 +39,10 @@ class TidyUpActions(private val store: RecordStore) {
         require(TidyUpRules.mayConfirm(role, busy, pending, chosen))
         suspend fun list(kind: String) = store.list(c.space, kind)
         return when (chosen.kind) {
-            TidyRemovalKind.Tag -> TidyWrites.removeTag(list("plants"), chosen.item, c, role)
+            TidyRemovalKind.Tag -> TidyWrites.removeTag(list("plants"), list("savedViews"), list("careIntervals"), chosen.item, c, role)
             TidyRemovalKind.Product -> TidyWrites.removeProduct(list("products"), list("careLogs"), list("propagationCareLogs"),
-                list("feeds"), list("supplies"), chosen.item, c, role)
-            TidyRemovalKind.Mix -> TidyWrites.removeMix(list("soilMixes"), list("plants"), list("propagations"), chosen.item, c, role)
+                list("feeds"), list("supplies"), list("feedMixings"), chosen.item, c, role)
+            TidyRemovalKind.Mix -> TidyWrites.removeMix(list("soilMixes"), list("plants"), list("propagations"), list("soilBatches"), chosen.item, c, role)
         }
     }
 

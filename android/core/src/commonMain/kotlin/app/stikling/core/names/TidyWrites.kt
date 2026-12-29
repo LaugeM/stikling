@@ -1,6 +1,9 @@
 package app.stikling.core.names
 
 import app.stikling.core.tidy.checkTidyReferences
+import app.stikling.core.tidy.tidyDisputedDeletion
+import app.stikling.core.tidy.tidyDoseIds
+import app.stikling.core.tidy.tidyReferencedTags
 import app.stikling.core.tidy.tidyTags
 import app.stikling.core.storage.isWebField
 import app.stikling.core.measurements.*
@@ -54,18 +57,19 @@ object TidyWrites {
         })
     }
 
-    private fun array(row: RawRecord, name: String): JsonArray {
-        val raw=row.data.webField(name)?.takeUnless { it == JsonNull } ?: return JsonArray(emptyList())
-        return requireNotNull(raw as? JsonArray) { "Cannot read "+name }
-    }
+    private fun RawRecord.mayRefer(c: WriteContext) = live(c) || tidyDisputedDeletion(c.zone)
 
-    fun removeTag(plants: List<RawRecord>, tag: String?, c: WriteContext, role: CollectionRole): TidyResult {
+    fun removeTag(plants: List<RawRecord>, views: List<RawRecord>, intervals: List<RawRecord>, tag: String?, c: WriteContext, role: CollectionRole): TidyResult {
         authorize(c,role,"plants")
         val key=cleanTag(tag)?.let(DotNetText::ignoreCaseKey)
+        val savedTags = tidyReferencedTags(views.scoped(c,"savedViews").onEach(RawRecord::checkTidyReferences).filter { it.mayRefer(c) },
+            intervals.scoped(c,"careIntervals").onEach(RawRecord::checkTidyReferences).filter { it.mayRefer(c) })
+        if (savedTags == null || key in savedTags) return TidyResult(false,emptyList())
         val changes=mutableListOf<Pair<RawRecord,List<String>>>()
-        for(row in plants.scoped(c,"plants").onEach(RawRecord::checkTidyReferences).filter{it.live(c)}) {
+        for(row in plants.scoped(c,"plants").onEach(RawRecord::checkTidyReferences).filter{it.mayRefer(c)}) {
             val tags=row.data.tidyTags()
             if(key==null || tags.none{DotNetText.ignoreCaseKey(it)==key}) continue
+            if (row.tidyDisputedDeletion(c.zone)) return TidyResult(false,emptyList())
             val status=row.data.webField("status")?.let { v ->
                 val p=requireNotNull(v as? JsonPrimitive)
                 if (p.isString) requireNotNull(DotNetEnum.parse(p.content,PlantStatus.entries,true)).ordinal else requireNotNull(p.intOrNull)
@@ -112,36 +116,27 @@ object TidyWrites {
     }
 
     fun removeProduct(products: List<RawRecord>, careLogs: List<RawRecord>, propagationCareLogs: List<RawRecord>,
-                      feeds: List<RawRecord>, supplies: List<RawRecord>, productId: String,
+                      feeds: List<RawRecord>, supplies: List<RawRecord>, mixings: List<RawRecord>, productId: String,
                       c: WriteContext, role: CollectionRole): TidyResult {
         authorize(c,role,"products")
         val key=requireNotNull(guid(productId))
         val target=products.scoped(c,"products").onEach { it.checkTidyCatalogue(c.zone) }
             .singleOrNull { it.key.id == key && it.live(c) }
-        val doses=careLogs.scoped(c,"careLogs")+propagationCareLogs.scoped(c,"propagationCareLogs")+feeds.scoped(c,"feeds")
-        // The web loads the typed dose before deciding whether its product id is still in use.
-        // In particular, a bad amount must never be treated like an unrelated or missing reference.
-        val doseIds = doses.onEach(RawRecord::checkTidyReferences).filter { it.live(c) }.flatMap { row ->
-            array(row, "products").filterNot { it == JsonNull }.map { entry ->
-                val dose = requireNotNull(entry as? JsonObject)
-                storedDecimal(dose.webField("amount"))
-                dose.webField("per")?.let { requireNotNull(storedDecimal(it)) }
-                dose.text("name")
-                dose.idAt("productId")
-            }
-        }
-        val supplyIds=supplies.scoped(c,"supplies").onEach(RawRecord::checkTidyReferences).filter{it.live(c)}.map { it.data.idAt("productId") }
+        val doses=careLogs.scoped(c,"careLogs") + propagationCareLogs.scoped(c,"propagationCareLogs") +
+            feeds.scoped(c,"feeds") + mixings.scoped(c,"feedMixings")
+        val doseIds=doses.onEach(RawRecord::checkTidyReferences).filter { it.mayRefer(c) }.flatMap { it.tidyDoseIds() }
+        val supplyIds=supplies.scoped(c,"supplies").onEach(RawRecord::checkTidyReferences).filter{it.mayRefer(c)}.map { it.data.idAt("productId") }
         val unused=target!=null && key !in doseIds && key !in supplyIds
         return TidyResult(unused, if(unused) listOf(remove(target,c)) else emptyList())
     }
 
-    fun removeMix(mixes: List<RawRecord>, plants: List<RawRecord>, propagations: List<RawRecord>, mixId: String,
+    fun removeMix(mixes: List<RawRecord>, plants: List<RawRecord>, propagations: List<RawRecord>, batches: List<RawRecord>, mixId: String,
                   c: WriteContext, role: CollectionRole): TidyResult {
         authorize(c,role,"soilMixes")
         val key=requireNotNull(guid(mixId))
         val target=mixes.scoped(c,"soilMixes").onEach { it.checkTidyCatalogue(c.zone) }
             .singleOrNull { it.key.id == key && it.live(c) }
-        val references=(plants.scoped(c,"plants")+propagations.scoped(c,"propagations")).onEach(RawRecord::checkTidyReferences).filter{it.live(c)}.map{it.data.idAt("soilMixId")}
+        val references=(plants.scoped(c,"plants")+propagations.scoped(c,"propagations")+batches.scoped(c,"soilBatches")).onEach(RawRecord::checkTidyReferences).filter{it.mayRefer(c)}.map{it.data.idAt("soilMixId")}
         val unused=target!=null && key !in references
         return TidyResult(unused,if(unused) listOf(remove(target,c)) else emptyList())
     }
