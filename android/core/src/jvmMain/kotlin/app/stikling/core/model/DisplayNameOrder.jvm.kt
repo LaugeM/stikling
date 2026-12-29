@@ -24,20 +24,21 @@ private fun nameCollator(locale: Locale): Comparator<String> {
         " < ',' < ';' < ':' < '!' < '?' < '.' < ''' < '\"' < '(' < ')' < '[' < ']' < '{' < '}'" +
         " < '@' < '*' < '/' < '\\' < '&' < '#' < '%' < '`' < '^' < '+' < '<' < '=' < '>' < '|' < '~' < '$'"
     val rules = if (locale == da) base.rules.replace(legacyPairAliases, "") else base.rules
-    val tailored = RuleBasedCollator(rules + punctuation).apply {
+    // A ligature's secondary difference belongs on its first letter. In English,
+    // Äeble comes before Æble. Danish has its own primary weight for æ.
+    val expansions = "&s;ß/s &o;œ/e" + if (locale == da) "" else " &a;æ/e"
+    val tailored = RuleBasedCollator(rules + punctuation + expansions).apply {
         strength = Collator.SECONDARY
         decomposition = Collator.CANONICAL_DECOMPOSITION
     }
     fun input(value: String): String {
-        // Normalize the old JDK's secondary-equivalent expansions without breaking whole-word
-        // primary comparisons. Modern Android's ICU takes the native branch above.
-        val text = value.replace('µ', 'μ').replace("ß","ss\u0338").replace("ẞ","SS\u0338")
+        val text = value.replace('µ', 'μ')
         return if (locale == da) {
             // ICU recognizes aa, Aa and AA. Preserve the mixed aA as two letters. Compose
             // accents first so a decomposed ring-a isn't mistaken for a second plain a.
             Normalizer.normalize(text, Normalizer.Form.NFC).replace(doubleA, "å")
-                .lowercase(locale).replace("œ", "oe\u0338")
-        } else text.lowercase(locale).replace("ø", "o\u0338").replace("æ","ae\u0338").replace("œ","oe\u0338")
+                .lowercase(locale)
+        } else text.lowercase(locale).replace("ø", "o\u0338")
     }
     return Comparator { a, b -> tailored.compare(input(a), input(b)) }
 }
