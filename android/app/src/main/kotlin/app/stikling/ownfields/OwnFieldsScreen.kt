@@ -137,7 +137,7 @@ internal fun OwnFieldsPage(model: OwnFieldsViewModel, collection: CollectionView
 
 @Composable
 private fun MoreBack(onBack: () -> Unit) =
-    BackButton(stringResource(R.string.more), stringResource(R.string.back), onBack)
+    BackButton(stringResource(R.string.more), onBack)
 
 @Composable internal fun plantCount(n: Int) = pluralStringResource(R.plurals.rooms_plants, n, n)
 

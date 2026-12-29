@@ -53,13 +53,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -85,16 +82,12 @@ internal fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScop
 }
 
 @Composable
-internal fun BackButton(label: String, onClick: () -> Unit) = BackButton(label, label, onClick)
-
-/** A destination can be shown without changing an existing spoken back action. */
-@Composable
-internal fun BackButton(label: String, spokenLabel: String, onClick: () -> Unit) {
+internal fun BackButton(label: String, onClick: () -> Unit) {
     // Moved out so the arrow lines up with the text below
     TextButton(onClick, Modifier.offset(x = (-12).dp).heightIn(min = 48.dp), contentPadding = ButtonDefaults.TextButtonContentPadding) {
         Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = null, Modifier.size(18.dp))
         Spacer(Modifier.width(4.dp))
-        Text(label, if (spokenLabel == label) Modifier else Modifier.clearAndSetSemantics { this.text = AnnotatedString(spokenLabel) })
+        Text(label)
     }
 }
 

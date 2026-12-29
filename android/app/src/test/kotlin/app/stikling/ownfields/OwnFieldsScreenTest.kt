@@ -89,7 +89,7 @@ class OwnFieldsScreenTest {
             }
         } }
         ui.waitUntil(15000) { pump(); model.rows(editor)?.size == 1 }
-        ui.onNode(hasText("Tilbage") and hasClickAction()).assertExists()
+        ui.onNode(hasText("Mere") and hasClickAction()).assertExists()
         ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Præmie"))
         val row = ui.onNode(hasText("Præmie") and hasText("Valg: Bladguld") and
             hasText("På ingen planter endnu") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
@@ -262,7 +262,7 @@ class OwnFieldsScreenTest {
         for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
             active = ActiveRecords(Login("synthetic"), role = role)
             show()
-            ui.onNodeWithText("Back").assertExists()
+            ui.onNodeWithText("More").assertExists()
             ui.onAllNodesWithText("Your fields").assertCountEquals(0)
             ui.onAllNodesWithText("Add a field").assertCountEquals(0)
         }
@@ -342,7 +342,7 @@ class OwnFieldsScreenTest {
             }
         }
         install(); waitFor("Reading"); click("Reading")
-        ui.onNode(hasSetTextAction()).assertTextContains("Reading")
+        ui.onAllNodes(hasSetTextAction())[0].assertTextContains("Reading")
         val entries = ui.runOnIdle { registry.performSave() }
         ui.activityRule.scenario.onActivity { it.setContent { Text("Stopped") } }
         waitFor("Stopped")
