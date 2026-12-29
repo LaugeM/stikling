@@ -4,8 +4,6 @@ import app.stikling.ActiveRecords
 import app.stikling.core.media.MediaStore
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
-import app.stikling.core.sync.RecordStamp
-import app.stikling.core.sync.SyncRules
 import app.stikling.core.tidy.*
 import app.stikling.core.today.RecordWrite
 import app.stikling.storage.RestoreCleanupException
@@ -15,7 +13,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
-import kotlinx.serialization.json.*
 
 /** The records are committed. If mediaPending, their staged upload still needs to be installed. */
 internal data class RemovedRestored(val row: RemovedPageRow, val mediaPending: Boolean = false)
@@ -68,19 +65,7 @@ internal class RemovedSession(
                 val originals = rows.values.flatten().associateBy { it.key }
                 val records = result.writes.map { write ->
                     require(write is RecordWrite.Edit)
-                    val before = originals.getValue(write.key)
-                    val edited = before.edit(write.edits)
-                    // The web reads names ignoring case; sync reads exactly updatedAt and deletedAt.
-                    // Keep the new stamp ahead of both independently clamped previous timestamps.
-                    val effective = edited.data.entries.last { it.key.equals("updatedAt", true) }
-                    val effectiveStamp = kotlin.time.Instant.parse(effective.value.jsonPrimitive.content)
-                    val exact = RecordStamp.read(before.json, zone)?.updatedAt?.let { SyncRules.nextUpdatedAt(it, now) }
-                    val stamp = JsonPrimitive(RecordStamp.text(maxOf(exact ?: effectiveStamp, effectiveStamp)))
-                    edited.edit(listOf(
-                        JsonEdit.Set(listOf(JsonStep.Field(effective.key)), stamp),
-                        JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), stamp),
-                        JsonEdit.Set(listOf(JsonStep.Field("deletedAt")), JsonNull),
-                    ))
+                    originals.getValue(write.key).edit(write.edits)
                 }
                 val caller = currentCoroutineContext()
                 caller.ensureActive()
@@ -92,6 +77,7 @@ internal class RemovedSession(
                             store.saveRestore(records, originals, null, ::guard)
                         } else media.duringRestore(space) { batch ->
                             for (id in result.queueUpload) { guard(); media.queuePhotoUpload(space, id) }
+                            media.flushRestore(space)
                             store.saveRestore(records, originals, batch, ::guard)
                             committed = true
                         }

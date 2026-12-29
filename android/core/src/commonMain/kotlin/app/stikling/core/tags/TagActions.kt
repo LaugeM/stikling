@@ -8,9 +8,8 @@ import app.stikling.core.storage.*
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
-import app.stikling.core.sync.SyncRules
+import app.stikling.core.sync.updatedToPass
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.timestamp
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
@@ -65,13 +64,7 @@ object TagActions {
                     check(canonical in setOf("tags", "createdAt", "updatedAt"))
                     val spellings = data.keys.filter { it.isWebField(canonical) }
                     if (canonical == "updatedAt") {
-                        // The web reads the last spelling; sync reads exactly updatedAt.
-                        // Correct each clock before comparison: a badly skewed alias must not
-                        // reset a different valid timestamp that the local write needs to advance.
-                        val old = spellings.mapNotNull { key ->
-                            val text = (data[key] as? JsonPrimitive)?.contentOrNull
-                            timestamp(text, ctx.zone)?.let { SyncRules.nextUpdatedAt(it, ctx.now) to text }
-                        }.maxByOrNull { it.first }?.second
+                        val old = updatedToPass(data, now = ctx.now, zone = ctx.zone)
                         data.setEdits(canonical, JsonPrimitive(formUpdated(old, ctx)))
                     } else {
                         // Keep the spelling if there is only one; no present spelling should retain the old tag.

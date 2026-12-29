@@ -159,7 +159,8 @@ class RemovedPageTest {
         val edits = result.writes.map { it as RecordWrite.Edit }
         assertEquals(listOf(owner.key, photo.key, bundled.key), edits.map { it.key })
         val after = photo.edit(edits[1].edits).data
-        assertFalse("deletedAt" in after)
+        assertEquals(JsonNull, after["deletedAt"])
+        assertEquals(after["updatedAT"], after["updatedAt"])
         assertEquals(JsonNull, after["DELETEDAT"])
         assertNotEquals(photo.data["updatedAT"], after["updatedAT"])
         assertEquals(JsonPrimitive(123), after["future"])

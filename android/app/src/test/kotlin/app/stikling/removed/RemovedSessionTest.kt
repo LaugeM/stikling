@@ -54,6 +54,31 @@ class RemovedSessionTest {
         assertTrue(session().load(labels).empty)
     }
 
+    @Test fun aLateAcknowledgementOfTheDeletionCannotClearTheRestoredRecords() = runBlocking {
+        photoSet()
+        val kinds = setOf("plants", "photos", "timeline")
+        val deletions = store.pending(active.space, kinds, 10, null)
+        assertEquals(3, deletions.size)
+        assertNotNull(session().restore(freshRow(), labels))
+        store.markSent(deletions)
+        assertEquals(setOf(plant.key, photo.key, note.key),
+            store.pending(active.space, kinds, 10, null).map { it.key }.toSet())
+        assertEquals(JsonPrimitive(id(1)), store.find(photo.key)!!.data["subjectId"])
+        assertEquals(JsonArray(listOf(JsonPrimitive(id(2)))), store.find(note.key)!!.data["photoIds"])
+    }
+
+    @Test fun aFailedUploadFlushLeavesTheDeletionAndItsSyncMarkIntact() = runBlocking {
+        photoSet()
+        val before = store.pending(active.space, setOf("photos"), 10, null)
+        val failing = object : MediaStore by media {
+            override suspend fun flushRestore(space: RecordSpace) = error("failed to flush")
+        }
+        assertTrue(runCatching { session(m = failing).restore(freshRow(), labels) }.isFailure)
+        assertEquals(before, store.pending(active.space, setOf("photos"), 10, null))
+        assertTrue(media.photoUploads(active.space, null, 10).isEmpty())
+        for (r in listOf(plant, photo, note)) assertEquals(r.json, store.find(r.key)!!.json)
+    }
+
     @Test fun aFailureInsideTheTransactionRollsBackPhotoQueueAndCanBeRetried() = runBlocking {
         photoSet()
         val row = freshRow()
