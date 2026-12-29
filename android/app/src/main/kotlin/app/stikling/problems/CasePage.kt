@@ -38,7 +38,20 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     view.cleanDays?.let { Body(words.text(R.string.problems_case_clean_days, it.toString(), view.cleanTarget.toString())) }
 
     if (editor) {
-        if (open) {
+        val round = nav.hasTreatmentPages && open && !view.isCheck && view.plants.size >= 2
+        if (round) {
+            val latest = case.treatments.filter { !it.treatment.skipped && !it.isRelease &&
+                it.treatment.kind == PestTreatmentKind.Treated && it.treatment.occurredOn == book.today && it.treatedPlantIds != null }
+                .maxWithOrNull(compareBy({ it.treatment.createdAt }, { it.treatment.updatedAt }))
+            val ticked = latest?.treatedPlantIds?.toSet().orEmpty()
+            val count = view.plants.count { it.id.lowercase() in ticked }
+            val started = latest != null && count < view.plants.size
+            PrimaryButton(words.text(if (started) R.string.treatment_screen_continue else R.string.treatment_screen_start),
+                nav.enabled, { nav.open("round:${case.id}") }, Modifier.fillMaxWidth())
+            Muted(if (started) androidx.compose.ui.res.pluralStringResource(R.plurals.treatment_screen_today,
+                view.plants.size, count, view.plants.size) else words.text(R.string.treatment_screen_hint))
+            SecondaryButton(words.text(R.string.treatment_screen_other), nav.enabled, { nav.open("treat:${case.id}") })
+        } else if (open) {
             PrimaryButton(
                 words.text(if (view.isCheck) R.string.problems_case_log_check else R.string.problems_case_log_treatment),
                 nav.enabled, { nav.open("treat:${case.id}") }, Modifier.fillMaxWidth(),
@@ -48,8 +61,9 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
             if (view.isCheck) {
                 SecondaryButton(words.text(R.string.problems_case_found_some), nav.enabled, { nav.open("found:${case.id}") })
             }
-            if (view.case.status == PestCaseStatus.Active && !view.case.planRunning && book.plans.isNotEmpty()) {
-                SecondaryButton(words.text(R.string.problems_case_follow_plan), nav.enabled, { nav.open("follow:${case.id}") })
+            if (view.case.status == PestCaseStatus.Active && !view.case.planRunning) {
+                if (nav.hasTreatmentPages) SecondaryButton(words.text(R.string.treatment_screen_make_plan), nav.enabled, { nav.open("makePlan:${case.id}") })
+                if (book.plans.isNotEmpty()) SecondaryButton(words.text(R.string.problems_case_follow_plan), nav.enabled, { nav.open("follow:${case.id}") })
             }
             QuietButton(words.text(R.string.problems_app_edit), nav.enabled, { nav.open("edit:${case.id}") })
         }
@@ -81,7 +95,7 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
         }
     }
     TrapPanel(nav, case)
-    History(nav, case)
+    History(nav, book, case)
     PlantsPanel(nav, book, case)
     if (editor) DeleteCase(nav, case)
 }
@@ -248,7 +262,7 @@ private fun TrapPanel(nav: ProblemNav, case: CaseRead) {
 }
 
 @Composable
-private fun History(nav: ProblemNav, case: CaseRead) {
+private fun History(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     val words = nav.words
     val view = case.view
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -271,6 +285,16 @@ private fun History(nav: ProblemNav, case: CaseRead) {
                 row.notes?.takeIf { it.isNotBlank() }?.let { Muted(it) }
                 // The recipe as it was that day, not as it is now
                 if (row.ingredients.isNotEmpty()) Muted(row.ingredients.joinToString(" · ") { words.ingredient(it) })
+                val ids = row.treatedPlantIds
+                if (nav.hasTreatmentPages && ids != null && row.treatment.kind == PestTreatmentKind.Treated) {
+                    val count = view.plants.count { it.id.lowercase() in ids }
+                    val progress = androidx.compose.ui.res.pluralStringResource(R.plurals.treatment_screen_treated,
+                        view.plants.size, count, view.plants.size)
+                    val recent = row.treatment.occurredOn.daysUntil(book.today) <= 2
+                    if (recent) Muted(progress)
+                    QuietButton(if (recent) words.text(R.string.treatment_screen_tick_more) else progress, nav.enabled,
+                        { nav.open("ticks:${case.id}:${row.treatment.id}") })
+                }
                 if (nav.canEdit) {
                     QuietButton(words.text(R.string.problems_app_remove), nav.enabled, { removing = row.treatment.id }, danger = true)
                 }

@@ -94,9 +94,11 @@ internal class PlantLinks(
     val edit: (() -> Unit)? = null, val young: (() -> Unit)? = null,
     /** Starts a propagation from it. */
     val propagate: (() -> Unit)? = null,
+    /** Makes a label for it. */
+    val labels: (() -> Unit)? = null,
 ) {
     /** The same with another way [back]. */
-    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate)
+    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels)
 }
 
 @Composable
@@ -758,6 +760,11 @@ private fun BackRow(row: PlantRow?, links: PlantLinks, menu: (() -> Unit)? = nul
         Place(row, links, Modifier.weight(1f))
         links.edit?.let {
             IconButton(it) { Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.plant_form_edit), tint = MaterialTheme.colorScheme.primary) }
+        }
+        if (menu == null && links.edit == null) links.labels?.let { print ->
+            IconButton(print) {
+                Icon(painterResource(R.drawable.ic_tag), stringResource(R.string.label_selection_print_label))
+            }
         }
         if (menu != null) IconButton(menu, Modifier.offset(x = 8.dp)) {
             Icon(painterResource(R.drawable.ic_dots), stringResource(R.string.plant_form_actions), tint = MaterialTheme.colorScheme.primary)

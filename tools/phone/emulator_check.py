@@ -32,26 +32,33 @@ LANGUAGES = {"en": ("values", "en-GB"), "da": ("values-da", "da-DK")}
 
 PLANT, FLAGGED, CUTTING, ROOM, WISH = "Test fern", "Test palm", "Test cutting", "Test room", "Test wish"
 
-# The rows on More, and what only the page behind each shows: a record, or the name of a text
+# The rows on More from the top down, since More keeps its place and each is looked for from there, and what only the page behind each shows: a record, or the name of a text
 MORE = [
-    ("problems", "problems_pests_title", "problems_open_acase"),
-    ("rooms", "rooms_title", ROOM),
-    ("wishlist", "wishes_wishlist_title", WISH),
-    ("pots", "pots_title", "pots_intro"),
-    ("orders", "orders_list_title", "orders_list_intro"),
-    ("supplies", "supplies_supplies_back_to_supplies", "supplies_stock_stock_none"),
-    ("care-intervals", "ci_title", "ci_add"),
-    ("care-kinds", "own_kinds_care_title", "own_kinds_care_hint"),
-    ("measure-kinds", "own_kinds_measure_title", "own_kinds_measure_hint"),
-    ("away", "away_title", "away_empty"),
     ("settings", "settings", "appearance"),
+    ("week", "week_flowering_week_title", "week_flowering_going_away"),
+    ("problems", "problems_pests_title", "problems_open_acase"),
+    ("treatment-plans", "treatment_plans_plans_title", "treatment_plans_plans_none"),
+    ("away", "away_title", "away_empty"),
+    ("sitter", "sitter_sheet_away_sitter_sheet", "sitter_sheet_intro"),
+    ("wishlist", "wishes_wishlist_title", WISH),
+    ("flowering", "prop_tl_kind_flowering", "week_flowering_flowering_empty_title"),
+    ("tags", "plant_form_tags", "tags_rooms_tags_hint"),
+    ("recently-removed", "recently_removed_removed_title", "recently_removed_removed_empty"),
+    ("rooms", "rooms_title", ROOM),
+    ("supplies", "more_all_supplies", "supplies_stock_stock_none"),
+    ("orders", "orders_list_title", "orders_list_intro"),
+    ("sellers", "promises_sellers_supplies_sellers_title", "promises_sellers_supplies_sellers_intro"),
+    ("pots", "pots_title", "pots_intro"),
+    ("care-kinds", "own_kinds_care_title", "own_kinds_care_hint"),
+    ("care-intervals", "ci_title", "ci_add"),
+    ("measure-kinds", "own_kinds_measure_title", "own_kinds_measure_hint"),
 ]
 TABS = ("today", "plants", "propagate", "more")
 
 # A page that says one of these has not opened, also when nothing crashed
 FAILED = ("today_failed", "plants_failed", "plant_page_failed", "plant_form_failed", "prop_error", "rooms_failed",
           "ci_load_failed", "problems_app_read_failed", "synced_settings_unreadable",
-          "supplies_failed", "away_failed")
+          "supplies_failed", "away_failed", "tags_read_failed")
 OTHER_TEXTS = ("account", "plant_form_add", "plant_form_genus", "plants_back", "back")
 
 
@@ -193,12 +200,14 @@ class Emulator:
 
     def find(self, text, whole=False, wait=4):
         """Finds a text on the page, further down too, and moves it away from the bars at the edges.
-        Pages open at the top, so it only looks downwards. On a page with two columns it only scrolls
-        the one on the right."""
+        Pages open at the top, and More where it was left, so it only looks downwards. On a page with two columns it only scrolls
+        the one on the right. It gives up when the page has stood still for 30 seconds."""
         size = self.shell("dumpsys window displays | grep -oE 'cur=[0-9]+x[0-9]+' | head -1")
         width, height = map(int, re.findall(r"\d+", size))
+        scroll = f"input swipe {width // 2} {int(height * 0.65)} {width // 2} {int(height * 0.3)} 560"
         before = None
-        end = time.monotonic() + 30
+        start = time.monotonic()
+        end = start + 30
         # The page may still be loading, so it isn't scrolled at once unless the caller already waited for it
         if wait > 0:
             try:
@@ -213,17 +222,31 @@ class Emulator:
             clear = [n for n in found if height * 0.15 < (n["top"] + n["bottom"]) / 2 < height * 0.75]
             if clear:
                 return clear[0]
+            now = time.monotonic()
+            if screen != before:
+                end = min(now + 30, start + 300)
             # A page that doesn't move is at its end, or not loaded yet
-            if screen == before and found or time.monotonic() > end:
+            if screen == before and found or now > end:
                 break
             before = screen
-            self.shell(f"input swipe {width // 2} {int(height * 0.55)} {width // 2} {int(height * 0.3)} 400")
+            self.shell(scroll)
             time.sleep(0.4)
             screen = self.screen()
         # The end of the page, so what is there can't come further up
         if found:
             return found[0]
         raise CheckFailed(f'"{text}" is not on the page, also further down')
+
+    def to_top(self, text, seconds=60):
+        """Scrolls up until [text], which is at the top of the page, is on the screen."""
+        size = self.shell("dumpsys window displays | grep -oE 'cur=[0-9]+x[0-9]+' | head -1")
+        width, height = map(int, re.findall(r"\d+", size))
+        end = time.monotonic() + seconds
+        while not matching(self.screen(), text):
+            if time.monotonic() > end:
+                raise CheckFailed(f'"{text}" is not at the top of the page after {seconds} s')
+            self.shell(f"input swipe {width // 2} {int(height * 0.3)} {width // 2} {int(height * 0.7)} 200")
+            time.sleep(0.4)
 
     def picture(self, name):
         done = subprocess.run(["adb", "-s", self.serial, "exec-out", "screencap", "-p"], capture_output=True, timeout=60)
@@ -295,6 +318,16 @@ class Walk:
         if not any(n["app"] == APP for n in screen):
             raise CheckFailed(f"{page}: the app is not on the screen")
 
+    def open_more(self):
+        """Opens the list under More, where it was left."""
+        # The tab that is already open keeps its page, so go by another one
+        self.tab("today")
+        self.tab("more")
+
+    def open_more_at_top(self):
+        self.open_more()
+        self.phone.to_top(self.text["account"])
+
     def pages(self):
         self.start()
         self.seen("today", FLAGGED)
@@ -311,13 +344,18 @@ class Walk:
         self.seen("propagation", CUTTING)
         self.tab("more")
         self.seen("more", self.text["rooms_title"])
-        for page, row, expected in MORE:
-            # The tab that is already open keeps its page, so go by another one
-            self.tab("today")
-            self.tab("more")
-            # More is a static menu, so once its top card is visible there is no need to wait 4 s before scrolling
-            self.phone.wait_for(self.text["account"], whole=True)
-            self.phone.tap(self.phone.find(self.text[row], whole=True, wait=0))
+        self.open_more_at_top()
+        for number, (page, row, expected) in enumerate(MORE):
+            # More keeps its place, and the rows are in order, so the next one is on the screen or further down
+            if number:
+                self.open_more()
+            try:
+                found = self.phone.find(self.text[row], whole=True, wait=1)
+            except CheckFailed:
+                # The place can have been lost, so look again from the top
+                self.open_more_at_top()
+                found = self.phone.find(self.text[row], whole=True, wait=0)
+            self.phone.tap(found)
             self.seen(page, self.text.get(expected, expected))
 
     def form(self):

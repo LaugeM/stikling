@@ -18,8 +18,12 @@
     <string name="recently_removed_put_back_open">Open</string>
     <string name="recently_removed_put_back_failed">It couldn\'t be put back, because it isn\'t here in full any more.</string>
     <string name="recently_removed_removed_older">Things removed more than 30 days ago are no longer listed, but are still kept, so a backup restore can tell they were removed.</string>
+    <!-- Android only: media receipt recovery after or before a local Put back commit. -->
+    <string name="recently_removed_put_back_finish">Reopen Stikling to finish preparing the photo upload.</string>
+    <string name="recently_removed_put_back_unfinished">An earlier restore still has photos or files to save. Reopen Stikling and try again. Nothing was put back this time.</string>
     <plurals name="recently_removed_elsewhere">
         <item quantity="one">%1$d thing removed on another device can only be put back on that device.</item>
         <item quantity="other">%1$d things removed on another device can only be put back on that device.</item>
     </plurals>
+    <string name="recently_removed_photo_busy">Stikling is busy. The photo is still removed. Try again in a moment.</string>
 </resources>
