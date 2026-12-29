@@ -51,6 +51,7 @@ internal fun YearDeckActions(year: Int, cards: List<YearCardWords>, card: YearCa
     val currentVisible by rememberUpdatedState(visible)
     val currentMedia by rememberUpdatedState(media)
     var drawn by remember(visible,media) { mutableStateOf<DrawnYearArtwork?>(null) }
+    var drawing by remember(visible,media) { mutableStateOf(true) }
     var ready by remember { mutableStateOf<ReadyVideo?>(null) }
     val matchingVideo = ready?.takeIf { it.specs == selected && it.media == media }
     var working by remember { mutableStateOf<Job?>(null) }
@@ -72,6 +73,7 @@ internal fun YearDeckActions(year: Int, cards: List<YearCardWords>, card: YearCa
             drawn=withContext(Dispatchers.IO) { drawYearArtwork(visible,432,media::photo) }
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { drawn=null }
+        drawing=false
     }
 
     suspend fun saveFile(file: File,mime: String) {
@@ -99,9 +101,11 @@ internal fun YearDeckActions(year: Int, cards: List<YearCardWords>, card: YearCa
         formatName=formatPick.name;prefs.edit().putString("year-format",formatName).apply()
     } else Text(stringResource(R.string.numbers_year_size)+": "+format.label)
 
+    // The place is kept while the card is drawn, so the buttons below don't jump when you go to the next card.
+    val place=Modifier.fillMaxWidth().aspectRatio(format.width.toFloat()/format.height)
+    if (drawing) Spacer(place)
     drawn?.let { picture ->
-        Image(picture.bitmap.asImageBitmap(),contentDescription=null,modifier=Modifier.fillMaxWidth()
-            .aspectRatio(format.width.toFloat()/format.height))
+        Image(picture.bitmap.asImageBitmap(),contentDescription=null,modifier=place)
         if (picture.missing>0) Text(stringResource(R.string.numbers_year_missing))
     }
     if (card.id=="collage" && candidateIds.size>chosen.size) {

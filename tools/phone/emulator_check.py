@@ -43,7 +43,7 @@ MORE = [
     ("wishlist", "wishes_wishlist_title", WISH),
     ("propagation-results", "more_propagation_results", "plant_stats_stats_empty_title"),
     ("flowering", "prop_tl_kind_flowering", "week_flowering_flowering_empty_title"),
-    ("year", "more_year", "plant_stats_year_nothing_hint"),
+    ("year", "more_year", "numbers_year_leave_out"),
     ("tags", "plant_form_tags", "tags_rooms_tags_hint"),
     ("recently-removed", "recently_removed_removed_title", "recently_removed_removed_empty"),
     ("rooms", "rooms_title", ROOM),
@@ -55,6 +55,7 @@ MORE = [
     ("care-kinds", "own_kinds_care_title", "own_kinds_care_hint"),
     ("care-intervals", "ci_title", "ci_add"),
     ("measure-kinds", "own_kinds_measure_title", "own_kinds_measure_hint"),
+    ("own-fields", "plant_form_fields", "own_fields_hint"),
 ]
 TABS = ("today", "plants", "propagate", "more")
 
