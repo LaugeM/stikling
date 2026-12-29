@@ -36,7 +36,11 @@ class WeekSessionTest {
     private val receipts = object : WeekReceipts {
         override var pending: WeekSignal? = null
         override fun read() = journal
-        override fun replace(receipt: WeekLogReceipt) { journal = receipt }
+        override var companions = emptySet<String>()
+        override fun replace(receipt: WeekLogReceipt, companions: Set<String>) {
+            journal = receipt
+            this.companions = companions
+        }
     }
     private fun session(role: CollectionRole = CollectionRole.Editor) = WeekSession(store,
         if (role == CollectionRole.Editor) ActiveRecords() else ActiveRecords(Login("synthetic"), personId = id(8), role = role),
@@ -127,6 +131,28 @@ class WeekSessionTest {
         assertEquals(2, calls)
     }
 
+    @Test fun undoLeavesOtherFeedsAndLaterCorrectionsAlone() = runBlocking {
+        seed()
+        val s = session()
+        s.mark(date, setOf(WeekTick(id(1)), WeekTick(id(1), id(30))), "en", "visit")
+        val care = journal.care.single()
+        val stamp = clock.now().toString()
+        row("careLogs", 400, """"plantId":"${id(1)}","kind":"Fertilised","feedId":"${id(25)}",
+            "occurredOn":"$date","createdAt":"$stamp","updatedAt":"$stamp"""")
+        val key = RecordKey(space, "careLogs", care)
+        val original = checkNotNull(memory.find(key))
+        val corrected = RawRecord.read(space, "careLogs",
+            """{"id":"$care","plantId":"${id(1)}","kind":"Rotated","notes":"Corrected",
+                "createdAt":"$stamp","updatedAt":"2026-04-20T14:01:00Z"}""")
+        assertNotEquals(original.json, corrected.json)
+        memory.saveLocal(listOf(corrected))
+        assertEquals(1, s.receipt().count)
+        s.undo()
+        assertEquals(corrected.json, memory.find(key)?.json)
+        assertFalse(checkNotNull(memory.find(RecordKey(space, "careLogs", id(400)))).isDeleted())
+        assertEquals(0, s.receipt().count)
+    }
+
     @Test fun markAndUndoStillScheduleTheirCommittedCollectionAfterItIsLeft() = runBlocking {
         seed()
         val s = session()
@@ -146,7 +172,7 @@ class WeekSessionTest {
         val ticks = setOf(WeekTick(id(1), id(30)))
         val s = session()
         afterSave = { error("The synthetic acknowledgement was lost after commit.") }
-        runCatching { s.mark(date, ticks, "en", "ack") }
+        assertTrue(runCatching { s.mark(date, ticks, "en", "ack") }.isFailure)
         afterSave = {}
         val reopened = session()
         reopened.mark(date, ticks, "en", "ack")
@@ -154,7 +180,7 @@ class WeekSessionTest {
         assertEquals(1, reopened.receipt().count)
         assertEquals("Mark must schedule the committed row, without writing it twice.", 1, notified)
         afterSave = { error("The synthetic acknowledgement was lost after undo.") }
-        runCatching { reopened.undo() }
+        assertTrue(runCatching { reopened.undo() }.isFailure)
         afterSave = {}
         session().undo()
         assertEquals(2, calls)

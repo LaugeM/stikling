@@ -2,7 +2,7 @@ package app.stikling.week
 
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme

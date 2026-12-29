@@ -56,9 +56,11 @@ internal class WeekModel(application: Application) : AndroidViewModel(applicatio
                 }
             override fun read() = WeekLogReceipt(prefs.getStringSet(prefix + "water", null).orEmpty().toList(),
                 prefs.getStringSet(prefix + "care", null).orEmpty().toList())
-            override fun replace(receipt: WeekLogReceipt) {
+            override val companions get() = prefs.getStringSet(prefix + "companions", null).orEmpty()
+            override fun replace(receipt: WeekLogReceipt, companions: Set<String>) {
                 check(prefs.edit().putStringSet(prefix + "water", receipt.waterings.toSet())
-                    .putStringSet(prefix + "care", receipt.care.toSet()).commit())
+                    .putStringSet(prefix + "care", receipt.care.toSet())
+                    .putStringSet(prefix + "companions", companions).commit())
             }
         }
         return WeekSession(store, active, now, TimeZone.currentSystemDefault(),

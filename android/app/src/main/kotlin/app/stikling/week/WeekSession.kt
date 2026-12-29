@@ -4,6 +4,8 @@ import app.stikling.ActiveRecords
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isDeleted
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.*
 import java.util.UUID
@@ -20,7 +22,8 @@ import kotlinx.serialization.json.JsonNull
 internal interface WeekReceipts {
     var pending: WeekSignal?
     fun read(): WeekLogReceipt
-    fun replace(receipt: WeekLogReceipt)
+    val companions: Set<String>
+    fun replace(receipt: WeekLogReceipt, companions: Set<String>)
 }
 
 /** The SQLite transaction changes all of these log IDs together. */
@@ -63,14 +66,14 @@ internal class WeekSession(
         return FloweringCalendarLoader(store, zone).load(space, today(), language).also { owner() }
     }
 
-    private suspend fun live(id: String): Boolean {
-        val row = store.find(RecordKey(space, "careLogs", id)) ?: return false
-        return row.data.entries.lastOrNull { it.key.equals("deletedAt", true) }?.value.let { it == null || it == JsonNull }
-    }
+    // A correction made on the plant or another device now belongs to that edit.
+    private fun RawRecord.unchanged() = !isDeleted() && data.webField("updatedAt") == data.webField("createdAt")
+
+    private suspend fun unchanged(id: String) = store.find(RecordKey(space, "careLogs", id))?.unchanged() == true
 
     private suspend fun committed(): WeekLogReceipt {
         val r = receipts.read()
-        return WeekLogReceipt(r.waterings.distinct().filter { live(it) }, r.care.distinct().filter { live(it) })
+        return WeekLogReceipt(r.waterings.distinct().filter { unchanged(it) }, r.care.distinct().filter { unchanged(it) })
     }
 
     suspend fun receipt(): WeekLogReceipt = store.withPullLock {
@@ -126,7 +129,10 @@ internal class WeekSession(
                 // Store the prospective IDs before the transaction. An interrupted or
                 // failed step is filtered out by committed(); earlier steps remain undoable.
                 writer()
-                receipts.replace(next)
+                val companions = changes.filterIsInstance<RecordWrite.New>().map { it.record.key }
+                    .filter { it.kind == "careLogs" && it.id !in next.waterings && it.id !in next.care }
+                    .map { it.id }
+                receipts.replace(next, receipts.companions + companions)
                 apply(changes)
             }
         }
@@ -137,11 +143,14 @@ internal class WeekSession(
             writer()
             finishPending()
             val receipt = committed()
-            val stored = kinds.flatMap { store.list(space, it) }
+            // The shared watering rule pairs feeds by time. Only offer it this visit's
+            // own entries, even if another feed was logged in the same second.
+            val ids = receipt.waterings.toSet() + receipt.care + receipts.companions
+            val stored = store.list(space, "careLogs").filter { it.key.id in ids && it.unchanged() }
             val ctx = WriteContext(space, clock.now(), zone, active.personId) { UUID.randomUUID().toString() }
             val writes = receipt.undo(stored, ctx, role)
             apply(writes)
-            receipts.replace(WeekLogReceipt())
+            receipts.replace(WeekLogReceipt(), emptySet())
         }
     }
 
