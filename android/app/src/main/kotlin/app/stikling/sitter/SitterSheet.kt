@@ -35,6 +35,8 @@ import app.stikling.plantform.GuardForm
 import app.stikling.plantform.GuardFormPlace
 import app.stikling.problems.BackButton
 import app.stikling.problems.Muted
+import app.stikling.plantform.FoldCard
+import app.stikling.plantform.FoldRow
 import app.stikling.problems.Panel
 import app.stikling.problems.PrimaryButton
 import app.stikling.problems.Title
@@ -203,6 +205,7 @@ internal fun SitterSheet(
             if (!text) save()
         }
         var asking by rememberSaveable { mutableStateOf(false) }
+        var listOpen by rememberSaveable { mutableStateOf(false) }
         GuardFormPlace(FormPlace.More)
         BackHandler(enabled = field != null) {
             if (!busy) {
@@ -407,36 +410,46 @@ internal fun SitterSheet(
                             .joinToString(": ")
                     )
                 }
-                Text(
-                    stringResource(R.string.sitter_sheet_list_title),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                if (p.candidates.isEmpty()) Text(stringResource(R.string.sitter_sheet_list_empty))
-                p.candidates.forEach { c ->
-                    TickText(listOfNotNull(c.name, c.place).joinToString(" · "), c.onSheet) {
-                        change("include:" + c.id, it.toString())
-                    }
-                    if (c.isPlant && c.topWatered) {
-                        val raw = d.extra[SitterSubjectId(SubjectType.Plant, c.id)]
-                        if (raw != null) {
-                            Text(stringResource(R.string.sitter_sheet_watered_how, c.name))
-                            Options(
-                                listOf("none") + SitterMethod.entries.map { it.name },
-                                c.waterBy?.name ?: if (c.waterByNumber == null) "none" else null,
-                                { methodLabel(it) },
-                            ) { m ->
-                                val original =
-                                    raw.entries
-                                        .lastOrNull { it.key.equals("waterBy", true) }
-                                        ?.value
-                                        ?.jsonPrimitive
-                                        ?.contentOrNull
-                                begin(
-                                    "water:" + c.id,
-                                    raw.toString(),
-                                    original,
-                                    if (m == "none") null else m,
-                                )
+                // Folded away as on the web, so printing and sharing aren't below a long list of plants
+                FoldCard {
+                    FoldRow(
+                        stringResource(R.string.sitter_sheet_list_title),
+                        stringResource(
+                            R.string.sitter_sheet_list_summary,
+                            p.candidates.count { it.onSheet }.toString(),
+                            p.candidates.size.toString(),
+                        ),
+                        listOpen,
+                        { listOpen = !listOpen },
+                    ) {
+                        if (p.candidates.isEmpty()) Text(stringResource(R.string.sitter_sheet_list_empty))
+                        p.candidates.forEach { c ->
+                            TickText(listOfNotNull(c.name, c.place).joinToString(" · "), c.onSheet) {
+                                change("include:" + c.id, it.toString())
+                            }
+                            if (c.isPlant && c.topWatered) {
+                                val raw = d.extra[SitterSubjectId(SubjectType.Plant, c.id)]
+                                if (raw != null) {
+                                    Text(stringResource(R.string.sitter_sheet_watered_how, c.name))
+                                    Options(
+                                        listOf("none") + SitterMethod.entries.map { it.name },
+                                        c.waterBy?.name ?: if (c.waterByNumber == null) "none" else null,
+                                        { methodLabel(it) },
+                                    ) { m ->
+                                        val original =
+                                            raw.entries
+                                                .lastOrNull { it.key.equals("waterBy", true) }
+                                                ?.value
+                                                ?.jsonPrimitive
+                                                ?.contentOrNull
+                                        begin(
+                                            "water:" + c.id,
+                                            raw.toString(),
+                                            original,
+                                            if (m == "none") null else m,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

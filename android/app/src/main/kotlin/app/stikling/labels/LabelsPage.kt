@@ -439,7 +439,10 @@ internal fun <T> Options(
     name: @Composable (T) -> String,
     choose: (T) -> Unit,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         options.forEach { o ->
             FilterChip(
                 selected = o == selected,

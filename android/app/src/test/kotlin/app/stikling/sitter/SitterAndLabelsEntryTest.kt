@@ -79,6 +79,9 @@ class SitterAndLabelsEntryTest {
             it.setContent { StiklingTheme { SitterSheet({}, {}) } }
         }
         waitFor("Print eller gem som PDF")
+        app.onNodeWithText("Ingen planter eller stiklinger endnu.").assertDoesNotExist()
+        app.onNodeWithText("Planter på arket").performScrollTo().performClick()
+        app.onNodeWithText("Ingen planter eller stiklinger endnu.").performScrollTo().assertIsDisplayed()
         app.onNodeWithText("Print eller gem som PDF").performScrollTo().assertIsDisplayed()
         app.onNodeWithText("Del som tekst").performScrollTo().assertIsDisplayed()
         val id = "abcdef00-1234-4567-89ab-000000000001"
