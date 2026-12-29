@@ -125,6 +125,25 @@ class WeekBodyTest {
         ui.onNodeWithText("Leave without saving?",substring=true).assertExists()
     }
 
+    @Test
+    @Config(qualifiers = "da-rDK-w360dp-h640dp-night", fontScale = 2f)
+    fun danishCalendarShowsTheNextMonthAndTheYearsOnThePlantLink() {
+        val history = listOf(FloweringMonthRow(plant, listOf(2023, 2024, 2025)))
+        val rows = FloweringCalendarRows(emptyList(), emptyList(), 5, history,
+            (1..12).map { FloweringMonthRows(it, if (it == 5) history else emptyList()) })
+        var opened = ""
+        show {
+            WeekBody(WeekRead(today, flowers = rows), true, "da", false, "guest", false, false, false, null,
+                {}, {}, { opened = it }, {}, {}, clear = {}, mark = {}, undo = {})
+        }
+        ui.onNodeWithText("Blomstrer som regel i maj").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("april").assertIsSelected()
+        val links = ui.onAllNodes(hasText("Fern") and hasText("i 2023, 2024 og 2025") and hasClickAction())
+        links.assertCountEquals(2)
+        links[1].performScrollTo().performClick()
+        assertEquals(plant.id, opened)
+    }
+
     @Test fun emptyCalendarShowsHelp() {
         val r = FloweringCalendarRows(emptyList(),emptyList(),5,emptyList(),emptyList())
         show { WeekBody(WeekRead(today,flowers=r),true,"en",false,"guest",false,false,false,null,
