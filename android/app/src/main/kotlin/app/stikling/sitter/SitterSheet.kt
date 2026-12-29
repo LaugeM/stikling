@@ -236,7 +236,9 @@ internal fun SitterSheet(
         // A form takes the place of all the choices, so the page goes to it, and back to where it was opened from
         val inForm = field != null && (editingText || !busy || q.question != null)
         var wasInForm by rememberSaveable { mutableStateOf(false) }
-        LaunchedEffect(inForm) {
+        LaunchedEffect(inForm, data == null) {
+            // Until the choices are read again there is nothing to scroll
+            if (data == null) return@LaunchedEffect
             if (wasInForm && !inForm) scroll.scrollTo(place)
             wasInForm = inForm
         }
@@ -275,7 +277,8 @@ internal fun SitterSheet(
                 }
             if (inForm) {
                 val typing = remember { FocusRequester() }
-                if (editingText) LaunchedEffect(Unit) { typing.requestFocus() }
+                // A question already there keeps the focus when the phone is turned
+                if (editingText) LaunchedEffect(Unit) { if (q.question == null) typing.requestFocus() }
                 ShownWhole { Panel {
                     Column(Modifier.padding(12.dp)) {
                         if (editingText)

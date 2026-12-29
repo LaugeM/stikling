@@ -1,6 +1,10 @@
 package app.stikling.sitter
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.*
@@ -57,6 +61,58 @@ class SitterAndLabelsEntryTest {
     }
 
     @Test
+    fun printedCardsStandInAGridWithThePhotoOnlyWhenPhotosAreShown() {
+        val words = SitterAndroidWords(app.activity, java.util.Locale.UK, PlantFormUnits())
+        val card =
+            SitterCard(
+                SitterCandidate("p1", true, "Hoya", null, true, false, null),
+                "Hoya <1>", null, null, null, null, "photo1", null, null, null, null, null, null,
+                "A".repeat(200), null, emptyList(), false,
+            )
+        fun page(choices: SitterChoices) =
+            SitterPage(
+                choices, null, "Title", "Header", null, SitterBox(emptyList(), emptyList(), null), emptyList(),
+                emptyList(), listOf(SitterGroup("Hall", listOf(card, card))), emptyList(), emptyList(), false,
+            )
+        val photos = mapOf("photo1" to "QUJD")
+        val html = sitterHtml(page(SitterChoices()), words, photos)
+        val cards = html.substringAfter("<div class=\"cards\">").substringBefore("</div>")
+        assertEquals(2, Regex("<article>").findAll(cards).count())
+        assertEquals(2, Regex("src=\"data:image/jpeg;base64,QUJD\"").findAll(cards).count())
+        org.junit.Assert.assertTrue(cards.contains("Hoya &lt;1&gt;"))
+        org.junit.Assert.assertTrue(cards.contains("A".repeat(200)))
+        org.junit.Assert.assertFalse(sitterHtml(page(SitterChoices(hidePhotos = true)), words, photos).contains("<img"))
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w412dp-h480dp")
+    fun turningThePhoneKeepsTheFocusOnTheQuestionAboutANewerNote() {
+        var shown by mutableStateOf(true)
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                val kept = rememberSaveableStateHolder()
+                StiklingTheme { if (shown) kept.SaveableStateProvider("sheet") { SitterSheet({}, {}) } }
+            }
+        }
+        val label = app.activity.getString(R.string.sitter_sheet_general_note)
+        waitFor(label)
+        app.onNodeWithText(label).performScrollTo().performClick()
+        app.waitForIdle()
+        app.onNode(hasSetTextAction()).assertIsFocused().performTextInput("Mine")
+        val application = app.activity.application as StiklingApplication
+        SitterNotes(application.noBackupFilesDir, MainSpaces.collection).save("generalNote", "Written elsewhere")
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        waitFor("There is a newer version")
+        app.runOnIdle { shown = false }
+        app.waitForIdle()
+        app.runOnIdle { shown = true }
+        waitFor("There is a newer version")
+        app.waitForIdle()
+        app.onNode(hasSetTextAction()).assertIsNotFocused().assertTextContains("Mine")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w412dp-h480dp")
     fun restoresPrivateInstructionsBeforeSaving() {
         val restart = Restart(app)
         restart.show { SitterSheet({}, {}) }
@@ -74,6 +130,8 @@ class SitterAndLabelsEntryTest {
         waitFor("A private instruction")
         app.onNodeWithText("Save").performScrollTo().performClick()
         waitFor("$label: A private instruction")
+        app.waitForIdle()
+        app.onNodeWithText("$label: A private instruction", substring = true).assertIsDisplayed()
     }
 
     @Test
