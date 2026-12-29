@@ -170,6 +170,9 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
             hint = words.text(R.string.problems_treat_days_before_eating_hint),
         )
     }
+    if (!check && !release && book.recipes.isEmpty() && nav.hasRecipePage) {
+        SecondaryButton(words.text(R.string.feeds_treat_recipes_link), nav.enabled, { nav.open("treatment-recipes") })
+    }
     Field(
         words.text(R.string.problems_case_edit_notes), note, { note = it }, lines = 2,
         placeholder = words.text(

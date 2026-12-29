@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="catalog_nav_mixes_none">Your own mixes and what goes in them</string>
+    <string name="catalog_nav_products_none">Fertilisers, sprays and the rest you buy</string>
+    <string name="catalog_nav_feeds_none">How you dilute a product to water with</string>
+    <string name="catalog_nav_recipes_none">Sprays you mix the same way each time</string>
+    <string name="catalog_nav_retired">%1$s, %2$d no longer mixed</string>
+    <string name="catalog_nav_money">What the hobby costs, per year</string>
+    <plurals name="catalog_nav_mix">
+        <item quantity="one">%1$d mix</item>
+        <item quantity="other">%1$d mixes</item>
+    </plurals>
+    <plurals name="catalog_nav_product">
+        <item quantity="one">%1$d product</item>
+        <item quantity="other">%1$d products</item>
+    </plurals>
+    <plurals name="catalog_nav_feed">
+        <item quantity="one">%1$d feed</item>
+        <item quantity="other">%1$d feeds</item>
+    </plurals>
+    <plurals name="catalog_nav_recipe">
+        <item quantity="one">%1$d recipe</item>
+        <item quantity="other">%1$d recipes</item>
+    </plurals>
+    <string name="catalog_nav_search_mixes">Mixes</string>
+    <string name="catalog_nav_search_feeds">Feed mixes</string>
+    <string name="catalog_nav_search_products">Fertiliser and products</string>
+    <string name="catalog_nav_search_recipes">Treatment recipes</string>
+</resources>

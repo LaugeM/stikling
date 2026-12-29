@@ -13,13 +13,15 @@ import app.stikling.core.stock.SupplyTakeoff
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
 
-@Composable internal fun FeedsScreen(view:CollectionView,back:()->Unit,toProducts:()->Unit) =
+@Composable internal fun FeedsScreen(view:CollectionView,back:()->Unit,toProducts:()->Unit,
+    backLabel: Int = R.string.more, shownId: String? = null) =
     CataloguePage(view,FeedCatalogue.Feed,back,{ ui -> FeedList(ui,toProducts) },{ ui ->
         when(ui.op) {
             "edit" -> {
                 Header(stringResource(if(ui.source.isEmpty())R.string.feeds_feeds_add else R.string.feeds_feeds_edit))
                 FormField(ui,"name",R.string.plant_form_name)
                 RowsEditor(ui,ui.data.feeds!!.products,emptyList(),true)
+                Action(R.string.feeds_products_link, !ui.saving, toProducts)
                 FormField(ui,"notes",R.string.plant_page_notes)
                 FormField(ui,"keepsMonths",R.string.feeds_feeds_keeps,true)
                 SaveFeedForm(ui,ui.data.feeds.products)
@@ -29,7 +31,7 @@ import kotlinx.serialization.json.*
             "removeMix" -> RemoveCan(ui)
             "stock" -> StockSheet(ui)
         }
-    })
+    }, backLabel = backLabel, shownId = shownId)
 
 @Composable private fun FeedList(ui:GardenUi,toProducts:()->Unit) {
     val page=ui.data.feeds!!

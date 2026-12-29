@@ -81,7 +81,7 @@ internal fun orderText(): OrderText {
 
 /** The orders of the collection, under More. */
 @Composable
-internal fun OrdersScreen(collection: CollectionView, active: ActiveRecords, onBack: () -> Unit) {
+internal fun OrdersScreen(collection: CollectionView, active: ActiveRecords, onBack: () -> Unit, backLabel: Int = R.string.back) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var spending by rememberSaveable(active.space.id) { mutableStateOf(false) }
@@ -110,7 +110,7 @@ internal fun OrdersScreen(collection: CollectionView, active: ActiveRecords, onB
         ) {
             whole {
                 Column {
-                    BackButton(stringResource(R.string.back), onBack)
+                    BackButton(stringResource(backLabel), onBack)
                     Title(stringResource(R.string.orders_list_title))
                     Muted(stringResource(R.string.orders_list_intro), Modifier.padding(top = 4.dp))
                     LinkButton(stringResource(R.string.orders_spending_link), { spending = true })

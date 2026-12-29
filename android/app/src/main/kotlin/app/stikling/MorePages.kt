@@ -40,6 +40,7 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Care, R.string.week_flowering_week_title, logOnly = true) { WeekPage(kotlin.uuid.Uuid.random().toString()) },
     MoreEntry(MoreGroup.Care, R.string.problems_pests_title),
     MoreEntry(MoreGroup.Care, R.string.treatment_plans_plans_title, MoreDestination.TreatmentPlans),
+    MoreEntry(MoreGroup.Care, R.string.feeds_treat_recipes_link, CataloguePageDestination(CatalogueDestination.Recipes)),
     MoreEntry(MoreGroup.Care, R.string.away_title, MoreDestination.Away()),
     MoreEntry(MoreGroup.Care, R.string.sitter_sheet_away_sitter_sheet, MoreDestination.Sitter, editorOnly = true),
     MoreEntry(MoreGroup.Collection, R.string.wishes_wishlist_title, MoreDestination.Wishlist),
@@ -55,6 +56,9 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Supplies, R.string.promises_sellers_supplies_sellers_title, MoreDestination.Sellers),
     MoreEntry(MoreGroup.Supplies, R.string.money_title, MoneyDestination),
     MoreEntry(MoreGroup.Supplies, R.string.pots_title, MoreDestination.Pots, editorOnly = true),
+    MoreEntry(MoreGroup.Supplies, R.string.soil_mixes_mixes_title, CataloguePageDestination(CatalogueDestination.Soil), editorOnly = true),
+    MoreEntry(MoreGroup.Supplies, R.string.feeds_products_title, CataloguePageDestination(CatalogueDestination.Products), editorOnly = true),
+    MoreEntry(MoreGroup.Supplies, R.string.feeds_feeds_title, CataloguePageDestination(CatalogueDestination.Feeds)),
     MoreEntry(MoreGroup.Settings, R.string.own_kinds_care_title, MoreDestination.CareKinds, editorOnly = true),
     MoreEntry(MoreGroup.Settings, R.string.ci_title, MoreDestination.CareIntervals),
     MoreEntry(MoreGroup.Settings, R.string.own_kinds_measure_title, MoreDestination.MeasureKinds, editorOnly = true),
@@ -124,13 +128,13 @@ internal sealed interface MoreDestination {
 
     @Serializable data object Supplies : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            SuppliesScreen(collection, onBack = back, onOpenSellers = { open(Sellers) })
+            SuppliesScreen(collection, onBack = back)
         }
     }
 
     @Serializable data object Orders : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            OrdersScreen(collection, active, onBack = back)
+            OrdersScreen(collection, active, onBack = back, backLabel = R.string.more)
         }
     }
 
@@ -142,7 +146,7 @@ internal sealed interface MoreDestination {
 
     @Serializable data object Pots : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            PotsScreen(collection, onBack = back)
+            PotsScreen(collection, onBack = back, backLabel = R.string.more)
         }
     }
 

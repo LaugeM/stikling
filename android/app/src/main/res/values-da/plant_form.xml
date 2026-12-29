@@ -330,7 +330,7 @@
     <string name="plant_form_saving">Gemmer…</string>
     <string name="plant_form_search">Søg</string>
     <string name="plant_form_nothing_found">Der er ikke noget med det navn.</string>
-    <string name="plant_form_feed_none">Gem en gødning på stikling.app først, så kan den gives sammen med vandet her.</string>
+    <string name="plant_form_feed_none">Gem først en gødning på siden Gødningsblandinger, så kan du give den med vandet her.</string>
     <string name="plant_form_pots_none">Der er ingen potter endnu. Du kan tilføje dem på stikling.app under Udstyr.</string>
     <string name="plant_form_fields_empty">Tilføj et eget felt på stikling.app</string>
     <string name="plant_form_fields_help">Du kan tilføje, omdøbe og fjerne felter på stikling.app under Indstillinger.</string>

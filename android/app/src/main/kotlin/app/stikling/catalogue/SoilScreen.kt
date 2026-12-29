@@ -13,7 +13,7 @@ import java.util.Locale
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
 
-@Composable internal fun SoilScreen(view:CollectionView,back:()->Unit) = CataloguePage(view,FeedCatalogue.SoilMix,back,{ui ->
+@Composable internal fun SoilScreen(view:CollectionView,back:()->Unit, backLabel: Int = R.string.more, shownId: String? = null) = CataloguePage(view,FeedCatalogue.SoilMix,back,{ui ->
     val data=ui.data.soil!!
 
     CataloguePrimary(R.string.soil_mixes_mixes_add_button, !ui.saving){ui.open("edit",emptyForm,emptyForm)}
@@ -26,7 +26,7 @@ import kotlinx.serialization.json.*
     "links"->SoilLinks(ui)
     "stock"->StockSheet(ui)
     "retire","used","removeBatch","removeSoilMixing"->SoilConfirm(ui)
-}})
+}}, backLabel = backLabel, shownId = shownId)
 @Composable private fun SoilCard(ui:GardenUi,use:SoilUse) {
     val r=use.record.data;val mix=use.mix
     Header(mix.name.orEmpty());Text(mix.recipe)

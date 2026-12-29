@@ -27,6 +27,7 @@ import app.stikling.batchform.BatchFormRoute
 import app.stikling.labels.LabelSelectionHost
 import app.stikling.labels.labelRouteIds
 import app.stikling.labels.labelsPage
+import app.stikling.CatalogueDestination
 import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalOpenForms
 import app.stikling.plantform.PlantFormRoute
@@ -118,7 +119,7 @@ internal fun OpenPages(
                 val isNew = page.startsWith("new:")
                 val subject = if (isNew) PlantFormSubject(formId, true, about.ifEmpty { null }) else PlantFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
-                else PlantFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = {
+                else PlantFormRoute(app, subject, formId, active, view.revision, label, openFeeds = { open("feeds:") }, leave = back, saved = {
                     // A new plant is shown where its form was
                     close(if (isNew) "plant:$formId" else null)
                 })
@@ -168,6 +169,12 @@ internal fun OpenPages(
             "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label)
             // For someone who can't edit a wish, who gets the list in place of its form
             "wishlist" -> WishlistScreen(view, back)
+            "soil-mixes" -> CatalogueDestination.Soil.Open(view, label, id, back)
+            "products" -> CatalogueDestination.Products.Open(view, label, id, back)
+            "feeds" -> CatalogueDestination.Feeds.Open(view,
+                if (current.value.getOrNull(current.value.lastIndex - 1)?.startsWith("edit:") == true) R.string.plant_form_edit else label,
+                id.ifBlank { null }, back)
+            "treatment-recipes" -> CatalogueDestination.Recipes.Open(view, label, id, back)
             "pot" -> PotsScreen(view, back, shownId = id)
             // "wish-edit" with the wish, or "wish-new" for a new one with the id its photos wait for
             "wish-edit", "wish-new" -> {
