@@ -54,8 +54,8 @@ class TreatmentScreenTest {
         type("Name", "Fern checks")
         type("What", "Look at leaf")
         tap("Add plan")
-        waitFor("Fern checks")
-        app.onNodeWithText("1. Look at leaf").assertExists()
+        // The name is in the form too, so it is the step that shows that the plan was saved
+        waitFor("1. Look at leaf")
         assertEquals(1, runBlocking { memory.list(MainSpaces.collection, "treatmentPlans").size })
     }
 
@@ -188,8 +188,8 @@ class TreatmentScreenTest {
         tap("Start over after the last step")
         type("Days before step 1 again", "14")
         tap("Add plan")
-        waitFor("Mite routine")
-        app.onNodeWithText("1. Release mites").assertExists()
+        // The name is in the form too, so it is the step that shows that the plan was saved
+        waitFor("1. Release mites")
         app.onNodeWithText("2. Spray, 7 days later").assertExists()
         val saved = runBlocking { memory.list(MainSpaces.collection, "treatmentPlans").single() }.data
         assertEquals("Mite routine", saved.field("name")!!.jsonPrimitive.content)
