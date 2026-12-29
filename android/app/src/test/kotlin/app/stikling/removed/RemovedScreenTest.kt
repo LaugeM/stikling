@@ -41,6 +41,19 @@ class RemovedScreenTest {
         ui.activityRule.scenario.onActivity { it.setContent { StiklingTheme { content() } } }
     }
 
+    @Test fun moreReopensRecentlyRemovedAfterRotation() {
+        ui.onNodeWithText("More").performClick()
+        ui.onNodeWithText("Recently removed").performScrollTo().performClick()
+        fun waitForEmptyPage() = ui.waitUntil(10_000) {
+            ui.onAllNodesWithText("Nothing removed in the last 30 days.").fetchSemanticsNodes().isNotEmpty()
+        }
+        waitForEmptyPage()
+        ui.activityRule.scenario.recreate()
+        waitForEmptyPage()
+        ui.onNodeWithText("Back").performClick()
+        ui.onNodeWithText("Recently removed").assertExists()
+    }
+
     @Test fun listShowsAgeCountAndTheDeviceNote() {
         show { RemovedContent(true, full, false, null, false, {}, {}, {}, {}) }
         ui.onNodeWithText("Plants (1)").assertExists()

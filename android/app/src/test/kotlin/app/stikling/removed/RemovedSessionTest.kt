@@ -54,6 +54,21 @@ class RemovedSessionTest {
         assertTrue(session().load(labels).empty)
     }
 
+    @Test fun restoringAPlantLeavesItsLiveNoteAndOlderDeletionsAlone() = runBlocking {
+        val live = note.edit(listOf(JsonEdit.Set(listOf(JsonStep.Field("deletedAt")), JsonNull)))
+        val old = raw("plants", 4, """"nickname":"Ivy"""", "2025-11-01T10:00:00Z")
+        store.saveLocal(listOf(plant, live, old))
+        val before = store.pending(active.space, setOf("plants", "timeline"), 10, null)
+        val shown = rows(session().load(labels)).single()
+        assertEquals(plant.key.id, shown.item.id)
+        assertNotNull(session().restore(shown, labels))
+        assertEquals(live.json, store.find(live.key)!!.json)
+        assertEquals(old.json, store.find(old.key)!!.json)
+        assertEquals(before.filterNot { it.key == plant.key },
+            store.pending(active.space, setOf("plants", "timeline"), 10, null).filterNot { it.key == plant.key })
+        assertTrue(session().load(labels).empty)
+    }
+
     @Test fun aLateAcknowledgementOfTheDeletionCannotClearTheRestoredRecords() = runBlocking {
         photoSet()
         val kinds = setOf("plants", "photos", "timeline")
