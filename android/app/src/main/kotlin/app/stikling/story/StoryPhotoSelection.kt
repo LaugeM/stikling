@@ -1,6 +1,7 @@
 package app.stikling.story
 
-import app.stikling.core.plants.StoryPaper
+import app.stikling.core.plants.PreparedStory
+import app.stikling.core.plants.StoryPrintRequest
 import app.stikling.core.sync.ImageFormat
 import app.stikling.core.sync.PhotoRules
 import app.stikling.core.sync.PhotoSize
@@ -29,16 +30,11 @@ internal suspend fun <T : Any> printablePhoto(
     return local(PhotoSize.Thumbnail)
 }
 
-internal data class PrintablePhotos(val paper: StoryPaper, val missing: Int)
-
-/** Count actual decodes and omit failed photos before recalculating the paper's grid. Release decoded images one at a time. */
-internal suspend fun <T : Any> StoryPaper.printablePhotos(
+/** Test actual decodes and release one bitmap before taking the next. */
+internal suspend fun <T : Any> StoryPrintRequest.printablePhotos(
     decode: suspend (String) -> T?, release: (T) -> Unit,
-): PrintablePhotos {
-    val present = photos.filter { photo ->
-        val image = decode(photo.id) ?: return@filter false
-        release(image)
-        true
-    }
-    return PrintablePhotos(copy(photos = present), photos.size - present.size)
+): PreparedStory? = prepare { id ->
+    val image = decode(id) ?: return@prepare false
+    release(image)
+    true
 }

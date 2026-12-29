@@ -1,5 +1,6 @@
 package app.stikling.story
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import android.content.Context
 import android.graphics.*
 import android.os.Bundle
@@ -16,11 +17,20 @@ import kotlinx.coroutines.*
 import java.io.FileOutputStream
 import kotlin.math.min
 
+/** Hand the finished adapter to Android. The screen test inspects the same adapter at this boundary. */
+internal val LocalStoryPrint = staticCompositionLocalOf<(Context, String, StoryPrint) -> Unit> {
+    { context, title, document ->
+        (context.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(title, document, null)
+        Unit
+    }
+}
+
 /** The system print service (including Save as PDF) receives only the chosen paper, with no HTML, URI or network. */
 internal class StoryPrint(
-    private val context: Context, private val title: String, private val lines: List<PaperLine>,
+    private val context: Context, private val title: String, val lines: List<PaperLine>,
     private val media: MediaStore, private val space: RecordSpace, private val dates: StoryDates,
-    private val stillOwner: () -> Boolean, private val photoChangedMessage: String,
+    private val stillOwner: () -> Boolean, private val stillReviewed: suspend () -> Boolean,
+    private val photoChangedMessage: String,
 ) : PrintDocumentAdapter() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var attributes: PrintAttributes? = null
@@ -40,7 +50,12 @@ internal class StoryPrint(
                 val written = withContext(Dispatchers.IO) {
                     val doc = PrintedPdfDocument(context, attrs)
                     try {
+                        cancellation(signal)
+                        if (!stillReviewed()) throw UnavailableStoryPhoto()
                         val pages = draw(doc, ranges, signal)
+                        // A sync or edit can happen while preparing a long document. Nothing
+                        // has reached the system's destination before this final check.
+                        if (!stillReviewed()) throw UnavailableStoryPhoto()
                         cancellation(signal)
                         FileOutputStream(destination.fileDescriptor).use { doc.writeTo(it) }
                         pages.toTypedArray()
