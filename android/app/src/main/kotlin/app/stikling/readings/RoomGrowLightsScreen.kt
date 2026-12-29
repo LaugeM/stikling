@@ -64,7 +64,7 @@ internal fun RoomGrowLightsScreen(collection:CollectionView,placeId:String,onBac
                 val removed=stringResource(R.string.shelf_photos_place_removed)
                 val opening=d.form
                 FormControls(d,a,label={ labels[it] ?: it },shown={ field,value ->
-                    if(field=="placeId") page.places.nameOf(guid(value)) ?: removed else value
+                    if(field=="placeId") page.places.nameOf(guid(value)) ?: removed else boxShown(field,value,lang.startsWith("da"))
                 },save={ans->
                     val id=d.id;val raw=d.raw(s,"growLights");val boxes=d.values
                     val touched=boxes.filter{(k,v)->d.initial.box(k)!=v}.keys
@@ -88,7 +88,7 @@ internal fun RoomGrowLightsScreen(collection:CollectionView,placeId:String,onBac
                         if(s.active.canEdit) RoomTextButton(onClick={
                             // A lamp can still point at a room or spot that was merged into another
                             val at=page.places.find(guid(data.box("placeId")))?.id.orEmpty()
-                            d.start(lamp.raw,RoomScreenEdits.lamp.associateWith(data::box)+("placeId" to at))
+                            d.start(lamp.raw,RoomScreenEdits.lamp.associateWith { boxShown(it,data.box(it),lang.startsWith("da")) }+("placeId" to at))
                         }){Text(label)}
                         else Body(label)
                     }
