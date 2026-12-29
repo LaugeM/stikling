@@ -126,6 +126,7 @@ class BreedingScreenTest {
     @Test fun restoredTestDraftHasOneGuardForScreenAndSystemBack(){
         var left=0
         val page=page(BreedingRoute("lot",id=id(2)),syntheticRows(),back={left++})
+        val draftBack = page.p.lots.single().title
         var registry by mutableStateOf(SaveableStateRegistry(null){true})
         render { key(registry) { CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
             MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { LotDetails(page) } }
@@ -134,12 +135,12 @@ class BreedingScreenTest {
         ui.onNode(hasSetTextAction() and hasText(page.t("TestSown"))).performScrollTo().performTextInput("12")
         ui.runOnIdle { registry=SaveableStateRegistry(registry.performSave()){true} }
         ui.onNode(hasSetTextAction() and hasText("12")).assertExists()
-        ui.onNode(hasClickAction() and hasText(page.t("Back"))).performScrollTo().performClick()
+        ui.onNode(hasClickAction() and hasText(draftBack)).performScrollTo().performClick()
         ui.onNodeWithText(page.t("DiscardChanges")).assertExists()
         ui.onAllNodes(hasText(page.t("Cancel")) and hasClickAction()).onLast().performClick()
         ui.onNode(hasSetTextAction() and hasText("12")).assertExists()
         ui.runOnIdle{page.job.busy=true}
-        ui.onNode(hasText(page.t("Back"))).assertIsNotEnabled()
+        ui.onNode(hasClickAction() and hasText(draftBack)).assertIsNotEnabled()
         ui.activityRule.scenario.onActivity{it.onBackPressedDispatcher.onBackPressed()}
         ui.onNodeWithText(page.t("DiscardChanges")).assertDoesNotExist()
         assertEquals(0,left)
@@ -149,7 +150,7 @@ class BreedingScreenTest {
         ui.onNodeWithText(page.t("Discard")).performClick()
         ui.onNodeWithText(page.t("TestFormHeading")).assertDoesNotExist()
         assertEquals(0,left)
-        ui.onNode(hasClickAction() and hasText(page.t("Back"))).performScrollTo().performClick()
+        ui.onNode(hasClickAction() and hasText(page.t("LotsTitle"))).performScrollTo().performClick()
         assertEquals(1,left)
     }
     @Test fun partiallyAnsweredVersionQuestionSurvivesActualActivityRecreation(){

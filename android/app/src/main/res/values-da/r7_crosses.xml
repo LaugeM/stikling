@@ -68,7 +68,7 @@
     <string name="r7_cross_filter_took" formatted="false">Lykkedes</string>
     <string name="r7_cross_flowers_pollinated" formatted="false">Bestøvede blomster</string>
     <string name="r7_cross_germination_label" formatted="false">Spireevne</string>
-    <string name="r7_cross_germination_result" formatted="false">{0} % den {1}</string>
+    <string name="r7_cross_germination_result" formatted="false">{0} \u0025 den {1}</string>
     <string name="r7_cross_header_cultivar" formatted="false">Kultivar</string>
     <string name="r7_cross_header_genus" formatted="false">Slægt</string>
     <string name="r7_cross_header_species" formatted="false">Art</string>
@@ -254,4 +254,7 @@
     <string name="r7_cross_typed_name_label" formatted="false">Navn på {0}</string>
     <string name="r7_cross_lot_from" formatted="false">fra {0}</string>
     <string name="r7_cross_tested_percent" formatted="false">testet {0} %</string>
+    <string name="r7_cross_intro_log" formatted="false">En krydsning er en bestøvning: pollen fra én plante lagt på blomsten på en anden.</string>
+    <string name="r7_cross_intro_lots" formatted="false">Et frøparti er frø du endnu ikke har sået, fra en krydsning, et bytte eller en butik.</string>
+    <string name="r7_cross_intro_pollen" formatted="false">Gem det til en senere krydsning</string>
 </resources>

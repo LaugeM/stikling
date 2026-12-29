@@ -1,20 +1,27 @@
 package app.stikling.crosses
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.stikling.R
 import app.stikling.core.compare.*
 import app.stikling.core.crosses.*
 import app.stikling.core.model.PromiseOf
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.storage.RawRecord
 import app.stikling.plantform.GuardForm
-import app.stikling.plants.LocalPhoto
 import app.stikling.plants.DayField
+import app.stikling.plants.LocalPhoto
+import app.stikling.problems.Heading
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.Title
 import app.stikling.promises.*
 import app.stikling.settings.LocalUnits
 import kotlin.uuid.Uuid
@@ -26,33 +33,37 @@ import kotlinx.datetime.LocalDate
     if(route.name=="pair"){
         val pair=model.pair(id)
         if(pair==null){Text(t("NotFound"));return@with}
-        Heading(t("PairTitle")); Text(pair.title)
+        Title(t("PairTitle")); Muted(pair.title)
         Text(pair.totalLine(w))
         for(c in pair.rows){
-            Command(c.name){open(c.href)}
-            Text(w.day(c.pollinated.toString()).orEmpty())
-            c.outcome?.let{ Fact(t("Outcome"),t("Outcome"+it)) }
-            c.pods?.let{Text(w.get("PairPods",it,listOf(it.toString())))}
-            c.amount?.let{Text(t("PairSeed",it.show(w,w.language=="da")))}
-            c.counts.positive().forEach{(key,n)->Text(t(key,n))}
+            Panel {
+                Command(c.name){open(c.href)}
+                Text(w.day(c.pollinated.toString()).orEmpty())
+                c.outcome?.let{ Fact(t("Outcome"),t("Outcome"+it)) }
+                c.pods?.let{Text(w.get("PairPods",it,listOf(it.toString())))}
+                c.amount?.let{Text(t("PairSeed",it.show(w,w.language=="da")))}
+                c.counts.positive().forEach{(key,n)->Text(t(key,n))}
+            }
         }
     }else{
         val selection=model.seedlings(id,route.ids,now)
         val cross=selection.cross
         if(cross==null){Text(t("NotFound"));return@with}
-        Heading(t("CompareTitle"));Text(cross.fullName)
-        if(selection.needTwo){Text(t("CompareNeedTwo"));Command(t("CompareBack")){open("crosses/"+id)};return@with}
+        Title(t("CompareTitle"));Muted(cross.fullName)
+        if(selection.needTwo){Text(t("CompareNeedTwo"));MainAction(t("CompareBack")){open("crosses/"+id)};return@with}
         val inches=LocalUnits.current.inches
         for(c in selection.columns){
-            Heading(c.name)
-            if(c.photoId==null)Text(t("CompareNoPhoto")) else LocalPhoto(app.media,p.space,PlantPicture(c.photoId!!,null,null),c.name,Modifier.fillMaxWidth().height(192.dp),large=true)
-            Command(c.name){open(c.href)}
-            Text(t(if(c.propagation)"CompareKindSeedling" else "CompareKindPlant"))
-            Fact(t("TraitsHeading"),c.traits.joinToString(" · ").ifBlank{t("NoTraits")})
-            Fact(t("CompareAge"),c.age.show(w));Fact(t("CompareStatus"),c.status.show(w))
-            Fact(t("CompareLeaf"),c.leaf?.show(w){w.day(it.toString()).orEmpty()} ?: t("CompareNothing"))
-            if(selection.hasVerdictRow) Fact(t("CompareVerdict"),c.verdict?.show(w) ?: t("CompareNothing"))
-            Fact(t("CompareMeasure"),c.measurements.joinToString(" · "){it.show(w,inches,w.language=="da",if(inches) "in" else "cm")}.ifBlank{t("CompareNothing")})
+            Panel {
+                Heading(c.name)
+                if(c.photoId==null)Text(t("CompareNoPhoto")) else LocalPhoto(app.media,p.space,PlantPicture(c.photoId!!,null,null),c.name,Modifier.fillMaxWidth().height(192.dp),large=true)
+                Command(c.name){open(c.href)}
+                Text(t(if(c.propagation)"CompareKindSeedling" else "CompareKindPlant"))
+                Fact(t("TraitsHeading"),c.traits.joinToString(" · ").ifBlank{t("NoTraits")})
+                Fact(t("CompareAge"),c.age.show(w));Fact(t("CompareStatus"),c.status.show(w))
+                Fact(t("CompareLeaf"),c.leaf?.show(w){w.day(it.toString()).orEmpty()} ?: t("CompareNothing"))
+                if(selection.hasVerdictRow) Fact(t("CompareVerdict"),c.verdict?.show(w) ?: t("CompareNothing"))
+                Fact(t("CompareMeasure"),c.measurements.joinToString(" · "){it.show(w,inches,w.language=="da",if(inches) "in" else "cm")}.ifBlank{t("CompareNothing")})
+            }
         }
     }
 }
@@ -80,18 +91,22 @@ import kotlinx.datetime.LocalDate
     // Both visible and system Back go through exactly the same draft and saving protection.
     BackHandler(enabled=opening!=null || job.busy){leave()}
     opening?.let { token->GuardForm("germination/"+token,p.space.id,null,dirty,false,close,saving=job.busy) }
-    Command(t("Back"),!job.busy,leave)
+    PageBack(!job.busy, returningToDraftOwner = lot?.title?.takeIf { opening != null }, click = leave)
     if(discard)Confirm(t("DiscardChanges"),t("Discard"),t("Cancel"),close,{discard=false})
     if(lot==null){Text(t("LotNotFound"));return@with}
     val id=lot.raw.key.id;val o=lot.raw.data;val used=lot.isUsedUp
     val enabled=opening==null && !job.busy
-    Heading(lot.title)
+    Title(lot.title)
+    val stock = amount(lot.raw, "amount")
+    if (!stock.isNullOrBlank()) Muted(t("LotAmount") + ": " + stock)
+    else VisualIntro(stringResource(R.string.r7_cross_intro_lots))
     if(p.mayEdit){
         Command(t("Edit"),enabled){open("seedlots/"+id+"/edit")}
-        Command(t("SowFromLot"),enabled){open("propagations/new?lot="+id)}
+        if (opening == null) MainAction(t("SowFromLot"), enabled) { open("propagations/new?lot="+id) }
+        else Command(t("SowFromLot"), enabled) { open("propagations/new?lot="+id) }
         Command(t(if(used)"MarkNotUsedUp" else "MarkUsedUp"),enabled){run({session.used(lot.raw,!used)},{})}
     }
-    Fact(t("LotAmount"),amount(lot.raw,"amount"));lot.cross?.let{Command(t("LotCross")+": "+it.fullName,enabled){open("crosses/"+it.raw.key.id)}}
+    lot.cross?.let{Command(t("LotCross")+": "+it.fullName,enabled){open("crosses/"+it.raw.key.id)}}
     val source=p.lotSource(lot.raw);val seller=p.seller(o.word("sellerId"))
     if(seller!=null && source!=null) Command(t("LotSource")+": "+source,enabled){open("sellers/"+seller.key.id)} else Fact(t("LotSource"),source)
     for((k,l) in listOf("collectedOn" to "LotCollectedOn","sowBy" to "LotSowBy","usedUpOn" to "LotUsedUpOn"))Fact(t(l),w.day(o.word(k)))
@@ -101,25 +116,29 @@ import kotlinx.datetime.LocalDate
     if(lot.tests.isEmpty())Text(t("TestsEmpty"))
     var confirm by rememberSaveable {mutableStateOf<String?>(null)}
     for(test in lot.tests){
-        Text(w.day(test.data.word("testedOn")).orEmpty()+" · "+t("TestLine",test.data.word("cameUp"),test.data.word("sown"),BreedingForms.testPercent(test)))
-        test.data.word("note")?.let{Text(it)}
-        if(p.mayEdit)Command(t("Delete"),enabled){confirm=test.json}
+        Panel {
+            Text(w.day(test.data.word("testedOn")).orEmpty()+" · "+t("TestLine",test.data.word("cameUp"),test.data.word("sown"),BreedingForms.testPercent(test)))
+            test.data.word("note")?.let{Text(it)}
+            if(p.mayEdit)Command(t("Delete"),enabled){confirm=test.json}
+        }
     }
     confirm?.let{json -> if(p.mayEdit)Confirm(t("TestDeleteConfirm"),t("Delete"),t("Cancel"),{
         confirm=null;run({session.remove(SeedRecordKind.Test,RawRecord.read(p.space,SeedRecordKind.Test.wire,json))},{})
     },{confirm=null})}
     if(p.mayEdit && opening==null)Command(t("TestAdd"),!job.busy,start)
     opening?.let { token->if(p.mayEdit){
-        Heading(t("TestFormHeading"))
-        if(job.busy)Fact(t("TestedOn"),w.day(day)) else DayField(t("TestedOn"),w.day(day).orEmpty(),LocalDate.parse(day),now,now){day=it.toString()}
-        Input(t("TestSown"),sown,!job.busy){sown=it};Input(t("TestCameUp"),up,!job.busy){up=it};Input(t("Note"),note,!job.busy,false){note=it}
-        Text(t("TestFormHint"))
-        Command(t("Save"),!job.busy){
-            val d=runCatching{ LocalDate.parse(day) }.getOrNull();val n=sown.toIntOrNull();val count=up.toIntOrNull()
-            when{d==null -> job.error=t("BadDate");d>now -> job.error=t("ErrFuture");n==null || n<1->job.error=t("ErrTestSown");
-                count==null || count !in 0..n ->job.error=t("ErrTestCameUp");else->run({session.test(lot.raw.key.id,token,d,n,count,note)},close)}
+        Panel {
+            Heading(t("TestFormHeading"))
+            if(job.busy)Fact(t("TestedOn"),w.day(day)) else DayField(t("TestedOn"),w.day(day).orEmpty(),LocalDate.parse(day),now,now){day=it.toString()}
+            Input(t("TestSown"),sown,!job.busy){sown=it};Input(t("TestCameUp"),up,!job.busy){up=it};Input(t("Note"),note,!job.busy,false){note=it}
+            Muted(t("TestFormHint"))
+            MainAction(t("Save"),!job.busy){
+                val d=runCatching{ LocalDate.parse(day) }.getOrNull();val n=sown.toIntOrNull();val count=up.toIntOrNull()
+                when{d==null -> job.error=t("BadDate");d>now -> job.error=t("ErrFuture");n==null || n<1->job.error=t("ErrTestSown");
+                    count==null || count !in 0..n ->job.error=t("ErrTestCameUp");else->run({session.test(lot.raw.key.id,token,d,n,count,note)},close)}
+            }
+            Command(t("Cancel"),!job.busy,leave)
         }
-        Command(t("Cancel"),!job.busy,leave)
     }}
     val promises=rememberPromises(PromiseOf.SeedLot,id,true,true);PromisesCard(promises);PromisesSheets(promises)
     Heading(t("SowingsHeading"))

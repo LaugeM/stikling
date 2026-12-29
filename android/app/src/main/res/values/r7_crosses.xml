@@ -254,4 +254,7 @@
     <string name="r7_cross_typed_name_label" formatted="false">Name of the {0}</string>
     <string name="r7_cross_lot_from" formatted="false">from {0}</string>
     <string name="r7_cross_tested_percent" formatted="false">tested {0}%</string>
+    <string name="r7_cross_intro_log" formatted="false">A cross is a pollination: the pollen of one plant put on the flower of another.</string>
+    <string name="r7_cross_intro_lots" formatted="false">A seed lot is seed you have before it is sown, from a cross, a swap or a shop.</string>
+    <string name="r7_cross_intro_pollen" formatted="false">Keep it for a later cross</string>
 </resources>

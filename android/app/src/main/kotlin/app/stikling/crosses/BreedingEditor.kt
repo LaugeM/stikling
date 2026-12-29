@@ -8,8 +8,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import app.stikling.R
 import app.stikling.core.crosses.*
 import app.stikling.core.edits.EditUnit
 import app.stikling.core.model.PromiseOf
@@ -19,6 +21,10 @@ import app.stikling.edits.EditWords
 import app.stikling.edits.NewerVersion
 import app.stikling.plantform.GuardForm
 import app.stikling.plants.DayField
+import app.stikling.problems.Heading
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.Title
 import app.stikling.promises.*
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
@@ -48,14 +54,14 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
 
 @Composable internal fun BreedingEdit(ui:BreedingUi):Unit = with(ui) {
     val kind=when(route.name){"crossEdit"->SeedRecordKind.Cross;"lotEdit"->SeedRecordKind.Lot;else->SeedRecordKind.Pollen}
-    if(!p.mayEdit){Heading(t("ReadOnly"));Command(t("Back"),click=back);return@with}
+    if(!p.mayEdit){PageBack();Title(t("ReadOnly"));return@with}
     val existing=when(kind){SeedRecordKind.Cross->p.crosses.map{it.raw};SeedRecordKind.Pollen->p.pollen.map{it.raw};else->p.lots.map{it.raw}}.firstOrNull{it.key.id==route.id}
     val lotStart=if(kind==SeedRecordKind.Lot && route.id==null) BreedingForms.newLot(p,now,route.cross,route.another) else null
     val token=rememberSaveable{Uuid.random().toString()}
     val opened by rememberSaveable { mutableStateOf(existing?.json) }
     val snap=opened?.let{RawRecord.read(p.space,kind.wire,it)}
     if(route.id!=null && snap==null){
-        Text(t(when(kind){SeedRecordKind.Cross->"NotFound";SeedRecordKind.Lot->"LotNotFound";else->"PollenNotFound"}));Command(t("Back"),click=back);return@with
+        PageBack();Text(t(when(kind){SeedRecordKind.Cross->"NotFound";SeedRecordKind.Lot->"LotNotFound";else->"PollenNotFound"}));return@with
     }
     val defaults=remember(token){when{
         snap!=null -> breedingFields(kind,snap.data)
@@ -102,8 +108,14 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
         override fun value(unit:EditUnit,values:JsonObject)=unit.fields.mapNotNull{values.word(it)}.distinct().joinToString(" · ").ifBlank{null}
         override fun reason(reason:Any)=t(errorKey(reason.toString()))
     }
-    Command(t("Back"),enabled,leave)
-    Heading(t(when(kind){SeedRecordKind.Cross->if(snap==null)"EditNewTitle" else "EditTitle";SeedRecordKind.Lot->if(snap==null)"LotEditNewTitle" else "LotEditTitle";else->if(snap==null)"PollenEditNewTitle" else "PollenEditTitle"}))
+    PageBack(enabled, click = leave)
+    Title(t(when(kind){SeedRecordKind.Cross->if(snap==null)"EditNewTitle" else "EditTitle";SeedRecordKind.Lot->if(snap==null)"LotEditNewTitle" else "LotEditTitle";else->if(snap==null)"PollenEditNewTitle" else "PollenEditTitle"}))
+    if (kind == SeedRecordKind.Cross && snap == null) Muted(t("EditIntro"))
+    else VisualIntro(stringResource(when (kind) {
+        SeedRecordKind.Cross -> R.string.r7_cross_intro_log
+        SeedRecordKind.Lot -> R.string.r7_cross_intro_lots
+        else -> R.string.r7_cross_intro_pollen
+    }))
     NewerVersion(job.question,words,enabled,{job.question.bringBack();save()},back)
     val fields=@Composable { k:String ->
         val heading=if(kind==SeedRecordKind.Pollen && k=="amount")t("PollenAmount") else label(k)
@@ -154,18 +166,36 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
             }
         }
     }
-    when(kind) {
-        SeedRecordKind.Cross->{
-            if(snap==null)Text(t("EditIntro"));Heading(t("EditParents"));for(k in listOf("podParentPlantId","podParentName","pollenParentPlantId","pollenParentName","name","pollinatedOn"))fields(k)
-            Command(t("EditMore"),enabled){more=!more};if(more){for(k in listOf("method","pollenIsStored"))fields(k);if(value("pollenIsStored")=="true")fields("pollenId");for(k in listOf("bagged","flowersPollinated","note"))fields(k)}
-            if(snap!=null){Heading(t("EditOutcome"));for(k in listOf("outcome","podsSet","seedRipeOn","seedAmount","seedAmountUnit","seedAmountIsAbout"))fields(k)}
+    when (kind) {
+        SeedRecordKind.Cross -> {
+            Panel {
+                Heading(t("EditParents"))
+                for (k in listOf("podParentPlantId", "podParentName", "pollenParentPlantId", "pollenParentName", "name", "pollinatedOn")) fields(k)
+                Command(t("EditMore"), enabled) { more = !more }
+                if (more) {
+                    for (k in listOf("method", "pollenIsStored")) fields(k)
+                    if (value("pollenIsStored") == "true") fields("pollenId")
+                    for (k in listOf("bagged", "flowersPollinated", "note")) fields(k)
+                }
+            }
+            if (snap != null) Panel {
+                Heading(t("EditOutcome"))
+                for (k in listOf("outcome", "podsSet", "seedRipeOn", "seedAmount", "seedAmountUnit", "seedAmountIsAbout")) fields(k)
+            }
         }
-        SeedRecordKind.Lot->{Heading(t("LotWhat"));for(k in listOf("genus","species","cultivar","crossId","source","collectedOn","sowBy","amount","amountUnit","amountIsAbout","usedUpOn","note"))fields(k)}
-        SeedRecordKind.Pollen->{Heading(t("PollenWhat"));for(k in listOf("fromPlantId","fromName","genus","species","collectedOn","keptIn"))fields(k)
-            Command(t("PollenMore"),enabled){more=!more};if(more)for(k in listOf("amount","usedUpOn","note"))fields(k)}
-        else->Unit
+        SeedRecordKind.Lot -> Panel {
+            Heading(t("LotWhat"))
+            for (k in listOf("genus", "species", "cultivar", "crossId", "source", "collectedOn", "sowBy", "amount", "amountUnit", "amountIsAbout", "usedUpOn", "note")) fields(k)
+        }
+        SeedRecordKind.Pollen -> Panel {
+            Heading(t("PollenWhat"))
+            for (k in listOf("fromPlantId", "fromName", "genus", "species", "collectedOn", "keptIn")) fields(k)
+            Command(t("PollenMore"), enabled) { more = !more }
+            if (more) for (k in listOf("amount", "usedUpOn", "note")) fields(k)
+        }
+        else -> Unit
     }
-    Command(t("Save"),enabled,save)
+    MainAction(t("Save"), enabled, save)
     if(snap!=null) Command(t("Delete"),enabled){deleting=true}
     if(discard) Confirm(t("DiscardChanges"),t("Discard"),t("Cancel"),{discard=false;back()},{discard=false})
     if(deleting && snap!=null) Confirm(t(when(kind){SeedRecordKind.Cross->"DeleteConfirm";SeedRecordKind.Lot->"LotDeleteConfirm";else->"PollenDeleteConfirm"}),t("Delete"),t("Cancel"),{

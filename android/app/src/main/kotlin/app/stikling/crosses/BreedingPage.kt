@@ -1,9 +1,5 @@
 package app.stikling.crosses
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -11,24 +7,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
-import app.stikling.core.compare.CrossComparison
 import app.stikling.core.compare.ComparePhrase
-import app.stikling.core.crosses.InvalidBreedingFields
+import app.stikling.core.compare.CrossComparison
 import app.stikling.core.crosses.BreedingPages
+import app.stikling.core.crosses.InvalidBreedingFields
 import app.stikling.core.edits.AskFirst
 import app.stikling.edits.FormQuestion
-import kotlinx.coroutines.*
-import kotlinx.datetime.LocalDate
+import app.stikling.problems.Page
+import app.stikling.problems.Title
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlinx.coroutines.*
 
 internal class BreedingWords(private val context: android.content.Context, val language: String) : ComparePhrase {
     private val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(language))
@@ -52,6 +48,10 @@ internal class BreedingJob(val question: FormQuestion = FormQuestion()) {
     var busy by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
 }
+internal class BreedingOriginModel : ViewModel() {
+    val handoff = BreedingOrigin()
+}
+
 /** As on other Stikling forms, the conflict question and partial picks belong to a page ViewModel. */
 internal class BreedingFormModel : ViewModel() {
     val question = FormQuestion()
@@ -66,12 +66,30 @@ internal fun breedingJob(active: ActiveRecords, route: BreedingRoute): BreedingJ
 @Composable
 internal fun BreedingPage(app: StiklingApplication, active: ActiveRecords, revision: Long, route: BreedingRoute,
                          onOpen: (String)->Unit, onBack: ()->Unit) = key(active.person.id,active.space.id,active.login!=null,active.role?.name,route) {
-    val lang=stringResource(R.string.today_language)
+    val lang = stringResource(R.string.today_language)
+    // Keep only the title of the page that opened this one, never a second navigation stack.
+    // The title survives recreation with the destination; collection, role and language scope the handoff.
+    val originModel: BreedingOriginModel = viewModel(key = "breeding-origin|${active.person.id}|${active.space.id}|${active.login != null}|${active.role?.name}|$lang")
+    val origin = originModel.handoff
+    val arrivedWith = remember(route, origin) { origin.pending }
+    val from = rememberSaveable(route, lang) { origin.takeTitle(breedingLocalPath(route.name, route.id), arrivedWith) }
+    DisposableEffect(route, origin) { origin.settled(arrivedWith); onDispose {} }
+    val parent = LocalBreedingParentTitle.current ?: from.takeIf(String::isNotEmpty)
+    CompositionLocalProvider(LocalBreedingParentTitle provides parent) {
+        BreedingContent(app, active, revision, route, lang, origin, onOpen, onBack)
+    }
+}
+
+@Composable
+private fun BreedingContent(
+    app: StiklingApplication, active: ActiveRecords, revision: Long, route: BreedingRoute, lang: String,
+    origin: BreedingOrigin, onOpen: (String) -> Unit, onBack: () -> Unit,
+) {
     val ctx=LocalContext.current
     val w=remember(ctx,lang){ BreedingWords(ctx,lang) }
     if(route.name.endsWith("Edit") && !active.canEdit) {
-        Column(Modifier.fillMaxSize().padding(16.dp)) { Heading(w.t("ReadOnly")); Command(w.t("Back"),click=onBack) }
-        return@key
+        Page { BreedingBack(route, w, null, true, onBack = onBack); Title(w.t("ReadOnly")) }
+        return
     }
     val scope=rememberCoroutineScope()
     var tick by remember { mutableIntStateOf(0) }
@@ -108,15 +126,19 @@ internal fun BreedingPage(app: StiklingApplication, active: ActiveRecords, revis
         }
     }
     val read=data
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+    Page {
         if(read==null) {
+            BreedingBack(route, w, null, !job.busy, onBack = onBack)
             Text(if(failed) w.t("ReadError") else w.t("Loading"))
             if(failed) Command(w.t("TryAgain")){tick++}
-            Command(w.t("Back"),!job.busy,onBack)
         } else {
             if(failed){Text(w.t("ReadError"));Command(w.t("TryAgain")){tick++}}
-            val ui=BreedingUi(app,read.first,route,read.second,comp,w,onOpen,onBack,job,run)
-            if(!route.name.endsWith("Edit") && route.name!="lot") Command(w.t("Back"),!job.busy,onBack)
+            val open: (String) -> Unit = { path ->
+                origin.note(path, route.pageTitle(read.second, w))
+                onOpen(path)
+            }
+            val ui=BreedingUi(app,read.first,route,read.second,comp,w,open,onBack,job,run)
+            if(!route.name.endsWith("Edit") && route.name!="lot") ui.PageBack(!job.busy)
             job.error?.let { Text(it,Modifier.semantics { liveRegion=LiveRegionMode.Polite },color=MaterialTheme.colorScheme.error) }
             when(route.name){
                 "crosses","lots","pollen" -> BreedingLists(ui)
@@ -129,10 +151,6 @@ internal fun BreedingPage(app: StiklingApplication, active: ActiveRecords, revis
     }
 }
 
-@Composable internal fun Heading(text: String){Text(text,Modifier.semantics { heading() }, style=MaterialTheme.typography.titleLarge)}
-@Composable internal fun Command(text:String,enabled:Boolean=true, click:()->Unit){
-    OutlinedButton(onClick=click,enabled=enabled,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(text)}
-}
 @Composable internal fun Fact(label:String,value:String?){if(!value.isNullOrBlank()) Text(label + ": " +value)}
 @Composable internal fun Confirm(title:String, yes:String, no:String, onYes:()->Unit,onNo:()->Unit){
     AlertDialog(onDismissRequest=onNo,text={Text(title)},confirmButton={TextButton(onClick=onYes){Text(yes)}},
