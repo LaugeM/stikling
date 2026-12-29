@@ -47,8 +47,8 @@ class RoomsScreenTest {
         return store
     }
 
-    private fun show(store: MemoryRecordStore, language: String, onBack: () -> Unit = {},
-        openPage: ((String) -> Unit)? = null, access: RoomsAccess? = null) {
+    private fun show(store: MemoryRecordStore, language: String, openPage: ((String) -> Unit)? = null,
+        access: RoomsAccess? = null, onBack: () -> Unit = {}) {
         app.activityRule.scenario.onActivity {
             it.setContent {
                 StiklingTheme {
