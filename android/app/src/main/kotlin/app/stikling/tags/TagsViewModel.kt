@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
 
 internal sealed interface TagNotice {
     data class Saved(val receipt: TagReceipt) : TagNotice
+    data class Changed(val spelling: String, val targets: List<String>) : TagNotice
     data object Failed : TagNotice
     data object Gone : TagNotice
 }
@@ -84,7 +85,8 @@ internal class TagsViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    fun save(active: ActiveRecords, form: String, from: String?, name: String, selected: Set<String>, language: String) {
+    fun save(active: ActiveRecords, form: String, from: String?, name: String, selected: Set<String>, language: String,
+             targets: List<String>) {
         val currentSession = session ?: return
         fun current() = owner == active && app.sync.state.value.active == active && active.canEdit
         if (writing || !current()) return
@@ -92,13 +94,18 @@ internal class TagsViewModel(application: Application) : AndroidViewModel(applic
         outcome = null
         saving = viewModelScope.launch {
             try {
-                val result = withContext(Dispatchers.Default) { currentSession.save(from, name, selected, language) }
+                val result = withContext(Dispatchers.Default) { currentSession.save(from, name, selected, language, targets) }
                 if (current()) {
                     outcome = form to TagNotice.Saved(result)
                     load(active, requestedLanguage)
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: TagChanged) {
+                if (current()) {
+                    outcome = form to TagNotice.Changed(e.spelling, e.targets)
+                    load(active, requestedLanguage)
+                }
             } catch (_: TagSelectionGone) {
                 if (current()) {
                     outcome = form to TagNotice.Gone

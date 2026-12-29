@@ -18,6 +18,7 @@ import kotlinx.datetime.TimeZone
 
 /** A plant or tag picked on the page has since disappeared. Nothing from this form was saved. */
 internal class TagSelectionGone : Exception()
+internal class TagChanged(val spelling: String, val targets: List<String>) : Exception()
 
 /** What the person should see after the records have actually been saved. No record payload is kept by the UI. */
 internal data class TagReceipt(val message: TagMessage, val count: Int, val name: String)
@@ -42,7 +43,8 @@ internal class TagsSession(
     }
 
     /** Recheck the whole selection under the pull lock. Never partially apply it after sync removed a plant. */
-    suspend fun save(from: String?, name: String, selected: Set<String>, language: String): TagReceipt {
+    suspend fun save(from: String?, name: String, selected: Set<String>, language: String,
+                     targets: List<String> = emptyList()): TagReceipt {
         allowed()
         return store.saveWrites(isCurrent, saved, ::TagSelectionGone) {
             val rows = store.list(active.space, RecordKinds.plants.name)
@@ -52,7 +54,9 @@ internal class TagsSession(
                 if (!choices.containsAll(selected)) throw TagSelectionGone()
                 TagActions.add(rows, selected, name, language, role, ctx())
             } else {
-                if (page.tags.none { TagPageRules.same(it.name, from) }) throw TagSelectionGone()
+                val tag = page.tags.firstOrNull { TagPageRules.same(it.name, from) } ?: throw TagSelectionGone()
+                val current = page.renameTargets(from)
+                if (current != targets) throw TagChanged(tag.name, current)
                 TagActions.rename(rows, from, name, language, role, ctx())
             }
             result.writes to TagReceipt(result.message, result.count, result.name)

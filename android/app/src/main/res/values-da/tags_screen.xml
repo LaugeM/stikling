@@ -4,4 +4,6 @@
     <string name="tags_selection_gone">En plante eller et tag i formularen er ikke længere tilgængeligt. Dette forsøg ændrede ikke mere.</string>
     <string name="tags_unselect_missing">Fjern utilgængelige planter fra valget</string>
     <string name="tags_public_note">Dette ændrer dine planters tags. Hvis du har offentlige sider filtreret efter tagget, så omdøb det i webappen i stedet, så siderne følger det nye navn.</string>
+    <string name="tags_changed">Stavemåden af “%1$s” er ændret, eller andre planter har nu tagget. Vil du omdøbe det på alle de planter, der har det nu?</string>
+    <string name="tags_rename_anyway">Omdøb alligevel</string>
 </resources>

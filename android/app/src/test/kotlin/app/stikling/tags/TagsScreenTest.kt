@@ -155,6 +155,18 @@ class TagsScreenTest {
         assertEquals(setOf(tagId(2),tagId(11)), changed.filter { it.data["tags"].toString().contains("Existing") }.map { it.key.id }.toSet())
     }
 
+    @Test fun aTagChangedElsewhereAsksBeforeRenaming() {
+        show(tagPlant(1, ""","tags":["Old"]"""))
+        waitFor("Old")
+        ui.onNodeWithContentDescription("New name for Old").performScrollTo().performClick()
+        ui.onNode(hasSetTextAction() and hasText("New name for Old")).performTextReplacement("New")
+        runBlocking { memory.saveLocal(listOf(tagPlant(2, ""","tags":["Old"]"""))) }
+        click("Save")
+        waitFor("Rename anyway")
+        click("Rename anyway")
+        waitFor("New")
+    }
+
     @Test fun failedSaveKeepsTheDraftAndTwoClicksMakeOneRetry() {
         show(tagPlant(1))
         waitFor("New tag"); click("New tag"); type("Rare"); click("Plant 1")

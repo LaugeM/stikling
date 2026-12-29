@@ -59,6 +59,7 @@ internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBac
     val busy = model.busy(active)
     var form by rememberSaveable { mutableStateOf<String?>(null) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    var targets by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     var name by rememberSaveable { mutableStateOf("") }
     var search by rememberSaveable { mutableStateOf("") }
     var picked by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
@@ -68,6 +69,7 @@ internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBac
     fun start(tag: String?) {
         model.clear()
         receiptForm = null
+        targets = ArrayList(tag?.let { page?.renameTargets(it) }.orEmpty())
         opened = tag
         name = tag.orEmpty()
         search = ""
@@ -160,6 +162,7 @@ internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBac
                 Announced { when {
                     gone || missing.isNotEmpty() || notice == TagNotice.Gone -> Text(stringResource(R.string.tags_selection_gone))
                     model.failed(active) -> Text(stringResource(R.string.tags_read_failed))
+                    notice is TagNotice.Changed -> Text(stringResource(R.string.tags_changed, notice.spelling))
                     notice == TagNotice.Failed -> Text(stringResource(R.string.away_edit_save_failed))
                 } }
             }
@@ -167,8 +170,12 @@ internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBac
                 OutlineButton(stringResource(R.string.tags_unselect_missing), { picked = ArrayList(picked - missing.toSet()); model.clear() }, enabled = !busy)
             }
             if (model.failed(active)) item { OutlineButton(stringResource(R.string.photos_retry), { model.load(active, language) }) }
-            item { OutlineButton(stringResource(R.string.away_save), { model.save(active, id, opened, name, picked.toSet(), language) },
-                Modifier.fillMaxWidth(), enabled = savingAllowed) }
+            item {
+                val changed = notice as? TagNotice.Changed
+                OutlineButton(stringResource(if (changed == null) R.string.away_save else R.string.tags_rename_anyway), {
+                    model.save(active, id, opened, name, picked.toSet(), language, changed?.targets ?: targets)
+                }, Modifier.fillMaxWidth(), enabled = savingAllowed)
+            }
             item { OutlineButton(stringResource(R.string.plant_actions_cancel), { if (dirty) ask = true else close() },
                 Modifier.fillMaxWidth(), enabled = !busy) }
         }

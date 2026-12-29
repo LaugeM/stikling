@@ -55,13 +55,27 @@ class TagsSessionTest {
             tagPlant(3, ""","deletedAt":"2026-01-02T00:00:00Z","tags":["Old"]""")))
         val session = session()
         assertEquals(listOf(tagId(1)), session.load("da").activePlants.map { it.id })
-        assertEquals(TagReceipt(TagMessage.Merged, 2, "New"), session.save("Old", "New", emptySet(), "da"))
+        assertEquals(TagReceipt(TagMessage.Merged, 2, "New"), session.save("Old", "New", emptySet(), "da", session.load("da").renameTargets("Old")))
         val after = memory.list(space, "plants").associate { it.key.id to it.data.getValue("tags").jsonArray.map { t -> t.jsonPrimitive.content } }
         assertEquals(listOf("New"), after[tagId(1)])
         assertEquals(listOf("New"), after[tagId(2)])
         assertEquals(listOf("Old"), after[tagId(3)])
         assertEquals(1, notified)
         assertTrue(runCatching { session.save("Old", "Something", emptySet(), "da") }.exceptionOrNull() is TagSelectionGone)
+        assertEquals(1, saves)
+    }
+
+    @Test fun aRenameNeedsFreshConsentEvenWhenTheCountStaysTheSame() = runBlocking {
+        val session = session()
+        memory.saveLocal(listOf(tagPlant(1, ""","tags":["Old"]""")))
+        val opened = session.load("en").renameTargets("Old")
+        memory.saveLocal(listOf(tagPlant(1), tagPlant(2, ""","tags":["Old"]""")))
+        suspend fun rename(targets: List<String>) = session.save("Old", "New", emptySet(), "en", targets)
+        val changed = runCatching { rename(opened) }.exceptionOrNull() as TagChanged
+        memory.saveLocal(listOf(tagPlant(2, ""","tags":["OLD"]""")))
+        val again = runCatching { rename(changed.targets) }.exceptionOrNull() as TagChanged
+        assertEquals(0, saves)
+        assertEquals(TagMessage.Renamed, rename(again.targets).message)
         assertEquals(1, saves)
     }
 
