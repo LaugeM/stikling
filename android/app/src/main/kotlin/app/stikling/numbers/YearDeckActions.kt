@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import app.stikling.OutlineButton
 import app.stikling.R
+import app.stikling.problems.PrimaryButton
 import app.stikling.core.stats.*
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -115,13 +116,13 @@ internal fun YearDeckActions(year: Int, cards: List<YearCardWords>, card: YearCa
     OutlineButton(stringResource(if (card.id in included) R.string.numbers_year_leave_out else R.string.numbers_year_put_back),
         { excluded=if (card.id in excluded) excluded-card.id else excluded+card.id },enabled=!busy)
     val one=card.id in included && drawn!=null
-    OutlineButton(stringResource(R.string.numbers_year_save),{
+    PrimaryButton(stringResource(R.string.numbers_year_save), enabled = !busy && one, onClick = {
         start {
             val files=exporter.images(year,listOf(visible))
             check(currentVisible==visible && visible in currentSelected)
             saveFile(files.single(),"image/jpeg")
         }
-    },enabled=!busy && one)
+    })
     OutlineButton(stringResource(R.string.numbers_year_share),{
         start {
             val files=exporter.images(year,listOf(visible))

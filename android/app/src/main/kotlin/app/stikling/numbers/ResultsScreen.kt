@@ -24,6 +24,9 @@ import app.stikling.core.propagations.OutcomeFailure
 import app.stikling.core.stats.*
 import app.stikling.plants.DayField
 import app.stikling.plants.DiaryText
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
 import kotlinx.datetime.*
 
 private val reasons = mapOf(OutcomeFailure.Rotted to R.string.plant_stats_lost_to_rotted,
@@ -40,29 +43,35 @@ private val water = listOf(R.string.plant_stats_water_every_few_days, R.string.p
 
 /** Entry for More > Numbers > propagation results; the year link stays in this screen's back stack. */
 @Composable
-internal fun NumbersResultsScreen(view: CollectionView, onBack: () -> Unit, onPropagate: () -> Unit,
-    onToday: () -> Unit, onAddPlant: () -> Unit, onAddBatch: () -> Unit) {
-    NumbersRoute(view, NumbersPage.Results, { if (it == NumbersPage.Year) onToday() else onPropagate() },
-        onBack, onAddPlant, onAddBatch)
+internal fun NumbersResultsScreen(view: CollectionView, onBack: () -> Unit, onPropagate: (() -> Unit)? = null,
+    onToday: (() -> Unit)? = null, onAddPlant: () -> Unit, onAddBatch: () -> Unit) {
+    NumbersRoute(view, NumbersPage.Results, { if (it == NumbersPage.Year) onToday?.invoke() else onPropagate?.invoke() },
+        onBack, onAddPlant, onAddBatch, namedParent = { page ->
+            if (page == NumbersPage.Year) onToday?.let { R.string.today } else onPropagate?.let { R.string.propagate }
+        })
 }
 
 @Composable
 internal fun ResultsBody(page: ResultsPage, today: LocalDate, language: String, dates: DiaryText,
-    back: () -> Unit, year: () -> Unit, start: (() -> Unit)?, checkDay: () -> Unit = {}) {
+    back: () -> Unit, year: () -> Unit, start: (() -> Unit)?, checkDay: () -> Unit = {}, backLabel: Int = R.string.propagate) {
     val res = LocalContext.current.resources
     val batch = remember(language, res) { BatchFormText(res, language == "da", PlantFormUnits(danish = language == "da"), dates) }
     var explanation by rememberSaveable { mutableStateOf(false) }
     var ready by rememberSaveable { mutableStateOf(false) }
-    NumbersBody(R.string.propagate, back, stringResource(R.string.plant_stats_stats_title)) {
-        Text(stringResource(R.string.plant_stats_stats_hint))
-        OutlineButton(stringResource(R.string.plant_stats_stats_year_link), year)
+    NumbersBody(backLabel, back, stringResource(R.string.plant_stats_stats_title)) {
+        Muted(stringResource(R.string.plant_stats_stats_hint))
+        val canStart = page.overall == null && start != null
+        if (canStart) OutlineButton(stringResource(R.string.plant_stats_stats_year_link), year)
+        else PrimaryButton(stringResource(R.string.plant_stats_stats_year_link), true, year)
         OutlineButton(stringResource(R.string.plant_stats_stats_how_title), { explanation = !explanation })
         if (explanation) Text(stringResource(R.string.plant_stats_stats_how, 5))
         val overall = page.overall
         if (overall == null) {
-            Text(stringResource(R.string.plant_stats_stats_empty_title))
-            Text(stringResource(R.string.plant_stats_stats_empty_how))
-            if (start != null) OutlineButton(stringResource(R.string.batch_form_start), start)
+            Panel {
+                Text(stringResource(R.string.plant_stats_stats_empty_title))
+                Muted(stringResource(R.string.plant_stats_stats_empty_how))
+                if (start != null) PrimaryButton(stringResource(R.string.batch_form_start), true, start)
+            }
         } else {
             Section(stringResource(R.string.plant_stats_stats_all_heading))
             StatRow(stringResource(R.string.prop_list_progress_all), overall, language, loss = page.loss)
@@ -164,7 +173,7 @@ private fun ReadyBy(page: ResultsPage, today: LocalDate, words: BatchFormText, d
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Section(stringResource(R.string.batch_form_ready_link))
-            Text(stringResource(R.string.batch_form_ready_hint))
+            Muted(stringResource(R.string.batch_form_ready_hint))
             NumbersPicker(stringResource(R.string.batch_form_type), type, PropagationType.entries.indices.toList(),
                 { n -> PropagationType.entries.getOrNull(n)?.let { words.type(it.name) } ?: n.toString() }) { type = it }
             NumbersPicker(stringResource(R.string.act_potup_grows_in), medium, GrowingMedium.entries.indices.toList(),
@@ -182,7 +191,7 @@ private fun ReadyBy(page: ResultsPage, today: LocalDate, words: BatchFormText, d
                 words.readyBy(answer, PropagationType.entries.getOrNull(type)?.name ?: type.toString(),
                     GrowingMedium.entries.getOrNull(medium)?.name ?: medium.toString(), today).forEach { Text(it) }
             }
-            OutlineButton(stringResource(R.string.back), close)
+            PrimaryButton(stringResource(R.string.back), true, close)
         }
     }
 }

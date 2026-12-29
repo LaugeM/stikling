@@ -17,6 +17,9 @@ import app.stikling.R
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.stats.*
 import app.stikling.plants.DiaryText
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.datetime.LocalDate
@@ -40,15 +43,16 @@ internal fun YearCardWords.spokenForTextCard(): String = when {
 
 /** Entry for More > Numbers > plant year. Supplied create actions are only shown to an editor. */
 @Composable
-internal fun NumbersYearScreen(view: CollectionView, onBack: () -> Unit, onToday: () -> Unit,
+internal fun NumbersYearScreen(view: CollectionView, onBack: () -> Unit, onToday: (() -> Unit)? = null,
     onAddPlant: () -> Unit) {
-    NumbersRoute(view, NumbersPage.Year, { onToday() }, onBack, onAddPlant, {})
+    NumbersRoute(view, NumbersPage.Year, { onToday?.invoke() }, onBack, onAddPlant, {},
+        namedParent = { if (onToday == null) null else R.string.today })
 }
 
 @Composable
 internal fun YearBody(page: YearPage, today: LocalDate, language: String, dates: DiaryText, pick: (Int) -> Unit,
     back: () -> Unit, openPlant: (String) -> Unit, addPlant: (() -> Unit)?, media: YearMediaAccess? = null,
-    saveController: YearSaveController? = null) {
+    saveController: YearSaveController? = null, backLabel: Int = R.string.today, todayShortcut: (() -> Unit)? = null) {
     val res = LocalContext.current.resources
     val cards = remember(page, language) { page.words(AndroidYearWords(res, language, dates)) }
     var index by rememberSaveable(page.year) { mutableIntStateOf(0) }
@@ -56,14 +60,17 @@ internal fun YearBody(page: YearPage, today: LocalDate, language: String, dates:
     if (cards.isEmpty()) SideEffect { controller?.unavailable?.invoke() }
     val shown = index.coerceIn(0, (cards.size - 1).coerceAtLeast(0))
     LaunchedEffect(cards.size) { if (index != shown) index = shown }
-    NumbersBody(R.string.today, back, stringResource(R.string.plant_stats_year_heading, page.year)) {
+    NumbersBody(backLabel, back, stringResource(R.string.plant_stats_year_heading, page.year)) {
+        if (cards.isEmpty()) Muted(stringResource(R.string.plant_stats_year_nothing, page.year))
+        else Muted(stringResource(R.string.plant_stats_year_cards_label, page.year), Modifier.semantics { heading() })
+        if (todayShortcut != null) OutlineButton(stringResource(R.string.today), todayShortcut)
         YearPicker(page.years, page.year, today.year, pick)
         if (cards.isEmpty()) {
-            Text(stringResource(R.string.plant_stats_year_nothing, page.year))
-            Text(stringResource(R.string.plant_stats_year_nothing_hint))
-            if (addPlant != null) OutlineButton(stringResource(R.string.plant_stats_year_add_plant), addPlant)
+            Panel {
+                Muted(stringResource(R.string.plant_stats_year_nothing_hint))
+                if (addPlant != null) PrimaryButton(stringResource(R.string.plant_stats_year_add_plant), true, addPlant)
+            }
         } else {
-            Section(stringResource(R.string.plant_stats_year_cards_label, page.year))
             val card = cards[shown]
             val growth = page.grown
             val photoDates = if (card.id == "grown" && growth != null && card.before != null && card.after != null)
@@ -84,8 +91,15 @@ internal fun YearBody(page: YearPage, today: LocalDate, language: String, dates:
                 }
             }
             Text(stringResource(R.string.plant_page_photo_count, shown + 1, cards.size))
-            OutlineButton(stringResource(R.string.plant_stats_year_previous), { index = (index - 1).coerceAtLeast(0) }, enabled = shown > 0)
-            OutlineButton(stringResource(R.string.plant_stats_year_next), { index = (index + 1).coerceAtMost(cards.lastIndex) }, enabled = shown < cards.lastIndex)
+            val previous = { index = (index - 1).coerceAtLeast(0) }
+            val next = { index = (index + 1).coerceAtMost(cards.lastIndex) }
+            val hasExport = media != null && controller != null
+            val previousLabel = stringResource(R.string.plant_stats_year_previous)
+            val nextLabel = stringResource(R.string.plant_stats_year_next)
+            if (!hasExport && shown == cards.lastIndex && shown > 0) PrimaryButton(previousLabel, true, previous)
+            else OutlineButton(previousLabel, previous, enabled = shown > 0)
+            if (!hasExport && shown < cards.lastIndex) PrimaryButton(nextLabel, true, next)
+            else OutlineButton(nextLabel, next, enabled = shown < cards.lastIndex)
             if (media != null && controller != null) key(page.year) {
                 YearDeckActions(page.year,cards,card,page.media,media,controller)
                 if (saveController==null) YearSaveMessage(controller)
@@ -94,10 +108,12 @@ internal fun YearBody(page: YearPage, today: LocalDate, language: String, dates:
         // This is private collection content: deliberately outside the cards and their announcements.
         if (page.lost.isNotEmpty()) {
             Section(stringResource(R.string.plant_stats_year_lost))
-            Text(stringResource(R.string.plant_stats_year_lost_note))
+            Muted(stringResource(R.string.plant_stats_year_lost_note))
             page.lost.forEach { loss ->
-                OutlineButton(listOfNotNull(loss.subject.name, dates.date(loss.day, today),
-                    loss.cause?.takeIf { it.isNotBlank() }).joinToString(" · "), { openPlant(loss.subject.id) })
+                Panel {
+                    OutlineButton(listOfNotNull(loss.subject.name, dates.date(loss.day, today),
+                        loss.cause?.takeIf { it.isNotBlank() }).joinToString(" · "), { openPlant(loss.subject.id) })
+                }
             }
         }
     }

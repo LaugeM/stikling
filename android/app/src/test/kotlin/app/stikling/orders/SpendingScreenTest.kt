@@ -1,10 +1,13 @@
 package app.stikling.orders
 
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.Restart
+import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RecordSpace
@@ -99,6 +102,27 @@ class SpendingScreenTest {
         await(hasText("Plants you've bought, until the box arrives."))
     }
 
+    /** The same visible and spoken parent name belongs to one button, in either language. */
+    private fun returnFromSpending() {
+        val label = ui.activity.getString(R.string.orders_list_title)
+        ui.onNodeWithText(label, useUnmergedTree = true).assertExists().assert(hasNoClickAction())
+        ui.onAllNodes(button(ui.activity.getString(R.string.back))).assertCountEquals(0)
+        val button = ui.onAllNodes(button(label)).assertCountEquals(1)[0]
+        button.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        button.performScrollTo().performClick()
+        await(hasText(ui.activity.getString(R.string.orders_list_intro)))
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun theDanishReturnShowsAndSpeaksTheOrdersDestination() {
+        ui.onNodeWithText(ui.activity.getString(R.string.more)).performClick()
+        tap(ui.activity.getString(R.string.orders_list_title))
+        tap(ui.activity.getString(R.string.orders_spending_link))
+        await(hasText(ui.activity.getString(R.string.money_empty)))
+        returnFromSpending()
+    }
+
     @Test
     fun theSpendingIsStillOpenAfterThePageStartsOver() {
         ui.waitUntil(10_000) { app.sync.state.value.active != null }
@@ -111,7 +135,6 @@ class SpendingScreenTest {
         restart.now()
 
         await(hasText("Nothing has a price yet", substring = true))
-        tap("Back")
-        await(hasText("Plants you've bought, until the box arrives."))
+        returnFromSpending()
     }
 }

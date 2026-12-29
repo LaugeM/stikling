@@ -1,6 +1,16 @@
 package app.stikling.numbers
 
 import android.content.Intent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import android.os.Looper
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -86,6 +96,103 @@ class NumbersScreenTest {
             waitFor("Synthetic caller")
         }
         assertEquals(pages.map { it.first }, exited)
+    }
+
+    @Test fun moreAndTheNestedYearShowTheirActualReturnDestinations() {
+        app.waitUntil(12_000) { application.sync.state.value.active?.space == MainSpaces.collection }
+        var visible by mutableStateOf(true)
+        show {
+            if (visible) NumbersResultsScreen(CollectionView(), { visible = false }, onAddPlant = {}, onAddBatch = {})
+            else androidx.compose.material3.Text("Synthetic caller")
+        }
+        val link = app.activity.getString(R.string.plant_stats_stats_year_link)
+        val results = app.activity.getString(R.string.plant_stats_stats_title)
+        val more = app.activity.getString(R.string.more)
+        waitFor(link)
+        app.onNodeWithText(link).performScrollTo().performClick()
+        val backToResults = hasText(results) and hasClickAction()
+        app.waitUntil(12_000) { app.onAllNodes(backToResults).fetchSemanticsNodes().isNotEmpty() }
+        app.onNode(backToResults).performScrollTo().performClick()
+        waitFor(link)
+        app.onNode(hasText(more) and hasClickAction()).performScrollTo().performClick()
+        waitFor("Synthetic caller")
+    }
+
+    @Test fun theYearKeepsTheExplicitTodayShortcutSeparateFromItsResultsParent() {
+        app.waitUntil(12_000) { application.sync.state.value.active?.space == MainSpaces.collection }
+        var todayVisits = 0
+        show { NumbersResultsScreen(CollectionView(), {}, {}, { todayVisits++ }, {}, {}) }
+        val link = app.activity.getString(R.string.plant_stats_stats_year_link)
+        val results = hasText(app.activity.getString(R.string.plant_stats_stats_title)) and hasClickAction()
+        val todayLink = hasText(app.activity.getString(R.string.today)) and hasClickAction()
+        waitFor(link)
+        app.onNodeWithText(link).performScrollTo().performClick()
+        app.waitUntil(12_000) { app.onAllNodes(results).fetchSemanticsNodes().isNotEmpty() }
+        app.onNode(todayLink).performScrollTo().performClick()
+        assertEquals(1, todayVisits)
+        app.onNode(results).performScrollTo().performClick()
+        waitFor(link)
+    }
+
+    @Test fun explicitSuppliesShortcutKeepsItsLabelAndItsAction() {
+        app.waitUntil(12_000) { application.sync.state.value.active?.space == MainSpaces.collection }
+        val exits = mutableListOf<String>()
+        show { NumbersMoneyScreen(CollectionView(), { exits += "caller" }, onSupplies = { exits += "supplies" }) }
+        val supplies = app.activity.getString(R.string.supplies_supplies_back_to_supplies)
+        waitFor(supplies)
+        app.onNode(hasText(supplies) and hasClickAction()).performScrollTo().performClick()
+        assertEquals(listOf("supplies"), exits)
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w320dp-h640dp")
+    fun aLongSpendingLineWrapsAtDoubleSizeAndOpensTheSamePlant() {
+        val name = "Prøveplante med et langt dansk navn"
+        val line = MoneyLine(today, name, "1234.56", MoneyPart.BroughtIn, MoneyLink.Plant, "fixture")
+        val page = MoneyPage(listOf(MoneyYear(today.year, listOf(line))), today)
+        var opened: String? = null
+        show {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                Box(Modifier.width(270.dp)) {
+                    MoneyBody(page, null, {}, "da", words("da"), {}, { opened = it.linkId })
+                }
+            }
+        }
+        val text = app.onNodeWithText(name, substring = true, useUnmergedTree = true)
+        text.performScrollTo()
+        val layouts = mutableListOf<TextLayoutResult>()
+        text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action -> assertTrue(action(layouts)) }
+        assertTrue(layouts.single().lineCount > 1)
+        assertFalse(layouts.single().hasVisualOverflow)
+        app.onNode(hasText(name, substring = true) and hasClickAction()).performScrollTo().performClick()
+        assertEquals("fixture", opened)
+    }
+
+    @Test fun aMoneyOrderDetailShowsAndSpeaksItsParentAndReturnsToMoney() {
+        app.waitUntil(12_000) { application.sync.state.value.active?.space == MainSpaces.collection }
+        val year = java.time.LocalDate.now().year
+        runBlocking {
+            val store = application.records.open()
+            store.saveLocal(listOf(
+                RawRecord.read(MainSpaces.collection, "orders",
+                    """{"id":"00000000-0000-4000-8000-000000000001","sellerName":"Synthetic leaf shop","orderedOn":"$year-01-01","shipping":8,"createdAt":"$year-01-01T00:00:00Z"}"""),
+                RawRecord.read(MainSpaces.collection, "orderItems",
+                    """{"id":"00000000-0000-4000-8000-000000000002","orderId":"00000000-0000-4000-8000-000000000001","name":"Synthetic fern","price":12,"createdAt":"$year-01-01T00:00:00Z"}"""),
+            ))
+        }
+        show { NumbersMoneyScreen(CollectionView(MainSpaces.collection), {}) }
+        val shippingLine = hasText("Synthetic leaf shop", substring = true) and hasClickAction()
+        app.waitUntil(12_000) { app.onAllNodes(shippingLine).fetchSemanticsNodes().isNotEmpty() }
+        app.onNode(shippingLine).performScrollTo().performClick()
+        waitFor("Add file")
+        val label = app.activity.getString(R.string.money_title)
+        app.onNodeWithText(label, useUnmergedTree = true).assertExists().assert(hasNoClickAction())
+        app.onAllNodes(hasText(app.activity.getString(R.string.back)) and hasClickAction()).assertCountEquals(0)
+        val button = app.onAllNodes(hasText(label) and hasClickAction()).assertCountEquals(1)[0]
+        button.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        button.performScrollTo().performClick()
+        app.waitUntil(12_000) { app.onAllNodes(shippingLine).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun crossRowsExposeOnlyDestinationsProvidedByTheHost() {

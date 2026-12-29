@@ -48,6 +48,14 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 
+// A host with an explicit destination keeps the old on-page link. When launched directly
+// from More (or from Results into the year), the visible and Android back buttons agree.
+private fun defaultPageParent(page: NumbersPage): Int = when (page) {
+    NumbersPage.Money -> R.string.supplies_supplies_back_to_supplies
+    NumbersPage.Results -> R.string.propagate
+    NumbersPage.Year -> R.string.today
+}
+
 /** A clock reading at one local day and zone. Tests can advance it without changing the device clock. */
 internal data class NumbersDay(val date: kotlinx.datetime.LocalDate, val zone: TimeZone)
 
@@ -78,7 +86,7 @@ private fun visibleNumbersDays(context: Context, readDay: () -> NumbersDay, user
 @Composable
 internal fun NumbersRoute(view: CollectionView, first: NumbersPage, exit: (NumbersPage) -> Unit, more: () -> Unit,
     addPlant: () -> Unit, addBatch: () -> Unit, onSeedLot: ((String) -> Unit)? = null,
-    onPollen: ((String) -> Unit)? = null) {
+    onPollen: ((String) -> Unit)? = null, namedParent: (NumbersPage) -> Int? = ::defaultPageParent) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val owner = sync.active?.takeIf { it.space == view.space }
@@ -89,7 +97,7 @@ internal fun NumbersRoute(view: CollectionView, first: NumbersPage, exit: (Numbe
             SideEffect { saveController.publish(null) }
             Loading(Modifier.padding(24.dp))
         } else NumbersForOwner(view, app, owner, first, exit, more, addPlant, addBatch,
-            onSeedLot = onSeedLot, onPollen = onPollen, saveController = saveController)
+            onSeedLot = onSeedLot, onPollen = onPollen, saveController = saveController, namedParent = namedParent)
     }
 }
 
@@ -100,7 +108,7 @@ internal fun NumbersForOwner(view: CollectionView, app: StiklingApplication, own
     open: suspend () -> RecordStore = { app.records.open() },
     readDay: () -> NumbersDay = ::currentNumbersDay,
     onSeedLot: ((String) -> Unit)? = null, onPollen: ((String) -> Unit)? = null,
-    saveController: YearSaveController? = null) {
+    saveController: YearSaveController? = null, namedParent: (NumbersPage) -> Int? = ::defaultPageParent) {
     RecordsPage(owner) { key(first.name) {
         var page by rememberSaveable { mutableStateOf(first) }
         var detail by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -108,10 +116,15 @@ internal fun NumbersForOwner(view: CollectionView, app: StiklingApplication, own
         val holder = rememberSaveableStateHolder()
         GuardFormPlace(FormPlace.More)
         val systemBack = { if (page != first) page = first else more() }
+        val named = namedParent(page)
+        val fromResults = page != first
+        val backLabel = if (fromResults) R.string.plant_stats_stats_title else named ?: R.string.more
+        val up: () -> Unit = if (!fromResults && named != null) { { exit(page) } } else systemBack
         BackHandler(onBack = systemBack)
         if (page != NumbersPage.Year || detail.isNotEmpty() || supply!=null)
             SideEffect { saveController?.unavailable?.invoke() }
-        if (detail.isNotEmpty()) OpenPages(app, view, detail, R.string.back) { detail = it }
+        if (detail.isNotEmpty()) OpenPages(app, view, detail,
+            if (page == NumbersPage.Money) R.string.money_title else R.string.plant_stats_stats_year_link) { detail = it }
         else if (supply != null) SuppliesScreen(view, { supply = null }, initialPage = supply)
         else holder.SaveableStateProvider(page.name) {
             var year by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -158,7 +171,7 @@ internal fun NumbersForOwner(view: CollectionView, app: StiklingApplication, own
                 failed -> Column(Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
                     Retry(R.string.numbers_read_error) { retry++ }
                 }
-                read is NumbersData.Money -> MoneyBody(read.page, year, { year = it }, language, dates, { exit(page) }, { line ->
+                read is NumbersData.Money -> MoneyBody(read.page, year, { year = it }, language, dates, up, { line ->
                     when (line.link) {
                         MoneyLink.Plant, MoneyLink.Propagation, MoneyLink.Order -> {
                             val id = line.linkId
@@ -169,14 +182,17 @@ internal fun NumbersForOwner(view: CollectionView, app: StiklingApplication, own
                         MoneyLink.SeedLot -> line.linkId?.let { onSeedLot?.invoke(it) }
                         MoneyLink.Pollen -> line.linkId?.let { onPollen?.invoke(it) }
                     }
-                }, { target -> (target == MoneyLink.SeedLot && onSeedLot != null) || (target == MoneyLink.Pollen && onPollen != null) })
-                read is NumbersData.Results -> ResultsBody(read.page, today, language, dates, { exit(page) },
-                    { page = NumbersPage.Year }, addBatch.takeIf { owner.canEdit }, checkDay = { userChecks.tryEmit(Unit) })
-                read is NumbersData.Year -> YearBody(read.page, today, language, dates, { year = it }, { exit(page) },
+                }, { target -> (target == MoneyLink.SeedLot && onSeedLot != null) || (target == MoneyLink.Pollen && onPollen != null) }, backLabel = backLabel)
+                read is NumbersData.Results -> ResultsBody(read.page, today, language, dates, up,
+                    { page = NumbersPage.Year }, addBatch.takeIf { owner.canEdit }, checkDay = { userChecks.tryEmit(Unit) }, backLabel = backLabel)
+                read is NumbersData.Year -> YearBody(read.page, today, language, dates, { year = it }, up,
                     { if (detail.isEmpty()) detail = listOf("plant:" + it) }, addPlant.takeIf { owner.canEdit },
                     remember(app, owner, loadedRevision, app.media.photoRevision) {
                         YearMediaAccess(app, owner, currentOwner, loadedRevision)
-                    }, saveController)
+                    }, saveController, backLabel = backLabel,
+                    // Before the contextual back button the nested year offered a direct Today link.
+                    // Keep the host's shortcut as a separate action; don't label it “Results”.
+                    todayShortcut = if (fromResults && named == R.string.today) { { exit(page) } } else null)
                 else -> Loading(Modifier.padding(24.dp))
             }
         }

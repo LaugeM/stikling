@@ -10,23 +10,26 @@ import app.stikling.R
 import app.stikling.core.money.*
 import app.stikling.orders.spendingLabel
 import app.stikling.plants.DiaryText
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
 
-/** Entry for More > Numbers > spending; onSupplies opens the parent shown by the on-page back button. */
+/** From More, omit [onSupplies]; a host offering the existing Supplies shortcut supplies that callback. */
 @Composable
-internal fun NumbersMoneyScreen(view: CollectionView, onBack: () -> Unit, onSupplies: () -> Unit,
+internal fun NumbersMoneyScreen(view: CollectionView, onBack: () -> Unit, onSupplies: (() -> Unit)? = null,
     onSeedLot: ((String) -> Unit)? = null, onPollen: ((String) -> Unit)? = null) {
-    NumbersRoute(view, NumbersPage.Money, { onSupplies() }, onBack, {}, {}, onSeedLot, onPollen)
+    NumbersRoute(view, NumbersPage.Money, { onSupplies?.invoke() }, onBack, {}, {}, onSeedLot, onPollen,
+        namedParent = { if (onSupplies == null) null else R.string.supplies_supplies_back_to_supplies })
 }
 
 @Composable
 internal fun MoneyBody(page: MoneyPage, selected: Int?, pick: (Int) -> Unit, language: String,
     dates: DiaryText, back: () -> Unit, link: (MoneyLine) -> Unit,
-    crossDestinationAvailable: (MoneyLink) -> Boolean = { false }) {
-    NumbersBody(R.string.supplies_supplies_back_to_supplies, back, stringResource(R.string.money_title)) {
+    crossDestinationAvailable: (MoneyLink) -> Boolean = { false }, backLabel: Int = R.string.supplies_supplies_back_to_supplies) {
+    NumbersBody(backLabel, back, stringResource(R.string.money_title)) {
         val year = page.yearOnLoad(selected)
-        if (year != null) YearPicker(page.years.map { it.year }, year.year, page.today.year, pick)
-        Text(stringResource(R.string.money_intro))
-        if (year == null) Text(stringResource(R.string.money_empty)) else {
+        Muted(stringResource(R.string.money_intro))
+        if (year != null) YearPicker(page.years.map { it.year }, year.year, page.today.year, pick, primary = true)
+        if (year == null) Panel { Muted(stringResource(R.string.money_empty)) } else {
             NumberCard {
                 Section(stringResource(R.string.money_spent_in, year.year))
                 Text(showMoney(year.spent, language), style = MaterialTheme.typography.headlineMedium)
@@ -48,7 +51,9 @@ internal fun MoneyBody(page: MoneyPage, selected: Int?, pick: (Int) -> Unit, lan
                         MoneyLink.Plant, MoneyLink.Propagation, MoneyLink.Order -> line.linkId != null
                         MoneyLink.Supply, MoneyLink.ShoppingList -> true
                     }
-                    if (canOpen) OutlineButton(text, { link(line) }) else Text(text)
+                    Panel {
+                        if (canOpen) OutlineButton(text, { link(line) }) else Text(text)
+                    }
                 }
             }
         }
