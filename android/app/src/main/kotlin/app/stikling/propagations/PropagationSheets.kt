@@ -67,7 +67,7 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
         // The widget and tabs drop the same choices as Back, including stage, pot-up and care.
         // Only notes and corrections are restored by PropagationActionsViewModel after process death.
         GuardForm(formId, view.space.id, makes = null, unsaved = open.isChanged, photos = false, leave = model::close,
-            saving = model.busy, submission = open.noteSubmission, keptByModelOnly = open.kind != SheetKind.Note && open.kind != SheetKind.Correct)
+            saving = model.busy, submission = open.submission, keptByModelOnly = open.kind != SheetKind.Note && open.kind != SheetKind.Correct)
         val entry = open.entry
         val cleared = open.cleared
         when {

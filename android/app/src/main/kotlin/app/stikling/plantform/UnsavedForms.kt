@@ -67,7 +67,7 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
     /** True when the question is about nothing but the form on screen. */
     val askedAboutDrawn get() = asked.size == 1 && asked.single().id in drawn
 
-    /** A note's actual submission also guards the gap between rotation and its first redraw. */
+    /** A sheet's actual submission also guards the gap between rotation and its first redraw. */
     val isSaving get() = forms.values.any { it.submission?.phase == FormSubmission.Phase.Writing } || drawn.keys.any { it in saving }
 
     /** [unsaved] is null until the form has read what it needs to know it. What was known before then still holds. */

@@ -253,7 +253,7 @@ internal class SheetState(val kind: SheetKind, val batchId: String, owner: Activ
     var loadFailed by mutableStateOf(false)
     var error by mutableStateOf<ActionError?>(null)
     val note = NoteInput()
-    val noteSubmission = if (kind == SheetKind.Note) FormSubmission() else null
+    val submission = FormSubmission()
     val stage = StageInput()
     val care = CareInput()
     val correct = CorrectInput()
@@ -738,14 +738,16 @@ internal class PropagationActionsViewModel(
         val session = open.session ?: return
         if (busy || open.readOnly || open.error == ActionError.Gone) return
         busy = true
-        val submission = open.noteSubmission
-        submission?.phase = FormSubmission.Phase.Writing
+        val submission = open.submission
+        submission.phase = FormSubmission.Phase.Writing
         open.error = null
         viewModelScope.launch {
             try {
                 val result = withContext(Dispatchers.Default) { session.work(open.batchId) }
-                submission?.phase = FormSubmission.Phase.Saved
+                submission.phase = FormSubmission.Phase.Saved
                 if (sheet === open) then(open, result)
+                // A changed date or a removed line leaves the sheet open for more
+                if (sheet === open) submission.phase = FormSubmission.Phase.Editing
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: BatchGoneException) {
@@ -766,7 +768,7 @@ internal class PropagationActionsViewModel(
                 open.question.hide()
                 open.error = ActionError.Save
             } finally {
-                if (submission?.phase == FormSubmission.Phase.Writing) submission.phase = FormSubmission.Phase.Editing
+                if (submission.phase == FormSubmission.Phase.Writing) submission.phase = FormSubmission.Phase.Editing
                 busy = false
             }
         }

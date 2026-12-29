@@ -90,8 +90,12 @@ internal fun RemovedContent(
 ) {
     val heading = Modifier.semantics { heading() }
     // A restore can start far down the list. Bring the result and its Open button into view.
+    // Once: the notice is still there when the page has been covered and comes back.
+    var shownNotice by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(notice, readError) {
-        if (notice != null || readError) list.scrollToItem(0)
+        val next = notice?.let(System::identityHashCode)
+        if (readError || next != null && next != shownNotice) list.scrollToItem(0)
+        shownNotice = next
     }
     LazyColumn(Modifier.fillMaxSize().imePadding(), state = list, contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
