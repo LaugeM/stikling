@@ -260,6 +260,17 @@ class EmulatorCheckTests(unittest.TestCase):
         with self.assertRaisesRegex(check.CheckFailed, "Oh no"):
             prepare("Importing", "E/AndroidRuntime( 99): Process: app.stikling, PID: 99\nE/AndroidRuntime( 99): Oh no")
 
+    def test_the_example_adds_a_plant_today_so_the_plant_year_has_cards_on_any_date(self):
+        for month, date in ((1, 1), (1, 19), (7, 15), (12, 31)):
+            now = datetime.datetime(2027, month, date, 12, tzinfo=datetime.timezone.utc)
+            created = [plant["createdAt"][:10] for plant in check.example(now)["plants"]]
+            self.assertIn(now.date().isoformat(), created)
+
+    def test_propagation_results_is_known_by_a_text_that_shows_with_the_examples_cutting(self):
+        self.assertTrue(check.example(datetime.datetime(2027, 3, 1, tzinfo=datetime.timezone.utc))["propagations"])
+        looked_for = {route: text for route, _, text in check.MORE}
+        self.assertEqual("plant_stats_stats_hint", looked_for["propagation-results"])
+
     def test_the_example_uses_the_backups_names_and_ids_of_its_own(self):
         example = check.example(datetime.datetime(2026, 11, 1, 12, tzinfo=datetime.timezone.utc))
         lists = (ROOT / "android/core/src/commonMain/kotlin/app/stikling/core/backup/BackupLists.kt").read_text(encoding="utf-8")
