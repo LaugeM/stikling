@@ -104,7 +104,7 @@ class MoreWritesRoundTripTest : LiveTest() {
 
     /** A plant that has left the collection, so a tidy rule may change its tags. */
     private fun taggedPlant(id: String, nickname: String, tags: String) =
-        """{"id":"$id","createdAt":"${minute(0)}","updatedAt":"${minute(0)}","deletedAt":null,"nickname":"$nickname","genus":"Monstera","species":"deliciosa","origin":"Purchased","livesElsewhere":true,"tags":$tags}"""
+        """{"id":"$id","createdAt":"${minute(0)}","updatedAt":"${minute(0)}","deletedAt":null,"nickname":"$nickname","genus":"Monstera","species":"deliciosa","origin":"Purchased","status":"Sold","tags":$tags}"""
 
     /** One of the records holds this piece of JSON on both devices, so the rule did what it was asked. */
     private suspend fun assertSaved(first: Device, second: Device, keys: List<RecordKey>, json: String) {

@@ -74,7 +74,8 @@ object TidyWrites {
                 val p=requireNotNull(v as? JsonPrimitive)
                 if (p.isString) requireNotNull(DotNetEnum.parse(p.content,PlantStatus.entries,true)).ordinal else requireNotNull(p.intOrNull)
             } ?: PlantStatus.Active.ordinal
-            if (status==PlantStatus.Active.ordinal && row.data.idAt("pottedWithPlantId")==null && row.data.bool("livesElsewhere")!=true)
+            // A plant that lives elsewhere or is potted in with another still keeps its tags in use.
+            if (status==PlantStatus.Active.ordinal)
                 return TidyResult(false,emptyList())
             changes.add(row to tags.filterNot{DotNetText.ignoreCaseKey(it)==key}.distinctBy(DotNetText::ignoreCaseKey))
         }
