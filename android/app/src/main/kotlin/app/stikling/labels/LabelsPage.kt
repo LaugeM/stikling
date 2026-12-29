@@ -449,6 +449,8 @@ internal fun <T> Options(
             FilterChip(
                 selected = o == selected,
                 onClick = { choose(o) },
+                // Full strength text, so a chip that isn't picked doesn't look switched off
+                colors = FilterChipDefaults.filterChipColors(labelColor = MaterialTheme.colorScheme.onSurface),
                 label = { Text(name(o)) },
                 // So color isn't the only sign of what is picked
                 leadingIcon =
