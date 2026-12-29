@@ -92,7 +92,7 @@ class TagsScreenTest {
         waitFor("Tags")
         click("Tags")
         waitFor("No tags yet.")
-        click("Back")
+        click("More")
         waitFor("Rooms")
     }
 

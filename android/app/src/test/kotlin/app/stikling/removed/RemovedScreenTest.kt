@@ -50,14 +50,14 @@ class RemovedScreenTest {
         waitForEmptyPage()
         ui.activityRule.scenario.recreate()
         waitForEmptyPage()
-        ui.onNodeWithText("Back").performClick()
+        ui.onNodeWithText("More").performClick()
         ui.onNodeWithText("Recently removed").assertExists()
     }
 
     @Test fun aBusyPhotoQueueLeavesBackAndRetryAvailable() {
         show { RemovedContent(true, full, false, RemovedNotice.PhotoBusy, false, {}, {}, {}, {}) }
         ui.onNodeWithText("The photo is still removed.", substring = true).assertExists()
-        ui.onNodeWithText("Back").assertIsEnabled()
+        ui.onNodeWithText("More").assertIsEnabled()
         ui.onNodeWithContentDescription("Put back Fern").assertIsEnabled()
     }
 
@@ -100,7 +100,7 @@ class RemovedScreenTest {
             ui.runOnIdle { role.value = r }
             ui.onNodeWithText("Fern").assertDoesNotExist()
             ui.onNodeWithText("Open").assertDoesNotExist()
-            ui.onNodeWithText("Back").assertIsDisplayed()
+            ui.onNodeWithText("More").assertIsDisplayed()
         }
     }
 
@@ -159,6 +159,6 @@ class RemovedScreenTest {
     @Test fun savingDisablesBackAndRepeatedClicks() {
         show { RemovedContent(true, full, false, null, true, {}, {}, { fail("unexpected restore") }, {}) }
         ui.onNodeWithContentDescription("Put back Fern").assertIsNotEnabled()
-        ui.onNodeWithText("Back").assertIsNotEnabled()
+        ui.onNodeWithText("More").assertIsNotEnabled()
     }
 }

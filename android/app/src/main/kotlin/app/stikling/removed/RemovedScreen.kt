@@ -27,6 +27,10 @@ import app.stikling.core.tidy.*
 import app.stikling.plantform.GuardForm
 import app.stikling.plants.LocalPhoto
 import app.stikling.plants.OpenPages
+import app.stikling.problems.BackButton
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.Title
 
 /** Like the web, this page restores with one explicit tap. There is no editable draft to discard. */
 @Composable
@@ -84,9 +88,8 @@ internal fun RemovedContent(
     }
     LazyColumn(Modifier.fillMaxSize().imePadding(), state = list, contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { OutlineButton(stringResource(R.string.back), back, enabled = !busy) }
-        item { Text(stringResource(R.string.recently_removed_removed_title), heading,
-            style = MaterialTheme.typography.headlineMedium) }
+        item { BackButton(stringResource(R.string.more), !busy, back) }
+        item { Title(stringResource(R.string.recently_removed_removed_title)) }
         if (!allowed) {
             item { NoticeText(denied ?: stringResource(R.string.tags_cant_change_title)) }
             return@LazyColumn
@@ -122,7 +125,7 @@ internal fun RemovedContent(
                 }
             }
         }
-        item { Text(stringResource(if (page.empty) R.string.recently_removed_removed_empty
+        item { Muted(stringResource(if (page.empty) R.string.recently_removed_removed_empty
             else R.string.recently_removed_removed_intro)) }
         for (group in page.sections) {
             item(key = "heading:${group.kind}") {
@@ -132,22 +135,22 @@ internal fun RemovedContent(
                     RemovedKind.Photo -> R.string.prop_photos
                     RemovedKind.Note -> R.string.wishes_wishlist_share_notes
                 }
-                Text("${stringResource(id)} (${group.rows.size})", heading, style = MaterialTheme.typography.titleMedium)
+                Text("${stringResource(id)} (${group.rows.size})", heading, style = MaterialTheme.typography.titleLarge)
             }
             items(group.rows, key = { "${it.item.kind}:${it.item.id}" }) { row ->
-                Column(Modifier.fillMaxWidth()) {
+                Panel {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         thumbnail(row)
                         Column(Modifier.weight(1f)) {
                             Text(row.title, style = MaterialTheme.typography.titleMedium)
-                            row.noteOn?.let { Text(stringResource(R.string.recently_removed_removed_note_on, it)) }
+                            row.noteOn?.let { Muted(stringResource(R.string.recently_removed_removed_note_on, it)) }
                             val days = when (row.daysAgo) {
                                 0 -> stringResource(R.string.today_days_ago_today)
                                 1 -> stringResource(R.string.today_days_ago_yesterday)
                                 else -> stringResource(R.string.today_days_ago_many, row.daysAgo.toString())
                             }
-                            Text(stringResource(R.string.recently_removed_removed_when, days))
-                            row.alsoPutsBack?.let { Text(stringResource(R.string.recently_removed_removed_also_puts_back, it)) }
+                            Muted(stringResource(R.string.recently_removed_removed_when, days))
+                            row.alsoPutsBack?.let { Muted(stringResource(R.string.recently_removed_removed_also_puts_back, it)) }
                         }
                     }
                     val label = stringResource(R.string.recently_removed_put_back_named, row.title)
@@ -156,9 +159,9 @@ internal fun RemovedContent(
                 }
             }
         }
-        item { Text(stringResource(R.string.recently_removed_removed_older)) }
+        item { Muted(stringResource(R.string.recently_removed_removed_older)) }
         if (page.stripped > 0) item {
-            Text(pluralStringResource(R.plurals.recently_removed_elsewhere, page.stripped, page.stripped))
+            Muted(pluralStringResource(R.plurals.recently_removed_elsewhere, page.stripped, page.stripped))
         }
     }
 }

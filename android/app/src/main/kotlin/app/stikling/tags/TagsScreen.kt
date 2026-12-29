@@ -2,6 +2,7 @@ package app.stikling.tags
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,6 +50,11 @@ import app.stikling.R
 import app.stikling.core.tags.TagMessage
 import app.stikling.core.tags.TagPageRules
 import app.stikling.plantform.GuardForm
+import app.stikling.problems.BackButton
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
+import app.stikling.problems.Title
 import kotlin.uuid.Uuid
 
 /** Tags are names attached to plants, not the printable plant labels. */
@@ -90,8 +96,8 @@ internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBac
     }
     LazyColumn(Modifier.fillMaxSize().testTag("tags-page"), state = list, contentPadding = PaddingValues(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { OutlineButton(stringResource(R.string.plant_actions_back), onBack, enabled = !busy) }
-        item { Heading(stringResource(R.string.plant_form_tags)) }
+        item { Row(line) { BackButton(stringResource(R.string.more), !busy, onBack) } }
+        item { Row(line) { Title(stringResource(R.string.plant_form_tags)) } }
         if (!active.canEdit) {
             item {
                 Text(stringResource(R.string.tags_cant_change_title))
@@ -108,21 +114,23 @@ internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBac
                 item { OutlineButton(stringResource(R.string.photos_retry), { model.load(active, language) }) }
             }
             if (page != null) {
-                item { Text(stringResource(R.string.tags_rooms_tags_hint), line) }
+                item { Muted(stringResource(R.string.tags_rooms_tags_hint), line) }
+                item { Row(line) { PrimaryButton(stringResource(R.string.plant_form_tag_new_label), !busy, { start(null) }) } }
                 if (page.tags.isEmpty()) {
                     item { Text(stringResource(R.string.tags_rooms_tags_empty), line) }
                     item { Text(stringResource(R.string.tags_rooms_tags_empty_hint), line) }
                 }
                 items(page.tags, key = { "tag:" + it.name }) { tag ->
-                    Column(line) {
-                        Heading(tag.name)
-                        Text(pluralStringResource(R.plurals.ci_plants, tag.plants, tag.plants))
-                        val label = stringResource(R.string.tags_rename_named, tag.name)
+                    val label = stringResource(R.string.tags_rename_named, tag.name)
+                    Row(line) { Panel { FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+                        Column {
+                            Heading(tag.name, Modifier)
+                            Muted(pluralStringResource(R.plurals.ci_plants, tag.plants, tag.plants))
+                        }
                         OutlineButton(stringResource(R.string.rooms_rename), { start(tag.name) },
                             Modifier.semantics { contentDescription = label }, enabled = !busy)
-                    }
+                    } } }
                 }
-                item { OutlineButton(stringResource(R.string.plant_form_tag_new_label), { start(null) }, line, enabled = !busy) }
             } else if (!model.failed(active)) item { Text(stringResource(R.string.tags_loading)) }
         }
     }
@@ -200,8 +208,8 @@ internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBac
 private val line = Modifier.widthIn(max = 600.dp).fillMaxWidth()
 
 @Composable
-private fun Heading(label: String) {
-    Text(label, line.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+private fun Heading(label: String, modifier: Modifier = line) {
+    Text(label, modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 }
 
 @Composable
