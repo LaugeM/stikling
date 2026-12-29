@@ -1,5 +1,6 @@
 package app.stikling.moving
 
+import app.stikling.core.settings.DateStyle
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.compare.allowedCover
@@ -320,13 +321,13 @@ class TransferSessionTest {
     }
 
     @Test fun datesFollowTheChosenOrderAndKeepAMonthOrYearAlone() {
-        fun dates(style: app.stikling.core.settings.DateStyle, language: String) = TransferSession(MemoryRecordStore(),
+        fun dates(style: DateStyle, language: String) = TransferSession(MemoryRecordStore(),
             ActiveRecords(), language, PlantDictionary.Empty, { true }, {}, dateStyle = style)
-        val first = dates(app.stikling.core.settings.DateStyle.DayFirst, "da")
+        val first = dates(DateStyle.DayFirst, "da")
         assertEquals("3. dec. 2026", first.date("2026-12-03"))
         assertEquals("december 2026", first.date("2026-12"))
         assertEquals("2026", first.date("2026"))
-        assertEquals("2026-12-03", dates(app.stikling.core.settings.DateStyle.YearFirst, "en").date("2026-12-03"))
-        assertEquals("Dec 3, 2026", dates(app.stikling.core.settings.DateStyle.MonthFirst, "en").date("2026-12-03"))
+        assertEquals("2026-12-03", dates(DateStyle.YearFirst, "en").date("2026-12-03"))
+        assertEquals("Dec 3, 2026", dates(DateStyle.MonthFirst, "en").date("2026-12-03"))
     }
 }

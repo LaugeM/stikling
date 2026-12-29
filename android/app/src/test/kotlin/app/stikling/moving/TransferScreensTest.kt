@@ -1,5 +1,7 @@
 package app.stikling.moving
 
+import app.stikling.catalogue.dayText
+import app.stikling.core.settings.DateStyle
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -116,7 +118,7 @@ class TransferScreensTest {
         app.onAllNodes(hasSetTextAction()).assertCountEquals(0)
         click(words.get("Moving.Next"));waitFor("Synthetic Shelf");click(words.get("Moving.Next"));waitFor(words.get("Moving.SummaryHeading"))
         val today=java.time.LocalDate.now().toString()
-        waitFor(words.get("Moving.SummaryDay",app.stikling.catalogue.dayText(today,"en",app.stikling.core.settings.DateStyle.DayFirst)))
+        waitFor(words.get("Moving.SummaryDay",dayText(today,"en",DateStyle.DayFirst)))
         app.onAllNodes(hasText(today,substring=true)).assertCountEquals(0)
     }
     @Test @Config(sdk=[34],qualifiers="da-rDK-w640dp-h360dp-land",fontScale=2f)
