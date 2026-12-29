@@ -39,7 +39,7 @@ import app.stikling.takesFocus
 
 /** What there is of each supply, in groups by what it is for: `Stock.razor`. [show] is a supply to scroll to and mark. */
 @Composable
-internal fun StockPage(model: SuppliesViewModel, data: StockPageData, text: StockText, back: () -> Unit, show: String?, openShopping: () -> Unit) {
+internal fun StockPage(model: SuppliesViewModel, data: StockPageData, text: StockText, back: () -> Unit, show: String?, openPots: (() -> Unit)? = null, openShopping: () -> Unit) {
     var sheet by rememberSaveable(stateSaver = stockSheetSaver) { mutableStateOf(null) }
     fun open(next: StockSheet) {
         model.clearProblem()
@@ -73,7 +73,10 @@ internal fun StockPage(model: SuppliesViewModel, data: StockPageData, text: Stoc
             }
         }
         if (data.shelf.supplies.isEmpty()) wide {
-            FirstRunCard(stringResource(R.string.supplies_stock_stock_empty_title), stringResource(R.string.supplies_stock_empty_hint))
+            Column {
+                FirstRunCard(stringResource(R.string.supplies_stock_stock_empty_title), stringResource(R.string.supplies_stock_empty_hint))
+                if (data.mayEdit) openPots?.let { LinkButton(stringResource(R.string.supplies_stock_stock_pots_link), it) }
+            }
         }
         for ((kind, rows) in groups) {
             wide("kind:$kind") { SectionLabel(text.kind(kind)) }

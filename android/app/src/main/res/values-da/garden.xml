@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="garden_save_failed">Kunne ikke gemme. Dine ændringer står her stadig. Prøv igen.</string>
+    <string name="garden_gone">Posten er fjernet. Den er ikke blevet gemt igen.</string>
+    <string name="garden_changed">Posten er ændret på en anden enhed. Luk formularen, og åbn den igen for at se den nyeste udgave.</string>
+    <string name="garden_legacy_ingredient_rows">Denne kladde blev åbnet i en ældre udgave af appen. Ændringerne af ingredienserne kan ikke gemmes sikkert. Luk formularen, åbn opskriften igen, og lav ændringerne. Intet er gemt.</string>
+    <string name="garden_remove_named">Fjern %1$s</string>
+    <string name="garden_remove_dated">Fjern, %1$s</string>
+    <string name="garden_pick_past_day">Vælg i dag eller en tidligere dato.</string>
+    <string name="garden_measure_changed">Blandingen er ændret på en anden enhed. Se de nye mængder, før du gemmer. Det, du har skrevet, står her stadig.</string>
+    <string name="garden_measure_review">Se den ændrede blanding</string>
+    <string name="garden_measure_gone">Blandingen er fjernet på en anden enhed. Du kan bruge den samme mængde til en anden blanding.</string>
+    <string name="garden_measure_choose_another">Vælg en anden blanding</string>
+    <string name="garden_bottle_saved">Gemte en flaske %1$s på %2$s.</string>
+    <string name="garden_can_already_saved">Kanden er allerede gemt: %1$s, %2$s vand, blandet den %3$s. Der er ikke tilføjet en ny kande.</string>
+    <string name="garden_bottle_already_saved">Flasken er allerede gemt: %1$s, %2$s, blandet den %3$s. Der er ikke tilføjet en ny flaske.</string>
+</resources>

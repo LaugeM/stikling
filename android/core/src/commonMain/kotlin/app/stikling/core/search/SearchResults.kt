@@ -11,6 +11,10 @@ enum class SearchKind {
     Note,
     Wish,
     Pot,
+    Mix,
+    Feed,
+    Product,
+    TreatmentRecipe,
     Tag,
 }
 
@@ -67,7 +71,7 @@ data class SearchResults(
     val pots: List<SearchItem> get() = of(SearchKind.Pot)
     val tags: List<SearchItem> get() = of(SearchKind.Tag)
 
-    /** The non-empty groups in the display order of Search.razor: places, plants, propagations, notes, wishes, pots, tags. */
+    /** The non-empty groups in the display order of Search.razor: places, plants, propagations, notes, wishes, pots, catalogues, tags. */
     val nonEmpty: List<Pair<SearchKind, List<SearchItem>>>
         get() = SearchKind.entries.map { it to of(it) }.filter { it.second.isNotEmpty() }
 
