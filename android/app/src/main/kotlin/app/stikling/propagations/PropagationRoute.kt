@@ -144,7 +144,8 @@ internal fun PropagationRoute(
             }) { (loader, list) ->
                 // A picked propagation that is gone is dropped, and an empty list leaves select mode
                 LaunchedEffect(list) {
-                    picked = picked.filter { pick -> list.filter(Progress.All).any { it.id == pick } }
+                    val available = list.filter(Progress.All).map { it.id }.toSet()
+                    picked = picked.filter { it in available }
                     if (list.isEmpty) selecting = false
                 }
                 // A split opens the propagation it made, but only on the route that showed the one it came from.
@@ -197,7 +198,7 @@ internal fun PropagationRoute(
                                     clear = { picked = emptyList() },
                                     labels = {
                                         // The picked ones in the order of the list, as the web app sends them
-                                        pages = listOf(labelsPage(cuttings = rows.filter { it.id in picked }
+                                        pages = listOf(labelsPage(cuttings = list.filter(Progress.All).filter { it.id in picked }
                                             .map { it.id }.joinToString(",")))
                                     },
                                 )
@@ -296,7 +297,7 @@ private fun BatchList(
                     style = MaterialTheme.typography.headlineLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     // Everyone can pick rows for labels, as on the web
-                    if (rows.isNotEmpty()) TextButton(onClick = onSelecting, Modifier.heightIn(min = 48.dp)) {
+                    if (selecting || rows.isNotEmpty()) TextButton(onClick = onSelecting, Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(if (selecting) R.string.label_selection_done else R.string.label_selection_select))
                     }
                     if (add != null && !selecting) Button(add, Modifier.heightIn(min = 48.dp), shape = ControlShape,

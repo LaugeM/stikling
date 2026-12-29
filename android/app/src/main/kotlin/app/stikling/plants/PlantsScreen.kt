@@ -90,6 +90,12 @@ internal fun PlantsScreen(
         // Picked for labels. The key above drops them with the collection, and they survive a turn of the phone
         var selecting by rememberSaveable { mutableStateOf(false) }
         var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        LaunchedEffect(canEdit) {
+            if (!canEdit && sync.value.active?.space == view.space) {
+                selecting = false
+                picked = emptyList()
+            }
+        }
         LaunchedEffect(view.revision) {
             try {
                 val reader = PlantReader(app.records.open(), view.space, TimeZone.currentSystemDefault())

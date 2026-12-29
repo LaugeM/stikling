@@ -56,6 +56,21 @@ class PlantsScreenTest {
     }
 
     @Test
+    fun labelsIncludeBothPicksAndBackKeepsTheSelection() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Select").performClick()
+        ui.onNodeWithText("Select all shown").performClick()
+        ui.onNodeWithText("Labels").performClick()
+        await("How to print")
+        ui.onNodeWithText("Leave out Aloe").assertExists()
+        ui.onNodeWithText("Leave out Mint").assertExists()
+        ui.onNodeWithText("Back").performClick()
+        await("2 selected")
+    }
+
+    @Test
     fun profileAndTabNavigationKeepSearchAndGrid() {
         seed(MainSpaces.collection, "Aloe")
         ui.onNodeWithText("Plants").performClick()
