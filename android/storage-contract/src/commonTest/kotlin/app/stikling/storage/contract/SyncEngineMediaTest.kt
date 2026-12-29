@@ -1,5 +1,7 @@
 package app.stikling.storage.contract
 
+import app.stikling.core.media.MediaStore
+import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.FileSyncResult
 import app.stikling.core.sync.Me
@@ -134,6 +136,20 @@ class SyncEngineMediaTest {
         assertEquals(MediaSyncResult(PhotoSyncResult(1, 0, false), FileSyncResult(1, false)), result.media)
         assertEquals(setOf(id(2)), server.files.keys)
         assertTrue((id(1) to PhotoSize.Full) in server.photos)
+    }
+
+    @Test
+    fun startingOverStoppedHalfwayKeepsTheNotesOfWhatIsOnlyHere() = runTest {
+        val photo = record("photos", 1)
+        records.saveLocal(listOf(photo))
+        media.putPhoto(home, id(1), bytes, bytes, queue = false)
+        records.noteMediaOnlyHere(listOf(photo.key))
+        val stopped = object : MediaStore by media {
+            override suspend fun queueAll(space: RecordSpace) = throw IllegalStateException("Stopped")
+        }
+        SyncEngine(records, api, TimeZone.UTC, MediaSync(records, stopped, server, TimeZone.UTC) { start }) { start }.syncAll()
+
+        assertEquals(listOf(photo.key), records.mediaOnlyHere(home))
     }
 
     @Test

@@ -1,9 +1,11 @@
 package app.stikling.core.sync
 
 import app.stikling.core.model.DotNetText
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.isWebField
 import app.stikling.core.storage.webField
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -62,6 +64,20 @@ object SyncRules {
             return false
         }
         return candidate.replaces(existing)
+    }
+
+    /**
+     * Whether the server already keeps the record as it is here. The server supplies the author by itself and drops
+     * most fields of a deletion, so only what it keeps is compared. Settings are left out, since they are merged.
+     */
+    internal fun sameStoredCopy(kind: String, incoming: SyncVersion, local: RawRecord, zone: TimeZone): Boolean {
+        if (!SyncKinds.isCollection(kind) || RecordStamp.read(local.data, zone) != incoming.stamp) return false
+        val here = if (kind !in HelperSync.kinds) local.json
+            else JsonObject(local.data + ("createdBy" to (incoming.data["createdBy"] ?: JsonNull))).toString()
+        val stored = version(asStored(kind, incoming.json, zone), zone) ?: return false
+        val own = version(asStored(kind, here, zone), zone) ?: return false
+        // Two that tie both ways are the same record.
+        return stored.stamp == own.stamp && !stored.replaces(own) && !own.replaces(stored)
     }
 
     /** The server's refusal text, not a localised UI message. */

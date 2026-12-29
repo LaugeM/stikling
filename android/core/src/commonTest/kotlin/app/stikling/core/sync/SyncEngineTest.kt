@@ -580,6 +580,35 @@ class SyncEngineTest {
     }
 
     @Test
+    fun whatTheServerAlreadyHasIsNotHeldBackByTheRole() = runTest {
+        // The push reached the server and its answer was lost, or the server asked to start over.
+        val at = ""","deletedAt":"2026-11-01T12:00:00Z","notes":"Kept here""""
+        val own = listOf(record(1), record(2, extra = at), record(3, kind = "ownCareKinds", extra = at))
+        phone.saveLocal(own)
+        server.changes += own.map { SyncRecord(it.key.kind, SyncRules.asStored(it.key.kind, it.json, zone)) }
+        assertEquals(SyncResult(0, 0, 0), sync(role = CollectionRole.Viewer))
+        assertTrue(phone.marks.isEmpty() && phone.blockedNotes.isEmpty())
+        for (record in own) assertEquals(record.json, phone.find(record.key)?.json)
+
+        // The server keeps the last name of a removed kind, so another name still waits.
+        phone.saveLocal(listOf(record(3, name = "Aloe", kind = "ownCareKinds", extra = at)))
+        phone.states[home] = synced
+        assertEquals(1, sync(role = CollectionRole.Viewer).blocked)
+    }
+
+    @Test
+    fun theServersAuthorIsTakenOnATie() = runTest {
+        val photo = record(kind = "photos", extra = ""","createdBy":null""")
+        phone.saveLocal(listOf(photo))
+        server.changes += photo.wire().copy(createdBy = person)
+        assertEquals(1, sync(role = CollectionRole.Helper).received)
+        assertEquals(JsonPrimitive(person), phone.find(photo.key)!!.data["createdBy"])
+        assertTrue(phone.marks.isEmpty() && phone.blockedNotes.isEmpty())
+        phone.states[home] = synced
+        assertEquals(0, sync(role = CollectionRole.Helper).received)
+    }
+
+    @Test
     fun aLongPullReachesTheLastRecordInOneSync() = runTest {
         server.pageSize = 1
         server.changes += (1..105).map { record(it).wire() }
