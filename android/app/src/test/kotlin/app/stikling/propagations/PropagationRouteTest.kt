@@ -11,6 +11,9 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
+import app.stikling.assertKept
+import app.stikling.scrollFar
+import app.stikling.today.TodayRecords
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
@@ -75,6 +78,60 @@ class PropagationRouteTest {
         waitFor("Leave out Basil")
         ui.onNodeWithText("Back").performClick()
         waitFor("By the window")
+    }
+
+    @Test
+    fun aLabelOpenedFarDownACuttingReturnsToTheSameDiaryRowAfterTurning() {
+        runBlocking {
+            val notes = (1..25).map { day -> RawRecord.read(main, "timeline",
+                """{"id":"${TodayRecords.id(day)}","subjectId":"$id","subjectType":"Propagation","kind":"Note",
+                    "occurredAt":"2026-03-${day.toString().padStart(2, '0')}T12:00:00Z","text":"Diary $day"}""") }
+            app.records.open().saveLocal(notes + batch("Basil cutting"))
+        }
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Basil cutting")
+        ui.onNodeWithText("Basil cutting").performClick()
+        waitFor("By the window")
+        val far = ui.scrollFar(hasText("Diary 1"))
+        ui.onNodeWithContentDescription("More for this propagation").performClick()
+        ui.onNodeWithText("Print a label").performScrollTo().performClick()
+        waitFor("Leave out Basil cutting")
+        ui.activityRule.scenario.recreate()
+        waitFor("Leave out Basil cutting")
+        ui.onNodeWithText("Back").performClick()
+        ui.assertKept(far)
+
+        // Leaving the cutting for good ends the visit: opening it again starts at its name.
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Search propagations")
+        ui.onNodeWithText("Basil cutting").performClick()
+        waitFor("By the window")
+        ui.onNodeWithText("Basil cutting").assertIsDisplayed()
+    }
+
+    @Test
+    fun lastCuttingRemovedElsewhereKeepsTheWayBackToItsSearch() {
+        val records = runBlocking { app.records.open() }
+        val mother = RawRecord.read(main, "plants", """{"id":"$photo","nickname":"Basil mother"}""")
+        runBlocking { records.saveLocal(listOf(batch("Basil cutting"), mother)) }
+        ui.onNodeWithContentDescription("Search").performClick()
+        waitFor("Search everything")
+        ui.onNode(hasSetTextAction()).performTextInput("bas")
+        waitFor("Basil cutting")
+        ui.onNodeWithText("Basil cutting").performClick()
+        waitFor("By the window")
+
+        // What a pull from another device delivers: a stripped tombstone and a new revision.
+        val removed = RawRecord.read(main, "propagations",
+            """{"id":"$id","deletedAt":"2026-03-04T10:00:00Z"}""")
+        runBlocking { records.saveLocal(listOf(removed)) }
+        app.collectionView.value = app.collectionView.value.let { it.copy(revision = it.revision + 1) }
+        waitFor("That propagation doesn't exist or was deleted.")
+        ui.onNodeWithText("Back to search").assertIsDisplayed().performClick()
+        waitFor("Basil mother")
+        ui.onNode(hasSetTextAction() and hasText("bas")).assertExists()
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("Basil cutting").fetchSemanticsNodes().isEmpty() }
+        assertEquals(removed, runBlocking { records.find(removed.key) })
     }
 
     @Test

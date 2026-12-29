@@ -71,6 +71,8 @@ internal data class Notice(
     val potted: PottedUp? = null,
     val action: BatchUnitAction? = null,
     val count: Int = 0,
+    /** Distinguishes two actual saves even when their notices have the same words. */
+    val id: String = Uuid.random().toString(),
 )
 
 internal class NoteInput {

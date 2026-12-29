@@ -1,12 +1,12 @@
 package app.stikling.removed
 
-import android.app.Application
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.stikling.ActiveRecords
 import app.stikling.PhotoRestoreBusy
 import app.stikling.StiklingApplication
+import app.stikling.core.storage.RecordStore
 import app.stikling.core.tidy.*
 import app.stikling.storage.EarlierRestoreUnfinishedException
 import kotlin.time.Clock
@@ -102,12 +102,14 @@ internal class RemovedScreenState(
     }
 }
 
-internal class RemovedViewModel(application: Application) : AndroidViewModel(application) {
-    private val app = application as StiklingApplication
+internal class RemovedViewModel(
+    private val app: StiklingApplication,
+    openStore: suspend () -> RecordStore = { app.records.open() },
+) : AndroidViewModel(app) {
     val screen = RemovedScreenState(viewModelScope,
         current = { app.sync.state.value.active },
         open = { owner ->
-            val store = app.records.open()
+            val store = openStore()
             RemovedSession(store, app.media, owner, { app.sync.state.value.active }, Clock.System,
                 TimeZone.currentSystemDefault())
         },

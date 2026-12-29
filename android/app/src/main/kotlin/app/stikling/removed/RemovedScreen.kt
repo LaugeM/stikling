@@ -3,6 +3,7 @@ package app.stikling.removed
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -60,20 +61,22 @@ internal fun RemovedScreen(view: CollectionView, parentTitle: Int, back: () -> U
             else stringResource(R.string.tags_cant_change_here, it.name, it.ownerName.orEmpty())
         } ?: stringResource(R.string.tags_cant_change_title)
         var detail by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        val page = state.page(active)
+        val position = rememberKeptListState(view.space.id, ready = page != null && !state.failed(active))
         if (detail.isNotEmpty() && active.canEdit) {
             OpenPages(app, view, detail, R.string.recently_removed_removed_title) { detail = it }
         } else {
             val busy = state.busy(active)
             GuardForm("recently-removed", active.space.id, null, false, false, {}, saving = busy)
             BackHandler(enabled = busy) { /* The restore is atomic; don't leave during the commit. */ }
-            RemovedContent(active.canEdit, state.page(active), state.failed(active), state.notice(active), busy,
+            RemovedContent(active.canEdit, page, state.failed(active), state.notice(active), busy,
                 back, { state.load(active, labels) }, { state.restore(active, it, labels) },
                 { row -> detail = listOf((if (row.openLink.startsWith("plants/")) "plant:" else "propagation:") +
                     row.openLink.substringAfter('/')) },
                 { row -> LocalPhoto(app.media, active.space, row.item.photoId?.let { PlantPicture(it, null, null) },
                     row.title, Modifier.size(48.dp).clearAndSetSemantics {},
                     shape = if (row.item.kind == RemovedKind.Plant) androidx.compose.foundation.shape.CircleShape
-                        else MaterialTheme.shapes.medium, inRow = true) }, denied, parentTitle)
+                        else MaterialTheme.shapes.medium, inRow = true) }, denied, parentTitle, position)
         }
     }
 }
@@ -83,9 +86,9 @@ internal fun RemovedContent(
     allowed: Boolean, page: RemovedPage?, readError: Boolean, notice: RemovedNotice?, busy: Boolean,
     back: () -> Unit, retry: () -> Unit, restore: (RemovedPageRow) -> Unit, open: (RemovedPageRow) -> Unit,
     thumbnail: @Composable (RemovedPageRow) -> Unit = {}, denied: String? = null, parentTitle: Int = R.string.more,
+    list: LazyListState = rememberLazyListState(),
 ) {
     val heading = Modifier.semantics { heading() }
-    val list = rememberLazyListState()
     // A restore can start far down the list. Bring the result and its Open button into view.
     LaunchedEffect(notice, readError) {
         if (notice != null || readError) list.scrollToItem(0)

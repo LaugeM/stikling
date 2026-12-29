@@ -3,6 +3,8 @@ package app.stikling.stocktake
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -97,6 +99,10 @@ internal fun StocktakeScreen(
     var part by rememberSaveable { mutableStateOf("rooms") }
     var roomId by rememberSaveable { mutableStateOf<String?>(null) }
     var unchecked by rememberSaveable { mutableStateOf(false) }
+    // A plant covers the walk, and its return reads the rows again. Neither that wait nor a
+    // different room should move the room index or the walk underneath the plant.
+    val roomIndex = rememberLazyListState()
+    val walkPosition = key(part, roomId) { rememberLazyListState() }
     val folder = remember(active.space) { SheetCopy.folder(app.noBackupFilesDir, active.person) }
     val departureSaver = remember(folder) {
         Saver<WalkDeparture?, String>(save = { item -> item?.let { d ->
@@ -237,6 +243,7 @@ internal fun StocktakeScreen(
                 if (opened == null) error = SaveProblem.Refused else draft = opened
             },
             dateStyle = dateStyle, parentTitle = parentTitle,
+            listState = if (emptied || part == "rooms") roomIndex else walkPosition,
             picture = { row ->
                 LocalPhoto(app.media, active.space, row.coverId?.let { PlantPicture(it, null, null) },
                     row.name, Modifier.size(48.dp), inRow = true)
@@ -314,13 +321,14 @@ internal fun StocktakeContent(
     answer: (StocktakeCard, StocktakeAnswer) -> Unit, gone: (StocktakeCard, Boolean) -> Unit,
     picture: @Composable (StocktakeCard) -> Unit,
     dateStyle: DateStyle = DateStyle.DayFirst, @StringRes parentTitle: Int = R.string.more,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val room = page.rooms.find { it.id == roomId }?.takeIf { part == "walk" }
     val summary = page.summary
     Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         key(part, roomId) {
             LazyColumn(
-                Modifier.widthIn(max = 600.dp).fillMaxSize(),
+                Modifier.widthIn(max = 600.dp).fillMaxSize(), state = listState,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

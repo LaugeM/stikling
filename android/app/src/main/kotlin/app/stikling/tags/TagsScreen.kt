@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +54,7 @@ import app.stikling.problems.Muted
 import app.stikling.problems.Panel
 import app.stikling.problems.PrimaryButton
 import app.stikling.problems.Title
+import app.stikling.rememberKeptListState
 import kotlin.uuid.Uuid
 
 /** Tags are names attached to plants, not the printable plant labels. */
@@ -86,7 +86,7 @@ internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBac
         form = Uuid.random().toString()
     }
     val notice = model.notice(active, form ?: receiptForm)
-    val list = rememberLazyListState()
+    val list = rememberKeptListState(collection.space.id, ready = page != null && !model.failed(active))
     LaunchedEffect(form, notice) {
         if (form != null && notice is TagNotice.Saved) {
             receiptForm = form

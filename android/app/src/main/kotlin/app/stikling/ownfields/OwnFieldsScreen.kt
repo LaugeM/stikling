@@ -25,6 +25,7 @@ import app.stikling.CollectionView
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.RecordsPage
+import app.stikling.rememberKeptListState
 import app.stikling.StiklingApplication
 import app.stikling.core.fields.FieldDescription
 import app.stikling.core.fields.FieldKind
@@ -91,6 +92,7 @@ internal fun OwnFieldsPage(model: OwnFieldsViewModel, collection: CollectionView
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(Modifier.widthIn(max = 600.dp).fillMaxWidth(), contentPadding = PaddingValues(16.dp),
+            state = rememberKeptListState(owner.space.id, ready = rows != null && !model.failed(owner)),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { MoreBack(onBack) }
             item { Title(stringResource(R.string.plant_form_fields)) }
