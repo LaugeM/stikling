@@ -170,7 +170,8 @@ private fun NameGroup(batch: BatchUi, numberOnTop: Boolean, openSure: Boolean) {
             Text(stringResource(R.string.batch_form_named, ui.names.plant(batch.form.plant).text), style = MaterialTheme.typography.bodyLarge)
             LinkButton(stringResource(R.string.batch_form_change_name), { opened = true })
         } else {
-            BotanicalBoxes(ui, R.string.batch_form_genus_example, R.string.batch_form_species_example, cultivarExample = null)
+            BotanicalBoxes(ui, R.string.batch_form_genus_example, R.string.batch_form_species_example,
+                cultivarExample = null, identify = app.stikling.core.care.SubjectType.Propagation)
             Sureness(ui, openSure)
             PlainBox(ui, "nickname", R.string.plant_form_nickname, R.string.batch_form_nickname_example,
                 if (hasParent) R.string.batch_form_name_hint_parent else R.string.plant_form_name_hint)

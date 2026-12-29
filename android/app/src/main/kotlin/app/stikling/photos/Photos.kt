@@ -241,6 +241,19 @@ internal class Photos(
         return File(inbox.camera, "${newId()}.jpg").apply { createNewFile() }
     }
 
+    /** Only after the person chose both a suggestion and the option to keep its photo. */
+    fun keepIdentification(jpeg: ByteArray, target: PhotoTarget): Job = work(target) {
+        val file = newCameraFile()
+        val id = file.nameWithoutExtension
+        try {
+            file.writeBytes(jpeg)
+            val problem = takeIn(file, id, target.draftId, target.type)
+            finish(target, if (problem == null) listOf(id) else emptyList(), listOfNotNull(problem))
+        } finally {
+            file.delete()
+        }
+    }
+
     fun taken(file: File, target: PhotoTarget?): Job = work(target) {
         val id = file.nameWithoutExtension
         val problem = takeIn(file, id, target?.draftId, target?.type)

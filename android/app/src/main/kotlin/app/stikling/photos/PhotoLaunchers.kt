@@ -119,7 +119,7 @@ internal fun readTarget(text: String): PhotoTarget {
 }
 
 /** Newer versions of Android no longer let the camera write to the file unless the intent says so. */
-private class TakeOnePicture : TakePicture() {
+internal class TakeOnePicture : TakePicture() {
     override fun createIntent(context: Context, input: Uri): Intent = super.createIntent(context, input).apply {
         clipData = ClipData.newRawUri(null, input)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)

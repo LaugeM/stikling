@@ -116,6 +116,7 @@ open class StiklingApplication : Application() {
         ReminderNotification.createChannel(this)
         sync
         val started = System.currentTimeMillis()
+        appScope.launch(Dispatchers.IO) { app.stikling.identify.cleanIdentificationFiles(cacheDir, started) }
         appScope.launch(Dispatchers.IO) { SheetCopy.clean(noBackupFilesDir) }
         appScope.launch(Dispatchers.IO) { app.stikling.orders.cleanOrderCopies(cacheDir) }
         appScope.launch(Dispatchers.IO) { app.stikling.labels.cleanLabelCopies(cacheDir) }
