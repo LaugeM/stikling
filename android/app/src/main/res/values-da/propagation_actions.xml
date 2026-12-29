@@ -67,7 +67,7 @@
     <string name="act_potup_grows_in">Gror i</string>
     <string name="act_potup_mix">Jordblanding</string>
     <string name="act_potup_no_mix">Ingen blanding</string>
-    <string name="act_potup_no_mixes">Ingen jordblandinger endnu. Du kan tilføje dem på stikling.app under \"Udstyr\".</string>
+    <string name="act_potup_no_mixes">Ingen jordblandinger endnu. Åbn Mere, og vælg Jordblandinger for at tilføje en.</string>
     <string name="act_potup_batch">Batch</string>
     <string name="act_potup_no_batch">Ingen batch</string>
     <string name="act_potup_batch_chip">%1$s, %2$s</string>

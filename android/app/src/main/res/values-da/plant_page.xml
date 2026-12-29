@@ -101,7 +101,7 @@
     <string name="plant_page_moisture">Måling (0 til 10)</string>
     <string name="plant_page_feed_title">Gødning</string>
     <string name="plant_page_feed_other">Anden</string>
-    <string name="plant_page_no_products">Ingen produkter endnu. Du kan tilføje din gødning på stikling.app på siden Gødning og midler.</string>
+    <string name="plant_page_no_products">Ingen produkter endnu. Redaktører kan tilføje dem under Gødning og midler i Mere.</string>
     <string name="plant_page_went_in">Hvad der kom i vandet</string>
     <string name="plant_page_water">Vand (%1$s)</string>
     <string name="plant_page_water_unit">Liter eller milliliter</string>

@@ -130,13 +130,11 @@ internal fun TidyBody(
     var first by remember(space) { mutableStateOf("") }
     var second by remember(space) { mutableStateOf("") }
     var busy by remember(space) { mutableStateOf(false) }
-    var discard by rememberSaveable(space) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val back = { if (!busy) { if (pending == null) onBack() else discard = true } }
-    BackHandler(enabled = busy || pending != null, onBack = back)
     val clear = { pending = null }
-    GuardForm("tidy-confirm", space, null, pending != null, false, clear, saving = busy)
-    if (discard) LeaveDialog(stay = { discard = false }) { discard = false; clear(); onBack() }
+    val back = { if (!busy) { if (pending == null) onBack() else clear() } }
+    BackHandler(enabled = busy || pending != null, onBack = back)
+    GuardForm("tidy-confirm", space, null, false, false, clear, saving = busy)
 
     // A confirmation can disappear on a sync, including after a committed action whose
     // acknowledgement was lost when Android stopped. Never silently retarget it.

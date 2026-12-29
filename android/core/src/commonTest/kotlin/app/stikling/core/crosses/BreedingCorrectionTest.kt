@@ -30,6 +30,19 @@ class BreedingCorrectionTest {
             null, ctx, today, CollectionRole.Editor, answers)
     }
 
+    @Test fun theBookOnlyOffersRowsThatAreLiveToBothReaders() {
+        val stamp = JsonPrimitive("2026-12-29T01:00:00Z")
+        for ((exact, last) in listOf(stamp to JsonNull, JsonNull to stamp, JsonNull to JsonNull)) {
+            val fields = arrayOf("deletedAt" to exact, "DeletedAt" to last)
+            val book = pages(listOf(change(cross, *fields), row("seedLots", 2, *fields), row("pollen", 3, *fields)))
+            val count = if (exact == JsonNull && last == JsonNull) 1 else 0
+            assertEquals(count, book.crosses.size)
+            assertEquals(count, book.lotCrossOptions.size)
+            assertEquals(count, book.lots.size)
+            assertEquals(count, book.pollen.size)
+        }
+    }
+
     @Test fun quickActionsCannotResurrectALotOrCrossDeletedToSync() {
         val stamps = arrayOf("deletedAt" to JsonPrimitive("2026-12-29T01:00:00Z"), "DeletedAt" to JsonNull)
         val lot = row("seedLots", 5, "genus" to JsonPrimitive("Hoya"), *stamps)

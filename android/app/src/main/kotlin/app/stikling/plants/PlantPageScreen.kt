@@ -1070,24 +1070,24 @@ private fun Family(page: PlantPage, names: SubjectNames, links: PlantLinks) {
     page.cameFrom?.let { batch(it, R.string.plant_page_came_from) }
     page.pottedWith?.let { plant(it, R.string.plant_page_potted_with) }
     if (page.propagations.isNotEmpty()) {
-        SmallHeading(R.string.plant_page_propagations)
+        SmallHeading(stringResource(R.string.plant_page_propagations))
         for (one in page.propagations) batch(one, null)
     }
     if (page.youngPlants.isNotEmpty()) {
-        SmallHeading(R.string.plant_page_young)
+        SmallHeading(stringResource(R.string.plant_page_young))
         for (one in page.youngPlants) Relative(names.plant(one.plant).text, one.location) { links.plant(one.plant.id) }
     }
 }
 
 @Composable
-private fun SmallHeading(title: Int) {
-    Text(stringResource(title), Modifier.padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 6.dp).semantics { heading() },
+internal fun SmallHeading(title: String) {
+    Text(title, Modifier.padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 6.dp).semantics { heading() },
         style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
-private fun Relative(name: String, detail: String?, open: () -> Unit) {
-    HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+internal fun Relative(name: String, detail: String?, divider: Boolean = true, open: () -> Unit) {
+    if (divider) HorizontalDivider(Modifier.padding(horizontal = 14.dp))
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {

@@ -67,7 +67,7 @@
     <string name="act_potup_grows_in">Grows in</string>
     <string name="act_potup_mix">Soil mix</string>
     <string name="act_potup_no_mix">No mix</string>
-    <string name="act_potup_no_mixes">No mixes yet. You can add them on stikling.app, under Supplies.</string>
+    <string name="act_potup_no_mixes">No soil mixes yet. To add one, open More and choose Soil mixes.</string>
     <string name="act_potup_batch">Batch</string>
     <string name="act_potup_no_batch">No batch</string>
     <string name="act_potup_batch_chip">%1$s, %2$s</string>

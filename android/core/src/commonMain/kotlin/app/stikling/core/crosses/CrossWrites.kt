@@ -7,6 +7,7 @@ import app.stikling.core.pots.nameBasedRecordId
 import app.stikling.core.storage.RecordSpace
 import kotlin.uuid.Uuid
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.isLiveForLinks
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
@@ -208,7 +209,7 @@ object CrossWrites {
         require(matches.size <= 1)
         val prior = matches.singleOrNull()
         fun live(row: RawRecord) = row.data.seedField("deletedAt").let { it == null || it == JsonNull }
-        if (prior != null && live(prior)) {
+        if (prior != null && prior.isLiveForLinks()) {
             val current = buildJsonObject {
                 for (key in fields.getValue(SeedRecordKind.Lot)) prior.data.seedField(key)?.let { put(key, it) }
             }

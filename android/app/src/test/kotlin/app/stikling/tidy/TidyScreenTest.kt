@@ -98,6 +98,25 @@ class TidyScreenTest {
         } }
     }
 
+    @Test fun backClosesTheTagQuestionWithoutRemovingItOrAskingToDiscardEdits() {
+        val tag = TidyChoice(TidyRemovalKind.Tag, "Old", "Old", "synthetic")
+        val calls = AtomicInteger()
+        body(TidySnapshot(empty.copy(unusedTags = listOf(tag.item)), mapOf(tag.removal to tag), emptyMap()),
+            remove = { calls.incrementAndGet(); TidyOutcome.Removed })
+        val remove = hasContentDescription("Remove Old")
+        for (systemBack in listOf(true, false)) {
+            scroll(remove)
+            app.onNode(remove).performClick()
+            scroll(hasText("Yes, remove"))
+            if (systemBack) app.runOnUiThread { app.activity.onBackPressedDispatcher.onBackPressed() }
+            else tap("Settings")
+            scroll(remove)
+            app.onNode(remove).assertIsEnabled()
+            app.onNodeWithText("Yes, remove").assertDoesNotExist()
+            assertEquals(0, calls.get())
+        }
+    }
+
     @Test fun anEmptyReportStillLinksToTheListOfRemovedThings() {
         var opened = false
         body(TidySnapshot(empty, emptyMap(), emptyMap()), openRemoved = { opened = true })

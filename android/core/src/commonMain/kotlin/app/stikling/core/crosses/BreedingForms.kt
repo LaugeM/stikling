@@ -7,8 +7,7 @@ import app.stikling.core.sellers.SellerKind
 import app.stikling.core.sellers.SellerWrites
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.webField
-import app.stikling.core.storage.isDeleted
-import app.stikling.core.storage.isDeletedByNameOnly
+import app.stikling.core.storage.isLiveForLinks
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
@@ -247,7 +246,7 @@ object BreedingForms {
         return choice.writes + write
     }
 
-    private fun requireLive(row: RawRecord) = require(!row.isDeleted() && !row.data.isDeletedByNameOnly())
+    private fun requireLive(row: RawRecord) = require(row.isLiveForLinks())
     fun setOutcome(cross: RawRecord, took: Boolean, context: WriteContext, role: CollectionRole): RecordWrite {
         requireLive(cross)
         return CrossWrites.save(SeedRecordKind.Cross,cross,buildJsonObject { put("outcome",if (took) "Took" else "DidNotTake") },context,role)

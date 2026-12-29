@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.Restart
 import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -55,6 +56,24 @@ class BreedingSaveScreenTest {
             assertTrue(store.isPending(one.key))
             assertEquals(if (kind == "pollen" || one.key.id == id) "back" else (if (kind == "seedLots") "seedlots" else kind) + "/" + one.key.id, arrived)
         }
+    }
+
+    @Test fun turningThePhoneKeepsTheBottomOfTheCrossFormInView() {
+        ui.waitUntil(10_000) { app.sync.state.value.active?.canEdit == true }
+        val active = requireNotNull(app.sync.state.value.active)
+        val restart = Restart(ui)
+        restart.show { BreedingPage(app, active, 0, BreedingRoute("crossEdit"), {}, {}) }
+        val save = hasText(w.t("Save")) and hasClickAction()
+        fun loaded() = ui.waitUntil(10_000) { ui.onAllNodes(save).fetchSemanticsNodes().isNotEmpty() }
+        loaded()
+        type(w.t("WorkingName"), "North × South")
+        click(w.t("EditMore"))
+        ui.onNode(save).performScrollTo().assertIsDisplayed()
+        restart.turn()
+        loaded()
+        ui.onNode(save).assertIsDisplayed()
+        ui.onNodeWithText("North × South").assertExists()
+        ui.onNodeWithText(w.t("FlowersPollinated")).assertExists()
     }
 
     @Test fun aRefusedSaveShowsItsReasonEachTime() {
