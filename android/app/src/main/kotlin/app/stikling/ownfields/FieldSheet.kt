@@ -2,6 +2,7 @@ package app.stikling.ownfields
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -36,6 +37,10 @@ import app.stikling.core.fields.FieldKind
 import app.stikling.core.fields.OwnFieldsPageRules
 import app.stikling.ownkinds.withinLetters
 import app.stikling.plantform.GuardForm
+import app.stikling.problems.Buttons
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
 import app.stikling.rooms.*
 
 /** Only unsubmitted inputs live in saved instance state. Field ids, not list indexes or names, bind
@@ -141,13 +146,13 @@ internal fun FieldSheet(model: OwnFieldsViewModel, owner: ActiveRecords, danish:
                 if (opened != null) {
                     LabelledInput(stringResource(R.string.plant_form_name), typed,
                         { name = withinLetters(typed, it, OwnFieldsPageRules.maxNameLength); model.clear() }, !busy)
-                    MainButton(stringResource(R.string.rooms_rename), ::rename, enabled = OwnFieldsPageRules.maySubmit(typed, busy))
+                    PrimaryButton(stringResource(R.string.rooms_rename), OwnFieldsPageRules.maySubmit(typed, busy), ::rename)
                 }
             }
             confirm == "remove" && row != null -> {
                 Text(stringResource(R.string.own_fields_remove_confirm, row.name, plantCount(row.uses)))
                 OutlineButton(stringResource(R.string.rooms_remove), { save(FieldEdit.Remove(row.id, row.name)) }, enabled = !busy)
-                LinkButton(stringResource(R.string.cancel), { confirm = "" }, enabled = !busy)
+                FieldTextButton(stringResource(R.string.cancel), { confirm = "" }, enabled = !busy)
             }
             else -> {
                 LabelledInput(stringResource(R.string.plant_form_name), typed,
@@ -157,9 +162,9 @@ internal fun FieldSheet(model: OwnFieldsViewModel, owner: ActiveRecords, danish:
                     placeholder = if (creating) stringResource(R.string.own_fields_form_name_placeholder) else null,
                     enter = if (creating) ::addField else null)
                 if (row != null) {
-                    MainButton(stringResource(R.string.rooms_rename), ::rename,
+                    PrimaryButton(stringResource(R.string.rooms_rename),
                         enabled = opened != null && OwnFieldsPageRules.maySubmit(typed, busy) &&
-                            (typed != opening.name || model.question.question != null))
+                            (typed != opening.name || model.question.question != null), onClick = ::rename)
                 }
                 Text(stringResource(R.string.own_fields_what_it_holds), Modifier.semantics { heading() })
                 FlowKinds(kind, !busy) {
@@ -171,11 +176,11 @@ internal fun FieldSheet(model: OwnFieldsViewModel, owner: ActiveRecords, danish:
                 }
                 if (row != null && kind != row.kind) {
                     val count = row.notFitting(kind)
-                    if (count > 0) Hint(pluralStringResource(R.plurals.own_fields_not_fitting, count, count,
+                    if (count > 0) Muted(pluralStringResource(R.plurals.own_fields_not_fitting, count, count,
                         stringResource(if (kind == FieldKind.Number) R.string.own_fields_as_number else R.string.own_fields_as_date)))
-                    else if (row.explainsNewChoices(kind)) Hint(stringResource(R.string.own_fields_become_choices))
-                    MainButton(stringResource(changeLabel(kind)), { save(FieldEdit.Kind(row.id, kind, kindFrom?.let(FieldKind::valueOf) ?: row.kind)) }, enabled = !busy)
-                    LinkButton(stringResource(R.string.cancel), { chosen = null; kindFrom = null; model.clear() }, enabled = !busy)
+                    else if (row.explainsNewChoices(kind)) Muted(stringResource(R.string.own_fields_become_choices))
+                    OutlineButton(stringResource(changeLabel(kind)), { save(FieldEdit.Kind(row.id, kind, kindFrom?.let(FieldKind::valueOf) ?: row.kind)) }, enabled = !busy)
+                    FieldTextButton(stringResource(R.string.cancel), { chosen = null; kindFrom = null; model.clear() }, enabled = !busy)
                 }
                 val effective = row?.kind ?: kind
                 if (effective == FieldKind.Text) {
@@ -192,33 +197,37 @@ internal fun FieldSheet(model: OwnFieldsViewModel, owner: ActiveRecords, danish:
                     }
                     if (row != null && confirm == "single") {
                         val count = (error as? FieldSeveralConfirmationRequired)?.count ?: row.multiple
-                        Hint(pluralStringResource(R.plurals.own_fields_several_note, count, count))
-                        MainButton(stringResource(R.string.own_fields_allow_one_pick), { save(FieldEdit.Several(row.id, false, confirmed = true)) }, enabled = !busy)
-                        LinkButton(stringResource(R.string.cancel), { confirm = ""; model.clear() }, enabled = !busy)
+                        Muted(pluralStringResource(R.plurals.own_fields_several_note, count, count))
+                        OutlineButton(stringResource(R.string.own_fields_allow_one_pick), { save(FieldEdit.Several(row.id, false, confirmed = true)) }, enabled = !busy)
+                        FieldTextButton(stringResource(R.string.cancel), { confirm = ""; model.clear() }, enabled = !busy)
                     }
                     if (row != null) {
                         Text(stringResource(R.string.own_fields_choices), Modifier.semantics { heading() })
-                        if (row.choices.isEmpty()) Hint(stringResource(R.string.own_fields_no_choices))
+                        if (row.choices.isEmpty()) Muted(stringResource(R.string.own_fields_no_choices))
                         for (choice in row.choices) key(choice) {
                             if (renaming == choice) {
                                 LabelledInput(stringResource(R.string.rooms_new_name, choice), renameTo,
                                     { renameTo = withinLetters(renameTo, it, OwnFieldsPageRules.maxNameLength); model.clear() }, !busy)
-                                Hint(stringResource(R.string.own_fields_choice_rename_note, choice))
-                                MainButton(stringResource(R.string.rooms_rename), { save(FieldEdit.RenameChoice(row.id, choice, renameTo)) },
+                                Muted(stringResource(R.string.own_fields_choice_rename_note, choice))
+                                OutlineButton(stringResource(R.string.rooms_rename), { save(FieldEdit.RenameChoice(row.id, choice, renameTo)) },
                                     enabled = OwnFieldsPageRules.maySubmit(renameTo, busy) && renameTo != choice)
-                                LinkButton(stringResource(R.string.cancel), { renaming = null; renameTo = "" }, enabled = !busy)
+                                FieldTextButton(stringResource(R.string.cancel), { renaming = null; renameTo = "" }, enabled = !busy)
                             } else {
-                                Text(choice, style = MaterialTheme.typography.titleMedium)
-                                ChoiceButton(choice, stringResource(R.string.rooms_rename), !busy) { renaming = choice; renameTo = choice }
-                                ChoiceButton(choice, stringResource(R.string.rooms_remove), !busy) { save(FieldEdit.RemoveChoice(row.id, choice)) }
+                                Panel {
+                                    Text(choice, style = MaterialTheme.typography.titleMedium)
+                                    Buttons {
+                                        ChoiceButton(choice, stringResource(R.string.rooms_rename), !busy) { renaming = choice; renameTo = choice }
+                                        ChoiceButton(choice, stringResource(R.string.rooms_remove), !busy) { save(FieldEdit.RemoveChoice(row.id, choice)) }
+                                    }
+                                }
                             }
                         }
-                        Hint(stringResource(R.string.own_fields_choice_remove_note))
+                        Muted(stringResource(R.string.own_fields_choice_remove_note))
                         if (renaming != null && renaming !in row.choices) {
                             // Keep the conflict and a way to discard this old draft even
                             // though sync removed its row from the choices below.
                             Text(renameTo)
-                            LinkButton(stringResource(R.string.cancel), { renaming = null; renameTo = ""; model.clear() }, enabled = !busy)
+                            FieldTextButton(stringResource(R.string.cancel), { renaming = null; renameTo = ""; model.clear() }, enabled = !busy)
                         }
                         fun addChoice() {
                             val origin = choiceOrigin ?: return
@@ -231,17 +240,17 @@ internal fun FieldSheet(model: OwnFieldsViewModel, owner: ActiveRecords, danish:
                             addingChoice = next
                             model.clear()
                         }, !busy, enter = ::addChoice)
-                        MainButton(stringResource(R.string.plant_form_tag_add), ::addChoice,
+                        OutlineButton(stringResource(R.string.plant_form_tag_add), ::addChoice,
                             enabled = choiceOrigin != null && OwnFieldsPageRules.maySubmit(addingChoice, busy))
                     }
                 }
-                if (creating) MainButton(stringResource(R.string.own_fields_form_add), ::addField,
-                    enabled = OwnFieldsPageRules.maySubmit(typed, busy))
+                if (creating) PrimaryButton(stringResource(R.string.own_fields_form_add),
+                    enabled = OwnFieldsPageRules.maySubmit(typed, busy), onClick = ::addField)
                 else if (row != null) OutlineButton(stringResource(R.string.own_fields_remove_field),
                     { confirm = "remove" }, enabled = !busy)
             }
         }
-        LinkButton(stringResource(if (creating) R.string.cancel else R.string.prop_stage_done), ::requestClose, enabled = !busy)
+        FieldTextButton(stringResource(if (creating) R.string.cancel else R.string.prop_stage_done), ::requestClose, enabled = !busy)
     }
     if (discard) LeaveDialog(stay = { discard = false }, leave = close)
 }
@@ -278,10 +287,18 @@ private fun changeLabel(kind: FieldKind) = when (kind) {
         Text(label, Modifier.weight(1f).padding(end = 8.dp))
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
-    Hint(hint)
+    Muted(hint)
+}
+
+/** Short corners and an inset on both sides keep wrapped labels away from the button's clip. */
+@Composable
+private fun FieldTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean) {
+    TextButton(onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = RoundedCornerShape(8.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary)) { Text(text) }
 }
 
 @Composable private fun ChoiceButton(choice: String, action: String, enabled: Boolean, run: () -> Unit) {
     // Includes the exact choice when read without the preceding row (e.g. TalkBack's buttons menu).
-    LinkButton(action, run, Modifier.semantics { contentDescription = "$action: $choice" }, enabled = enabled)
+    FieldTextButton(action, run, Modifier.semantics { contentDescription = "$action: $choice" }, enabled = enabled)
 }

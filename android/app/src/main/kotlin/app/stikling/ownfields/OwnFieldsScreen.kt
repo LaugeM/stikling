@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -18,8 +17,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -35,9 +32,13 @@ import app.stikling.core.fields.OwnFieldsPageRow
 import app.stikling.core.storage.RawRecord
 import app.stikling.edits.SheetCopy
 import app.stikling.edits.sheetOwner
-import app.stikling.rooms.Hint
-import app.stikling.rooms.LinkButton
-import app.stikling.rooms.MainButton
+import app.stikling.problems.BackButton
+import app.stikling.problems.Body
+import app.stikling.problems.Heading
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
+import app.stikling.problems.Title
 import app.stikling.rooms.Message
 import kotlin.uuid.Uuid
 
@@ -49,7 +50,7 @@ internal fun OwnFieldsScreen(collection: CollectionView, onBack: () -> Unit) {
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val owner = sync.active?.takeIf { it.space == collection.space && it.canEdit }
     if (owner == null) {
-        LinkButton(stringResource(R.string.back), onBack)
+        Box(Modifier.padding(horizontal = 16.dp)) { MoreBack(onBack) }
         return
     }
     RecordsPage(owner) {
@@ -62,7 +63,7 @@ internal fun OwnFieldsScreen(collection: CollectionView, onBack: () -> Unit) {
 internal fun OwnFieldsPage(model: OwnFieldsViewModel, collection: CollectionView, owner: ActiveRecords,
                           danish: Boolean, onBack: () -> Unit) {
     if (!owner.canEdit || owner.space != collection.space) {
-        LinkButton(stringResource(R.string.back), onBack)
+        Box(Modifier.padding(horizontal = 16.dp)) { MoreBack(onBack) }
         return
     }
     LaunchedEffect(collection, owner, danish) { model.load(owner, danish) }
@@ -89,11 +90,10 @@ internal fun OwnFieldsPage(model: OwnFieldsViewModel, collection: CollectionView
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(Modifier.widthIn(max = 600.dp).fillMaxWidth(), contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { LinkButton(stringResource(R.string.back), onBack) }
-            item { Text(stringResource(R.string.plant_form_fields), Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineLarge) }
-            item { Hint(stringResource(R.string.own_fields_hint)) }
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { MoreBack(onBack) }
+            item { Title(stringResource(R.string.plant_form_fields)) }
+            item { Muted(stringResource(R.string.own_fields_hint)) }
             when {
                 model.failed(owner) -> item {
                     Message(stringResource(R.string.own_fields_screen_load_failed), true)
@@ -102,25 +102,27 @@ internal fun OwnFieldsPage(model: OwnFieldsViewModel, collection: CollectionView
                 rows == null -> item { CircularProgressIndicator(); Text(stringResource(R.string.own_kinds_loading)) }
                 else -> {
                     if (rows.isEmpty()) item {
-                        Text(stringResource(R.string.own_fields_empty), style = MaterialTheme.typography.titleMedium)
-                        Hint(stringResource(R.string.own_fields_empty_hint))
+                        Panel {
+                            Text(stringResource(R.string.own_fields_empty), style = MaterialTheme.typography.titleMedium)
+                            Muted(stringResource(R.string.own_fields_empty_hint))
+                        }
                     }
-                    item { MainButton(stringResource(if (rows.isEmpty()) R.string.own_fields_add else R.string.own_fields_add_plus), { open(null) }) }
-                    if (rows.isNotEmpty()) item {
-                        Text(stringResource(R.string.plant_form_fields), Modifier.semantics { heading() },
-                            style = MaterialTheme.typography.titleLarge)
+                    item {
+                        PrimaryButton(stringResource(if (rows.isEmpty()) R.string.own_fields_add else R.string.own_fields_add_plus),
+                            enabled = true, onClick = { open(null) })
                     }
+                    if (rows.isNotEmpty()) item { Heading(stringResource(R.string.plant_form_fields)) }
                     items(rows, key = { it.id }) { row ->
                         val source = catalog?.records?.get(row.id)
-                        Column(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.own_fields_edit)) { open(row.id, source) }
-                            .padding(vertical = 10.dp)) {
-                            Text(row.name, style = MaterialTheme.typography.titleMedium)
-                            Text(description(row))
-                            Hint(if (row.uses == 0) stringResource(R.string.own_fields_on_none)
-                                else stringResource(R.string.own_fields_on, plantCount(row.uses)))
+                        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.own_fields_edit)) { open(row.id, source) }) {
+                            Panel {
+                                Text(row.name, style = MaterialTheme.typography.titleMedium)
+                                Body(description(row))
+                                Muted(if (row.uses == 0) stringResource(R.string.own_fields_on_none)
+                                    else stringResource(R.string.own_fields_on, plantCount(row.uses)))
+                            }
                         }
-                        HorizontalDivider()
                     }
                 }
             }
@@ -132,6 +134,10 @@ internal fun OwnFieldsPage(model: OwnFieldsViewModel, collection: CollectionView
         }
     } }
 }
+
+@Composable
+private fun MoreBack(onBack: () -> Unit) =
+    BackButton(stringResource(R.string.more), stringResource(R.string.back), onBack)
 
 @Composable internal fun plantCount(n: Int) = pluralStringResource(R.plurals.rooms_plants, n, n)
 

@@ -6,6 +6,9 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -73,6 +76,29 @@ class OwnFieldsScreenTest {
     }
     private fun click(s: String) { ui.onNodeWithText(s).performScrollTo().performClick() }
     private fun openAdd() { waitFor("No fields of your own yet."); click("Add a field") }
+
+    @Test @Config(qualifiers="da-rDK-w640dp-h360dp-land")
+    fun aPanelKeepsTheWholeSpokenRowAndItsChoiceActionsAtDoubleSize() {
+        val session = OwnFieldsSession(memory, editor, true, { true })
+        runBlocking { session.apply(FieldEdit.Add("Præmie", FieldKind.Choice, "Bladguld", false, false)) }
+        setup()
+        ui.activityRule.scenario.onActivity { activity -> activity.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                StiklingTheme { OwnFieldsPage(model, view, editor, true) {} }
+            }
+        } }
+        ui.waitUntil(15000) { pump(); model.rows(editor)?.size == 1 }
+        ui.onNode(hasText("Tilbage") and hasClickAction()).assertExists()
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Præmie"))
+        val row = ui.onNode(hasText("Præmie") and hasText("Valg: Bladguld") and
+            hasText("På ingen planter endnu") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        assertEquals("Rediger felt", row.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+        row.performClick()
+        ui.onNodeWithContentDescription("Omdøb: Bladguld").performScrollTo().assertHasClickAction()
+        ui.onNodeWithContentDescription("Fjern: Bladguld").performScrollTo().assertHasClickAction()
+        assertEquals(0, saved.get())
+    }
 
     @Test fun failedSaveKeepsDraftAndRetryCreatesExactlyOneRow() {
         show(); openAdd()
