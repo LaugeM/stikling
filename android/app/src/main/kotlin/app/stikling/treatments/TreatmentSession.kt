@@ -16,8 +16,7 @@ import kotlinx.serialization.json.*
 /** A plan or round changed while the form was open. Keep the draft, never revive the record. */
 internal class TreatmentChanged : Exception()
 
-internal fun JsonObject.field(name: String): JsonElement? =
-    entries.lastOrNull { it.key.equals(name, ignoreCase = true) }?.value
+internal fun JsonObject.field(name: String): JsonElement? = webField(name)
 
 private fun RawRecord.live() = data.field("deletedAt").let { it == null || it == JsonNull }
 
@@ -168,7 +167,7 @@ internal class TreatmentSession(
             val newer = details(entry)
             val merged = EditShape(groups = listOf(recipeFields)).merge(details(opened), details(mine), newer, answers)
             val changed = merged.filter { (k, v) -> v != newer[k] }
-            entry = entry.copy(fields = JsonObject(entry.fields.filterKeys { k -> changed.keys.none { it.equals(k, true) } } + changed))
+            entry = entry.withDetailChanges(JsonObject(changed))
         }
         val initial = entry.original
         var result = initial
