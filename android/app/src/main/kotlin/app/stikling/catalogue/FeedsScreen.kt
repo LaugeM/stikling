@@ -38,8 +38,10 @@ import kotlinx.serialization.json.*
     val page=ui.data.feeds!!
 
     if(ui.editor) {
-        CataloguePrimary(R.string.feeds_feeds_add_button, !ui.saving){ui.edit()}
-        Action(R.string.feeds_products_link){toProducts()}
+        Wrap {
+            CataloguePrimary(R.string.feeds_feeds_add_button, !ui.saving){ui.edit()}
+            Action(R.string.feeds_products_link){toProducts()}
+        }
     }
     if(page.feeds.isEmpty()) {
         CatalogueEmpty(R.string.feeds_feeds_empty_title, R.string.feeds_feeds_empty_hint)
@@ -62,11 +64,14 @@ import kotlinx.serialization.json.*
             card.doses.forEach { DoseLine(it, showNoDose = true) }
             if(row.txt("notes").isNotBlank()) Text(row.txt("notes"))
             val measure = { ui.open("measure", row, volumeForm()) }
-            if (!ui.editor && card === page.feeds.first())
-                CataloguePrimary(R.string.feeds_feeds_mix_batch, true, measure)
-            else Action(R.string.feeds_feeds_mix_batch, click = measure)
-            EditDelete(ui,row,if(n>0) stringResource(R.string.feeds_feeds_delete_given,row.txt("name"),plantCount(n))
-                else stringResource(R.string.feeds_feeds_delete_confirm,row.txt("name")))
+            val warning = if(n>0) stringResource(R.string.feeds_feeds_delete_given,row.txt("name"),plantCount(n))
+                else stringResource(R.string.feeds_feeds_delete_confirm,row.txt("name"))
+            Wrap {
+                if (!ui.editor && card === page.feeds.first())
+                    CataloguePrimary(R.string.feeds_feeds_mix_batch, true, measure)
+                else Action(R.string.feeds_feeds_mix_batch, click = measure)
+                EditDelete(ui,row,warning)
+            }
         }
     }}
 }
@@ -98,9 +103,11 @@ import kotlinx.serialization.json.*
 @Composable internal fun DeleteEntry(ui:GardenUi) {
     val row=ui.source;val request=ui.request;val page=ui.owner.page
     Text(ui.draft.txt("message"))
-    Action(R.string.ci_delete,!ui.saving) { ui.submit {
-        commit(request) { feed.delete(page,unchanged(page.kind,row)) }
-    }}
+    FormButtons {
+        Action(R.string.ci_delete,!ui.saving) { ui.submit {
+            commit(request) { feed.delete(page,unchanged(page.kind,row)) }
+        }}
+    }
 }
 @Composable internal fun History(ui:GardenUi,source:JsonObject,items:List<JsonObject>,bottle:Boolean) {
     val last=items.firstOrNull() ?: return
@@ -118,9 +125,11 @@ import kotlinx.serialization.json.*
 @Composable internal fun RemoveCan(ui:GardenUi) {
     val item=ui.source;val request=ui.request
     Header(stringResource(R.string.rooms_remove));Text(ui.day(item.txt("mixedOn")))
-    RemoveAction(ui.day(item.txt("mixedOn")),dated = true,enabled = !ui.saving){ ui.submit {
-        removeShownMix(request, item, ui.owner.page == FeedCatalogue.TreatmentRecipe, ui.language)
-    }}
+    FormButtons {
+        RemoveAction(ui.day(item.txt("mixedOn")),dated = true,enabled = !ui.saving){ ui.submit {
+            removeShownMix(request, item, ui.owner.page == FeedCatalogue.TreatmentRecipe, ui.language)
+        }}
+    }
 }
 /** Use the same measured amounts for the open recipe and for a recovered journal snapshot. */
 @Composable internal fun measuredDoseLine(row: JsonObject, litres: JsonPrimitive): String {
@@ -171,13 +180,14 @@ import kotlinx.serialization.json.*
         if(!isRecipe) OrderHint(r,ui.data.feeds!!.products)
     }
     if(current==r && r.txt("method").isNotBlank()) Text(r.txt("method"))
-    if(!ui.editor) return
     val request=ui.request
-    Action(if(isRecipe) R.string.feeds_recipes_mixed_bottle else R.string.rooms_save,
-        !ui.saving&&v!=null&&current==r) {
-        val n=JsonPrimitive(requireNotNull(v));val mixed=dayNow()
-        ui.submitWithResult {
-            saveCan(request, r, n, mixed, isRecipe)
+    FormButtons {
+        if(ui.editor) Action(if(isRecipe) R.string.feeds_recipes_mixed_bottle else R.string.rooms_save,
+            !ui.saving&&v!=null&&current==r) {
+            val n=JsonPrimitive(requireNotNull(v));val mixed=dayNow()
+            ui.submitWithResult {
+                saveCan(request, r, n, mixed, isRecipe)
+            }
         }
     }
 }
@@ -190,15 +200,17 @@ import kotlinx.serialization.json.*
         val change={k:String,v:JsonElement->ui.set("lines",JsonArray(rows.toMutableList().apply { set(index,row.with(k,v)) }))}
         FilterChip(modifier=androidx.compose.ui.Modifier.heightIn(min=48.dp),enabled=!ui.saving,selected=enabled,onClick={change("selected",JsonPrimitive(!enabled))},label={Text(row.txt("name"))})
         if(row.txt("what")!=row.txt("name")) Text(row.txt("what"))
-        Field(stringResource(R.string.feeds_takeoff_amount_for,row.txt("name"))+" "+unitName(row.txt("unit")),row.txt("amount"),true,
+        Field(stringResource(R.string.feeds_takeoff_amount_for,row.txt("name"))+" "+unitName(row.txt("unit")),localDecimal(row.txt("amount")),true,
             enabled&&!ui.saving){change("amount",JsonPrimitive(it))}
         if(enabled && row.txt("amount").isEmpty()) Text(stringResource(R.string.feeds_takeoff_not_worked_out))
     }
     val chosen=rows.filter{it.txt("selected")=="true"}
     val valid=chosen.all { runCatching { numeric(it.txt("amount")) }.getOrNull()?.let { n->n==JsonNull || n.jsonPrimitive.content.toBigDecimal().signum()>=0 }==true }
-    Action(R.string.feeds_takeoff_confirm,!ui.saving&&valid){
-        ui.submit {
-            acceptStock(request, src, chosen)
+    FormButtons {
+        Action(R.string.feeds_takeoff_confirm,!ui.saving&&valid){
+            ui.submit {
+                acceptStock(request, src, chosen)
+            }
         }
     }
 }

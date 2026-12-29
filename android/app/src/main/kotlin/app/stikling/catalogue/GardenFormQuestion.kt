@@ -15,13 +15,17 @@ import kotlinx.serialization.json.*
 /** The question lives directly above Save, just as on the web. It is not a generic retry:
  * a choice is good only for the two values actually shown, and a deleted row never comes back silently. */
 @Composable
-internal fun EditSave(ui: GardenUi, label: Int, enabled: Boolean, save: (EditAnswers) -> Unit) {
+internal fun EditSave(ui: GardenUi, label: Int, enabled: Boolean, more: @Composable () -> Unit = {},
+                      save: (EditAnswers) -> Unit) {
     val question = ui.model.question
     if (ui.source.isNotEmpty() && question.form == ui.request) {
         NewerVersion(question, GardenWords(LocalContext.current, ui), enabled,
             onBringBack = { save(question.answers) }, onLeave = ui::skip)
     }
-    CataloguePrimary(label, enabled) { save(question.answers) }
+    FormButtons {
+        CataloguePrimary(label, enabled) { save(question.answers) }
+        more()
+    }
 }
 
 private class GardenWords(private val context: Context, private val ui: GardenUi) : EditWords {
@@ -67,6 +71,7 @@ private class GardenWords(private val context: Context, private val ui: GardenUi
             key == "unit" && ui.owner.page != app.stikling.core.feeds.FeedCatalogue.SoilMix -> name(displayDoseUnit(e.content))
             key in setOf("kind","unit","nutrient") -> name(e.content)
             key == "retiredOn" -> ui.day(e.content)
+            key in setOf("amount","per","percent") && ui.language.substringBefore('-') == "da" -> e.content.replace('.', ',')
             else -> e.content
         }
         is JsonArray -> e.mapNotNull { valueOf(key,it) }.joinToString("\n").ifBlank { null }

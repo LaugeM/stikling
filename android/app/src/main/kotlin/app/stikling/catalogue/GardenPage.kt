@@ -222,9 +222,11 @@ internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: 
                                                 else -> R.string.garden_save_failed
                                             }))
                                         }
-                                        sheet(ui)
                                         var discard by rememberSaveable { mutableStateOf(false) }
-                                        OutlineButton(stringResource(R.string.cancel),{ if (dirty) discard=true else close() },enabled=!ui.saving)
+                                        // Every branch of a sheet places Cancel with its own actions, through FormButtons
+                                        CompositionLocalProvider(LocalSheetCancel provides {
+                                            OutlineButton(stringResource(R.string.cancel),{ if (dirty) discard=true else close() },enabled=!ui.saving)
+                                        }) { sheet(ui) }
                                         if(discard) LeaveDialog(stay={discard=false}) { discard=false;close() }
                                         Spacer(Modifier.height(20.dp))
                                     }
@@ -239,6 +241,23 @@ internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: 
 }
 
 @Composable internal fun Header(text: String) = Heading(text)
+
+/** Short buttons and chips sit side by side, and drop to the next line when there is no room. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable internal fun Wrap(content: @Composable () -> Unit) = FlowRow(Modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+
+private val LocalSheetCancel = staticCompositionLocalOf<@Composable () -> Unit> { {} }
+
+/** The last row of a form: its own actions, then Cancel. */
+@Composable internal fun FormButtons(actions: @Composable () -> Unit = {}) {
+    val cancel = LocalSheetCancel.current
+    Wrap { actions(); cancel() }
+}
+
+/** A plain number from the rules, with the decimal comma in Danish. */
+@Composable internal fun localDecimal(plain: String) =
+    if (stringResource(R.string.today_language) == "da") plain.replace('.', ',') else plain
 
 @Composable internal fun catalogueNumbers(): DiaryText {
     val resources = LocalResources.current

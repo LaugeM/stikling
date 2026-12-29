@@ -30,9 +30,11 @@ internal fun GardenUi.edit(src:JsonObject=emptyForm) = open("edit",src,draftFor(
 @Composable internal fun Choice(label:String,current:String,choices:List<String>,enabled:Boolean,
                                name:@Composable (String)->String,select:(String)->Unit) {
     Text(label)
-    choices.forEach { option ->
-        FilterChip(selected=current==option,onClick={select(option)},enabled=enabled,
-            label={Text(name(option))},modifier=androidx.compose.ui.Modifier.heightInTouch())
+    Wrap {
+        choices.forEach { option ->
+            FilterChip(selected=current==option,onClick={select(option)},enabled=enabled,
+                label={Text(name(option))},modifier=androidx.compose.ui.Modifier.heightInTouch())
+        }
     }
 }
 private fun androidx.compose.ui.Modifier.heightInTouch() = this.heightIn(min=48.dp)
@@ -73,20 +75,24 @@ private fun androidx.compose.ui.Modifier.heightInTouch() = this.heightIn(min=48.
         val change={ v:JsonObject -> put(rows.toMutableList().apply { set(index,v) }) }
         if(!isFeed) Field(stringResource(R.string.plant_form_name),row.txt("name"),enabled=!ui.saving) { change(row.with("name",JsonPrimitive(it))) }
         DoseFields(row,"amount",!ui.saving,pickDoseUnit = !isFeed,changed = change)
-        Action(stringResource(R.string.treatment_plans_plans_move_up,index+1),!ui.saving && index>0){ put(FeedScreenRules.move(rows,index,-1), moved(index,-1)) }
-        Action(stringResource(R.string.treatment_plans_plans_move_down,index+1),!ui.saving && index<rows.lastIndex){ put(FeedScreenRules.move(rows,index,1), moved(index,1)) }
-        val removeName = if (isFeed) title else SoilMixPageRules.ingredientName(savedName,title)
-        RemoveAction(removeName,enabled = !ui.saving) { put(rows.toMutableList().apply {removeAt(index)}, rows.indices.filterNot { it == index }) }
+        val rowName = if (isFeed) title else SoilMixPageRules.ingredientName(savedName,title)
+        Wrap {
+            Action(stringResource(R.string.soil_mixes_mixes_move_up,rowName),!ui.saving && index>0){ put(FeedScreenRules.move(rows,index,-1), moved(index,-1)) }
+            Action(stringResource(R.string.soil_mixes_mixes_move_down,rowName),!ui.saving && index<rows.lastIndex){ put(FeedScreenRules.move(rows,index,1), moved(index,1)) }
+            RemoveAction(rowName,enabled = !ui.saving) { put(rows.toMutableList().apply {removeAt(index)}, rows.indices.filterNot { it == index }) }
+        }
     }
     if(isFeed) {
         Text(stringResource(R.string.feeds_feeds_products_to_add))
-        FeedScreenRules.productChoices(products,ui.draft).forEach { p -> Action(p.txt("name"),!ui.saving){ put(rows+FeedScreenRules.newDose(p)) } }
+        Wrap { FeedScreenRules.productChoices(products,ui.draft).forEach { p -> Action(p.txt("name"),!ui.saving){ put(rows+FeedScreenRules.newDose(p)) } } }
         if(products.isEmpty()) Text(stringResource(R.string.feeds_feeds_add_products_first))
         OrderHint(ui.draft,products)
     } else {
         Text(stringResource(R.string.feeds_recipes_ingredients_to_add))
-        FeedScreenRules.ingredientChoices(suggestions,ui.draft).forEach { n -> Action(n,!ui.saving) { put(rows+FeedScreenRules.newIngredient(n)) } }
-        Action(R.string.soil_mixes_mixes_something_else,!ui.saving) { put(rows+FeedScreenRules.newIngredient(null)) }
+        Wrap {
+            FeedScreenRules.ingredientChoices(suggestions,ui.draft).forEach { n -> Action(n,!ui.saving) { put(rows+FeedScreenRules.newIngredient(n)) } }
+            Action(R.string.soil_mixes_mixes_something_else,!ui.saving) { put(rows+FeedScreenRules.newIngredient(null)) }
+        }
     }
 }
 @Composable internal fun OrderHint(form:JsonObject,products:List<JsonObject>) {
@@ -135,7 +141,12 @@ internal fun validationMessage(key: String) = when(key.substringBefore(':')) {
     val recipe=runCatching { tidyFields(page,JsonObject(ui.draft.filterKeys { it!="_nutrients" && it!="_origins" })) }
     val errors=recipe.mapCatching { FeedScreenRules.errors(page,it,nu,products) }.getOrElse { listOf("InvalidNumber") }
     if(ui.draft!=ui.start) errors.forEach { Validation(it) }
-    EditSave(ui,R.string.feeds_save_changes,enabled=!ui.saving&&errors.isEmpty()) { answers ->
+    val label = if (src.isNotEmpty()) R.string.feeds_save_changes else when (page) {
+        FeedCatalogue.Feed -> R.string.feeds_feeds_submit_add
+        FeedCatalogue.Product -> R.string.feeds_product_submit_add
+        else -> R.string.feeds_recipes_add_button
+    }
+    EditSave(ui,label,enabled=!ui.saving&&errors.isEmpty()) { answers ->
         val wanted=recipe.getOrThrow()
         ui.submit {
             commit(request) {

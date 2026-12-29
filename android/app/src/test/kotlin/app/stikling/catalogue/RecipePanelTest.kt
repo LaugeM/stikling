@@ -55,7 +55,8 @@ class RecipePanelTest : GardenUiHarness() {
         rule.onNodeWithText("Add recipe").performScrollTo().performClick()
         rule.waitUntil(12000){rule.onAllNodes(hasSetTextAction() and hasText("Name")).fetchSemanticsNodes().isNotEmpty()}
         rule.onNode(hasSetTextAction() and hasText("Name")).performTextReplacement("Synthetic recipe")
-        rule.onNode(hasClickAction() and hasText("Save changes")).performScrollTo().performClick()
+        // The list behind the sheet has a button with the same words
+        rule.onAllNodes(hasClickAction() and hasText("Add recipe")).onLast().performScrollTo().performClick()
         rule.waitUntil(15000) {
             shadowOf(Looper.getMainLooper()).idle()
             rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() && seen("Synthetic recipe")

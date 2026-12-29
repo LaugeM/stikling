@@ -24,13 +24,16 @@ import kotlinx.serialization.json.*
                 val used=if(n==0) stringResource(R.string.feeds_product_not_logged) else stringResource(R.string.feeds_product_used,
                     plantCount(n),ui.day(card.use.lastUsed.toString()))
                 Text(kindText(f.txt("kind"))+" · "+used)
-                FeedScreenRules.nutrientLabel(f)?.let {Text(it)}
+                FeedScreenRules.nutrientLabel(f)?.let {Text(localDecimal(it))}
                 if(f.txt("defaultDose").isEmpty()) Text(stringResource(R.string.feeds_product_no_usual_dose))
                 else DoseLine(FeedScreenRules.newDose(p), showName = false)
                 if(f.txt("notes").isNotBlank()) Text(f.txt("notes"))
-                if(card.level==FeedSupplyLevel.Have) Action(R.string.feeds_product_running_low){ui.open("low",p)}
-                EditDelete(ui,p,if(n>0)stringResource(R.string.feeds_product_delete_logged,p.txt("name"),plantCount(n))
-                    else stringResource(R.string.feeds_product_delete_confirm,p.txt("name")))
+                val warning=if(n>0)stringResource(R.string.feeds_product_delete_logged,p.txt("name"),plantCount(n))
+                    else stringResource(R.string.feeds_product_delete_confirm,p.txt("name"))
+                Wrap {
+                    if(card.level==FeedSupplyLevel.Have) Action(R.string.feeds_product_running_low){ui.open("low",p)}
+                    EditDelete(ui,p,warning)
+                }
             }
         }}
     },{ui -> when(ui.op) {
@@ -38,7 +41,8 @@ import kotlinx.serialization.json.*
         "delete"->DeleteEntry(ui)
         "low"->{
             val row=ui.source;val request=ui.request
-            Header(row.txt("name"));Action(R.string.feeds_product_running_low,!ui.saving) { ui.submit {
+            Header(row.txt("name"))
+            FormButtons { Action(R.string.feeds_product_running_low,!ui.saving) { ui.submit {
                 commit(request,"supplyEntries") {
                     val product=unchanged("products",row)
                     val state=load(FeedCatalogue.Product,ui.language,FeedScreenLabels(emptyList(),"",""),emptyList())
@@ -48,7 +52,7 @@ import kotlinx.serialization.json.*
                     val supply=find("supplies",StockWrites.productSupplyId(product.key.id))
                     feed.runningLow(product,supply)
                 }
-            }}
+            }} }
         }
     }}, backLabel = backLabel, shownId = shownId)
 
@@ -82,14 +86,14 @@ import kotlinx.serialization.json.*
     val nu=nutrientsOf(ui.draft,ui.source)
     val update={v:FeedNutrients->ui.set("_nutrients",fromNutrients(v))}
     if(FeedScreenRules.showNpk(kind)) FeedScreenRules.npk.forEach { name ->
-        Field(nutrientText(name)+" (%)",nu.text[name].orEmpty(),true,!ui.saving){ update(nu.setNpk(name,it)) }
+        Field(nutrientText(name)+" (%)",localDecimal(nu.text[name].orEmpty()),true,!ui.saving){ update(nu.setNpk(name,it)) }
     }
     FeedScreenRules.nutrientRows(kind,nu.listed).forEach { name ->
-        Field(nutrientText(name)+" (%)",nu.text[name].orEmpty(),true,!ui.saving){ update(nu.copy(text=nu.text+(name to it))) }
+        Field(nutrientText(name)+" (%)",localDecimal(nu.text[name].orEmpty()),true,!ui.saving){ update(nu.copy(text=nu.text+(name to it))) }
         RemoveAction(nutrientText(name),enabled = !ui.saving){update(nu.remove(name))}
     }
     Text(stringResource(R.string.feeds_product_nutrients_to_add))
-    FeedScreenRules.addableNutrients(kind,nu.listed).forEach { name -> Action(nutrientText(name),!ui.saving){update(nu.add(name))} }
+    Wrap { FeedScreenRules.addableNutrients(kind,nu.listed).forEach { name -> Action(nutrientText(name),!ui.saving){update(nu.add(name))} } }
     FormField(ui,"notes",R.string.plant_page_notes)
     SaveFeedForm(ui,emptyList())
 }

@@ -28,13 +28,16 @@ import app.stikling.core.feeds.*
                 if(r.txt("method").isNotBlank()) { Header(stringResource(R.string.feeds_recipes_how_to_use));Text(r.txt("method")) }
                 r.txt("daysBeforeEating").toIntOrNull()?.takeIf{it>0}?.let {Text(pluralStringResource(R.plurals.feeds_wait_days,it,it))}
                 History(ui,r,card.bottles,true)
-                if (FeedScreenRules.canMeasureRecipe(r)) {
-                    val measure = { ui.open("measure", r, volumeForm()) }
-                    if (card === firstReadable) CataloguePrimary(R.string.feeds_recipes_mix_batch, true, measure)
-                    else Action(R.string.feeds_recipes_mix_batch, click = measure)
+                val warning=if(n>0)stringResource(R.string.feeds_recipes_delete_used,r.txt("name"),uses)
+                    else stringResource(R.string.feeds_recipes_delete,r.txt("name"))
+                Wrap {
+                    if (FeedScreenRules.canMeasureRecipe(r)) {
+                        val measure = { ui.open("measure", r, volumeForm()) }
+                        if (card === firstReadable) CataloguePrimary(R.string.feeds_recipes_mix_batch, true, measure)
+                        else Action(R.string.feeds_recipes_mix_batch, click = measure)
+                    }
+                    EditDelete(ui,r,warning)
                 }
-                EditDelete(ui,r,if(n>0)stringResource(R.string.feeds_recipes_delete_used,r.txt("name"),uses)
-                    else stringResource(R.string.feeds_recipes_delete,r.txt("name")))
             }
         }}
     },{ui -> when(ui.op) {
