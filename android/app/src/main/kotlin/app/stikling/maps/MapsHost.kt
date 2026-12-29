@@ -8,6 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -24,6 +26,13 @@ import app.stikling.core.storage.*
 import app.stikling.core.today.*
 import app.stikling.edits.*
 import app.stikling.plantform.GuardForm
+import app.stikling.problems.BackButton
+import app.stikling.problems.Buttons
+import app.stikling.problems.Heading
+import app.stikling.problems.Page
+import app.stikling.problems.PrimaryButton
+import app.stikling.problems.QuietButton
+import app.stikling.problems.SecondaryButton
 import app.stikling.storage.saveWrites
 import app.stikling.core.settings.personalUnits
 import java.util.UUID
@@ -44,15 +53,34 @@ internal sealed interface MapLink {
     data class Case(val id:String):MapLink
 }
 
+/** When the same screen can open from different stacks, its host supplies the actual
+ * previous screen's localized name (including More for a direct menu entry). */
+internal val LocalMapParentLabel = compositionLocalOf<String?> { null }
+
 @Composable
-internal fun MapPage(content:@Composable ColumnScope.()->Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement=Arrangement.spacedBy(10.dp),content=content)
+internal fun MapBack(defaultLabel: String, enabled: Boolean = true, go: () -> Unit) {
+    val label = LocalMapParentLabel.current ?: defaultLabel
+    if (enabled) {
+        BackButton(label, go)
+    } else {
+        // The shared button has no enabled argument. Keep the old saving guard for
+        // touch, keyboard and accessibility without changing the shared component.
+        Box(Modifier.alpha(.38f).clearAndSetSemantics {
+            contentDescription = label
+            role = Role.Button
+            disabled()
+        }) { BackButton(label) {} }
+    }
 }
-@Composable internal fun MapHeading(title:String) = Text(title,Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
-@Composable internal fun Notice(title:String) = Text(title,Modifier.semantics { liveRegion=LiveRegionMode.Polite })
-@Composable internal fun Action(title:String,enabled:Boolean=true,go:()->Unit)=OutlineButton(title,go,enabled=enabled)
-@Composable internal fun OpenMaps(active:ActiveRecords,path:String,revision:Long,edit:Boolean,back:()->Unit,body:@Composable (MapsSession,MapBook)->Unit)=
+
+@Composable
+internal fun MapPage(content: @Composable ColumnScope.() -> Unit) = Page(content = content)
+
+@Composable internal fun MapHeading(title: String) = Heading(title)
+@Composable internal fun Notice(title: String) = Text(title, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+@Composable internal fun Action(title: String, enabled: Boolean = true, go: () -> Unit) =
+    SecondaryButton(title, enabled, go)
+@Composable internal fun OpenMaps(active:ActiveRecords,path:String,revision:Long,edit:Boolean,back:()->Unit,unloadedParent:String,body:@Composable (MapsSession,MapBook)->Unit)=
     RecordsPage(active) { key(active.space.id,active.personId,active.role,path) {
         val app=LocalContext.current.applicationContext as StiklingApplication
         val language=stringResource(R.string.today_language)
@@ -75,7 +103,7 @@ internal fun MapPage(content:@Composable ColumnScope.()->Unit) {
         }
         val s=session;val b=book
         if(s!=null&&b!=null&&!error&&(!edit||active.canEdit)) body(s,b) else MapPage {
-            Action(stringResource(R.string.back),go=back)
+            MapBack(unloadedParent,go=back)
             when{edit&&!active.canEdit->Notice(stringResource(R.string.map_not_editor))
                 error->{Notice(stringResource(R.string.problems_app_read_failed));Action(stringResource(R.string.rooms_try_again)){retry++}}
                 else->CircularProgressIndicator()}
@@ -129,12 +157,34 @@ internal fun MapEditor(
     GuardForm("maps|$room|$token",active.space.id,null,form.dirty||invalidInput||write.busy,false,leave=back,saving=write.busy)
     val latestBack by rememberUpdatedState(back)
     LaunchedEffect(write.completed){if(write.completed>0)(after?:latestBack).invoke()}
-    if(ask) AlertDialog(onDismissRequest={ask=false},title={Text(stringResource(R.string.map_home_unsaved))},
-        confirmButton={TextButton({if(!write.busy&&!invalidInput){ask=false;after=leaveAfter;write.save(session,form)}},enabled=!invalidInput){Text(stringResource(R.string.map_home_save_and_go))}},
-        dismissButton={Column {TextButton({ask=false;(leaveAfter?:back).invoke()}){Text(stringResource(R.string.map_home_go_without_saving))}
-            TextButton({ask=false}){Text(stringResource(R.string.rooms_cancel))} }})
-    MapPage{
-        Action(stringResource(R.string.back),!write.busy){leave()}
+    if (ask) {
+        Dialog(onDismissRequest = { ask = false }) {
+            Surface(shape = MaterialTheme.shapes.extraLarge) {
+                // In short landscape at large text the title and all three choices
+                // must scroll together; none of them is a fixed-height footer.
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Heading(stringResource(R.string.map_home_unsaved))
+                    PrimaryButton(stringResource(R.string.map_home_save_and_go), !write.busy && !invalidInput, {
+                        ask = false
+                        after = leaveAfter
+                        write.save(session, form)
+                    })
+                    Action(stringResource(R.string.map_home_go_without_saving)) {
+                        ask = false
+                        (leaveAfter ?: back).invoke()
+                    }
+                    QuietButton(stringResource(R.string.rooms_cancel), true, { ask = false })
+                }
+            }
+        }
+    }
+    MapPage {
+        val parent = if (room == null) stringResource(R.string.map_home_title)
+            else book.place(room)?.let { stringResource(R.string.map_title, it.name) } ?: stringResource(R.string.map_room_list)
+        MapBack(parent, !write.busy) { leave() }
         if(form.missingEdited(book))Notice(stringResource(R.string.map_place_disappeared))
         content(form,canChange,{ if(!write.busy&&write.completed==0)text=Json.encodeToString(it) },{ go->
             if(!write.busy){if(form.dirty||invalidInput){leaveAfter=go;ask=true}else go()}
@@ -148,7 +198,9 @@ internal fun MapEditor(
         }
         if(write.gone) Notice(stringResource(R.string.map_map_changed))
         if(write.error) Notice(stringResource(R.string.problems_app_save_failed))
-        Button({if(!write.busy)write.save(session,form)},enabled=canChange&&!invalidInput){Text(stringResource(R.string.rooms_save))}
-        Action(stringResource(R.string.rooms_cancel),!write.busy){leave()}
+        Buttons {
+            PrimaryButton(stringResource(R.string.rooms_save), canChange && !invalidInput, { write.save(session, form) })
+            Action(stringResource(R.string.rooms_cancel), !write.busy) { leave() }
+        }
     }
 }

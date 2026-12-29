@@ -33,6 +33,28 @@ class MapsSessionTest {
     private suspend fun draft(s:MapsSession):MapForm{val b=s.book();return MapForm.home(b).move(mid(1),RoomMove.Turn)}
     private suspend fun seed()=memory.saveLocal(listOf(mapRoom(1),mapRoom(2)))
 
+    /** Same two rooms, edit round-trip and save as the large-text screen. This
+     * resolves layout/order independently of how the buttons happen to be drawn. */
+    @Test fun movingAndTurningTheFirstRoomSurvivesDraftRoundTripAndOnlySaveWrites()=runBlocking {
+        memory.saveLocal(listOf(mapRoom(1, "Hall"), mapRoom(2, "Studio")))
+        val s = session()
+        val book = s.book()
+        val hall = mid(1)
+        val studio = mid(2)
+        assertEquals(listOf(RoomPosition(hall, 0, 0, 0), RoomPosition(studio, 1, 0, 0)), book.home().map { it.at })
+        val moved = MapForm.home(book).move(hall, RoomMove.Closer)
+        val turned = Json.decodeFromString<MapForm>(Json.encodeToString(moved.move(hall, RoomMove.Turn))).withBook(book)
+        val expected = listOf(RoomPosition(studio, 0, 0, 0), RoomPosition(hall, 0, 1, 1))
+        assertEquals(expected, book.home(turned.positions()).map { it.at })
+        assertTrue(turned.dirty)
+        assertEquals(0, store.writes)
+        assertEquals(book, s.book())
+        s.save(turned, emptyMap())
+        assertEquals(expected, s.book().home().map { it.at })
+        assertEquals(1, store.writes)
+        assertEquals(1, signals)
+    }
+
     @Test fun failedTransactionAndRetryUseOneAtomicWriteAndOneSignal()=runBlocking{
         seed();val s=session();val f=draft(s);val before=memory.list(MainSpaces.collection,"places").map{it.json}
         store.fail=true;assertTrue(runCatching{s.save(f,emptyMap())}.isFailure);assertEquals(before,memory.list(MainSpaces.collection,"places").map{it.json});assertEquals(0,signals)

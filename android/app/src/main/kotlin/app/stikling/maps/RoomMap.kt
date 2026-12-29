@@ -9,6 +9,12 @@ import androidx.compose.ui.res.stringResource
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.core.rooms.*
+import app.stikling.problems.Buttons
+import app.stikling.problems.Label
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
+import app.stikling.problems.Title
 import kotlinx.coroutines.*
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
@@ -43,9 +49,9 @@ private fun lightText(lux:Int,s:MapsSession):String {
 @Composable
 internal fun RoomMap(active:ActiveRecords, revision:Long, roomId:String, subject:String?=null, colour:String?=null, back:()->Unit,open:(MapLink)->Unit){
     var changes by rememberSaveable(active.space.id,roomId){mutableIntStateOf(0)}
-    OpenMaps(active,"room|$roomId|$subject|$colour",revision+changes,false,back){session,b->
+    OpenMaps(active,"room|$roomId|$subject|$colour",revision+changes,false,back,stringResource(R.string.map_room_list)){session,b->
         val p=b.room(roomId)
-        if(p==null)MapPage{Action(stringResource(R.string.back),go=back);Notice(stringResource(R.string.map_no_access));Action(stringResource(R.string.map_room_list)){open(MapLink.Place(null))}}
+        if(p==null)MapPage{MapBack(stringResource(R.string.map_room_list),go=back);Notice(stringResource(R.string.map_no_access));Action(stringResource(R.string.map_room_list)){open(MapLink.Place(null))}}
         else RoomView(session,b,p,roomId,subject,colour,back,open){changes++}
     }
 }
@@ -106,11 +112,27 @@ internal fun RoomView(s:MapsSession,book:MapBook,room:MapPlace,requested:String,
     val loose=items.filter{it.at==room.id}
     if(loose.isNotEmpty())tiles.add(MapTile(room.id,FloorBox(scene.w*.39,scene.d*.39,scene.w*.22,scene.d*.22),0.0,0.0,loose.map{it.id to group(it)},true,MapSide.Middle,symbols=symbols,paint=paint,light=overlay?.light?.get(room.id)?.level,lamp=paint==Paint.Light&&overlay?.light?.get(room.id)?.lamps?.isNotEmpty()==true))
     MapPage{
-        Action(stringResource(R.string.back),go=back);MapHeading(stringResource(R.string.map_title,room.name))
-        if(scene.guessed)Text(stringResource(R.string.map_guess))
-        if(editor)Action(stringResource(R.string.map_arrange)){open(MapLink.Arrange(room.id,selected?.takeUnless{it==room.id}))}
-        if(!room.left&&s.active.canLog&&items.isNotEmpty())Action(stringResource(R.string.map_go_round_from_here)){open(MapLink.Round(room.id,selected))}
-        Text(stringResource(R.string.map_colours));for(mode in Paint.entries)Action(stringResource(mode.caption),mode!=paint){paint=mode}
+        MapBack(items.find { it.id == subject }?.name ?: room.name, go = back)
+        Title(stringResource(R.string.map_title, room.name))
+        Muted(stringResource(if (scene.guessed) R.string.map_guess else R.string.map_bar_label))
+        val round = !room.left && s.active.canLog && items.isNotEmpty()
+        if (editor || round) Buttons {
+            if (editor) {
+                val arrange = stringResource(R.string.map_arrange)
+                val go = { open(MapLink.Arrange(room.id, selected?.takeUnless { it == room.id })) }
+                if (!round && picked == null && moving == null) PrimaryButton(arrange, true, go)
+                else Action(arrange, go = go)
+            }
+            if (round) {
+                val label = stringResource(R.string.map_go_round_from_here)
+                val go = { open(MapLink.Round(room.id, selected)) }
+                if (picked == null && moving == null) PrimaryButton(label, true, go) else Action(label, go = go)
+            }
+        }
+        Panel {
+            Label(stringResource(R.string.map_colours))
+            Buttons { for(mode in Paint.entries) Action(stringResource(mode.caption),mode!=paint){paint=mode} }
+        }
         if(paint!=Paint.Plants) {
             if(paint==Paint.Water||paint==Paint.Light)Text(stringResource(paint.note))
             if(overlayError){Notice(stringResource(R.string.problems_app_read_failed));Action(stringResource(R.string.rooms_try_again)){retry++}}
@@ -128,8 +150,10 @@ internal fun RoomView(s:MapsSession,book:MapBook,room:MapPlace,requested:String,
         val focal=tiles.firstOrNull{zoom&&it.id==selected}
         val show=if(focal==null)tiles else listOf(focal.copy(box=FloorBox(.12,.12,focal.box.width,focal.box.depth)))
         MapDrawing(focal?.let{it.box.width+.24}?:scene.w,focal?.let{it.box.depth+.24}?:scene.d,focal?.let{maxOf(.5,it.top+.3)}?:scene.h,show,view,turn,pickedId?:selected,stringResource(R.string.map_title,room.name),::pick)
-        for(v in DrawingView.entries)Action(stringResource(v.caption),view!=v){view=v}
-        Action(stringResource(if(view==DrawingView.Wall)R.string.map_next_wall else R.string.map_turn)){turn=(turn+1)%4}
+        Buttons {
+            for(v in DrawingView.entries)Action(stringResource(v.caption),view!=v){view=v}
+            Action(stringResource(if(view==DrawingView.Wall)R.string.map_next_wall else R.string.map_turn)){turn=(turn+1)%4}
+        }
         if(view==DrawingView.Wall)Notice(stringResource(listOf(MapSide.Back,MapSide.Left,MapSide.Front,MapSide.Right)[turn].caption))
         if(selected!=null)Action(stringResource(R.string.map_whole_room)){pickedId=null;selected=null;zoom=false;moving=null}
         if(book.rooms.count{!it.left}>1)Action(stringResource(R.string.map_whole_home)){open(MapLink.Home(room.id,picked?.takeUnless{it.cutting}?.id,picked?.takeIf{it.cutting}?.id))}
@@ -147,18 +171,18 @@ internal fun RoomView(s:MapsSession,book:MapBook,room:MapPlace,requested:String,
         }
         if(error)Notice(stringResource(R.string.problems_app_save_failed))
         val beingMoved=items.find{it.id==moving}
-        if(beingMoved!=null&&editor){
+        if(beingMoved!=null&&editor) Panel {
             MapHeading(stringResource(R.string.map_move_where,beingMoved.name))
             for(dest in book.rooms.filter{!it.left})for(place in listOf(dest)+book.spots.filter{it.parent==dest.id}){
                 Action(if(place==dest)dest.name else dest.name+" / "+place.name,!busy&&place.id!=beingMoved.at){move(beingMoved,place.id,null)}
             }
             OutlinedTextField(typed,{if(!busy)typed=it},Modifier.fillMaxWidth(),enabled=!busy,label={Text(stringResource(R.string.map_move_another_room))})
-            Action(stringResource(R.string.map_move),!busy&&typed.isNotBlank()){move(beingMoved,null,typed)}
+            PrimaryButton(stringResource(R.string.map_move),!busy&&typed.isNotBlank(),{move(beingMoved,null,typed)})
             Action(stringResource(R.string.rooms_cancel),!busy){moving=null}
-        }else if(picked!=null){
+        }else if(picked!=null) Panel {
             MapHeading(picked.name)
             if(paint!=Paint.Plants)Text(colourText(s,paint,overlay,picked))
-            Action(stringResource(if(picked.cutting)R.string.map_open_cutting else R.string.map_open_plant)){open(MapLink.Subject(picked.id,picked.cutting))}
+            PrimaryButton(stringResource(if(picked.cutting)R.string.map_open_cutting else R.string.map_open_plant), true, {open(MapLink.Subject(picked.id,picked.cutting))})
             if(editor)Action(stringResource(R.string.map_move)){moving=picked.id;typed=""}
             Action(if(picked.at==room.id)stringResource(R.string.map_all_elsewhere) else stringResource(R.string.map_all_on_spot,book.place(picked.at.orEmpty())?.name.orEmpty())){pickedId=null}
         }
@@ -166,23 +190,25 @@ internal fun RoomView(s:MapsSession,book:MapBook,room:MapPlace,requested:String,
         if(items.isEmpty()&&scene.spots.isEmpty()){Text(stringResource(R.string.map_empty,room.name));Text(stringResource(R.string.map_empty_hint))}
         for(id in scene.spots.map{it.id}+listOfNotNull(room.id.takeIf{loose.isNotEmpty()})){
             val at=book.place(id)?:continue;val here=items.filter{it.at==id}
-            Action(if(id==room.id)stringResource(R.string.map_elsewhere) else at.name){if(moving!=null)pick(id) else {selected=if(selected==id)null else id;pickedId=null}}
-            Text(stringResource(R.string.map_spot_counts,here.count{!it.cutting},here.count{it.cutting}))
-            if(paint==Paint.Light)overlay?.light?.get(id)?.let{light->
-                Text(if(light.lux!=null)stringResource(R.string.map_light_reading,lightText(light.lux!!,s),mapDate(light.day,s.language,s.dateOrder))else stringResource(R.string.map_light_no_reading))
-                light.lamps.forEach{Text(stringResource(R.string.map_under_grow_light,it))}
-            }
-            if(paint==Paint.Pests && overlay!=null){
-                val found=here.mapNotNull{item->overlay!!.pests[item.id]?.takeIf{it.mark==MapPest.Seen}?.let{p->item.name to p.cases}}
-                for(c in found.flatMap{it.second}.distinct()){val names=found.filter{c in it.second}.joinToString(", "){it.first}
-                    Action(stringResource(R.string.map_pest_seen_on,caseName(c),names)){open(MapLink.Case(c))}}
-            }
-            if(selected==id){if(here.isEmpty())Text(stringResource(R.string.map_nothing_here))
-                for(item in here){
-                    Action(item.name){pick(item.id)}
-                    if(paint!=Paint.Plants&&!(paint==Paint.Pests&&overlay?.pests?.get(item.id)?.mark==MapPest.None))Text(colourText(s,paint,overlay,item))
-                    if(paint==Paint.Pests){val pest=overlay?.pests?.get(item.id);pest?.cases?.forEach{c->Action(caseName(c)){open(MapLink.Case(c))}}
-                        if(s.active.canEdit&&!room.left&&pest?.mark==MapPest.ToCheck)Action(stringResource(R.string.map_seen_no_signs),!busy){inspect(item.id,false)}}
+            Panel {
+                Action(if(id==room.id)stringResource(R.string.map_elsewhere) else at.name){if(moving!=null)pick(id) else {selected=if(selected==id)null else id;pickedId=null}}
+                Muted(stringResource(R.string.map_spot_counts,here.count{!it.cutting},here.count{it.cutting}))
+                if(paint==Paint.Light)overlay?.light?.get(id)?.let{light->
+                    Text(if(light.lux!=null)stringResource(R.string.map_light_reading,lightText(light.lux!!,s),mapDate(light.day,s.language,s.dateOrder))else stringResource(R.string.map_light_no_reading))
+                    light.lamps.forEach{Text(stringResource(R.string.map_under_grow_light,it))}
+                }
+                if(paint==Paint.Pests && overlay!=null){
+                    val found=here.mapNotNull{item->overlay!!.pests[item.id]?.takeIf{it.mark==MapPest.Seen}?.let{p->item.name to p.cases}}
+                    for(c in found.flatMap{it.second}.distinct()){val names=found.filter{c in it.second}.joinToString(", "){it.first}
+                        Action(stringResource(R.string.map_pest_seen_on,caseName(c),names)){open(MapLink.Case(c))}}
+                }
+                if(selected==id){if(here.isEmpty())Text(stringResource(R.string.map_nothing_here))
+                    for(item in here){
+                        Action(item.name){pick(item.id)}
+                        if(paint!=Paint.Plants&&!(paint==Paint.Pests&&overlay?.pests?.get(item.id)?.mark==MapPest.None))Text(colourText(s,paint,overlay,item))
+                        if(paint==Paint.Pests){val pest=overlay?.pests?.get(item.id);pest?.cases?.forEach{c->Action(caseName(c)){open(MapLink.Case(c))}}
+                            if(s.active.canEdit&&!room.left&&pest?.mark==MapPest.ToCheck)Action(stringResource(R.string.map_seen_no_signs),!busy){inspect(item.id,false)}}
+                    }
                 }
             }
         }
