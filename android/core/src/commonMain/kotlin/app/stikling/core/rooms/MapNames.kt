@@ -16,7 +16,7 @@ internal object MapNames {
     fun guess(name:String):Furniture? {
         if(OnTheWall.containsMatchIn(name))return Furniture.WallShelf
         if(OnlyBed.matches(name))return Furniture.RaisedBed
-        val floorWords = Regex("""(?i)\b(ground|first|second|third|top|upper|lower|1st|2nd|3rd)\s+floor\b""")
+        val floorWords = Regex("""\b(ground|first|second|third|top|upper|lower|1st|2nd|3rd)\s+floor\b""", RegexOption.IGNORE_CASE)
         return Nearby.split(name).firstNotNullOfOrNull { part ->
             when {
                 WallShelfName.containsMatchIn(part)->Furniture.WallShelf
