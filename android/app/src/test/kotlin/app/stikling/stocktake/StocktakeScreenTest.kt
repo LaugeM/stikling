@@ -168,9 +168,9 @@ class StocktakeScreenTest {
         // This portrait layout pins the save button below the scrolling fields.
         ui.onNodeWithText("Mark as sold").assertIsDisplayed().assertIsEnabled().performClick()
         waitForText("Garden mint marked as gone")
-        val saved = runBlocking { app.records.open().find(RecordKey(space, "plants", plantId)) }!!
-        assertEquals(JsonPrimitive("Sold"), saved.data["status"])
-        assertEquals(JsonPrimitive("A friend"), saved.data["leftTo"])
+        val plant = runBlocking { app.records.open().find(RecordKey(space, "plants", plantId)) }!!
+        assertEquals(JsonPrimitive("Sold"), plant.data["status"])
+        assertEquals(JsonPrimitive("A friend"), plant.data["leftTo"])
     }
 
     @Test fun theDepartureSheetShowsACompetingValueAndKeepingItDoesNotAnnounceGone() {
