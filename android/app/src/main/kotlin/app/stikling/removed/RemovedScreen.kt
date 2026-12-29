@@ -105,6 +105,7 @@ internal fun RemovedContent(
                     RemovedNotice.Failed -> NoticeText(stringResource(R.string.recently_removed_error,
                         stringResource(R.string.rooms_try_later)))
                     RemovedNotice.EarlierUnfinished -> NoticeText(stringResource(R.string.recently_removed_put_back_unfinished))
+                    RemovedNotice.PhotoBusy -> NoticeText(stringResource(R.string.recently_removed_photo_busy))
                     RemovedNotice.Gone -> NoticeText(stringResource(R.string.recently_removed_put_back_failed))
                     is RemovedNotice.Done -> {
                         val row = notice.row

@@ -25,4 +25,5 @@
         <item quantity="one">%1$d thing removed on another device can only be put back on that device.</item>
         <item quantity="other">%1$d things removed on another device can only be put back on that device.</item>
     </plurals>
+    <string name="recently_removed_photo_busy">Stikling is busy. The photo is still removed. Try again in a moment.</string>
 </resources>

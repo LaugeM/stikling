@@ -148,7 +148,7 @@ class TagsScreenTest {
         search("Not a plant")
         waitFor("No plant matches that.")
         click("Save"); waitFor("Tagged 2 plants.")
-        ui.onNodeWithContentDescription("New name for Window").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Rename Window").performScrollTo().performClick()
         ui.onNode(hasSetTextAction() and hasText("New name for Window")).performTextReplacement("Existing")
         click("Save"); waitFor("2 plants now tagged Existing, which you were already using.")
         val changed = runBlocking { memory.list(MainSpaces.collection, "plants") }
@@ -158,7 +158,7 @@ class TagsScreenTest {
     @Test fun aTagChangedElsewhereAsksBeforeRenaming() {
         show(tagPlant(1, ""","tags":["Old"]"""))
         waitFor("Old")
-        ui.onNodeWithContentDescription("New name for Old").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Rename Old").performScrollTo().performClick()
         ui.onNode(hasSetTextAction() and hasText("New name for Old")).performTextReplacement("New")
         runBlocking { memory.saveLocal(listOf(tagPlant(2, ""","tags":["Old"]"""))) }
         click("Save")

@@ -5,6 +5,7 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.stikling.ActiveRecords
+import app.stikling.PhotoRestoreBusy
 import app.stikling.StiklingApplication
 import app.stikling.core.tidy.*
 import app.stikling.storage.EarlierRestoreUnfinishedException
@@ -15,6 +16,7 @@ import kotlinx.datetime.TimeZone
 internal sealed interface RemovedNotice {
     data class Done(val row: RemovedPageRow, val mediaPending: Boolean = false) : RemovedNotice
     data object EarlierUnfinished : RemovedNotice
+    data object PhotoBusy : RemovedNotice
     data object Gone : RemovedNotice
     data object Failed : RemovedNotice
 }
@@ -81,6 +83,9 @@ internal class RemovedScreenState(
                     load(active, labels)
                 }
             } catch (e: CancellationException) { throw e }
+            catch (_: PhotoRestoreBusy) {
+                if (current() == active && requested == active) message = active to RemovedNotice.PhotoBusy
+            }
             catch (_: EarlierRestoreUnfinishedException) {
                 if (current() == active && requested == active) {
                     message = active to RemovedNotice.EarlierUnfinished
@@ -107,7 +112,11 @@ internal class RemovedViewModel(application: Application) : AndroidViewModel(app
                 TimeZone.currentSystemDefault())
         },
         put = { session, row, labels ->
-            withContext(Dispatchers.Default) { app.sync.whilePuttingBack(session.active) { session.restore(row, labels) } }
+            withContext(Dispatchers.Default) {
+                if (row.item.kind == RemovedKind.Photo) {
+                    app.sync.whilePuttingBackPhoto(session.active) { session.restore(row, labels) }
+                } else session.restore(row, labels)
+            }
         },
         changed = app.sync::localWrite,
         loadPage = { session, labels -> withContext(Dispatchers.Default) { session.load(labels) } })

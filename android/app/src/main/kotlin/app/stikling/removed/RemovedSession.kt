@@ -32,7 +32,7 @@ internal class RemovedSession(
             .also { checkAccess() }
     }
 
-    /** Called with sync paused. A different removal of the same id is not consent to restore it. */
+    /** Photo restores run with sync paused. A different removal of the same id is not consent to restore it. */
     suspend fun restore(shown: RemovedPageRow, labels: RemovedPageLabels): RemovedRestored? {
         checkAccess()
         return media.withSpaceLock(space) {

@@ -102,7 +102,7 @@ internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBac
                     Column(line) {
                         Heading(tag.name)
                         Text(pluralStringResource(R.plurals.ci_plants, tag.plants, tag.plants))
-                        val label = stringResource(R.string.rooms_new_name, tag.name)
+                        val label = stringResource(R.string.tags_rename_named, tag.name)
                         OutlineButton(stringResource(R.string.rooms_rename), { start(tag.name) },
                             Modifier.semantics { contentDescription = label }, enabled = !busy)
                     }

@@ -78,6 +78,7 @@ internal data class ActiveRecords(
     val canLog = canRound || role == CollectionRole.Helper
 }
 
+internal class PhotoRestoreBusy : Exception()
 internal class RestoreNeedsConnection(cause: Exception) : Exception(cause)
 internal class RestoreAccessDenied : Exception()
 
@@ -599,9 +600,15 @@ internal class AppSync(
     }
 
     /** A local Put back stages its photo-upload receipt while no sync can consume that queue. */
-    suspend fun <T> whilePuttingBack(active: ActiveRecords, action: suspend () -> T): T = operations.withLock {
-        check(active.canEdit && active == state.value.active)
-        action()
+    suspend fun <T> whilePuttingBackPhoto(active: ActiveRecords, action: suspend () -> T): T {
+        // Never block navigation while a network operation holds this lock.
+        if (!operations.tryLock()) throw PhotoRestoreBusy()
+        try {
+            check(active.canEdit && active == state.value.active)
+            return action()
+        } finally {
+            operations.unlock()
+        }
     }
 
     suspend fun restore(active: ActiveRecords, parts: List<File>) = operations.withLock {

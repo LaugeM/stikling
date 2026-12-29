@@ -25,4 +25,5 @@
         <item quantity="one">%1$d ting er fjernet på en anden enhed og kan kun sættes tilbage der.</item>
         <item quantity="other">%1$d ting er fjernet på en anden enhed og kan kun sættes tilbage der.</item>
     </plurals>
+    <string name="recently_removed_photo_busy">Stikling er optaget. Billedet er stadig fjernet. Prøv igen om lidt.</string>
 </resources>

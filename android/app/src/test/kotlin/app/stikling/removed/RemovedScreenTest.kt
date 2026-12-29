@@ -54,6 +54,13 @@ class RemovedScreenTest {
         ui.onNodeWithText("Recently removed").assertExists()
     }
 
+    @Test fun aBusyPhotoQueueLeavesBackAndRetryAvailable() {
+        show { RemovedContent(true, full, false, RemovedNotice.PhotoBusy, false, {}, {}, {}, {}) }
+        ui.onNodeWithText("The photo is still removed.", substring = true).assertExists()
+        ui.onNodeWithText("Back").assertIsEnabled()
+        ui.onNodeWithContentDescription("Put back Fern").assertIsEnabled()
+    }
+
     @Test fun listShowsAgeCountAndTheDeviceNote() {
         show { RemovedContent(true, full, false, null, false, {}, {}, {}, {}) }
         ui.onNodeWithText("Plants (1)").assertExists()
