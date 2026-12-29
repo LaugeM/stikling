@@ -8,7 +8,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -47,18 +46,7 @@ internal val LocalMapParentLabel = compositionLocalOf<String?> { null }
 
 @Composable
 internal fun MapBack(defaultLabel: String, enabled: Boolean = true, go: () -> Unit) {
-    val label = LocalMapParentLabel.current ?: defaultLabel
-    if (enabled) {
-        BackButton(label, go)
-    } else {
-        // The shared button has no enabled argument. Keep the old saving guard for
-        // touch, keyboard and accessibility without changing the shared component.
-        Box(Modifier.alpha(.38f).clearAndSetSemantics {
-            contentDescription = label
-            role = Role.Button
-            disabled()
-        }) { BackButton(label) {} }
-    }
+    BackButton(LocalMapParentLabel.current ?: defaultLabel, go, enabled)
 }
 
 @Composable
