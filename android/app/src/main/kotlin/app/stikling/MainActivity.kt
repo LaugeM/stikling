@@ -97,6 +97,7 @@ import app.stikling.plantform.rememberUnsavedForms
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.problems.LocalReportProblem
 import app.stikling.problems.ProblemsRoute
+import app.stikling.propagations.ImportLink
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
 import app.stikling.round.OnePlantRoute
@@ -660,8 +661,8 @@ internal fun StiklingApp(
                             sync.active == null && (current != Tab.More || more.current is MoreDestination.CollectionPage) ->
                                 CollectionUnavailable(sync)
                             current == Tab.Plants -> plants(addPlant) { addPlant = false }
-                            current == Tab.Propagate -> PropagationRoute(collection, startNew = startPropagation, onStarted = { startPropagation = false }) { add ->
-                                EmptyPage(Tab.Propagate, add)
+                            current == Tab.Propagate -> PropagationRoute(collection, startNew = startPropagation, onStarted = { startPropagation = false }) { add, openImport ->
+                                EmptyPage(Tab.Propagate, add, openImport)
                             }
                             current != Tab.More -> EmptyPage(current)
                             else -> when (val destination = more.current) {
@@ -764,7 +765,7 @@ private fun BottomNavigation(current: Tab, select: (Tab) -> Unit) {
 }
 
 @Composable
-private fun EmptyPage(tab: Tab, start: (() -> Unit)? = null) {
+private fun EmptyPage(tab: Tab, start: (() -> Unit)? = null, openImport: (() -> Unit)? = null) {
     val title = requireNotNull(tab.emptyTitle)
     val text = requireNotNull(tab.emptyText)
     Column(
@@ -785,6 +786,7 @@ private fun EmptyPage(tab: Tab, start: (() -> Unit)? = null) {
             }
         }, actions = if (start == null) null else ({
             Button(start, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = ControlShape) { Text(stringResource(R.string.batch_form_start)) }
+            if (openImport != null) ImportLink(openImport)
         }))
     }
 }

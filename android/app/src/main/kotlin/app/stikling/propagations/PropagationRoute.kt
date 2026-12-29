@@ -74,7 +74,7 @@ internal fun PropagationRoute(
     /** Opens the form for a new one, once. [onStarted] is told when that is done. */
     startNew: Boolean = false, onStarted: () -> Unit = {},
     /** Shown while there are none. It gets what starts one, or null for someone who can't. */
-    empty: @Composable (add: (() -> Unit)?) -> Unit,
+    empty: @Composable (add: (() -> Unit)?, openImport: (() -> Unit)?) -> Unit,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     // Discard the selection, search, loaded records and decoded images together on a switch.
@@ -119,6 +119,7 @@ internal fun PropagationRoute(
         val active = status.active?.takeIf { it.space == view.space }
         var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
         val add = { pages = listOf(newBatchPage()) }.takeIf { active?.canEdit == true }
+        val openImport = { pages = listOf("cutting-import:") }.takeIf { add != null && start == null }
         if (startNew && active != null) LaunchedEffect(Unit) {
             add?.invoke()
             onStarted()
@@ -164,10 +165,7 @@ internal fun PropagationRoute(
                     // A sheet still has to say that its batch was deleted.
                     LaunchedEffect(actions.hasOpenSheet) { if (!actions.hasOpenSheet) selected = null }
                     // The last one was deleted on a page that is about to be left
-                    if (doing?.isDeleting != true) Column {
-                        if (add != null && start == null) ImportLink { pages = listOf("cutting-import:") }
-                        empty(add)
-                    }
+                    if (doing?.isDeleting != true) empty(add, openImport)
                     return@Load
                 }
                 val rows = remember(list, progress, search) { list.filter(progress, search) }
@@ -180,7 +178,7 @@ internal fun PropagationRoute(
                             Column(Modifier.weight(1f)) {
                                 BatchList(rows, search, progress, selected, state, text, photos,
                                     Modifier.fillMaxWidth().weight(1f), add,
-                                    onImport = if (add != null && start == null) ({ pages = listOf("cutting-import:") }) else null,
+                                    onImport = openImport,
                                     selecting = selecting, picked = picked,
                                     onSelecting = {
                                         selecting = !selecting
@@ -408,7 +406,7 @@ internal fun Identity(batch: Batch, text: PropagationText, modifier: Modifier, c
 }
 
 @Composable
-private fun ImportLink(open: () -> Unit) {
+internal fun ImportLink(open: () -> Unit) {
     TextButton(onClick = open, modifier = Modifier.heightIn(min = 48.dp)) {
         Text(stringResource(R.string.r7_transfer_tidy_importpropstitle))
     }

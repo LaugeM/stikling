@@ -219,7 +219,7 @@ internal fun OpenPages(
                 val (plants, cuttings) = labelRouteIds(page)
                 LabelSelectionHost(view, plants, cuttings, close = back)
             }
-            else -> PropagationRoute(view, start = id, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }) {
+            else -> PropagationRoute(view, start = id, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }) { _, _ ->
                 Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
             }
         }
