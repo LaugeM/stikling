@@ -1,0 +1,102 @@
+@using System.Globalization
+@implements IDisposable
+@inject IJSRuntime JS
+
+@* A box for a number with decimals. A number box in the browser can turn 7,5 into 75 or hand back nothing,
+   so this is a text box that reads both decimal signs. Text that can't be read stays in the box with a
+   message, the value is left as it was, and DecimalBoxes stops the form from saving. *@
+
+<input @attributes="Attributes" type="text" inputmode="decimal" value="@text" class="@Classes"
+       aria-invalid="@(problem is null ? null : "true")" aria-describedby="@DescribedBy"
+       @ref="input" @onchange="e => ReadAsync(e.Value?.ToString())" @oninput="InputAsync" />
+@if (problem is not null)
+{
+    <div class="form-text text-danger w-100" id="@errorId" role="alert">@problem</div>
+}
+
+@code {
+    [Parameter]
+    public decimal? Value { get; set; }
+
+    /// <summary>Raised when what is typed is a number, or an empty box, different from the value.</summary>
+    [Parameter]
+    public EventCallback<decimal?> ValueChanged { get; set; }
+
+    /// <summary>The smallest number that can be saved.</summary>
+    [Parameter]
+    public decimal? Min { get; set; }
+
+    /// <summary>For a price and other values often in the thousands, where 12.000 is refused rather than read as 12.</summary>
+    [Parameter]
+    public bool NoGrouping { get; set; }
+
+    /// <summary>The box can't be left empty.</summary>
+    [Parameter]
+    public bool Required { get; set; }
+
+    /// <summary>Reads while typing, not only when the box is left.</summary>
+    [Parameter]
+    public bool Live { get; set; }
+
+    /// <summary>Id, class, aria-label, placeholder and the rest go on the input.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public Dictionary<string, object>? Attributes { get; set; }
+
+    [CascadingParameter]
+    public DecimalBoxes? Boxes { get; set; }
+
+    private readonly string errorId = $"number-error-{Guid.NewGuid():N}";
+    private ElementReference input;
+    private string? text;
+    private string? problem;
+    private decimal? seen;
+    private bool started;
+
+    /// <summary>A disabled box isn't saved, so it can't stop a save.</summary>
+    internal bool Refused => problem is not null && Attribute("disabled") is not ("True" or "disabled");
+
+    internal async Task ShowAsync()
+    {
+        await using var page = await JS.InvokeAsync<IJSObjectReference>("import", "./js/page.js");
+        await page.InvokeVoidAsync("showBox", input);
+    }
+
+    private string? Attribute(string name) =>
+        Attributes is not null && Attributes.TryGetValue(name, out var value) ? Convert.ToString(value, CultureInfo.InvariantCulture) : null;
+
+    private string Classes => problem is null ? Attribute("class") ?? "" : $"{Attribute("class")} is-invalid";
+
+    private string? DescribedBy =>
+        problem is null ? Attribute("aria-describedby") : $"{errorId} {Attribute("aria-describedby")}".TrimEnd();
+
+    protected override void OnInitialized() => Boxes?.Add(this);
+
+    public void Dispose() => Boxes?.Remove(this);
+
+    protected override void OnParametersSet()
+    {
+        // Only a value changed from outside replaces what is in the box
+        if (started && Value == seen)
+            return;
+        started = true;
+        seen = Value;
+        text = TypedNumber.Show(Value);
+        problem = null;
+    }
+
+    private Task InputAsync(ChangeEventArgs e) => Live ? ReadAsync(e.Value?.ToString()) : Task.CompletedTask;
+
+    private Task ReadAsync(string? typed)
+    {
+        text = typed;
+        decimal? number = null;
+        problem = NoGrouping && TypedNumber.LooksGrouped(typed) ? Strings.Shared.NumberGrouped
+            : !TypedNumber.TryRead(typed, out number) || (Required && number is null) ? Strings.Shared.TypeNumber
+            : number < Min ? F(Strings.Shared.NumberTooSmall, Min)
+            : null;
+        if (problem is not null || number == seen)
+            return Task.CompletedTask;
+        seen = number;
+        return ValueChanged.InvokeAsync(number);
+    }
+}

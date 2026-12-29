@@ -6,11 +6,14 @@ import app.stikling.core.measurements.idAt
 import app.stikling.core.measurements.live
 import app.stikling.core.model.DotNetText
 import app.stikling.core.propagations.PropagationOutcomes
+import app.stikling.core.plantform.updatedPast
+import kotlinx.serialization.json.JsonPrimitive
 import app.stikling.core.rooms.*
 import app.stikling.core.storage.*
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.*
+import kotlinx.datetime.LocalDate
 
 data class DateChoice(val order:DateOrder,val ask:Boolean)
 data class RowCounts(val total:Int,val selected:Int,val similar:Int,val refused:Int,val missingParent:Int)
@@ -22,12 +25,11 @@ object ImportReview {
     fun mayAdd(selected:Set<String>,busy:Boolean)=!busy && selected.isNotEmpty()
     fun hasName(matches:List<ColumnMatch>)=matches.any { it.field in setOf(Column.Name,Column.Nickname,Column.Genus) }
 
-    fun dateChoice(sheet:ImportSheet,matches:List<ColumnMatch>,chosen:DateOrder):DateChoice {
+    fun dateChoice(sheet:ImportSheet,matches:List<ColumnMatch>,chosen:DateOrder,today:LocalDate):DateChoice {
         val columns=matches.indices.filter { i->matches[i].field in setOf(Column.GotOn,Column.LastWatered,Column.LastFed,Column.LastRepotted,Column.StartedOn) || matches[i].own?.kind==FieldKind.Date }
         val dates=columns.asSequence().flatMap { i->sheet.rows.asSequence().mapNotNull { it.getOrNull(i) } }
-        val found=ImportCells.inferOrder(dates)
-        val ambiguous=Regex("""^\s*[0-9]{1,2}[/.\-][0-9]{1,2}[/.\-][0-9]{2,4}\s*$""")
-        return DateChoice(found?:chosen,found==null && dates.any(ambiguous::matches))
+        val (inferred, ask) = ImportCells.inspectDates(dates,today)
+        return DateChoice(inferred ?: chosen, ask)
     }
     fun counts(rows:List<ImportRow>,selected:Set<String>)=RowCounts(rows.size,rows.count { it.canChoose && it.id in selected },
         rows.count { it.looksLikeYours || it.alreadyAdded },rows.count { it.cantAdd!=null },rows.count { it.parent in setOf(ParentMatch.NotFound,ParentMatch.Several) })
@@ -43,9 +45,8 @@ object ImportReview {
         require(original.size==currentRecords.size)
         val current=original.toMutableMap();val touched=linkedSetOf<RecordKey>()
         val made=receipt.records.filter { record ->
-            val before=receipt.originals[record.key]
-            receipt.originals.containsKey(record.key) &&
-                (before==null || record.key.kind=="ownFields" && !before.live(ctx) && record.live(ctx))
+            if (record.key.kind == "ownFields") receipt.removesFieldOnUndo(record)
+            else record.key in receipt.originals && receipt.originals[record.key] == null
         }
         val createdPlaceKeys=made.filter { it.key.kind=="places" }.mapTo(mutableSetOf()) { it.key }
         fun all(kind:String)=current.values.filter { it.key.kind==kind }
@@ -56,9 +57,13 @@ object ImportReview {
             require(r.key.kind!="places" || r.key in createdPlaceKeys) { "Undo would change another place." }
             current[r.key]=r;touched+=r.key
         }
-        fun writes(w:List<RecordWrite>)=w.forEach { when(it) {
+        fun writes(w:List<RecordWrite>, restore:RawRecord? = null)=w.forEach { when(it) {
             is RecordWrite.New -> collect(it.record)
-            is RecordWrite.Edit -> collect(current.getValue(it.key).editToSave(it.edits))
+            is RecordWrite.Edit -> {
+                val base = restore ?: current.getValue(it.key)
+                require(base.key == it.key)
+                collect(base.editToSave(it.edits))
+            }
         } }
         for(r in made.filter { it.key.kind in setOf("plants","propagations","careLogs") }) {
             val live=current[r.key]?.takeIf { it.live(ctx) }?:continue
@@ -66,7 +71,17 @@ object ImportReview {
             else writes(RoundWrites.delete(live,ctx))
         }
         for(r in made.filter { it.key.kind=="ownFields" && current[it.key]?.live(ctx)==true }) {
-            writes(OwnFieldWrites(all("ownFields"),all("plants"),ctx,role,danish).remove(r.key.id))
+            // Keep a fresh deletion clock for sync, but put a reactivated definition back
+            // exactly as it was before import, including its former choices and unknown fields.
+            val before = receipt.originals[r.key]
+            if (before != null && before.data.isDeletedToOne()) {
+                // Older receipts carry both original deletion spellings. Restore each
+                // reader's view; a normal editToSave would silently make them agree.
+                val stamp = JsonPrimitive(updatedPast(current.getValue(r.key).data, ctx))
+                collect(before.edit(before.data.setEdits("updatedAt", stamp)))
+            } else {
+                writes(OwnFieldWrites(all("ownFields"),all("plants"),ctx,role,danish).remove(r.key.id), before)
+            }
         }
         for(r in made.filter { it.key.kind=="places" }.sortedBy { if(it.data.idAt("roomId")!=null) 0 else 1 }) {
             if(current[r.key]?.live(ctx)!=true) continue

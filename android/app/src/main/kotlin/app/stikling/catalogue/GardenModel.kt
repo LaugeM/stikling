@@ -21,7 +21,7 @@ import kotlinx.datetime.TimeZone
 
 internal data class GardenOwner(val active: ActiveRecords,val page: FeedCatalogue)
 internal data class GardenReceipt(val owner: GardenOwner, val request: String, val result: GardenSave)
-internal enum class Trouble { Read, Save, Gone, Changed, LegacyIngredientRows }
+internal enum class Trouble { Read, Save, Gone, Changed, StockRecorded, StockUncertain, LegacyIngredientRows }
 
 internal class GardenModel(application: Application) : AndroidViewModel(application) {
     companion object {
@@ -88,6 +88,8 @@ internal class GardenModel(application: Application) : AndroidViewModel(applicat
             catch (e: Exception) {
                 if (live(owner)) error = owner to when (e) {
                     is GardenGone -> Trouble.Gone
+                    is GardenStockRecorded -> Trouble.StockRecorded
+                    is GardenStockUncertain -> Trouble.StockUncertain
                     is GardenChanged -> Trouble.Changed
                     is app.stikling.core.edits.EditsDontFit ->
                         when {

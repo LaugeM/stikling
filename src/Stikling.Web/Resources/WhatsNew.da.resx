@@ -510,6 +510,10 @@
   <data name="Dec2026ContainersFromText" xml:space="preserve">
     <value>Android-appen føjer nu de beholdere, du har skrevet på ældre stiklinger, til dine beholdere, ligesom webappen gør.</value>
   </data>
+  <data name="Dec2026StocktakeRoom" xml:space="preserve">
+    <value>Bliver en plante flyttet, mens dens kort er åbent i optællingen, får du den nye liste før du svarer. Hyldebilleder bliver i det rum du valgte. Når du kun retter noten på en måling, beholder den alle sine decimaler. Talfelter tager både komma og punktum, og priser og lysmålinger skal skrives uden tusindtalsseparator.</value>
+    <comment>December 2026: stocktake, shelf photo room choices and room readings.</comment>
+  </data>
   <data name="Dec2026TidyUpInUse" xml:space="preserve">
     <value>Ryd op kalder ikke længere en jordblanding ubrugt, når der er blandet en batch af den, et produkt, når det står i en blandet kande, eller et tag, når en gemt visning eller et plejeinterval bruger det. Tags på planter, der bor hos en anden eller deler potte, bliver også.</value>
   </data>

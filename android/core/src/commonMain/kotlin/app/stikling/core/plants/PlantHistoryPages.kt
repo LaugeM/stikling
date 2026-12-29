@@ -13,6 +13,8 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.SelectiveStore
+import app.stikling.core.storage.subjectId
 import app.stikling.core.sync.*
 import app.stikling.core.today.displayName
 import kotlinx.datetime.LocalDate
@@ -33,8 +35,32 @@ class PlantHistoryPages(private val store: RecordStore, private val space: Recor
         }
     }
 
-    suspend fun story(id: String, language: String): PrintablePlantStory? = PlantHistorySnapshot(
-        read("plants","propagations","photos","timeline","receivedHistories","sellers"), space,zone,language).story(id)
+    suspend fun story(id: String, language: String): PrintablePlantStory? {
+        val family = read("plants", "propagations", "sellers")
+        val target = guid(id)
+        val plant = family.getValue("plants").firstOrNull { it.storyId("id") == target && it.storyString("deletedAt") == null }
+        val earlier = plant?.storyId("fromPropagationId")?.takeIf { id ->
+            family.getValue("propagations").any { it.storyId("id") == id && it.storyString("deletedAt") == null }
+        }
+        val subjects = setOfNotNull(target, earlier)
+        // These are indexed by subject in SQLite. Do not sort, parse, or keep the entire
+        // collection's diaries/photos just to choose one plant's story. A fallback store
+        // without the index still reads each kind only once.
+        suspend fun forSubjects(kind: String, ids: Set<String>): List<JsonObject> {
+            val rows = if (store is SelectiveStore) ids.flatMap { store.forSubject(space, kind, it) }.sortedBy { it.key.id }
+                else store.list(space, kind).filter { it.data.subjectId() in ids }
+            return rows.map {
+                require(it.key.space == space && it.key.kind == kind)
+                it.data
+            }
+        }
+        val records = family + mapOf(
+            "timeline" to forSubjects("timeline", subjects),
+            "photos" to forSubjects("photos", subjects),
+            "receivedHistories" to forSubjects("receivedHistories", setOfNotNull(target)),
+        )
+        return PlantHistorySnapshot(records, space, zone, language).story(id)
+    }
 
     suspend fun family(id: String, language: String): PlantFamilyPage? = PlantHistorySnapshot(
         read("plants","propagations","photos","seedLots","crosses"), space,zone,language).family(id)
@@ -113,12 +139,12 @@ internal class PlantHistorySnapshot(input: Map<String,List<JsonObject>>, val spa
         val hasCultivar = s.cultivar?.trim('\'','"')?.isNotEmpty() == true
         return s.copy(nickname=null).displayName(language).takeIf { s.genus!=null || hasSpecies || hasCultivar || s.nameNote!=null }
     }
-    fun identity(p: JsonObject): StoryIdentity {
+    fun identity(p: JsonObject, withCover: Boolean = true): StoryIdentity {
         val model = subject(p)
         val botanical = botanical(model)
         val status = p.storyEnum<PlantStatus>("status","Active")!!
         return StoryIdentity(p.storyId, name(p), model.nickname.storyClean(), botanical,
-            p.storyId("coverPhotoId")?.takeUnless(hiddenCovers::contains), status, p.storyBool("livesElsewhere"),
+            if (withCover) p.storyId("coverPhotoId")?.takeUnless(hiddenCovers::contains) else null, status, p.storyBool("livesElsewhere"),
             p.storyId("pottedWithPlantId") != null, p.tolerantStoryEnum<LeftBecauseName>("leftBecause")?.name)
     }
     fun ancestry(p: JsonObject): List<JsonObject> = buildList {

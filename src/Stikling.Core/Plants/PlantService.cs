@@ -282,8 +282,9 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     /// with it follow.
     /// </summary>
     /// <returns>Not saved and no errors means that <paramref name="sheet"/> asks something first.</returns>
-    public Task<EditOutcome> SetStatusAsync(SheetEdit<Plant> sheet, Action<Plant> typed, Func<Enum, string> label) =>
-        sheet.SaveAsync(typed, plants.GetWithDeletedAsync, async (before, after) =>
+    public Task<EditOutcome> SetStatusAsync(SheetEdit<Plant> sheet, Action<Plant> typed, Func<Enum, string> label,
+        Func<Guid, Task<Plant?>>? read = null) =>
+        sheet.SaveAsync(typed, read ?? plants.GetWithDeletedAsync, async (before, after) =>
             await BothAsync(() => UpdateAsync(before, after, label), () => CarryStatusToPottedWithAsync(after, before.Status, label)),
             p => p.Validate(time.Today()));
 

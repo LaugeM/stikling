@@ -107,8 +107,7 @@ public sealed class MeasureDraft
                 continue;
             }
 
-            // A number box gives the number with a point, whatever the language is
-            if (!decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var typed))
+            if (!Stikling.Core.Text.TypedNumber.TryRead(text, out var number) || number is not { } typed)
             {
                 error = F(Strings.Measurements.FieldError, field.Label);
                 return null;
@@ -122,5 +121,5 @@ public sealed class MeasureDraft
 
     // A length in the unit chosen in Settings, to 1 decimal, and a count as it is
     private static string Shown(bool isLength, decimal value) =>
-        (isLength ? MeasureText.ToInput(value) : value).ToString("0.#", CultureInfo.InvariantCulture);
+        (isLength ? MeasureText.ToInput(value) : value).ToString("0.#", CultureInfo.CurrentCulture);
 }

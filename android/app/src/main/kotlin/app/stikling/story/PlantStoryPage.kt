@@ -1,7 +1,5 @@
 package app.stikling.story
 
-import android.content.Context
-import android.print.PrintManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -31,11 +29,12 @@ import app.stikling.core.plants.*
 import app.stikling.plants.LocalPhoto
 import kotlinx.coroutines.*
 
-private val choiceSaver = listSaver<StorySelection, Any>(
-    save = { listOf(ArrayList(it.photos),ArrayList(it.notes),it.words,it.showPhotos,it.showNotes,it.showAbout,it.showOrigin,it.showOffspring) },
-    restore = { a -> StorySelection((a[0] as List<*>).filterIsInstance<String>().toSet(),
+private fun choiceSaver(story: PrintablePlantStory) = listSaver<StorySelection, Any>(
+    save = { s -> story.saveChoice(s).let { listOf(ArrayList(it.photos),ArrayList(it.noteKeys),it.words,
+        it.showPhotos,it.showNotes,it.showAbout,it.showOrigin,it.showOffspring) } },
+    restore = { a -> story.restoreChoice(SavedStoryChoice((a[0] as List<*>).filterIsInstance<String>().toSet(),
         (a[1] as List<*>).filterIsInstance<String>().toSet(),a[2] as String,a[3] as Boolean,a[4] as Boolean,
-        a[5] as Boolean,a[6] as Boolean,a[7] as Boolean) },
+        a[5] as Boolean,a[6] as Boolean,a[7] as Boolean)) },
 )
 
 /** Open from the plant menu. This is a private paper draft, not an edit of the plant. */
@@ -43,41 +42,75 @@ private val choiceSaver = listSaver<StorySelection, Any>(
 internal fun PlantStoryPage(collection: CollectionView, plantId: String, onBack: () -> Unit) {
     StoryHost(collection,plantId,R.string.plant_story_not_found,onBack,pinned=true, read={ src ->
         PlantHistoryPages(src.store,src.owner.space,src.zone).story(plantId,src.language)
-    }) { story, owner, app, dates ->
+    }) { loaded, owner, app, dates ->
+        var story by remember(loaded) { mutableStateOf(loaded) }
+        var gone by remember(loaded) { mutableStateOf(false) }
+        if (gone) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                BackButton(story.plant.name, onBack)
+                Muted(stringResource(R.string.plant_story_not_found))
+            }
+            return@StoryHost
+        }
         val resources=LocalResources.current
-        var choice by rememberSaveable(stateSaver=choiceSaver) { mutableStateOf(story.firstChoice()) }
+        var choice by rememberSaveable(stateSaver=remember(story) { choiceSaver(story) }) { mutableStateOf(story.firstChoice()) }
         val paper=remember(story,choice) { story.paper(choice) }
         val lines=remember(paper,resources,dates) { paper.lines(resources,dates) }
         val scope=rememberCoroutineScope()
         val context=LocalContext.current
+        val startPrint = LocalStoryPrint.current
         var preparing by remember { mutableStateOf(false) }
         var failed by remember { mutableStateOf(false) }
+        var reviewNeeded by remember { mutableStateOf(false) }
         var missing by remember { mutableIntStateOf(0) }
         val canPrint={ app.sync.state.value.active?.let { it.space==owner.space && it.person==owner.person } == true }
+        // The picker stays pinned like the web's draft. Re-read only on an explicit print;
+        // never substitute new notes, new photos or changed text on the owner's behalf.
+        suspend fun liveStory(): PrintablePlantStory? {
+            val store = app.records.open()
+            return store.withPullLock {
+                if (!canPrint()) null else PlantHistoryPages(store, owner.space,
+                    kotlinx.datetime.TimeZone.currentSystemDefault()).story(plantId, dates.language)
+            }
+        }
         val printAction: () -> Unit = {
             if (!preparing && canPrint()) {
-                preparing=true; failed=false; missing=0
+                preparing=true; failed=false; missing=0; reviewNeeded=false
+                val atPress = choice
+                val stillChosen = { canPrint() && choice == atPress }
+                val request = StoryPrintRequest(paper, stillChosen) {
+                    liveStory()?.paper(atPress)?.lines(resources, dates) == lines
+                }
                 scope.launch {
                     try {
                         val printable = withContext(Dispatchers.IO) {
-                            paper.printablePhotos(
+                            request.printablePhotos(
                                 decode = { id ->
                                     if (!canPrint()) throw CancellationException()
                                     localStoryBitmap(app.media,owner.space,id) { chosen ->
-                                        if (!canPrint()) throw CancellationException()
-                                        app.sync.fetchFullPhoto(owner.space,chosen)
+                                        stillChosen() && app.sync.fetchFullPhoto(owner.space,chosen)
                                     }
                                 },
                                 release = { it.recycle() },
                             )
                         }
-                        if (canPrint()) {
+                        if (canPrint() && (printable == null || choice != atPress)) {
+                            val latest = withContext(Dispatchers.IO) { liveStory() }
+                            if (canPrint()) {
+                                if (latest == null) gone = true
+                                else {
+                                    choice = story.keepReviewedChoices(choice, latest)
+                                    story = latest
+                                    reviewNeeded = true
+                                }
+                            }
+                        } else if (canPrint() && printable != null) {
                             missing = printable.missing
                             val title=resources.getString(R.string.plant_story_page_title,story.plant.name)
                             val adapter=StoryPrint(context.applicationContext, title, printable.paper.lines(resources, dates),
-                                app.media, owner.space, dates, canPrint,
-                                resources.getString(R.string.st_history_load_failed) + " " + resources.getString(R.string.ci_try_again))
-                            (context.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(title,adapter,null)
+                                app.media, owner.space, dates, canPrint, request::isCurrent,
+                                resources.getString(R.string.st_history_print_changed))
+                            startPrint(context, title, adapter)
                         }
                     } catch(e: CancellationException) { throw e }
                     catch(_: Exception) { failed=true }
@@ -108,7 +141,7 @@ internal fun PlantStoryPage(collection: CollectionView, plantId: String, onBack:
                 }
             }
             if (choice.showPhotos && story.photos.isNotEmpty()) {
-                item { PickTools(stringResource(R.string.plant_story_choose_photos),choice.photos.size,story.photos.size){choice=story.choosePhotos(choice,it)} }
+                item { PickTools(stringResource(R.string.plant_story_choose_photos),paper.photos.size,story.photos.size){choice=story.choosePhotos(choice,it)} }
                 items(story.photos.size, key={"p:"+story.photos[it].id}) { i ->
                     val photo=story.photos[i]; val label=stringResource(R.string.plant_story_photo_from,dates.day(photo.day))
                     Panel {
@@ -120,7 +153,7 @@ internal fun PlantStoryPage(collection: CollectionView, plantId: String, onBack:
                 }
             }
             if (choice.showNotes && story.notes.isNotEmpty()) {
-                item { PickTools(stringResource(R.string.plant_story_choose_notes),choice.notes.size,story.notes.size){choice=story.chooseNotes(choice,it)} }
+                item { PickTools(stringResource(R.string.plant_story_choose_notes),paper.notes.size,story.notes.size){choice=story.chooseNotes(choice,it)} }
                 items(story.notes.size,key={"n:"+story.notes[it].pickId}) { i ->
                     val n=story.notes[i]
                     Panel { Pick(dates.day(n.day)+" · "+n.text,n.pickId in choice.notes){choice=choice.toggleNote(n.pickId)} }
@@ -132,16 +165,16 @@ internal fun PlantStoryPage(collection: CollectionView, plantId: String, onBack:
                     when(val block=lines[i]) {
                         is PaperLine.Words -> Text(block.text,color=Color.Black)
                         is PaperLine.Heading -> Text(block.text,color=Color.Black,style=MaterialTheme.typography.titleLarge)
-                        is PaperLine.Pictures -> for (row in block.photos.chunked(block.columns)) {
+                        is PaperLine.Pictures -> {
                             Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                                row.forEach { photo -> val date=dates.day(photo.day)
+                                block.photos.forEach { photo -> val date=dates.day(photo.day)
                                     Column(Modifier.weight(1f)) {
                                         LocalPhoto(app.media,owner.space,PlantPicture(photo.id,null,stringResource(R.string.plant_story_photo_from,date)),
                                             date,Modifier.fillMaxWidth().aspectRatio(1f),large=true)
                                         Text(date,color=Color.Black)
                                     }
                                 }
-                                repeat(block.columns-row.size) { Spacer(Modifier.weight(1f)) }
+                                repeat(block.columns-block.photos.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
@@ -152,6 +185,7 @@ internal fun PlantStoryPage(collection: CollectionView, plantId: String, onBack:
                 if(preparing) Text(stringResource(R.string.plant_story_getting_ready))
                 if(missing>0) Text(pluralStringResource(R.plurals.plant_story_photos_missing,missing,missing))
                 if(failed) Text(stringResource(R.string.st_history_print_failed))
+                if(reviewNeeded) Text(stringResource(R.string.st_history_print_changed))
             }
         }
     }

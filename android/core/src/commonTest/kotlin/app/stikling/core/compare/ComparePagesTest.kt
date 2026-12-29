@@ -129,6 +129,29 @@ class ComparePagesTest {
         val bad=row("plants",7,"genus" to p("Hoya"),"spareCount" to p("not whole"),"livesElsewhere" to p("no"))
         assertFailsWith<IllegalArgumentException>{ MyCompareList(space,listOf(bad),"en",CollectionRole.Editor).markForSwap(hit,ctx) }
     }
+    @Test fun aRepeatedWishCanMarkItsPlantOnceAndNeverAnotherMatchingPlant() {
+        val friend = assertIs<ComparePageState.Result>(ComparePage.submit(
+            "Planter jeg leder efter\n- Mynte\n- Mynte", dict, everyday)).list
+        val plant = row("plants", 7, "nickname" to p("Mynte"), "otherData" to p("Keep"))
+        fun mine(raw: RawRecord) = MyCompareList(space, listOf(raw), "da", CollectionRole.Editor)
+        val before = mine(plant)
+        val ctx = WriteContext(space, Instant.parse("2026-03-03T12:00:00Z"), TimeZone.UTC, null) { id(91) }
+        val choices = before.compare(friend).forThem
+        assertEquals(2, choices.size)
+        assertTrue(choices.all { it.id == plant.key.id && it.mayMark })
+        for (tapped in choices) {
+            val current = assertNotNull(before.compare(friend).markablePlantFor(tapped))
+            val write = assertIs<RecordWrite.Edit>(before.markForSwap(current, ctx).single())
+            assertEquals(plant.key, write.key)
+            val marked = plant.editToSave(write.edits)
+            assertEquals("UpForSwap", marked.data.str("spare"))
+            assertEquals("Keep", marked.data.str("otherData"))
+            assertNull(mine(marked).compare(friend).markablePlantFor(tapped))
+            val replacement = row("plants", 8, "nickname" to p("Mynte"))
+            assertNull(mine(replacement).compare(friend).markablePlantFor(tapped))
+        }
+    }
+
     @Test fun incomingLinkResultsCannotReplaceANewerAddressOrOpenAContactOnCopyFailure() {
         val old=ComparePage.submit("@ferns",dict,everyday)
         val newer=ComparePage.submit("@hoyas",dict,everyday)

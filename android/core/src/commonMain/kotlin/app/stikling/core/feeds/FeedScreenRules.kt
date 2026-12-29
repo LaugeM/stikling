@@ -6,6 +6,7 @@ import app.stikling.core.model.DotNetText
 import app.stikling.core.plantform.formText
 import app.stikling.core.stock.*
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.isDeletedByNameOnly
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.WriteContext
@@ -177,7 +178,7 @@ object FeedScreenRules {
     fun stockUnit(supply: JsonObject): String? = supply.enumOrNull<StockUnit>("unit")?.name
 
     fun takeoff(doses: List<JsonObject>,litres: JsonPrimitive,supplies: List<JsonObject>): List<FeedTakeoffChoice> {
-        val byProduct=supplies.filter { it.text("deletedAt")==null }.sortedBy { it.recordId() }.groupBy { it.idAt("productId") }
+        val byProduct=supplies.filter { it.text("deletedAt")==null && !it.isDeletedByNameOnly() }.sortedBy { it.recordId() }.groupBy { it.idAt("productId") }
         return doses.mapNotNull { d ->
             val p=d.idAt("productId") ?: return@mapNotNull null
             val s=byProduct[p]?.firstOrNull() ?: return@mapNotNull null

@@ -1,6 +1,8 @@
 package app.stikling.catalogue
 
+import app.stikling.core.feeds.CatalogueFormEdits
 import app.stikling.core.feeds.FeedCatalogue
+import app.stikling.core.feeds.FeedScreenRules
 import app.stikling.core.feeds.SoilMixPageRules
 import java.math.BigDecimal
 import java.util.UUID
@@ -13,10 +15,27 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
 
 internal val emptyForm = JsonObject(emptyMap())
+/** Capture the dose labels from the card that opened the sheet. Until deletion the product
+ * wins as usual, but the draft must not fall back to a name from before it was opened. */
+internal fun draftFor(page: FeedCatalogue, src: JsonObject, shownDoses: List<JsonObject>? = null): JsonObject {
+    if (page == FeedCatalogue.SoilMix) return CatalogueFormEdits.fields(page,src)
+    val values = FeedScreenRules.initial(page,src)
+    return when {
+        page == FeedCatalogue.Feed && shownDoses != null -> values.with("products",JsonArray(shownDoses))
+        page == FeedCatalogue.TreatmentRecipe ->
+            values.with("_origins",JsonArray(values.rows("ingredients").indices.map(::JsonPrimitive)))
+        else -> values
+    }
+}
+
 internal fun dayNow() = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
 
-internal fun formFor(op: String, src: JsonObject = emptyForm, draft: JsonObject = emptyForm) = buildJsonObject {
-    put("op",op);put("request",UUID.randomUUID().toString());put("source",src);put("start",draft);put("draft",draft)
+internal fun formFor(op: String, src: JsonObject = emptyForm, draft: JsonObject = emptyForm,
+                     request: String = UUID.randomUUID().toString()) = buildJsonObject {
+    put("op",op);put("request",request);put("source",src);put("start",draft);put("draft",draft)
+    // Local to the measuring sheet, not a synced record. Older app versions used a random
+    // stock request: once an old deduction is stripped, its source cannot be reconstructed.
+    if (op == "measure" || op == "newBatch" || op == "topUp") put("stableStock",true)
 }
 
 /** Reject a half-typed or out-of-range field instead of substituting zero; retain the text in the editor. */
@@ -95,11 +114,17 @@ internal fun withIngredientRows(draft: JsonObject, source: JsonObject, rows: Lis
 internal fun stockLine(id:String,name:String,what:String,amount:String?,unit:String?)=buildJsonObject {
     put("id",id);put("name",name);put("what",what);put("amount",amount.orEmpty());put("unit",unit.orEmpty());put("selected",true)
 }
-internal fun stockOffer(kind: String, record: JsonObject, lines: List<JsonObject>): JsonObject? {
+internal fun JsonObject?.hasStableStockRequest() = this?.get("stableStock") == JsonPrimitive(true)
+
+/** One confirmation per mixing, even if Android restores the measuring sheet rather than the stock sheet. */
+internal fun stockRequest(mixingId: String): String =
+    UUID.nameUUIDFromBytes(("garden-stock:" + UUID.fromString(mixingId)).toByteArray(Charsets.UTF_8)).toString()
+
+internal fun stockOffer(kind: String, record: JsonObject, lines: List<JsonObject>, stableStock: Boolean): JsonObject? {
     if (lines.isEmpty()) return null
     return formFor("stock",buildJsonObject {
-        put("id",record.txt("id")); put("kind",kind); put("day",record.txt("mixedOn")); put("mixing",record)
-    },buildJsonObject { put("lines",JsonArray(lines)) })
+        put("id",record.txt("id")); put("kind",kind); put("day",record.txt("mixedOn")); put("mixing",record); put("stableStock",stableStock)
+    },buildJsonObject { put("lines",JsonArray(lines)) },request=stockRequest(record.txt("id")))
 }
 
 

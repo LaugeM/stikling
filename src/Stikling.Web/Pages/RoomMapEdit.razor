@@ -68,20 +68,22 @@ else
                             }
                         </div>
                     </div>
+                    <CascadingValue Value="numbers" IsFixed="true">
                     <FormSection Title="@Strings.HomeMap.Exact" Summary="@F(Strings.HomeMap.ExactSummary, Length(scene.Width), Length(scene.Depth), Length(scene.Height))">
                         <div class="mb-3">
                             <label class="form-label" for="room-width">@F(Strings.HomeMap.Width, Lengths.RoomUnitName)</label>
-                            <LengthInput id="room-width" class="form-control" Metres="true" min="0" Value="@Rounded(scene.Width)" ValueChanged="v => SetRoomMeasures(width: v)" />
+                            <LengthInput id="room-width" class="form-control" Metres="true" Min="0" Value="@Rounded(scene.Width)" ValueChanged="v => SetRoomMeasures(width: v)" />
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="room-depth">@F(Strings.HomeMap.Depth, Lengths.RoomUnitName)</label>
-                            <LengthInput id="room-depth" class="form-control" Metres="true" min="0" Value="@Rounded(scene.Depth)" ValueChanged="v => SetRoomMeasures(depth: v)" />
+                            <LengthInput id="room-depth" class="form-control" Metres="true" Min="0" Value="@Rounded(scene.Depth)" ValueChanged="v => SetRoomMeasures(depth: v)" />
                         </div>
                         <div>
                             <label class="form-label" for="room-height">@F(Strings.HomeMap.WallHeight, Lengths.RoomUnitName)</label>
-                            <LengthInput id="room-height" class="form-control" Metres="true" min="0" Value="@Rounded(scene.Height)" ValueChanged="v => SetRoomMeasures(height: v)" />
+                            <LengthInput id="room-height" class="form-control" Metres="true" Min="0" Value="@Rounded(scene.Height)" ValueChanged="v => SetRoomMeasures(height: v)" />
                         </div>
                     </FormSection>
+                    </CascadingValue>
                     @if (scene.Spots.Count == 0)
                     {
                         <p class="settings-hint">@Strings.HomeMap.NoSpots <a class="link-action" href="rooms/@scene.RoomId">@Strings.HomeMap.RoomLink</a></p>
@@ -212,6 +214,8 @@ else
 }
 
 @code {
+    private readonly DecimalBoxes numbers = new();
+
     /// <summary>A nudge moves a spot this far, in metres.</summary>
     private const double Step = 0.1;
 
@@ -367,6 +371,9 @@ else
 
     private async Task SaveAsync()
     {
+        if (!await numbers.CheckAsync())
+            return;
+
         busy = true;
         message = null;
         try

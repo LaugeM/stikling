@@ -263,7 +263,7 @@ public class KeepNewerRetryTests : KeepNewerTestSupport
         var item = await SeedAsync(Get<IShoppingItemRepository>(), new ShoppingItem { Text = "Pot", PotId = pot.Id, BoughtAt = Clock.GetLocalNow() });
         var page = Open<ShoppingListPage>();
         page.WaitForElement("button.shop-edit").Click();
-        page.WaitForElement("dialog input[type=number]").Change("3");
+        page.WaitForElement("dialog input[inputmode=decimal]").Change("3");
         // Something else was changed elsewhere, so what is stored after the first try isn't only what was typed
         Stored.ChangeElsewhere(RecordKinds.ShoppingItems, item.Id, "price", 20);
         Stored.FailNextWriteOf(RecordKinds.Pots);

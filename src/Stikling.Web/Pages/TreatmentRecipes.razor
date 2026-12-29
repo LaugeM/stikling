@@ -31,6 +31,8 @@
     <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="Cancel" />
 }
 
+@* The key gives each record its own boxes, so text that was refused in one never stands in the next *@
+<CascadingValue Value="numbers" IsFixed="true" @key="draft?.Id">
 @if (draft is not null)
 {
     <section class="settings-section supply-form">
@@ -52,7 +54,7 @@
                     {
                         var index = i;
                         var ingredient = draft.Ingredients[index];
-                        <li class="recipe-row">
+                        <li @key="draft.Ingredients[index]" class="recipe-row">
                             <input class="form-control recipe-ingredient" autocomplete="off"
                                    aria-label="@(F(Strings.Pests.RecipesIngredientN, index + 1))" value="@ingredient.Name"
                                    @oninput="e => ingredient.Name = e.Value?.ToString() ?? string.Empty" />
@@ -116,6 +118,7 @@ else
         <IfCan Edit><button type="button" class="btn btn-primary" @onclick="StartNew">+ @Strings.Pests.RecipesAdd</button></IfCan>
     </div>
 }
+</CascadingValue>
 
 @if (loading)
 {
@@ -176,7 +179,9 @@ else
                             var id = $"recipe-bottle-{use.Recipe.Id}";
                             <div class="recipe-bottle">
                                 <label for="@id">@Strings.Pests.RecipesBottle</label>
+                                <CascadingValue Value="canNumbers" IsFixed="true">
                                 <WaterInput Id="@id" Placeholder="@Strings.Pests.RecipesBottlePlaceholder" @bind-Litres="litres" />
+                                </CascadingValue>
                             </div>
                             <IfCan Edit>
                             <div class="recipe-bottle-save">
@@ -242,6 +247,9 @@ else
 }
 
 @code {
+    private readonly DecimalBoxes canNumbers = new();
+    private readonly DecimalBoxes numbers = new();
+
     // Keeps the screen on while a batch is being mixed
     private AwakeKeeper? keeper;
 
@@ -311,6 +319,9 @@ else
     /// <summary>Saves a bottle of the recipe with the size typed, dated today. Nothing comes off the stock.</summary>
     private async Task MixedBottleAsync(TreatmentRecipe recipe)
     {
+        if (!await canNumbers.CheckAsync())
+            return;
+
         if (litres is not > 0)
         {
             errors = [Strings.Pests.RecipesBottleNeedsSize];
@@ -378,6 +389,9 @@ else
 
     private async Task SaveAsync()
     {
+        if (!await numbers.CheckAsync())
+            return;
+
         if (draft is null)
             return;
 

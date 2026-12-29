@@ -33,6 +33,10 @@ else
     @* A tap anywhere that isn't a dot closes the label that is open, and so does Escape *@
     <div class="shelf-page page-full" @onclick="CloseLabel" @onkeydown="OnPageKey">
         <h1>@placeName</h1>
+        @if (markChanged)
+        {
+            <p class="alert alert-warning" role="alert">@Strings.Shelf.ChoiceChanged</p>
+        }
         <p class="shelf-date">@Labels.Date(Time.LocalDay(photo.TakenAt))</p>
 
         <div class="shelf-layout">
@@ -177,7 +181,7 @@ else
         <ul class="shelf-pick">
             @foreach (var item in pickItems)
             {
-                <li @key="item.Subject.Id">
+                <li @key="(item.SubjectType, item.Subject.Id)">
                     <button type="button" class="shelf-pick-row" @onclick="() => PickAsync(item)">
                         <SubjectThumb Subject="item.Subject" />
                         <span class="shelf-pick-name">@item.Name</span>
@@ -226,6 +230,7 @@ else
     private bool cursorShown;
     private bool markKeysPending;
     private ElementReference box;
+    private bool markChanged;
     private bool pickOpen;
     private string? search;
     private IReadOnlyList<PickItem> pickItems = [];
@@ -419,11 +424,12 @@ else
         provisional = null;
         try
         {
-            await Shelf.MarkAsync(view.Photo.Id, item.SubjectType, item.Subject.Id, spot.X, spot.Y);
+            markChanged = !await Shelf.MarkPickedAsync(view.Photo.Id, item.SubjectType, item.Subject.Id, spot.X, spot.Y);
         }
         catch (ArgumentException)
         {
-            // The plant or the photo was deleted on another device meanwhile. The reload shows what is left.
+            // The photo or subject disappeared after the picker was checked.
+            markChanged = true;
         }
         await ReloadAfterSaveAsync(LoadAsync);
     }

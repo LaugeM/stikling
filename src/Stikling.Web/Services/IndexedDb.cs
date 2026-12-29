@@ -63,8 +63,15 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         // db.js answers null for a record that isn't there
         public override bool HandleNull => true;
 
-        public override Stored<T> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-            reader.TokenType == JsonTokenType.Null ? default : new(stored.Read(ref reader, typeof(T), Json)!);
+        public override Stored<T> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.Null)
+                return default;
+            var source = reader;
+            var value = stored.Read(ref reader, typeof(T), Json)!;
+            PageRecordDeletion.Apply(ref source, value);
+            return new(value);
+        }
 
         public override void Write(Utf8JsonWriter writer, Stored<T> value, JsonSerializerOptions options) =>
             stored.Write(writer, value.Value, Json);
@@ -78,6 +85,35 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         if (!displayed.TryGetValue((store, typeof(T)), out var reading))
             displayed[(store, typeof(T))] = reading = source.ReadForDisplayAsync<T>(store);
         return [.. await (Task<List<T>>)reading];
+    }
+
+    /// <summary>For live-only lookups, an unambiguously deleted row does not need its old fields
+    /// decoded. Unreadable live rows still stop the query. Stored/backup reads stay strict.</summary>
+    internal async Task<IReadOnlyList<T>> GetLiveIgnoringConfirmedTombstonesAsync<T>(RecordKind<T> kind) where T : Entity
+    {
+        try
+        {
+            return [.. (await GetAllAsync<T>(kind)).Where(e => !e.IsDeleted)];
+        }
+        catch (UnreadableRecordException) when (displaySource is null)
+        {
+            var live = new List<T>();
+            foreach (var row in await (await Module).InvokeAsync<List<JsonElement>>("getAll", kind.Name))
+            {
+                if (PageRecordDeletion.IsDeleted(row))
+                    continue;
+                try
+                {
+                    if (row.Deserialize<T>(Json) is { IsDeleted: false } record)
+                        live.Add(record);
+                }
+                catch (JsonException)
+                {
+                    throw new UnreadableRecordException(kind.Name);
+                }
+            }
+            return live;
+        }
     }
 
     private async Task<List<T>> ReadStoreAsync<T>(string store)
@@ -126,6 +162,8 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
             {
                 if (row.Deserialize<T>(Json) is { } record)
                 {
+                    if (record is Entity entityView)
+                        PageRecordDeletion.Apply(row, entityView);
                     readable.Add(record);
                     // Sync may have skipped a local edit or brought another unreadable value.
                     // Only a successful read of the stored row proves it was repaired.

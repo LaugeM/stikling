@@ -93,6 +93,9 @@ data class ImportSheet(
                 }
                 if (quoted && cell.isNotEmpty() && !DotNetText.isWhiteSpace(cell.last())) atStart = false
             }
+            // An unterminated note can otherwise consume every following plant.
+            // Reject the whole input, including complete rows before the broken cell.
+            require(!quoted) { "UnclosedQuote" }
             if (pending) endRow()
             val headings = if (firstRowIsHeadings && records.isNotEmpty()) { numbers.removeAt(0); records.removeAt(0) } else emptyList()
             val width = maxOf(headings.size, records.maxOfOrNull { it.size } ?: 0)

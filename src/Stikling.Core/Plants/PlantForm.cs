@@ -114,7 +114,7 @@ public sealed class PlantForm
         sellerTextStart = fromWish ? null : SellerText;
 
         foreach (var field in ownFields)
-            fieldInputs[field.Id] = plant.OwnFields.GetValueOrDefault(field.Id);
+            fieldInputs[field.Id] = ForEditing(field, plant.OwnFields.GetValueOrDefault(field.Id));
 
         if (!IsNew)
             Edit = StartEdit();
@@ -223,6 +223,12 @@ public sealed class PlantForm
         ownFields = [.. await deps.OwnFieldBook.GetAllAsync()];
         fieldInputs.TryAdd(field.Id, null);
     }
+
+    // Change only the separator of a stored number, not its precision or an older non-number.
+    private static string? ForEditing(OwnField field, string? value) =>
+        field.Kind == OwnFieldKind.Number && value is not null && Stikling.Core.Text.TypedNumber.TryRead(value, out _)
+            ? value.Replace(".", System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator)
+            : value;
 
     public string? FieldInput(Guid fieldId) => fieldInputs.GetValueOrDefault(fieldId);
 
@@ -382,7 +388,7 @@ public sealed class PlantForm
         {
             // A stored value left as it was is kept, even one that no longer fits after the field's
             // kind changed, so it never stops the plant from being saved
-            if (Plant.OwnFields.TryGetValue(field.Id, out var before) && FieldInput(field.Id) == before)
+            if (Plant.OwnFields.TryGetValue(field.Id, out var before) && FieldInput(field.Id) == ForEditing(field, before))
                 continue;
             var stored = OwnFieldValues.Normalize(field, FieldInput(field.Id), out var fieldError);
             if (fieldError is not null)

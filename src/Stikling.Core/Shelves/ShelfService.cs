@@ -19,7 +19,7 @@ public sealed class ShelfService(
     public async Task<IReadOnlyList<ShelfGroup>> GetGroupsAsync()
     {
         var all = await photos.GetOfKindAsync(SubjectType.Place);
-        var shown = ShelfMarks.Visible(await marks.GetAllAsync(), await plants.GetAllAsync(), await propagations.GetAllAsync());
+        var shown = ShelfMarks.Visible(await marks.GetAllAsync(), await plants.GetForLightHistoryAsync(), await propagations.GetForLightHistoryAsync());
         var counts = shown.GroupBy(m => m.Mark.PhotoId).ToDictionary(g => g.Key, g => g.Count());
         return ShelfMarks.Group(all, counts, await places.GetPlacesAsync());
     }
@@ -31,7 +31,7 @@ public sealed class ShelfService(
             return null;
 
         var all = await places.GetPlacesAsync();
-        var shown = ShelfMarks.Visible(await marks.GetForPhotoAsync(photoId), await plants.GetAllAsync(), await propagations.GetAllAsync());
+        var shown = ShelfMarks.Visible(await marks.GetForPhotoAsync(photoId), await plants.GetForLightHistoryAsync(), await propagations.GetForLightHistoryAsync());
         return new ShelfPhotoView(photo, all.Find(photo.SubjectId), all.NameOf(photo.SubjectId), shown);
     }
 
@@ -50,14 +50,32 @@ public sealed class ShelfService(
             .OrderByDescending(p => p.TakenAt)
             .FirstOrDefault();
 
-        var allPlants = await plants.GetAllAsync();
-        var allPropagations = await propagations.GetAllAsync();
+        var allPlants = await plants.GetForLightHistoryAsync();
+        var allPropagations = await propagations.GetForLightHistoryAsync();
         var last = earlier is null
             ? new HashSet<Guid>()
             : ShelfMarks.Visible(await marks.GetForPhotoAsync(earlier.Id), allPlants, allPropagations).Select(m => m.Subject.Id).ToHashSet();
         var already = view.Marks.Select(m => m.Subject.Id).ToHashSet();
 
         return ShelfMarks.PickList(placeId, all, allPlants, allPropagations, last, already, search);
+    }
+
+    /// <summary>Confirms a choice from a possibly old picker against what it would offer now.
+    /// Faded marks remain visible; even a mark of the other kind can own the same id.</summary>
+    public async Task<bool> MarkPickedAsync(Guid photoId, SubjectType type, Guid id, double x, double y)
+    {
+        if (await GetPhotoAsync(photoId) is not { } photo || photo.Marks.Any(m => m.Subject.Id == id))
+            return false;
+        var available = type switch
+        {
+            SubjectType.Plant => await plants.GetAsync(id) is { IsDeleted: false, InCollection: true },
+            SubjectType.Propagation => await propagations.GetAsync(id) is { IsDeleted: false, IsActive: true },
+            _ => false
+        };
+        if (!available)
+            return false;
+        await MarkAsync(photoId, type, id, x, y);
+        return true;
     }
 
     /// <summary>
