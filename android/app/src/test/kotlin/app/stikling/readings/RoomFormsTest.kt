@@ -184,8 +184,10 @@ class RoomFormsTest {
         type("Name","Shelf lamp")
         val held=CompletableDeferred<Unit>()
         val release=CompletableDeferred<Unit>()
+        // Asked for here, since the activity can't be had from another thread while this one waits
+        val records=app.records
         CoroutineScope(Dispatchers.IO).launch {
-            app.records.open().withPullLock { held.complete(Unit);release.await() }
+            records.open().withPullLock { held.complete(Unit);release.await() }
         }
         try {
             ui.waitUntil(20_000) { held.isCompleted }

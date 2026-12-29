@@ -41,7 +41,8 @@ internal fun ShelfPhotosScreen(collection:CollectionView,onBack:()->Unit,openPho
     RoomsHost(collection,"shelf-list:"+placeFilter,onBack,origin){s,a,lang->
         var filter by rememberSaveable {mutableStateOf(placeFilter)}
         var adding by rememberSaveable {mutableStateOf(false)}
-        var token by rememberSaveable {mutableStateOf("")}
+        // Names the photos that wait for the place. Never blank, since a target for them needs an id.
+        var token by rememberSaveable {mutableStateOf(UUID.randomUUID().toString())}
         var place by rememberSaveable {mutableStateOf("")}
         var submitted by rememberSaveable {mutableStateOf(arrayListOf<String>())}
         var rejected by rememberSaveable {mutableIntStateOf(0)}
