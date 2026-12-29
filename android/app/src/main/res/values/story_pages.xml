@@ -15,6 +15,7 @@
   <string name="st_history_choose_none">None</string>
   <string name="st_history_picked_of">%1$s of %2$s</string>
   <string name="st_history_about_it">About it</string>
+  <string name="st_history_list_and">%1$s and %2$s</string>
   <string name="st_history_given_away">%1$s given away</string>
   <string name="st_history_sold_count">%1$s sold</string>
   <string name="st_history_origin_purchased">Purchased</string>
@@ -67,6 +68,7 @@
     <item quantity="other">%1$d seeds</item>
   </plurals>
   <string name="st_history_load_failed">Couldn\'t load this right now.</string>
+  <string name="st_history_print_failed">Couldn\'t get the page ready to print. Press the button above to try again.</string>
   <string name="st_history_maybe">Not sure</string>
   <string name="st_history_measurements">Measurements</string>
   <string name="st_history_close">Close</string>

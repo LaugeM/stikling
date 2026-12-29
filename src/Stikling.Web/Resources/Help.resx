@@ -917,7 +917,7 @@
     <comment>Question in the "Today" part of the Help page.</comment>
   </data>
   <data name="MakeSheetForPlantSitterA1" xml:space="preserve">
-    <value>Open &lt;em&gt;Sitter sheet&lt;/em&gt; on Today before a trip or while you are away, or &lt;em&gt;Sheet for a plant-sitter&lt;/em&gt; on the Away and quiet time page. It makes one page for whoever looks after your plants: which plants to check on which visit, how to tell whether one needs water, how to water it, where it is and a note from you. Pick how often they come by, how you usually water, whether you have a moisture meter, and which plants and cuttings are on it. The plants are in the order you walk past them, room by room.</value>
+    <value>Open &lt;em&gt;Sitter sheet&lt;/em&gt; on Today before a trip or while you are away, or &lt;em&gt;Sheet for a plant-sitter&lt;/em&gt; on the Away and quiet time page. It makes one page for whoever looks after your plants: which plants to check on which visit, how to tell whether one needs water, how to water it, where it is and your latest saved note. Pick how often they come by, how you usually water, whether you have a moisture meter, and which plants and cuttings are on it. The plants stay in walking order. Turn off &lt;em&gt;Where it is&lt;/em&gt; to leave room and spot names off the sheet and out of the text you share. If a choice cannot be saved, it still applies to the open sheet. Choose &lt;em&gt;Save&lt;/em&gt; to try again.</value>
     <comment>Answer to "How do I make a sheet for a plant-sitter?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="MakeSheetForPlantSitterA2" xml:space="preserve">

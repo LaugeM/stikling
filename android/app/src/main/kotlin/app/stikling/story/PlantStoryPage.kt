@@ -61,7 +61,13 @@ internal fun PlantStoryPage(collection: CollectionView, plantId: String, onBack:
                     try {
                         val printable = withContext(Dispatchers.IO) {
                             paper.printablePhotos(
-                                decode = { id -> localStoryBitmap(app.media, owner.space, id) },
+                                decode = { id ->
+                                    if (!canPrint()) throw CancellationException()
+                                    localStoryBitmap(app.media,owner.space,id) { chosen ->
+                                        if (!canPrint()) throw CancellationException()
+                                        app.sync.fetchFullPhoto(owner.space,chosen)
+                                    }
+                                },
                                 release = { it.recycle() },
                             )
                         }
@@ -130,8 +136,8 @@ internal fun PlantStoryPage(collection: CollectionView, plantId: String, onBack:
                             Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
                                 row.forEach { photo -> val date=dates.day(photo.day)
                                     Column(Modifier.weight(1f)) {
-                                        LocalPhoto(app.media,owner.space,PlantPicture(photo.id,null,null),
-                                            stringResource(R.string.plant_story_photo_from,date),Modifier.fillMaxWidth().aspectRatio(1f),large=true)
+                                        LocalPhoto(app.media,owner.space,PlantPicture(photo.id,null,stringResource(R.string.plant_story_photo_from,date)),
+                                            date,Modifier.fillMaxWidth().aspectRatio(1f),large=true)
                                         Text(date,color=Color.Black)
                                     }
                                 }
@@ -145,7 +151,7 @@ internal fun PlantStoryPage(collection: CollectionView, plantId: String, onBack:
                 PrimaryButton(stringResource(R.string.st_history_sitter_print), enabled = !preparing, onClick = printAction)
                 if(preparing) Text(stringResource(R.string.plant_story_getting_ready))
                 if(missing>0) Text(pluralStringResource(R.plurals.plant_story_photos_missing,missing,missing))
-                if(failed) Text(stringResource(R.string.ci_try_again))
+                if(failed) Text(stringResource(R.string.st_history_print_failed))
             }
         }
     }

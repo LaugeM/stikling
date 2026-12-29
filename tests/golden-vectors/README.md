@@ -166,5 +166,7 @@ In `replaces.json` and `problem.json` the record fields are **strings containing
 | `labels-page.json` | Compare label content in both languages and all date styles, normalized device choices, label sizes and sticker positions, and links built and read for labels with the C# rules. No camera or printing. |
 | `plant-story-pages.json` | Read a printable story, a family and the history of rooms and spots at UTC+01:00 in Danish and English. Compare carried photos, selected notes, inferred stays, merged places, pollen parents, cycles and the limits of a duration. |
 | `import-rows.json` | Read CSV sheets, the suggested columns, dates and prices, and the rows shown before an import. Import the same file twice and check that nothing is added again. |
+| `shelf-photo-pages.json` | Read the shelf photos by place, the marks shown on each and the ranked plants to pick from, in English and Danish. |
+| `shelf-photo-subject-media.json` | Read what a plant or propagation grows in from its latest record before it is offered or marked on a shelf photo. |
 
 The Today files use a single settings record and arrays of records for each populated store. Treat unlisted stores as empty. Each day is calculated from the same collection, with no actions taken between days.

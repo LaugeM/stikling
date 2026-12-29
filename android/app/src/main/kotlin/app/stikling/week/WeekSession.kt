@@ -1,5 +1,7 @@
 package app.stikling.week
 
+import app.stikling.core.settings.DateStyle
+import app.stikling.core.sync.latestSettings
 import app.stikling.ActiveRecords
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
@@ -10,6 +12,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.*
 import java.util.UUID
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -17,6 +20,13 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import app.stikling.storage.recordsForWrites
+
+internal data class WeekRead(val today: LocalDate, val week: WeekPageData? = null,
+    val flowers: FloweringCalendarRows? = null, val receipt: WeekLogReceipt = WeekLogReceipt(),
+    val zone: TimeZone = TimeZone.currentSystemDefault(), val dateStyle: DateStyle = week?.dateStyle ?: DateStyle.DayFirst) {
+    fun needsReload(instant: Instant, currentZone: TimeZone) =
+        zone != currentZone || today != instant.toLocalDateTime(currentZone).date
+}
 
 /** A write-ahead list of IDs only. A receipt is shown only for rows that actually exist. */
 internal interface WeekReceipts {
@@ -53,17 +63,27 @@ internal class WeekSession(
     private val role = if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
     private val kinds = listOf("plants", "careLogs", "feeds", "products", "ownCareKinds", "timeline")
     fun today() = clock.now().toLocalDateTime(zone).date
+    /** Anchor the labels and both readers to the same local day, even across a slow midnight read. */
+    suspend fun snapshot(flowers: Boolean, language: String): WeekRead {
+        val day = today()
+        if (!flowers) return WeekRead(day, week = week(language, day), receipt = receipt(), zone = zone)
+        val rows = flowers(language, day)
+        val style = WeekPageLoader.dateStyle(store.latestSettings(active.person, zone))
+        owner()
+        return WeekRead(day, flowers = rows, zone = zone, dateStyle = style)
+    }
+
     private fun owner() = check(current()) { "Collection changed." }
     private fun writer() { owner(); check(active.canLog) }
 
-    suspend fun week(language: String): WeekPageData {
+    suspend fun week(language: String, day: LocalDate = today()): WeekPageData {
         writer()
-        return WeekPageLoader(store, active.person).load(space, role, today(), zone, language).also { owner() }
+        return WeekPageLoader(store, active.person).load(space, role, day, zone, language).also { owner() }
     }
 
-    suspend fun flowers(language: String): FloweringCalendarRows {
+    suspend fun flowers(language: String, day: LocalDate = today()): FloweringCalendarRows {
         owner()
-        return FloweringCalendarLoader(store, zone).load(space, today(), language).also { owner() }
+        return FloweringCalendarLoader(store, zone).load(space, day, language).also { owner() }
     }
 
     // A correction made on the plant or another device now belongs to that edit.
@@ -102,7 +122,9 @@ internal class WeekSession(
             val locked = object : RecordStore by store {
                 override suspend fun <T> withPullLock(block: suspend () -> T): T = block()
             }
-            val fresh = WeekPageLoader(locked, active.person).load(space, role, today(), zone, language)
+            // Validate and log on one local day. The read can straddle midnight.
+            val now = clock.now()
+            val fresh = WeekPageLoader(locked, active.person).load(space, role, now.toLocalDateTime(zone).date, zone, language)
             val found = fresh.days.find { it.day == day && !it.away }
             val already = selected.filter { store.find(RecordKey(space, "careLogs", logId(token, it, 0))) != null }.toSet()
             if (already == selected) return@locked
@@ -113,7 +135,6 @@ internal class WeekSession(
             val rows = kinds.flatMap { store.list(space, it) }.toMutableList()
             val changes = mutableListOf<RecordWrite>()
             var next = committed()
-            val now = clock.now()
             for (step in WeekPageRules.steps(found, todo, language)) {
                 for ((key, single) in step.entries()) {
                     var index = 0

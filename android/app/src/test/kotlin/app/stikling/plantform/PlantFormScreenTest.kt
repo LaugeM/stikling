@@ -590,6 +590,29 @@ class PlantFormScreenTest {
 
     @Test
     @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun aStoredOwnNumberShowsACommaAndInvalidTypingCannotEraseIt() {
+        val fieldId = id(70)
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("plants", """{"id":"${id(1)}","nickname":"Fern","genus":"Nephrolepis","ownFields":{"$fieldId":"7.5"}}"""),
+                record("ownFields", """{"id":"$fieldId","name":"Prøvetal","kind":"Number"}"""),
+            ))
+        }
+        tap("Planter")
+        await("Fern")
+        ui.onNodeWithText("Fern").performClick()
+        tapDescription("Rediger plante")
+        await(hasSetTextAction() and hasText("Prøvetal"))
+        box("Prøvetal").performScrollTo().assertTextContains("7,5")
+        type("Prøvetal", "7,5,,")
+        tap("Gem")
+        await("Det er ikke et tal.")
+        box("Prøvetal").assertTextContains("7,5,,")
+        assertEquals("7.5", (plants().single()["ownFields"] as JsonObject).text(fieldId))
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
     fun aDanishEverydayNameIsFoundInThePlantForm() {
         tap("Planter")
         await("Tilføj plante")

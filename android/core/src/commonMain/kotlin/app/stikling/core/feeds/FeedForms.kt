@@ -8,6 +8,8 @@ import app.stikling.core.stock.storedDecimal
 import app.stikling.core.model.DotNetText
 import app.stikling.core.plantform.formText
 import app.stikling.core.sync.wireJson
+import app.stikling.core.storage.RawRecord
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
 
@@ -84,6 +86,13 @@ internal fun sameTyped(a: JsonElement?, b: JsonElement?): Boolean = when {
         runCatching { storedDecimal(a) == storedDecimal(b) }.getOrDefault(false)
     else -> false
 }
+/** StoredJson.WithoutNulls restores a missing/null list to its default and skips only null entries.
+ * A non-null value of the wrong shape must still be rejected. */
+internal fun JsonObject.storedObjectList(key: String): List<JsonObject> =
+    webField(key)?.takeUnless { it == JsonNull }?.jsonArray?.mapNotNull {
+        if (it == JsonNull) null else it.jsonObject
+    }.orEmpty()
+
 private fun JsonObject.objects(key: String, nullAsEmpty: Boolean = false): List<JsonObject> {
     val a = webField(key) ?: return emptyList()
     if (a == JsonNull && nullAsEmpty) return emptyList()
@@ -146,7 +155,7 @@ internal fun feedForm(kind: String, row: JsonObject, rename: Map<String,String>,
             put("nutrients",JsonArray(rows))
         }
         "treatmentRecipes" -> {
-            val rows = row.objects("ingredients").map { dose(it,false,emptyMap(),save) }.filterNot {
+            val rows = row.storedObjectList("ingredients").map { dose(it,false,emptyMap(),save) }.filterNot {
                 save && it.text("name").isNullOrEmpty() && it["amount"] == JsonNull
             }
             if (save) checkDoses(rows)
@@ -169,7 +178,7 @@ internal fun feedForm(kind: String, row: JsonObject, rename: Map<String,String>,
         }
         "treatmentPlans" -> {
             put("notes",notes("notes"))
-            val rows = row.objects("steps").mapIndexed { index,i ->
+            val rows = row.storedObjectList("steps").mapIndexed { index,i ->
                 val days = if (i.webField("daysAfter") == null) 0 else requireNotNull(i.integer("daysAfter")) {
                     "A supplied day offset must be an integer."
                 }
@@ -187,5 +196,46 @@ internal fun feedForm(kind: String, row: JsonObject, rename: Map<String,String>,
             put("repeatAfterDays",JsonPrimitive(row.integer("repeatAfterDays").also { if (save) require(it == null || it >= 1) }))
         }
         else -> throw IllegalArgumentException("Unknown catalogue.")
+    }
+}
+
+/**
+ * Tidy up binds the same product and mix JSON as the web repositories, even when it only displays
+ * their names. Check input types, not form rules: a future enum number, an old negative amount or
+ * an unknown member do not make a record unreadable. Never serialize this view back into storage.
+ */
+internal fun RawRecord.checkTidyCatalogue(zone: TimeZone) {
+    // Includes Entity fields and, for soil mixes, every ingredient, retired date and mix unit.
+    checkSoilInput(zone)
+    fun checkEnum(v: JsonElement, allowed: List<String>) {
+        val token = requireNotNull(v as? JsonPrimitive)
+        // Kotlin's integer parser accepts other scripts' digits; the web enum reader does not.
+        require(token.content.none { it.isDigit() && it !in '0'..'9' })
+        JsonObject(mapOf("value" to token)).enumValue("value", allowed)
+    }
+    fun text(v: JsonElement) { if (v != JsonNull) require(v is JsonPrimitive && v.isString) }
+    if (key.kind == "soilMixes") {
+        for ((name,v) in data) if (name.isWebField("unit")) checkEnum(v,listOf("None","Parts","Percent"))
+        return
+    }
+    require(key.kind == "products")
+    // Each binding is checked, not just the final case variant: an invalid earlier value also
+    // stops the web reader. Nullable arrays and nullable reference elements can be deserialized.
+    for ((name,v) in data) when (DotNetText.ignoreCaseKey(name)) {
+        "NAME","NOTES" -> text(v)
+        "DEFAULTDOSE" -> storedDecimal(v)
+        "PER" -> requireNotNull(storedDecimal(v))
+        "KIND" -> checkEnum(v,productKinds)
+        "UNIT" -> checkEnum(v,doseUnits)
+        "PERUNIT" -> checkEnum(v,waterUnits)
+        "NUTRIENTS" -> if (v != JsonNull) {
+            for (entry in requireNotNull(v as? JsonArray)) {
+                if (entry == JsonNull) continue
+                for ((field,amount) in requireNotNull(entry as? JsonObject)) when (DotNetText.ignoreCaseKey(field)) {
+                    "NUTRIENT" -> checkEnum(amount,nutrients)
+                    "PERCENT" -> requireNotNull(storedDecimal(amount))
+                }
+            }
+        }
     }
 }

@@ -12,6 +12,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.stikling.problems.PrimaryButton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -29,21 +36,50 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.hypot
 
-/** Inline in the plant or propagation profile. A chart point opens its exact local timeline entry. */
+internal typealias GrowthRow = @Composable ((String) -> Unit) -> Unit
+
+/** The profile owns the read, not its lazy item: scrolling away does not discard the result.
+ * An ordinary refresh keeps the current chart until its replacement arrives. An owner/record switch does not. */
 @Composable
-internal fun PlantGrowthCurve(
-    collection: CollectionView, id: String, onHistoryEntry: (String) -> Unit, subject: SubjectType = SubjectType.Plant,
-) {
-    val r=LocalResources.current
-    val lang=stringResource(R.string.today_language)
-    StoryHost(collection,id,R.string.plant_story_not_found,null,inline=true,read={s->
-        GrowthCurveLoader(s.store,s.owner.space,s.owner.person,s.zone)
-            .load(id,subject,s.language.startsWith("da"))
-    }) { page, owner, app, _ ->
-        val charts=remember(page,r,lang){page.charts(GrowthWords(r,lang))}
-        GrowthContent(charts) { id ->
-            if(app.sync.state.value.active?.let { it.space==owner.space && it.person==owner.person }==true) onHistoryEntry(id)
+internal fun rememberGrowthRow(collection: CollectionView, id: String, subject: SubjectType,
+                              diaryEntries: Set<String>): GrowthRow? {
+    val app = LocalContext.current.applicationContext as StiklingApplication
+    val sync by app.sync.state.collectAsStateWithLifecycle()
+    val owner = sync.active?.takeIf { it.space == collection.space } ?: return null
+    val language = stringResource(R.string.today_language)
+    val resources = LocalResources.current
+    return key(owner.space, owner.person, id, subject, language) {
+        var page by remember { mutableStateOf<GrowthCurvePage?>(null) }
+        var failed by remember { mutableStateOf(false) }
+        var retry by remember { mutableIntStateOf(0) }
+        val belongs = { app.sync.state.value.active?.let { it.space == owner.space && it.person == owner.person } == true }
+        LaunchedEffect(collection.revision, diaryEntries, retry) {
+            failed = false
+            try {
+                val read = withContext(Dispatchers.IO) {
+                    val store = app.records.open()
+                    if (!belongs()) return@withContext null
+                    GrowthCurveLoader(store, owner.space, owner.person, TimeZone.currentSystemDefault())
+                        .load(id, subject, language.startsWith("da"), diaryEntries)
+                }
+                if (belongs()) page = read
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { page = null; failed = true }
         }
+        val charts = remember(page, resources, language) { page?.charts(GrowthWords(resources,language)) }
+        val row: GrowthRow? = when {
+            failed -> { _ ->
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Muted(stringResource(R.string.st_history_load_failed))
+                    PrimaryButton(stringResource(R.string.ci_try_again), enabled = true, onClick = { retry++ })
+                }
+            }
+            charts != null && charts.charts.isNotEmpty() -> { open ->
+                GrowthContent(charts) { target -> if (belongs()) open(target) }
+            }
+            else -> null
+        }
+        row
     }
 }
 
@@ -64,10 +100,11 @@ internal fun GrowthContent(data: GrowthCharts, onHistoryEntry:(String)->Unit) {
                     .pointerInput(chart){detectTapGestures { position ->
                         val width=(size.width-24.dp.toPx()).coerceAtLeast(1f)
                         fun x(at:Double) = 12.dp.toPx()+width*at.toFloat()/300f
+                        // A static point remains the nearest hit even when another entry is within reach.
                         val candidates=chart.points.map { p ->
                             p.entryId to hypot(position.x-x(p.x),position.y-size.height*p.y.toFloat()/100f)
-                        }+chart.markers.mapNotNull { m -> m.entryId?.let {it to hypot(position.x-x(m.x),position.y-size.height*.95f)} }
-                        candidates.minByOrNull { it.second }?.takeIf { it.second<=24.dp.toPx() }?.let { action(it.first) }
+                        }+chart.markers.map { m -> m.entryId to hypot(position.x-x(m.x),position.y-size.height*.95f) }
+                        candidates.minByOrNull { it.second }?.takeIf { it.second<=24.dp.toPx() }?.first?.let(action)
                     }}) {
                     val inset=12.dp.toPx()
                     fun x(at:Double)=inset+(size.width-2*inset).coerceAtLeast(1f)*at.toFloat()/300f
@@ -88,7 +125,10 @@ internal fun GrowthContent(data: GrowthCharts, onHistoryEntry:(String)->Unit) {
                 // Don't inflate hundreds of buttons inside one item on the plant's scrolling page.
                 // There is still a full-size, accessible alternative for each overlapping dot or marker.
                 if (chart.points.size + chart.markers.size <= 8) {
-                    chart.points.forEach { p -> StoryLink(p.label) { onHistoryEntry(p.entryId) } }
+                    chart.points.forEach { p ->
+                        val id = p.entryId
+                        if (id == null) Text(p.label) else StoryLink(p.label) { onHistoryEntry(id) }
+                    }
                     chart.markers.forEach { m ->
                         if (m.entryId == null) Text(m.label)
                         else StoryLink(m.label) { onHistoryEntry(requireNotNull(m.entryId)) }
@@ -102,7 +142,8 @@ internal fun GrowthContent(data: GrowthCharts, onHistoryEntry:(String)->Unit) {
                             LazyColumn(Modifier.heightIn(max = 400.dp)) {
                                 items(chart.points.size) { i ->
                                     val point = chart.points[i]
-                                    StoryLink(point.label) { details = false; onHistoryEntry(point.entryId) }
+                                    val id = point.entryId
+                                    if (id == null) Text(point.label) else StoryLink(point.label) { details = false; onHistoryEntry(id) }
                                 }
                                 items(chart.markers.size) { i ->
                                     val marker = chart.markers[i]

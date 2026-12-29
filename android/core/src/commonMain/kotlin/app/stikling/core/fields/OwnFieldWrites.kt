@@ -65,17 +65,12 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
         return requireNotNull((x as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull)
     }
 
-    private fun JsonObject.strings(name: String): List<String> {
-        val x = webField(name) ?: return emptyList()
-        return requireNotNull(x as? JsonArray).map { v -> requireNotNull((v as? JsonPrimitive)?.takeIf { it.isString }?.content) }
-    }
-
     private data class Definition(val name: String, val kind: FieldKind, val choices: List<String>, val link: Boolean, val several: Boolean)
 
     private fun RawRecord.definition(): Definition {
         val d = data
         val kind = (d.webField("kind") as? JsonPrimitive)?.takeIf { it.isString }?.content?.let { DotNetEnum.parse(it, FieldKind.entries) }
-        return Definition(d.text("name").orEmpty(), kind ?: FieldKind.Text, d.strings("choices"), d.flag("isLink"), d.flag("severalPicks"))
+        return Definition(d.text("name").orEmpty(), kind ?: FieldKind.Text, d.storedChoices(), d.flag("isLink"), d.flag("severalPicks"))
     }
 
     private fun validate(d: Definition) {
@@ -191,16 +186,8 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
         return listOf(edit(row, emptyMap(), deleting = true))
     }
 
-    private fun own(row: RawRecord): JsonObject {
-        val values = row.data.webField("ownFields") ?: return JsonObject(emptyMap())
-        val o = requireNotNull(values as? JsonObject) { "The plant's field values cannot be read." }
-        require(o.all { (key, v) -> guid(key) != null && v is JsonPrimitive && v.isString })
-        require(o.keys.map { guid(it) }.distinct().size == o.size)
-        return o
-    }
-
     private fun valueOf(row: RawRecord, id: String): String? =
-        own(row).entries.firstOrNull { guid(it.key) == guid(id) }?.value?.jsonPrimitive?.content
+        row.data.storedFieldValues()[requireNotNull(guid(id))]
 
     private fun plantWrite(row: RawRecord, id: String, value: String?): RecordWrite.Edit {
         // Decode into a validation-only view. A quoted count or differently cased status keeps its
@@ -237,9 +224,13 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
             require(data.text(key)?.let { guid(it) != null } ?: true)
         require(PlantRecordRules.readable(data) && PlantRecordRules.valid(PlantRow(data), row.key.id,
             context.now.toLocalDateTime(context.zone).date)) { "The plant cannot be saved." }
-        val values = own(row).toMutableMap()
-        val key = values.keys.singleOrNull { guid(it) == guid(id) } ?: requireNotNull(guid(id))
-        if (value == null) values.remove(key) else values[key] = JsonPrimitive(value)
+        // Edit the selected GUID only. Preserve every unrelated stored key and its original text.
+        val values = row.data.rawFieldTable().toMutableMap()
+        val key = requireNotNull(guid(id))
+        val spellings = values.keys.filter { guid(it) == key }
+        val writeAs = spellings.lastOrNull() ?: key
+        for (spelling in spellings) values.remove(spelling)
+        if (value != null) values[writeAs] = JsonPrimitive(value)
         return edit(row, mapOf("ownFields" to JsonObject(values)))
     }
 

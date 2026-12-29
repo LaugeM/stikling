@@ -15,6 +15,7 @@
   <string name="st_history_choose_none">Ingen</string>
   <string name="st_history_picked_of">%1$s af %2$s</string>
   <string name="st_history_about_it">Om planten</string>
+  <string name="st_history_list_and">%1$s og %2$s</string>
   <string name="st_history_given_away">%1$s givet væk</string>
   <string name="st_history_sold_count">%1$s solgt</string>
   <string name="st_history_origin_purchased">Købt</string>
@@ -67,6 +68,7 @@
     <item quantity="other">%1$d frø</item>
   </plurals>
   <string name="st_history_load_failed">Kunne ikke hente det lige nu.</string>
+  <string name="st_history_print_failed">Siden kunne ikke gøres klar til udskrift. Tryk på knappen ovenfor for at prøve igen.</string>
   <string name="st_history_maybe">Ikke sikker</string>
   <string name="st_history_measurements">Målinger</string>
   <string name="st_history_close">Luk</string>

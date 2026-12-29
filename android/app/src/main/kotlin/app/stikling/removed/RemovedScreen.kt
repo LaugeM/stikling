@@ -34,7 +34,11 @@ import app.stikling.problems.Title
 
 /** Like the web, this page restores with one explicit tap. There is no editable draft to discard. */
 @Composable
-internal fun RemovedScreen(view: CollectionView, back: () -> Unit) {
+internal fun RemovedScreen(view: CollectionView, back: () -> Unit) =
+    RemovedScreen(view, R.string.more, back)
+
+@Composable
+internal fun RemovedScreen(view: CollectionView, parentTitle: Int, back: () -> Unit) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active = sync.active?.takeIf { it.space == view.space }
@@ -69,7 +73,7 @@ internal fun RemovedScreen(view: CollectionView, back: () -> Unit) {
                 { row -> LocalPhoto(app.media, active.space, row.item.photoId?.let { PlantPicture(it, null, null) },
                     row.title, Modifier.size(48.dp).clearAndSetSemantics {},
                     shape = if (row.item.kind == RemovedKind.Plant) androidx.compose.foundation.shape.CircleShape
-                        else MaterialTheme.shapes.medium, inRow = true) }, denied)
+                        else MaterialTheme.shapes.medium, inRow = true) }, denied, parentTitle)
         }
     }
 }
@@ -78,7 +82,7 @@ internal fun RemovedScreen(view: CollectionView, back: () -> Unit) {
 internal fun RemovedContent(
     allowed: Boolean, page: RemovedPage?, readError: Boolean, notice: RemovedNotice?, busy: Boolean,
     back: () -> Unit, retry: () -> Unit, restore: (RemovedPageRow) -> Unit, open: (RemovedPageRow) -> Unit,
-    thumbnail: @Composable (RemovedPageRow) -> Unit = {}, denied: String? = null,
+    thumbnail: @Composable (RemovedPageRow) -> Unit = {}, denied: String? = null, parentTitle: Int = R.string.more,
 ) {
     val heading = Modifier.semantics { heading() }
     val list = rememberLazyListState()
@@ -88,7 +92,7 @@ internal fun RemovedContent(
     }
     LazyColumn(Modifier.fillMaxSize().imePadding(), state = list, contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { BackButton(stringResource(R.string.more), back, !busy) }
+        item { BackButton(stringResource(parentTitle), back, !busy) }
         item { Title(stringResource(R.string.recently_removed_removed_title)) }
         if (!allowed) {
             item { NoticeText(denied ?: stringResource(R.string.tags_cant_change_title)) }
@@ -138,6 +142,7 @@ internal fun RemovedContent(
                 Text("${stringResource(id)} (${group.rows.size})", heading, style = MaterialTheme.typography.titleLarge)
             }
             items(group.rows, key = { "${it.item.kind}:${it.item.id}" }) { row ->
+                val ownerNotice = row.alsoPutsBack?.let { stringResource(R.string.recently_removed_removed_also_puts_back, it) }
                 Panel {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         thumbnail(row)
@@ -150,12 +155,13 @@ internal fun RemovedContent(
                                 else -> stringResource(R.string.today_days_ago_many, row.daysAgo.toString())
                             }
                             Muted(stringResource(R.string.recently_removed_removed_when, days))
-                            row.alsoPutsBack?.let { Muted(stringResource(R.string.recently_removed_removed_also_puts_back, it)) }
+                            ownerNotice?.let { Muted(it) }
                         }
                     }
                     val label = stringResource(R.string.recently_removed_put_back_named, row.title)
                     OutlineButton(stringResource(R.string.recently_removed_put_back), { restore(row) },
-                        Modifier.semantics { contentDescription = label }, enabled = !busy && !readError)
+                        Modifier.semantics { contentDescription = if (ownerNotice == null) label else "$label. $ownerNotice" },
+                        enabled = !busy && !readError)
                 }
             }
         }

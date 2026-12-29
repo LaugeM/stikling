@@ -51,6 +51,26 @@ open class PlantPageTest {
     }
 
     @Test
+    fun aRepotMarkerOpensTheCareRowThatTheRealPlantDiaryKeeps() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        care(2, "2026-12-10", """"kind":"Repotted"""")
+        entry(3, "2026-12-10T02:00:00Z", """"kind":"Change","text":"Repotted","lines":[{"key":"Care","args":[{"enum":"CareKind.Repotted"}]}]""")
+        val diary = assertNotNull(page()).diary
+        val ids = diary.flatMap { day -> day.entries.map { it.id } + day.lines.map { it.id } }.toSet()
+        assertTrue(id(2) in ids)
+        assertFalse(id(3) in ids, "the Care timeline line is not a second diary row")
+        val reader = plantReader()
+        val backing = object : RecordStore by reader.store {
+            override suspend fun find(key: app.stikling.core.storage.RecordKey) =
+                list(key.space, key.kind).firstOrNull { it.key == key }
+        }
+        val curve = assertNotNull(app.stikling.core.measurements.GrowthCurveLoader(backing, reader.space,
+            app.stikling.core.storage.MainSpaces.person, TimeZone.UTC)
+            .load(id(1), app.stikling.core.care.SubjectType.Plant, false, ids))
+        assertEquals(id(2), curve.events.single().entryId, "the triangle must open the visible care row")
+    }
+
+    @Test
     fun aCrossWithNoSeedlingsOpensTheFamilyOfEitherParentForAnyReader() = runTest {
         put("plants", 1, """"nickname":"Fern"""")
         put("crosses", 2, """"podParentPlantId":"${id(88)}","pollenParentPlantId":"${id(1)}","deletedAt":"2026-12-17T09:00:00Z"""")

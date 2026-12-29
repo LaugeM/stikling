@@ -1,5 +1,6 @@
 package app.stikling.core.problems
 
+import app.stikling.core.feeds.storedObjectList
 import app.stikling.core.measurements.*
 import app.stikling.core.model.*
 import app.stikling.core.plantform.formText
@@ -10,9 +11,14 @@ import app.stikling.core.today.*
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
 
-private fun JsonObject.ids(name: String): List<String>? = webField(name)?.takeUnless { it == JsonNull }?.jsonArray?.map {
-    require(it.jsonPrimitive.isString); requireNotNull(guid(it.jsonPrimitive.content))
-}
+private fun JsonObject.ids(name: String): List<String>? =
+    webField(name)?.takeUnless { it == JsonNull }?.jsonArray?.mapNotNull {
+        // The entire treatedPlantIds list may be null (old whole-case treatment). A null
+        // inside a list is just an empty slot, as in C#'s StoredJson.ListConverter<Guid>.
+        if (it == JsonNull) return@mapNotNull null
+        require(it.jsonPrimitive.isString)
+        requireNotNull(guid(it.jsonPrimitive.content))
+    }
 private fun JsonObject.ordinal(name: String, names: List<String>, default: Int): Int {
     val raw = webField(name) ?: return default
     require(raw is JsonPrimitive && raw != JsonNull)
@@ -59,6 +65,8 @@ data class TreatmentRoundEntry(val caseId: String, val id: String, val original:
         // Clearing the recipe does not clear the label's wait in TreatmentRound.UseRecipe.
         if (recipe != null) put("daysBeforeEating",JsonPrimitive(recipe.waitDays))
     }))
+    /** Overlay only details the editor changed, leaving unrelated names and raw values as they are. */
+    fun withDetailChanges(changes: JsonObject) = copy(fields = fields.stitch(changes))
     fun note(value: String?) = copy(fields = fields.stitch(buildJsonObject { put("notes",formText(value).planJson()) }))
     fun withTicks(ids: List<String>) = copy(fields = fields.stitch(buildJsonObject { put("treatedPlantIds",ids.array()) }))
 
@@ -101,7 +109,7 @@ class TreatmentChecklistLoader(private val store: RecordStore, private val conte
         val c = caseRow.data
         val status = c.ordinal("status",PestCaseStatus.entries.map { it.name },0)
         val scope = c.ordinal("scope",PestScope.entries.map { it.name },0)
-        val steps = c.planList("planSteps").map { s -> PlanStep(s.planStepId(),
+        val steps = c.storedObjectList("planSteps").map { s -> PlanStep(s.planStepId(),
             if (s.webField("daysAfter")==null) 0 else requireNotNull(s.planInt("daysAfter")),s.text("what"),s.idAt("recipeId"),s.text("notes")) }
         val parent = PestCase(id=caseKey,status=PestCaseStatus.entries.getOrNull(status) ?: PestCaseStatus.Monitoring,
             scope=PestScope.entries.getOrNull(scope) ?: PestScope.PickedPlants, placeId=c.idAt("placeId"),plantIds=c.ids("plantIds").orEmpty(),

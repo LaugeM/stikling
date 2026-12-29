@@ -1,5 +1,6 @@
 using Stikling.Core.Away;
 using Stikling.Core.Care;
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Rooms;
 using Stikling.Core.Today;
@@ -73,6 +74,35 @@ public class SitterSheetTests
 
     private static SitterSubject Find(SitterSheetView view, string name) =>
         view.Subjects.Single(s => s.Name == name);
+
+    [Fact]
+    public async Task The_first_note_becomes_the_edit_baseline_only_when_its_write_succeeds()
+    {
+        var repository = new FakeSitterSheetRepository();
+        var service = new SitterSheetService(repository);
+        var draft = await service.GetAsync();
+        var edit = new RecordEdit<SitterSheet>(draft) { ComparesAlways = true };
+        draft.GeneralNote = "Use the blue jug";
+        repository.FailNextSave = new InvalidOperationException("No room");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(draft, edit));
+        Assert.Null(edit.Written);
+        Assert.Empty(repository.Sheets);
+
+        Assert.True((await service.SaveAsync(draft, edit)).Saved);
+        Assert.Equal("Use the blue jug", Assert.IsType<SitterSheet>(edit.Written).GeneralNote);
+        var next = draft.Copy();
+        next.GeneralNote = "Use the green jug";
+        Assert.True((await service.SaveAsync(next, edit)).Saved);
+        Assert.Equal("Use the green jug", (await service.GetAsync()).GeneralNote);
+
+        var other = next.Copy();
+        other.GeneralNote = "Use the silver jug";
+        await repository.SaveAsync(other);
+        next.GeneralNote = "Use the red jug";
+        Assert.False((await service.SaveAsync(next, edit)).Saved);
+        Assert.Equal([nameof(SitterSheet.GeneralNote)], Assert.Single(edit.Conflicts).Fields);
+        Assert.Equal("Use the silver jug", (await service.GetAsync()).GeneralNote);
+    }
 
     [Fact]
     public void A_collection_number_goes_on_the_card_and_in_the_text()
@@ -451,6 +481,50 @@ public class SitterSheetTests
         Assert.Null(hidden.Pace);
         Assert.Null(hidden.Note);
         Assert.NotNull(hidden.Meter);
+    }
+
+    [Theory]
+    [InlineData(SheetLayout.Labels)]
+    [InlineData(SheetLayout.Visits)]
+    [InlineData(SheetLayout.Chart)]
+    public void Hidden_places_never_name_a_room_on_the_sheet_or_in_shared_text(SheetLayout layout)
+    {
+        sheet.Layout = layout;
+        var room = Room("Private studio");
+        var spot = Spot(room, "Private windowsill");
+        var other = Room("Private workshop");
+        Plant("Fern", spot);
+        Cutting("Jar", other);
+        Plant("Loose");
+
+        var shown = Build();
+        Assert.Contains(room.Name, SitterSheetText.Write(shown), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(spot.Name, SitterSheetText.Write(shown));
+        sheet.HidePlaces = true;
+
+        var hidden = Build();
+        var shared = SitterSheetText.Write(hidden);
+        foreach (var name in new[] { room.Name, spot.Name, other.Name })
+            Assert.DoesNotContain(name, shared, StringComparison.OrdinalIgnoreCase);
+
+        Assert.Contains("Fern", shared);
+        Assert.Contains("Jar", shared);
+        Assert.Contains("Loose", shared);
+        Assert.NotEmpty(hidden.ByVisit);
+        foreach (var groups in hidden.ByVisit.Select(v => v.Groups).Prepend(hidden.Groups))
+        {
+            var group = Assert.Single(groups);
+            Assert.Equal("Plants on the sheet", group.Heading);
+            Assert.Equal(["Fern", "Jar", "Loose"], group.Subjects.Select(s => s.Name));
+            Assert.All(group.Subjects, s =>
+            {
+                Assert.Null(s.Room);
+                Assert.Null(s.Spot);
+                Assert.Null(s.Place);
+            });
+        }
+        // Only the owner's plant picker still uses the locations.
+        Assert.Equal("Private studio · Private windowsill", hidden.Candidates.Single(c => c.Name == "Fern").Place);
     }
 
     [Fact]

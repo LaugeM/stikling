@@ -32,7 +32,7 @@ import app.stikling.measures.measureLine
 import app.stikling.plants.ControlShape
 import app.stikling.plants.EntryMenu
 import app.stikling.plants.HistoryTarget
-import kotlinx.coroutines.launch
+import app.stikling.plants.rememberHistoryJump
 import app.stikling.plants.PhotoViewer
 import app.stikling.plants.ReferencePhotos
 import app.stikling.promises.PromisesCard
@@ -64,8 +64,10 @@ internal fun BatchProfile(
     val latest = remember(history) { history.entries.firstOrNull { it.kind == TimelineKind.Note && it.text != null } }
     val otherEntries = remember(history) { history.entries.filterNot { it == latest } }
     val details = remember(batch, text) { text.details(batch) }
-    val scope = rememberCoroutineScope()
-    var selectedEntry by rememberSaveable(batch.id) { mutableStateOf<String?>(null) }
+    // The curve keeps its place while it is read again, so a saved scroll position still points at the same day
+    var hadGrowth by rememberSaveable(batch.id) { mutableStateOf(false) }
+    LaunchedEffect(growth != null) { if (growth != null) hadGrowth = true }
+    val (selectedEntry, historyJump) = rememberHistoryJump(batch.id)
     // Outside the list, so a sheet stays when the card scrolls away
     val promises = rememberPromises(PromiseOf.Propagation, batch.id, asksCount = true, showWhenEmpty = true)
     PromisesSheets(promises)
@@ -86,26 +88,22 @@ internal fun BatchProfile(
         if (references.isNotEmpty()) item(key = "references") {
             ReferencePhotos(references, reference, batch.displayName, photos.pages) { viewer = it }
         }
-        if (growth != null) item(key = "batch-growth") {
-            growth { id ->
+        if (growth != null || hadGrowth) item(key = "batch-growth") {
+            growth?.invoke { id ->
                 val base = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "batch-growth" }?.index
                 val offset = batchGrowthTarget(id, latest?.id, otherEntries.map { it.id })
-                if (base != null && offset != null) scope.launch {
-                    selectedEntry = null
-                    list.scrollToItem(base + offset)
-                    selectedEntry = id
-                }
+                if (base != null && offset != null) historyJump.to(id) { list.scrollToItem(base + offset) }
             }
         }
         if (latest != null) item {
             Surface(shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
-                HistoryTarget(selectedEntry == latest.id) { Entry(latest, text, actions, Modifier.padding(14.dp)) }
+                HistoryTarget(latest.id, selectedEntry) { Entry(latest, text, actions, Modifier.padding(14.dp)) }
             }
         }
         if (otherEntries.isNotEmpty() || latest == null) item { Section(R.string.prop_history) }
         if (history.entries.isEmpty()) item { Text(stringResource(R.string.prop_no_history)) }
         items(otherEntries, key = { it.id }) { entry ->
-            HistoryTarget(selectedEntry == entry.id) { Entry(entry, text, actions, Modifier.fillMaxWidth()) }
+            HistoryTarget(entry.id, selectedEntry) { Entry(entry, text, actions, Modifier.fillMaxWidth()) }
             HorizontalDivider(Modifier.padding(top = 12.dp))
         }
         if (history.care.isNotEmpty()) {

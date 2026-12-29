@@ -452,7 +452,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
             )
         }
 
-        if (!sections.holding && sections.stocktakeShows) {
+        if (role == CollectionRole.Editor && !sections.isEasyDay && !sections.holding && sections.stocktakeShows) {
             val total = sections.stocktakeTotal
             val meta = if (sections.stocktakeRemaining == total) {
                 plural(R.plurals.today_stocktake_all, total)

@@ -1,5 +1,6 @@
 package app.stikling.story
 
+import android.print.PrintAttributes
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.compose.ui.semantics.SemanticsActions
@@ -8,6 +9,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.R
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.sync.CollectionRole
@@ -47,7 +49,7 @@ class StoryScreensTest {
     @After fun close()=runBlocking {app.records.close()}
     private fun plant(name:String="Fern") {
         val json="""{"id":"$id","nickname":"$name","notes":"Original note","status":"Active",
-            "pricePaid":987654,"givenTo":"Private recipient","origin":"Unknown","createdAt":"2026-01-02T09:00:00Z"}"""
+            "pricePaid":987654,"leftTo":"Private recipient","origin":"Unknown","createdAt":"2026-01-02T09:00:00Z"}"""
         runBlocking {app.records.open().saveLocal(listOf(RawRecord.read(space,"plants",json)))}
         app.collectionView.value=CollectionView(space,1)
     }
@@ -58,6 +60,31 @@ class StoryScreensTest {
         ui.waitUntil(10_000){ui.onAllNodesWithText(text,substring=true).fetchSemanticsNodes().isNotEmpty()}
     }
 
+    @Test fun paperUsesTheLastConjunctionAndOnePassedOnLineInBothLanguages() {
+        val subject = StoryIdentity("one","Fern",null,null,null,"Active",false,false,null)
+        val g = StoryGiven(listOf("Cutting" to 1, "Seed" to 2, "Leaf" to 3), 2, 1, 2, 0)
+        val paper = StoryPaper(subject,null,null,null,emptyList(),emptyList(),g,emptyList())
+        for ((language, taken, passed) in listOf(
+            Triple("en","1 cutting, 2 seeds and 3 leaves taken, 2 rooted","1 given away and 2 sold"),
+            Triple("da","1 stikling, 2 frø og 3 blade taget, 2 har slået rødder","1 givet væk og 2 solgt")
+        )) {
+            val config = android.content.res.Configuration(app.resources.configuration).apply { setLocale(java.util.Locale.forLanguageTag(language)) }
+            val resources = app.createConfigurationContext(config).resources
+            val lines = paper.lines(resources, StoryDates(language, DateStyle.DayFirst)).filterIsInstance<PaperLine.Words>().map { it.text }
+            assertTrue(taken in lines)
+            assertTrue(passed in lines)
+            assertFalse(lines.any { it == "2 sold" || it == "2 solgt" })
+        }
+    }
+
+    @Test fun seedFamilyCardsUseTheGerminationStagesWithoutRelabellingCuttings() {
+        val stages = listOf("Started", "Rooting", "Rooted")
+        assertEquals(listOf(R.string.today_stage_sown,R.string.today_stage_germinating,
+            R.string.today_stage_sprouted), stages.map { familyStage(it, "Seed") })
+        assertEquals(listOf(R.string.today_stage_started,R.string.today_stage_rooting,
+            R.string.today_stage_rooted), stages.map { familyStage(it, "Cutting") })
+    }
+
     @Test fun printDraftDoesNotWriteOriginalOrExposeRecipientOrPrice() {
         plant()
         show {PlantStoryPage(CollectionView(space),id){}}
@@ -66,6 +93,7 @@ class StoryScreensTest {
         ui.onNode(hasText("About it") and hasClickAction()).performClick()
         val record=runBlocking {app.records.open().list(space,"plants").single().data.toString()}
         assertTrue(record.contains("Original note")); assertFalse(record.contains("For the windowsill"))
+        checkPrivateStoryPaper(app,space,id)
         ui.onAllNodesWithText("Private recipient",substring=true).assertCountEquals(0)
         ui.onAllNodesWithText("987654",substring=true).assertCountEquals(0)
     }
@@ -123,6 +151,19 @@ class StoryScreensTest {
         }
     }
 
+    @Test fun savingAsPdfStillLeavesAMarginAroundTheStory() {
+        fun asked(margins: PrintAttributes.Margins) = PrintAttributes.Builder()
+            .setMediaSize(PrintAttributes.MediaSize.NA_LETTER).setMinMargins(margins).build()
+        val pdf = withPaperMargins(asked(PrintAttributes.Margins.NO_MARGINS))
+        assertEquals(PrintAttributes.Margins(472, 472, 472, 472), pdf.minMargins)
+        assertEquals(PrintAttributes.MediaSize.NA_LETTER, pdf.mediaSize)
+        assertEquals(PrintAttributes.Margins(472, 900, 472, 600),
+            withPaperMargins(asked(PrintAttributes.Margins(100, 900, 200, 600))).minMargins)
+        val label = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize("label", "Label", 1000, 2000))
+            .setMinMargins(PrintAttributes.Margins.NO_MARGINS).build()
+        assertEquals(PrintAttributes.Margins(100, 200, 100, 200), withPaperMargins(label).minMargins)
+    }
+
     @Test fun absentPlantDoesNotTurnIntoAnEmptyDraft() {
         show {PlantStoryPage(CollectionView(space),id){}}
         await("was deleted")
@@ -131,10 +172,22 @@ class StoryScreensTest {
 
     @Test fun pointAndCareMarkerOpenDistinctEntriesAndDecorativeMarkersAreNotLinks() {
         val chart=GrowthChart("Height","8 cm","Three measurements",
-            listOf(GrowthChartPoint(0.0,90.0,false,"First point","entry-a"),GrowthChartPoint(300.0,10.0,true,"Last point","entry-b")),
+            listOf(GrowthChartPoint(0.0,90.0,false,"First point","entry-a"),GrowthChartPoint(290.0,10.0,false,"Earlier cutting",null),
+                GrowthChartPoint(300.0,10.0,true,"Last point","entry-b")),
             listOf(GrowthChartMarker(60.0,"Repot","care-x"),GrowthChartMarker(90.0,"Grouped event",null)),emptyList(),emptyList())
         var opened=""
         show {GrowthContent(GrowthCharts(listOf(chart),"Growth","Care markers")){opened=it}}
+        ui.onNodeWithText("Earlier cutting").assert(!hasClickAction())
+        val canvas = ui.onNodeWithContentDescription("Three measurements")
+        canvas.performTouchInput {
+            val inset = 12.dp.toPx()
+            click(androidx.compose.ui.geometry.Offset(inset+(2f*center.x-2f*inset)*290f/300f,center.y*.2f))
+        }
+        ui.runOnIdle { assertEquals("", opened) }
+        canvas.performTouchInput {
+            click(androidx.compose.ui.geometry.Offset(2f*center.x-12.dp.toPx(),center.y*.2f))
+        }
+        ui.runOnIdle { assertEquals("entry-b", opened) }
         ui.onNodeWithText("Last point").performClick(); assertEquals("entry-b",opened)
         ui.onNodeWithText("Repot").performClick(); assertEquals("care-x",opened)
         ui.onNodeWithText("Grouped event").assert(!hasClickAction())
@@ -170,7 +223,7 @@ class StoryScreensTest {
         assertNull(decodeStoryBitmap(truncated))
         val fallback=printablePhoto("synthetic",{_, size ->
             if(size==PhotoSize.Full) truncated else jpeg
-        },::decodeStoryBitmap)
+        },decode=::decodeStoryBitmap)
         assertNotNull(fallback)
         fallback?.recycle()
         Unit

@@ -35,7 +35,7 @@ import app.stikling.crosses.LocalBreedingParentTitle
 import app.stikling.crosses.PropagateBookLinks
 import app.stikling.crosses.BatchCrossLinks
 import app.stikling.CollectionView
-import app.stikling.story.PlantGrowthCurve
+import app.stikling.story.rememberGrowthRow
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.model.PropagationType
@@ -261,6 +261,8 @@ internal fun PropagationRoute(
                                             else active?.role ?: CollectionRole.Viewer
                                         Load(listOf(loader, language, active?.personId, role),
                                             { loader.history(batch, language == "da", active?.personId, role) }) { history ->
+                                            val diaryEntries = remember(history) { history.entries.map { it.id }.toSet() }
+                                            val growth = rememberGrowthRow(view, batch.id, SubjectType.Propagation, diaryEntries)
                                             BatchProfile(batch, history, text, photos, ProfileActions(
                                                 canLog = active?.canLog == true,
                                                 canEdit = active?.canEdit == true,
@@ -275,7 +277,7 @@ internal fun PropagationRoute(
                                                 doing = doing,
                                                 correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
                                                 delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
-                                            ), list = profileList) { select -> PlantGrowthCurve(view, batch.id, select, SubjectType.Propagation) }
+                                            ), list = profileList, growth = growth)
                                         }
                                     }
                                 }

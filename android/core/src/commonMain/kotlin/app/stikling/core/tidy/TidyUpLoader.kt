@@ -1,5 +1,6 @@
 package app.stikling.core.tidy
 
+import app.stikling.core.feeds.checkTidyCatalogue
 import app.stikling.core.care.SubjectType
 import app.stikling.core.care.enumCode
 import app.stikling.core.care.flag
@@ -8,8 +9,6 @@ import app.stikling.core.measurements.text
 import app.stikling.core.storage.webField
 import app.stikling.core.model.*
 import app.stikling.core.names.clean
-import app.stikling.core.names.cleanTag
-import app.stikling.core.stock.shelfOrder
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -34,7 +33,13 @@ data class TidyReport(
 class TidyUpLoader(private val store: RecordStore, private val space: RecordSpace, private val zone: TimeZone) {
     suspend fun load(role: CollectionRole, language: String): TidyReport {
         require(TidyUpRules.mayOpen(role) && space.owner == RecordOwner.Collection)
-        return report(kinds.associateWith { store.list(space, it) }, language, zone)
+        val rows = kinds.associateWith { kind ->
+            store.list(space, kind).also { listed ->
+                require(listed.all { row -> row.key.space == space && row.key.kind == kind } &&
+                    listed.distinctBy { it.key }.size == listed.size)
+            }
+        }
+        return report(rows, language, zone)
     }
 
     companion object {
@@ -42,6 +47,7 @@ class TidyUpLoader(private val store: RecordStore, private val space: RecordSpac
             "propagationCareLogs", "feeds", "supplies", "soilMixes", "putOffs")
 
         internal fun report(rows: Map<String, List<RawRecord>>, language: String, zone: TimeZone): TidyReport {
+            rows.values.forEach { listed -> listed.forEach(RawRecord::checkTidyReferences) }
             fun live(kind: String) = rows[kind].orEmpty().filter {
                 val deleted = it.data.text("deletedAt")
                 require(deleted == null || timestamp(deleted, zone) != null)
@@ -62,7 +68,7 @@ class TidyUpLoader(private val store: RecordStore, private val space: RecordSpac
                 (enumCode<PlantStatus>("status", false) ?: 0) == PlantStatus.Active.ordinal &&
                     idAt("pottedWithPlantId") == null && !flag("livesElsewhere")
             } }.map { row -> PlantLine(row, row.item(language, false), places.roomOf(row.data.idAt("placeId"))) }
-                .sortedBy { it.item.name.shelfOrder(language) }
+                .sortedBy { it.item.name.sortName(language) }
 
             val withPhoto = live("photos").filter {
                 (it.data.enumCode<SubjectType>("subjectType", false) ?: 0) == SubjectType.Plant.ordinal
@@ -71,21 +77,20 @@ class TidyUpLoader(private val store: RecordStore, private val space: RecordSpac
                 val stage = it.data.enumCode<PropagationStage>("stage", false) ?: 0
                 stage != PropagationStage.Done.ordinal && stage != PropagationStage.Failed.ordinal &&
                     it.data.idAt("parentPlantId")?.let { parent -> parent !in plantIds } == true
-            }.map { it.item(language, true) }.sortedBy { it.name.shelfOrder(language) }
+            }.map { it.item(language, true) }.sortedBy { it.name.sortName(language) }
 
             val dismissed = live("putOffs").filter { row ->
                 row.data.text("until")?.let { LocalDate.parse(it) } == LocalDate(9999, 12, 31)
             }.mapNotNullTo(mutableSetOf()) { it.data.text("key") }
-            fun tags(row: RawRecord) = row.data.array("tags").mapNotNull { tag ->
-                if (tag == JsonNull) null else cleanTag(requireNotNull((tag as? JsonPrimitive)?.takeIf { it.isString }?.content))
-            }
+            fun tags(row: RawRecord) = row.data.tidyTags()
             val usedTags = mine.flatMap { tags(it.raw) }.mapTo(mutableSetOf(), DotNetText::ignoreCaseKey)
             val spareTags = plants.flatMap(::tags).distinctBy(DotNetText::ignoreCaseKey)
-                .filterNot { DotNetText.ignoreCaseKey(it) in usedTags }.sortedBy { it.shelfOrder(language) }
+                .filterNot { DotNetText.ignoreCaseKey(it) in usedTags }.sortedBy { it.sortName(language) }
 
             val usedProducts = mutableSetOf<String>()
             for (kind in listOf("careLogs", "propagationCareLogs", "feeds")) {
                 for (row in live(kind)) for (value in row.data.array("products")) {
+                    if (value == JsonNull) continue
                     val dose = value.jsonObject
                     storedDecimal(dose.webField("amount"))
                     dose.webField("per")?.let { requireNotNull(storedDecimal(it)) }
@@ -97,8 +102,10 @@ class TidyUpLoader(private val store: RecordStore, private val space: RecordSpac
             }
             live("supplies").mapNotNullTo(usedProducts) { it.data.idAt("productId") }
             val usedMixes = (plants + batches).mapNotNullTo(mutableSetOf()) { it.data.idAt("soilMixId") }
-            fun unused(kind: String, used: Set<String>) = live(kind).filterNot { it.key.id in used }
-                .sortedBy { it.data.text("name")?.shelfOrder(language) }
+            // The web binds the entire typed catalogue, including tombstones, before filtering it.
+            fun unused(kind: String, used: Set<String>) = rows[kind].orEmpty().onEach { it.checkTidyCatalogue(zone) }
+                .filter { it.data.text("deletedAt") == null && it.key.id !in used }
+                .sortedBy { it.data.text("name")?.sortName(language) }
                 .map { TidyItem(it.key.id, it.data.text("name").orEmpty()) }
             return TidyReport(
                 mine.filter { clean(it.raw.data.text("genus")) == null }.map { it.item },
@@ -118,7 +125,9 @@ private enum class TidyWaterUnit { Litres, Millilitres }
 
 private data class PlantLine(val raw: RawRecord, val item: TidyItem, val room: Place?)
 
-private fun JsonObject.array(name: String): JsonArray = webField(name)?.let { it.jsonArray } ?: JsonArray(emptyList())
+// A stored null is an empty list, as the web reads it.
+private fun JsonObject.array(name: String): JsonArray =
+    webField(name)?.takeUnless { it == JsonNull }?.jsonArray ?: JsonArray(emptyList())
 
 private fun RawRecord.item(language: String, batch: Boolean): TidyItem = with(data) {
     val n = clean(text("nickname"))
@@ -169,5 +178,5 @@ private fun pairs(plants: List<PlantLine>, dismissed: Set<String>, language: Str
                 if ("tidy:same:${a.item.id}:${b.item.id}" !in dismissed) add(TidyPair(a.item, b.item, a.room?.name))
             }
         }
-    }.sortedWith(compareBy<TidyPair> { it.first.name.shelfOrder(language) }.thenBy { it.second.name.shelfOrder(language) })
+    }.sortedWith(compareBy<TidyPair> { it.first.name.sortName(language) }.thenBy { it.second.name.sortName(language) })
 }

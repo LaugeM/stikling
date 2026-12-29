@@ -133,7 +133,7 @@ private fun FamilyBatch(b:StoryBatch,app:StiklingApplication,owner:ActiveRecords
         if (parentName != null) Text(stringResource(R.string.st_history_card_from,parentName))
         else b.botanical?.takeUnless { it == b.name }?.let { Text(it) }
         Text(dates.day(b.startedOn))
-        familyStage(b.stage)?.let {Text(stringResource(it))}
+        familyStage(b.stage, b.type)?.let {Text(stringResource(it))}
         b.number?.let { Text(it) }
         if(b.dormant) Text(stringResource(R.string.plants_dormant))
         if(b.spareAvailable>0) Text(stringResource(R.string.st_history_card_to_swap,b.spareAvailable))
@@ -164,10 +164,10 @@ private fun FamilyBatch(b:StoryBatch,app:StiklingApplication,owner:ActiveRecords
         b.daysToRoot?.let { Text(pluralStringResource(R.plurals.st_history_rooted_in,it,it)) }
     }
 }
-private fun familyStage(s:String):Int?=when(s){
-    "Started"->R.string.today_stage_started
-    "Rooting"->R.string.today_stage_rooting
-    "Rooted"->R.string.today_stage_rooted
+internal fun familyStage(s:String, type: String):Int?=when(s){
+    "Started"->if (type == "Seed") R.string.today_stage_sown else R.string.today_stage_started
+    "Rooting"->if (type == "Seed") R.string.today_stage_germinating else R.string.today_stage_rooting
+    "Rooted"->if (type == "Seed") R.string.today_stage_sprouted else R.string.today_stage_rooted
     "Done", "PottedUp"->R.string.today_stage_done
     "Sown"->R.string.today_stage_sown
     "Germinating"->R.string.today_stage_germinating

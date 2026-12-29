@@ -1,5 +1,6 @@
 package app.stikling.core.care
 
+import app.stikling.core.today.sortName
 import kotlinx.datetime.LocalDate
 
 /**
@@ -79,6 +80,7 @@ object RestSeason {
         periodsOf: (PlantCareSubject) -> DormantPeriods,
         hemisphere: Hemisphere,
         today: LocalDate,
+        language: String = "en",
     ): List<Pair<PlantCareSubject, LocalDate>> {
         val result = mutableListOf<Pair<PlantCareSubject, LocalDate>>()
         for (plant in plants) {
@@ -87,7 +89,7 @@ object RestSeason {
             val start = windowStart(plant, periods, hemisphere, today) ?: continue
             if (periods.starts.none { it >= start }) result.add(plant to start)
         }
-        return result.sortedBy { it.first.displayName.lowercase() }
+        return result.sortedBy { it.first.displayName.sortName(language) }
     }
 
     private fun daysInMonth(year: Int, month: Int): Int = when (month) {

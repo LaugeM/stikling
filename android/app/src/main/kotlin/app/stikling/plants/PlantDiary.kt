@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +36,7 @@ import kotlinx.datetime.LocalDate
 /** What an entry in the diary can ask for. */
 internal class DiaryActions(
     val openPhoto: (String) -> Unit, val correct: (DiaryEntry) -> Unit, val delete: (DiaryEntry) -> Unit,
-    val selected: String? = null,
+    val selected: HistoryHit? = null,
 )
 
 /** The diary, newest day first. Only the days on screen are laid out, so years of it cost nothing to open. */
@@ -71,12 +72,12 @@ private fun Day(
 ) {
     val entries: @Composable () -> Unit = {
         for (entry in day.entries) key(entry.id) {
-            HistoryTarget(entry.id == actions.selected) { Entry(entry, page, today, text, name, photos, actions) }
+            HistoryTarget(entry.id, actions.selected) { Entry(entry, page, today, text, name, photos, actions) }
         }
         if (day.lines.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // Reading an old line back takes a while, so it isn't done again for every draw. [text] is for one language.
             for (line in day.lines) remember(line, text) { text.body(line) }?.let { body ->
-                HistoryTarget(line.id == actions.selected) { Meta(body) }
+                HistoryTarget(line.id, actions.selected) { Meta(body) }
             }
         }
     }
@@ -227,12 +228,24 @@ internal fun historyEntryOffset(days: List<DiaryDay>, unreadable: Boolean, today
 }
 
 @Composable
-internal fun HistoryTarget(isTarget: Boolean, content: @Composable () -> Unit) {
-    if (!isTarget) { content(); return }
+internal fun rememberHistoryJump(key: String): Pair<HistoryHit?, HistoryJump> {
+    val scope = rememberCoroutineScope()
+    var selected by remember(key) { mutableStateOf<HistoryHit?>(null) }
+    val jump = remember(scope, key) { HistoryJump(scope) { selected = it } }
+    DisposableEffect(jump) { onDispose { jump.cancel() } }
+    return selected to jump
+}
+
+@Composable
+internal fun HistoryTarget(id: String, hit: HistoryHit?, content: @Composable () -> Unit) {
+    val marked = hit?.takeIf { it.id == id }
     val bring = remember { BringIntoViewRequester() }
-    LaunchedEffect(bring) { bring.bringIntoView() }
-    Surface(Modifier.fillMaxWidth().bringIntoViewRequester(bring).semantics { selected = true },
-        color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.small) {
-        Column(Modifier.padding(6.dp)) { content() }
+    LaunchedEffect(marked) { if (marked?.takeScroll() == true) bring.bringIntoView() }
+    // The content keeps its place in the tree, so an open menu stays open when the mark comes and goes
+    val mark = if (marked == null) Modifier else Modifier.semantics { selected = true }
+        .background(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.shapes.small).padding(6.dp)
+    val ink = if (marked == null) LocalContentColor.current else MaterialTheme.colorScheme.onTertiaryContainer
+    CompositionLocalProvider(LocalContentColor provides ink) {
+        Column(Modifier.fillMaxWidth().bringIntoViewRequester(bring).then(mark)) { content() }
     }
 }

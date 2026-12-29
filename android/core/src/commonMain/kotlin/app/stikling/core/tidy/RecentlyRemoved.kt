@@ -359,9 +359,12 @@ object RecentlyRemoved {
     } == TimelineKind.Note
 
     private fun photoIdsOf(record: RawRecord): List<String> {
-        val value = record.data.webField("photoIds") ?: return emptyList()
+        val value = record.data.webField("photoIds")
+        // StoredJson keeps the empty list default and omits null list elements.
+        if (value == null || value == JsonNull) return emptyList()
         require(value is JsonArray) { "A photoIds must be an array." }
-        return value.map {
+        return value.mapNotNull {
+            if (it == JsonNull) return@mapNotNull null
             val text = it.string
             require(text != null) { "A photo id must be a GUID." }
             requireNotNull(guid(text)) { "A photo id must be a GUID." }

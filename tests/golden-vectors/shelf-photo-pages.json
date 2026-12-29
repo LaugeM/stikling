@@ -1,0 +1,2881 @@
+{
+  "description": "Read the shelf photo groups, visible marks and ranked picks in English and Danish.",
+  "cases": [
+    {
+      "name": "en after restore: False",
+      "input": {
+        "language": "en",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "nickname": " Fern ",
+            "placeId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "nickname": "Aal",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "collectionNumber": "A-12",
+            "placeId": "abcdef00-1234-4567-89ab-000000000004"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "nickname": "Oak",
+            "placeId": "abcdef00-1234-4567-89ab-000000000005"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "nickname": "Sold",
+            "status": "sold"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000034",
+            "nickname": "Lost",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000035",
+            "nickname": "Away",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000036",
+            "nickname": "Shared pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000031"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000039",
+            "nickname": "Ål",
+            "placeId": "abcdef00-1234-4567-89ab-000000000003"
+          }
+        ],
+        "places": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Lounge"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "East",
+            "roomId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Old name",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000003",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Garden"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Old room",
+            "leftOn": "2026-11-01"
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000051",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+            "takenAt": "2026-11-01T11:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000052",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+            "takenAt": "2026-11-01T10:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000055",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000008",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000056",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000057",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ],
+        "photoMarks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000072",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234569+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000070",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000071",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000033",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000073",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000034",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000074",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000041",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000075",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000076",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000077",
+            "photoId": "abcdef00-1234-4567-89ab-000000000051",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000032",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000078",
+            "photoId": "abcdef00-1234-4567-89ab-000000000052",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000040",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000079",
+            "photoId": "abcdef00-1234-4567-89ab-000000000056",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "photoId": "abcdef00-1234-4567-89ab-000000000999",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "genus": "hoya",
+            "species": "carnosa",
+            "type": "Seed",
+            "nameNote": "east",
+            "placeId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "nickname": "Old batch",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "nickname": "Small",
+            "placeId": "abcdef00-1234-4567-89ab-000000000003"
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "place": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Lounge",
+            "tiles": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000053",
+                "count": 0
+              }
+            ]
+          },
+          {
+            "place": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Lounge / East",
+            "tiles": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000050",
+                "count": 4
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000051",
+                "count": 1
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000052",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "place": null,
+            "name": null,
+            "tiles": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000055",
+                "count": 0
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000054",
+                "count": 0
+              }
+            ]
+          }
+        ],
+        "details": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "place": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Lounge / East",
+            "marks": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000070",
+                "subject": "abcdef00-1234-4567-89ab-000000000030",
+                "name": "Fern",
+                "faded": false,
+                "x": 0.375,
+                "y": 0.625
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000071",
+                "subject": "abcdef00-1234-4567-89ab-000000000033",
+                "name": "Sold",
+                "faded": true,
+                "x": 0.375,
+                "y": 0.625
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000074",
+                "subject": "abcdef00-1234-4567-89ab-000000000041",
+                "name": "Old batch",
+                "faded": true,
+                "x": 0.375,
+                "y": 0.625
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000072",
+                "subject": "abcdef00-1234-4567-89ab-000000000030",
+                "name": "Fern",
+                "faded": false,
+                "x": 0.375,
+                "y": 0.625
+              }
+            ],
+            "picks": [
+              {
+                "q": "",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "hoya  east",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "A-12",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "å",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "aal",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "a",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "missing",
+                "items": []
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "place": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Lounge",
+            "marks": [],
+            "picks": [
+              {
+                "q": "",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000030",
+                    "kind": "Plant",
+                    "name": "Fern"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  }
+                ]
+              },
+              {
+                "q": "hoya  east",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "A-12",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "å",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "aal",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "a",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  }
+                ]
+              },
+              {
+                "q": "missing",
+                "items": []
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "place": null,
+            "name": null,
+            "marks": [],
+            "picks": [
+              {
+                "q": "",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000030",
+                    "kind": "Plant",
+                    "name": "Fern"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  }
+                ]
+              },
+              {
+                "q": "hoya  east",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "A-12",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "å",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "aal",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "a",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  }
+                ]
+              },
+              {
+                "q": "missing",
+                "items": []
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000056",
+            "gone": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000057",
+            "gone": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000999",
+            "gone": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "en after restore: True",
+      "input": {
+        "language": "en",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "nickname": " Fern ",
+            "placeId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "nickname": "Aal",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "collectionNumber": "A-12",
+            "placeId": "abcdef00-1234-4567-89ab-000000000004"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "nickname": "Oak",
+            "placeId": "abcdef00-1234-4567-89ab-000000000005"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "nickname": "Sold",
+            "status": "sold"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000034",
+            "nickname": "Lost",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000035",
+            "nickname": "Away",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000036",
+            "nickname": "Shared pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000031"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000039",
+            "nickname": "Ål",
+            "placeId": "abcdef00-1234-4567-89ab-000000000003"
+          }
+        ],
+        "places": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Lounge"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "East",
+            "roomId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Old name",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000003",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Garden"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Old room",
+            "leftOn": "2026-11-01"
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000051",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+            "takenAt": "2026-11-01T11:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000052",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+            "takenAt": "2026-11-01T10:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000055",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000008",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000056",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000057",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ],
+        "photoMarks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000072",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234569+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000070",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000071",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000033",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000073",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000034",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000074",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000041",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000075",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000076",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000077",
+            "photoId": "abcdef00-1234-4567-89ab-000000000051",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000032",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000078",
+            "photoId": "abcdef00-1234-4567-89ab-000000000052",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000040",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000079",
+            "photoId": "abcdef00-1234-4567-89ab-000000000056",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "photoId": "abcdef00-1234-4567-89ab-000000000999",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "genus": "hoya",
+            "species": "carnosa",
+            "type": "Seed",
+            "nameNote": "east",
+            "placeId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "nickname": "Old batch",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "nickname": "Small",
+            "placeId": "abcdef00-1234-4567-89ab-000000000003"
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "place": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Lounge",
+            "tiles": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000053",
+                "count": 0
+              }
+            ]
+          },
+          {
+            "place": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Lounge / East",
+            "tiles": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000050",
+                "count": 5
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000051",
+                "count": 1
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000052",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "place": null,
+            "name": null,
+            "tiles": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000055",
+                "count": 0
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000054",
+                "count": 0
+              }
+            ]
+          }
+        ],
+        "details": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "place": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Lounge / East",
+            "marks": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000070",
+                "subject": "abcdef00-1234-4567-89ab-000000000030",
+                "name": "Fern",
+                "faded": false,
+                "x": 0.375,
+                "y": 0.625
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000071",
+                "subject": "abcdef00-1234-4567-89ab-000000000033",
+                "name": "Sold",
+                "faded": true,
+                "x": 0.375,
+                "y": 0.625
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000073",
+                "subject": "abcdef00-1234-4567-89ab-000000000034",
+                "name": "Lost",
+                "faded": false,
+                "x": 0.375,
+                "y": 0.625
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000074",
+                "subject": "abcdef00-1234-4567-89ab-000000000041",
+                "name": "Old batch",
+                "faded": true,
+                "x": 0.375,
+                "y": 0.625
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000072",
+                "subject": "abcdef00-1234-4567-89ab-000000000030",
+                "name": "Fern",
+                "faded": false,
+                "x": 0.375,
+                "y": 0.625
+              }
+            ],
+            "picks": [
+              {
+                "q": "",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "hoya  east",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "A-12",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "å",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "aal",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "a",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "missing",
+                "items": []
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "place": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Lounge",
+            "marks": [],
+            "picks": [
+              {
+                "q": "",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000030",
+                    "kind": "Plant",
+                    "name": "Fern"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000034",
+                    "kind": "Plant",
+                    "name": "Lost"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  }
+                ]
+              },
+              {
+                "q": "hoya  east",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "A-12",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "å",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "aal",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "a",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  }
+                ]
+              },
+              {
+                "q": "missing",
+                "items": []
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "place": null,
+            "name": null,
+            "marks": [],
+            "picks": [
+              {
+                "q": "",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000030",
+                    "kind": "Plant",
+                    "name": "Fern"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000034",
+                    "kind": "Plant",
+                    "name": "Lost"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  }
+                ]
+              },
+              {
+                "q": "hoya  east",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "A-12",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "å",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "aal",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "a",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Seeds of Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  }
+                ]
+              },
+              {
+                "q": "missing",
+                "items": []
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000056",
+            "gone": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000057",
+            "gone": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000999",
+            "gone": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "da after restore: False",
+      "input": {
+        "language": "da",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "nickname": " Fern ",
+            "placeId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "nickname": "Aal",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "collectionNumber": "A-12",
+            "placeId": "abcdef00-1234-4567-89ab-000000000004"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "nickname": "Oak",
+            "placeId": "abcdef00-1234-4567-89ab-000000000005"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "nickname": "Sold",
+            "status": "sold"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000034",
+            "nickname": "Lost",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000035",
+            "nickname": "Away",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000036",
+            "nickname": "Shared pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000031"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000039",
+            "nickname": "Ål",
+            "placeId": "abcdef00-1234-4567-89ab-000000000003"
+          }
+        ],
+        "places": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Lounge"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "East",
+            "roomId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Old name",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000003",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Garden"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Old room",
+            "leftOn": "2026-11-01"
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000051",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+            "takenAt": "2026-11-01T11:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000052",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+            "takenAt": "2026-11-01T10:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000055",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000008",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000056",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000057",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ],
+        "photoMarks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000072",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234569+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000070",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000071",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000033",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000073",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000034",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000074",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000041",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000075",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000076",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000077",
+            "photoId": "abcdef00-1234-4567-89ab-000000000051",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000032",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000078",
+            "photoId": "abcdef00-1234-4567-89ab-000000000052",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000040",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000079",
+            "photoId": "abcdef00-1234-4567-89ab-000000000056",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "photoId": "abcdef00-1234-4567-89ab-000000000999",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "genus": "hoya",
+            "species": "carnosa",
+            "type": "Seed",
+            "nameNote": "east",
+            "placeId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "nickname": "Old batch",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "nickname": "Small",
+            "placeId": "abcdef00-1234-4567-89ab-000000000003"
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "place": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Lounge",
+            "tiles": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000053",
+                "count": 0
+              }
+            ]
+          },
+          {
+            "place": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Lounge / East",
+            "tiles": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000050",
+                "count": 4
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000051",
+                "count": 1
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000052",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "place": null,
+            "name": null,
+            "tiles": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000055",
+                "count": 0
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000054",
+                "count": 0
+              }
+            ]
+          }
+        ],
+        "details": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "place": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Lounge / East",
+            "marks": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000070",
+                "subject": "abcdef00-1234-4567-89ab-000000000030",
+                "name": "Fern",
+                "faded": false,
+                "x": 0.375,
+                "y": 0.625
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000071",
+                "subject": "abcdef00-1234-4567-89ab-000000000033",
+                "name": "Sold",
+                "faded": true,
+                "x": 0.375,
+                "y": 0.625
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000074",
+                "subject": "abcdef00-1234-4567-89ab-000000000041",
+                "name": "Old batch",
+                "faded": true,
+                "x": 0.375,
+                "y": 0.625
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000072",
+                "subject": "abcdef00-1234-4567-89ab-000000000030",
+                "name": "Fern",
+                "faded": false,
+                "x": 0.375,
+                "y": 0.625
+              }
+            ],
+            "picks": [
+              {
+                "q": "",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "hoya  east",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "A-12",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "å",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "aal",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "a",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "missing",
+                "items": []
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "place": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Lounge",
+            "marks": [],
+            "picks": [
+              {
+                "q": "",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000030",
+                    "kind": "Plant",
+                    "name": "Fern"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  }
+                ]
+              },
+              {
+                "q": "hoya  east",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "A-12",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "å",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "aal",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "a",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  }
+                ]
+              },
+              {
+                "q": "missing",
+                "items": []
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "place": null,
+            "name": null,
+            "marks": [],
+            "picks": [
+              {
+                "q": "",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000030",
+                    "kind": "Plant",
+                    "name": "Fern"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "hoya  east",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "A-12",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "å",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "aal",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "a",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "missing",
+                "items": []
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000056",
+            "gone": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000057",
+            "gone": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000999",
+            "gone": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "da after restore: True",
+      "input": {
+        "language": "da",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "nickname": " Fern ",
+            "placeId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "nickname": "Aal",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "collectionNumber": "A-12",
+            "placeId": "abcdef00-1234-4567-89ab-000000000004"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "nickname": "Oak",
+            "placeId": "abcdef00-1234-4567-89ab-000000000005"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "nickname": "Sold",
+            "status": "sold"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000034",
+            "nickname": "Lost",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000035",
+            "nickname": "Away",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000036",
+            "nickname": "Shared pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000031"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000039",
+            "nickname": "Ål",
+            "placeId": "abcdef00-1234-4567-89ab-000000000003"
+          }
+        ],
+        "places": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Lounge"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "East",
+            "roomId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Old name",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000003",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Garden"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Old room",
+            "leftOn": "2026-11-01"
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000051",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+            "takenAt": "2026-11-01T11:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000052",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+            "takenAt": "2026-11-01T10:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000055",
+            "subjectType": "Place",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000008",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000056",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "width": 300,
+            "height": 400
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000057",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ],
+        "photoMarks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000072",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234569+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000070",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000071",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000033",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000073",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000034",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000074",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000041",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000075",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000076",
+            "photoId": "abcdef00-1234-4567-89ab-000000000050",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000077",
+            "photoId": "abcdef00-1234-4567-89ab-000000000051",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000032",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000078",
+            "photoId": "abcdef00-1234-4567-89ab-000000000052",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000040",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000079",
+            "photoId": "abcdef00-1234-4567-89ab-000000000056",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "photoId": "abcdef00-1234-4567-89ab-000000000999",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+            "x": "0.375",
+            "y": ".625",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "genus": "hoya",
+            "species": "carnosa",
+            "type": "Seed",
+            "nameNote": "east",
+            "placeId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "nickname": "Old batch",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "nickname": "Small",
+            "placeId": "abcdef00-1234-4567-89ab-000000000003"
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "place": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Lounge",
+            "tiles": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000053",
+                "count": 0
+              }
+            ]
+          },
+          {
+            "place": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Lounge / East",
+            "tiles": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000050",
+                "count": 5
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000051",
+                "count": 1
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000052",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "place": null,
+            "name": null,
+            "tiles": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000055",
+                "count": 0
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000054",
+                "count": 0
+              }
+            ]
+          }
+        ],
+        "details": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "place": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Lounge / East",
+            "marks": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000070",
+                "subject": "abcdef00-1234-4567-89ab-000000000030",
+                "name": "Fern",
+                "faded": false,
+                "x": 0.375,
+                "y": 0.625
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000071",
+                "subject": "abcdef00-1234-4567-89ab-000000000033",
+                "name": "Sold",
+                "faded": true,
+                "x": 0.375,
+                "y": 0.625
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000073",
+                "subject": "abcdef00-1234-4567-89ab-000000000034",
+                "name": "Lost",
+                "faded": false,
+                "x": 0.375,
+                "y": 0.625
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000074",
+                "subject": "abcdef00-1234-4567-89ab-000000000041",
+                "name": "Old batch",
+                "faded": true,
+                "x": 0.375,
+                "y": 0.625
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000072",
+                "subject": "abcdef00-1234-4567-89ab-000000000030",
+                "name": "Fern",
+                "faded": false,
+                "x": 0.375,
+                "y": 0.625
+              }
+            ],
+            "picks": [
+              {
+                "q": "",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "hoya  east",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "A-12",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "å",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "aal",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "a",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "missing",
+                "items": []
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "place": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Lounge",
+            "marks": [],
+            "picks": [
+              {
+                "q": "",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000030",
+                    "kind": "Plant",
+                    "name": "Fern"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000034",
+                    "kind": "Plant",
+                    "name": "Lost"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  }
+                ]
+              },
+              {
+                "q": "hoya  east",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "A-12",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "å",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "aal",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "a",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  }
+                ]
+              },
+              {
+                "q": "missing",
+                "items": []
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "place": null,
+            "name": null,
+            "marks": [],
+            "picks": [
+              {
+                "q": "",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000030",
+                    "kind": "Plant",
+                    "name": "Fern"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000034",
+                    "kind": "Plant",
+                    "name": "Lost"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "hoya  east",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  }
+                ]
+              },
+              {
+                "q": "A-12",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "å",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "aal",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000039",
+                    "kind": "Plant",
+                    "name": "Ål"
+                  }
+                ]
+              },
+              {
+                "q": "a",
+                "items": [
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000040",
+                    "kind": "Propagation",
+                    "name": "Frø af Hoya carnosa east"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000032",
+                    "kind": "Plant",
+                    "name": "Oak"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000042",
+                    "kind": "Propagation",
+                    "name": "Small"
+                  },
+                  {
+                    "id": "abcdef00-1234-4567-89ab-000000000031",
+                    "kind": "Plant",
+                    "name": "Aal"
+                  }
+                ]
+              },
+              {
+                "q": "missing",
+                "items": []
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000056",
+            "gone": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000057",
+            "gone": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000999",
+            "gone": true
+          }
+        ]
+      }
+    }
+  ]
+}
