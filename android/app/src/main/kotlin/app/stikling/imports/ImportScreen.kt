@@ -40,8 +40,20 @@ internal fun readSheet(resolver:ContentResolver,uri:Uri):String {
     return ImportSheet.decode(bytes.toByteArray())
 }
 
+internal fun ReceiptFile.storeSource(text: String): String? = try {
+    save(text)
+    if (load() == text) null else "Import.CantSave"
+} catch (_: Exception) {
+    "Import.CantSave"
+}
+
+private data class PlanInput(
+    val data: ImportData, val source: String, val headings: Boolean, val custom: String, val order: DateOrder,
+)
+
 @Composable
-internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->Unit){
+internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->Unit,
+    planner: CoroutineDispatcher = Dispatchers.Default){
     val plants=kind==ImportKind.Plants
     val title=if(plants)"Account.ImportTitle" else "Tidy.ImportPropsTitle"
     val parent = if (plants) R.string.plants else R.string.propagate
@@ -66,6 +78,8 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
         var decisions by diskDraft(root,s.active.sheetOwner,"{}");var page by rememberSaveable { mutableIntStateOf(0) }
         var error by rememberSaveable { mutableStateOf("") };var busy by remember { mutableStateOf(false) }
         var refresh by remember { mutableIntStateOf(0) };var data by remember(s) { mutableStateOf<ImportData?>(null) }
+        val request = remember(s,token,refresh,collection.revision) { Any() }
+        var loaded by remember { mutableStateOf<Any?>(null) }
         var receipt by remember { mutableStateOf<ImportChanges?>(null) }
         var undoSafe by remember { mutableStateOf(false) }
         var uncertain by remember { mutableStateOf<ImportRecovery?>(null) }
@@ -84,10 +98,13 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
             }
         }
         fun keepSource(value:String){if(value.toByteArray().size>ImportSheet.maxBytes){error="Account.ImportFileTooBig";return}
-            try{file.save(value);newSource();source=value;custom="";decisions="{}";error=""}catch(e:Exception){fail(e)} }
-        LaunchedEffect(s,token,refresh,collection.revision){
+            file.storeSource(value)?.let { error=it; return }
+            newSource();source=value;custom="";decisions="{}";error=""
+        }
+        LaunchedEffect(request){
             try{
                 data=withContext(Dispatchers.IO){s.importing(kind)}
+                loaded=request
                 if(!initial) {
                     source=withContext(Dispatchers.IO){file.load().orEmpty()}
                     val pending=withContext(Dispatchers.IO){
@@ -133,12 +150,8 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
         val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
             if(uri!=null && !busy){busy=true;scope.launch{
                 try {
-                    val text=withContext(Dispatchers.IO){
-                        val value=readSheet(resolver,uri)
-                        if (value.isNotBlank()) file.save(value)
-                        value
-                    }
-                    val problem = pickedSheetError(text,plants)
+                    val text=withContext(Dispatchers.IO){readSheet(resolver,uri)}
+                    val problem = pickedSheetError(text,plants) ?: withContext(Dispatchers.IO){file.storeSource(text)}
                     if(problem != null) error=problem
                     else {
                         newSource()
@@ -196,16 +209,20 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
             TPrimary(w.get("Account.ImportStartAgain")) { reset() }
             return@TransferHost
         }
-        // Discard the previous result immediately when any input changes. In particular
-        // a slow preview must never leave the old confirmation button on screen.
+        // A short loading page would clamp the scroll position to zero. Keep the
+        // previous page while refreshing, but never submit its stale rows.
         val review = stage == 2
-        val computed = key(current,source,headings,custom,orderName,review) {
-            produceState<Result<ImportPlan>?>(null) {
-                value = withContext(Dispatchers.Default) {
-                    runCatching { s.planImport(current,source,headings,custom,DateOrder.valueOf(orderName),review) }
+        val input = PlanInput(current, source, headings, custom, DateOrder.valueOf(orderName))
+        val displayed = key(review) {
+            produceState<Pair<PlanInput, Result<ImportPlan>>?>(null, input) {
+                val result = withContext(planner) {
+                    runCatching { s.planImport(input.data,input.source,input.headings,input.custom,input.order,review) }
                 }
+                value = input to result
             }.value
         }
+        val ready = loaded === request && displayed?.first == input
+        val computed = displayed?.second
         if (computed == null) {
             Notice(w.get("Shared.Loading"))
             return@TransferHost
@@ -224,7 +241,7 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
         val sheet=plan.sheet
         val matches=plan.matches
         val actual=plan.dates
-        fun update(i:Int,m:ColumnMatch){custom=JsonArray(ImportActions.change(matches,i,m).map(::encodeMatch)).toString();decisions="{}"}
+        fun update(i:Int,m:ColumnMatch){if (!ready) return;custom=JsonArray(ImportActions.change(matches,i,m).map(::encodeMatch)).toString();decisions="{}"}
         if(stage==1){
             Text(w.get("Account.ImportYourColumns"),style=MaterialTheme.typography.titleLarge)
             TButton((if(headings)"✓ " else "")+w.get("Account.ImportFirstRowHeadings")){headings=!headings;custom="";decisions="{}"}
@@ -251,12 +268,12 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
             }
             if(actual.ask)Choice(w.get("Account.ImportDatesInFile"),orderName,DateOrder.entries.map{it.name to w.get("Account.Import"+it.name)}){orderName=it}
             if(!ImportReview.hasName(matches))Notice(w.get("Account.ImportNoNameColumn"))
-            TPrimary(w.get(if(plants)"Account.ImportNextCheck" else "Tidy.ImportNextCheck",w.count(if(plants)"Common.Plant" else "Tidy.ImportPropagation",sheet.rows.size)),ImportReview.mayAdvance(sheet,busy)){page=0;stage=2}
+            TPrimary(w.get(if(plants)"Account.ImportNextCheck" else "Tidy.ImportNextCheck",w.count(if(plants)"Common.Plant" else "Tidy.ImportPropagation",sheet.rows.size)),ImportReview.mayAdvance(sheet,busy || !ready)){page=0;stage=2}
             TButton(w.get("Account.ImportStartAgain")){reset()}
             return@TransferHost
         }
         if (reviewed.isEmpty()) {
-            LaunchedEffect(plan.stamp) { reviewed=plan.stamp }
+            if (ready) LaunchedEffect(plan.stamp) { reviewed=plan.stamp }
             return@TransferHost
         }
         if (reviewed != plan.stamp) {
@@ -297,7 +314,7 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
         if(page>0)TButton(w.get("Common.Back")){page--}
         if(page<last)TButton(w.get("Moving.Next")){page++}
         TPrimary(if(selected.isEmpty())w.get("Account.ImportTickToAdd") else if(plants)w.get("Account.ImportAddPlants",w.count("Common.Plant",selected.size)) else w.count("Tidy.ImportAdd",selected.size),
-            selected.isNotEmpty() && !busy){ if(!busy){busy=true;scope.launch{
+            selected.isNotEmpty() && !busy && ready){ if(!busy && ready){busy=true;scope.launch{
                 try{ val done=withContext(Dispatchers.IO){
                         val added=s.add(kind,sheet,matches,actual.order,selected){r->receiptFile.begin(ImportJournal(r).encode())}
                         receiptFile.save(ImportJournal(added,ImportPhase.Imported).encode())

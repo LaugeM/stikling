@@ -9,11 +9,19 @@ import kotlinx.datetime.TimeZone
 import app.stikling.core.storage.*
 import kotlinx.serialization.json.*
 
-// A later entry can point to an imported subject through a list or a map, including
-// fields added by a newer client. Keep only the rows needed by undo and recovery.
-fun JsonElement.referencesImportedSubject(ids: Set<String>): Boolean = when (this) {
-    is JsonObject -> any { (key, value) -> guid(key) in ids || value.referencesImportedSubject(ids) }
-    is JsonArray -> any { it.referencesImportedSubject(ids) }
+// Use the same ids when gathering related rows and when deciding whether undo is safe.
+fun ImportChanges.undoTargetIds(): Set<String> = buildSet {
+    addAll(added)
+    for (row in records) {
+        if (row.key.kind == "places" && originals.containsKey(row.key) && originals[row.key] == null)
+            add(row.key.id)
+    }
+}
+
+// A later entry may refer to a subject or place through a list or map in a newer client.
+fun JsonElement.referencesUndoTarget(ids: Set<String>): Boolean = when (this) {
+    is JsonObject -> any { (key, value) -> guid(key) in ids || value.referencesUndoTarget(ids) }
+    is JsonArray -> any { it.referencesUndoTarget(ids) }
     is JsonPrimitive -> guid(content) in ids
 }
 
@@ -89,9 +97,9 @@ class ImportJournal(
         fun mayUndo(receipt: ImportChanges, records: List<RawRecord>, zone: TimeZone): Boolean = runCatching {
             val current = records.associateBy { it.key }
             val written = receipt.records.mapTo(mutableSetOf()) { it.key }
-            val ids = receipt.added.toSet()
+            val ids = receipt.undoTargetIds()
             if (receipt.records.any { current[it.key] != it }) return false
-            if (records.any { it.key !in written && it.data.referencesImportedSubject(ids) }) return false
+            if (records.any { it.key !in written && it.data.referencesUndoTarget(ids) }) return false
             // Undo removes newly created and reactivated field definitions. The
             // after-images alone do not prove that an unrelated plant has not
             // acquired a value in one of those definitions since the import.

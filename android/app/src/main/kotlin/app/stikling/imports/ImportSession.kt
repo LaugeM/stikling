@@ -30,11 +30,11 @@ internal suspend fun TransferSession.add(kind:ImportKind,sheet:ImportSheet,match
 }
 
 private suspend fun TransferSession.importSnapshot(receipt: ImportChanges): List<RawRecord> {
-    val ids = receipt.added.toSet()
+    val ids = receipt.undoTargetIds()
     val full = setOf("plants", "propagations", "ownFields", "careLogs", "places", "timeline")
     return RecordKinds.all.filter { it.owner == RecordOwner.Collection }.flatMap { kind ->
         val rows = store.list(active.space, kind.name)
-        if (kind.name in full) rows else rows.filter { it.data.referencesImportedSubject(ids) }
+        if (kind.name in full) rows else rows.filter { it.data.referencesUndoTarget(ids) }
     }
 }
 

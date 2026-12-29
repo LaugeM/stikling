@@ -56,6 +56,36 @@ class TransferSessionTest {
         assertTrue(store.list(dst,"plants").isEmpty())
     }
 
+    @Test fun pickedAndPastedTextReportStorageFailureSeparatelyFromReadFailure() {
+        val full = object : ReceiptFile {
+            override fun save(text: String) = throw java.io.IOException("No space left")
+            override fun load(): String? = null
+            override fun clear() = Unit
+        }
+        assertEquals("Import.CantSave", full.storeSource("Name\nMint"))
+        assertNull(SyntheticFile().storeSource("Name\nMint"))
+    }
+
+    @Test fun undoKeepsRoomsAndSpotsUsedByLaterRecords() = runBlocking {
+        val s = session()
+        val kind = ImportKind.Plants
+        val plan = s.planImport(s.importing(kind),"Name;Room\nMint;Hall / Shelf",true,"",DateOrder.DayFirst,true)
+        val added = s.add(kind,plan.sheet,plan.matches,plan.dates.order,plan.rows) {}
+        val places = added.records.filter { it.key.kind == "places" }
+        assertEquals(2, places.size)
+        val journal = ImportJournal(added)
+        for (place in places) {
+            for (table in listOf("growLights","placeReadings","careIntervals")) {
+                store.saveLocal(listOf(rec(table,plantId,"placeId" to place.key.id)))
+                assertFalse(s.restoreImport(journal).second)
+                assertTrue(runCatching { s.undo(added) }.isFailure)
+                assertEquals(place,store.find(place.key))
+                store.saveLocal(listOf(rec(table,plantId,"placeId" to roomId)))
+                assertTrue(s.restoreImport(journal).second)
+            }
+        }
+    }
+
     @Test fun failedOrMissingDraftNeverRestoresDefaultSelections() {
         val full = object : ReceiptFile {
             override fun save(text: String) = throw java.io.IOException()

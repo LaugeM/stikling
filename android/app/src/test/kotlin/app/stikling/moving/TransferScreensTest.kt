@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.imports.*
+import app.stikling.core.imports.ImportKind
 import kotlinx.coroutines.runBlocking
 import org.junit.*
 import org.junit.runner.RunWith
@@ -142,6 +143,39 @@ class TransferScreensTest {
         waitFor(headings)
         waitFor(dates+words.get("Account.ImportDayFirst"))
     }
+    @Test fun refreshPreservesScrolledContentButBlocksNextAndAdd() {
+        val revision = androidx.compose.runtime.mutableLongStateOf(1L)
+        val worker = kotlinx.coroutines.test.StandardTestDispatcher()
+        show {
+            ImportScreen(it.copy(revision=revision.longValue),ImportKind.Plants,{},worker)
+        }
+        fun finish(label: String) {
+            app.waitUntil(15000) {
+                worker.scheduler.runCurrent()
+                app.onAllNodes(hasText(label) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+        fun refresh(label: String) {
+            app.onNodeWithText(label).performScrollTo()
+            app.runOnIdle { revision.longValue++ }
+            app.onNodeWithText(label).assertIsDisplayed().assertIsNotEnabled()
+            finish(label)
+            app.onNodeWithText(label).assertIsDisplayed().assertIsEnabled()
+        }
+        waitFor(words.get("Account.ImportUseCells"))
+        val source = "Name;Room;Acquired;Price;Origin;Notes" + (1..15).joinToString("") { "\nMint $it;Hall;03/04/2025;;;" }
+        app.onNode(hasSetTextAction()).performTextInput(source)
+        click(words.get("Account.ImportUseCells"))
+        val count = words.count("Common.Plant",15)
+        val next = words.get("Account.ImportNextCheck",count)
+        finish(next)
+        refresh(next)
+        click(next)
+        val add = words.get("Account.ImportAddPlants",count)
+        finish(add)
+        refresh(add)
+    }
+
     @Test fun refreshedParentStopsConfirmationUntilTheRowsAreReviewedAgain() {
         val revision = androidx.compose.runtime.mutableLongStateOf(1L)
         fun plant(last: Int, name: String) = RawRecord.read(MainSpaces.collection, "plants",
