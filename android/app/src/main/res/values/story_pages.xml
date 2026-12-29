@@ -69,6 +69,7 @@
   </plurals>
   <string name="st_history_load_failed">Couldn\'t load this right now.</string>
   <string name="st_history_print_failed">Couldn\'t get the page ready to print. Press the button above to try again.</string>
+  <string name="st_history_print_changed">The story or your choices changed. Check the page and print again.</string>
   <string name="st_history_maybe">Not sure</string>
   <string name="st_history_measurements">Measurements</string>
   <string name="st_history_close">Close</string>
