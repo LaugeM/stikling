@@ -11,11 +11,9 @@
     <string name="breeding_nav_donor_hint">Denne plante giver pollenet</string>
     <string name="breeding_nav_from_cross">Fra krydsningen %1$s</string>
     <string name="breeding_nav_pollen_parent">Pollenforælder: %1$s</string>
-    <string name="breeding_nav_section">Krydsninger</string>
     <string name="breeding_nav_record">Registrer en krydsning</string>
-    <string name="breeding_nav_no_lots">Frøpartier</string>
     <string name="breeding_nav_all_one">%1$s krydsning</string>
-    <string name="breeding_nav_all_other">Alle %1$s krydsninger</string>
+    <string name="breeding_nav_all_other">%1$s krydsninger</string>
     <string name="breeding_nav_lots_one">%1$s frøparti</string>
     <string name="breeding_nav_lots_other">%1$s frøpartier</string>
     <string name="breeding_nav_pollen_one">%1$s pollen gemt</string>

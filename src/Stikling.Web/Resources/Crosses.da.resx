@@ -21,6 +21,12 @@
   <data name="SectionAllCrosses_Other" xml:space="preserve">
     <value>Alle {0} krydsninger</value>
   </data>
+  <data name="LineCrosses_One" xml:space="preserve">
+    <value>{0} krydsning</value>
+  </data>
+  <data name="LineCrosses_Other" xml:space="preserve">
+    <value>{0} krydsninger</value>
+  </data>
   <data name="SectionLots_One" xml:space="preserve">
     <value>{0} frøparti</value>
   </data>

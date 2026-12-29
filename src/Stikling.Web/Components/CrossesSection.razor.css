@@ -6,6 +6,23 @@
     border-radius: 0.75rem;
 }
 
+/* The line is for a phone and the section for a wider screen, split where the list's own links are (app.css) */
+.crosses-line {
+    margin-bottom: 0.75rem;
+}
+
+@media (min-width: 64rem) {
+    .crosses-line {
+        display: none;
+    }
+}
+
+@media (max-width: 63.98rem) {
+    .crosses-section {
+        display: none;
+    }
+}
+
 .crosses-heading {
     display: flex;
     align-items: baseline;

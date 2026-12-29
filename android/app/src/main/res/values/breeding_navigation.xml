@@ -11,11 +11,9 @@
     <string name="breeding_nav_donor_hint">This plant gives the pollen</string>
     <string name="breeding_nav_from_cross">From the cross %1$s</string>
     <string name="breeding_nav_pollen_parent">Pollen parent: %1$s</string>
-    <string name="breeding_nav_section">Crosses</string>
     <string name="breeding_nav_record">Record a cross</string>
-    <string name="breeding_nav_no_lots">Seed lots</string>
     <string name="breeding_nav_all_one">%1$s cross</string>
-    <string name="breeding_nav_all_other">All %1$s crosses</string>
+    <string name="breeding_nav_all_other">%1$s crosses</string>
     <string name="breeding_nav_lots_one">%1$s seed lot</string>
     <string name="breeding_nav_lots_other">%1$s seed lots</string>
     <string name="breeding_nav_pollen_one">%1$s pollen kept</string>

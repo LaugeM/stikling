@@ -2205,7 +2205,7 @@
     <comment>Question on the Help page about recording a pollination.</comment>
   </data>
   <data name="RecordCrossA1" xml:space="preserve">
-    <value>Open the plant that carries the pod, tap More and choose &lt;em&gt;Record a cross, as pod parent&lt;/em&gt;. Pick the pollen parent from your plants, or type a name if it is not one of them. Fill in the day, how you did it, and later what came of it. After the first cross, a &lt;em&gt;Crosses&lt;/em&gt; section shows on the Propagations page.</value>
+    <value>Open the plant that carries the pod, tap More and choose &lt;em&gt;Record a cross, as pod parent&lt;/em&gt;. Pick the pollen parent from your plants, or type a name if it is not one of them. Fill in the day, how you did it, and later what came of it. After the first cross, the Propagations page shows how many you have and links to them.</value>
     <comment>Answer on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="RecordCrossA2" xml:space="preserve">
@@ -2261,7 +2261,7 @@
     <comment>Question on the Help page about the pollen store.</comment>
   </data>
   <data name="PollenStoreA1" xml:space="preserve">
-    <value>Open the plant, tap &lt;em&gt;More&lt;/em&gt; and choose &lt;em&gt;Collect pollen&lt;/em&gt;, or use &lt;em&gt;Add pollen&lt;/em&gt; on the pollen page, which you reach from the Crosses section on the Propagations page. Write down when you collected it, where you keep it (freezer, fridge or room temperature) and roughly how much. The list shows how long ago each was collected and where it is kept. Stikling does not say how long pollen lasts, since that depends on the plant. It only shows what you wrote down.</value>
+    <value>Open the plant, tap &lt;em&gt;More&lt;/em&gt; and choose &lt;em&gt;Collect pollen&lt;/em&gt;, or use &lt;em&gt;Add pollen&lt;/em&gt; on the pollen page, which you can open from the Propagations page. Write down when you collected it, where you keep it (freezer, fridge or room temperature) and roughly how much. The list shows how long ago each was collected and where it is kept. Stikling does not say how long pollen lasts, since that depends on the plant. It only shows what you wrote down.</value>
     <comment>Answer on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="PollenTodayQ" xml:space="preserve">
