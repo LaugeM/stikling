@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="catalog_nav_mixes_none">Dine egne blandinger og hvad der er i dem</string>
+    <string name="catalog_nav_products_none">Gødning, sprays og andet du køber</string>
+    <string name="catalog_nav_feeds_none">Sådan fortynder du et produkt i vandet</string>
+    <string name="catalog_nav_recipes_none">Sprays du blander på samme måde hver gang</string>
+    <string name="catalog_nav_retired">%1$s, %2$d blandes ikke længere</string>
+    <string name="catalog_nav_money">Hvad hobbyen koster, år for år</string>
+    <plurals name="catalog_nav_mix">
+        <item quantity="one">%1$d blanding</item>
+        <item quantity="other">%1$d blandinger</item>
+    </plurals>
+    <plurals name="catalog_nav_product">
+        <item quantity="one">%1$d produkt</item>
+        <item quantity="other">%1$d produkter</item>
+    </plurals>
+    <plurals name="catalog_nav_feed">
+        <item quantity="one">%1$d gødning</item>
+        <item quantity="other">%1$d gødninger</item>
+    </plurals>
+    <plurals name="catalog_nav_recipe">
+        <item quantity="one">%1$d blanding</item>
+        <item quantity="other">%1$d blandinger</item>
+    </plurals>
+    <string name="catalog_nav_search_mixes">Jordblandinger</string>
+    <string name="catalog_nav_search_feeds">Gødningsblandinger</string>
+    <string name="catalog_nav_search_products">Gødning og midler</string>
+    <string name="catalog_nav_search_recipes">Behandlingsopskrifter</string>
+</resources>

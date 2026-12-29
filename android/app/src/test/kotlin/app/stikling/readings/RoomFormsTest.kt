@@ -1,5 +1,8 @@
 package app.stikling.readings
 
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -8,17 +11,23 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import app.stikling.*
 import app.stikling.core.storage.*
+import app.stikling.core.sync.PhotoSize
+import app.stikling.R
+import app.stikling.photos.TestPhotos
 import app.stikling.edits.SheetCopy
 import app.stikling.plantform.*
 import app.stikling.plants.OpenPages
 import app.stikling.shelves.ShelfPhotoScreen
 import app.stikling.shelves.ShelfPhotosScreen
+import java.io.ByteArrayInputStream
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.jsonPrimitive
+import org.robolectric.Shadows.shadowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -60,6 +69,37 @@ class RoomFormsTest {
     }
     private fun readings(revision:()->Long={0}) {
         restart.show { RoomReadingsScreen(CollectionView(c.space,revision()),id(1)){} }
+    }
+
+    @Test fun correctingALampWaitsForPermissionToUndoAHiddenSyncDeletion() {
+        val fields = """"placeId":"${id(1)}","watts":12"""
+        store(lamp(fields))
+        lights(); shown("Desk lamp · 12 W"); tap("Desk lamp · 12 W"); type("Name", "Fern lamp")
+        val removed = lamp(fields + ""","deletedAt":"2026-01-02T10:00:00Z","DeletedAt":null,"future":"kept"""")
+        store(removed)
+        save().performScrollTo().performClick()
+        shown("This was deleted somewhere else")
+        assertEquals(removed.json, stored("growLights",2)!!.json)
+        tap("Undo the deletion and save")
+        shown("Fern lamp · 12 W")
+        val restored = stored("growLights",2)!!
+        assertTrue(!restored.data.isDeletedToOne() && !restored.isDeleted())
+        assertEquals(kotlinx.serialization.json.JsonPrimitive("kept"), restored.data.webField("future"))
+    }
+
+    @Test fun addingAGrowLightInTheKeptRoomWritesPlantHistoryAcrossAMixedMerge() {
+        val old = row("places",8,""""name":"Old shelf","mergedIntoId":"${id(1)}","deletedAt":"2026-01-01T10:00:00Z","DeletedAt":null""")
+        val resident = row("plants",10,""""nickname":"Fern","placeId":"${id(8)}"""")
+        val removed = row("plants",11,""""placeId":"${id(8)}","livesElsewhere":null,"deletedAt":"2026-01-01T10:00:00Z","DeletedAt":null""")
+        store(old,resident,removed)
+        lights(); shown("Add a grow light"); tap("Add a grow light"); shown("Name")
+        type("Name","Shelf lamp"); tap("Save")
+        ui.waitUntil("The lamp has been committed",20_000) {
+            runBlocking { app.records.open().list(c.space,"growLights").isNotEmpty() }
+        }
+        val logs = runBlocking { app.records.open().list(c.space,"timeline") }
+        assertEquals(listOf(id(10)),logs.map { it.data.webField("subjectId")!!.jsonPrimitive.content })
+        assertEquals(old.json,stored("places",8)!!.json); assertEquals(removed.json,stored("plants",11)!!.json)
     }
 
     @Test fun wattsWithAUnitSayWhatIsWrongAndCannotBeSaved() {
@@ -152,6 +192,73 @@ class RoomFormsTest {
         shown("Add a reading");assertTrue(left)
     }
 
+    @Test fun thePickedShelfRoomFollowsItsIdAcrossSyncAndRotationButTypedTextStaysTyped() {
+        var revision by mutableLongStateOf(0)
+        restart.show { ShelfPhotosScreen(CollectionView(c.space,revision),{},{_,_->},placeFilter=id(1)) }
+        shown("Add a photo"); tap("Add a photo"); shown("What is in the photo?")
+        val label = "What is in the photo?"
+        box(label).assertTextContains("Green room")
+        restart.turn()
+        store(row("places",1,""""name":"North shelf""""), row("places",6,""""name":"Green room"""")); revision++
+        ui.waitUntil(20_000) {
+            ui.onAllNodes(hasSetTextAction() and hasText("North shelf")).fetchSemanticsNodes().size == 1
+        }
+        store(row("places",1,""""deletedAt":"2026-01-02T10:00:00Z"""")); revision++
+        shown("This room or spot is gone.")
+        type(label,"A newly typed room")
+        ui.onNodeWithText("This room or spot is gone.").assertDoesNotExist()
+        restart.now(); shown(label); box(label).assertTextContains("A newly typed room")
+    }
+
+    private fun chooseShelfFile(): String {
+        val uri = Uri.parse("content://gallery.test/shelf")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(TestPhotos.jpeg()) }
+        tap("Add a photo"); ui.onNodeWithText("Choose from gallery").performClick()
+        ui.activityRule.scenario.onActivity {
+            val picker = shadowOf(it).nextStartedActivityForResult
+            shadowOf(it).receiveResult(picker.intent,Activity.RESULT_OK,Intent().setData(uri))
+        }
+        ui.waitUntil("The shelf photo is waiting",20_000) {
+            app.photos.state.value.let { it.busy.isEmpty() && !it.waiting.isNullOrEmpty() }
+        }
+        return app.photos.state.value.waiting!!.single().id
+    }
+
+    @Test fun selectingTheOnlyRoomAfterOppositeMergesOpensTheSavedShelfPhoto() {
+        val first = row("places",1,""""name":"Green room","createdAt":"2025-11-01T10:00:00Z","deletedAt":"2026-01-01T10:00:00Z","mergedIntoId":"${id(6)}"""")
+        val later = row("places",6,""""name":"Blue room","createdAt":"2025-11-02T10:00:00Z","deletedAt":"2026-01-01T10:00:00Z","mergedIntoId":"${id(1)}"""")
+        store(later,first)
+        var opened: String? = null
+        restart.show { ShelfPhotosScreen(c,{},{photo,_->opened=photo}) }
+        shown("Add a photo"); tap("Add a photo"); shown("What is in the photo?")
+        tap("Green room")
+        val waiting = chooseShelfFile()
+        tap("Save")
+        ui.waitUntil("The saved shelf photo opens",20_000) { ui.settle(); opened == waiting }
+        val photo = runBlocking { app.records.open().find(RecordKey(c.space,"photos",waiting)) }
+        assertEquals(id(1),photo!!.data.webField("subjectId")!!.jsonPrimitive.content)
+        assertEquals(first.json,stored("places",1)!!.json); assertEquals(later.json,stored("places",6)!!.json)
+    }
+
+    @Test fun aPhotoStillWaitsWhenTheRoomChosenForItWasDeletedForSync() {
+        var opened: String? = null
+        store(row("places",6,""""name":"Blue room""""))
+        restart.show { ShelfPhotosScreen(c,{},{photo,_->opened=photo},placeFilter=id(1)) }
+        shown("Add a photo"); tap("Add a photo"); shown("What is in the photo?")
+        val waiting = chooseShelfFile()
+        val gone = row("places",1,""""name":"Green room","deletedAt":"2026-01-01T10:00:00Z","DeletedAt":null""")
+        store(gone) // No screen refresh: the old Save button still looks enabled.
+        save().performScrollTo().performClick()
+        shown(app.getString(R.string.plant_form_not_saved))
+        assertEquals(listOf(waiting),app.photos.state.value.waiting!!.map { it.id })
+        assertEquals(null,runBlocking { app.records.open().find(RecordKey(c.space,"photos",waiting)) })
+        restart.turn(); shown("This room or spot is gone."); tap("Blue room"); tap("Save")
+        ui.waitUntil("The same photo opens for marking",20_000) { ui.settle(); opened == waiting }
+        val storedPhoto = runBlocking { app.records.open().find(RecordKey(c.space,"photos",waiting)) }
+        assertEquals(id(6),storedPhoto!!.data.webField("subjectId")!!.jsonPrimitive.content)
+        assertEquals(gone.json,stored("places",1)!!.json)
+    }
+
     @Test fun anotherTabAsksBeforeItDropsAShelfPhotoBeingAdded() {
         var left=false
         val tab=withGuard { ShelfPhotosScreen(c,{},{_,_->}) }
@@ -220,6 +327,24 @@ class RoomFormsTest {
         shown("Add a grow light")
     }
 
+    @Test fun aShelfPhotoWithOnlyItsLocalOriginalIsVisibleFromTheListThroughToTheDetail() {
+        runBlocking {
+            app.media.putFetchedPhoto(c.space,id(3),PhotoSize.Full,
+                TestPhotos.jpeg())
+        }
+        restart.show(app,listOf("shelf:"+id(1)))
+        shown("None marked")
+        ui.waitUntil(20_000) {
+            ui.onAllNodes(hasContentDescription("Shelf photo from", substring=true), useUnmergedTree=true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        tap("None marked"); shown("Mark plants")
+        ui.waitUntil(20_000) {
+            ui.onAllNodesWithContentDescription("Shelf photo of Green room", useUnmergedTree=true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     @Test fun backClosesTheListOfPlantsBeforeItLeavesThePhoto() {
         var left=0
         restart.show { ShelfPhotoScreen(c,id(3),{left++},{}) }
@@ -237,5 +362,21 @@ class RoomFormsTest {
         shown("Mark plants")
         tap("Shelf photos")
         shown("Add a photo")
+    }
+
+    @Test fun changingAReadingNotePreservesTheNewerRawTemperatureAndWindow() {
+        fun reading(temp: String, window: String) = row("placeReadings", 4,
+            """"placeId":"${id(1)}","day":"2025-01-01","temperatureC":$temp,"window":"$window"""")
+        store(reading("20", "West"))
+        readings(); shown("Correct a reading"); tap("Correct a reading"); shown("Note")
+        type("Note", "At noon")
+        val newer = reading("18.375", "  East  ")
+        store(newer)
+        save().performScrollTo().performClick()
+        shown("Add a reading")
+        val result = stored("placeReadings",4)!!.data
+        assertEquals(newer.data.webField("temperatureC"), result.webField("temperatureC"))
+        assertEquals(newer.data.webField("window"), result.webField("window"))
+        assertEquals(kotlinx.serialization.json.JsonPrimitive("At noon"), result.webField("notes"))
     }
 }

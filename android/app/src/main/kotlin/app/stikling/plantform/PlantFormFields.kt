@@ -57,6 +57,7 @@ internal class FormUi(
     val draft: PlantFormDraft, private val state: PlantFormState, val records: PlantFormRecords, val choices: PlantFormChoices,
     val text: PlantFormText, val names: SubjectNames, val days: DiaryText,
     /** Changes the newest draft, so two quick changes both count. */
+    val openFeeds: (() -> Unit)? = null,
     val update: ((PlantFormDraft) -> PlantFormDraft) -> Unit,
 ) {
     val today = state.today

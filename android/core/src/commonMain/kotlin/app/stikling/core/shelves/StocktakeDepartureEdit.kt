@@ -2,6 +2,7 @@ package app.stikling.core.shelves
 
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditBase
+import app.stikling.core.measurements.idAt
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.plantform.FullPlantFormWrites
 import app.stikling.core.plantform.PlantDeparture
@@ -38,8 +39,16 @@ object StocktakeDepartureEdit {
         require(current.all { it.key.space == ctx.space && it.key.kind == "plants" })
         require(draft.status in StocktakePageRules.departures && draft.priceProblem == null)
         val rows = current.associateBy { it.key }
-        val base = EditBase.of(rows[opened.key], opened, answers, ctx)
+        val stored = rows[opened.key]
+        // A last, null alias can hide the server's deletion from the web reader. Give
+        // EditBase the tombstone for its normal question; CAS still uses the original bytes.
+        val source = if (stored != null && stored.data.isDeletedByNameOnly()) {
+            stored.edit(stored.data.keys.filter { it != "deletedAt" && it.isWebField("deletedAt") }
+                .map { JsonEdit.Remove(listOf(JsonStep.Field(it))) })
+        } else stored
+        val base = EditBase.of(source, opened, answers, ctx)
         val now = base.row
+        if (opened.data.idAt("placeId") != now.data.idAt("placeId")) throw StocktakeChanged()
         val standing = PlantStanding.read(plantAsRead(now), emptyList(), ctx.zone) ?: throw StocktakeChanged()
         if (!standing.isGone && !standing.inCollection) throw StocktakeChanged()
         val latest = PlantDeparture.read(plantAsRead(now).data) ?: throw StocktakeChanged()
@@ -63,7 +72,8 @@ object StocktakeDepartureEdit {
         }
         val left = actual.status in StocktakePageRules.departures
         if (!base.comesBack && actual.values == latest.opened) return StocktakeDepartureResult(emptyList(), left)
-        val writes = FullPlantFormWrites.setStatus(now, changes, current, role, ctx)
+        val writes = FullPlantFormWrites.setStatus(now, changes,
+            current.filterNot { it.data.isDeletedByNameOnly() }, role, ctx)
         val previously = pottedAtOpening.associateBy { it.key } + (opened.key to opened)
         // statusSince is only the day the status last changed. A status stored differently from the one the
         // sheet opened on has been asked about by now, so its day raises no question of its own.
@@ -77,7 +87,7 @@ object StocktakeDepartureEdit {
             // A companion must actually have been eligible to follow at opening, not merely
             // have had the same pot link. This also protects a draft saved before the loader
             // excluded deleted companions, and a companion brought back to the host's status.
-            if (!main && (old.isDeleted() ||
+            if (!main && (old.isDeleted() || old.data.isDeletedByNameOnly() ||
                     PlantRow(plantAsRead(old).data).id("pottedWithPlantId") != opened.key.id ||
                     PlantRow(plantAsRead(old).data).statusNumber != PlantRow(plantAsRead(opened).data).statusNumber)) {
                 throw StocktakeChanged()

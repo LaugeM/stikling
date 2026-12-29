@@ -70,6 +70,8 @@
   <string name="soil_mixes_mixes_measure_out">Measure out</string>
   <string name="soil_mixes_mixes_mixing_again">Mixing it again</string>
   <string name="soil_mixes_mixes_name_placeholder">e.g. Chunky soil</string>
+  <string name="soil_mixes_mixes_move_down">Move %1$s down</string>
+  <string name="soil_mixes_mixes_move_up">Move %1$s up</string>
   <string name="soil_mixes_mixes_no_longer_mixed">No longer mixed</string>
   <string name="soil_mixes_mixes_no_longer_mixing">No longer mixing it</string>
   <string name="soil_mixes_mixes_no_plants_in_it">no plants in it</string>
