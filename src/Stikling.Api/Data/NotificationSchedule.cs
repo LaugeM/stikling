@@ -24,4 +24,10 @@ public class NotificationSchedule
 
     /// <summary>When the next day with text is due, or null when there is none.</summary>
     public DateTimeOffset? NextSendAt { get; set; }
+
+    /// <summary>
+    /// The id of the claim that last took a day to send it, so a sender that never heard back from the
+    /// database can see that the day is its own. Null when no day has been claimed, or it was given back.
+    /// </summary>
+    public Guid? ClaimId { get; set; }
 }
