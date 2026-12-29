@@ -181,7 +181,9 @@ internal fun OpenPages(
                     else -> "shelfphoto"
                 }
                 open("$kind:$photoId")
-            }, placeFilter = id.ifEmpty { null })
+            }, placeFilter = id.ifEmpty { null },
+                // From a room its own name is said, which the list of plants is not
+                backLabel = label.takeIf { it == R.string.plants_back })
             "shelfphoto", "shelfphoto-room", "shelfphoto-mark", "shelfphoto-room-mark" -> {
                 val kind = page.substringBefore(':')
                 val fromRoom = kind.contains("room")

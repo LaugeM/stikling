@@ -33,8 +33,10 @@ import java.util.UUID
 
 /** From More (no filter) or a room/spot; [openPhoto] receives photo id, mark mode, from-room. */
 @Composable
-internal fun ShelfPhotosScreen(collection:CollectionView,onBack:()->Unit,openPhoto:(String,Boolean,Boolean)->Unit,placeFilter:String?=null){
-    val origin = stringResource(if (placeFilter == null) R.string.more else R.string.rooms_title)
+internal fun ShelfPhotosScreen(collection:CollectionView,onBack:()->Unit,openPhoto:(String,Boolean,Boolean)->Unit,placeFilter:String?=null,
+    /** What the button back says when the screen wasn't opened from More or the place itself. */
+    backLabel:Int?=null){
+    val origin = stringResource(backLabel ?: if (placeFilter == null) R.string.more else R.string.rooms_title)
     RoomsHost(collection,"shelf-list:"+placeFilter,onBack,origin){s,a,lang->
         var filter by rememberSaveable {mutableStateOf(placeFilter)}
         var adding by rememberSaveable {mutableStateOf(false)}
@@ -54,7 +56,7 @@ internal fun ShelfPhotosScreen(collection:CollectionView,onBack:()->Unit,openPho
         }){result->
             val (page,dates,parent)=result ?:return@Snapshot
             val title = stringResource(R.string.shelf_photos_list_title)
-            RoomParent(if (adding && page.mayEdit) title else parent)
+            RoomParent(if (adding && page.mayEdit) title else parent.takeIf { backLabel == null })
             Title(title)
             if(adding && page.mayEdit){
                 Heading(stringResource(R.string.shelf_photos_add_title))
