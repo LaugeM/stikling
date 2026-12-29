@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.*
+import app.stikling.R
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.settings.DateStyle
 import app.stikling.core.sync.latestSettings

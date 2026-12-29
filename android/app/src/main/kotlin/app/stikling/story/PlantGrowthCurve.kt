@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.*
+import app.stikling.R
 import app.stikling.core.care.SubjectType
 import app.stikling.core.measurements.*
 import kotlinx.datetime.LocalDate

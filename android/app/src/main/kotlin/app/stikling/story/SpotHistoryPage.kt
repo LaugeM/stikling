@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import app.stikling.*
+import app.stikling.R
 import app.stikling.core.plants.*
 import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
