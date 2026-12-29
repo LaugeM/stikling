@@ -8,7 +8,8 @@ public static class DatabaseServices
     /// <summary>
     /// The database, for the API and the notification job alike. Azure SQL drops connections now and
     /// then for a moment, when it moves or scales the database, and EF Core tries again on its own then.
-    /// That only works for work in a transaction when it goes through <see cref="StiklingDbContext.RetryingAsync{T}"/>.
+    /// Work in a transaction, and
+    /// <c>ExecuteSqlAsync</c>, only get that through <see cref="StiklingDbContext.RetryingAsync{T}"/>.
     /// </summary>
     public static IServiceCollection AddStiklingDatabase(this IServiceCollection services) =>
         services.AddDbContext<StiklingDbContext>((provider, options) =>

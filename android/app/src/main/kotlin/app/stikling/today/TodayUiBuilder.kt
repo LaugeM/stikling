@@ -496,7 +496,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         )
     }
 
-    private fun waterRow(due: WateringDue, day: LocalDate): RowUi =
+    internal fun waterRow(due: WateringDue, day: LocalDate): RowUi =
         plantRow(due.plant, day, meta = waterMeta(due.guess))
 
     /** The line under a plant due for water, as the web's `WateringText.RowShort`. */

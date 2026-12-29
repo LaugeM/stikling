@@ -2,11 +2,13 @@ package app.stikling.core.tags
 
 import app.stikling.core.plantform.PlantActionWrites
 import app.stikling.core.plantform.PlantRow
+import app.stikling.core.plantform.formUpdated
 import app.stikling.core.sellers.sellerValidationView
 import app.stikling.core.storage.*
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.updatedToPass
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.RecordWrite
@@ -32,6 +34,12 @@ object TagActions {
         val fields = mutableMapOf<String, JsonElement>()
         for ((key, value) in row.data) {
             val name = known[key.lowercase()] ?: key
+            // The web's last spelling is a read/validation view, not an authority to move a
+            // write (or its history) onto another stored plant. Equivalent GUID casing is fine.
+            if (name == "id") {
+                val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
+                require(guid(text) == row.key.id) { "Ambiguous plant identity" }
+            }
             fields[name] = value
         }
         val raw = JsonObject(fields.mapValues { (name, value) ->
@@ -40,20 +48,28 @@ object TagActions {
             else value
         })
         val validated = sellerValidationView(raw, plant = true)
-        return RawRecord.read(row.key.space,row.key.kind,validated.toString(),validated)
+        return RawRecord.read(row.key.space,row.key.kind,validated.toString(),validated).also {
+            check(it.key == row.key)
+        }
     }
 
-    private fun restore(writes: List<RecordWrite>, originals: List<RawRecord>): List<RecordWrite> {
+    private fun restore(writes: List<RecordWrite>, originals: List<RawRecord>, ctx: WriteContext): List<RecordWrite> {
         val byKey = originals.associateBy { it.key }
         return writes.map { write ->
             if (write !is RecordWrite.Edit) write else {
-                val fields = byKey.getValue(write.key).data.keys
-                write.copy(edits = write.edits.map { edit ->
+                val data = byKey.getValue(write.key).data
+                write.copy(edits = write.edits.flatMap { edit ->
                     require(edit is JsonEdit.Set)
                     val canonical = (edit.path.single() as JsonStep.Field).name
                     check(canonical in setOf("tags", "createdAt", "updatedAt"))
-                    val actual = fields.lastOrNull { it.isWebField(canonical) } ?: canonical
-                    edit.copy(path = listOf(JsonStep.Field(actual)))
+                    val spellings = data.keys.filter { it.isWebField(canonical) }
+                    if (canonical == "updatedAt") {
+                        val old = updatedToPass(data, now = ctx.now, zone = ctx.zone)
+                        data.setEdits(canonical, JsonPrimitive(formUpdated(old, ctx)))
+                    } else {
+                        // Keep the spelling if there is only one; no present spelling should retain the old tag.
+                        spellings.ifEmpty { listOf(canonical) }.map { key -> edit.copy(path = listOf(JsonStep.Field(key))) }
+                    }
                 })
             }
         }
@@ -68,7 +84,7 @@ object TagActions {
         val byId = rows.associateBy { it.key.id }
         val chosen = TagsPageLoader.read(rows, ctx.zone, language).activePlants.filter { it.id in selectedIds }
             .map { byId.getValue(it.id) }
-        val writes = restore(PlantActionWrites.addTags(chosen.map(::view), listOf(name), role, ctx), chosen)
+        val writes = restore(PlantActionWrites.addTags(chosen.map(::view), listOf(name), role, ctx), chosen, ctx)
         val changed = writes.count { it is RecordWrite.Edit }
         return if (changed == 0) TagResult(writes,TagMessage.Already,chosen.size,name)
         else TagResult(writes,TagMessage.Added,changed,name)
@@ -80,8 +96,8 @@ object TagActions {
         require(rows.all { it.key.space == ctx.space && it.key.kind == RecordKinds.plants.name })
         val name = TagPageRules.clean(typed) ?: return TagResult(emptyList(),TagMessage.Unchanged,0,from)
         val page = TagsPageLoader.read(rows,ctx.zone,language)
-        val relevant = rows.filter { r -> r.data.entries.lastOrNull { it.key.isWebField("deletedAt") }?.value.let { it == null || it == JsonNull } }
-        val writes = restore(PlantActionWrites.renameTag(relevant.map(::view),from,name,role,ctx),relevant)
+        val relevant = rows.filterNot { it.isDeleted() }
+        val writes = restore(PlantActionWrites.renameTag(relevant.map(::view),from,name,role,ctx),relevant,ctx)
         if (writes.isEmpty()) return TagResult(writes,TagMessage.Unchanged,0,from)
         val merged = TagPageRules.merges(from,name,page.tags)
         val old = requireNotNull(TagPageRules.clean(from))

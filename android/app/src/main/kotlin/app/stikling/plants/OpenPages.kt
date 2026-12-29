@@ -24,6 +24,9 @@ import app.stikling.orders.OrderForm
 import app.stikling.orders.OrderPage
 import app.stikling.orders.ordersModel
 import app.stikling.batchform.BatchFormRoute
+import app.stikling.labels.LabelSelectionHost
+import app.stikling.labels.labelRouteIds
+import app.stikling.labels.labelsPage
 import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalOpenForms
 import app.stikling.plantform.PlantFormRoute
@@ -104,7 +107,8 @@ internal fun OpenPages(
                 else PlantPageRoute(app, id, active, view.revision,
                     PlantLinks(back, label, { open("plant:$it") }, { open("room:$it") }, { open("propagation:$it") },
                         edit = { form("edit", id) }.takeIf { active.canEdit }, young = { form("new", id) }.takeIf { active.canEdit },
-                        propagate = { form("newbatch", id) }.takeIf { active.canEdit }))
+                        propagate = { form("newbatch", id) }.takeIf { active.canEdit },
+                        labels = { open(labelsPage(plants = id)) }))
             }
             // "edit" with the plant, or "new" with its parent when it has one
             "edit", "new" -> {
@@ -174,6 +178,11 @@ internal fun OpenPages(
                 val subject = if (isNew) WishFormSubject(formId, true) else WishFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
                 else WishFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = { close() })
+            }
+            // The labels for picked plants or cuttings, in place of what opened them
+            "labels" -> {
+                val (plants, cuttings) = labelRouteIds(page)
+                LabelSelectionHost(view, plants, cuttings, close = back)
             }
             else -> PropagationRoute(view, start = id, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }) {
                 Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
