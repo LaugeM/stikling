@@ -136,13 +136,21 @@
                     @Show("show-notes", Strings.Care.SitterShowNotes, !sheet.HideNotes, (s, on) => s.HideNotes = !on)
                 </fieldset>
 
+                @if (choiceSaveFailed)
+                {
+                    <div class="alert alert-warning" role="alert">
+                        <p>@Strings.Care.SitterChoicesNotSaved</p>
+                        <button type="button" class="btn btn-outline-primary" @onclick="SaveChoicesAsync">@Strings.Common.Save</button>
+                    </div>
+                }
+
                 <div class="mb-3">
                     <label class="form-label" for="general-note">@Strings.Care.SitterGeneralNote</label>
                     <textarea id="general-note" class="form-control" rows="3" value="@((draft ?? sheet).GeneralNote)"
                               @onchange="e => TypeAsync(s => s.GeneralNote = e.Value?.ToString())"></textarea>
                 </div>
 
-                <FormSection Title="@Strings.Care.SitterListTitle" Summary="@ListSummary">
+                <FormSection Title="@SitterSheetBuilder.ListTitle" Summary="@ListSummary">
                     @if (view.Candidates.Count == 0)
                     {
                         <p class="form-text mb-0">@Strings.Care.SitterListEmpty</p>
@@ -232,7 +240,12 @@
         (VisitPattern.None, Strings.Care.SitterVisitsNone)
     ];
 
+    private SheetChoices? storedSheet;
     private SheetChoices? sheet;
+    private readonly List<Action<SheetChoices>> pendingChoices = [];
+    // Choices and notes write the same record, even when it has never been saved before.
+    private readonly SemaphoreSlim sheetWrites = new(1, 1);
+    private bool choiceSaveFailed;
     private SitterSheetView? view;
     private IReadOnlyList<AwayStretch> stretches = [];
     private IReadOnlyList<Plant> plants = [];
@@ -255,7 +268,7 @@
     protected override async Task OnInitializedAsync()
     {
         await Covers.EnsureLoadedAsync();
-        sheet = await SheetService.GetAsync();
+        storedSheet = await SheetService.GetAsync();
         stretches = await AwayService.GetAllAsync();
         plants = await Plants.GetAllAsync();
         propagations = await Propagations.GetAllAsync();
@@ -269,43 +282,99 @@
 
     private void Rebuild()
     {
+        // An earlier save must never put a place back on screen, in a printout or in shared text.
+        sheet = storedSheet!.Copy();
+        foreach (var choose in pendingChoices)
+            choose(sheet);
         span = AwayTime.Spans(stretches).FirstOrDefault(s => s.Kind == AwayKind.Away && s.Until > Today);
         view = SitterSheetBuilder.Build(
-            sheet!, stretches, plants, propagations, logs, changes, id => pots.GetValueOrDefault(id), lights, places,
+            sheet, stretches, plants, propagations, logs, changes, id => pots.GetValueOrDefault(id), lights, places,
             Seasons.HemisphereOf(Time), Time, Covers.NotCoverIds);
     }
 
-    // Every choice is saved as it is made, and the sheet below follows
-    private async Task ChangeAsync(Action<SheetChoices> change)
+    // The paper follows the click, not the database. Browser Print can run even while a write is waiting.
+    private Task ChangeAsync(Action<SheetChoices> change)
     {
-        await SheetService.ChangeAsync(sheet!, change);
+        pendingChoices.Add(change);
         Rebuild();
+        return SaveChoicesAsync();
+    }
+
+    private async Task SaveChoicesAsync()
+    {
+        await sheetWrites.WaitAsync();
+        try
+        {
+            if (pendingChoices.Count == 0)
+                return;
+            var batch = pendingChoices.ToArray();
+            var written = storedSheet!.Copy();
+            choiceSaveFailed = !await WriteChoicesAsync(written, batch);
+            if (choiceSaveFailed)
+                return;
+            storedSheet = written;
+            pendingChoices.RemoveRange(0, batch.Length);
+            Rebuild();
+        }
+        finally
+        {
+            sheetWrites.Release();
+        }
+    }
+
+    private async Task<bool> WriteChoicesAsync(SheetChoices written, Action<SheetChoices>[] batch)
+    {
+        try
+        {
+            await SheetService.ChangeAsync(written, s =>
+            {
+                foreach (var choose in batch)
+                    choose(s);
+            });
+            return !written.IsDeleted;
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException)
+        {
+            // Leave the choices on this paper, including when no sheet has been saved yet.
+            return false;
+        }
     }
 
     // A text is saved when its box is left. While there is a question about one, the boxes keep what was typed
     private SheetChoices? draft;
     private RecordEdit<SheetChoices>? edit;
+    private int textRevision;
 
     private Task TypeAsync(Action<SheetChoices> type)
     {
-        edit ??= new(sheet!);
-        type(draft ??= sheet!.Copy());
+        edit ??= new(storedSheet!) { ComparesAlways = true };
+        type(draft ??= storedSheet!.Copy());
         return SaveTextAsync();
     }
 
     private async Task SaveTextAsync()
     {
+        // A later blur includes everything typed so far. Only its save may clear the boxes.
+        var revision = ++textRevision;
+        var typed = draft!.Copy();
+        var editing = edit!;
         savingText = true;
+        await sheetWrites.WaitAsync();
         try
         {
-            if (!(await SheetService.SaveAsync(draft!, edit!)).Saved)
+            if (revision != textRevision || !(await SheetService.SaveAsync(typed, editing)).Saved)
                 return;
-            sheet = await SheetService.GetAsync();
-            DropText();
+            storedSheet = editing.Written!;
+            if (revision == textRevision)
+                DropText();
+            else
+                Rebuild(); // More was typed while this save was in progress.
         }
         finally
         {
-            savingText = false;
+            if (revision == textRevision)
+                savingText = false;
+            sheetWrites.Release();
         }
     }
 

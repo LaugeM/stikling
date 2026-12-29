@@ -93,7 +93,7 @@ internal fun RoomReadingsScreen(collection:CollectionView,placeId:String,onBack:
                 val opening=draft.form
                 FormControls(draft,a,label={ labels[it] ?: it },shown={ field,value ->
                     if(field=="day") runCatching { dates.day(LocalDate.parse(value)) }.getOrDefault(value)
-                    else units.boxText(field,value)
+                    else boxShown(field,units.boxText(field,value),lang.startsWith("da"))
                 },save={answer->
                     if(form!=null){
                         val touched=f.filter { (k,v)->draft.initial.box(k)!=v }.keys
@@ -119,7 +119,7 @@ internal fun RoomReadingsScreen(collection:CollectionView,placeId:String,onBack:
                         row.lightGuess?.let { Muted(stringResource(it.res())) }
                         row.detailWindow?.let { Muted(it) }; row.shownNotes?.let { Body(it) }
                         if(page.mayEdit) RoomTextButton(onClick={
-                            draft.start(snapshot.sources.getValue(row.id),page.open(s.now(),row).boxes(),u,page.placeName)
+                            draft.start(snapshot.sources.getValue(row.id),page.open(s.now(),row).boxes().mapValues { (k,v)->boxShown(k,v,lang.startsWith("da")) },u,page.placeName)
                         }){ Text(stringResource(R.string.room_readings_reading_correct))}
                     }
                 }}

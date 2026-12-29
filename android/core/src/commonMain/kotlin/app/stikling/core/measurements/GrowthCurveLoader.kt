@@ -48,6 +48,8 @@ data class GrowthEvent(val day: LocalDate, val kind: GrowthEventKind, val entryI
 data class GrowthCurvePage(
     val startDay: LocalDate?, val series: List<GrowthSeries>, val events: List<GrowthEvent>,
     val inches: Boolean, val danish: Boolean, val dateStyle: DateStyle,
+    /** Null for a stand-alone chart. A profile only links rows actually present in its diary. */
+    val diaryEntries: Set<String>? = null,
 )
 
 private val firstDate = LocalDate(1, 1, 1)
@@ -130,7 +132,7 @@ private fun curves(
     }
 }
 
-private fun markers(subject: String, history: List<Entry>, care: List<RawRecord>, pests: List<RawRecord>, zone: TimeZone): List<GrowthEvent> {
+private fun markers(subject: String, history: List<Entry>, care: List<RawRecord>, pests: List<RawRecord>, zone: TimeZone, diaryEntries: Set<String>?): List<GrowthEvent> {
     val plantHistory = history.filter { it.plant && it.subject == subject }
     val change = plantHistory.filter { it.kind == TimelineKind.Change.ordinal }
     val repots = change.filter { it.hasLine { line -> line.startsWith("Repotted") } }
@@ -142,7 +144,10 @@ private fun markers(subject: String, history: List<Entry>, care: List<RawRecord>
             when (d.enumCode<CareKind>("kind", false) ?: 0) {
                 CareKind.Repotted.ordinal -> {
                     val day = d.day("occurredOn")
-                    add(GrowthEvent(day, GrowthEventKind.Repotted, repots[day]?.first()?.id))
+                    val line = repots[day]?.firstOrNull()?.id
+                    val displayed = if (diaryEntries == null || line != null && line in diaryEntries) line
+                        else r.key.id.takeIf { it in diaryEntries }
+                    add(GrowthEvent(day, GrowthEventKind.Repotted, displayed))
                 }
                 CareKind.Fertilised.ordinal -> add(GrowthEvent(d.day("occurredOn"), GrowthEventKind.Fed, null))
             }
@@ -159,7 +164,7 @@ private fun markers(subject: String, history: List<Entry>, care: List<RawRecord>
 /** Reads the same local collection as the open profile and the unit and date preferences of the active person. */
 class GrowthCurveLoader(private val store: RecordStore, private val space: RecordSpace, private val person: RecordSpace, private val zone: TimeZone) {
     /** Null when the requested profile is missing or deleted. An existing profile can have zero curves. */
-    suspend fun load(id: String, subject: SubjectType, danish: Boolean): GrowthCurvePage? {
+    suspend fun load(id: String, subject: SubjectType, danish: Boolean, diaryEntries: Set<String>? = null): GrowthCurvePage? {
         require(subject == SubjectType.Plant || subject == SubjectType.Propagation)
         val current = requireNotNull(guid(id))
         val plant = subject == SubjectType.Plant
@@ -185,8 +190,8 @@ class GrowthCurveLoader(private val store: RecordStore, private val space: Recor
             if (plant) null else row.data.day("startedOn"),
             curves(current, earlier, until, history, rows("measurements"), store.list(space, "ownMeasureKinds"), zone, danish),
             if (plant) markers(current, history, store.mentioning(space, "careLogs", current),
-                store.mentioning(space, "pestTreatments", current), zone) else emptyList(),
-            prefs.units.inches, danish, prefs.choice("dates", DateStyle.entries) ?: DateStyle.DayFirst,
+                store.mentioning(space, "pestTreatments", current), zone, diaryEntries) else emptyList(),
+            prefs.units.inches, danish, prefs.choice("dates", DateStyle.entries) ?: DateStyle.DayFirst, diaryEntries,
         )
     }
 }

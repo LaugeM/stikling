@@ -63,7 +63,7 @@ class TodayLoader(
             places = Places(reader.read(space, kinds.places, keepMerges = true)),
             careIntervals = reader.read(space, kinds.careIntervals),
             careLogs = reader.read(space, kinds.careLogs),
-            ownCareKinds = reader.read<OwnCareKind>(space, kinds.ownCareKinds).sortedBy { it.name.sortName("en") },
+            ownCareKinds = reader.read<OwnCareKind>(space, kinds.ownCareKinds),
             feeds = reader.read(space, kinds.feeds),
             newestPhotos = photos,
             stretches = stretches,

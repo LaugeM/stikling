@@ -1,6 +1,10 @@
 package app.stikling.plants
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +36,7 @@ import kotlinx.datetime.LocalDate
 /** What an entry in the diary can ask for. */
 internal class DiaryActions(
     val openPhoto: (String) -> Unit, val correct: (DiaryEntry) -> Unit, val delete: (DiaryEntry) -> Unit,
+    val selected: HistoryHit? = null,
 )
 
 /** The diary, newest day first. Only the days on screen are laid out, so years of it cost nothing to open. */
@@ -66,10 +71,14 @@ private fun Day(
     day: DiaryDay, page: PlantPage, today: LocalDate, text: DiaryText, name: String, photos: PagePhotos, actions: DiaryActions,
 ) {
     val entries: @Composable () -> Unit = {
-        for (entry in day.entries) key(entry.id) { Entry(entry, page, today, text, name, photos, actions) }
+        for (entry in day.entries) key(entry.id) {
+            HistoryTarget(entry.id, actions.selected) { Entry(entry, page, today, text, name, photos, actions) }
+        }
         if (day.lines.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // Reading an old line back takes a while, so it isn't done again for every draw. [text] is for one language.
-            for (line in day.lines) remember(line, text) { text.body(line) }?.let { Meta(it) }
+            for (line in day.lines) remember(line, text) { text.body(line) }?.let { body ->
+                HistoryTarget(line.id, actions.selected) { Meta(body) }
+            }
         }
     }
     Column {
@@ -204,4 +213,39 @@ private fun Note(
 private fun marked(text: String, names: List<String>) = buildAnnotatedString {
     append(text)
     for ((range, _) in Mentions.ranges(text, names)) addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), range.first, range.last + 1)
+}
+
+/** Measured from the chart's list item, immediately before the diary heading. Includes year headings. */
+internal fun historyEntryOffset(days: List<DiaryDay>, unreadable: Boolean, today: LocalDate, id: String): Int? {
+    var offset = 2 + if (unreadable) 1 else 0
+    var year = today.year
+    for (day in days) {
+        if (year != day.day.year) { offset++; year = day.day.year }
+        if (day.entries.any { it.id == id } || day.lines.any { it.id == id }) return offset
+        offset++
+    }
+    return null
+}
+
+@Composable
+internal fun rememberHistoryJump(key: String): Pair<HistoryHit?, HistoryJump> {
+    val scope = rememberCoroutineScope()
+    var selected by remember(key) { mutableStateOf<HistoryHit?>(null) }
+    val jump = remember(scope, key) { HistoryJump(scope) { selected = it } }
+    DisposableEffect(jump) { onDispose { jump.cancel() } }
+    return selected to jump
+}
+
+@Composable
+internal fun HistoryTarget(id: String, hit: HistoryHit?, content: @Composable () -> Unit) {
+    val marked = hit?.takeIf { it.id == id }
+    val bring = remember { BringIntoViewRequester() }
+    LaunchedEffect(marked) { if (marked?.takeScroll() == true) bring.bringIntoView() }
+    // The content keeps its place in the tree, so an open menu stays open when the mark comes and goes
+    val mark = if (marked == null) Modifier else Modifier.semantics { selected = true }
+        .background(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.shapes.small).padding(6.dp)
+    val ink = if (marked == null) LocalContentColor.current else MaterialTheme.colorScheme.onTertiaryContainer
+    CompositionLocalProvider(LocalContentColor provides ink) {
+        Column(Modifier.fillMaxWidth().bringIntoViewRequester(bring).then(mark)) { content() }
+    }
 }

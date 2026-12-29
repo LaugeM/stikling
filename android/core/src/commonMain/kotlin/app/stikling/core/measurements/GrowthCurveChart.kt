@@ -16,7 +16,7 @@ interface GrowthCurveWords {
     fun date(day: LocalDate, pattern: String): String
 }
 
-data class GrowthChartPoint(val x: Double, val y: Double, val latest: Boolean, val label: String, val entryId: String)
+data class GrowthChartPoint(val x: Double, val y: Double, val latest: Boolean, val label: String, val entryId: String?)
 data class GrowthChartMarker(val x: Double, val label: String, val entryId: String?)
 data class GrowthAxisLabel(val at: Double, val label: String)
 data class GrowthChart(
@@ -144,14 +144,15 @@ fun GrowthCurvePage.charts(words: GrowthCurveWords): GrowthCharts {
         fun drawnValue(p: GrowthPoint) = value(coordinateValue(p.value.toDouble(), p.value))
         fun day(d: LocalDate) = dayText(d, words)
         val chartPoints = points.mapIndexed { i,p ->
+            val target = p.entryId.takeIf { diaryEntries == null || it in diaryEntries }
             GrowthChartPoint(x(p.day), y(p.value.toDouble()), i == points.lastIndex,
-                words.text("growth_curve_point", drawnValue(p), day(p.day)), p.entryId)
+                words.text(if (target != null) "growth_curve_point" else "plant_page_dose", drawnValue(p), day(p.day)), target)
         }
         val drawn = events.filter { it.day in first..last }.map { event ->
             event to words.text("plant_page_dose", event.kind.label(words), day(event.day))
         }
         val markerPoints = drawn.groupBy { it.first.day }.map { (d, group) ->
-            GrowthChartMarker(x(d), group.joinToString(", ") { it.second }, group.firstNotNullOfOrNull { it.first.entryId })
+            GrowthChartMarker(x(d), group.joinToString(", ") { it.second }, group.firstNotNullOfOrNull { e -> e.first.entryId?.takeIf { diaryEntries == null || it in diaryEntries } })
         }
         val latest = value(s.latest.value)
         val name = s.name(words)

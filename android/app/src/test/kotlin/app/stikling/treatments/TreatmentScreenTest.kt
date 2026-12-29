@@ -87,6 +87,8 @@ class TreatmentScreenTest {
 
         type("Days after the step before", "10")
         tap("Save changes")
+        // The plan showed 10 days before the edit too, so it is the stored plan that shows the save is done
+        app.waitUntil(10_000) { runBlocking { memory.find(plan.key) }!!.data != plan.data }
         waitFor("2. Second, 10 days later")
         val saved = runBlocking { memory.find(plan.key) }!!.data.field("steps")!!.jsonArray
         assertEquals(listOf(0, 10), saved.map { it.jsonObject.field("daysAfter")!!.jsonPrimitive.int })

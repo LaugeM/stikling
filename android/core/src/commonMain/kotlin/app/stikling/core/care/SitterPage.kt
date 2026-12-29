@@ -115,8 +115,8 @@ object SitterPageRules {
             val learned = g?.takeIf { it.mode == WateringMode.Interval || it.mode == WateringMode.Meter }
                 ?.let { guess -> guess.usualDays?.let { days -> guess.checkOn?.let { days to it } } }
             Item(subject, raw, pick, room?.name, actual?.takeIf { it.roomId != null && it.id != room?.id }?.name, form, learned)
-        }.sortedWith(compareBy<Item>({ it.room == null }, { it.room.orEmpty().sitterOrder(lang) }, { !it.pick.isPlant },
-            { it.spot != null }, { it.spot.orEmpty().sitterOrder(lang) }, { it.pick.name.sitterOrder(lang) }))
+        }.sortedWith(compareBy<Item>({ it.room == null }, { it.room.orEmpty().sortName(lang) }, { !it.pick.isPlant },
+            { it.spot != null }, { it.spot.orEmpty().sortName(lang) }, { it.pick.name.sortName(lang) }))
         val included = candidates.filter { it.pick.onSheet }
         val usualNumber = s.method?.ordinal ?: s.unknownDefaultMethod
         fun differs(number: Int) = own != null || number != usualNumber

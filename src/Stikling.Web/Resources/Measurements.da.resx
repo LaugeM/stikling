@@ -58,7 +58,7 @@
     <value>{0}: {1} målinger fra {2} til {3}, den seneste er {4}.</value>
   </data>
   <data name="GrowthPoint" xml:space="preserve">
-    <value>{0}, {1}. Vis den i historikken.</value>
+    <value>Vis {0}, {1} i historikken</value>
   </data>
   <data name="GrowthMarker" xml:space="preserve">
     <value>{0}, {1}</value>

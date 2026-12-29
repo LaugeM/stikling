@@ -23,8 +23,8 @@ public sealed record SitterBox(IReadOnlyList<string> Check, IReadOnlyList<Sitter
 }
 
 /// <summary>A plant or propagation on the sheet, with the lines for its card.</summary>
-/// <param name="Room">The room it is in, or null for none.</param>
-/// <param name="Spot">The spot inside the room, or null.</param>
+/// <param name="Room">The room it is in, or null when it has none or places are hidden.</param>
+/// <param name="Spot">The spot inside the room, or null when it has none or places are hidden.</param>
 /// <param name="Place">"Room · Spot", or null when it has no place or places are hidden.</param>
 /// <param name="PhotoId">The cover photo, or null.</param>
 /// <param name="How">The short name of how to water it, or what to top up. Null when it is watered the usual way.</param>
@@ -60,7 +60,7 @@ public sealed record SitterSubject(
     public string Label => Number is null ? Name : $"#{Number} {Name}";
 }
 
-/// <summary>Subjects under one heading in the order of the walk round, a room or "Elsewhere".</summary>
+/// <summary>Subjects under one heading in the order of the walk round, a room, "Elsewhere", or one shared heading when places are hidden.</summary>
 public sealed record SitterGroup(string Heading, IReadOnlyList<SitterSubject> Subjects);
 
 /// <summary>One visit and what to check on it, grouped as on the sheet.</summary>

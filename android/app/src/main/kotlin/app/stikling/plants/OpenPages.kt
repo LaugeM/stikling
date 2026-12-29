@@ -37,7 +37,13 @@ import app.stikling.plantform.PlantFormRoute
 import app.stikling.plantform.PlantFormSubject
 import app.stikling.plantform.rememberOpenForms
 import app.stikling.pots.PotsScreen
+import app.stikling.stocktake.StocktakeScreen
 import app.stikling.propagations.PropagationRoute
+import android.net.Uri
+import app.stikling.story.FamilyLinks
+import app.stikling.story.PlantFamily
+import app.stikling.story.PlantStoryPage
+import app.stikling.story.SpotHistoryPage
 import app.stikling.readings.RoomGrowLightsScreen
 import app.stikling.readings.RoomReadingsScreen
 import app.stikling.rooms.RoomsScreen
@@ -110,6 +116,14 @@ internal fun OpenPages(
     val mapCaller = caller?.takeIf { it.startsWith("map:") }?.let { MapPageRoute.read(it).kind }
     CompositionLocalProvider(LocalOpenForms provides forms) { holder.KeepPage(top) {
         when (page.substringBefore(':')) {
+            "stocktake" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else StocktakeScreen(view, active,
+                    if (backLabel == R.string.round_back_today_button) R.string.today else R.string.plants,
+                    back = back)
+            }
             "plant" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 // For a moment after a change of collection the two can differ
@@ -120,8 +134,21 @@ internal fun OpenPages(
                         edit = { form("edit", id) }.takeIf { active.canEdit }, young = { form("new", id) }.takeIf { active.canEdit },
                         propagate = { form("newbatch", id) }.takeIf { active.canEdit },
                         labels = { open(labelsPage(plants = id)) },
+                        story = { open("story:$id") }, family = { open("family:$id") },
                         roomMap = { room -> open(MapPageRoute.forSubject(room, id)) }))
             }
+            "story" -> PlantStoryPage(view, id, back)
+            "family" -> {
+                // A related tree returns to the previous tree, not to the newly focused plant.
+                // Escape the display name so a separator in a nickname cannot turn this into a form route.
+                val parent = id.substringAfter('?', "").takeIf { it.isNotEmpty() }?.let { Uri.decode(it) }
+                PlantFamily(view, id.substringBefore('?'), FamilyLinks(
+                    back, { open("family:$it") }, { open("plant:$it") }, { open("propagation:$it") },
+                    LocalOpenCross.current, { form("newbatch", it) }, { form("edit", it) },
+                    relatedFamily = { related, from -> open("family:$related?${Uri.encode(from)}") },
+                ), backLabel = parent?.let { stringResource(R.string.plant_story_family_title_of, it) })
+            }
+            "spot-history" -> SpotHistoryPage(view, id, back) { open("plant:$it") }
             // "edit" with the plant, or "new" with its parent when it has one
             "edit", "new" -> {
                 val (about, formId) = id.split('|', limit = 2)

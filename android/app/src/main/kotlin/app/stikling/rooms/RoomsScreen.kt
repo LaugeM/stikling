@@ -134,6 +134,7 @@ internal fun RoomsScreen(
         backLabel = backLabel,
         access = roomsAccess(app, collection),
         openPage = openPage,
+        onHistory = openPage?.let { open -> { placeId -> open("spot-history:$placeId") } },
         mapCaller = mapCaller,
     )
 }
@@ -149,6 +150,7 @@ internal fun RoomsScreen(
     initialPlaceId: String? = null,
     backLabel: Int = R.string.back,
     access: RoomsAccess? = null,
+    onHistory: ((String) -> Unit)? = null,
     openPage: ((String) -> Unit)? = null,
     mapCaller: MapPageKind? = null,
 ) {
@@ -431,7 +433,7 @@ internal fun RoomsScreen(
                         backLabel = if (stack.size == 1) backLabel else R.string.back,
                         onOpen = openPlace,
                         onRetry = { retry++ },
-                        onMore = access?.let { { show(Sheet.Menu) } },
+                        onMore = { show(Sheet.Menu) }.takeIf { access != null || onHistory != null },
                         onAddSpot = access?.let {
                             {
                                 draft = ""
@@ -506,8 +508,17 @@ internal fun RoomsScreen(
     }
 
     val here = view ?: return
-    if (access == null) return
     val id = here.place.id
+    val historyRow: @Composable () -> Unit = {
+        if (onHistory != null) {
+            ActionRow(stringResource(R.string.plant_story_spot_history_page_title),
+                stringResource(R.string.plant_story_room_page_history_detail), { show(null); onHistory(id) })
+        }
+    }
+    if (access == null) {
+        if (sheet == Sheet.Menu && onHistory != null) PlaceSheet(here.name, onDismiss = { show(null) }) { historyRow() }
+        return
+    }
     val spot = here.room != null
     val newName = renamed ?: here.place.name
     val savedLight = here.details.light
@@ -538,6 +549,7 @@ internal fun RoomsScreen(
                     ordering = true
                 })
             }
+            historyRow()
             if (!anything && here.spots.isEmpty()) {
                 ActionRow(
                     stringResource(if (spot) R.string.rooms_remove_spot else R.string.rooms_remove_room),

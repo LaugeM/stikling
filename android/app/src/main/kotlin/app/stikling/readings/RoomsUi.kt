@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.KeyboardType
@@ -66,6 +67,9 @@ internal fun RoomsHost(collection:CollectionView,route:String,back:()->Unit,defa
                         // It outlives turning the phone, so a save under way ends and an open question stays
                         val a=viewModel<RoomFormModel>(key="room-form|${active.space.id}|${active.sheetOwner}|$route").actions
                         SideEffect { a.current=s.current }
+                        // They also outlive the screen, so one opened anew doesn't start with an old message
+                        var opened by rememberSaveable { mutableStateOf(false) }
+                        LaunchedEffect(a) { if(!opened) { opened=true;a.forgetError() } }
                         if(a.error) Text(stringResource(R.string.plant_form_not_saved),Modifier.live())
                         content(s,a,language)
                     } else if(failed) RetryRoom { retry++ } else CircularProgressIndicator()
@@ -119,6 +123,8 @@ internal class ScreenActions(private val scope:CoroutineScope,var current:()->Bo
     /** A form starts without the question and the message of the one before it. */
     fun formOpened(form:String){ if(question.form!=form)error=false; question.opened(form) }
     fun taken(){finished=null}
+    /** The message belongs to the form that couldn't be saved, and goes with it. */
+    fun forgetError(){ if(!busy)error=false }
     /** [asks] is for a form that shows [question]. [result] is read when [work] has ended well. */
     fun run(asks:Boolean=false,done:()->Unit={},result:()->RoomDone?={null},work:suspend ()->Unit){
         if(busy || !current()) return
@@ -181,6 +187,8 @@ internal class RoomDraft(private val state:MutableState<String>,private val clos
 }
 /** Another tab asks before it drops what is typed here, as with the app's other forms. */
 @Composable internal fun RoomGuard(s:RoomsSession,a:ScreenActions,d:RoomDraft,kind:String){
+    var wasOpen by rememberSaveable {mutableStateOf(false)}
+    LaunchedEffect(d.open) { if(wasOpen && !d.open) a.forgetError(); wasOpen=d.open }
     if(d.open && s.active.canEdit) GuardForm("$kind|${d.form}",s.space.id,makes=null,unsaved=d.dirty||a.busy,photos=false,
         leave=d::close,saving=a.busy)
 }
@@ -196,13 +204,13 @@ internal class RoomDraft(private val state:MutableState<String>,private val clos
 @Composable internal fun FormControls(d:RoomDraft,actions:ScreenActions,label:(String)->String,shown:(String,String)->String,
     save:(EditAnswers)->Unit,enabled:Boolean,remove:(()->Unit)?=null) {
     val q=actions.question
-    val ctx=LocalContext.current
+    val resources=LocalResources.current
     val words=object:EditWords {
         override fun heading(unit:EditUnit)=unit.fields.joinToString { label(it) }
         override fun value(unit:EditUnit,values:JsonObject)=unit.fields.mapNotNull { field ->
             (values[field] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let { shown(field,it) }
         }.joinToString(" · ").ifBlank {null}
-        override fun reason(reason:Any)=ctx.getString(if(reason==RoomReadingProblem.NeedsValue)
+        override fun reason(reason:Any)=resources.getString(if(reason==RoomReadingProblem.NeedsValue)
             R.string.room_readings_reading_needs_value else R.string.rooms_try_again)
     }
     val submit = { save(q.answers) }

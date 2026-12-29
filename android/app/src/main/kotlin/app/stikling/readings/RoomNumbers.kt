@@ -10,6 +10,12 @@ import java.math.RoundingMode
 /** What a number box holds, as the parsers read it. A decimal comma is a point. */
 internal fun typedNumber(text: String) = text.trim().replace(',', '.')
 
+private val numberFields = setOf("lux", "temperatureC", "humidityPercent", "watts", "hoursPerDay")
+
+/** A stored value as its box shows it, with a decimal comma in Danish. */
+internal fun boxShown(field: String, value: String, danish: Boolean) =
+    if (danish && field in numberFields) value.replace('.', ',') else value
+
 /** A grow light's watts or hours, within what the web can store. Null when the text isn't a number. */
 internal fun lampNumber(text: String?): BigDecimal? {
     val n = text?.let(::typedNumber)?.toBigDecimalOrNull() ?: return null

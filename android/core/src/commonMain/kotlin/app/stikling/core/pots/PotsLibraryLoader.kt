@@ -2,7 +2,6 @@ package app.stikling.core.pots
 
 import app.stikling.core.care.SubjectType
 import app.stikling.core.plants.PlantPicture
-import app.stikling.core.fields.FieldNames
 import app.stikling.core.measurements.*
 import app.stikling.core.model.*
 import app.stikling.core.plantform.PotsTakenName
@@ -35,40 +34,6 @@ data class PotsLibrary(
 ) {
     fun anyTiles(kind: LibraryKind) = families[kind].orEmpty().any { family -> family.rows.any { it.coverId != null } }
     val offersFit get() = !families[LibraryKind.Outer].isNullOrEmpty()
-}
-
-/**
- * A space and hyphen each have their own primary weight in the web's en/da ordering.
- * The JVM word collator ignores these separators while ordering whole names. Compare the
- * separators explicitly, retaining the shared locale rules for every uninterrupted word.
- */
-private class PotNameOrder(values: List<String>, danish: Boolean) {
-    private val parts = Regex("[^ -]+|[ -]")
-    private val culture = FieldNames(danish)
-    private fun split(name: String) = parts.findAll(DotNetText.lower(name)).map { it.value }.toList()
-    private val ranks: Map<String,Int> = buildMap {
-        put(" ",0)
-        put("-",1)
-        var last: String? = null
-        var rank = 1
-        val words = values.flatMap(::split).distinct().filter { it != " " && it != "-" }
-        for (word in culture.sorted(words)) {
-            if (last == null || !culture.equal(last,word)) rank++
-            put(word,rank)
-            last = word
-        }
-    }
-    private val weights = values.distinct().associateWith { split(it).map(ranks::getValue) }
-
-    fun compare(left: String, right: String): Int {
-        val a = weights.getValue(left)
-        val b = weights.getValue(right)
-        for (i in 0 until minOf(a.size,b.size)) {
-            val result = a[i].compareTo(b[i])
-            if (result != 0) return result
-        }
-        return a.size.compareTo(b.size)
-    }
 }
 
 /** One read per collection kind. The caller supplies the device tab, the search selection and localized fallback family names. */
@@ -183,10 +148,10 @@ object PotsLibraryLoader {
                     photo.key.id to PlantPicture(photo.key.id, taken, photo.data.text("description"))
                 })
         }
-        val order = PotNameOrder(rows.map { it.family },language.substringBefore('-').equals("da",true))
+        val order = displayNameOrder(language)
         val chips = LibraryKind.entries.associateWith { kind ->
             if (kind == LibraryKind.Outer) emptyList() else rows.filter { it.pot.kind == kind }
-                .mapNotNull { it.pot.name?.let(DotNetText::trim)?.ifEmpty { null } }.distinctBy(DotNetText::ignoreCaseKey).sortedWith(order::compare)
+                .mapNotNull { it.pot.name?.let(DotNetText::trim)?.ifEmpty { null } }.distinctBy(DotNetText::ignoreCaseKey).sortedWith(order)
         }
         val families = LibraryKind.entries.associateWith { kind ->
             val groups = mutableListOf<Pair<String,MutableList<LibraryRow>>>()
@@ -194,7 +159,7 @@ object PotsLibraryLoader {
                 val group = groups.find { order.compare(it.first,row.family) == 0 } ?: (row.family to mutableListOf<LibraryRow>()).also(groups::add)
                 group.second.add(row)
             }
-            groups.map { it.first }.sortedWith(order::compare).map { name ->
+            groups.map { it.first }.sortedWith(order).map { name ->
                 val sorted = groups.first { it.first == name }.second.sortedWith { a,b ->
                     val x = a.pot.topCm; val y = b.pot.topCm
                     when { x == y -> 0; x == null -> 1; y == null -> -1; else -> compareDecimal(x,y) }
