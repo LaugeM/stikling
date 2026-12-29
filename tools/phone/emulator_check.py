@@ -41,7 +41,7 @@ MORE = [
     ("away", "away_title", "away_empty"),
     ("sitter", "sitter_sheet_away_sitter_sheet", "sitter_sheet_intro"),
     ("wishlist", "wishes_wishlist_title", WISH),
-    ("propagation-results", "more_propagation_results", "plant_stats_stats_empty_title"),
+    ("propagation-results", "more_propagation_results", "plant_stats_stats_hint"),
     ("flowering", "prop_tl_kind_flowering", "week_flowering_flowering_empty_title"),
     ("year", "more_year", "numbers_year_leave_out"),
     ("tags", "plant_form_tags", "tags_rooms_tags_hint"),
@@ -99,7 +99,9 @@ def example(now):
     fern = record(10, nickname=PLANT, genus="Nephrolepis", species="exaltata", placeId=room["id"], waterAt=3)
     palm = record(11, nickname=FLAGGED, genus="Chamaedorea", placeId=room["id"],
                   attention={"reason": "Yellow leaves", "since": day(3)})
-    more = [record(20 + n, nickname=f"Test plant {n + 1}", genus="Hoya", cultivar="A long made up cultivar name")
+    # The last one is added today, so the plant year has a card in it, also early in January
+    more = [record(20 + n, days=0 if n == 11 else 60, nickname=f"Test plant {n + 1}", genus="Hoya",
+                   cultivar="A long made up cultivar name")
             for n in range(12)]
     return {
         "version": 1,
