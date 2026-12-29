@@ -49,7 +49,14 @@ class TransferScreensTest {
         app.onNodeWithText(label, useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         Assert.assertTrue("No text layout for $label", layouts.isNotEmpty())
-        Assert.assertTrue("Clipped label: $label", layouts.all { !it.hasVisualOverflow })
+        // hasVisualOverflow is also true for a short text in a wider place, since the measured text is as wide as the place
+        Assert.assertTrue(
+            "Clipped label: $label",
+            layouts.all { l ->
+                !l.didOverflowHeight &&
+                    (0 until l.lineCount).all { !l.isLineEllipsized(it) && l.getLineRight(it) - l.getLineLeft(it) <= l.size.width + 1 }
+            },
+        )
     }
 
     private fun checkParent(
@@ -80,7 +87,7 @@ class TransferScreensTest {
         checkParent("Compare.Heading", application.getString(R.string.more)) { v, back -> CompareScreen(v,back,{}) }
     }
 
-    @Test @Config(sdk=[34],qualifiers="da-land-w640dp-h360dp",fontScale=2f)
+    @Test @Config(sdk=[34],qualifiers="da-rDK-w640dp-h360dp-land",fontScale=2f)
     fun nestedDestinationAndFullImportInstructionsInDanishAtDoubleSize() {
         val returnTo = words.get("Moving.Title")
         checkParent("Moving.PlaceTitle", returnTo) { v, back ->
@@ -106,7 +113,7 @@ class TransferScreensTest {
         show{MovingHouseScreen(it,{},{},{})}
         click(words.get("Moving.Next"));waitFor("Synthetic Shelf");click(words.get("Moving.Next"));waitFor(words.get("Moving.SummaryHeading"))
     }
-    @Test @Config(sdk=[34],qualifiers="da-land-w640dp-h360dp",fontScale=2f)
+    @Test @Config(sdk=[34],qualifiers="da-rDK-w640dp-h360dp-land",fontScale=2f)
     fun placeAfterMoveAnnouncesEmptyStateAtDoubleSize(){show{PlaceAfterMoveScreen(it,{})};waitFor(words.get("Moving.PlaceEmpty"))}
     @Test fun plantImportCanReviewAPastedFile(){
         show{ImportPlantsScreen(it,{})};waitFor(words.get("Account.ImportUseCells"))
