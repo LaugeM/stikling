@@ -1,5 +1,6 @@
 package app.stikling.core.tidy
 
+import app.stikling.core.feeds.checkTidyCatalogue
 import app.stikling.core.care.SubjectType
 import app.stikling.core.care.enumCode
 import app.stikling.core.care.flag
@@ -8,7 +9,6 @@ import app.stikling.core.measurements.text
 import app.stikling.core.storage.webField
 import app.stikling.core.model.*
 import app.stikling.core.names.clean
-import app.stikling.core.names.cleanTag
 import app.stikling.core.stock.shelfOrder
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.*
@@ -34,7 +34,13 @@ data class TidyReport(
 class TidyUpLoader(private val store: RecordStore, private val space: RecordSpace, private val zone: TimeZone) {
     suspend fun load(role: CollectionRole, language: String): TidyReport {
         require(TidyUpRules.mayOpen(role) && space.owner == RecordOwner.Collection)
-        return report(kinds.associateWith { store.list(space, it) }, language, zone)
+        val rows = kinds.associateWith { kind ->
+            store.list(space, kind).also { listed ->
+                require(listed.all { row -> row.key.space == space && row.key.kind == kind } &&
+                    listed.distinctBy { it.key }.size == listed.size)
+            }
+        }
+        return report(rows, language, zone)
     }
 
     companion object {
@@ -42,6 +48,7 @@ class TidyUpLoader(private val store: RecordStore, private val space: RecordSpac
             "propagationCareLogs", "feeds", "supplies", "soilMixes", "putOffs")
 
         internal fun report(rows: Map<String, List<RawRecord>>, language: String, zone: TimeZone): TidyReport {
+            rows.values.forEach { listed -> listed.forEach(RawRecord::checkTidyReferences) }
             fun live(kind: String) = rows[kind].orEmpty().filter {
                 val deleted = it.data.text("deletedAt")
                 require(deleted == null || timestamp(deleted, zone) != null)
@@ -76,9 +83,7 @@ class TidyUpLoader(private val store: RecordStore, private val space: RecordSpac
             val dismissed = live("putOffs").filter { row ->
                 row.data.text("until")?.let { LocalDate.parse(it) } == LocalDate(9999, 12, 31)
             }.mapNotNullTo(mutableSetOf()) { it.data.text("key") }
-            fun tags(row: RawRecord) = row.data.array("tags").mapNotNull { tag ->
-                if (tag == JsonNull) null else cleanTag(requireNotNull((tag as? JsonPrimitive)?.takeIf { it.isString }?.content))
-            }
+            fun tags(row: RawRecord) = row.data.tidyTags()
             val usedTags = mine.flatMap { tags(it.raw) }.mapTo(mutableSetOf(), DotNetText::ignoreCaseKey)
             val spareTags = plants.flatMap(::tags).distinctBy(DotNetText::ignoreCaseKey)
                 .filterNot { DotNetText.ignoreCaseKey(it) in usedTags }.sortedBy { it.shelfOrder(language) }
@@ -97,7 +102,9 @@ class TidyUpLoader(private val store: RecordStore, private val space: RecordSpac
             }
             live("supplies").mapNotNullTo(usedProducts) { it.data.idAt("productId") }
             val usedMixes = (plants + batches).mapNotNullTo(mutableSetOf()) { it.data.idAt("soilMixId") }
-            fun unused(kind: String, used: Set<String>) = live(kind).filterNot { it.key.id in used }
+            // The web binds the entire typed catalogue, including tombstones, before filtering it.
+            fun unused(kind: String, used: Set<String>) = rows[kind].orEmpty().onEach { it.checkTidyCatalogue(zone) }
+                .filter { it.data.text("deletedAt") == null && it.key.id !in used }
                 .sortedBy { it.data.text("name")?.shelfOrder(language) }
                 .map { TidyItem(it.key.id, it.data.text("name").orEmpty()) }
             return TidyReport(
