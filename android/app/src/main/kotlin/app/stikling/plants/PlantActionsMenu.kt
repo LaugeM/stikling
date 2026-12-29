@@ -82,6 +82,7 @@ private fun PlantPrintLabelRow(doing: PlantDoing) {
 
 @Composable
 internal fun PlantReaderMenuRows(doing: PlantDoing) {
+    Item(R.drawable.ic_note, R.string.publish_link, null) { doing.open("share") }
     PlantPrintLabelRow(doing)
     doing.links.story?.let { story ->
         Item(R.drawable.ic_note, R.string.plant_story_menu_title, stringResource(R.string.plant_story_menu_hint)) {

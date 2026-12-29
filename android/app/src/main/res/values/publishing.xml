@@ -1,0 +1,29 @@
+<resources>
+    <string name="publish_title">Public page</string>
+    <string name="publish_link">Share a link</string>
+    <string name="publish_share">Share</string>
+    <string name="publish_copy">Copy link</string>
+    <string name="publish_copied">Link copied</string>
+    <string name="publish_intro">Anyone with the link can open the page without signing in. Changes appear after sync.</string>
+    <string name="publish_login">Sign in to manage links and public pages.</string>
+    <string name="publish_sync">Some changes are still on this phone. Wait for sync and try again.</string>
+    <string name="publish_invalid">The server rejected the settings. Check the page before trying again.</string>
+    <string name="publish_conflict">The name may be taken or the item may need to sync. Check again.</string>
+    <string name="publish_limit">You have reached the limit. Check again later.</string>
+    <string name="publish_unknown">We could not confirm whether the page is public. Connect to the internet and check again.</string>
+    <string name="publish_retry">Check again</string>
+    <string name="publish_off">Turn off this page</string>
+    <string name="publish_off_warning">This link will stop working for everyone. Turning the page on again gives it a new link.</string>
+    <string name="publish_whole">Whole collection</string>
+    <string name="publish_swap">Up for swap</string>
+    <string name="publish_tag">Tag</string>
+    <string name="publish_genus">Genus</string>
+    <string name="publish_no_whole">The page for the whole collection is off.</string>
+    <string name="publish_visibility">Choose plants, cuttings and photos</string>
+    <string name="publish_preview_error">Could not read the collection for the preview. Reopen this page to try again.</string>
+    <string name="publish_new">Make a public page</string>
+    <string name="publish_preview">Preview on this phone (%1$d)</string>
+    <string name="publish_preview_hint">Names and sample photos from this phone. The page uses the latest synced collection. It leaves out notes, prices, people and locations.</string>
+    <string name="publish_on">Publish page</string>
+    <string name="publish_warning">Anyone with the link will see matching plants, cuttings and their photos, including new ones after sync. Check photos for private details. Search engines are off by default.</string>
+</resources>

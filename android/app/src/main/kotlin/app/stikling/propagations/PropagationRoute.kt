@@ -1,4 +1,5 @@
 package app.stikling.propagations
+import app.stikling.sharing.ShareSheet
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -261,6 +262,11 @@ internal fun PropagationRoute(
                                                 // After a split it goes back to the propagation it came from
                                                 Text(stringResource(if (splitFrom == null) backLabel else R.string.back))
                                             }
+                                        }
+                                        if (batch != null && active != null) {
+                                            var sharing by rememberSaveable { mutableStateOf(false) }
+                                            TextButton({ sharing = true }) { Text(stringResource(R.string.publish_share)) }
+                                            if (sharing) ShareSheet(active, batch.id, true) { sharing = false }
                                         }
                                         if (batch != null && active?.canEdit == true) IconButton({
                                             if (edit != null) edit(batch.id) else pages = listOf("editbatch:${batch.id}|${Uuid.random()}")
