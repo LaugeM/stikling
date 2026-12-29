@@ -237,9 +237,11 @@ internal class GardenSession(
 
     /** A pre-upgrade measuring sheet might have had a deduction with an unrelated, random ID.
      * A stripped cancellation no longer says which mixing it belonged to. Never guess; this
-     * only suppresses an ambiguous replay, not an offer for a new mixing or a modern form. */
+     * only suppresses an ambiguous replay, not an offer for a new mixing or a modern form.
+     * An entry that still says what it was, such as a purchase, was never a deduction. */
     private fun List<RawRecord>.hasUnidentifiedUndo() = any {
-        (it.isDeleted() || it.data.isDeletedByNameOnly()) && guid(it.data.txt("usedForId")) == null
+        (it.isDeleted() || it.data.isDeletedByNameOnly()) && guid(it.data.txt("usedForId")) == null &&
+            it.data.txt("kind") == null
     }
 
     private fun canOfferStock(entries: List<RawRecord>, mixingId: String, traceable: Boolean) =

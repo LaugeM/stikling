@@ -255,7 +255,7 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
                     val options=fields.filterNot { it==Column.OwnField }.map { c ->
                         val group=if(c in listOf(Column.Parent,Column.StartedOn,Column.Method))"ImportPropagations." else "Account."
                         c.name to w.get(group+"Field"+c.name)
-                    }+(if(plants && h.isNotBlank()) listOf("new" to w.get(if(m.own?.restoring!=null)"Import.RestoreField" else "Account.ImportNewField",h)) else emptyList())+
+                    }+(if(plants && h.isNotBlank() && current.definitions.offersNewField(h,current.danish)) listOf("new" to w.get(if(m.own?.restoring!=null)"Import.RestoreField" else "Account.ImportNewField",h)) else emptyList())+
                         (if(plants) current.definitions.live.map{"own:"+it.id to it.name} else emptyList())
                     Choice(h,m.own?.existingId?.let{"own:"+it} ?: if(m.own!=null)"new" else m.field.name,options){id->
                         val target=when{ id=="new" -> OwnTarget(h.trim().take(app.stikling.core.fields.OwnFieldsPageRules.maxNameLength),FieldKind.Text)

@@ -47,5 +47,9 @@ class ImportDefinitions internal constructor(
             link = settings.isLink, several = settings.severalPicks, restoring = bound)
     }
 
+    /** A heading that can't become a field, for instance since two removed fields have its name, isn't offered as one. */
+    fun offersNewField(heading: String, danish: Boolean) =
+        forNewField(OwnTarget(heading.trim().take(OwnFieldsPageRules.maxNameLength), FieldKind.Text), FieldNames(danish)) != null
+
     companion object { val Empty = ImportDefinitions(emptyList(), emptyList()) }
 }

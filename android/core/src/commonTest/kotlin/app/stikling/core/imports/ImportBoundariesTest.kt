@@ -95,9 +95,12 @@ class ImportBoundariesTest {
 
     @Test
     fun aDanishWholeKronerSuffixIsNotANegativeOrASecondDecimal() {
-        val good = mapOf("250,-" to 250.0, "kr. 1.250,-" to 1250.0, "1 250,- kr" to 1250.0, "0,-" to 0.0)
+        val good = mapOf("250,-" to 250.0, "kr. 1.250,-" to 1250.0, "1 250,- kr" to 1250.0, "0,-" to 0.0,
+            "50.-" to 50.0, "50:-" to 50.0, "50,–" to 50.0, "1.250.- kr" to 1250.0, "ca.50" to 50.0, "ca. 50 kr" to 50.0,
+            "12,50 kr/stk" to 12.5, "50 kr (brugt)" to 50.0, "50,-/stk" to 50.0)
         val bad = listOf("-250,-", "−€250,-", "250-", "250,--", "250,,-", "7,5,-", "1.25,-",
-            "1,234,-", "250,-,-", "250,-5", "-€7,50", "7,5,0")
+            "1,234,-", "250,-,-", "250,-5", "-€7,50", "7,5,0",
+            "7,50.-", "250.--", "50 kr-", "50 -", "(50)")
         val values = good.keys + bad
         val sheet = ImportSheet.read("Kaldenavn;Pris\n" + values.mapIndexed { i, value -> "Plante$i;$value" }.joinToString("\n"))
         val data = snapshot(plants)
@@ -145,6 +148,17 @@ class ImportBoundariesTest {
         assertTrue(removed.isDeleted())
         for (key in listOf("kind", "choices", "other"))
             assertEquals(gone.data.webField(key), removed.data.webField(key), key)
+    }
+
+    @Test
+    fun aHeadingTwoRemovedFieldsShareIsNotOfferedAsAField() {
+        fun gone(n: Int, kind: String = "Text") = RawRecord.read(space, "ownFields",
+            """{"id":"12345678-0000-4000-8000-0000000000$n","name":"Mærke","kind":"$kind","deletedAt":"2026-10-12T12:00:00Z"}""")
+        assertTrue(snapshot(plants).definitions.offersNewField(" Mærke ", true))
+        assertTrue(snapshot(plants, gone(33)).definitions.offersNewField("Mærke", true))
+        assertFalse(snapshot(plants, gone(33), gone(34)).definitions.offersNewField("mærke", true))
+        assertFalse(snapshot(plants, gone(33, "Later")).definitions.offersNewField("Mærke", true))
+        assertTrue(snapshot(plants, gone(33), gone(34)).definitions.offersNewField("Farve", true))
     }
 
     @Test

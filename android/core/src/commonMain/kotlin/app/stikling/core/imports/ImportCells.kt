@@ -81,22 +81,26 @@ object ImportCells {
         val last = input.indexOfLast(::digit)
         var start = first
         while (start > 0 && separator(input[start - 1])) start--
-        // Keep the customary "kr." together, also without a space ("kr.50" means 50).
+        // Keep the customary "kr." and "ca." together, also without a space ("kr.50" means 50).
         // With any other word touching a leading decimal, don't guess which it belongs to.
         if (start < first && input.getOrNull(start - 1)?.isLetter() == true) {
-            if (input[start] != '.' || !input.take(start).takeLastWhile(Char::isLetter).equals("kr", true)) return null
+            if (input[start] != '.' || input.take(start).takeLastWhile(Char::isLetter).lowercase() !in listOf("kr", "ca")) return null
             start++
         }
         // A negative sign, a stray separator and accounting parentheses are not currency decoration.
-        fun affix(text: String, plus: Boolean = false) = (!plus || text.count { it == '+' } <= 1) && text.indices.all { i ->
+        fun label(text: String) = text.count { it == '+' } <= 1 && text.indices.all { i ->
             val c = text[i]
-            c.isLetter() || c.category == CharCategory.CURRENCY_SYMBOL || DotNetText.isWhiteSpace(c) || (plus && c == '+') ||
+            c.isLetter() || c.category == CharCategory.CURRENCY_SYMBOL || DotNetText.isWhiteSpace(c) || c == '+' ||
                 (c == '.' && i > 0 && text[i - 1].isLetter())
         }
-        // In Danish a literal ",-" immediately after whole kroner stands for zero øre.
+        // In Danish ",-", ".-" or ":-" immediately after whole kroner stands for zero øre.
         val suffix = input.substring(last + 1)
-        val wholeKroner = suffix.startsWith(",-")
-        if (!affix(input.take(start), plus = true) || !affix(suffix.removePrefix(",-"))) return null
+        val wholeKroner = suffix.length > 1 && suffix[0] in ",.:" && suffix[1] in "-–—−"
+        // After the amount a currency, a unit or a remark can follow ("kr/stk", "kr (brugt)"),
+        // but not a loose separator or a trailing sign.
+        val remark = DotNetText.trim(if (wholeKroner) suffix.drop(2) else suffix)
+        if (!label(input.take(start)) || remark.isNotEmpty() && (remark.last() in "-–—−" ||
+                !(remark[0].isLetter() || remark[0].category == CharCategory.CURRENCY_SYMBOL || remark[0] in "(/"))) return null
 
         val number = input.substring(start, last + 1).replace('\u00a0', ' ').replace('\u202f', ' ')
         val comma = number.lastIndexOf(',')
@@ -104,7 +108,7 @@ object ImportCells {
         val at = maxOf(comma, point)
         val decimal = at >= 0 && (minOf(comma, point) >= 0 ||
             (number.indexOf(number[at]) == at && number.length - at - 1 in 1..2))
-        // Before ",-" the integer can use Danish thousands groups, but cannot have another comma or decimal.
+        // Before the dash the integer can use Danish thousands groups, but cannot have another comma or decimal.
         if (wholeKroner && (comma >= 0 || decimal)) return null
         val integer = if (decimal) number.take(at) else number
         val fraction = if (decimal) number.substring(at + 1) else ""

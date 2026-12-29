@@ -833,6 +833,23 @@ class GardenSessionTest {
         assertEquals("2",memory.list(space,"supplyEntries").single { !it.isDeleted() }.data.txt("amount"))
     }
 
+    @Test fun anUndonePurchaseDoesNotStopTheFirstDeductionFromAnOldSheet() = runBlocking {
+        val product = raw("products",247,buildJsonObject { put("name","Test product") })
+        val mix = raw("feeds",248,buildJsonObject { put("name","Test feed")
+            put("products",JsonArray(listOf(FeedScreenRules.newDose(product.data).with("amount",JsonPrimitive(2))))) })
+        val supply = raw("supplies",249,buildJsonObject { put("name","Bottle"); put("productId",product.key.id); put("unit","Millilitres") })
+        val purchase = RawRecord.read(space,"supplyEntries",buildJsonObject {
+            put("id",id(250)); put("kind","Bought"); put("supplyId",supply.key.id)
+            put("updatedAt","2026-12-03T12:00:00Z"); put("deletedAt","2026-12-03T12:00:00Z")
+        }.toString())
+        memory.saveLocal(listOf(product,supply,mix,purchase))
+        val s = session()
+        val old = requireNotNull(s.saveCan(id(254),mix.data,JsonPrimitive(1),date,false).nextSheet)
+        assertFalse(old.getValue("source").jsonObject.hasStableStockRequest())
+        s.acceptStock(old.txt("request"),old.getValue("source").jsonObject,old.getValue("draft").jsonObject.rows("lines"))
+        assertEquals("2",memory.list(space,"supplyEntries").single { !it.isDeleted() }.data.txt("amount"))
+    }
+
     @Test fun aRestoredFeedLabelCannotOverwriteANewerDoseWhenTheProductIsRemoved() = runBlocking {
         val product = raw("products",251,buildJsonObject { put("name","Displayed") })
         val dose = FeedScreenRules.newDose(product.data).with("name",JsonPrimitive("Original")).with("amount",JsonPrimitive(2))
