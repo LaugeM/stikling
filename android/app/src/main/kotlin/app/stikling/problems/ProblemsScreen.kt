@@ -188,7 +188,7 @@ internal fun ProblemsScreen(
         model.write(page, after, block)
     }
     holder.KeepPage(page) {
-        if (treatmentPage != null && page.substringBefore(':') in setOf("plans", "round", "ticks")) {
+        if (treatmentPage != null && page.substringBefore(':') in setOf("round", "ticks")) {
             treatmentPage(page) { back() }
         } else if (plantPage != null && page.startsWith("plant:")) {
             val report: (String) -> Unit = { open(Pages.report(it)) }

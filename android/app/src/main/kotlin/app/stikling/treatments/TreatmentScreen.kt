@@ -9,6 +9,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.Saver
+import app.stikling.edits.SheetCopy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -59,7 +61,7 @@ private fun ReadError(retry: () -> Unit) {
 
 @Composable
 internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: Long, close: () -> Unit) = key(path) {
-    val catalogue = path.substringBefore(':') == "plans"
+    val catalogue = path == "plans"
     var attempt by remember { mutableIntStateOf(0) }
     var plans by remember { mutableStateOf<TreatmentPlanPage?>(null) }
     var checklist by remember { mutableStateOf<TreatmentChecklistPage?>(null) }
@@ -68,9 +70,17 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
     var readError by remember { mutableStateOf(false) }
     var saveError by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var planForm by rememberSaveable { mutableStateOf<String?>(null) }
-    var cleanForm by rememberSaveable { mutableStateOf<String?>(null) }
-    var roundForm by rememberSaveable { mutableStateOf<String?>(null) }
+    // Keep large original records and drafts out of the activity's shared saved state buffer.
+    val root = LocalContext.current.noBackupFilesDir
+    val token = rememberSaveable { treatmentId() }
+    val copy = remember(token) { SheetCopy(SheetCopy.folder(root, session.owner.person), token) }
+    fun draft(part: String) = Saver<String?, String>(
+        save = { text -> text?.let { copy.saveText(part, it) } },
+        restore = { copy.readText(part, it) },
+    )
+    var planForm by rememberSaveable(stateSaver = draft("draft")) { mutableStateOf<String?>(null) }
+    var cleanForm by rememberSaveable(stateSaver = draft("before")) { mutableStateOf<String?>(null) }
+    var roundForm by rememberSaveable(stateSaver = draft("changes")) { mutableStateOf<String?>(null) }
     var knownId by rememberSaveable { mutableStateOf(path.split(':').getOrNull(2)) }
     val draftId = rememberSaveable { treatmentId() }
     val caseId = path.substringAfter(':', "").substringBefore(':')
@@ -98,11 +108,12 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
             if (catalogue) {
                 plans = withContext(Dispatchers.IO) { session.plans() }
             } else {
-                val page = withContext(Dispatchers.IO) { session.round(caseId, knownId, draftId) }
+                val previous = roundBox?.takeIf { it.dirty || pendingTick != null }?.original
+                val page = withContext(Dispatchers.IO) { session.round(caseId, knownId, draftId, previous) }
                 checklist = page
                 if (page != null) {
                     if (page.entry.original != null) knownId = page.entry.id
-                    if (roundBox == null || refreshing) setRound(RoundBox.from(page))
+                    if (roundBox == null || refreshing || (!dirty && pendingTick == null && page.entry.original != null)) setRound(RoundBox.from(page))
                     refreshing = false
                 }
             }
@@ -130,7 +141,7 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
         }
     }
     fun persist(box: RoundBox, tick: TickChange?, exit: Boolean = false) {
-        if (checklist == null) return
+        if (checklist == null || busy || refreshing) return
         val opened = TreatmentRoundEntry(caseId, box.id, box.original?.let { RawRecord.read(session.owner.space, "pestTreatments", it) }, box.base)
         pendingTick = tick?.let { Json.encodeToString(it) }
         var storedId: String? = null
@@ -152,7 +163,7 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
         when {
             readError -> ReadError { attempt++ }
             !loaded -> CircularProgressIndicator()
-            catalogue -> plans?.let { PlansBody(it, !busy, path.substringAfter(':', ""), ::open) }
+            catalogue -> plans?.let { PlansBody(it, !busy, ::open) }
             checklist == null -> Muted(stringResource(R.string.treatment_plans_tick_gone))
             roundBox != null -> RoundBody(checkNotNull(checklist), roundBox, !busy && !refreshing, question, close, { updated ->
                 if (!busy && !refreshing) setRound(updated)
@@ -175,7 +186,7 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
 }
 
 @Composable
-private fun PlansBody(page: TreatmentPlanPage, enabled: Boolean, show: String, edit: (TreatmentPlanEntry?) -> Unit) {
+private fun PlansBody(page: TreatmentPlanPage, enabled: Boolean, edit: (TreatmentPlanEntry?) -> Unit) {
     Title(stringResource(R.string.treatment_plans_plans_title))
     if (page.plans.isNotEmpty()) Muted(stringResource(R.string.treatment_plans_plans_intro))
     if (page.canEdit) PrimaryButton(stringResource(R.string.treatment_plans_plans_add_a_plan), enabled, { edit(null) })
@@ -185,7 +196,7 @@ private fun PlansBody(page: TreatmentPlanPage, enabled: Boolean, show: String, e
     } else Heading(stringResource(R.string.treatment_plans_plans_your_plans))
     for (p in page.plans) Panel {
         val d = p.draft
-        Heading(d.name.orEmpty(), Modifier.semantics { selected = show.isNotEmpty() && p.raw.key.id.equals(show, true) })
+        Heading(d.name.orEmpty())
         val summary = d.summary
         if (summary.durationOutOfRange) ErrorLine(stringResource(R.string.treatment_screen_plan_too_long))
         val steps = pluralStringResource(R.plurals.problems_plan_steps, summary.steps, summary.steps.toString())
@@ -204,7 +215,7 @@ private fun PlansBody(page: TreatmentPlanPage, enabled: Boolean, show: String, e
 private fun days(count: Int) = pluralStringResource(R.plurals.problems_duration_day, count, count.toString())
 
 @Composable
-internal fun PlanForm(box: PlanBox, recipes: List<TreatmentPlanChoice>, busy: Boolean, failed: Boolean,
+private fun PlanForm(box: PlanBox, recipes: List<TreatmentPlanChoice>, busy: Boolean, failed: Boolean,
                      change: (PlanBox) -> Unit, cancel: () -> Unit, question: FormQuestion, drop: () -> Unit,
                      onSave: () -> Unit, onDelete: () -> Unit, forCase: Boolean = false) {
     var validate by rememberSaveable(box.id) { mutableStateOf(false) }
@@ -303,9 +314,7 @@ private fun RoundBody(page: TreatmentChecklistPage, box: RoundBox, enabled: Bool
         if (picked != null) {
             val words = ProblemWords(androidx.compose.ui.platform.LocalResources.current)
             if (picked.ingredients.isNotEmpty()) Muted(picked.ingredients.joinToString(" · ") { ingredient ->
-                fun value(k: String) = (ingredient.field(k) as? JsonPrimitive)?.contentOrNull
-                words.ingredient(IngredientRead(value("name").orEmpty(), value("amount"), value("unit") ?: "Millilitres",
-                    value("per") ?: "1", value("perUnit") ?: "Litres"))
+                words.ingredient(ingredient.asIngredient())
             })
             picked.method?.takeIf { it.isNotBlank() }?.let { Muted(it) }
         } else Field(stringResource(R.string.problems_treat_what_used), box.what, {

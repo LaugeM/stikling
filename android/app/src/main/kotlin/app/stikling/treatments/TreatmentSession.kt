@@ -109,12 +109,15 @@ internal class TreatmentSession(
         commit(current, current.editToSave(write.edits))
     }
 
-    suspend fun round(caseId: String, knownId: String?, draftId: String): TreatmentChecklistPage? {
+    suspend fun round(caseId: String, knownId: String?, draftId: String, previous: String? = null): TreatmentChecklistPage? {
         checkOwner()
         val ctx = context(draftId)
         // A process may have stopped between the database commit and saving the new route id.
         val pinnedId = knownId ?: row("pestTreatments", draftId)?.key?.id
-        return TreatmentChecklistLoader(store, ctx).load(caseId, pinnedId, ctx.now.toLocalDateTime(zone).date, language, role)
+        // A restored draft may still need the question about a deletion. Saving always reads storage again.
+        val restored = if (previous != null && pinnedId != null && row("pestTreatments", pinnedId)?.live() != true)
+            RawRecord.read(owner.space, "pestTreatments", previous) else null
+        return TreatmentChecklistLoader(store, ctx).load(caseId, pinnedId, ctx.now.toLocalDateTime(zone).date, language, role, restored)
             .also { p ->
                 p?.progress
                 // Check the typed editors' fields before Compose reads them.

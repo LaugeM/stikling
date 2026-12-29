@@ -2,6 +2,7 @@ package app.stikling.treatments
 
 import app.stikling.R
 import app.stikling.core.edits.EditUnit
+import app.stikling.core.problems.IngredientRead
 import app.stikling.edits.EditWords
 import app.stikling.problems.ProblemWords
 import kotlinx.serialization.json.*
@@ -25,12 +26,18 @@ internal class TreatmentWords(private val words: ProblemWords) : EditWords {
                     delay?.let { words.plural(R.plurals.problems_duration_day, it) }, step.text("notes"))
             }?.joinToString("\n")
             "recipeId" -> words.joined(values.text("what"), values.text("method"),
-                (values["ingredients"] as? JsonArray)?.joinToString(" · ") { it.jsonObject.text("name").orEmpty() },
-                values.text("daysBeforeEating")?.toIntOrNull()?.let { words.plural(R.plurals.problems_duration_day, it) })
+                (values["ingredients"] as? JsonArray)?.joinToString(" · ") { words.ingredient(it.jsonObject.asIngredient()) },
+                values.text("daysBeforeEating")?.let { words.text(R.string.problems_treat_days_before_eating) + " " + it })
                 .ifBlank { null }
             else -> values.text(name)
         }
     }
 
     override fun reason(reason: Any) = words.text(R.string.problems_app_save_failed)
+}
+
+internal fun JsonObject.asIngredient(): IngredientRead {
+    fun value(key: String) = (field(key) as? JsonPrimitive)?.contentOrNull
+    return IngredientRead(value("name").orEmpty(), value("amount"), value("unit") ?: "Millilitres",
+        value("per") ?: "1", value("perUnit") ?: "Litres")
 }

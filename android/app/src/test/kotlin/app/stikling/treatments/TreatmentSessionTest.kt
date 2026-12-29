@@ -230,4 +230,20 @@ class TreatmentSessionTest {
         assertEquals("Elsewhere", saved.notes)
         assertEquals(listOf(tid(2)), saved.ticks)
     }
+
+    @Test fun restoringADeletedRoundRequiresAnExplicitAnswerAndKeepsUnknownFields() = runBlocking {
+        seedRound(memory)
+        val s = session()
+        val r = raw("pestTreatments", 11, """"caseId":"${tid(1)}","kind":"Treated","occurredOn":"2026-12-17","treatedPlantIds":[],"future":73""")
+        memory.saveLocal(listOf(raw("pestTreatments", 11, """"deletedAt":"2026-12-17T10:16:00Z"""")))
+        val restored = checkNotNull(s.round(tid(1), tid(11), tid(77), r.json)).entry
+        suspend fun save(answers: EditAnswers) = s.changeRound(restored, false, null, null, true, "Kept", null, answers = answers)
+        val ask = runCatching { save(EditAnswers()) }.exceptionOrNull() as AskFirst
+        assertEquals(EditQuestion.Deleted, ask.question)
+        assertNull(s.round(tid(1), tid(11), tid(77)))
+        save(EditAnswers(bringBack = true))
+        val saved = checkNotNull(s.round(tid(1), tid(11), tid(77))).entry
+        assertEquals("Kept", saved.notes)
+        assertEquals("73", saved.fields["future"].toString())
+    }
 }
