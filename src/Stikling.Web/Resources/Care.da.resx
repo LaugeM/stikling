@@ -567,8 +567,8 @@
   <data name="SitterGeneralNote" xml:space="preserve">
     <value>En note til den der passer dem</value>
   </data>
-  <data name="SitterListTitle" xml:space="preserve">
-    <value>Planter på arket</value>
+  <data name="SitterChoicesNotSaved" xml:space="preserve">
+    <value>Arket viser dine valg, men de er ikke gemt til næste gang.</value>
   </data>
   <data name="SitterListSummary" xml:space="preserve">
     <value>{0} af {1} på arket</value>

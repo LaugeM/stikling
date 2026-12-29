@@ -291,6 +291,9 @@
   <data name="SitterTitle" xml:space="preserve">
     <value>Pasning af planterne</value>
   </data>
+  <data name="SitterListTitle" xml:space="preserve">
+    <value>Planter på arket</value>
+  </data>
   <data name="SitterElsewhere" xml:space="preserve">
     <value>Andre steder</value>
   </data>
