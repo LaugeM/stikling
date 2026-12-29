@@ -150,8 +150,9 @@ class RoomsEditTest {
 
     @Test
     fun anEditorCanBringBackTheOnlyRoomAndItsSpotsInOneSave() {
+        val settings = RawRecord.read(MainSpaces.person, "settings", """{"id":"${id(50)}","dates":2}""")
+        runBlocking { memory.saveLocal(listOf(settings)) }
         show(
-            RawRecord.read(MainSpaces.person, "settings", """{"id":"${id(50)}","dates":2}"""),
             room(1, "Office", ""","leftOn":"2026-12-03" """),
             room(2, "Sill", ""","roomId":"${id(1)}","leftOn":"2026-12-03" """),
             record("plants", """{"id":"${id(11)}","nickname":"Fern","placeId":"${id(2)}"}"""),

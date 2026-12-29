@@ -1,5 +1,8 @@
 package app.stikling.rooms
 
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.hasText
 import app.stikling.Restart
 import app.stikling.scrollFar
@@ -80,6 +83,19 @@ class RoomsScreenTest {
         app.onNodeWithText("2 plants").assertExists()
         app.onNodeWithText("1 plant").assertExists()
         app.onNodeWithText("empty").assertExists()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "da-rDK-w360dp-h720dp", fontScale = 2f)
+    fun anOldRoomHasAClickableNameAndDateWithLargeDanishText() {
+        val old = livingRoom.dropLast(1) + ""","leftOn":"2026-12-03"}"""
+        show(store("places" to old), "da")
+        waitFor("Før flytningen")
+        val row = hasText("Living room") and hasText("Flyttet fra den 3. dec. 2026")
+        app.onNode(hasScrollToNodeAction()).performScrollToNode(row)
+        app.onNode(row).assertIsDisplayed().assertHasClickAction().performClick()
+        waitFor("Fra før flytningen, flyttet fra den 3. dec. 2026")
+        app.onNodeWithText("Brug dette rum igen").assertDoesNotExist()
     }
 
     @Test
