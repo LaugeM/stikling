@@ -2,7 +2,10 @@ package app.stikling.story
 
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
@@ -186,4 +189,42 @@ class StoryScreensTest {
         ui.onNodeWithText("East shelf",substring=true).assertExists()
         ui.onNodeWithText("2026-12-08",substring=true).assertExists()
     }
+
+    @Test fun familyReturnReadsTheDestinationNameAndKeepsItsAction() {
+        plant()
+        var backs = 0
+        val links = FamilyLinks({ backs++ }, {}, {}, {}, {}, {}, {})
+        show { PlantFamily(CollectionView(space), id, links, backLabel = "Willow’s family") }
+        await("Open plant")
+        val back = ui.onNode(hasText("Willow’s family") and hasClickAction())
+        back.assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(1, backs)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "da-rDK-w320dp-h720dp", fontScale = 2f)
+    fun longLocationAndPlantNamesWrapWithoutLosingTheirSeparateActions() {
+        val placeName = "Vindueskarmen i den østvendte afdeling ved køkkendøren"
+        val plantName = "Den storbladede bregne på den øverste hylde i vinterhaven"
+        val today = LocalDate(2026, 12, 29)
+        val stay = PlantSpotStay(today, true, null, SpotEnding.StillThere, emptyList())
+        val spot = PlantSpotHistory("spot", placeName, listOf(PlantSpotRow(id, plantName, listOf(stay))))
+        var backs = 0
+        var opened = ""
+        show { SpotHistoryContent(spot, today, StoryDates("da", DateStyle.DayFirst), { backs++ }) { opened = it } }
+        for (name in listOf(placeName, plantName)) {
+            val action = hasText(name) and hasClickAction()
+            ui.onNode(hasScrollAction()).performScrollToNode(action)
+            ui.onNode(action).assertHeightIsAtLeast(48.dp)
+            val layout = mutableListOf<TextLayoutResult>()
+            ui.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layout)
+            assertTrue(name, layout.single().lineCount > 1)
+            assertFalse(name, layout.single().hasVisualOverflow)
+            ui.onNode(action).performClick()
+        }
+        assertEquals(1, backs)
+        assertEquals(id, opened)
+    }
+
 }

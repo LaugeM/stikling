@@ -1,17 +1,22 @@
 package app.stikling.story
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.*
 import app.stikling.R
+import app.stikling.problems.BackButton
+import app.stikling.problems.Muted
+import app.stikling.problems.PrimaryButton
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.settings.DateStyle
 import app.stikling.core.sync.latestSettings
@@ -70,9 +75,9 @@ internal fun <T : Any> StoryHost(
             Read.Loading -> if (!inline) StoryNotice(stringResource(R.string.st_history_loading), onBack)
             Read.Missing -> if (!inline) StoryNotice(stringResource(missing), onBack)
             Read.Failed -> Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                if (onBack != null) StoryLink(stringResource(R.string.back), onBack)
-                Text(stringResource(R.string.st_history_load_failed))
-                StoryLink(stringResource(R.string.ci_try_again)) { attempt++ }
+                if (onBack != null) BackButton(stringResource(R.string.back), onBack)
+                Muted(stringResource(R.string.st_history_load_failed))
+                PrimaryButton(stringResource(R.string.ci_try_again), enabled = true, onClick = { attempt++ })
             }
             is Read.Data -> content(s.data, owner, app, s.dates)
         }
@@ -83,15 +88,31 @@ internal fun <T : Any> StoryHost(
 @Composable
 private fun StoryNotice(message: String, onBack: (() -> Unit)?) {
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
-        if (onBack != null) StoryLink(stringResource(R.string.back), onBack)
-        Text(message)
+        if (onBack != null) BackButton(stringResource(R.string.back), onBack)
+        Muted(message)
     }
 }
 
-@Composable internal fun StoryTitle(text: String) {
-    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+/** The same reading width and gutters as ProblemWidgets.Page, without losing lazy rows. */
+@Composable
+internal fun StoryList(content: LazyListScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+    }
 }
 
-@Composable internal fun StoryLink(text: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(text) }
+@Composable
+internal fun StoryLink(text: String, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 48.dp),
+        // A straight-ish edge and real side padding leave the first glyph visible even on tall, wrapped labels.
+        shape = RoundedCornerShape(8.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+    ) { Text(text) }
 }

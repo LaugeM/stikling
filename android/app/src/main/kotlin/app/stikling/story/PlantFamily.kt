@@ -1,7 +1,6 @@
 package app.stikling.story
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -11,6 +10,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.stikling.*
 import app.stikling.R
+import app.stikling.problems.BackButton
+import app.stikling.problems.Heading
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
+import app.stikling.problems.Title
 import app.stikling.core.plants.*
 import app.stikling.plants.LocalPhoto
 
@@ -22,7 +27,11 @@ internal data class FamilyLinks(
 )
 
 @Composable
-internal fun PlantFamily(collection: CollectionView, plantId:String, links:FamilyLinks) {
+internal fun PlantFamily(
+    collection: CollectionView, plantId: String, links: FamilyLinks,
+    // Optional when another family's page, rather than the plant itself, opened this one.
+    backLabel: String? = null,
+) {
     StoryHost(collection,plantId,R.string.plant_story_not_found,links.back,read={ s ->
         PlantHistoryPages(s.store,s.owner.space,s.zone).family(plantId,s.language)
     }) { page, owner, app, dates ->
@@ -30,11 +39,13 @@ internal fun PlantFamily(collection: CollectionView, plantId:String, links:Famil
         val go:(String,(String)->Unit)->Unit={ id, action ->
             if(app.sync.state.value.active?.let { it.space==owner.space && it.person==owner.person }==true) action(id)
         }
-        LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        StoryList {
             item {
-                StoryLink(stringResource(R.string.back),links.back)
-                StoryTitle(stringResource(R.string.plant_story_family_title_of,page.focus.plant.name))
-                if(page.ancestors.isNotEmpty()) StoryTitle(stringResource(R.string.st_history_family_came_from_label))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BackButton(backLabel ?: page.focus.plant.name, links.back)
+                    Title(stringResource(R.string.plant_story_family_title_of,page.focus.plant.name))
+                }
+                if(page.ancestors.isNotEmpty()) Heading(stringResource(R.string.st_history_family_came_from_label))
                 if(page.moreAbove && page.ancestors.isNotEmpty()) StoryLink(stringResource(R.string.plant_story_family_earlier)){
                     go(page.ancestors.first().plant.id,links.family)
                 }
@@ -42,29 +53,34 @@ internal fun PlantFamily(collection: CollectionView, plantId:String, links:Famil
             items(page.ancestors.size) { i -> FamilyNode(page.ancestors[i],app,owner,language,
                 {go(it,links.family)},{go(it,links.cross)},ancestor=true) }
             item {
-                FamilyNode(page.focus,app,owner,language,{go(it,links.plant)},{go(it,links.cross)},focus=true)
-                StoryLink(stringResource(R.string.plant_story_family_open_plant)){ go(page.focus.plant.id,links.plant) }
-                if (page.showsEmptyActions) {
-                    FamilyEmptyActions(page.focus.plant.name,owner.canEdit,
-                        start = { guardedEdit(app,owner,plantId,links.startPropagation) },
-                        origin = { guardedEdit(app,owner,plantId,links.setOrigin) })
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FamilyNode(page.focus,app,owner,language,{go(it,links.plant)},{go(it,links.cross)},focus=true)
+                    PrimaryButton(stringResource(R.string.plant_story_family_open_plant), enabled = true,
+                        onClick = { go(page.focus.plant.id,links.plant) })
+                    if (page.showsEmptyActions) {
+                        Panel {
+                            FamilyEmptyActions(page.focus.plant.name,owner.canEdit,
+                                start = { guardedEdit(app,owner,plantId,links.startPropagation) },
+                                origin = { guardedEdit(app,owner,plantId,links.setOrigin) })
+                        }
+                    }
                 }
             }
             if(page.pollenPlants.isNotEmpty() || page.pollenGrowing.isNotEmpty()) {
-                item { val n=page.pollenPlants.size+page.pollenGrowing.size; StoryTitle(pluralStringResource(R.plurals.plant_story_family_as_pollen,n,n)) }
+                item { val n=page.pollenPlants.size+page.pollenGrowing.size; Heading(pluralStringResource(R.plurals.plant_story_family_as_pollen,n,n)) }
                 items(page.pollenPlants.size){i->FamilyNode(page.pollenPlants[i],app,owner,language,{go(it,links.family)},{go(it,links.cross)})}
                 items(page.pollenGrowing.size){i->FamilyBatch(page.pollenGrowing[i],app,owner, dates){go(it,links.batch)}}
             }
             if(page.siblings.isNotEmpty()) {
-                item { val n=page.siblings.size; StoryTitle(pluralStringResource(R.plurals.plant_story_family_siblings,n,n)) }
+                item { val n=page.siblings.size; Heading(pluralStringResource(R.plurals.plant_story_family_siblings,n,n)) }
                 items(page.siblings.size){i->FamilyNode(page.siblings[i],app,owner,language,{go(it,links.family)},{go(it,links.cross)})}
             }
             if(page.children.isNotEmpty()) {
-                item { val n=page.children.size; StoryTitle(pluralStringResource(R.plurals.plant_story_family_grown_from_it,n,n)) }
+                item { val n=page.children.size; Heading(pluralStringResource(R.plurals.plant_story_family_grown_from_it,n,n)) }
                 items(page.children.size){i->FamilyNode(page.children[i],app,owner,language,{go(it,links.family)},{go(it,links.cross)})}
             }
             if(page.growing.isNotEmpty()) {
-                item {val n=page.growing.size; StoryTitle(pluralStringResource(R.plurals.plant_story_family_on_the_way,n,n))}
+                item {val n=page.growing.size; Heading(pluralStringResource(R.plurals.plant_story_family_on_the_way,n,n))}
                 items(page.growing.size){i->FamilyBatch(page.growing[i],app,owner, dates){go(it,links.batch)}}
             }
         }
@@ -75,12 +91,12 @@ internal fun PlantFamily(collection: CollectionView, plantId:String, links:Famil
 private fun FamilyNode(n:StoryFamilyNode,app:StiklingApplication,owner:ActiveRecords,language:String,
                        onPlant:(String)->Unit,onCross:(String)->Unit, ancestor:Boolean=false, focus:Boolean=false) {
     val r=LocalResources.current
-    Column(Modifier.fillMaxWidth()) {
+    Panel {
         n.plant.coverId?.let { id ->
             LocalPhoto(app.media,owner.space,PlantPicture(id,null,null),n.plant.name, Modifier.size(if(focus) 116.dp else 56.dp),
                 large=focus,inRow=!focus)
         }
-        if(focus) StoryTitle(n.plant.name) else StoryLink(n.plant.name){onPlant(n.plant.id)}
+        if(focus) Heading(n.plant.name) else StoryLink(n.plant.name){onPlant(n.plant.id)}
         if(n.plant.nickname!=null && n.plant.name!=n.plant.botanical) n.plant.botanical?.let { Text(it) }
         n.plant.statusLabel(r,n.livesWith)?.let {Text(it)}
         n.tile.number?.let { Text(it) }
@@ -99,13 +115,12 @@ private fun FamilyNode(n:StoryFamilyNode,app:StiklingApplication,owner:ActiveRec
             StoryLink(if(ancestor) stringResource(R.string.plant_story_family_pollen_line,c.pollenName)
                 else stringResource(R.string.plant_story_family_cross_line,c.fullName)) {onCross(c.id)}
         }
-        HorizontalDivider()
     }
 }
 
 @Composable
 private fun FamilyBatch(b:StoryBatch,app:StiklingApplication,owner:ActiveRecords,dates: StoryDates,onBatch:(String)->Unit) {
-    Column {
+    Panel {
         b.coverId?.let {LocalPhoto(app.media,owner.space,PlantPicture(it,null,null),b.name,Modifier.size(56.dp),inRow=true)}
         StoryLink(b.name){onBatch(b.id)}
         val parentName = b.parentName
@@ -162,7 +177,7 @@ private fun guardedEdit(app: StiklingApplication, owner: ActiveRecords, id: Stri
 
 @Composable
 internal fun FamilyEmptyActions(name: String, editable: Boolean, start: () -> Unit, origin: () -> Unit) {
-    Text(stringResource(R.string.plant_story_family_empty,name))
+    Muted(stringResource(R.string.plant_story_family_empty,name))
     if (editable) {
         StoryLink(stringResource(R.string.st_history_family_start_propagation),start)
         StoryLink(stringResource(R.string.plant_story_family_set_origin),origin)

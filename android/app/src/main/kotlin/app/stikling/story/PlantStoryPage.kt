@@ -4,7 +4,6 @@ import android.content.Context
 import android.print.PrintManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,6 +20,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.stikling.*
 import app.stikling.R
+import app.stikling.problems.BackButton
+import app.stikling.problems.Buttons
+import app.stikling.problems.Heading
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
+import app.stikling.problems.Title
 import app.stikling.core.plants.*
 import app.stikling.plants.LocalPhoto
 import kotlinx.coroutines.*
@@ -73,39 +79,48 @@ internal fun PlantStoryPage(collection: CollectionView, plantId: String, onBack:
                 }
             }
         }
-        LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        StoryList {
             item {
-                StoryLink(story.plant.name,onBack)
-                StoryTitle(stringResource(R.string.plant_story_heading))
-                Text(stringResource(R.string.plant_story_intro))
-                if (story.showsNothingYet) Text(stringResource(R.string.plant_story_nothing_yet))
-                OutlinedTextField(choice.words,{choice=choice.copy(words=it)},Modifier.fillMaxWidth(),
-                    label={Text(stringResource(R.string.plant_story_your_words))},
-                    supportingText={Text(stringResource(R.string.plant_story_your_words_hint))},minLines=2)
-                if (story.hasLegend) StoryTitle(stringResource(R.string.plant_story_what_goes_on))
-                if(story.photos.isNotEmpty()) Pick(stringResource(R.string.st_history_photos),choice.showPhotos){choice=choice.copy(showPhotos=it)}
-                if(story.notes.isNotEmpty()) Pick(stringResource(R.string.st_history_notes),choice.showNotes){choice=choice.copy(showNotes=it)}
-                if(story.about!=null) Pick(stringResource(R.string.st_history_about_it),choice.showAbout){choice=choice.copy(showAbout=it)}
-                if(!story.origin.isEmpty) Pick(stringResource(R.string.st_history_came_from),choice.showOrigin){choice=choice.copy(showOrigin=it)}
-                if(story.hasOffspringSection) Pick(stringResource(R.string.plant_story_come_from_it),choice.showOffspring){choice=choice.copy(showOffspring=it)}
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BackButton(story.plant.name, onBack)
+                    Title(stringResource(R.string.plant_story_heading))
+                    Muted(stringResource(R.string.plant_story_intro))
+                    if (story.showsNothingYet) Muted(stringResource(R.string.plant_story_nothing_yet))
+                }
+            }
+            item {
+                Panel {
+                    OutlinedTextField(choice.words,{choice=choice.copy(words=it)},Modifier.fillMaxWidth(),
+                        label={Text(stringResource(R.string.plant_story_your_words))},
+                        supportingText={Text(stringResource(R.string.plant_story_your_words_hint))},minLines=2)
+                    if (story.hasLegend) Heading(stringResource(R.string.plant_story_what_goes_on))
+                    if(story.photos.isNotEmpty()) Pick(stringResource(R.string.st_history_photos),choice.showPhotos){choice=choice.copy(showPhotos=it)}
+                    if(story.notes.isNotEmpty()) Pick(stringResource(R.string.st_history_notes),choice.showNotes){choice=choice.copy(showNotes=it)}
+                    if(story.about!=null) Pick(stringResource(R.string.st_history_about_it),choice.showAbout){choice=choice.copy(showAbout=it)}
+                    if(!story.origin.isEmpty) Pick(stringResource(R.string.st_history_came_from),choice.showOrigin){choice=choice.copy(showOrigin=it)}
+                    if(story.hasOffspringSection) Pick(stringResource(R.string.plant_story_come_from_it),choice.showOffspring){choice=choice.copy(showOffspring=it)}
+                }
             }
             if (choice.showPhotos && story.photos.isNotEmpty()) {
                 item { PickTools(stringResource(R.string.plant_story_choose_photos),choice.photos.size,story.photos.size){choice=story.choosePhotos(choice,it)} }
                 items(story.photos.size, key={"p:"+story.photos[it].id}) { i ->
                     val photo=story.photos[i]; val label=stringResource(R.string.plant_story_photo_from,dates.day(photo.day))
-                    Row(verticalAlignment=Alignment.CenterVertically) {
-                        LocalPhoto(app.media,owner.space,PlantPicture(photo.id,null,null),label,Modifier.size(48.dp),inRow=true)
-                        Pick(label,photo.id in choice.photos){choice=choice.togglePhoto(photo.id)}
+                    Panel {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            LocalPhoto(app.media,owner.space,PlantPicture(photo.id,null,null),label,Modifier.size(48.dp),inRow=true)
+                            Pick(label,photo.id in choice.photos){choice=choice.togglePhoto(photo.id)}
+                        }
                     }
                 }
             }
             if (choice.showNotes && story.notes.isNotEmpty()) {
                 item { PickTools(stringResource(R.string.plant_story_choose_notes),choice.notes.size,story.notes.size){choice=story.chooseNotes(choice,it)} }
                 items(story.notes.size,key={"n:"+story.notes[it].pickId}) { i ->
-                    val n=story.notes[i]; Pick(dates.day(n.day)+" · "+n.text,n.pickId in choice.notes){choice=choice.toggleNote(n.pickId)}
+                    val n=story.notes[i]
+                    Panel { Pick(dates.day(n.day)+" · "+n.text,n.pickId in choice.notes){choice=choice.toggleNote(n.pickId)} }
                 }
             }
-            item { StoryTitle(stringResource(R.string.plant_story_paper_label)) }
+            item { Heading(stringResource(R.string.plant_story_paper_label)) }
             items(lines.size) { i ->
                 Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal=16.dp,vertical=5.dp)) {
                     when(val block=lines[i]) {
@@ -127,7 +142,7 @@ internal fun PlantStoryPage(collection: CollectionView, plantId: String, onBack:
                 }
             }
             item {
-                Button(onClick=printAction,enabled=!preparing) { Text(stringResource(R.string.st_history_sitter_print)) }
+                PrimaryButton(stringResource(R.string.st_history_sitter_print), enabled = !preparing, onClick = printAction)
                 if(preparing) Text(stringResource(R.string.plant_story_getting_ready))
                 if(missing>0) Text(pluralStringResource(R.plurals.plant_story_photos_missing,missing,missing))
                 if(failed) Text(stringResource(R.string.ci_try_again))
@@ -145,7 +160,12 @@ private fun Pick(label:String, value:Boolean, onChange:(Boolean)->Unit) {
 }
 @Composable
 private fun PickTools(title:String, selected:Int, total:Int, choose:(Boolean)->Unit) {
-    StoryTitle(title); Text(stringResource(R.string.st_history_picked_of,selected,total))
-    Row { StoryLink(stringResource(R.string.st_history_choose_all)){choose(true)}
-        StoryLink(stringResource(R.string.st_history_choose_none)){choose(false)} }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Heading(title)
+        Muted(stringResource(R.string.st_history_picked_of,selected,total))
+        Buttons {
+            StoryLink(stringResource(R.string.st_history_choose_all)){choose(true)}
+            StoryLink(stringResource(R.string.st_history_choose_none)){choose(false)}
+        }
+    }
 }

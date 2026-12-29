@@ -2,7 +2,6 @@ package app.stikling.story
 
 import android.content.res.Resources
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
@@ -10,6 +9,11 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import app.stikling.*
 import app.stikling.R
+import app.stikling.problems.BackButton
+import app.stikling.problems.Heading
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.Title
 import app.stikling.core.plants.*
 import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
@@ -31,29 +35,37 @@ internal fun SpotHistoryPage(collection: CollectionView, placeId: String, onBack
 @Composable
 internal fun SpotHistoryContent(spot: PlantSpotHistory,today:LocalDate, dates:StoryDates,onBack:()->Unit,onPlant:(String)->Unit) {
     val r=LocalResources.current
-    LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-        item { StoryLink(spot.name,onBack)
-            StoryTitle(stringResource(R.string.plant_story_spot_history_title,spot.name))
-            Text(stringResource(R.string.plant_story_spot_history_hint))
-            if(spot.plants.isEmpty()) {
-                StoryTitle(stringResource(R.string.plant_story_spot_history_empty))
-                Text(stringResource(R.string.plant_story_spot_history_empty_hint))
+    StoryList {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BackButton(spot.name, onBack)
+                Title(stringResource(R.string.plant_story_spot_history_title,spot.name))
+                Muted(stringResource(R.string.plant_story_spot_history_hint))
+            }
+        }
+        if (spot.plants.isEmpty()) {
+            item {
+                Panel {
+                    Heading(stringResource(R.string.plant_story_spot_history_empty))
+                    Muted(stringResource(R.string.plant_story_spot_history_empty_hint))
+                }
             }
         }
         items(spot.plants.size,key={spot.plants[it].plantId}){i->
             val row=spot.plants[i]
-            StoryLink(row.name){onPlant(row.plantId)}
-            row.stays.forEach { stay ->
-                Text(r.getString(when(stay.ending) {
-                    SpotEnding.StillThere -> R.string.plant_story_spot_history_still_here
-                    SpotEnding.MovedOn -> R.string.plant_story_spot_history_moved_on
-                    SpotEnding.Died -> R.string.plant_story_spot_history_died_here
-                    SpotEnding.GivenAway -> R.string.plant_story_spot_history_given_away
-                    SpotEnding.Sold -> R.string.plant_story_spot_history_sold
-                }),style=MaterialTheme.typography.titleSmall)
-                Text(stayText(stay,today,r,dates))
+            Panel {
+                StoryLink(row.name){onPlant(row.plantId)}
+                row.stays.forEach { stay ->
+                    Text(r.getString(when(stay.ending) {
+                        SpotEnding.StillThere -> R.string.plant_story_spot_history_still_here
+                        SpotEnding.MovedOn -> R.string.plant_story_spot_history_moved_on
+                        SpotEnding.Died -> R.string.plant_story_spot_history_died_here
+                        SpotEnding.GivenAway -> R.string.plant_story_spot_history_given_away
+                        SpotEnding.Sold -> R.string.plant_story_spot_history_sold
+                    }),style=MaterialTheme.typography.titleSmall)
+                    Muted(stayText(stay,today,r,dates))
+                }
             }
-            HorizontalDivider()
         }
     }
 }
