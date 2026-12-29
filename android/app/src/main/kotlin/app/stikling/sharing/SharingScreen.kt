@@ -1,5 +1,7 @@
 package app.stikling.sharing
 
+import android.content.ActivityNotFoundException
+import androidx.core.net.toUri
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -28,6 +30,15 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun LinkActions(url: String) {
     val context = LocalContext.current
+    fun open(intent: Intent) {
+        try {
+            context.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, R.string.publish_no_app, Toast.LENGTH_SHORT).show()
+        } catch (_: SecurityException) {
+            Toast.makeText(context, R.string.publish_no_app, Toast.LENGTH_SHORT).show()
+        }
+    }
     Body(url)
     Buttons {
         SecondaryButton(stringResource(R.string.publish_copy), true, {
@@ -36,7 +47,10 @@ internal fun LinkActions(url: String) {
         })
         PrimaryButton(stringResource(R.string.publish_share), true, {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url)
-            context.startActivity(Intent.createChooser(send, null))
+            open(Intent.createChooser(send, null))
+        })
+        SecondaryButton(stringResource(R.string.publish_open), true, {
+            open(Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
         })
     }
 }
@@ -79,7 +93,8 @@ internal fun SharingScreen(active: ActiveRecords, back: () -> Unit, id: String? 
             scope.launch {
                 try {
                     val store = app.records.open()
-                    if (publishing && store.pending(active.space, SyncKinds.collection.toSet(), 1, null).isNotEmpty()) {
+                    if (publishing && (app.sync.state.value.running ||
+                            store.pending(active.space, SyncKinds.collection.toSet(), 1, null).isNotEmpty())) {
                         app.sync.refresh()
                         error = R.string.publish_sync
                         return@launch
@@ -116,7 +131,7 @@ internal fun SharingScreen(active: ActiveRecords, back: () -> Unit, id: String? 
         }
         val page = data?.pages?.find { it.id == selected }
         BackHandler(enabled = page != null) { selected = null }
-        Page {
+        key(selected, error != 0) { Page {
             BackButton(stringResource(if (page != null) R.string.publish_title else if (id == null) R.string.more else R.string.back),
                 { if (page != null) selected = null else back() })
             Title(stringResource(if (id == null) R.string.publish_title else R.string.publish_link))
@@ -124,6 +139,7 @@ internal fun SharingScreen(active: ActiveRecords, back: () -> Unit, id: String? 
             if (api == null) Muted(stringResource(R.string.publish_login))
             if (error != 0) {
                 ErrorLine(stringResource(error))
+                if (error != R.string.publish_unknown && data == null) Muted(stringResource(R.string.publish_unknown))
                 if (data == null) PrimaryButton(stringResource(R.string.publish_retry), !busy, { requestSharing() })
             }
             if (data != null) {
@@ -136,7 +152,10 @@ internal fun SharingScreen(active: ActiveRecords, back: () -> Unit, id: String? 
                             { draft -> if (link != null) requestSharing { saveLink(link, draft) } },
                             { if (link != null) requestSharing { removeLink(link) } })
                         page != null -> {
+                            Heading(page.title ?: page.filter?.value ?: stringResource(
+                                if (page.filter == null) R.string.publish_whole else R.string.publish_swap))
                             LinkActions(page.namedUrl ?: page.url)
+                            if (page.namedUrl != null) Muted(page.url)
                             if (active.canEdit) {
                                 PageForm(page, { requestSharing { save(page, it) } }, { requestSharing { name(page, it) } })
                                 var confirm by rememberSaveable { mutableStateOf(false) }
@@ -150,6 +169,7 @@ internal fun SharingScreen(active: ActiveRecords, back: () -> Unit, id: String? 
                     }
                 }
             }
+        }
         }
         if (busy) Dialog({}, DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
             Surface { CircularProgressIndicator() }

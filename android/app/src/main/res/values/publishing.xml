@@ -26,4 +26,6 @@
     <string name="publish_preview_hint">Names and sample photos from this phone. The page uses the latest synced collection. It leaves out notes, prices, people and locations.</string>
     <string name="publish_on">Publish page</string>
     <string name="publish_warning">Anyone with the link will see matching plants, cuttings and their photos, including new ones after sync. Check photos for private details. Search engines are off by default.</string>
+    <string name="publish_open">Open page</string>
+    <string name="publish_no_app">No app could open this link.</string>
 </resources>

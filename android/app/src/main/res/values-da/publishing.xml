@@ -26,4 +26,6 @@
     <string name="publish_preview_hint">Navne og udvalgte billeder fra telefonen. Siden bruger den senest synkroniserede samling. Noter, priser, personer og placeringer vises ikke.</string>
     <string name="publish_on">Offentliggør siden</string>
     <string name="publish_warning">Alle med linket kan se planter, stiklinger og billeder, der passer til dit valg, også nye efter synkronisering. Tjek billederne for private oplysninger. Søgemaskiner er som udgangspunkt slået fra.</string>
+    <string name="publish_open">Åbn siden</string>
+    <string name="publish_no_app">Ingen app kunne åbne linket.</string>
 </resources>
