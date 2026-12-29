@@ -9,6 +9,9 @@ namespace Stikling.Core.Plants;
 /// </summary>
 public interface IPlantRepository : IRepository<Plant>
 {
+    /// <summary>Living history subjects. A confirmed tombstone need not have readable old fields to be excluded.</summary>
+    Task<IReadOnlyList<Plant>> GetForLightHistoryAsync() => GetAllAsync();
+
     /// <summary>True when a plant with this id is stored and soft-deleted.</summary>
     Task<bool> IsDeletedAsync(Guid id);
 }

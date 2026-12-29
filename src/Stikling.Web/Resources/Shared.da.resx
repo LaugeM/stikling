@@ -1694,4 +1694,10 @@ Måske</value>
   <data name="PhotoViewerDescribeGone" xml:space="preserve">
     <value>Billedet er slettet et andet sted, så beskrivelsen kan ikke gemmes.</value>
   </data>
+  <data name="TypeNumber" xml:space="preserve">
+    <value>Skriv et tal med komma eller punktum.</value>
+  </data>
+  <data name="TypeCount" xml:space="preserve">
+    <value>{0}: Skriv et helt tal.</value>
+  </data>
 </root>

@@ -91,42 +91,69 @@ public static partial class ImportValues
         if (string.IsNullOrWhiteSpace(text))
             return null;
 
-        var start = text.IndexOfAny("0123456789".ToCharArray());
-        if (start < 0)
+        var first = text.IndexOfAny("0123456789".ToCharArray());
+        if (first < 0)
             return null;
-        var end = text.LastIndexOfAny("0123456789".ToCharArray());
-
-        var before = text[..start].TrimEnd();
-        if (before.EndsWith('-') || before.EndsWith('−'))
-            return null;
-
-        // Only digits and separators (and spaces as thousands separators) may sit between the first digit and the last
-        var number = new string([.. text[start..(end + 1)].Where(c => c is not (' ' or ' ' or ' '))]);
-        if (number.Any(c => !char.IsAsciiDigit(c) && c is not (',' or '.')))
-            return null;
-
-        var lastComma = number.LastIndexOf(',');
-        var lastPoint = number.LastIndexOf('.');
-        char? decimalSeparator;
-        if (lastComma >= 0 && lastPoint >= 0)
-            decimalSeparator = lastComma > lastPoint ? ',' : '.';
-        else if (lastComma >= 0 || lastPoint >= 0)
+        var last = text.LastIndexOfAny("0123456789".ToCharArray());
+        var start = first;
+        while (start > 0 && text[start - 1] is '.' or ',')
+            start--;
+        // In “kr.50” the point belongs to the currency label, not to the amount.
+        if (start < first && start > 0 && char.IsLetter(text[start - 1]))
         {
-            var separator = lastComma >= 0 ? ',' : '.';
-            var at = Math.Max(lastComma, lastPoint);
-            var once = number.Count(c => c == separator) == 1;
-            decimalSeparator = once && number.Length - at - 1 is 1 or 2 ? separator : null;
+            var label = start;
+            while (label > 0 && char.IsLetter(text[label - 1]))
+                label--;
+            if (text[start] != '.' || !text.AsSpan(label, start - label).Equals("kr", StringComparison.OrdinalIgnoreCase))
+                return null;
+            start++;
         }
-        else
-            decimalSeparator = null;
+        var suffix = text[(last + 1)..];
+        // The conventional “250,-” is a whole number, not a trailing negative sign.
+        var wholeKroner = suffix.StartsWith(",-", StringComparison.Ordinal);
+        if (!CurrencyLabel(text[..start], allowPlus: true) || !CurrencyLabel(wholeKroner ? suffix[2..] : suffix))
+            return null;
 
-        var digits = decimalSeparator is { } d
-            ? string.Concat(number[..number.LastIndexOf(d)].Where(char.IsAsciiDigit)) + "." + number[(number.LastIndexOf(d) + 1)..]
-            : string.Concat(number.Where(char.IsAsciiDigit));
-        if (digits.StartsWith('.'))
-            digits = "0" + digits;
+        var number = text[start..(last + 1)].Replace(' ', ' ').Replace(' ', ' ');
+        var comma = number.LastIndexOf(',');
+        var point = number.LastIndexOf('.');
+        var at = Math.Max(comma, point);
+        var hasFraction = at >= 0 && (Math.Min(comma, point) >= 0 ||
+            at == number.IndexOf(number[at]) && number.Length - at - 1 is 1 or 2);
+        var integer = hasFraction ? number[..at] : number;
+        var fraction = hasFraction ? number[(at + 1)..] : "";
+        if (hasFraction && (wholeKroner || !fraction.All(char.IsAsciiDigit) || integer.Contains(number[at])))
+            return null;
 
-        return decimal.TryParse(digits, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var price) ? price : null;
+        // If a group separator is used, every group after the first has three digits.
+        var groupAt = integer.IndexOfAny([' ', ',', '.']);
+        if (groupAt >= 0)
+        {
+            var groups = integer.Split(integer[groupAt]);
+            if (groups[0].Length is < 1 or > 3 || groups.Skip(1).Any(g => g.Length != 3) ||
+                groups.Any(g => !g.All(char.IsAsciiDigit)))
+                return null;
+            integer = string.Concat(groups);
+        }
+        else if (!integer.All(char.IsAsciiDigit))
+            return null;
+        var normalized = hasFraction ? (integer.Length == 0 ? "0" : integer) + "." + fraction : integer;
+        return decimal.TryParse(normalized, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var price) ? price : null;
+    }
+
+    private static bool CurrencyLabel(string label, bool allowPlus = false)
+    {
+        for (var i = 0; i < label.Length; ++i)
+        {
+            var c = label[i];
+            if (char.IsWhiteSpace(c) || char.IsLetter(c) || char.GetUnicodeCategory(c) == UnicodeCategory.CurrencySymbol ||
+                c == '.' && i > 0 && char.IsLetter(label[i - 1]))
+                continue;
+            if (c != '+' || !allowPlus)
+                return false;
+            allowPlus = false;
+        }
+        return true;
     }
 
     /// <summary>Tags split on semicolons, commas and bars, tidied like the tags on the plant form.</summary>

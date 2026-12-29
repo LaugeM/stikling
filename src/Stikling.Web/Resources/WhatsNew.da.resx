@@ -510,6 +510,10 @@
   <data name="Dec2026ContainersFromText" xml:space="preserve">
     <value>Android-appen føjer nu de beholdere, du har skrevet på ældre stiklinger, til dine beholdere, ligesom webappen gør.</value>
   </data>
+  <data name="Dec2026StocktakeRoom" xml:space="preserve">
+    <value>Flytter en plante mens dens kort er åbent i optællingen, får du den nye liste før du svarer. Hyldebilleder bliver i det rum du valgte. Når du kun retter noten på en måling, beholder den alle sine decimaler.</value>
+    <comment>December 2026: stocktake, shelf photo room choices and room readings.</comment>
+  </data>
   <data name="Dec2026RootTiming" xml:space="preserve">
     <value>For nogle stiklinger kan du nu se hvornår de første rødder typisk viser sig. Der er også et link til kilden. Når tre af dine egne batches af samme type i samme vækstmedie har slået rødder, kan du se hvor lang tid de var om det.</value>
   </data>

@@ -648,6 +648,10 @@
     <value>The Android app now adds the containers you wrote on older cuttings to your list of containers, as the web app does.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026StocktakeRoom" xml:space="preserve">
+    <value>If a plant moves while its stocktake card is open, you see the new list before marking it. Shelf photos stay with the room you chose, and editing just a reading’s note keeps its original precision.</value>
+    <comment>December 2026: stocktake, shelf photo room choices and room readings.</comment>
+  </data>
   <data name="Dec2026RootTiming" xml:space="preserve">
     <value>Some cuttings now show when the first roots usually appear, with a link to the source. Once three batches of the same type in the same medium have rooted, you can see how long yours took to reach Rooted.</value>
     <comment>December 2026, propagation timing.</comment>

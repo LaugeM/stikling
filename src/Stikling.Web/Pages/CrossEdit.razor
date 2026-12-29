@@ -106,7 +106,7 @@ else
             </div>
             <div class="mb-3">
                 <label class="form-label" for="cross-flowers">@Strings.Crosses.FlowersPollinated</label>
-                <InputNumber id="cross-flowers" class="form-control" @bind-Value="cross.FlowersPollinated" min="1" step="1" inputmode="numeric" />
+                <input id="cross-flowers" class="form-control" type="text" inputmode="numeric" @bind="flowersText" />
             </div>
             <div class="mb-1">
                 <label class="form-label" for="cross-note">@Strings.Crosses.Note</label>
@@ -131,7 +131,7 @@ else
             </div>
             <div class="mb-3">
                 <label class="form-label" for="cross-pods">@Strings.Crosses.PodsSet</label>
-                <InputNumber id="cross-pods" class="form-control" @bind-Value="cross.PodsSet" min="0" step="1" inputmode="numeric" />
+                <input id="cross-pods" class="form-control" type="text" inputmode="numeric" @bind="podsText" />
             </div>
             <div class="mb-3">
                 <label class="form-label" for="cross-ripe">@Strings.Crosses.SeedRipeOn</label>
@@ -140,7 +140,7 @@ else
             <div class="mb-3">
                 <label class="form-label" for="cross-amount">@Strings.Crosses.SeedAmount</label>
                 <div class="amount-row">
-                    <InputNumber id="cross-amount" class="form-control" @bind-Value="cross.SeedAmount" min="0" step="any" inputmode="decimal" />
+                    <input id="cross-amount" class="form-control" type="text" inputmode="decimal" @bind="amountText" />
                     <select class="form-select" aria-label="@Strings.Crosses.Unit" value="@((cross.SeedAmountUnit ?? SeedUnit.Seeds).ToString())"
                             @onchange="e => cross.SeedAmountUnit = Enum.TryParse<SeedUnit>(e.Value?.ToString(), out var unit) ? unit : SeedUnit.Seeds">
                         @foreach (var unit in Enum.GetValues<SeedUnit>())
@@ -196,6 +196,9 @@ else
     [SupplyParameterFromQuery(Name = "stored")]
     public Guid? StoredId { get; set; }
 
+    private string? flowersText;
+    private string? podsText;
+    private string? amountText;
     private Cross? cross;
     private RecordEdit<Cross>? edit; // null for a new one
     private IReadOnlyList<PollenView> storedPollen = [];
@@ -253,6 +256,9 @@ else
         notFound = false;
         errors = [];
         confirmDelete = false;
+        flowersText = null;
+        podsText = null;
+        amountText = null;
         cross = null;
         edit = null;
 
@@ -285,6 +291,9 @@ else
         // A copy, so leaving without saving changes nothing
         cross = (await Crosses.GetAsync(Id!.Value))?.Copy();
         notFound = cross is null;
+        flowersText = cross?.FlowersPollinated?.ToString();
+        podsText = cross?.PodsSet?.ToString();
+        amountText = TypedNumber.Show(cross?.SeedAmount);
         edit = cross is null ? null : new(cross, Tidy);
         await LoadPollenAsync();
     }
@@ -344,6 +353,28 @@ else
     {
         if (cross is null)
             return;
+
+        if (!TypedNumber.TryRead(amountText, out var amount))
+        {
+            errors = [F(Strings.Measurements.FieldError, Strings.Crosses.SeedAmount)];
+            focusErrors = true;
+            return;
+        }
+        if (!TypedNumber.TryReadCount(flowersText, out var flowersTextValue))
+        {
+            errors = [F(Strings.Shared.TypeCount, Strings.Crosses.FlowersPollinated)];
+            focusErrors = true;
+            return;
+        }
+        cross.FlowersPollinated = flowersTextValue;
+        if (!TypedNumber.TryReadCount(podsText, out var podsTextValue))
+        {
+            errors = [F(Strings.Shared.TypeCount, Strings.Crosses.PodsSet)];
+            focusErrors = true;
+            return;
+        }
+        cross.PodsSet = podsTextValue;
+        cross.SeedAmount = amount;
 
         Tidy(cross);
 

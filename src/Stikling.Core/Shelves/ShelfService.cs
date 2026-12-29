@@ -60,6 +60,24 @@ public sealed class ShelfService(
         return ShelfMarks.PickList(placeId, all, allPlants, allPropagations, last, already, search);
     }
 
+    /// <summary>Confirms a choice from a possibly old picker against what it would offer now.
+    /// Faded marks remain visible; even a mark of the other kind can own the same id.</summary>
+    public async Task<bool> MarkPickedAsync(Guid photoId, SubjectType type, Guid id, double x, double y)
+    {
+        if (await GetPhotoAsync(photoId) is not { } photo || photo.Marks.Any(m => m.Subject.Id == id))
+            return false;
+        var available = type switch
+        {
+            SubjectType.Plant => await plants.GetAsync(id) is { IsDeleted: false, InCollection: true },
+            SubjectType.Propagation => await propagations.GetAsync(id) is { IsDeleted: false, IsActive: true },
+            _ => false
+        };
+        if (!available)
+            return false;
+        await MarkAsync(photoId, type, id, x, y);
+        return true;
+    }
+
     /// <summary>
     /// Puts a dot on a photo. Where it is is kept inside the photo. Throws when the photo or the
     /// plant or propagation isn't there.

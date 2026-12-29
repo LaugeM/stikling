@@ -3,8 +3,15 @@ using Stikling.Core.Rooms;
 
 namespace Stikling.Core.Stocktake;
 
+/// <summary>The place and the answer a person actually saw, not their names or a mutable record.</summary>
+public readonly record struct StocktakeCard(Guid? Place, Guid? Room, Guid? AnswerId, DateOnly? Day, StocktakeAnswer? Answer)
+{
+    public static StocktakeCard For(Plant plant, Places places, StocktakeEntry? entry) =>
+        new(places.Find(plant.PlaceId)?.Id ?? plant.PlaceId, places.RoomOf(plant.PlaceId)?.Id, entry?.Id, entry?.On, entry?.Answer);
+}
+
 /// <summary>One plant in a room walk: the plant, its spot when it has one, and today's answer if it has one.</summary>
-public sealed record StocktakePlantRow(Plant Plant, string? SpotName, StocktakeEntry? CurrentAnswer);
+public sealed record StocktakePlantRow(Plant Plant, string? SpotName, StocktakeEntry? CurrentAnswer, StocktakeCard Card);
 
 /// <summary>One room in a stocktake, with its plants and how far the room is checked.</summary>
 public sealed class StocktakeRoom
@@ -36,7 +43,7 @@ public sealed class StocktakeRoom
 }
 
 /// <summary>One row in the results: the plant, where it is, and the day it was marked when there is one.</summary>
-public sealed record StocktakeSummaryRow(Plant Plant, string? Location, DateOnly? MarkedOn);
+public sealed record StocktakeSummaryRow(Plant Plant, string? Location, DateOnly? MarkedOn, StocktakeCard Card);
 
 /// <summary>The stocktake's results: the counts, and the plants to look at afterwards.</summary>
 public sealed class StocktakeSummary
@@ -143,7 +150,7 @@ public static class StocktakeRules
             .Select(p => new StocktakePlantRow(
                 p,
                 places.Find(p.PlaceId) is { IsSpot: true } spot ? spot.Name : null,
-                currentAnswers.GetValueOrDefault(p.Id)))
+                currentAnswers.GetValueOrDefault(p.Id), StocktakeCard.For(p, places, currentAnswers.GetValueOrDefault(p.Id))))
             .OrderBy(r => r.SpotName is null ? 0 : 1)
             .ThenBy(r => r.SpotName, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(r => r.Plant.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
@@ -169,7 +176,7 @@ public static class StocktakeRules
         List<StocktakeSummaryRow> Marked(StocktakeAnswer answer) =>
             [.. withAnswer
                 .Where(p => currentAnswers[p.Id].Answer == answer)
-                .Select(p => new StocktakeSummaryRow(p, places.NameOf(p.PlaceId), currentAnswers[p.Id].On))
+                .Select(p => new StocktakeSummaryRow(p, places.NameOf(p.PlaceId), currentAnswers[p.Id].On, StocktakeCard.For(p, places, currentAnswers[p.Id])))
                 .OrderBy(r => r.Location, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(r => r.Plant.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
 
@@ -184,7 +191,7 @@ public static class StocktakeRules
             LabelLost = Marked(StocktakeAnswer.LabelLost),
             NoPhoto = [.. live
                 .Where(p => !photosOf.ContainsKey(p.Id))
-                .Select(p => new StocktakeSummaryRow(p, places.NameOf(p.PlaceId), null))
+                .Select(p => new StocktakeSummaryRow(p, places.NameOf(p.PlaceId), null, StocktakeCard.For(p, places, currentAnswers.GetValueOrDefault(p.Id))))
                 .OrderBy(r => r.Location, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(r => r.Plant.DisplayName, StringComparer.CurrentCultureIgnoreCase)],
         };

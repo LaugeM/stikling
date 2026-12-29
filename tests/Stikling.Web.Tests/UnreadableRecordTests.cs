@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using Stikling.Core.Backup;
+using Stikling.Core.Lights;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
@@ -41,6 +42,53 @@ public class UnreadableRecordTests
         browser.Store(RecordKinds.Plants.Name,
             $$"""{"id":"{{Good}}","nickname":"Monstera"}""",
             $$"""{"id":"{{Bad}}","nickname":"A secret name","createdAt":"some day"}""");
+    }
+
+    [Fact]
+    public async Task A_grow_light_follows_a_room_merge_even_when_only_sync_sees_the_deletion()
+    {
+        var kept = Guid.Parse(Good);
+        var merged = Guid.Parse(Bad);
+        browser.Store("places",
+            $$"""{"id":"{{kept}}","name":"Kitchen","updatedAt":"2026-01-02T00:00:00Z","createdAt":"2025-01-01T00:00:00Z","deletedAt":"2026-01-01T00:00:00Z","mergedIntoId":"{{merged}}"}""",
+            $$"""{"id":"{{merged}}","name":"Old kitchen","updatedAt":"2026-01-02T00:00:00Z","createdAt":"2025-02-01T00:00:00Z","deletedAt":"2026-01-01T00:00:00Z","mergedIntoId":"{{kept}}","DeletedAt":null}""");
+        var places = await new IndexedDbPlaceRepository(db, TimeProvider.System).GetPlacesAsync();
+        Assert.Equal(kept, Assert.Single(places.Rooms).Id);
+        Assert.True(places.IsIn(merged, kept));
+    }
+
+    [Fact]
+    public async Task Arrival_order_does_not_resurrect_a_synced_tombstone_on_the_stocktake_or_an_edit()
+    {
+        browser.Store("plants",
+            $$"""{"id":"{{Bad}}","nickname":"Deleted","updatedAt":"2026-01-02T00:00:00Z","deletedAt":"2026-01-01T00:00:00Z","DeletedAt":null}""",
+            $$"""{"id":"{{Good}}","nickname":"Kept","updatedAt":"2026-01-02T00:00:00Z","DELETEDAT":"2026-01-01T00:00:00Z","deletedAt":null}""");
+        var repo = new IndexedDbPlantRepository(db, TimeProvider.System);
+        Assert.Equal(Guid.Parse(Good), Assert.Single(await repo.GetAllAsync()).Id);
+        Assert.Null(await repo.GetAsync(Guid.Parse(Bad)));
+        Assert.True((await repo.GetWithDeletedAsync(Guid.Parse(Bad)))!.IsDeleted);
+        Assert.False((await repo.GetWithDeletedAsync(Guid.Parse(Good)))!.IsDeleted);
+    }
+
+    [Fact]
+    public async Task A_retired_plant_with_an_unreadable_old_flag_does_not_block_live_plants_for_light_history()
+    {
+        var room = Guid.NewGuid();
+        browser.Store("places", $$"""{"id":"{{room}}","name":"Kitchen"}""");
+        browser.Store("plants",
+            $$"""{"id":"{{Bad}}","nickname":"Deleted","updatedAt":"2026-01-02T00:00:00Z","livesElsewhere":null,"deletedAt":"2026-01-01T00:00:00Z","placeId":"{{room}}"}""",
+            $$"""{"id":"{{Good}}","nickname":"Under the light","placeId":"{{room}}"}""");
+        var clock = TimeProvider.System;
+        var repo = new IndexedDbPlantRepository(db, clock);
+        var timeline = new InMemoryTimeline();
+        var lights = new GrowLightService(new IndexedDbGrowLightRepository(db, clock), repo,
+            new IndexedDbPropagationRepository(db, clock), new IndexedDbPlaceRepository(db, clock), timeline, clock);
+        await lights.SaveAsync(new GrowLight { Name = "Lamp", PlaceId = room });
+
+        Assert.Equal(Guid.Parse(Good), Assert.Single(await timeline.GetAllAsync()).SubjectId);
+        // It was not repaired, stripped or omitted from normal reads.
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => repo.GetAllAsync());
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => repo.GetWithDeletedAsync(Guid.Parse(Bad)));
     }
 
     [Fact]

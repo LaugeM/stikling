@@ -37,6 +37,8 @@ namespace Stikling.Web.Services;
 public sealed class IndexedDbPlantRepository(IndexedDb db, TimeProvider time)
     : IndexedDbEntityRepository<Plant>(db, time, RecordKinds.Plants), IPlantRepository
 {
+    public Task<IReadOnlyList<Plant>> GetForLightHistoryAsync() => GetLiveIgnoringConfirmedTombstonesAsync();
+
     protected override IReadOnlyList<string> Validate(Plant plant) => plant.Validate(Today);
 }
 
@@ -142,6 +144,8 @@ public sealed class IndexedDbTreatmentRecipeRepository(IndexedDb db, TimeProvide
 public sealed class IndexedDbPropagationRepository(IndexedDb db, TimeProvider time)
     : IndexedDbEntityRepository<Propagation>(db, time, RecordKinds.Propagations), IPropagationRepository
 {
+    public Task<IReadOnlyList<Propagation>> GetForLightHistoryAsync() => GetLiveIgnoringConfirmedTombstonesAsync();
+
     protected override IReadOnlyList<string> Validate(Propagation propagation) => propagation.Validate(Today);
 }
 
@@ -217,6 +221,8 @@ public sealed class IndexedDbLeafRepository(IndexedDb db, TimeProvider time)
 public sealed class IndexedDbPhotoMarkRepository(IndexedDb db, TimeProvider time)
     : IndexedDbEntityRepository<PhotoMark>(db, time, RecordKinds.PhotoMarks), IPhotoMarkRepository
 {
+    public override Task<IReadOnlyList<PhotoMark>> GetAllAsync() => GetLiveIgnoringConfirmedTombstonesAsync();
+
     public async Task<IReadOnlyList<PhotoMark>> GetForPhotoAsync(Guid photoId) =>
         (await GetAllAsync()).Where(m => m.PhotoId == photoId).ToList();
 

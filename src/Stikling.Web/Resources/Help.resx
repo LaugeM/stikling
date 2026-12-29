@@ -1770,7 +1770,7 @@
     <comment>Question on the Help page.</comment>
   </data>
   <data name="WhatShelfPhotoA1" xml:space="preserve">
-    <value>A photo of a shelf, a windowsill or a room, with a dot on each plant in it. Tap a dot to see the plant's name and open its page. Add one under &lt;a href="shelf"&gt;Shelf photos&lt;/a&gt;, which is on the More page, or from the Plants list after picking a room or spot there. A place keeps all its photos, so you can see how a shelf changed, and each photo also shows on the history of every plant marked in it.</value>
+    <value>A photo of a shelf, a windowsill or a room, with a dot on each plant in it. Tap a dot to see the plant's name and open its page. Add one under &lt;a href="shelf"&gt;Shelf photos&lt;/a&gt;, which is on the More page, or from the Plants list after picking a room or spot there. A place keeps all its photos, so you can see how a shelf changed, and each photo also shows on the history of every plant marked in it. Choosing a room or spot keeps the photo attached to that place even if someone renames it.</value>
     <comment>Answer on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="MarkPlantsInShelfPhotoQ" xml:space="preserve">
@@ -2653,7 +2653,7 @@
     <comment>Answer to "What is the stocktake for?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="StocktakeA2" xml:space="preserve">
-    <value>Afterwards the results gather the plants you couldn't find, the ones whose label is lost and the ones with no photo, each with a &lt;em&gt;Mark as gone&lt;/em&gt; button. On each plant's own page it says when it was last seen. The reminder on Today can be turned on or off in Settings, under Today.</value>
+    <value>Afterwards the results gather the plants you couldn't find, the ones whose label is lost and the ones with no photo, each with a &lt;em&gt;Mark as gone&lt;/em&gt; button. On each plant's own page it says when it was last seen. The reminder on Today can be turned on or off in Settings, under Today. If the plant moved or the result changed while the page was open, check the updated list before answering.</value>
     <comment>Second answer to "What is the stocktake for?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="LeadStart" xml:space="preserve">

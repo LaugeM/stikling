@@ -249,6 +249,36 @@ public class SpreadsheetImportTests
         Assert.Equal("Thai Con", One(headings, ["Monstera", "\"Thai Con\""], fields).Draft.Cultivar);
     }
 
+    [Theory]
+    [InlineData("7,5,,")]
+    [InlineData("1,,23")]
+    [InlineData("7,5,0")]
+    [InlineData("1.23.456,78 kr")]
+    [InlineData("-€7,50")]
+    [InlineData("7 5 kr")]
+    public void An_ambiguous_spreadsheet_price_keeps_the_original_cell_in_the_review(string price)
+    {
+        var row = One(["Name", "Price"], ["Basil", price], [ImportField.Name, ImportField.Price]);
+        Assert.Null(row.Draft.PricePaid);
+        Assert.Contains(price, Assert.Single(row.Problems));
+        Assert.Equal("Price: " + price, row.Draft.Notes);
+    }
+
+    [Theory]
+    [InlineData(",50 kr", 0.5)]
+    [InlineData("kr.50", 50)]
+    [InlineData("kr.7,50", 7.5)]
+    [InlineData("50,- kr", 50)]
+    [InlineData("1.234,-", 1234)]
+    [InlineData("1 234,50 kr", 1234.5)]
+    [InlineData("1,234,567", 1234567)]
+    public void A_readable_spreadsheet_price_still_reaches_the_review(string price, double expected)
+    {
+        var row = One(["Name", "Price"], ["Basil", price], [ImportField.Name, ImportField.Price]);
+        Assert.Equal((decimal)expected, row.Draft.PricePaid);
+        Assert.Empty(row.Problems);
+    }
+
     [Fact]
     public void Values_that_cant_be_read_are_kept_in_About_it_with_a_problem()
     {

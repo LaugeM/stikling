@@ -168,4 +168,7 @@
     <value>Every plant in this room has been checked.</value>
     <comment>Shown in a room walk when the "Not checked yet" filter is on and none are left.</comment>
   </data>
+  <data name="ReviewChanged" xml:space="preserve">
+    <value>This plant’s place or stocktake result has changed. Check the updated list before marking it again.</value>
+  </data>
 </root>

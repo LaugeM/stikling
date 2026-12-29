@@ -13,8 +13,10 @@ public abstract class IndexedDbEntityRepository<T>(IndexedDb db, TimeProvider ti
 
     protected abstract IReadOnlyList<string> Validate(T entity);
 
-    public async Task<IReadOnlyList<T>> GetAllAsync() =>
+    public virtual async Task<IReadOnlyList<T>> GetAllAsync() =>
         (await db.GetAllAsync<T>(kind)).Where(e => !e.IsDeleted).ToList();
+
+    protected Task<IReadOnlyList<T>> GetLiveIgnoringConfirmedTombstonesAsync() => db.GetLiveIgnoringConfirmedTombstonesAsync(kind);
 
     /// <summary>Everything of the kind, deleted items too.</summary>
     protected Task<List<T>> GetStoredAsync() => db.GetAllAsync<T>(kind);
