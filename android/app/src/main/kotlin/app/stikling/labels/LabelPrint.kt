@@ -15,6 +15,12 @@ import java.util.UUID
 import java.util.concurrent.Executors
 import kotlin.math.*
 
+/** Give the receiving app time to read its grant, even if Stikling restarts. */
+internal fun cleanLabelCopies(cache: File, before: Long = System.currentTimeMillis() - 86_400_000L) {
+    File(cache, "label-pictures").listFiles()?.filter { it.lastModified() < before }
+        ?.forEach { it.deleteRecursively() }
+}
+
 internal data class PrintCell(val page:Int,val x:Float,val y:Float)
 internal class LabelPrint(val items: List<LabelItem>, val choices: LabelChoices, val start:Int) {
     val shape=choices.shape()
@@ -67,15 +73,16 @@ internal class LabelPrint(val items: List<LabelItem>, val choices: LabelChoices,
         canvas.restore()
     }
     fun bitmap(item:LabelItem):Bitmap {
-        val scale=12f
+        val scale=8f // 203 dpi, like the label maker pictures on the web.
         val b=Bitmap.createBitmap(ceil(shape.widthMm*scale).toInt(),ceil(shape.heightMm*scale).toInt(),Bitmap.Config.ARGB_8888)
         val c=Canvas(b);c.drawColor(Color.WHITE);c.scale(scale,scale);paint(c,item);return b
     }
     fun pictures(context:Context,uriFor:(File)->Uri):Intent {
         require(items.isNotEmpty())
         val parent=File(context.cacheDir,"label-pictures").apply {mkdirs()}
-        parent.listFiles()?.filter { it.lastModified()<System.currentTimeMillis()-7*86400000L }?.forEach {it.deleteRecursively()}
+        cleanLabelCopies(context.cacheDir)
         val dir=File(parent,UUID.randomUUID().toString()).also { check(it.mkdir()) }
+        try {
         val uris=ArrayList(items.mapIndexed { i,item ->
             val file=File(dir,"label-"+(i+1)+".png"); val b=bitmap(item)
             try {file.outputStream().use {check(b.compress(Bitmap.CompressFormat.PNG,100,it))}} finally {b.recycle()}
@@ -85,6 +92,10 @@ internal class LabelPrint(val items: List<LabelItem>, val choices: LabelChoices,
             type="image/png";addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             if(uris.size==1)putExtra(Intent.EXTRA_STREAM,uris[0]) else putParcelableArrayListExtra(Intent.EXTRA_STREAM,uris)
             clipData=ClipData.newUri(context.contentResolver,"labels",uris[0]).apply{uris.drop(1).forEach{addItem(ClipData.Item(it))}}
+        }
+        } catch (failure: Exception) {
+            dir.deleteRecursively()
+            throw failure
         }
     }
     fun print(context:Context,title:String){

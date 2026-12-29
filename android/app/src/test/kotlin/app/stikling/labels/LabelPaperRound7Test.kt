@@ -24,8 +24,26 @@ class LabelPaperRound7Test{
     @Test fun pngHasPhysicalRollProportionsAndRealInk(){
         val p=LabelPrint(listOf(item),LabelChoices(tab=LabelTab.App),1)
         val bmp=p.bitmap(item)
-        assertEquals(480,bmp.width);assertEquals(144,bmp.height)
+        assertEquals(320,bmp.width);assertEquals(96,bmp.height)
         assertTrue((0 until bmp.height).any{y->(0 until bmp.width).any{x->bmp.getPixel(x,y)==android.graphics.Color.BLACK}})
+    }
+    @Test fun sharesOnlyReadAccessToPrivatePicturesAndCleansUp() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val parent = java.io.File(context.cacheDir, "label-pictures")
+        val print = LabelPrint(listOf(item, item), LabelChoices(tab = LabelTab.App), 1)
+        assertTrue(runCatching { print.pictures(context) { error("no provider") } }.isFailure)
+        assertTrue(parent.listFiles()!!.isEmpty())
+        val intent = print.pictures(context) {
+            androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".photos", it)
+        }
+        assertEquals(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION, intent.flags)
+        assertEquals(2, intent.clipData!!.itemCount)
+        assertEquals("content", intent.clipData!!.getItemAt(0).uri.scheme)
+        cleanLabelCopies(context.cacheDir)
+        val directory = parent.listFiles()!!.single()
+        assertTrue(directory.setLastModified(1L))
+        cleanLabelCopies(context.cacheDir)
+        assertFalse(directory.exists())
     }
     @Test fun matrixHasVersionThreeFinderAndDoesNotTruncateInvalidPayloads(){
         val m=LabelMatrix.make(item.link);assertEquals(29,m.size)
