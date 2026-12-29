@@ -290,13 +290,13 @@ private fun Flags(missing: Int, lost: Int, noPhoto: Int = 0) {
 @Composable
 private fun PlantLink(c: StocktakeCard, open: (String) -> Unit, picture: @Composable (StocktakeCard) -> Unit) {
     val names = SubjectNames(LocalResources.current)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         picture(c)
         Column(Modifier.weight(1f)) {
             c.number?.takeIf { it.isNotBlank() }?.let { Meta(it) }
             TextButton(
                 { open("plant:" + c.raw.key.id) }, Modifier.heightIn(min = 48.dp),
-                shape = RoundedCornerShape(8.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                shape = RoundedCornerShape(8.dp), contentPadding = PaddingValues(vertical = 6.dp),
             ) {
                 Text(c.name, fontStyle = if (names.isBotanical(c.plant)) FontStyle.Italic else null)
             }
