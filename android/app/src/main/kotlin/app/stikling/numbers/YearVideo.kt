@@ -11,11 +11,13 @@ import android.media.MediaMuxer
 import app.stikling.core.stats.YEAR_VIDEO_FADE_MILLIS
 import app.stikling.core.stats.yearVideoShots
 import java.io.File
+import java.nio.ByteBuffer
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 private const val AVC = "video/avc"
 private const val FPS = 12
+private val flexible = MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible
 private val planar = MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Planar
 private val semiplanar = MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420SemiPlanar
 
@@ -24,7 +26,7 @@ private fun chooseEncoder(width: Int,height: Int): Pair<String,Int>? =
         runCatching {
             val cap = info.getCapabilitiesForType(AVC)
             if (cap.videoCapabilities?.areSizeAndRateSupported(width,height,FPS.toDouble()) != true) return@runCatching null
-            val color = listOf(planar,semiplanar).firstOrNull { it in cap.colorFormats } ?: return@runCatching null
+            val color = listOf(flexible,planar,semiplanar).firstOrNull { it in cap.colorFormats } ?: return@runCatching null
             info.name to color
         }.getOrNull()
     }.firstOrNull()
@@ -53,7 +55,8 @@ internal suspend fun makeYearVideo(file: File, specs: List<YearArtwork>, media: 
     var current: Bitmap? = null
     var previous: Bitmap? = null
     val pixels = IntArray(w*h)
-    val raw = ByteArray(w*h*3/2)
+    // Only for an encoder that gives no picture to draw in and takes tightly packed bytes.
+    val raw by lazy { ByteArray(w*h*3/2) }
     fun drain() {
         while (true) {
             when (val out = codec.dequeueOutputBuffer(info, 0)) {
@@ -113,39 +116,72 @@ internal suspend fun makeYearVideo(file: File, specs: List<YearArtwork>, media: 
             } else {
                 checkNotNull(current).getPixels(pixels,0,w,0,0,w,h)
             }
-            yearYuv420(pixels,w,h,color==planar,raw)
-            val slot=input();val buffer=checkNotNull(codec.getInputBuffer(slot));buffer.clear()
-            check(buffer.remaining()>=raw.size);buffer.put(raw)
-            codec.queueInputBuffer(slot,0,raw.size,frame*1_000_000L/FPS,0)
+            val slot=input()
+            // Read first: asking for the buffer after the picture would make the picture unusable.
+            val capacity=checkNotNull(codec.getInputBuffer(slot)).capacity()
+            val image=codec.getInputImage(slot)
+            val size=if (image!=null) {
+                // The encoder says where each row and sample goes. A hardware encoder often pads its rows.
+                val (y,u,v)=image.planes.map { YuvPlane(it.buffer,it.rowStride,it.pixelStride) }
+                yearYuvPlanes(pixels,w,h,y,u,v)
+                capacity
+            } else {
+                check(color!=flexible) { "Video encoder gave no picture to draw in." }
+                yearYuv420(pixels,w,h,color==planar,raw)
+                val buffer=checkNotNull(codec.getInputBuffer(slot));buffer.clear()
+                check(buffer.remaining()>=raw.size);buffer.put(raw)
+                raw.size
+            }
+            codec.queueInputBuffer(slot,0,size,frame*1_000_000L/FPS,0)
             progress((frame+1f)/count)
         }
         codec.queueInputBuffer(input(),0,0,count*1_000_000L/FPS,MediaCodec.BUFFER_FLAG_END_OF_STREAM)
         repeat(1000) {
             currentCoroutineContext().ensureActive();drain()
-            if (ended) return
+            if (ended) {
+                // Stopped here, so a file that couldn't be finished is reported.
+                checkNotNull(muxer).stop();started=false
+                return
+            }
             kotlinx.coroutines.delay(10)
         }
         error("Video encoder output timed out.")
     } finally {
         previous?.recycle();current?.recycle();mix.recycle()
-        try { if (codecStarted) codec.stop() } finally { codec.release() }
-        try { if (started) muxer?.stop() } finally { muxer?.release() }
+        closeInTurn({ if (codecStarted) codec.stop() }, { codec.release() },
+            { if (started) muxer?.stop() }, { muxer?.release() })
     }
 }
 
-/** BT.601 limited-range YUV; one chroma sample per 2x2 square, UV or planar. */
-internal fun yearYuv420(rgb: IntArray,w: Int,h: Int,planar: Boolean,out: ByteArray) {
-    val ySize=w*h;val uvSize=ySize/4
+/** Every step runs, also when one before it throws, and none of them takes the place of what is already
+ * being thrown, such as a cancel. */
+internal fun closeInTurn(vararg steps: () -> Unit) { steps.forEach { runCatching(it) } }
+
+/** One plane of an encoder's input picture, laid out from the buffer's position as the encoder wants it. */
+internal class YuvPlane(private val buffer: ByteBuffer, private val rowStride: Int, private val pixelStride: Int) {
+    private val start = buffer.position()
+    fun put(x: Int, y: Int, value: Int) { buffer.put(start+y*rowStride+x*pixelStride,value.coerceIn(0,255).toByte()) }
+}
+
+/** BT.601 limited-range YUV; one chroma sample per 2x2 square. */
+internal fun yearYuvPlanes(rgb: IntArray,w: Int,h: Int,luma: YuvPlane,blue: YuvPlane,red: YuvPlane) {
     for (y in 0 until h) for (x in 0 until w) {
-        val i=y*w+x;val p=rgb[i]
+        val p=rgb[y*w+x]
         val r=(p shr 16) and 255;val g=(p shr 8) and 255;val b=p and 255
-        out[i]=(((66*r+129*g+25*b+128) shr 8)+16).coerceIn(0,255).toByte()
+        luma.put(x,y,((66*r+129*g+25*b+128) shr 8)+16)
         if (x%2==0 && y%2==0) {
-            val u=(((-38*r-74*g+112*b+128) shr 8)+128).coerceIn(0,255).toByte()
-            val v=(((112*r-94*g-18*b+128) shr 8)+128).coerceIn(0,255).toByte()
-            val j=y/2*(w/2)+x/2
-            if (planar) { out[ySize+j]=u;out[ySize+uvSize+j]=v }
-            else { out[ySize+2*j]=u;out[ySize+2*j+1]=v }
+            blue.put(x/2,y/2,((-38*r-74*g+112*b+128) shr 8)+128)
+            red.put(x/2,y/2,((112*r-94*g-18*b+128) shr 8)+128)
         }
     }
+}
+
+/** The same picture as tightly packed bytes, UV interleaved or planar. */
+internal fun yearYuv420(rgb: IntArray,w: Int,h: Int,planar: Boolean,out: ByteArray) {
+    val ySize=w*h;val uvSize=ySize/4
+    fun plane(from: Int,rowStride: Int,pixelStride: Int) =
+        YuvPlane(ByteBuffer.wrap(out,from,out.size-from),rowStride,pixelStride)
+    yearYuvPlanes(rgb,w,h,plane(0,w,1),
+        if (planar) plane(ySize,w/2,1) else plane(ySize,w,2),
+        if (planar) plane(ySize+uvSize,w/2,1) else plane(ySize+1,w,2))
 }

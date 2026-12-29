@@ -1,5 +1,7 @@
 package app.stikling.numbers
 
+import java.nio.ByteBuffer
+import kotlin.coroutines.cancellation.CancellationException
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.content.Context
@@ -104,5 +106,47 @@ class YearArtworkTest {
         assertEquals(listOf(16,16,16,16,128,128),output.map { it.toInt() and 255 })
         yearYuv420(IntArray(4){Color.WHITE},2,2,false,output)
         assertEquals(listOf(235,235,235,235,128,128),output.map { it.toInt() and 255 })
+    }
+
+    /** Four 2x2 squares of one colour each, so a sample in the wrong place shows. */
+    private val squares = IntArray(16) { listOf(Color.RED, Color.GREEN, Color.BLUE, Color.WHITE)[it / 8 * 2 + it % 4 / 2] }
+    private val lumaRows = listOf(listOf(82, 82, 144, 144), listOf(82, 82, 144, 144),
+        listOf(41, 41, 235, 235), listOf(41, 41, 235, 235))
+    private fun values(bytes: ByteArray) = bytes.map { it.toInt() and 255 }
+    /** Rows with the encoder's padding, which stays as it was. The last row ends at its last sample. */
+    private fun padded(rows: List<List<Int>>, stride: Int) =
+        rows.flatMapIndexed { at, row -> if (at == rows.lastIndex) row else row + List(stride - row.size) { 7 } }
+
+    @Test fun planesWithPaddedRowsAreFilledRowByRow() {
+        val luma = ByteArray(6 * 3 + 4) { 7 }
+        val blue = ByteArray(5 + 2) { 7 }
+        val red = ByteArray(5 + 2) { 7 }
+        yearYuvPlanes(squares, 4, 4, YuvPlane(ByteBuffer.wrap(luma), 6, 1),
+            YuvPlane(ByteBuffer.wrap(blue), 5, 1), YuvPlane(ByteBuffer.wrap(red), 5, 1))
+        assertEquals(padded(lumaRows, 6), values(luma))
+        assertEquals(padded(listOf(listOf(90, 54), listOf(240, 128)), 5), values(blue))
+        assertEquals(padded(listOf(listOf(240, 34), listOf(110, 128)), 5), values(red))
+    }
+
+    @Test fun interleavedPlanesWithPaddedRowsShareOneBuffer() {
+        val luma = ByteArray(8 * 3 + 4) { 7 }
+        val chroma = ByteArray(8 + 4) { 7 }
+        yearYuvPlanes(squares, 4, 4, YuvPlane(ByteBuffer.wrap(luma), 8, 1),
+            YuvPlane(ByteBuffer.wrap(chroma, 0, chroma.size - 1), 8, 2),
+            YuvPlane(ByteBuffer.wrap(chroma, 1, chroma.size - 1), 8, 2))
+        assertEquals(padded(lumaRows, 8), values(luma))
+        assertEquals(padded(listOf(listOf(90, 240, 54, 34), listOf(240, 110, 128, 128)), 8), values(chroma))
+    }
+
+    @Test fun closingTheVideoRunsEveryStepAndKeepsTheCancel() {
+        val ran = mutableListOf<Int>()
+        val thrown = runCatching {
+            try { throw CancellationException("synthetic cancel") } finally {
+                closeInTurn({ ran += 1; error("synthetic stop") }, { ran += 2 }, { ran += 3; error("synthetic stop") },
+                    { ran += 4 })
+            }
+        }.exceptionOrNull()
+        assertTrue(thrown is CancellationException)
+        assertEquals(listOf(1, 2, 3, 4), ran)
     }
 }
