@@ -231,6 +231,22 @@ class BreedingScreenTest {
         ui.onNodeWithText(screen.t("CompareGo", 1)).assertIsNotEnabled()
     }
 
+    @Test fun theLastSeedlingOpensAgainWhenTheOtherIsRemovedWhilePicking() {
+        val batch = { n: Int, name: String ->
+            record("propagations", n, "nickname" to JsonPrimitive(name), "type" to JsonPrimitive("Seed"),
+                "seedLotId" to JsonPrimitive(id(2)), "startedOn" to JsonPrimitive("2026-02-01"), "initialCount" to JsonPrimitive(4))
+        }
+        val others = syntheticRows().filterNot { it.key.kind == "propagations" }
+        var screen by mutableStateOf(page(BreedingRoute("cross", id(1)), others + batch(3, "First") + batch(4, "Second")))
+        render { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { CrossDetails(screen) } } }
+        ui.onNodeWithText(screen.t("CompareStart")).performScrollTo().performClick()
+        ui.onNode(hasText("Second") and isToggleable()).assertExists()
+        ui.runOnIdle { screen = page(BreedingRoute("cross", id(1)), others + batch(4, "Second")) }
+        ui.onNodeWithText(screen.t("CompareDone")).assertDoesNotExist()
+        ui.onNode(hasText("Second") and isToggleable()).assertDoesNotExist()
+        ui.onNode(hasText("Second") and hasClickAction()).assertExists()
+    }
+
     @Test fun ripeSeedHasAnEditorsHintAndReadOnlyRolesNeverGetTheEmptyLotInvitation() {
         val cross = record("crosses", 1, "pollinatedOn" to JsonPrimitive("2026-01-03"),
             "podParentName" to JsonPrimitive("Alfa"), "pollenParentName" to JsonPrimitive("Beta"),

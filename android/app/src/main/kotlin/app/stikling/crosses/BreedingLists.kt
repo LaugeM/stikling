@@ -140,12 +140,14 @@ internal fun BreedingUi.pollenLine(sample: BreedingPollen):String = listOfNotNul
     Heading(t("SeedlingsHeading"))
     val y=d.young
     listOf("CountSown" to y.sown,"CountCameUp" to y.cameUp,"CountAlive" to y.alive,"CountKept" to y.kept,"CountPassed" to y.passed).filter{it.second>0}.forEach{Text(t(it.first,it.second))}
-    var picking by rememberSaveable { mutableStateOf(false) }
+    var pressedPick by rememberSaveable { mutableStateOf(false) }
+    // With one seedling left there is no button to stop picking, so its card opens it again
+    val picking=pressedPick && d.canPickForCompare
     var selected by rememberSaveable { mutableStateOf("") }
     val rows=y.batches+y.plants;val liveIds=rows.map{it.key.id}.toSet()
     val picks=selected.split(",").filter{it in liveIds}
     if(d.canPickForCompare) {
-        Command(t(if(picking) "CompareDone" else "CompareStart")){picking=!picking;selected=""}
+        Command(t(if(picking) "CompareDone" else "CompareStart")){pressedPick=!picking;selected=""}
         if(picking) Command(t("CompareGo",picks.size),picks.size>=2){open("crosses/"+id+"/compare?ids="+picks.joinToString(","))}
     }
     for(r in rows) {
