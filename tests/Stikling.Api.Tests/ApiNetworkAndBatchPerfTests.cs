@@ -369,6 +369,40 @@ public class ApiNetworkAndBatchPerfTests(ApiFactory api)
         Assert.All(due, id => Assert.Single(push.To(EndpointOf(id, 0))));
     }
 
+    /// <summary>Fails the first try at giving days back, the way a deadlock between two batches does.</summary>
+    private sealed class FailFirstGiveBack : DbCommandInterceptor
+    {
+        private int tries;
+
+        public int Tries => tries;
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            // EF Core tries a timeout again as it does a deadlock, and a SqlException can't be made here
+            if (command.CommandText.Contains("t.[Previous]") && Interlocked.Increment(ref tries) == 1)
+                throw new TimeoutException();
+            return new(result);
+        }
+    }
+
+    [Fact]
+    public async Task Giving_a_day_back_is_tried_again_when_the_database_fails_for_a_moment()
+    {
+        var due = await SeedDue(3, devices: 1);
+        var fail = new FailFirstGiveBack();
+        using var factory = api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.ConfigureDbContext<StiklingDbContext>(options => options.AddInterceptors(fail))));
+        var push = new FakePushSender();
+        foreach (var id in due)
+            push.Answers[EndpointOf(id, 0)] = PushResult.Failed;
+
+        await Send(factory.Services, push, SendTime);
+
+        Assert.Equal(2, fail.Tries);
+        Assert.All((await Schedules()).Values, s => Assert.Equal(SendTime, s.NextSendAt));
+    }
+
     [Fact]
     public async Task Stopping_during_a_push_finishes_all_devices_for_started_people()
     {

@@ -10,6 +10,8 @@ import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.PhotoSize
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.RecordStamp
+import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
@@ -53,13 +55,11 @@ class RemovedPageLoader internal constructor(
         return answer.copy(writes = answer.writes.map { write ->
             require(write is RecordWrite.Edit)
             val original = s.originals.getValue(write.key).data
-            RecordWrite.Edit(write.key, write.edits.flatMap { edit ->
-                require(edit is JsonEdit.Set)
-                val field = (edit.path.single() as JsonStep.Field).name
-                val names = original.keys.filter { it.isWebField(field) }
-                names.dropLast(1).map { JsonEdit.Remove(listOf(JsonStep.Field(it))) } +
-                    JsonEdit.Set(listOf(JsonStep.Field(names.lastOrNull() ?: field)), edit.value)
-            })
+            // Sync reads exact names. Advance past every spelling in the stored row, including
+            // timestamps hidden by the normalized view, and clear every deletion stamp.
+            val stamp = JsonPrimitive(RecordStamp.text(nextUpdatedPast(original, now, zone)))
+            RecordWrite.Edit(write.key, original.setEdits("deletedAt", JsonNull) +
+                original.setEdits("updatedAt", stamp))
         })
     }
 

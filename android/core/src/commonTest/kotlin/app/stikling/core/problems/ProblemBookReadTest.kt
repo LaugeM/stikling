@@ -78,6 +78,23 @@ class ProblemBookReadTest {
         assertTrue(treatment.isRelease && treatment.newTrap)
     }
 
+    @Test
+    fun checklistLinksDistinguishAnEmptyListFromATreatmentWithoutTicks() = runTest {
+        val caseId = "abcdef00-1234-4567-89ab-000000000001"
+        val plant = "abcdef00-1234-4567-89ab-000000000008"
+        val rows = book(Json.parseToJsonElement("""
+            {"pestCases":[{"id":"$caseId","pest":"Other","startedOn":"2026-12-01"}],
+             "pestTreatments":[
+                {"id":"abcdef00-1234-4567-89ab-000000000002","caseId":"$caseId","occurredOn":"2026-12-02"},
+                {"id":"abcdef00-1234-4567-89ab-000000000003","caseId":"$caseId","occurredOn":"2026-12-03","treatedPlantIds":[]},
+                {"id":"abcdef00-1234-4567-89ab-000000000004","caseId":"$caseId","occurredOn":"2026-12-04",
+                 "treatedPlantIds":[],"TreatedPlantIds":["${plant.uppercase()}"]}]}
+        """).jsonObject).cases.single().treatments.associateBy { it.treatment.occurredOn.day }
+        assertEquals(null, rows.getValue(2).treatedPlantIds)
+        assertEquals(emptyList(), rows.getValue(3).treatedPlantIds)
+        assertEquals(listOf(plant), rows.getValue(4).treatedPlantIds)
+    }
+
     private suspend fun book(data: JsonObject): ProblemBook {
         val fixture = TodayStore(data)
         val store = object : RecordStore by fixture {

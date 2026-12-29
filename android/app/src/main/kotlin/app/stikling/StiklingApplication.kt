@@ -74,7 +74,10 @@ open class StiklingApplication : Application() {
             forget = ::forget,
             clearViewerCopies = {
                 val changed = System.currentTimeMillis()
-                appScope.launch(Dispatchers.IO) { app.stikling.orders.cleanOrderCopies(cacheDir, changed) }
+                appScope.launch(Dispatchers.IO) {
+                    app.stikling.orders.cleanOrderCopies(cacheDir, changed)
+                    app.stikling.labels.cleanLabelCopies(cacheDir, changed)
+                }
             },
         )
     }
@@ -86,6 +89,10 @@ open class StiklingApplication : Application() {
         photoCache.evictAll()
         backupDays.forget(space)
         app.stikling.orders.cleanOrderCopies(cacheDir, Long.MAX_VALUE)
+        app.stikling.labels.cleanLabelCopies(cacheDir, Long.MAX_VALUE)
+        if (space.owner == RecordOwner.Collection) {
+            check(app.stikling.sitter.SitterNotes.folder(noBackupFilesDir, space).deleteRecursively())
+        }
         if (space.owner == RecordOwner.Person) {
             check(SheetCopy.folder(noBackupFilesDir, space).deleteRecursively())
             times.edit(commit = true) { remove(space.id) }
@@ -106,6 +113,7 @@ open class StiklingApplication : Application() {
         val started = System.currentTimeMillis()
         appScope.launch(Dispatchers.IO) { SheetCopy.clean(noBackupFilesDir) }
         appScope.launch(Dispatchers.IO) { app.stikling.orders.cleanOrderCopies(cacheDir) }
+        appScope.launch(Dispatchers.IO) { app.stikling.labels.cleanLabelCopies(cacheDir) }
         appScope.launch(Dispatchers.IO) { clearOldBackupWork(cacheDir, started) }
         // Ahead of the first history that needs them, so no screen waits for it
         appScope.launch(Dispatchers.Default) { HistoryText.prepare() }
