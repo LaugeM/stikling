@@ -7,6 +7,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
 import app.stikling.edits.sheetOwner
 import app.stikling.CollectionView
+import app.stikling.R
+import app.stikling.problems.Body
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.stikling.core.moving.*
 import app.stikling.core.storage.*
 import kotlinx.coroutines.*
@@ -39,7 +44,7 @@ internal suspend fun TransferSession.commitPlacement(stamp:String,form:AfterMove
 
 @Composable
 internal fun MovingHouseScreen(collection:CollectionView,onBack:()->Unit,onPlace:()->Unit,onCatalogue:()->Unit) {
-    TransferHost(collection,"moving","Moving.Title",true,onBack) { session,w,root ->
+    TransferHost(collection,"moving","Moving.Title",R.string.r7_transfer_layout_rooms,true,onBack) { session,w,root ->
         var reload by remember { mutableIntStateOf(0) }
         var state by remember(session) { mutableStateOf<MoveRead?>(null) }
         var failed by remember { mutableStateOf(false) }
@@ -54,22 +59,35 @@ internal fun MovingHouseScreen(collection:CollectionView,onBack:()->Unit,onPlace
         var day by rememberSaveable { mutableStateOf("") }
         var changed by diskDraft(root,session.active.sheetOwner,"{}")
         var results by rememberSaveable { mutableStateOf(intArrayOf()) }
+        // The short visual lead restates information already spoken in the steps below.
+        Muted(w.get("Moving.RowDetail"), Modifier.clearAndSetSemantics { })
         if(results.isNotEmpty()){
-            Text(w.get("Moving.DoneHeading"));Text(w.get("Moving.DoneText",day))
-            listOf("DoneNewRooms","DoneMoved","DoneToPlace").forEachIndexed { i,k-> if(results[i]>0)Text(w.count("Moving."+k,results[i])) }
-            if(results[2]>0)TButton(w.get("Moving.DonePlace"),click=onPlace)
-            TButton(w.get("Moving.DoneBack"),click=onBack);return@TransferHost
+            Panel {
+                Text(w.get("Moving.DoneHeading"), style = MaterialTheme.typography.titleLarge)
+                Muted(w.get("Moving.DoneText",day))
+                listOf("DoneNewRooms","DoneMoved","DoneToPlace").forEachIndexed { i,k ->
+                    if(results[i]>0) Body(w.count("Moving."+k,results[i]))
+                }
+            }
+            if (results[2] > 0) {
+                TPrimary(w.get("Moving.DonePlace"), click=onPlace)
+                TButton(w.get("Moving.DoneBack"), click=onBack)
+            } else TPrimary(w.get("Moving.DoneBack"), click=onBack)
+            return@TransferHost
         }
         if(failed){Notice(w.get("Moving.SaveError",w.get("Retry")));TButton(w.get("Retry")){reload++}}
         val read=state ?: return@TransferHost
         val page=read.page
         val initial=MovingDayForm.start(page)
         if(stamp.isNotEmpty() && stamp!=read.stamp){
-            Notice(w.get("Changed"));TButton(w.get("Account.ImportStartAgain")){
+            Notice(w.get("Changed"));TPrimary(w.get("Account.ImportStartAgain")){
                 changed="{}";day="";stage=0;stamp=read.stamp;failed=false
             };return@TransferHost
         }
-        if(page.rooms.isEmpty()){Text(w.get("Moving.NoRooms"));Text(w.get("Moving.NoRoomsHint"));return@TransferHost}
+        if(page.rooms.isEmpty()){
+            Panel { Body(w.get("Moving.NoRooms")); Muted(w.get("Moving.NoRoomsHint")) }
+            return@TransferHost
+        }
         val typed=Json.parseToJsonElement(changed).jsonObject
         fun change(room:String, move:RoomMove,name:String?) {
             stamp=read.stamp
@@ -81,34 +99,42 @@ internal fun MovingHouseScreen(collection:CollectionView,onBack:()->Unit,onPlace
             typed[answer.roomId]?.jsonObject?.let { row -> RoomPlan(answer.roomId,RoomMove.valueOf(row.getValue("move").jsonPrimitive.content),row.getValue("name").jsonPrimitive.content) } ?: answer
         })
         TButton(w.get("Moving.LinkFromMoving"),click=onCatalogue)
-        Text(w.get("Moving.StepOf",stage+1,3))
+        Muted(w.get("Moving.StepOf",stage+1,3))
         when(stage){
-            0->{Text(w.get("Moving.DayHeading"));Text(w.get("Moving.DayHint"))
-                OutlinedTextField(dayText,{ day=it;stamp=read.stamp },Modifier.fillMaxWidth(),label={Text(w.get("Moving.DayLabel"))},singleLine=true)
+            0->{
+                Panel {
+                    Text(w.get("Moving.DayHeading"), style=MaterialTheme.typography.titleLarge)
+                    Muted(w.get("Moving.DayHint"))
+                    OutlinedTextField(dayText,{ day=it;stamp=read.stamp },Modifier.fillMaxWidth(),label={Text(w.get("Moving.DayLabel"))},singleLine=true)
+                }
                 if(date!=null && date>page.today)Notice(w.get("Moving.DayFuture"))
-                TButton(w.get("Moving.Next"),date!=null && date<=page.today){stamp=read.stamp;stage++}
+                TPrimary(w.get("Moving.Next"),date!=null && date<=page.today){stamp=read.stamp;stage++}
             }
-            1->{Text(w.get("Moving.RoomsHeading"));Text(w.get("Moving.RoomsHint"))
+            1->{Text(w.get("Moving.RoomsHeading"), style=MaterialTheme.typography.titleLarge); Muted(w.get("Moving.RoomsHint"))
                 page.rooms.zip(form.answers).forEach { (r,a)->
-                    Text(r.name,style=MaterialTheme.typography.titleMedium)
-                    Text(w.count("Common.Plant",r.plants)+" · "+w.count("Tidy.ImportPropagation",r.propagations))
-                    Choice(w.get("Moving.WhatHappensTo",r.name),a.move.name,r.choices.map { it.name to w.get("Moving."+it.name) }) {
-                        change(r.id,RoomMove.valueOf(it),a.newRoom)
-                    }
-                    Text(w.get("Moving."+a.move.name+"Hint"))
-                    if(a.move==RoomMove.GoesTo){
-                        OutlinedTextField(a.newRoom.orEmpty(),{change(r.id,a.move,it)},Modifier.fillMaxWidth(),label={Text(w.get("Moving.NewRoomLabel"))})
-                        form.namesMade(r.id,session.language).forEach { n->TButton(n){change(r.id,a.move,n)} }
+                    Panel {
+                        Text(r.name,style=MaterialTheme.typography.titleMedium)
+                        Muted(w.count("Common.Plant",r.plants)+" · "+w.count("Tidy.ImportPropagation",r.propagations))
+                        Choice(w.get("Moving.WhatHappensTo",r.name),a.move.name,r.choices.map { it.name to w.get("Moving."+it.name) }) {
+                            change(r.id,RoomMove.valueOf(it),a.newRoom)
+                        }
+                        Muted(w.get("Moving."+a.move.name+"Hint"))
+                        if(a.move==RoomMove.GoesTo){
+                            OutlinedTextField(a.newRoom.orEmpty(),{change(r.id,a.move,it)},Modifier.fillMaxWidth(),label={Text(w.get("Moving.NewRoomLabel"))})
+                            form.namesMade(r.id,session.language).forEach { n->TButton(n){change(r.id,a.move,n)} }
+                        }
                     }
                 }
                 if(!form.named())Notice(w.get("Moving.NeedsName"))
-                TButton(w.get("Moving.Next"),form.named()){stage++}
+                TPrimary(w.get("Moving.Next"),form.named()){stage++}
                 TButton(w.get("Common.Back")){stage--}
             }
-            else->{Text(w.get("Moving.SummaryHeading"));Text(w.get("Moving.SummaryDay",dayText))
-                form.answers.zip(page.rooms).forEach { (a,r)->Text(r.name+" · "+w.get("Moving.Summary"+a.move.name,MovingDayForm.summaryTarget(a).orEmpty())) }
-                Text(w.get("Moving.SummaryNotes"))
-                TButton(w.get("Moving.Save"),!busy && form.ready(page) && date!=null){if(!busy){busy=true;scope.launch{
+            else->{Text(w.get("Moving.SummaryHeading"), style=MaterialTheme.typography.titleLarge); Muted(w.get("Moving.SummaryDay",dayText))
+                form.answers.zip(page.rooms).forEach { (a,r)->
+                    Panel { Body(r.name+" · "+w.get("Moving.Summary"+a.move.name,MovingDayForm.summaryTarget(a).orEmpty())) }
+                }
+                Muted(w.get("Moving.SummaryNotes"))
+                TPrimary(w.get("Moving.Save"),!busy && form.ready(page) && date!=null){if(!busy){busy=true;scope.launch{
                     try { val result=withContext(Dispatchers.IO){session.commitMove(stamp,form)}
                         day=form.day.toString();results=intArrayOf(result.newRooms,result.moved,result.toPlace) }
                     catch(e:CancellationException){throw e} catch(_:Exception){failed=true;reload++} finally {busy=false}

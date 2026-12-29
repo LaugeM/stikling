@@ -12,6 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.platform.LocalContext
 import app.stikling.CollectionView
+import app.stikling.R
+import app.stikling.problems.Body
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
 import app.stikling.core.compare.*
 import app.stikling.edits.sheetOwner
 import app.stikling.moving.*
@@ -23,7 +27,7 @@ import kotlinx.coroutines.*
 internal fun CompareScreen(collection:CollectionView,onBack:()->Unit,onSubject:(String)->Unit,
     lookup:suspend (String)->PublicLookup = ::publicCompare) {
     val context=LocalContext.current
-    TransferHost(collection,"compare","Compare.Heading",false,onBack){s,w,dir->
+    TransferHost(collection,"compare","Compare.Heading",R.string.more,false,onBack){s,w,dir->
         val source=rememberSaveable{UUID.randomUUID().toString()}
         val replyToken=rememberSaveable{UUID.randomUUID().toString()}
         val file=remember(source){TransferDraft(dir,source,s.active.sheetOwner)}
@@ -76,48 +80,61 @@ internal fun CompareScreen(collection:CollectionView,onBack:()->Unit,onSubject:(
         if(note.isNotEmpty())Notice(w.get(note,noteFor))
         when(val p=phase){
             is ComparePageState.Input->{
-                Text(w.get("Compare.Intro"))
-                OutlinedTextField(input,{ if(it.toByteArray().size<=1024*1024)try{file.save(it);input=it;change()}catch(_:Exception){note="Compare.Failed"} },
-                    Modifier.fillMaxWidth(),label={Text(w.get("Compare.InputLabel"))},minLines=4)
-                Text(w.get("Compare.InputHint"))
+                Muted(w.get("Compare.Intro"))
+                Panel {
+                    OutlinedTextField(input,{ if(it.toByteArray().size<=1024*1024)try{file.save(it);input=it;change()}catch(_:Exception){note="Compare.Failed"} },
+                        Modifier.fillMaxWidth(),label={Text(w.get("Compare.InputLabel"))},minLines=4)
+                    Muted(w.get("Compare.InputHint"))
+                }
                 if(p.errorKey!=null)Notice(w.get("Compare."+p.errorKey))
                 if(p.choice!=null){Text(w.get("Compare.PlainQuestion"));TButton(w.get("Compare.PlainHave")){plain="have"};TButton(w.get("Compare.PlainWant")){plain="want"}}
-                else TButton(w.get("Compare.Go"),loaded && !busy){submitted=true;lookupRevision++}
+                else TPrimary(w.get("Compare.Go"),loaded && !busy){submitted=true;lookupRevision++}
             }
             is ComparePageState.Loading->Notice(w.get("Compare.Loading"))
-            is ComparePageState.Failed->{Notice(w.get("Compare."+p.outcome.name));TButton(w.get("Compare.PasteInstead")){change()}}
+            is ComparePageState.Failed->{Notice(w.get("Compare."+p.outcome.name));TPrimary(w.get("Compare.PasteInstead")){change()}}
             is ComparePageState.Result->{
                 val own=mine?:return@TransferHost
                 val result=remember(own,p.list){own.compare(p.list,s.dictionary)}
-                Text(p.list.title?:w.get("Compare.TheirList"));Text(result.counts(words))
+                Text(p.list.title?:w.get("Compare.TheirList"),style=MaterialTheme.typography.titleLarge); Muted(result.counts(words))
                 TButton(w.get("Compare.Change"),!busy){change()}
-                if(result.nothingMatches){Text(w.get("Compare.NothingTitle"));Text(w.get("Compare.NothingBody"))}
-                Text(w.get("Compare.ForYou"));if(result.forYou.isEmpty())Text(w.get("Compare.NoneForYou"))
-                result.forYou.forEach{item->CompareCover(collection.space,item.plant.coverId,item.plant.coverId?.let(covers::get),false,item.plant.propagation);Text(item.plant.named.name);item.difference(words)?.let{Text(it)};item.plant.spareText(words)?.let{Text(it)}}
-                Text(w.get("Compare.ForThem"))
-                if(!p.list.wishlistShared)Text(w.get(if(p.fromPage)"Compare.NoWishlistPage" else "Compare.NoWishlistList"))
-                else if(result.forThem.isEmpty())Text(w.get("Compare.NoneForThem"))
+                if(result.nothingMatches)Panel { Body(w.get("Compare.NothingTitle")); Muted(w.get("Compare.NothingBody")) }
+                Text(w.get("Compare.ForYou"),style=MaterialTheme.typography.titleLarge); if(result.forYou.isEmpty())Muted(w.get("Compare.NoneForYou"))
+                result.forYou.forEach { item ->
+                    Panel {
+                        CompareCover(collection.space,item.plant.coverId,item.plant.coverId?.let(covers::get),false,item.plant.propagation)
+                        Body(item.plant.named.name)
+                        item.difference(words)?.let { Muted(it) }
+                        item.plant.spareText(words)?.let { Muted(it) }
+                    }
+                }
+                Text(w.get("Compare.ForThem"),style=MaterialTheme.typography.titleLarge)
+                if(!p.list.wishlistShared)Muted(w.get(if(p.fromPage)"Compare.NoWishlistPage" else "Compare.NoWishlistList"))
+                else if(result.forThem.isEmpty())Muted(w.get("Compare.NoneForThem"))
                 result.forThem.forEach{item->
-                    CompareCover(collection.space,item.coverId,null,true,item.propagation);TButton(item.display){onSubject(item.href)};item.difference(words)?.let{Text(it)}
-                    if(own.mayEdit && item.mayMark && !item.spare)TButton(w.get("Compare.MarkLabel",item.display),!busy){
-                        write("Compare.MarkedUpForSwap",item.display){s.write{
-                            val fresh=s.comparing()
-                            val m=fresh.compare(p.list,s.dictionary).forThem.singleOrNull {it.id==item.id && it.mayMark && !it.spare && it.wish==item.wish}
-                            check(m!=null);fresh.markForSwap(m,s.context()) to Unit
-                        }}
+                    Panel {
+                        CompareCover(collection.space,item.coverId,null,true,item.propagation);TButton(item.display){onSubject(item.href)};item.difference(words)?.let{Muted(it)}
+                        if(own.mayEdit && item.mayMark && !item.spare)TButton(w.get("Compare.MarkLabel",item.display),!busy){
+                            write("Compare.MarkedUpForSwap",item.display){s.write{
+                                val fresh=s.comparing()
+                                val m=fresh.compare(p.list,s.dictionary).forThem.singleOrNull {it.id==item.id && it.mayMark && !it.spare && it.wish==item.wish}
+                                check(m!=null);fresh.markForSwap(m,s.context()) to Unit
+                            }}
+                        }
                     }
                 }
                 if(result.more.isNotEmpty())Text(w.get("Compare.More",result.more.size))
                 result.more.forEach{plant->
-                    CompareCover(collection.space,plant.coverId,plant.coverId?.let(covers::get),false,plant.propagation);Text(plant.named.name);plant.spareText(words)?.let{Text(it)}
-                    if(own.mayEdit)TButton(w.get("Compare.AddLabel",plant.named.name),!busy){write("Compare.AddedToWishlist",plant.named.name){s.write{
-                        val fresh=s.comparing()
-                        check(plant in fresh.compare(p.list,s.dictionary).more)
-                        listOf(fresh.addWish(plant,s.context())) to Unit
-                    }}}
+                    Panel {
+                        CompareCover(collection.space,plant.coverId,plant.coverId?.let(covers::get),false,plant.propagation);Body(plant.named.name);plant.spareText(words)?.let{Muted(it)}
+                        if(own.mayEdit)TButton(w.get("Compare.AddLabel",plant.named.name),!busy){write("Compare.AddedToWishlist",plant.named.name){s.write{
+                            val fresh=s.comparing()
+                            check(plant in fresh.compare(p.list,s.dictionary).more)
+                            listOf(fresh.addWish(plant,s.context())) to Unit
+                        }}}
+                    }
                 }
-                if(p.list.unread.isNotEmpty()){Text(w.count("Compare.Unread",p.list.unread.size));p.list.unread.forEach{Text(it)}}
-                TButton(w.get("Compare.ReplyTitle")) { if(!replyOpen && reply.isEmpty())storeReply(result.reply(words));replyOpen=!replyOpen }
+                if(p.list.unread.isNotEmpty())Panel { Body(w.count("Compare.Unread",p.list.unread.size)); p.list.unread.forEach{Muted(it)} }
+                TPrimary(w.get("Compare.ReplyTitle")) { if(!replyOpen && reply.isEmpty())storeReply(result.reply(words));replyOpen=!replyOpen }
                 if(replyOpen){
                     OutlinedTextField(reply,::storeReply,Modifier.fillMaxWidth(),label={Text(w.get("Compare.ReplyLabel"))},minLines=3)
                     TButton(w.get("Compare.Copy")){note=if(copy())"Shared.ShareCopied" else "Shared.ShareFailed"}

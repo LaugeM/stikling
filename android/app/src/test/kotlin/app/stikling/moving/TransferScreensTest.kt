@@ -2,6 +2,12 @@ package app.stikling.moving
 
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.*
@@ -37,6 +43,62 @@ class TransferScreensTest {
         app.waitUntil(15000){app.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
     }
     private fun click(label:String){waitFor(label);app.onNodeWithText(label).performScrollTo().performClick()}
+    private fun assertLabelFits(label: String) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        app.onNodeWithText(label, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        Assert.assertTrue("No text layout for $label", layouts.isNotEmpty())
+        Assert.assertTrue("Clipped label: $label", layouts.all { !it.hasVisualOverflow })
+    }
+
+    private fun checkParent(
+        title: String, label: String,
+        screen: @Composable (CollectionView, () -> Unit) -> Unit,
+    ) {
+        val back = AtomicInteger()
+        show { view -> screen(view) { back.incrementAndGet() } }
+        waitFor(words.get(title))
+        app.onNode(hasText(words.get(title)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            .assertExists()
+        val navigation = hasText(label) and hasClickAction()
+        app.onAllNodes(navigation).assertCountEquals(1)
+        app.onNode(navigation).performScrollTo().assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        assertLabelFits(label)
+        app.onNode(navigation).performClick()
+        app.runOnIdle { Assert.assertEquals(1, back.get()) }
+    }
+
+    @Test @Config(sdk=[34],qualifiers="en-rGB-w320dp-h640dp",fontScale=2f)
+    fun eachEntryShowsAndAnnouncesItsParentAtDoubleSize() {
+        checkParent("Moving.Title", words.get("Layout.Rooms")) { v, back -> MovingHouseScreen(v,back,{},{}) }
+        checkParent("Moving.PlaceTitle", words.get("Layout.Rooms")) { v, back -> PlaceAfterMoveScreen(v,back) }
+        checkParent("Account.ImportTitle", application.getString(R.string.plants)) { v, back -> ImportPlantsScreen(v,back) }
+        checkParent("Tidy.ImportPropsTitle", application.getString(R.string.propagate)) { v, back -> ImportPropagationsScreen(v,back) }
+        checkParent("Compare.Heading", application.getString(R.string.more)) { v, back -> CompareScreen(v,back,{}) }
+    }
+
+    @Test @Config(sdk=[34],qualifiers="da-land-w640dp-h360dp",fontScale=2f)
+    fun nestedDestinationAndFullImportInstructionsInDanishAtDoubleSize() {
+        val returnTo = words.get("Moving.Title")
+        checkParent("Moving.PlaceTitle", returnTo) { v, back ->
+            CompositionLocalProvider(LocalTransferParentLabel provides returnTo) { PlaceAfterMoveScreen(v,back) }
+        }
+        val wishlist = words.get("Shared.WishlistTitle")
+        checkParent("Compare.Heading", wishlist) { v, back ->
+            CompositionLocalProvider(LocalTransferParentLabel provides wishlist) { CompareScreen(v,back,{}) }
+        }
+        show { ImportPropagationsScreen(it,{}) }
+        val intro = words.get("Tidy.ImportPropsIntro")
+        waitFor(intro)
+        app.onAllNodesWithText(intro).assertCountEquals(1)
+        val choose = words.get("Account.ImportChooseFile")
+        app.onNode(hasText(choose) and hasClickAction()).performScrollTo()
+            .assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        assertLabelFits(choose)
+    }
+
     @Test fun movingShowsDateAndRoomOptions(){
         runBlocking{application.records.open().saveLocal(listOf(RawRecord.read(MainSpaces.collection,"places",
             """{"id":"10000000-0000-4000-8000-000000000001","name":"Synthetic Shelf"}""")))}

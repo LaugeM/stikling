@@ -3,8 +3,6 @@ package app.stikling.moving
 import android.content.res.Resources
 import android.util.AtomicFile
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -13,7 +11,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.unit.dp
+import app.stikling.problems.BackButton
+import app.stikling.problems.Page
+import app.stikling.problems.PrimaryButton
+import app.stikling.problems.SecondaryButton
+import app.stikling.problems.Title
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.*
 import app.stikling.R
@@ -90,8 +92,11 @@ internal class TransferDraft(root: File, token: String, private val owner: Strin
     fun clear() = disk.delete()
 }
 
+/** Supply only around a destination reached from a different parent (e.g. Wishlist rather than More). */
+internal val LocalTransferParentLabel = compositionLocalOf<String?> { null }
+
 @Composable
-internal fun TransferHost(view: CollectionView, page: String, title: String, edit: Boolean, back: () -> Unit,
+internal fun TransferHost(view: CollectionView, page: String, title: String, defaultParent: Int, edit: Boolean, back: () -> Unit,
     body: @Composable (TransferSession, Words, File) -> Unit) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
@@ -100,10 +105,9 @@ internal fun TransferHost(view: CollectionView, page: String, title: String, edi
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active = sync.active?.takeIf { it.space == view.space }
     key(page, active?.sheetOwner) {
-        Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TButton(words.get("Common.Back"), click=back)
-            Text(words.get(title), Modifier.semantics { heading() }, style=MaterialTheme.typography.headlineMedium)
+        Page {
+            BackButton(LocalTransferParentLabel.current ?: stringResource(defaultParent), back)
+            Title(words.get(title))
             if (active == null || edit && !active.canEdit) {
                 val msg = if (active == null) words.get("Shared.Loading") else words.get("Gate")
                 Notice(msg)
@@ -130,9 +134,12 @@ internal fun TransferHost(view: CollectionView, page: String, title: String, edi
     }
 }
 
-@Composable internal fun TButton(label: String, enabled: Boolean = true, click: () -> Unit) {
-    OutlinedButton(onClick=click,enabled=enabled,modifier=Modifier.heightIn(min=48.dp)) { Text(label) }
-}
+@Composable internal fun TButton(label: String, enabled: Boolean = true, click: () -> Unit) =
+    SecondaryButton(label, enabled, click)
+
+@Composable internal fun TPrimary(label: String, enabled: Boolean = true, click: () -> Unit) =
+    PrimaryButton(label, enabled, click, Modifier.fillMaxWidth())
+
 @Composable internal fun Notice(label:String) { Text(label, Modifier.semantics { liveRegion=LiveRegionMode.Polite }) }
 
 @Composable internal fun Choice(label:String, value:String, choices:List<Pair<String,String>>, choose:(String)->Unit) {

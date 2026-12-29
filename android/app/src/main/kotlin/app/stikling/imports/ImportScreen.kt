@@ -4,13 +4,23 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
+import app.stikling.R
+import app.stikling.problems.Body
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
 import app.stikling.core.fields.FieldKind
 import app.stikling.core.imports.*
 import app.stikling.edits.sheetOwner
@@ -35,7 +45,8 @@ internal fun readSheet(resolver:ContentResolver,uri:Uri):String {
 internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->Unit){
     val plants=kind==ImportKind.Plants
     val title=if(plants)"Account.ImportTitle" else "Tidy.ImportPropsTitle"
-    TransferHost(collection,kind.name,title,true,onBack) { s,w,root->
+    val parent = if (plants) R.string.plants else R.string.propagate
+    TransferHost(collection,kind.name,title,parent,true,onBack) { s,w,root->
         val resolver=LocalContext.current.contentResolver
         val scope=rememberCoroutineScope()
         val token=rememberSaveable { UUID.randomUUID().toString() }
@@ -96,10 +107,12 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
         val current=data?:return@TransferHost
         if(!initial)return@TransferHost
         if(stage==0){
-            Text(w.get(if(plants)"Account.ImportIntro" else "Tidy.ImportPropsIntro"))
-            TButton(w.get("Account.ImportChooseFile"),!busy){picker.launch(arrayOf("text/*","application/csv","application/vnd.ms-excel"))}
-            OutlinedTextField(source,::keepSource,Modifier.fillMaxWidth(),label={Text(w.get("Account.ImportPasteLabel"))},minLines=4)
-            TButton(w.get("Account.ImportUseCells"),ImportReview.mayPaste(source,busy)){stage=1}
+            ImportIntroduction(w.get(if(plants)"Account.ImportIntro" else "Tidy.ImportPropsIntro"))
+            TPrimary(w.get("Account.ImportChooseFile"),!busy){picker.launch(arrayOf("text/*","application/csv","application/vnd.ms-excel"))}
+            Panel {
+                OutlinedTextField(source,::keepSource,Modifier.fillMaxWidth(),label={Text(w.get("Account.ImportPasteLabel"))},minLines=4)
+                TButton(w.get("Account.ImportUseCells"),ImportReview.mayPaste(source,busy)){stage=1}
+            }
             return@TransferHost
         }
         if(stage in 3..5){
@@ -129,11 +142,11 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
             }
             if(stage==5)TButton(w.get("Retry"),!busy){initial=false;refresh++}
             TButton(w.get("Account.ImportImportMore"),!busy){reset();refresh++}
-            TButton(w.get(if(plants)"Account.ImportGoToPlants" else "Tidy.ImportGoToPropagations"),!busy,onBack)
+            TPrimary(w.get(if(plants)"Account.ImportGoToPlants" else "Tidy.ImportGoToPropagations"),!busy,onBack)
             return@TransferHost
         }
         val sheet=remember(source,headings){runCatching {ImportSheet.read(source,headings)}.getOrNull()}
-        if(sheet==null || sheet.rows.isEmpty()){Notice(w.get(if(plants)"Account.ImportNoPlantsInFile" else "Tidy.ImportNoRowsInFile"));TButton(w.get("Account.ImportStartAgain")){reset()};return@TransferHost}
+        if(sheet==null || sheet.rows.isEmpty()){Notice(w.get(if(plants)"Account.ImportNoPlantsInFile" else "Tidy.ImportNoRowsInFile"));TPrimary(w.get("Account.ImportStartAgain")){reset()};return@TransferHost}
         val order=DateOrder.valueOf(orderName);val ctx=s.context()
         val suggested=remember(current,sheet,order){ImportColumns.suggest(kind,sheet,current.definitions,order,ctx.now.toLocalDateTime(ctx.zone).date,current.danish)}
         val matches=remember(custom,suggested){ if(custom.isEmpty())suggested else Json.parseToJsonElement(custom).jsonArray.map(::decodeMatch) }
@@ -143,27 +156,29 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
             Text(w.get("Account.ImportYourColumns"),style=MaterialTheme.typography.titleLarge)
             TButton((if(headings)"✓ " else "")+w.get("Account.ImportFirstRowHeadings")){headings=!headings;custom="";decisions="{}"}
             sheet.headings.forEachIndexed{i,h->
-                Text(h);Text(sheet.samples(i).joinToString(" · "))
-                val m=matches[i];val fields=if(plants)ImportColumns.plantGroups.flatten() else ImportColumns.propagationFields
-                val options=fields.filterNot { it==Column.OwnField }.map { c ->
-                    val group=if(c in listOf(Column.Parent,Column.StartedOn,Column.Method))"ImportPropagations." else "Account."
-                    c.name to w.get(group+"Field"+c.name)
-                }+(if(plants && h.isNotBlank()) listOf("new" to w.get("Account.ImportNewField",h)) else emptyList())+
-                    (if(plants) current.definitions.map{"own:"+it.id to it.name} else emptyList())
-                Choice(h,m.own?.existingId?.let{"own:"+it} ?: if(m.own!=null)"new" else m.field.name,options){id->
-                    val target=when{ id=="new" -> OwnTarget(h.trim().take(app.stikling.core.fields.OwnFieldsPageRules.maxNameLength),FieldKind.Text)
-                        id.startsWith("own:")->current.definitions.single{it.id==id.removePrefix("own:")}.let{OwnTarget(it.name,it.kind,it.id,it.choices,it.isLink,it.severalPicks)}
-                        else->null }
-                    update(i,if(target==null)ColumnMatch(Column.valueOf(id)) else ColumnMatch(Column.OwnField,target))
-                }
-                val own=m.own
-                if(own!=null && own.existingId==null)Choice(w.get("Account.ImportKindOfField"),own.kind.name,FieldKind.entries.map{it.name to w.get("Account.ImportKind"+it.name)}){
-                    update(i,m.copy(own=own.copy(kind=FieldKind.valueOf(it))))
+                Panel {
+                    Text(h,style=MaterialTheme.typography.titleMedium); Muted(sheet.samples(i).joinToString(" · "))
+                    val m=matches[i];val fields=if(plants)ImportColumns.plantGroups.flatten() else ImportColumns.propagationFields
+                    val options=fields.filterNot { it==Column.OwnField }.map { c ->
+                        val group=if(c in listOf(Column.Parent,Column.StartedOn,Column.Method))"ImportPropagations." else "Account."
+                        c.name to w.get(group+"Field"+c.name)
+                    }+(if(plants && h.isNotBlank()) listOf("new" to w.get("Account.ImportNewField",h)) else emptyList())+
+                        (if(plants) current.definitions.map{"own:"+it.id to it.name} else emptyList())
+                    Choice(h,m.own?.existingId?.let{"own:"+it} ?: if(m.own!=null)"new" else m.field.name,options){id->
+                        val target=when{ id=="new" -> OwnTarget(h.trim().take(app.stikling.core.fields.OwnFieldsPageRules.maxNameLength),FieldKind.Text)
+                            id.startsWith("own:")->current.definitions.single{it.id==id.removePrefix("own:")}.let{OwnTarget(it.name,it.kind,it.id,it.choices,it.isLink,it.severalPicks)}
+                            else->null }
+                        update(i,if(target==null)ColumnMatch(Column.valueOf(id)) else ColumnMatch(Column.OwnField,target))
+                    }
+                    val own=m.own
+                    if(own!=null && own.existingId==null)Choice(w.get("Account.ImportKindOfField"),own.kind.name,FieldKind.entries.map{it.name to w.get("Account.ImportKind"+it.name)}){
+                        update(i,m.copy(own=own.copy(kind=FieldKind.valueOf(it))))
+                    }
                 }
             }
             if(actual.ask)Choice(w.get("Account.ImportDatesInFile"),orderName,DateOrder.entries.map{it.name to w.get("Account.Import"+it.name)}){orderName=it}
             if(!ImportReview.hasName(matches))Notice(w.get("Account.ImportNoNameColumn"))
-            TButton(w.get(if(plants)"Account.ImportNextCheck" else "Tidy.ImportNextCheck",w.count(if(plants)"Common.Plant" else "Tidy.ImportPropagation",sheet.rows.size)),ImportReview.mayAdvance(sheet,busy)){page=0;stage=2}
+            TPrimary(w.get(if(plants)"Account.ImportNextCheck" else "Tidy.ImportNextCheck",w.count(if(plants)"Common.Plant" else "Tidy.ImportPropagation",sheet.rows.size)),ImportReview.mayAdvance(sheet,busy)){page=0;stage=2}
             TButton(w.get("Account.ImportStartAgain")){reset()}
             return@TransferHost
         }
@@ -172,27 +187,29 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
         val selected=rows.filter{it.canChoose && (overrides[it.id]?.jsonPrimitive?.boolean ?: it.tickedByDefault)}
         fun tick(id:String,t:Boolean){decisions=JsonObject(overrides+(id to JsonPrimitive(t))).toString()}
         Text(w.get(if(plants)"Account.ImportPlantsLabel" else "Tidy.ImportPropagationsLabel"))
-        Text(w.get("Account.ImportTicked",selected.size,rows.size))
+        Muted(w.get("Account.ImportTicked",selected.size,rows.size))
         TButton(w.get("Account.ImportTickAll")){decisions=buildJsonObject { rows.filter{it.canChoose}.forEach{put(it.id,true)} }.toString()}
         TButton(w.get("Account.ImportUntickAll")){decisions=buildJsonObject { rows.forEach{put(it.id,false)} }.toString()}
         val last=(rows.size-1).coerceAtLeast(0)/25
         rows.drop(page.coerceIn(0,last)*25).take(25).forEach { r->
-            val info=listOfNotNull(r.line.toString(),r.name,r.place,r.parentName).joinToString(" · ")
-            TButton((if(r in selected)"✓ " else "")+info,r.canChoose){tick(r.id,r !in selected)}
-            if(r.looksLikeYours || r.alreadyAdded)Text(w.get("Account.ImportLooksLikeYours"))
-            r.cantAdd?.let{Text(w.importProblem(it))}
-            r.problems.forEach{p->Text(w.importProblem(p.resource,p.value,p.fieldName.orEmpty()))}
-            val botanical=listOf("genus","species","cultivar").mapNotNull{key->r.fields[key]?.jsonPrimitive?.contentOrNull}.joinToString(" ")
-            if(botanical.isNotBlank() && botanical!=r.name)Text(botanical)
-            r.fields[if(plants)"acquiredOn" else "startedOn"]?.jsonPrimitive?.contentOrNull?.let{Text(it)}
-            r.care.forEach{(kind,on)->val label=when(kind.name){"Watered"->"ImportCareWatered";"Fertilised"->"ImportCareFed";else->"ImportCareRepotted"}
-                Text(w.get("Account.ImportCareDate",w.get("Account."+label),on))}
-            r.own.forEach{(field,value)->Text(field.name+": "+value)}
-            r.fields["notes"]?.jsonPrimitive?.contentOrNull?.let{Text(w.get("Account.ImportAboutIt",it))}
+            Panel {
+                val info=listOfNotNull(r.line.toString(),r.name,r.place,r.parentName).joinToString(" · ")
+                TButton((if(r in selected)"✓ " else "")+info,r.canChoose){tick(r.id,r !in selected)}
+                if(r.looksLikeYours || r.alreadyAdded)Body(w.get("Account.ImportLooksLikeYours"))
+                r.cantAdd?.let{Muted(w.importProblem(it))}
+                r.problems.forEach{p->Muted(w.importProblem(p.resource,p.value,p.fieldName.orEmpty()))}
+                val botanical=listOf("genus","species","cultivar").mapNotNull{key->r.fields[key]?.jsonPrimitive?.contentOrNull}.joinToString(" ")
+                if(botanical.isNotBlank() && botanical!=r.name)Muted(botanical)
+                r.fields[if(plants)"acquiredOn" else "startedOn"]?.jsonPrimitive?.contentOrNull?.let{Muted(it)}
+                r.care.forEach{(kind,on)->val label=when(kind.name){"Watered"->"ImportCareWatered";"Fertilised"->"ImportCareFed";else->"ImportCareRepotted"}
+                    Muted(w.get("Account.ImportCareDate",w.get("Account."+label),on))}
+                r.own.forEach{(field,value)->Muted(field.name+": "+value)}
+                r.fields["notes"]?.jsonPrimitive?.contentOrNull?.let{Muted(w.get("Account.ImportAboutIt",it))}
+            }
         }
         if(page>0)TButton(w.get("Common.Back")){page--}
         if(page<last)TButton(w.get("Moving.Next")){page++}
-        TButton(if(selected.isEmpty())w.get("Account.ImportTickToAdd") else if(plants)w.get("Account.ImportAddPlants",w.count("Common.Plant",selected.size)) else w.count("Tidy.ImportAdd",selected.size),
+        TPrimary(if(selected.isEmpty())w.get("Account.ImportTickToAdd") else if(plants)w.get("Account.ImportAddPlants",w.count("Common.Plant",selected.size)) else w.count("Tidy.ImportAdd",selected.size),
             selected.isNotEmpty() && !busy){ if(!busy){busy=true;scope.launch{
                 try{ val done=withContext(Dispatchers.IO){
                         val added=s.add(kind,sheet,matches,actual.order,selected){r->receiptFile.save(ImportJournal(r).encode())}
@@ -205,6 +222,23 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
         TButton(w.get("Account.ImportBackToColumns"),!busy){stage=1}
     }
 }
+/** Separate the lead from the instructions visually, keeping the complete original paragraph as one spoken line. */
+@Composable
+private fun ImportIntroduction(paragraph: String) {
+    val split = paragraph.indexOf(". ")
+    if (split < 0) {
+        Muted(paragraph)
+        return
+    }
+    Column(
+        Modifier.clearAndSetSemantics { text = AnnotatedString(paragraph) },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Muted(paragraph.substring(0, split + 1))
+        Body(paragraph.substring(split + 2))
+    }
+}
+
 private fun Words.importProblem(key:String,vararg values:Any?):String {
     val full=listOf("Account.","ImportPropagations.").map{it+key}.firstOrNull{it in transferStrings}
     return if(full!=null)get(full,*values) else get("Account.ImportCantAdd")
