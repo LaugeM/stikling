@@ -95,7 +95,10 @@ class CatalogueNavigationTest {
             waitFor(text(R.string.supplies_supplies_supplies_intro))
             supplyRow(text(R.string.feeds_feeds_title))
             waitFor(text(R.string.feeds_feeds_intro))
-            ui.onNode(hasText(text(R.string.feeds_products_link)) and hasClickAction()).performScrollTo().performClick()
+            // The introduction is there before the list has been read.
+            val products = hasText(text(R.string.feeds_products_link)) and hasClickAction()
+            ui.waitUntil(15_000) { ui.onAllNodes(products).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNode(products).performScrollTo().performClick()
             waitFor(text(R.string.feeds_products_intro))
             namedBack(R.string.feeds_feeds_title)
             waitFor(text(R.string.feeds_feeds_intro))
