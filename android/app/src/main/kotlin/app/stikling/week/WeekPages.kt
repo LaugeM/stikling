@@ -34,6 +34,11 @@ import app.stikling.core.today.*
 import app.stikling.plantform.GuardForm
 import app.stikling.plants.LocalPhoto
 import app.stikling.plants.OpenPages
+import app.stikling.problems.BackButton
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
+import app.stikling.problems.Title
 import app.stikling.round.RoundUiBuilder
 import app.stikling.round.RoundRequest
 import app.stikling.today.SubjectNames
@@ -175,16 +180,16 @@ internal fun WeekBody(read: WeekRead?, flowers: Boolean, lang: String, editor: B
                     }, enabled = !busy && read?.week != null)
                 }
                 val count = form.checked.size
-                OutlineButton(pluralStringResource(R.plurals.week_flowering_week_log, count, count), { mark(form) },
-                    Modifier.fillMaxWidth(), enabled = count > 0 && !busy && !needsReview)
+                PrimaryButton(pluralStringResource(R.plurals.week_flowering_week_log, count, count),
+                    enabled = count > 0 && !busy && !needsReview, onClick = { mark(form) }, modifier = Modifier.fillMaxWidth())
                 OutlineButton(stringResource(R.string.cancel), { if (dirty) cancelAsk = true else close() }, enabled = !busy)
             }
         }
         if (cancelAsk && dirty && !busy) LeaveDialog(stay = { cancelAsk = false }, leave = close)
     }
     SettingsPage {
-        OutlineButton(stringResource(R.string.back), back, enabled = !busy)
-        Heading(stringResource(if (flowers) R.string.prop_tl_kind_flowering else R.string.week_flowering_week_title))
+        BackButton(stringResource(R.string.more), back, enabled = !busy)
+        Title(stringResource(if (flowers) R.string.prop_tl_kind_flowering else R.string.week_flowering_week_title))
         Announced { if (readError) Text(stringResource(R.string.problems_app_read_failed)) }
         if (readError) {
             OutlineButton(stringResource(R.string.ci_try_again), retry)
@@ -202,11 +207,11 @@ internal fun WeekBody(read: WeekRead?, flowers: Boolean, lang: String, editor: B
             OutlineButton(stringResource(R.string.ci_card_undo), undo, enabled = !busy)
         }
         if (week.days.isEmpty()) {
-            Text(stringResource(R.string.week_flowering_week_empty))
+            Muted(stringResource(R.string.week_flowering_week_empty))
             OutlineButton(stringResource(R.string.ci_title), intervals)
             return@SettingsPage
         }
-        Text(stringResource(R.string.week_flowering_week_estimates))
+        Muted(stringResource(R.string.week_flowering_week_estimates))
         week.days.forEach { day ->
             val today = read.today
             val label = when (day.day) {
@@ -214,42 +219,43 @@ internal fun WeekBody(read: WeekRead?, flowers: Boolean, lang: String, editor: B
                 today.plus(1, DateTimeUnit.DAY) -> stringResource(R.string.week_flowering_week_tomorrow)
                 else -> text.date(day.day)
             }
-            HorizontalDivider()
-            Heading(label)
-            if (day.away) { Text(stringResource(R.string.week_flowering_week_away)); return@forEach }
-            if (day.count == 0) { Text(stringResource(R.string.week_flowering_week_nothing)); return@forEach }
-            OutlineButton(stringResource(R.string.week_flowering_week_mark_day), {
-                clear()
-                val initial = WeekPageRules.initialTicks(day, today).mapTo(linkedSetOf()) { it.plantId + "|" + it.intervalId.orEmpty() }
-                draft = WeekDraft(day.day.toString(), UUID.randomUUID().toString(), choices(day), initial, initial)
-            }, enabled = !busy)
-            val folded = WeekPageRules.folded(day, today)
-            val expanded = expandedDay == day.day.toString()
-            if (folded) {
-                val state = stringResource(if (expanded) R.string.week_screen_expanded else R.string.week_screen_collapsed)
-                OutlineButton(
-                    onClick = { expandedDay = if (expanded) null else day.day.toString() },
-                    modifier = Modifier.semantics { stateDescription = state },
-                ) {
-                    Text(stringResource(R.string.week_flowering_week_today_count, day.count))
-                    Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_chevron_down), null,
-                        Modifier.rotate(if (expanded) 180f else 0f))
-                }
-            }
-            if (!folded || expanded) {
-                if (day.water.isNotEmpty()) Heading(water)
-                day.water.forEach { due ->
-                    val row = text.waterRow(due, today)
-                    PlantLine(row.name, row.meta, { plant(due.plant.id) }, desc = row.name + ", " + watering.dueLine(due.guess, today)) {
-                        thumbnail(week.coverPhotoIds[due.plant.id], row.name)
+            Panel {
+                Heading(label)
+                if (day.away) { Muted(stringResource(R.string.week_flowering_week_away)); return@Panel }
+                if (day.count == 0) { Muted(stringResource(R.string.week_flowering_week_nothing)); return@Panel }
+                OutlineButton(stringResource(R.string.week_flowering_week_mark_day), {
+                    clear()
+                    val initial = WeekPageRules.initialTicks(day, today).mapTo(linkedSetOf()) { it.plantId + "|" + it.intervalId.orEmpty() }
+                    draft = WeekDraft(day.day.toString(), UUID.randomUUID().toString(), choices(day), initial, initial)
+                }, enabled = !busy)
+                val folded = WeekPageRules.folded(day, today)
+                val expanded = expandedDay == day.day.toString()
+                if (folded) {
+                    val state = stringResource(if (expanded) R.string.week_screen_expanded else R.string.week_screen_collapsed)
+                    OutlineButton(
+                        onClick = { expandedDay = if (expanded) null else day.day.toString() },
+                        modifier = Modifier.semantics { stateDescription = state },
+                    ) {
+                        Text(stringResource(R.string.week_flowering_week_today_count, day.count))
+                        Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_chevron_down), null,
+                            Modifier.rotate(if (expanded) 180f else 0f))
                     }
                 }
-                day.care.forEach { group ->
-                    Heading(group.label)
-                    group.items.forEach { item ->
-                        val name = names.plant(item.plant).text
-                        PlantLine(name, CareIntervalTexts.everyText(res, item.interval.every, item.interval.unit), { plant(item.plant.id) }) {
-                            thumbnail(week.coverPhotoIds[item.plant.id], name)
+                if (!folded || expanded) {
+                    if (day.water.isNotEmpty()) Heading(water)
+                    day.water.forEach { due ->
+                        val row = text.waterRow(due, today)
+                        PlantLine(row.name, row.meta, { plant(due.plant.id) }, desc = row.name + ", " + watering.dueLine(due.guess, today)) {
+                            thumbnail(week.coverPhotoIds[due.plant.id], row.name)
+                        }
+                    }
+                    day.care.forEach { group ->
+                        Heading(group.label)
+                        group.items.forEach { item ->
+                            val name = names.plant(item.plant).text
+                            PlantLine(name, CareIntervalTexts.everyText(res, item.interval.every, item.interval.unit), { plant(item.plant.id) }) {
+                                thumbnail(week.coverPhotoIds[item.plant.id], name)
+                            }
                         }
                     }
                 }
@@ -269,11 +275,12 @@ private fun Heading(label: String) { Text(label, Modifier.semantics { heading() 
 @Composable
 private fun PlantLine(name: String, meta: String, click: () -> Unit, desc: String? = null,
     thumb: @Composable () -> Unit = {}) {
-    TextButton(onClick = click, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+    TextButton(onClick = click, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        contentPadding = PaddingValues(vertical = 8.dp)) {
         val spoken = if (desc == null) Modifier else Modifier.clearAndSetSemantics { contentDescription = desc }
-        Row(spoken.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(spoken.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             thumb()
-            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+            Column(Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
                 Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -300,7 +307,7 @@ private fun FlowerRows(rows: FloweringCalendarRows, today: LocalDate, lang: Stri
     }
     if (rows.showsEmpty) {
         Heading(stringResource(R.string.week_flowering_flowering_empty_title))
-        Text(stringResource(R.string.week_flowering_flowering_empty_body))
+        Muted(stringResource(R.string.week_flowering_flowering_empty_body))
         var fail by rememberSaveable { mutableStateOf(false) }
         val uri = LocalUriHandler.current
         val url = "https://stikling.app/help#flowering"
@@ -310,24 +317,26 @@ private fun FlowerRows(rows: FloweringCalendarRows, today: LocalDate, lang: Stri
     }
     if (rows.showsCurrent) {
         Heading(stringResource(R.string.week_flowering_flowering_in_flower_now))
-        for ((items, label) in listOf(rows.inFlower to R.string.week_flowering_flowering_since, rows.buds to R.string.week_flowering_since_in_bud))
-            items.forEach { PlantLine(names.plant(it.plant).text, stringResource(label, date(it.since)), { open(it.plant.id) }) }
+        Panel {
+            for ((items, label) in listOf(rows.inFlower to R.string.week_flowering_flowering_since, rows.buds to R.string.week_flowering_since_in_bud))
+                items.forEach { PlantLine(names.plant(it.plant).text, stringResource(label, date(it.since)), { open(it.plant.id) }) }
+        }
     }
     if (rows.usually.isNotEmpty()) {
         Heading(stringResource(R.string.week_flowering_flowering_usually_in, month(rows.nextMonth)))
-        rows.usually.forEach { historic(it) }
+        Panel { rows.usually.forEach { historic(it) } }
     }
     if (rows.showsYear) {
         Heading(stringResource(R.string.week_flowering_flowering_through_year))
         rows.months.forEach { m ->
             val isCurrent = m.month == today.month.ordinal + 1
-            Surface(color = if (isCurrent) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
-                shape = MaterialTheme.shapes.medium) {
-                Text(month(m.month), Modifier.fillMaxWidth().semantics { heading(); selected = isCurrent }.padding(8.dp),
-                    style = if (isCurrent) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium)
+            Panel {
+                Text(month(m.month), Modifier.fillMaxWidth().semantics { heading(); selected = isCurrent },
+                    style = if (isCurrent) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                    color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                if (m.plants.isEmpty()) Muted(stringResource(R.string.week_flowering_flowering_nothing_yet))
+                m.plants.forEach { historic(it) }
             }
-            if (m.plants.isEmpty()) Text(stringResource(R.string.week_flowering_flowering_nothing_yet))
-            m.plants.forEach { historic(it) }
         }
     }
 }
