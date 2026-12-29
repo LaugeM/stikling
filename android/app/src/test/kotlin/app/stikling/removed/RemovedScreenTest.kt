@@ -115,6 +115,32 @@ class RemovedScreenTest {
         assertEquals(1, retried)
     }
 
+    @Test fun hiddenOwnerIsNamedBeforePuttingBackItsNote() {
+        val app = ui.activity.application as StiklingApplication
+        val now = Clock.System.now().toString()
+        val ownerId = "abcdef00-1234-4567-89ab-000000000033"
+        val owner = RawRecord.read(MainSpaces.collection, "plants",
+            """{"id":"$ownerId","nickname":"Hidden fern","updatedAt":"$now","deletedAt":"$now","DeletedAt":null}""")
+        val note = RawRecord.read(MainSpaces.collection, "timeline",
+            """{"id":"abcdef00-1234-4567-89ab-000000000034","subjectType":"Plant","subjectId":"$ownerId","kind":"Note","text":"First frond","updatedAt":"$now","deletedAt":"$now"}""")
+        runBlocking { app.records.open().saveLocal(listOf(owner, note)) }
+        ui.waitUntil(10_000) { app.sync.state.value.active != null }
+        show { RemovedScreen(CollectionView(MainSpaces.collection)) {} }
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("Hidden fern").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(hasScrollAction()).performScrollToNode(hasText("Also puts back Hidden fern"))
+        ui.onNodeWithText("Also puts back Hidden fern").assertIsDisplayed()
+        runBlocking { assertEquals(owner, app.records.open().find(owner.key)) }
+        ui.onNodeWithContentDescription("Put back First frond. Also puts back Hidden fern").performScrollTo().performClick()
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("The note on Hidden fern is back.").fetchSemanticsNodes().isNotEmpty() }
+        runBlocking {
+            val store = app.records.open()
+            assertEquals(kotlinx.serialization.json.JsonNull, store.find(owner.key)!!.data["deletedAt"])
+            assertEquals(kotlinx.serialization.json.JsonNull, store.find(owner.key)!!.data["DeletedAt"])
+            assertEquals(kotlinx.serialization.json.JsonNull, store.find(note.key)!!.data["deletedAt"])
+            app.records.close()
+        }
+    }
+
     @Test fun restoredRowStaysGoneWhenActivityIsRecreated() {
         val app = ui.activity.application as StiklingApplication
         val now = Clock.System.now().toString()
