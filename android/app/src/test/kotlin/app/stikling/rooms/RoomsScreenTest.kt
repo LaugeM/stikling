@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.MainActivity
@@ -228,9 +229,9 @@ class RoomsScreenTest {
         val editor = RoomsAccess(ActiveRecords(), isCurrent = { true }, saved = {})
         openAbout(store("places" to livingRoom, "plants" to fern), { opened.add(it) }, access = editor)
 
-        app.onNodeWithText("Readings").performClick()
-        app.onNodeWithText("Grow lights").performClick()
-        app.onNodeWithText("Shelf photos").performClick()
+        app.onNodeWithText("Readings").performScrollTo().performClick()
+        app.onNodeWithText("Grow lights").performScrollTo().performClick()
+        app.onNodeWithText("Shelf photos").performScrollTo().performClick()
 
         assertEquals(
             listOf(

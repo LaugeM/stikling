@@ -1,6 +1,11 @@
 package app.stikling
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.Text
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -110,5 +115,79 @@ class RoomToolsPagesTest {
         shown("Grow lights")
         app.onNodeWithText("Add a room").assertDoesNotExist()
         assertEquals(0, left)
+    }
+
+    private fun tap(text: String) {
+        shown(text)
+        app.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
+    }
+
+    @Test
+    fun aSingleRoomReplacesTheHomeMapAndBackLeavesForMoreOnce() {
+        val stack = MoreStack().apply { push(HomeMapDestination) }
+        assertEquals(HomeMapDestination, restore(stack).current)
+        val rooms = moreEntries.filter { it.group == MoreGroup.Rooms }
+        val index = rooms.indexOfFirst { it.page?.invoke() == HomeMapDestination }
+        assertEquals(MoreDestination.Rooms, rooms[index - 1].page?.invoke())
+        assertEquals(ShelfPhotosDestination, rooms[index + 1].page?.invoke())
+        assertEquals(false, rooms[index].editorOnly)
+        assertEquals(false, rooms[index].logOnly)
+        app.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme {
+                    var closed by rememberSaveable { mutableStateOf(false) }
+                    if (closed) Text("Returned to More") else HomeMapDestination.Content(MorePageContext(
+                        CollectionView(), ActiveRecords(), { closed = true }, {}, null, 0, {}, {}))
+                }
+            }
+        }
+        shown("Map of Living room")
+        tap("More")
+        shown("Returned to More")
+        app.onNodeWithText("Map of the home").assertDoesNotExist()
+    }
+
+    @Test
+    fun roomMapEditorReturnsToMapThenToTheExpandedRoomWithItsOtherTools() {
+        var left = 0
+        app.activityRule.scenario.onActivity { activity ->
+            activity.setContent { StiklingTheme { RoomsWithPages(CollectionView()) { left++ } } }
+        }
+        tap("Living room")
+        tap("About the room")
+        shown("Grow lights")
+        tap("Map of the room")
+        shown("Map of Living room")
+        tap("Arrange")
+        shown("Arrange Living room")
+        tap("Map of Living room")
+        shown("Colours")
+        tap("Living room")
+        shown("About the room")
+        shown("Readings")
+        shown("Grow lights")
+        shown("Shelf photos")
+        app.onNodeWithText("Add a room").assertDoesNotExist()
+        assertEquals(0, left)
+    }
+
+    @Test
+    fun twoRoomsHaveAHomeEditorWhichReturnsToTheSameHomeAndTheRoomList() {
+        runBlocking {
+            application.records.open().saveLocal(listOf(RawRecord.read(MainSpaces.collection, "places",
+                """{"id":"abcdef00-1234-4567-89ab-000000000002","name":"Hall"}""")))
+        }
+        app.activityRule.scenario.onActivity { activity ->
+            activity.setContent { StiklingTheme { RoomsWithPages(CollectionView()) { } } }
+        }
+        shown("Add a room")
+        tap("Map of the home")
+        tap("Arrange the home")
+        shown("Arrange the home")
+        tap("Map of the home")
+        shown("Arrange the home")
+        tap("Rooms")
+        shown("Add a room")
+        shown("Map of the home")
     }
 }

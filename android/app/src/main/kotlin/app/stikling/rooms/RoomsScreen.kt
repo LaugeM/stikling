@@ -72,6 +72,10 @@ import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.latestSettings
 import app.stikling.edits.NewerVersion
 import app.stikling.moving.Words
+import app.stikling.maps.MapPageKind
+import app.stikling.maps.MapPageRoute
+import app.stikling.maps.MapParent
+import app.stikling.maps.backTitle
 import app.stikling.rememberKeptListState
 import app.stikling.today.SubjectNames
 import kotlin.uuid.Uuid
@@ -124,6 +128,7 @@ internal fun RoomsScreen(
     backLabel: Int = R.string.back,
     /** Opens a page by its kind and id, like "readings:id". Null hides the rows that open pages. */
     openPage: ((String) -> Unit)? = null,
+    mapCaller: MapPageKind? = null,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsState()
@@ -139,6 +144,7 @@ internal fun RoomsScreen(
         access = roomsAccess(app, collection),
         openPage = openPage,
         onHistory = openPage?.let { open -> { placeId -> open("spot-history:$placeId") } },
+        mapCaller = mapCaller,
     )
 }
 
@@ -156,6 +162,7 @@ internal fun RoomsScreen(
     onHistory: ((String) -> Unit)? = null,
     openPage: ((String) -> Unit)? = null,
     person: RecordSpace = MainSpaces.person,
+    mapCaller: MapPageKind? = null,
 ) {
     val resources = LocalResources.current
     val names = remember(resources) { SubjectNames(resources) }
@@ -392,6 +399,7 @@ internal fun RoomsScreen(
         places.SaveableStateProvider(key) {
             val ready = if (open == null) listState is ListState.Ready else view != null
             val place = rememberKeptListState(space.id, ready)
+            val mapBack = if (stack.size <= 1) mapCaller?.backTitle(view?.room?.name ?: view?.place?.name) else null
             LazyColumn(
                 Modifier.widthIn(max = PageWidth).fillMaxWidth(),
                 state = place,
@@ -400,6 +408,8 @@ internal fun RoomsScreen(
                 when {
                     open == null -> list(
                         listState, words, date,
+                        mapBack = mapBack,
+                        openPage = openPage,
                         onBack = onBack,
                         backLabel = backLabel,
                         moveHome = if (access != null && openPage != null) ({ openPage("move:") }) else null,
@@ -442,6 +452,7 @@ internal fun RoomsScreen(
                         onUseAgain = if (access != null && view != null) {
                             { submit(Saving.Switch) { useAgain(view.place.id) } }
                         } else null,
+                        mapBack = mapBack,
                         onBack = popPage,
                         backLabel = if (stack.size == 1) backLabel else R.string.back,
                         onOpen = openPlace,
@@ -687,9 +698,9 @@ private fun refusalText(resources: android.content.res.Resources, refused: Place
 }
 
 @Composable
-private fun BackButton(label: Int, onBack: () -> Unit) {
+private fun BackButton(label: Int, onBack: () -> Unit, mapBack: String? = null) {
     TextButton(onClick = onBack, contentPadding = ButtonDefaults.TextButtonContentPadding) {
-        Text(stringResource(label))
+        Text(mapBack ?: stringResource(label))
     }
 }
 
@@ -697,12 +708,14 @@ private fun LazyListScope.list(
     state: ListState,
     words: Words,
     date: (LocalDate) -> String,
+    mapBack: String?,
+    openPage: ((String) -> Unit)?,
     onBack: () -> Unit, backLabel: Int, moveHome: (() -> Unit)?, place: (() -> Unit)?,
     onOpen: (String) -> Unit,
     onRetry: () -> Unit,
     onAdd: (() -> Unit)?,
 ) {
-    item(key = "back") { BackButton(backLabel, onBack) }
+    item(key = "back") { BackButton(backLabel, onBack, mapBack) }
     item(key = "heading") {
         Text(
             stringResource(R.string.rooms_title),
@@ -732,6 +745,20 @@ private fun LazyListScope.list(
                         stringResource(R.string.rooms_add_room), onAdd,
                         Modifier.padding(top = if (state.index.rooms.isEmpty()) 0.dp else 8.dp, bottom = 12.dp),
                     )
+                }
+            }
+            if (openPage != null && state.index.rooms.isNotEmpty()) {
+                item(key = "home-map") {
+                    OutlineButton(stringResource(R.string.map_home_title), {
+                        openPage(MapPageRoute(MapPageKind.Home, MapParent(MapParent.Kind.Rooms)).page())
+                    })
+                }
+                if (onAdd != null && state.index.rooms.size > 1) {
+                    item(key = "arrange-home") {
+                        OutlineButton(stringResource(R.string.map_home_edit_title), {
+                            openPage(MapPageRoute(MapPageKind.HomeEdit, MapParent(MapParent.Kind.Rooms)).page())
+                        })
+                    }
                 }
             }
             if (state.index.rooms.isNotEmpty() && moveHome != null) item(key = "moving-house") {
@@ -774,6 +801,7 @@ private fun LazyListScope.page(
     names: SubjectNames,
     leftMessage: String?,
     onUseAgain: (() -> Unit)?,
+    mapBack: String?,
     onBack: () -> Unit,
     backLabel: Int,
     onOpen: (String) -> Unit,
@@ -788,7 +816,7 @@ private fun LazyListScope.page(
     message: String?,
     busy: Boolean,
 ) {
-    item(key = "back") { BackButton(backLabel, onBack) }
+    item(key = "back") { BackButton(backLabel, onBack, mapBack) }
     when {
         state is PageState.Ready && state.id == open && state.view == null ->
             item(key = "gone") {
@@ -847,6 +875,9 @@ private fun LazyListScope.pageReady(
                 }
             }
         }
+    }
+    if (openPage != null) item(key = "room-map") {
+        OutlineButton(stringResource(R.string.map_show_map), { openPage(MapPageRoute.forPlace(view.place.id)) })
     }
     // What stands in the place itself comes first, with no spot heading
     subjectRows("here", view, names, spotName = null, indented = false)

@@ -6,6 +6,7 @@ import app.stikling.core.model.Place
 import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.PhotoSize
 import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.Places
@@ -34,6 +35,32 @@ class ShelfPhotoPagesTest {
         role: CollectionRole = CollectionRole.Editor, language: String = "en") =
         ShelfPhotoPageLoader.build(space,TimeZone.UTC,role,language,photos,marks,plants,batches,places)
     private val ctx get() = WriteContext(space,now,TimeZone.UTC,id(400)) { id(500) }
+
+    @Test fun openingASyncedShelfShowsItsPreviewThenFetchesTheFullPicture() = runTest {
+        val files = mutableMapOf(PhotoSize.Thumbnail to "preview")
+        var fetches = 0
+        val shown = mutableListOf<String?>()
+        suspend fun load(size: PhotoSize, online: Boolean) = showShelfImage(size, read = { files[it] },
+            fetchFull = { fetches++; if (online) files[PhotoSize.Full]="original"; online }, show = { shown.add(it) })
+        load(PhotoSize.Full, online=true)
+        assertEquals(listOf<String?>("preview","original"), shown)
+        assertEquals(1, fetches)
+        shown.clear()
+        load(PhotoSize.Full, online=true)
+        assertEquals(listOf<String?>("original"), shown)
+        assertEquals(1, fetches)
+        files.remove(PhotoSize.Thumbnail)
+        shown.clear()
+        load(PhotoSize.Thumbnail, online=false)
+        assertEquals(listOf<String?>("original"), shown)
+        assertEquals(1, fetches)
+        files.remove(PhotoSize.Full)
+        files[PhotoSize.Thumbnail]="offline preview"
+        shown.clear()
+        load(PhotoSize.Full, online=false)
+        assertEquals(listOf<String?>("offline preview"), shown)
+        assertEquals(2, fetches)
+    }
 
     @Test
     fun groupsMarksAndRankedSearchFollowTheShelfServiceInBothLanguages() {
@@ -207,7 +234,7 @@ class ShelfPhotoPagesTest {
         val plant = plant(3)
         val choice = build(listOf(photo),plants=listOf(plant)).picks(id(9)).items.single()
         fun confirm(previous: RawRecord?, target: String = id(9)) =
-            ShelfPhotoRules.confirmMark(id(8),previous,photo,plant,choice,target,ShelfPoint.center,CollectionRole.Editor,ctx)
+            ShelfPhotoRules.confirmMark(id(8),previous,photo,plant,choice,target,ShelfPoint.center,CollectionRole.Editor,ctx,emptyList(),null)
         val made = (confirm(null).single() as RecordWrite.New).record
         assertEquals(id(8),made.key.id)
         assertTrue(confirm(made).isEmpty())
@@ -298,10 +325,37 @@ class ShelfPhotoPagesTest {
             val shown = if (kind == "plants") build(listOf(photo),plants=listOf(plant(2)))
                 else build(listOf(photo),batches=listOf(row("propagations",2)))
             val choice = shown.picks(id(80)).items.single()
-            fun save() = ShelfPhotoRules.confirmMark(id(81),null,photo,raw,choice,id(80),ShelfPoint.center,CollectionRole.Editor,ctx)
+            fun save() = ShelfPhotoRules.confirmMark(id(81),null,photo,raw,choice,id(80),ShelfPoint.center,CollectionRole.Editor,ctx,emptyList(),null)
             if (accepted) assertEquals(1,save().size)
             else assertFailsWith<IllegalArgumentException>(raw.json) { save() }
         }
+    }
+
+    @Test fun anOldShelfChoiceCannotMarkASubjectThatHasLeftOrAddADuplicateAfterSync() {
+        val photo = picture(9)
+        val unexpected = mutableListOf<String>()
+        for (kind in listOf("plants","propagations")) {
+            val isPlant = kind == "plants"
+            val raw = row(kind,3,"nickname" to str("Picked"))
+            fun choices(item: RawRecord, marks: List<RawRecord> = emptyList()) =
+                build(listOf(photo),marks,plants=if (isPlant) listOf(item) else emptyList(),
+                    batches=if (isPlant) emptyList() else listOf(item)).picks(id(9)).items
+            val choice = choices(raw).single()
+            fun confirm(item: RawRecord, marks: List<RawRecord> = emptyList()) =
+                ShelfPhotoRules.confirmMark(id(8),null,photo,item,choice,id(9),ShelfPoint.center,CollectionRole.Editor,ctx,marks,null)
+            val former = if (isPlant) listOf(row(kind,3,"status" to str("GivenAway")),
+                row(kind,3,"pottedWithPlantId" to str(id(4))),row(kind,3,"livesElsewhere" to JsonPrimitive(true)))
+                else listOf(row(kind,3,"stage" to str("Done")),row(kind,3,"stage" to str("Failed")))
+            for (gone in former) {
+                assertTrue(choices(gone).isEmpty())
+                try { confirm(gone); unexpected += "$kind: ${gone.data}" } catch (_: IllegalArgumentException) { }
+            }
+            val synced = dot(7,9,3,choice.kind.name)
+            assertTrue(choices(raw,listOf(synced)).isEmpty())
+            try { confirm(raw,listOf(synced)); unexpected += "duplicate $kind" } catch (_: IllegalArgumentException) { }
+            assertEquals(1,confirm(raw,listOf(dot(6,10,3,choice.kind.name))).size) // a mark on another photo is allowed
+        }
+        assertTrue(unexpected.isEmpty(), "An obsolete pick was accepted: $unexpected")
     }
 
     private fun checkDeletionClocks(single: Boolean, photoFirst: Boolean) {
@@ -347,4 +401,25 @@ class ShelfPhotoPagesTest {
     @Test
     fun deletingAPhotoAlsoAdvancesEachDotsOwnSyncTimestamp() = checkDeletionClocks(single=false,photoFirst=false)
 
+
+    @Test fun pickingARoomByIdMustNotCreateANewRoomAfterARenameOrUseItsNamesake() {
+        val originalId = id(6)
+        val old = Places(listOf(Place(id=originalId, name="East shelf")))
+        val buttonText = old.nameOf(originalId)!!
+        val renamed = Places(listOf(Place(id=originalId, name="Fern shelf"), Place(id=id(7), name=buttonText)))
+        val destination = ShelfPhotoRules.placeForAdd(buttonText, renamed, CollectionRole.Editor, ctx, pickedId=originalId)
+        assertEquals(originalId, destination.id)
+        assertTrue(destination.writes.isEmpty())
+        val removed = Places(emptyList())
+        assertFailsWith<IllegalArgumentException> {
+            ShelfPhotoRules.placeForAdd(buttonText, removed, CollectionRole.Editor, ctx, pickedId=originalId)
+        }
+        val fresh = ShelfPhotoRules.placeForAdd(buttonText, removed, CollectionRole.Editor, ctx)
+        assertEquals(1, fresh.writes.size) // deliberately typed new room
+        val merged = Places(listOf(Place(id=originalId, mergedIntoId=id(7), deletedAt=now), Place(id=id(7), name="West shelf")))
+        assertEquals(id(7), ShelfPhotoRules.placeForAdd(buttonText, merged, CollectionRole.Editor, ctx, originalId).id)
+        for (role in listOf(CollectionRole.Helper,CollectionRole.Viewer)) assertFailsWith<IllegalArgumentException> {
+            ShelfPhotoRules.placeForAdd(buttonText, renamed, role, ctx, originalId)
+        }
+    }
 }

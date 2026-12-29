@@ -31,6 +31,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.stikling.crosses.LocalBreedingParentTitle
+import app.stikling.crosses.PropagateBookLinks
+import app.stikling.crosses.BatchCrossLinks
 import app.stikling.CollectionView
 import app.stikling.story.rememberGrowthRow
 import app.stikling.R
@@ -40,6 +43,7 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.propagations.*
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
+import app.stikling.maps.MapPageRoute
 import app.stikling.labels.LabelSelectionBar
 import app.stikling.labels.labelsPage
 import app.stikling.photos.AddPhoto
@@ -115,10 +119,20 @@ internal fun PropagationRoute(
             factory = PropagationActionsViewModel.Factory,
         )
         SideEffect { actions.visit(visit, selected) }
+        // Keep the detail's own place while its links cover it. A different batch starts at the top.
+        val profileList = key(selected) { rememberLazyListState() }
+        val notice = actions.notice?.takeIf { it.batchId == selected }
+        // A newly completed action is shown at the top, but returning from a link is not a new action.
+        LaunchedEffect(profileList, notice) { if (notice != null) profileList.scrollToItem(0) }
         val status by app.sync.state.collectAsStateWithLifecycle()
         // The two can arrive in different frames while the account changes
         val active = status.active?.takeIf { it.space == view.space }
         var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        var batchBackName by rememberSaveable { mutableStateOf<String?>(null) }
+        fun openBook(route: String, fromBatch: String? = null) {
+            batchBackName = fromBatch
+            pages = listOf("breeding:$route")
+        }
         val add = { pages = listOf(newBatchPage()) }.takeIf { active?.canEdit == true }
         val openImport = { pages = listOf("cutting-import:") }.takeIf { add != null && start == null }
         if (startNew && active != null) LaunchedEffect(Unit) {
@@ -127,7 +141,10 @@ internal fun PropagationRoute(
         }
         val doing = rememberBatchDoing(app, selected ?: start, active, view.revision, deleted = back)
         if (pages.isNotEmpty()) {
-            OpenPages(app, view, pages, if (pages.first().startsWith("cutting-import:")) R.string.propagate else R.string.back) { pages = it }
+            val fromBook = pages.first().startsWith("breeding:")
+            CompositionLocalProvider(LocalBreedingParentTitle provides batchBackName.takeIf { fromBook }) {
+                OpenPages(app, view, pages, if (fromBook || pages.first().startsWith("cutting-import:")) R.string.propagate else R.string.back) { pages = it }
+            }
         } else {
             // A split whose propagation wasn't shown before this page was left doesn't open it later. It is in the list.
             val activity = LocalActivity.current
@@ -166,7 +183,16 @@ internal fun PropagationRoute(
                     // A sheet still has to say that its batch was deleted.
                     LaunchedEffect(actions.hasOpenSheet) { if (!actions.hasOpenSheet) selected = null }
                     // The last one was deleted on a page that is about to be left
-                    if (doing?.isDeleting != true) empty(add, openImport)
+                    if (doing?.isDeleting != true) {
+                        if (start == null) BoxWithConstraints(Modifier.fillMaxSize()) {
+                            val viewport = maxHeight
+                            LazyColumn(Modifier.fillMaxSize()) {
+                                item { PropagateBookLinks(view) { openBook(it) } }
+                                // The empty state can scroll internally: give it a bounded viewport.
+                                item { Box(Modifier.heightIn(max = viewport)) { empty(add, openImport) } }
+                            }
+                        } else empty(add, openImport)
+                    }
                     return@Load
                 }
                 val rows = remember(list, progress, search) { list.filter(progress, search) }
@@ -180,6 +206,7 @@ internal fun PropagationRoute(
                                 BatchList(rows, search, progress, selected, state, text, photos,
                                     Modifier.fillMaxWidth().weight(1f), add,
                                     onImport = openImport,
+                                    breeding = { PropagateBookLinks(view) { openBook(it) } },
                                     selecting = selecting, picked = picked,
                                     onSelecting = {
                                         selecting = !selecting
@@ -242,17 +269,19 @@ internal fun PropagationRoute(
                                             BatchProfile(batch, history, text, photos, ProfileActions(
                                                 canLog = active?.canLog == true,
                                                 canEdit = active?.canEdit == true,
-                                                notice = actions.notice?.takeIf { it.batchId == batch.id },
+                                                breeding = { BatchCrossLinks(view, batch.id) { openBook(it, batch.displayName) } },
+                                                notice = notice,
                                                 open = { actions.open(it, batch.id, view.space) },
                                                 openPlant = openPlant ?: { pages = listOf("plant:$it") },
                                                 dismissNotice = actions::dismissNotice,
+                                                onMap = { place -> pages = listOf(MapPageRoute.forSubject(place, batch.id)) },
                                                 addPhoto = {
                                                     AddPhoto(PhotoTarget(view.space, SubjectType.Propagation, batch.id))
                                                 },
                                                 doing = doing,
                                                 correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
                                                 delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
-                                            ), growth = growth)
+                                            ), list = profileList, growth = growth)
                                         }
                                     }
                                 }
@@ -294,7 +323,8 @@ private fun <T : Any> Load(version: Any, read: suspend () -> T, content: @Compos
 private fun BatchList(
     rows: List<Batch>, search: String, progress: Progress, selected: String?,
     state: LazyListState, text: PropagationText, photos: LocalPhotos, modifier: Modifier, add: (() -> Unit)?,
-    onImport: (() -> Unit)?, selecting: Boolean, picked: List<String>, onSelecting: () -> Unit, onPicked: (String) -> Unit,
+    onImport: (() -> Unit)?, breeding: @Composable () -> Unit, selecting: Boolean, picked: List<String>,
+    onSelecting: () -> Unit, onPicked: (String) -> Unit,
     onFilter: (String, Progress) -> Unit, onOpen: (String) -> Unit,
 ) {
     LazyColumn(modifier, state = state, contentPadding = PaddingValues(16.dp),
@@ -318,6 +348,7 @@ private fun BatchList(
                 }
             }
         }
+        item(key = "breeding") { breeding() }
         item {
             OutlinedTextField(search, { onFilter(it, progress) }, Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.prop_list_search_label)) }, singleLine = true)

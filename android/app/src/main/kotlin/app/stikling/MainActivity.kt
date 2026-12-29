@@ -101,6 +101,7 @@ import app.stikling.propagations.ImportLink
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
 import app.stikling.round.OnePlantRoute
+import app.stikling.maps.LocalMapRound
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundRoute
 import app.stikling.round.RoundVisit
@@ -554,7 +555,7 @@ internal fun StiklingApp(
             // A plant's page can also be open from the search, which would otherwise stay on top
             // An order on Today opens on top of it. Another page is a case or a problem.
             fun openProblems(page: String) {
-                if (page.startsWith("order:")) {
+                if (page.startsWith("order:") || page.startsWith("plant:") || page.startsWith("breeding:")) {
                     todayPagesIn = collection.space.id
                     todayPages = listOf(page)
                     return
@@ -572,6 +573,7 @@ internal fun StiklingApp(
             }
             val report: (String) -> Unit = { plantId -> openProblems("report:$plantId") }
             CompositionLocalProvider(
+                LocalMapRound provides { request -> if (sync.active?.canRound == true) onStartRound(request) },
                 LocalUnsavedForms provides unsaved,
                 LocalOpenProblem provides ::openProblems,
                 LocalRowPhotos provides rowPhotos(sync.active?.space, collection.revision),

@@ -51,9 +51,9 @@ class NameWritesTest {
                 "note" -> NameWrites.saveNote(rows("nameNotes"),dictionary,enumValueOf<NoteLevel>(args.s("level")!!),args.s("genus"),args.s("species"),args.s("cultivar"),args.s("text"),c,editor)
                 "check" -> listOf(NameWrites.appendCheck(rows("plants"),rows("photos"),pid,LocalDate.parse(args.s("day")!!),args.s("how"),args.s("photo"),c,editor))
                 "notSame" -> listOf(TidyWrites.notTheSame(rows("putOffs"),fresh,pid,c,editor))
-                "removeTag" -> TidyWrites.removeTag(rows("plants"),args.s("tag"),c,editor).output()
-                "removeProduct" -> TidyWrites.removeProduct(rows("products"),rows("careLogs"),rows("propagationCareLogs"),rows("feeds"),rows("supplies"),pid,c,editor).output()
-                "removeMix" -> TidyWrites.removeMix(rows("soilMixes"),rows("plants"),rows("propagations"),pid,c,editor).output()
+                "removeTag" -> TidyWrites.removeTag(rows("plants"),rows("savedViews"),rows("careIntervals"),args.s("tag"),c,editor).output()
+                "removeProduct" -> TidyWrites.removeProduct(rows("products"),rows("careLogs"),rows("propagationCareLogs"),rows("feeds"),rows("supplies"),rows("feedMixings"),pid,c,editor).output()
+                "removeMix" -> TidyWrites.removeMix(rows("soilMixes"),rows("plants"),rows("propagations"),rows("soilBatches"),pid,c,editor).output()
                 else -> error(title)
             }
             if(expected.flag("refused")){assertFailsWith<IllegalArgumentException>(title){action()};continue}
@@ -77,15 +77,15 @@ class NameWritesTest {
         for(r in listOf(CollectionRole.Helper,CollectionRole.Viewer)){
             assertFailsWith<IllegalArgumentException>{SavedViewWrites.delete(emptyList(),pid,context,r)}
             assertFailsWith<IllegalArgumentException>{NameWrites.saveNote(emptyList(),CurrentNames(),NoteLevel.Genus,"Hoya",null,null,"Hi",context,r)}
-            assertFailsWith<IllegalArgumentException>{TidyWrites.removeProduct(emptyList(),emptyList(),emptyList(),emptyList(),emptyList(),pid,context,r)}
+            assertFailsWith<IllegalArgumentException>{TidyWrites.removeProduct(emptyList(),emptyList(),emptyList(),emptyList(),emptyList(),emptyList(),pid,context,r)}
         }
     }
 
     @Test fun foreignRowsAndUnreadableReferencesAreRefusedBeforeAChange(){
         val foreign=RecordSpace(RecordOwner.Collection,"another")
         assertFailsWith<IllegalArgumentException>{SavedViewWrites.delete(listOf(row("savedViews","\"name\":\"Me\"",foreign)),pid,context,editor)}
-        assertFailsWith<IllegalArgumentException>{TidyWrites.removeMix(listOf(row("soilMixes","\"name\":\"A\"")),listOf(row("plants","\"soilMixId\":123")),emptyList(),pid,context,editor)}
-        assertFailsWith<IllegalArgumentException>{TidyWrites.removeProduct(listOf(row("products","\"name\":\"A\"")),listOf(row("careLogs","\"products\":[{\"productId\":{}}]")),emptyList(),emptyList(),emptyList(),pid,context,editor)}
-        assertFailsWith<IllegalArgumentException>{TidyWrites.removeTag(listOf(row("plants","\"tags\":{}")),"red",context,editor)}
+        assertFailsWith<IllegalArgumentException>{TidyWrites.removeMix(listOf(row("soilMixes","\"name\":\"A\"")),listOf(row("plants","\"soilMixId\":123")),emptyList(),emptyList(),pid,context,editor)}
+        assertFailsWith<IllegalArgumentException>{TidyWrites.removeProduct(listOf(row("products","\"name\":\"A\"")),listOf(row("careLogs","\"products\":[{\"productId\":{}}]")),emptyList(),emptyList(),emptyList(),emptyList(),pid,context,editor)}
+        assertFailsWith<IllegalArgumentException>{TidyWrites.removeTag(listOf(row("plants","\"tags\":{}")),emptyList(),emptyList(),"red",context,editor)}
     }
 }

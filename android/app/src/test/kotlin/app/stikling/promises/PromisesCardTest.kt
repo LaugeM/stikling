@@ -563,6 +563,8 @@ class PromisesCardTest {
         waitForNode(menu)
         app.onNodeWithText("Promised and reserved").assertDoesNotExist()
         app.onNode(menu).performClick()
+        waitForNode(button(R.string.breeding_nav_plant_menu))
+        app.onNode(button(R.string.breeding_nav_plant_menu)).performScrollTo().performClick()
         waitForNode(button(R.string.plant_form_swap))
         app.onNode(button(R.string.plant_form_swap)).performScrollTo().performClick()
         waitFor(string(R.string.promises_sellers_promises_menu_hint))

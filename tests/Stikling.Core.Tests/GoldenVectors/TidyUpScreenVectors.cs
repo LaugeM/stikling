@@ -141,7 +141,8 @@ public partial class GoldenVectors
                         case "putOffs": puts.PutOffs[id] = Read<PutOff>(row); break;
                     }
                 }
-                var tidy = new TidyService(p, b, ph, places, pr, care, batchCare, feed, stock, mixes, puts);
+                var tidy = new TidyService(p, b, ph, places, pr, care, batchCare, feed, stock, mixes, puts,
+                    new FakeSoilBatchRepository(), new FakeFeedMixingRepository(), new FakeSavedViewRepository(), new FakeCareIntervalRepository());
                 var r = await tidy.GetAsync();
                 static object PlantRow(Plant plant) => new { plant.Id, name = plant.DisplayName };
                 cases.Add(new(name + " in " + language, new { language, rows = rows.Select(x => new { x.Kind, x.Row }).ToArray() }, new {

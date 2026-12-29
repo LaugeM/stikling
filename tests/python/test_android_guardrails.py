@@ -305,7 +305,29 @@ def ci_only_parallelism_keys(text):
     return sorted(found)
 
 
+RAW_REGEX = re.compile(r'Regex\(\s*"""(.*?)"""', re.S)
+FINE_IN_REGEX = re.compile(r"\\[pP]\{\w+\}|\\.|\[(?:\\.|[^\]\\])*\]|\{\d+(?:,\d*)?\}")
+
+
+def loose_brace_patterns(text):
+    """The raw regex patterns with a brace Android refuses. The JVM the tests run on takes them."""
+    return [p for p in RAW_REGEX.findall(text) if re.search(r"[{}]", FINE_IN_REGEX.sub("", p))]
+
+
 class AndroidGuardrails(unittest.TestCase):
+    def test_no_regex_has_a_loose_brace(self):
+        folders = (APP_MAIN, ANDROID / "core" / "src" / "commonMain", ANDROID / "storage" / "src" / "main")
+        wrong = {}
+        for path in (p for folder in folders for p in kotlin_files(folder)):
+            patterns = loose_brace_patterns(path.read_text(encoding="utf-8"))
+            if patterns:
+                wrong[relative(path)] = patterns
+        self.assertEqual({}, wrong, f"Write a brace in a regex as \\{{ or \\}}, or the page crashes on a phone: {wrong}")
+
+    def test_a_loose_brace_is_found(self):
+        self.assertEqual([r"\{(\d+)}"], loose_brace_patterns(r'''Regex("""\{(\d+)}""")'''))
+        self.assertEqual([], loose_brace_patterns(r'''Regex("""\{\d{2,}[^}]+\p{L}\}""")'''))
+
     def test_no_assumed_skips_in_golden_vector_tests(self):
         wrong = []
         for path in kotlin_test_files():

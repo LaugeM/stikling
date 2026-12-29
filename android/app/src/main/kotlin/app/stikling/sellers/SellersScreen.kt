@@ -110,7 +110,7 @@ internal fun sellersViewModelKey(space: RecordSpace) = "sellers|${space.owner.na
 
 /** The sellers pages, opened from More or Supplies. */
 @Composable
-internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit, fromSupplies: Boolean = true) {
+internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit, fromSupplies: Boolean = true, initialSeller: String? = null) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
@@ -120,7 +120,7 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit, fromS
     val active = sync.active?.takeIf { it.space == collection.space }
 
     // The open seller, or null for the list. The pages opened from a seller, the last one shown.
-    var openSellerId by rememberSaveable { mutableStateOf<String?>(null) }
+    var openSellerId by rememberSaveable(initialSeller) { mutableStateOf(initialSeller) }
     var openPages by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // The seller whose form has something typed in it that isn't saved, also while a page covers it
     var typedIn by rememberSaveable { mutableStateOf<String?>(null) }
@@ -192,6 +192,7 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit, fromS
     fun leaveSeller(sellerId: String) {
         drop(sellerId)
         openSellerId = null
+        if (initialSeller != null) onBack()
     }
     val back: () -> Unit = {
         model.clearProblem()
@@ -226,6 +227,7 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit, fromS
             }
             else -> holder.KeepPage("seller|$openId") {
                 SellerDetail(pages, text, model, collection, openId, active?.canEdit == true,
+                    fromLot = initialSeller != null,
                     typed = { if (it) typedIn = openId else if (typedIn == openId) typedIn = null }, back,
                     openPlant = { openPages = listOf("plant:$it") },
                     openPropagation = { openPages = listOf("propagation:$it") },
@@ -306,6 +308,7 @@ private fun SellerDetail(
     collection: CollectionView,
     sellerId: String,
     canEdit: Boolean,
+    fromLot: Boolean,
     /** Hears whether something is typed that isn't saved. */
     typed: (Boolean) -> Unit,
     back: () -> Unit,
@@ -442,7 +445,7 @@ private fun SellerDetail(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            BackButton(stringResource(R.string.promises_sellers_supplies_seller_back),
+            BackButton(stringResource(if (fromLot) R.string.breeding_nav_seed_lot else R.string.promises_sellers_supplies_seller_back),
                 if (current != null && editable) closeForm else back)
         }
         if (detail == null || entry == null) {

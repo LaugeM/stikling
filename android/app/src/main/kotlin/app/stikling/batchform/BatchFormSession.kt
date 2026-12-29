@@ -45,7 +45,7 @@ internal class BatchFormSession(
     override fun isStored(records: PlantFormRecords) = records.isBatchStored(subject.id)
 
     override fun opened(records: PlantFormRecords, stored: Boolean, now: Instant, kept: JsonObject?): Opened<BatchFormDraft> {
-        val request = if (stored) BatchFormRequest(id = subject.id) else BatchFormRequest(parentId = subject.parentId)
+        val request = if (stored) BatchFormRequest(id = subject.id) else BatchFormRequest(parentId = subject.parentId, lotId = subject.lotId)
         val data = records.batch(request, now, language)
             ?: kept?.let { records.replacing(RawRecord.read(space, RecordKinds.propagations.name, it.toString())).batch(request, now, language) }
             ?: return Opened(null)

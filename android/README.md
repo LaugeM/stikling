@@ -18,6 +18,8 @@ The debug app opens on Today, which shows what needs doing from the records on t
 
 From More or Away and quiet time, editors can print a plant-sitter sheet, save a PDF or share text. Instructions typed on the sheet stay in private storage on this phone, outside sync and backups. Away dates, sheet options and plant watering methods belong to the collection.
 
+Crosses and seeds under More opens the cross log, seed lots and stored pollen. The same book opens from Propagate. A plant can show the crosses it came from or was a parent in. Editors can start a cross with it as either parent or collect its pollen; Today can preselect matching stored pollen. Viewers and helpers can read the book but cannot change it.
+
 Select plants or propagations for labels, or print one from its page. Android can share PNGs with a label maker or print tape and sheets, including partially used sticker sheets. QR codes open the web app.
 
 From a plant, follow the family tree to another generation, or choose Print its story in the plant's menu to select photos and notes for a local print or PDF. The paper does not include prices or recipients. After three measurements of the same kind, plants and propagations show a growth chart above their history. Choose a point to jump to its exact entry. From a room or spot, What has lived here opens its past occupants, for helpers and viewers too. Back returns to the place you came from.
@@ -29,6 +31,8 @@ Money shows what was spent and brought in each year from the prices typed. Propa
 Editors can take stock room by room from More, from Plants or from the seasonal card on Today, and check the results before acting on missing plants. Tidy up is under More or Your data in Settings. It lists gaps and possible duplicates, and asks before removing an unused item. Its Recently removed row opens the collection's existing restore screen. Helpers and viewers do not see these editor actions.
 
 Under More, editors can open Tags to add a tag to several plants, rename a tag or merge two tags. Use the web app when a public page filter needs to follow the new name. Recently removed lets editors put back plants, cuttings, photos and notes removed in the last 30 days. Putting back a photo or note also brings back its plant or cutting if needed. The phone queues restored photos for upload.
+
+More → Rooms lists the rooms; More → Map of the home opens their map, before Shelf photos. Open a room or spot for its map, or choose Show on map on a placed plant or active propagation to find it there. With one current room the home map goes straight to its room map. Viewers and helpers can look; editing the layout needs permission to edit. Back returns to the same place in the menu or room page. The maps also have a list and buttons for moving and turning without dragging.
 
 Under More, Treatment recipes is in Care; Soil mixes, Fertiliser and products, and Feed mixes follow Pots in Supplies. All supplies opens these same catalogues as well as Orders, Sellers, Money and Pots. Use-by rows and search hits open the matching entry. An existing plant with no feeds can open Feed mixes from its watering form; logging a treatment with no recipes can open Treatment recipes. Back returns to the form without discarding it. Viewers and helpers can read feeds and treatment recipes and measure a mix without recording it. Soil mixes, products and catalogue writes are for editors.
 

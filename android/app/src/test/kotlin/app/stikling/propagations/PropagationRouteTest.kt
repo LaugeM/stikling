@@ -53,6 +53,53 @@ class PropagationRouteTest {
         ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    private fun openSeedlingsLinks(): String {
+        val crossId = "fe000000-0000-4000-8000-000000000001"
+        val lotId = "fe000000-0000-4000-8000-000000000002"
+        val seedling = RawRecord.read(main, "propagations",
+            """{"id":"$id","nickname":"Seedling 17","type":"Seed","seedLotId":"$lotId","startedOn":"2026-03-01","notes":"By the window"}""")
+        val cross = RawRecord.read(main, "crosses",
+            """{"id":"$crossId","name":"Window pair","podParentName":"Alfa","pollenParentName":"Beta","pollinatedOn":"2026-01-03"}""")
+        val lot = RawRecord.read(main, "seedLots", """{"id":"$lotId","crossId":"$crossId","genus":"Hoya"}""")
+        // The links cannot be in the first viewport even with a tall test display.
+        val entries = (1..30).map { n ->
+            val eventId = "fe100000-0000-4000-8000-" + n.toString().padStart(12, '0')
+            RawRecord.read(main, "timeline",
+                """{"id":"$eventId","subjectId":"$id","subjectType":"Propagation","kind":"Note","occurredAt":"2026-03-12T12:00:00Z","text":"Observation $n"}""")
+        }
+        runBlocking { app.records.open().saveLocal(entries + listOf(seedling, cross, lot)) }
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Seedling 17")
+        ui.onNodeWithText("Seedling 17").performClick()
+        waitFor("By the window")
+        val list = ui.onNode(hasScrollToIndexAction())
+        list.performScrollToKey("breeding")
+        val crossLink = "From the cross Window pair (Alfa × Beta)"
+        waitFor(crossLink)
+        ui.onNodeWithText(crossLink).performScrollTo()
+        return crossLink
+    }
+
+    @Test
+    fun aSeedlingsCrossLinkNamesItsPollenParent() {
+        openSeedlingsLinks()
+        ui.onNodeWithText("Pollen parent: Beta").assertExists()
+    }
+
+    @Test
+    fun aSeedlingsCrossAndLotReturnToItsPlaceInTheHistory() {
+        val crossLink = openSeedlingsLinks()
+        ui.onNodeWithText(crossLink).performClick()
+        waitFor("Window pair (Alfa × Beta)")
+        ui.onNode(hasAnyAncestor(hasTestTag("breedingBack")) and hasText("Seedling 17") and hasClickAction())
+            .performScrollTo().performClick()
+        waitFor(crossLink) // no second scroll through the thirty observations
+        ui.onNodeWithText("Hoya").performScrollTo().performClick()
+        waitFor("Sow from this lot")
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor(crossLink)
+    }
+
     @Test
     fun labelsOpenFromSelectionAndFromThePropagationMenu() {
         runBlocking { app.records.open().saveLocal(listOf(batch("Basil"))) }

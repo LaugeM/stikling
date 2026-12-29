@@ -1,6 +1,7 @@
 package app.stikling.today
 
 import app.stikling.R
+import app.stikling.core.sync.CollectionRole
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwayStretch
 import app.stikling.core.care.CareKind
@@ -40,11 +41,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-internal fun TodayData.ready(): TodayUi.Ready {
+internal fun TodayData.ready(role: CollectionRole = CollectionRole.Editor): TodayUi.Ready {
     val resources = RuntimeEnvironment.getApplication().resources
     val language = resources.getString(R.string.today_language)
     val sections = TodaySections.forDay(this, today, TimeZone.UTC, TodayRecords.now, language)
-    return TodayUiBuilder(resources, language).build(this, sections) as TodayUi.Ready
+    return TodayUiBuilder(resources, language).build(this, sections, role = role) as TodayUi.Ready
 }
 
 internal fun careData(count: Int) = TodayData(
@@ -87,6 +88,18 @@ class TodayExtrasTest {
     }
 
     private fun TodayUi.Ready.row(key: String) = todo.single { it.key == key }.rows.single()
+
+    @Test
+    fun floweringLinksToThePlantForEveryoneButOnlyEditorsCanStartWithItsMatchingPollen() {
+        val editor = data.ready().row("flowers")
+        assertEquals("plant:p", editor.open)
+        assertEquals("breeding:crosses/new?pod=p&stored=new", editor.recordCross)
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            val reader = data.ready(role).row("flowers")
+            assertEquals("plant:p", reader.open)
+            assertNull(reader.recordCross)
+        }
+    }
 
     @Test
     fun eachRowUsesTheDetailsOfItsOwnRecords() {

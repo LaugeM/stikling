@@ -85,15 +85,15 @@
     <comment>Line under a section on the Tidy up page.</comment>
   </data>
   <data name="HintTags" xml:space="preserve">
-    <value>No plant in your collection has these. They are only left on plants that are gone.</value>
+    <value>No plant in your collection, saved view or care interval uses these. They are only left on plants that are gone.</value>
     <comment>Line under a section on the Tidy up page.</comment>
   </data>
   <data name="HintProducts" xml:space="preserve">
-    <value>No care entry, feed or stock points at these.</value>
+    <value>No care entry, feed, mixed can or stock points at these.</value>
     <comment>Line under a section on the Tidy up page.</comment>
   </data>
   <data name="HintMixes" xml:space="preserve">
-    <value>No plant or cutting is in these.</value>
+    <value>No plant or cutting is in these, and no batch was mixed from them.</value>
     <comment>Line under a section on the Tidy up page.</comment>
   </data>
   <data name="And" xml:space="preserve">

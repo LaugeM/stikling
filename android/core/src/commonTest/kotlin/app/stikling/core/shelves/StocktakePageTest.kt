@@ -192,4 +192,139 @@ class StocktakePageTest {
         assertEquals(listOf(null,id(32)),page.rooms.single().cards.map { it.coverId })
         assertEquals(2,page.summary.noPhoto.size)
     }
+
+    @Test fun anOldRoomWithANullNameDoesNotPreventTheWholeWalk() {
+        val placed = record("plants", 1, "placeId" to JsonPrimitive(id(10)))
+        val unnamed = record("places", 10, "NAME" to JsonNull)
+        val room = StocktakePageLoader.build(today,"da",TimeZone.UTC,listOf(placed),listOf(unnamed),
+            emptyList(),emptyList()).rooms.single()
+        assertEquals(id(10),room.id)
+        assertEquals(id(1),room.cards.single().plant.id)
+        assertEquals(JsonNull,unnamed.data["NAME"])
+    }
+
+    @Test fun aPlantOrCompanionAlreadyDeletedInSyncIsNotPresentedAsHere() {
+        fun hidden(n: Int, vararg fields: Pair<String,JsonElement>) = record("plants", n,
+            "deletedAt" to JsonPrimitive("2026-12-20T10:00:00Z"), "DeletedAt" to JsonNull, *fields)
+        val shown = view(listOf(plant(1), hidden(2), hidden(3,"pottedWithPlantId" to JsonPrimitive(id(1)))))
+        assertEquals(listOf(id(1)),shown.rooms.flatMap { it.cards }.map { it.plant.id })
+        assertTrue(shown.rooms.single().cards.single().companions.isEmpty())
+    }
+
+    @Test fun stocktakeSalePricesUseThePersonsSeparatorsAndNeverSaveInvalidText() {
+        val p = plant(1)
+        val card = view(listOf(p)).summary.noPhoto.single().card
+        val form = assertNotNull(StocktakePageRules.openGone(card,false)).to(PlantStatus.Sold)
+        for (danish in listOf(false,true)) {
+            for (input in listOf("7,5","7.5")) {
+                val typed = form.price(input,danish)
+                val result = StocktakeDepartureEdit.plan(p,emptyList(),typed,listOf(p),
+                    app.stikling.core.edits.EditAnswers(),CollectionRole.Editor,ctx)
+                val saved = p.editToSave(result.writes.filterIsInstance<RecordWrite.Edit>().single().edits)
+                assertEquals(7.5,saved.data.webField("soldPrice")!!.jsonPrimitive.double)
+                assertEquals(if (danish) "7,5" else "7.5",
+                    app.stikling.core.plantform.PlantDeparture.read(saved.data)!!.priceBox(danish))
+            }
+            for (invalid in listOf("7,5,,","-","-7.5")) {
+                val typed = form.price("7,5",danish).price(invalid,danish)
+                assertNotNull(typed.priceProblem)
+                assertFailsWith<IllegalArgumentException> { StocktakeDepartureEdit.plan(p,emptyList(),typed,listOf(p),
+                    app.stikling.core.edits.EditAnswers(),CollectionRole.Editor,ctx) }
+            }
+            assertNull(form.price("",danish).priceProblem)
+        }
+    }
+
+
+    @Test fun actionsRecheckTheResolvedRoomLatestMarkAndPhotoAgainstTheResultThatWasShown() {
+        val p = record("plants",1,"placeId" to JsonPrimitive(id(30)))
+        fun read(room: Int, answer: String, photo: Boolean = false): StocktakeCard {
+            val places = listOf(record("places",10,"name" to JsonPrimitive("Green")),
+                record("places",20,"name" to JsonPrimitive("Green")),
+                record("places",30,"name" to JsonPrimitive("Shelf"),"roomId" to JsonPrimitive(id(room))))
+            val marks = listOf(record("stocktakeEntries",40,"on" to JsonPrimitive(today.toString()),
+                "plantId" to JsonPrimitive(id(1)),"answer" to JsonPrimitive(answer)))
+            val photos = if (photo) listOf(record("photos",50,"subjectType" to JsonPrimitive("Plant"),
+                "subjectId" to JsonPrimitive(id(1)))) else emptyList()
+            return StocktakePageLoader.build(today,"da",TimeZone.UTC,listOf(p),places,photos,marks).rooms.single().cards.single()
+        }
+        val opened = read(10,"NotFound")
+        val moved = read(20,"NotFound")
+        assertEquals(opened.location,moved.location)
+        assertFailsWith<StocktakeChanged> { moved.checkWalk(opened.position) }
+        assertFailsWith<StocktakeChanged> { moved.checkResult(opened.seenResult) }
+        assertFailsWith<StocktakeChanged> { read(10,"Here").checkResult(opened.seenResult) }
+        assertFailsWith<StocktakeChanged> { read(10,"NotFound",photo = true).checkResult(opened.seenResult) }
+        assertFailsWith<StocktakeChanged> { opened.checkWalk(null) } // pre-update saved tap
+        assertFailsWith<StocktakeChanged> { opened.checkResult(null) } // pre-update saved sheet
+        moved.checkWalk(moved.position)
+        moved.checkResult(moved.seenResult)
+    }
+
+    @Test fun anAnswerHiddenByADeletionIsNeitherShownReusedNorCleared() {
+        val p = plant(1)
+        val hidden = record("stocktakeEntries",2,"plantId" to JsonPrimitive(id(1)),"on" to JsonPrimitive(today.toString()),
+            "answer" to JsonPrimitive("Here"),"deletedAt" to JsonPrimitive("2026-12-21T11:00:00Z"),"DeletedAt" to JsonNull)
+        val card = view(listOf(p),listOf(hidden)).rooms.single().cards.single()
+        assertNull(card.mark)
+        val writes = StocktakePageRules.answer(card,StocktakeAnswer.NotFound,today,listOf(hidden),CollectionRole.Editor,ctx)
+        assertNotEquals(hidden.key, assertIs<RecordWrite.New>(writes.single()).record.key)
+        assertTrue(ShelfWrites(ctx,CollectionRole.Editor).clearToday(p.key.id,listOf(hidden)).isEmpty())
+    }
+
+    private fun place(n: Int, name: String, vararg fields: Pair<String,JsonElement>) =
+        record("places",n,"name" to JsonPrimitive(name),"updatedAt" to JsonPrimitive("2026-12-20T12:00:00Z"),*fields)
+
+    private fun checkDeletedPlace(assigned: Int, deleted: Int) {
+        val p = record("plants",1,"nickname" to JsonPrimitive("Mint"),"placeId" to JsonPrimitive(id(assigned)))
+        val locations = listOf(place(10,"Stuen"),place(11,"Hylden","roomId" to JsonPrimitive(id(10))))
+        val marked = record("stocktakeEntries",2,"plantId" to JsonPrimitive(p.key.id),
+            "on" to JsonPrimitive(today.toString()),"answer" to JsonPrimitive("NotFound"))
+        fun read(rows: List<RawRecord>) = StocktakePageLoader.build(today,"da",TimeZone.UTC,listOf(p),rows,
+            emptyList(),listOf(marked)).summary.notFound.single().card
+        val before = read(locations)
+        val sale = assertNotNull(StocktakePageRules.openGone(before,true)).to(PlantStatus.Sold).write("leftTo","A friend")
+        // Both would really save from this screen if nothing had changed in the directory.
+        assertEquals(1,StocktakePageRules.answer(before,StocktakeAnswer.Here,today,listOf(marked),CollectionRole.Editor,ctx).size)
+        assertEquals(2,StocktakeDepartureEdit.plan(p,emptyList(),sale,listOf(p),app.stikling.core.edits.EditAnswers(),
+            CollectionRole.Editor,ctx).writes.size)
+        val after = read(locations.map { row ->
+            if (row.key.id != id(deleted)) row else RawRecord.read(space,"places",JsonObject(row.data + mapOf(
+                "deletedAt" to JsonPrimitive("2026-12-21T10:00:00Z"),"DeletedAt" to JsonNull)).toString())
+        })
+        val writes = mutableListOf<RecordWrite>()
+        val answer = runCatching {
+            after.checkWalk(before.position)
+            writes += StocktakePageRules.answer(after,StocktakeAnswer.Here,today,listOf(marked),CollectionRole.Editor,ctx)
+        }
+        val departure = runCatching {
+            after.checkResult(before.seenResult)
+            writes += StocktakeDepartureEdit.plan(p,emptyList(),sale,listOf(p),app.stikling.core.edits.EditAnswers(),
+                CollectionRole.Editor,ctx).writes
+        }
+        assertTrue(writes.isEmpty(),"The old Here and sale must not plan any writes; got ${writes.size}.")
+        assertIs<StocktakeChanged>(answer.exceptionOrNull())
+        assertIs<StocktakeChanged>(departure.exceptionOrNull())
+        assertNotEquals(before.position,after.position)
+    }
+
+    @Test fun aSyncDeletedRoomRejectsBothTheOldRoomTapAndSale() = checkDeletedPlace(10,10)
+    @Test fun aSyncDeletedSpotRejectsBothTheOldRoomTapAndSale() = checkDeletedPlace(11,11)
+    @Test fun aSyncDeletedParentRoomRejectsBothOldActionsOnItsSpot() = checkDeletedPlace(11,10)
+
+    @Test fun aNormalMergedSpotStillResolvesToItsLiveTargetOnTheWalk() {
+        val p = record("plants",1,"placeId" to JsonPrimitive(id(11)))
+        val stamp = JsonPrimitive("2026-12-20T10:00:00Z")
+        val room = place(10,"Stuen")
+        val old = place(11,"Old shelf","roomId" to JsonPrimitive(id(10)),"deletedAt" to stamp,
+            "mergedIntoId" to JsonPrimitive(id(12)))
+        val target = place(12,"Hylden","roomId" to JsonPrimitive(id(10)))
+        val current = StocktakePageLoader.build(today,"da",TimeZone.UTC,listOf(p),listOf(room,old,target),
+            emptyList(),emptyList()).rooms.single().cards.single()
+        assertEquals(StocktakePosition(id(11),id(12),id(10)),current.position)
+        assertEquals("Stuen / Hylden",current.location)
+        current.checkWalk(current.position)
+        current.checkResult(current.seenResult)
+        assertEquals(1,StocktakePageRules.answer(current,StocktakeAnswer.Here,today,emptyList(),CollectionRole.Editor,ctx).size)
+    }
 }

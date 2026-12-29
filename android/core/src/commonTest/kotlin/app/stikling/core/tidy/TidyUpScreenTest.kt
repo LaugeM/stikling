@@ -117,7 +117,7 @@ open class TidyUpScreenTest {
         assertTrue(reads.isEmpty())
         val result = a.remove(c, CollectionRole.Editor, false, choice, choice)
         assertFalse(result.removed); assertTrue(result.writes.isEmpty())
-        assertEquals(listOf("products", "careLogs", "propagationCareLogs", "feeds", "supplies"), reads)
+        assertEquals(listOf("products", "careLogs", "propagationCareLogs", "feeds", "supplies", "feedMixings"), reads)
     }
 }
 

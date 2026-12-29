@@ -97,6 +97,7 @@ internal fun RoundScreen(
     modifier: Modifier = Modifier,
     onOnePlant: (() -> Unit)? = null,
     photo: ShowPhoto = { _, _, space -> Box(space) },
+    fromMap: Boolean = false,
 ) {
     KeepScreenOn()
     BackHandler(onBack = onClose)
@@ -107,7 +108,10 @@ internal fun RoundScreen(
             else -> null
         },
     )
-    val back = stringResource(R.string.round_back_today_button)
+    val backTitle = if (fromMap) state.mapBackName ?: stringResource(R.string.map_show_map)
+        else stringResource(R.string.round_back_today)
+    val back = if (fromMap) stringResource(R.string.round_back_to, backTitle)
+        else stringResource(R.string.round_back_today_button)
     // Nothing is drawn while loading, so a restored scroll waits here or it would be set back to the top.
     val scroll = if (state == RoundUi.Loading) remember { ScrollState(0) } else rememberScrollState()
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -122,7 +126,7 @@ internal fun RoundScreen(
             ) {
                 Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = null, Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.round_back_today))
+                Text(backTitle)
             }
             Column(Modifier.padding(start = 8.dp)) {
                 when (state) {
@@ -144,10 +148,10 @@ internal fun RoundScreen(
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Button(onClick = onClose, shape = Control) { Text(stringResource(R.string.round_back_today_button)) }
+                        Button(onClick = onClose, shape = Control) { Text(back) }
                     }
                     is RoundUi.Going -> Going(state, actions, onOnePlant, moved, photo)
-                    is RoundUi.Done -> Done(state, actions, onClose, onOnePlant, moved)
+                    is RoundUi.Done -> Done(state, actions, onClose, onOnePlant, moved, back)
                 }
             }
         }
@@ -433,6 +437,7 @@ private fun HandSwitch(on: Boolean, busy: Boolean, actions: RoundActions) {
 @Composable
 private fun Done(
     state: RoundUi.Done, actions: RoundActions, onClose: () -> Unit, onOnePlant: (() -> Unit)?, moved: Boolean,
+    back: String,
 ) {
     val colors = MaterialTheme.colorScheme
     Title(state.title, Modifier.padding(top = 8.dp, bottom = 16.dp).takesFocus(moved))
@@ -457,7 +462,7 @@ private fun Done(
     Announced { state.status?.let { Text(it, color = colors.error) } }
     Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = onClose, shape = Control, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.round_back_today_button), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
+            Text(back, style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
         }
         state.goThroughSkipped?.let {
             OutlineButton(
