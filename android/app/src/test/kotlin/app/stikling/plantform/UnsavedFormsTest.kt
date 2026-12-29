@@ -289,6 +289,31 @@ class UnsavedFormsTest {
     }
 
     @Test
+    fun aSavedShelfPhotoIsNotAskedAboutAfterItOpened() {
+        runBlocking { app.records.open().saveLocal(listOf(record("places", """{"id":"${id(5)}","name":"Green room"}"""))) }
+        app.collectionView.value = CollectionView(revision = 1)
+        tapTab("More")
+        await("Shelf photos")
+        ui.onNodeWithText("Shelf photos").performScrollTo().performClick()
+        await("Add a photo")
+        tap("Add a photo")
+        await("What is in the photo?")
+        ui.onNode(hasText("Green room") and hasClickAction() and !hasSetTextAction()).performScrollTo().performClick()
+        choosePhoto()
+        val save = hasText("Save") and hasClickAction() and isEnabled()
+        await(save)
+        ui.onNode(save).performScrollTo().performClick()
+        await("Mark plants")
+
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        await("Add a photo")
+        tapTab("More")
+
+        noQuestion()
+        await("Wishlist")
+    }
+
+    @Test
     fun aWishAndACoveredPropagationAreAskedAboutAtOnce() {
         startFromPropagateAndCover()
         typeAWish()
