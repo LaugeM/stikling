@@ -178,7 +178,7 @@ import kotlinx.serialization.json.*
     Action(button,!ui.saving){ui.submit {
         commit(r) {
             when(op){
-                "used"->listOf(soil.batch.setUsedUp(unchanged("soilBatches",src),used))
+                "used"->listOfNotNull(soil.batch.setUsedUp(unchanged("soilBatches",src),used))
                 "retire"->{
                     // The button acts on the state it showed. A newer decision stands, as on the web.
                     val row=find("soilMixes",src.txt("id"))
