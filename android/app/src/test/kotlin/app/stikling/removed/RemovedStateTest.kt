@@ -76,7 +76,7 @@ class RemovedStateTest {
 
     @Test fun aRemovedPropagationWithTheSameIdLeavesTheNoticeOfThePlant() = runBlocking {
         val cutting = RawRecord.read(owner.space, "propagations",
-            """{"id":"${raw.key.id}","updatedAt":"2026-01-14T09:00:00Z","deletedAt":"2026-01-14T09:00:00Z"}""")
+            """{"id":"${raw.key.id}","nickname":"Cutting","updatedAt":"2026-01-14T09:00:00Z","deletedAt":"2026-01-14T09:00:00Z"}""")
         store.saveLocal(listOf(raw, cutting))
         val s = state(this)
         s.load(owner, labels); yield()
