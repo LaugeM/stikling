@@ -61,6 +61,9 @@ object StocktakeDepartureEdit {
         if (!base.comesBack && actual.values == latest.opened) return StocktakeDepartureResult(emptyList(), left)
         val writes = FullPlantFormWrites.setStatus(now, changes, current, role, ctx)
         val previously = pottedAtOpening.associateBy { it.key } + (opened.key to opened)
+        // statusSince is only the day the status last changed. A status stored differently from the one the
+        // sheet opened on has been asked about by now, so its day raises no question of its own.
+        val statusAnswered = PlantRow(plantAsRead(now).data).statusNumber != PlantRow(plantAsRead(opened).data).statusNumber
         // The shared writer handles relatives and normalises other fields when a plant leaves.
         // Do not lose changes to any such field, or mark a newly attached plant without seeing it first.
         for (w in writes.filterIsInstance<RecordWrite.Edit>()) {
@@ -80,6 +83,7 @@ object StocktakeDepartureEdit {
                 val name = (edit.path.first() as JsonStep.Field).name
                 if (listOf("createdAt", "updatedAt").any { name.isWebField(it) }) continue
                 if (main && draft.opened.keys.any { name.isWebField(it) }) continue // already resolved by EditShape
+                if (main && statusAnswered && name.isWebField("statusSince")) continue
                 val was = old.data.webField(name) ?: JsonNull
                 val found = stored.data.webField(name) ?: JsonNull
                 if (was != found && found != (after.data.webField(name) ?: JsonNull)) throw StocktakeChanged()

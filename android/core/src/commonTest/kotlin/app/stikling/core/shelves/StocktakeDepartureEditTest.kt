@@ -40,6 +40,21 @@ class StocktakeDepartureEditTest {
         assertFailsWith<AskFirst> { save(c, newerAgain, EditAnswers().pick(conflict, EditChoice.Mine)) }
     }
 
+    @Test fun keepingMineSettlesAStatusChangedElsewhereOnAnEarlierDay() {
+        val c = card(row(1))
+        val current = listOf(row(1, "status" to "Died", "statusSince" to "2026-12-28"))
+        val conflict = (assertFailsWith<AskFirst> { save(c, current) }.question as EditQuestion.Newer).conflicts.single()
+        val result = save(c, current, EditAnswers().pick(conflict, EditChoice.Mine))
+        val saved = current.single().editToSave(result.writes.filterIsInstance<RecordWrite.Edit>().single().edits)
+        assertEquals(JsonPrimitive("Sold"), saved.data["status"])
+        assertEquals(JsonPrimitive("2026-12-29"), saved.data["statusSince"])
+    }
+
+    @Test fun aNewerStatusDayWithoutANewerStatusStillStopsTheWrite() {
+        val c = card(row(1))
+        assertFailsWith<StocktakeChanged> { save(c, listOf(row(1, "statusSince" to "2026-12-28"))) }
+    }
+
     @Test fun deletedOwnerIsNotBroughtBackWithoutChoiceAndNewerSourceFieldsAreKept() {
         val c = card(row(1, "futureValue" to "preserved"))
         val stripped = RawRecord.read(space, "plants", """{"id":"${id(1)}","deletedAt":"2026-12-29T13:00:00Z"}""")
