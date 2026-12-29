@@ -138,6 +138,7 @@ internal fun RemovedContent(
                 Text("${stringResource(id)} (${group.rows.size})", heading, style = MaterialTheme.typography.titleLarge)
             }
             items(group.rows, key = { "${it.item.kind}:${it.item.id}" }) { row ->
+                val ownerNotice = row.alsoPutsBack?.let { stringResource(R.string.recently_removed_removed_also_puts_back, it) }
                 Panel {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         thumbnail(row)
@@ -150,12 +151,13 @@ internal fun RemovedContent(
                                 else -> stringResource(R.string.today_days_ago_many, row.daysAgo.toString())
                             }
                             Muted(stringResource(R.string.recently_removed_removed_when, days))
-                            row.alsoPutsBack?.let { Muted(stringResource(R.string.recently_removed_removed_also_puts_back, it)) }
+                            ownerNotice?.let { Muted(it) }
                         }
                     }
                     val label = stringResource(R.string.recently_removed_put_back_named, row.title)
                     OutlineButton(stringResource(R.string.recently_removed_put_back), { restore(row) },
-                        Modifier.semantics { contentDescription = label }, enabled = !busy && !readError)
+                        Modifier.semantics { contentDescription = if (ownerNotice == null) label else "$label. $ownerNotice" },
+                        enabled = !busy && !readError)
                 }
             }
         }

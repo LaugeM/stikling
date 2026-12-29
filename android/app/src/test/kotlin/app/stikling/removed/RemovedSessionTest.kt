@@ -165,45 +165,124 @@ class RemovedSessionTest {
         assertEquals(listOf(id(2)), media.photoUploads(active.space, null, 10).map { it.id })
     }
 
-    @Test fun aFreshPhotoTapCannotRestoreToAnOwnerStillDeletedForSync() = runBlocking {
-        aFreshTapWithHiddenOwnerDeletion(RemovedKind.Photo)
+    @Test fun aPhotoRestoresItsHiddenPlantDeletionOnlyAfterTheOwnerIsShown() = runBlocking {
+        restoreWithHiddenOwner(RemovedKind.Photo, cutting = false)
     }
 
-    @Test fun aFreshNoteTapCannotRestoreToAnOwnerStillDeletedForSync() = runBlocking {
-        aFreshTapWithHiddenOwnerDeletion(RemovedKind.Note)
+    @Test fun aNoteRestoresItsHiddenPlantDeletionOnlyAfterTheOwnerIsShown() = runBlocking {
+        restoreWithHiddenOwner(RemovedKind.Note, cutting = false)
     }
 
-    private suspend fun aFreshTapWithHiddenOwnerDeletion(kind: RemovedKind) {
-        photoSet()
-        fun selected(page: RemovedPage) = rows(page).single { it.item.kind == kind }
-        val old = selected(session().load(labels))
-        val newer = "2026-01-15T09:00:00Z"
-        val mixedOwner = raw("plants", 1, """"nickname":"Fern","future":12,"DeletedAt":null""", newer)
-        store.saveLocal(listOf(mixedOwner))
-        val before = listOf(plant, photo, note).associate { it.key to store.find(it.key) }
-        val kinds = setOf("plants", "photos", "timeline")
-        val pending = store.pending(active.space, kinds, 10, null)
-        assertEquals(Instant.parse(newer), RecordStamp.read(mixedOwner.json, TimeZone.UTC)!!.deletedAt)
-        val fresh = selected(session().load(labels))
-        assertFalse(fresh.item.owner!!.isRemoved)
-        assertNull(fresh.alsoPutsBack)
-        assertEquals(RemovalSpellings(null, Instant.parse(newer)), fresh.ownerRemovalSpellings)
-        assertNull(session().restore(old, labels))
-        assertNull("A fresh ${kind.name} tap must not report success while its owner is still deleted for sync",
-            session().restore(fresh, labels))
-        for ((key, record) in before) assertEquals(record, store.find(key))
-        assertEquals(pending, store.pending(active.space, kinds, 10, null))
-        assertTrue(media.photoUploads(active.space, null, 10).isEmpty())
+    @Test fun aPhotoRestoresItsHiddenCuttingDeletionOnlyAfterTheOwnerIsShown() = runBlocking {
+        restoreWithHiddenOwner(RemovedKind.Photo, cutting = true)
+    }
 
-        // The user can retry once an update makes the owner unambiguously live.
-        val live = mixedOwner.edit(listOf(JsonEdit.Set(listOf(JsonStep.Field("deletedAt")), JsonNull)))
-        store.saveLocal(listOf(live))
-        assertNotNull(session().restore(selected(session().load(labels)), labels))
-        assertEquals(live, store.find(live.key))
-        assertNull(RecordStamp.read(store.find(if (kind == RemovedKind.Photo) photo.key else note.key)!!.json,
-            TimeZone.UTC)!!.deletedAt)
-        assertEquals(if (kind == RemovedKind.Photo) listOf(id(2)) else emptyList<String>(),
+    @Test fun aNoteRestoresItsHiddenCuttingDeletionOnlyAfterTheOwnerIsShown() = runBlocking {
+        restoreWithHiddenOwner(RemovedKind.Note, cutting = true)
+    }
+
+    private suspend fun restoreWithHiddenOwner(kind: RemovedKind, cutting: Boolean) {
+        val ownerKind = if (cutting) "propagations" else "plants"
+        val subject = if (cutting) "Propagation" else "Plant"
+        val name = if (cutting) "New fern" else "Fern"
+        val hidden = raw(ownerKind, 1, """"nickname":"$name","future":12,"DeletedAt":null""")
+        val key = listOf(JsonStep.Field("deletedAt"))
+        val live = hidden.edit(listOf(JsonEdit.Set(key, JsonNull)))
+        val other = raw(if (cutting) "plants" else "propagations", 1, """"nickname":"Other subject"""")
+        val child = if (kind == RemovedKind.Photo) raw("photos", 2, """"subjectId":"${id(1)}","subjectType":"$subject"""")
+            else raw("timeline", 3, """"subjectId":"${id(1)}","subjectType":"$subject","kind":"Note","text":"New root"""")
+        val separate = raw("timeline", 4, """"subjectId":"${id(1)}","subjectType":"$subject","kind":"Note","text":"Keep removed"""")
+        store.saveLocal(listOf(live, child, other, separate))
+        if (kind == RemovedKind.Photo) media.putPhoto(active.space, child.key.id, byteArrayOf(1), byteArrayOf(2), queue = false)
+        suspend fun selected() = rows(session().load(labels)).single { it.item.id == child.key.id }
+        val onlyChild = selected()
+        assertNull(onlyChild.alsoPutsBack)
+        store.saveLocal(listOf(hidden))
+        val before = listOf(hidden, child, other, separate).associate { it.key to store.find(it.key) }
+        val allKinds = before.keys.map { it.kind }.toSet()
+        val pending = store.pending(active.space, allKinds, 10, null)
+        suspend fun unchanged() {
+            for ((k, record) in before) assertEquals(record, store.find(k))
+            assertEquals(pending, store.pending(active.space, allKinds, 10, null))
+            assertTrue(media.photoUploads(active.space, null, 10).isEmpty())
+        }
+        assertEquals(Instant.parse(at), RecordStamp.read(hidden.json, TimeZone.UTC)!!.deletedAt)
+        assertNull("The old button only offered to restore the child", session().restore(onlyChild, labels))
+        unchanged()
+        val fresh = selected()
+        assertEquals(name, fresh.alsoPutsBack)
+        assertEquals(Instant.parse(at), fresh.item.owner?.removedAt)
+        assertEquals(RemovalSpellings(null, Instant.parse(at)), fresh.ownerRemovalSpellings)
+        var transactions = 0
+        val failCommit = object : RecordStore by store {
+            override suspend fun saveRestore(records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
+                batch: RestoreBatch?, checkActive: () -> Unit) {
+                transactions++
+                assertEquals(listOf(hidden.key, child.key), records.map { it.key })
+                throw IllegalStateException("synthetic transaction failure")
+            }
+        }
+        assertTrue(runCatching { session(failCommit).restore(fresh, labels) }.exceptionOrNull() is IllegalStateException)
+        assertEquals(1, transactions)
+        unchanged()
+        assertEquals(fresh, session().restore(fresh, labels)?.row)
+        val saved = store.find(hidden.key)!!
+        assertEquals(JsonNull, saved.data["deletedAt"])
+        assertEquals(JsonNull, saved.data["DeletedAt"])
+        assertEquals(JsonPrimitive(12), saved.data["future"])
+        assertNull(RecordStamp.read(saved.json, TimeZone.UTC)!!.deletedAt)
+        assertNull(RecordStamp.read(store.find(child.key)!!.json, TimeZone.UTC)!!.deletedAt)
+        assertEquals(other, store.find(other.key))
+        assertEquals(separate, store.find(separate.key))
+        store.markSent(pending)
+        assertEquals(setOf(hidden.key, child.key), store.pending(active.space, allKinds, 10, null).map { it.key }.toSet())
+        assertEquals(if (kind == RemovedKind.Photo) listOf(child.key.id) else emptyList<String>(),
             media.photoUploads(active.space, null, 10).map { it.id })
+        assertNull("A second tap must write nothing", session().restore(fresh, labels))
+    }
+
+    @Test fun anOwnerAlreadyRestoredWhileTheListIsOpenIsNotWrittenAgain() = runBlocking {
+        val hidden = raw("plants", 1, """"nickname":"Fern","future":12,"DeletedAt":null""")
+        photoSet()
+        store.saveLocal(listOf(hidden))
+        val visible = freshRow()
+        val back = hidden.edit(listOf(JsonEdit.Set(listOf(JsonStep.Field("deletedAt")), JsonNull)))
+        store.saveLocal(listOf(back))
+        assertNotNull(session().restore(visible, labels))
+        assertEquals(back, store.find(back.key))
+    }
+
+    @Test fun directlyRestoringThePlantRequiresItsDisplayedHiddenRemoval() = runBlocking {
+        directHiddenRemoval("plants", RemovedKind.Plant)
+    }
+
+    @Test fun directlyRestoringTheCuttingRequiresItsDisplayedHiddenRemoval() = runBlocking {
+        directHiddenRemoval("propagations", RemovedKind.Propagation)
+    }
+
+    private suspend fun directHiddenRemoval(ownerKind: String, kind: RemovedKind) {
+        val normal = raw(ownerKind, 1, """"nickname":"Fern","future":12""")
+        val hidden = raw(ownerKind, 1, """"nickname":"Fern","future":12,"DeletedAt":null""")
+        val newer = raw(ownerKind, 1, """"nickname":"Fern","future":12,"DeletedAt":null""", "2026-01-15T09:00:00Z")
+        suspend fun selected() = rows(session().load(labels)).single { it.item.kind == kind }
+        store.saveLocal(listOf(normal))
+        val old = selected()
+        store.saveLocal(listOf(hidden))
+        assertNull("Even with the same time the two deletion spellings changed", session().restore(old, labels))
+        assertEquals(hidden, store.find(hidden.key))
+        val firstHidden = selected()
+        assertEquals(Instant.parse(at), firstHidden.item.removedAt)
+        store.saveLocal(listOf(newer))
+        val pending = store.pending(active.space, setOf(ownerKind), 10, null)
+        assertNull(session().restore(firstHidden, labels))
+        assertEquals(newer, store.find(newer.key))
+        assertEquals(pending, store.pending(active.space, setOf(ownerKind), 10, null))
+        assertNotNull(session().restore(selected(), labels))
+        val back = store.find(newer.key)!!
+        assertEquals(JsonNull, back.data["DeletedAt"])
+        assertNull(RecordStamp.read(back.json, TimeZone.UTC)!!.deletedAt)
+        assertEquals(JsonPrimitive(12), back.data["future"])
+        assertTrue(session().load(labels).empty)
     }
 
     @Test fun aPhotoClickNeverUndoesAnOwnersNewerRemoval() = runBlocking {
