@@ -525,6 +525,21 @@ class MediaSyncTest {
     }
 
     @Test
+    fun aRestoredThumbnailWithoutAFullImageResumesOnlyOnce() = runTest {
+        photo(1, createdBy = SOMEONE)
+        media.putFetchedPhoto(home, id(1), PhotoSize.Thumbnail, thumb)
+        media.queuePhotoUpload(home, id(1))
+        recordsSent()
+        upload(CollectionRole.Helper)
+        assertEquals(1, notes().size)
+        assertEquals(1, upload().uploaded)
+        assertTrue(notes().isEmpty())
+        server.calls.clear()
+        upload()
+        assertTrue(server.calls.isEmpty())
+    }
+
+    @Test
     fun aForbiddenThumbnailIsNoLossWhenTheServerHasTheWholeImage() = runTest {
         takenPhoto(1)
         recordsSent()

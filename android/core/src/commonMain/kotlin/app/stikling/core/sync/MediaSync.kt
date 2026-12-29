@@ -297,25 +297,24 @@ class MediaSync(
 
     // Older versions also left these notes after a 403 or when a helper couldn't send a photo.
     // Requeue only live records. Never refresh an existing upload mark, since a refusal of those
-    // exact bytes must still apply. Queue first so a stop cannot lose the only reminder.
+    // exact bytes must still apply. Keep the note until the server confirms the upload.
     private suspend fun resumeUploads(
         space: RecordSpace, kind: String, allowed: (RawRecord) -> Boolean = { true },
     ) {
         val notes = records.mediaOnlyHere(space).filter { it.kind == kind }
         if (notes.isEmpty()) return
-        val photos = kind == SyncKinds.PHOTOS
-        val listed = if (photos) media.photoUploads(space, null, Int.MAX_VALUE)
-            else media.fileUploads(space, null, Int.MAX_VALUE)
-        val queued = listed.mapTo(mutableSetOf()) { it.id }
-        for (batch in notes.filterNot { it.id in queued }.chunked(SyncRules.BATCH_SIZE)) {
-            val live = records.findReadable(space, kind, batch.map { it.id }).filter {
-                !it.data.hasValue("deletedAt") && allowed(it)
+        media.withSpaceLock(space) {
+            val photos = kind == SyncKinds.PHOTOS
+            val listed = if (photos) media.photoUploads(space, null, Int.MAX_VALUE)
+                else media.fileUploads(space, null, Int.MAX_VALUE)
+            val queued = listed.mapTo(mutableSetOf()) { it.id }
+            for (batch in notes.filterNot { it.id in queued }.chunked(SyncRules.BATCH_SIZE)) {
+                for (record in records.findReadable(space, kind, batch.map { it.id })) {
+                    if (record.data.hasValue("deletedAt") || !allowed(record)) continue
+                    val id = record.key.id
+                    if (photos) media.queuePhotoUpload(space, id) else media.queueFileUpload(space, id)
+                }
             }
-            for (record in live) {
-                val id = record.key.id
-                if (photos) media.queuePhotoUpload(space, id) else media.queueFileUpload(space, id)
-            }
-            if (live.isNotEmpty()) records.forgetMediaOnlyHere(live.map { it.key })
         }
     }
 
@@ -333,7 +332,7 @@ class MediaSync(
         var refused = 0
         val person = guid(personId)
         resumeUploads(space, SyncKinds.PHOTOS) {
-            role == CollectionRole.Editor || HelperSync.maySend(SyncKinds.PHOTOS, it.json, personId, role)
+            HelperSync.maySend(SyncKinds.PHOTOS, it.json, personId, role)
         }
         var after: String? = null
         while (true) {
@@ -366,7 +365,7 @@ class MediaSync(
             val stored =
                 if (ours.isEmpty()) emptyMap()
                 else server.storedPhotos(collectionId, ours).associateBy { it.id }
-            // Only the full size matters here. A thumbnail can be made again from it.
+            // A thumbnail can be made again from the full size. Some restores have only a thumbnail.
             val whole = stored.values.filter { it.full }.map { it.id }.toMutableSet()
             for (id in ours) {
                 val there = stored[id]
@@ -395,6 +394,9 @@ class MediaSync(
                     val outcome =
                         if (bytes == null) UploadOutcome.NotHere
                         else server.uploadPhoto(collectionId, id, size, bytes)
+                    if (size == PhotoSize.Full && outcome == UploadOutcome.NotHere && (sent || there?.thumbnail == true)) {
+                        whole += id
+                    }
                     if (outcome == UploadOutcome.Full) {
                         forgetNotes(space, SyncKinds.PHOTOS, whole)
                         media.unlistPhotoUploads(space, done)

@@ -99,6 +99,7 @@ class AppSyncTest {
     /** How many pages the server has for the main collection. */
     private var pages = 1
     private val pushes = CopyOnWriteArrayList<String>()
+    private var refused = ""
     /** The cursor of each pull of the main collection. */
     private val pulls = CopyOnWriteArrayList<String>()
     private val store = MemoryRecordStore()
@@ -167,7 +168,7 @@ class AppSyncTest {
                 respond("""{"records":[],"next":1,"more":false}""")
             path.endsWith("/records") -> {
                 pushes.add(request.body.toByteArray().decodeToString())
-                respond("""{"newer":[],"refused":[]}""")
+                respond("""{"newer":[],"refused":[$refused]}""")
             }
             path.endsWith("/full") && request.method == HttpMethod.Get -> respond(photo)
             path.endsWith("/photos/stored") -> respond("""{"photos":[]}""")
@@ -325,6 +326,35 @@ class AppSyncTest {
         assertTrue(pushes.single().contains(plant.json))
         assertFalse(store.isPending(plant.key))
         assertTrue(store.onlyHere(work.space).records.isEmpty())
+    }
+
+    @Test
+    fun aRoleRefusalAfterMeWaitsForAnotherSyncWithoutRequestingAJob() = exercise {
+        shown()
+        finished()
+        val plant = record("plants", raw, own)
+        store.saveLocal(listOf(plant))
+        refused = """{"index":0,"reason":"A helper can't change this kind of record."}"""
+        val result = refreshed()
+        assertFalse(result.failed)
+        assertEquals(0, result.pending)
+        assertEquals(1, pushes.size)
+        assertEquals(plant.key, store.onlyHere(own).turnedAway.single().key)
+        assertTrue(jobs.isEmpty())
+        val calls = meCalls()
+        assertTrue(runJob())
+        assertEquals(calls, meCalls())
+
+        homeRole = "helper"
+        refused = ""
+        assertEquals(0, refreshed().pending)
+        assertEquals(1, pushes.size)
+        homeRole = "editor"
+        assertFalse(refreshed().failed)
+        assertEquals(2, pushes.size)
+        assertEquals(pushes.first(), pushes.last())
+        assertFalse(store.isPending(plant.key))
+        assertTrue(store.onlyHere(own).records.isEmpty())
     }
 
     @Test

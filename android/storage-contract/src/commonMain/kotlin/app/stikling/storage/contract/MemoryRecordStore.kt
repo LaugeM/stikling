@@ -114,6 +114,7 @@ class MemoryRecordStore : SignInStore {
         }
         records = next
         marks = changes
+        dropped = dropped.filterKeys { it.space != source }
         mediaNotes = mediaNotes.filter { it.space != source }.toSet()
         0
     }

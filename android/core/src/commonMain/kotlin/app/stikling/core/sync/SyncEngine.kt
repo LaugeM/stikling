@@ -300,10 +300,9 @@ class SyncEngine(
                 refused += refusals.size
                 store.noteRefused(refusals.map { WaitingItem(it.key, it.mark) })
             }
-            if (denied.isNotEmpty()) {
-                blocked += denied.size
-                store.blockPending(denied.filterNot { it.blocked })
-            }
+            blocked += denied.size
+            val newlyBlocked = denied.filterNot { it.blocked }
+            if (newlyBlocked.isNotEmpty()) store.blockPending(newlyBlocked)
         }
         return SyncResult(received + newer, sent, refused, blocked, more = more)
     }

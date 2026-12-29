@@ -205,6 +205,7 @@ abstract class RecordStoreContract {
         val photo = record(old, "photos", id = secondId)
         store.saveFromServer(listOf(ServerCopy(sent, null), ServerCopy(photo, null)))
         store.saveLocal(listOf(record(old, id = secondId)))
+        store.blockPending(store.pending(old, setOf("plants"), 10, null))
 
         assertEquals(listOf(photo.key), store.readableKeys(old, setOf("photos")))
         assertEquals(0, store.moveSignedOut(old, collection, TimeZone.UTC))
@@ -996,6 +997,7 @@ abstract class RecordStoreContract {
         assertEquals(listOf(0, 0, 1), store.counts(home))
         store.saveFromServer(listOf(ServerCopy(photo, null)))
         assertEquals(listOf(WaitingItem(photo.key, "")), store.onlyHere(home).media)
+        assertEquals(listOf(photo.key), store.mediaOnlyHere(home))
         assertTrue(store.onlyHere(signedInCollection("alex", "home")).media.isEmpty())
         store.removePerson("sam", emptySet())
         assertTrue(store.onlyHere(home).media.isEmpty())
