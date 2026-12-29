@@ -92,22 +92,25 @@ class OwnFieldsPageLoader(private val store: RecordStore, private val space: Rec
                     if (!fits(FieldKind.Date, value)) count.notDate++
                 }
             }
-            val rows = defs.map { raw ->
-                val data = raw.data
-                val rawKind = data.webField("kind") as? JsonPrimitive
-                val kind = rawKind?.takeIf { it.isString }?.let { DotNetEnum.parse(it.content, FieldKind.entries) }
-                    ?: FieldKind.Text
-                val choices = data.webField("choices")?.let { list ->
-                    require(list is JsonArray)
-                    list.map { require(it is JsonPrimitive && it.isString); it.content }
-                }.orEmpty()
-                val c = counts[raw.key.id] ?: Counts()
-                OwnFieldsPageRow(raw.key.id, data.text("name").orEmpty(), kind, choices, data.bool("isLink") ?: false,
-                    data.bool("severalPicks") ?: false, c.uses, c.multiple, c.notNumber, c.notDate)
-            }
+            val rows = defs.map { raw -> definition(raw, counts[raw.key.id] ?: Counts()) }
             // sortedWith is stable: equal names retain repository order, as in LINQ OrderBy.
             val order = displayNameOrder(danish)
             return rows.sortedWith { a, b -> order.compare(a.name, b.name) }
+        }
+
+        internal fun definition(raw: RawRecord): OwnFieldsPageRow = definition(raw, Counts())
+
+        private fun definition(raw: RawRecord, c: Counts): OwnFieldsPageRow {
+            val data = raw.data
+            val rawKind = data.webField("kind") as? JsonPrimitive
+            val kind = rawKind?.takeIf { it.isString }?.let { DotNetEnum.parse(it.content, FieldKind.entries) }
+                ?: FieldKind.Text
+            val choices = data.webField("choices")?.let { list ->
+                require(list is JsonArray)
+                list.map { require(it is JsonPrimitive && it.isString); it.content }
+            }.orEmpty()
+            return OwnFieldsPageRow(raw.key.id, data.text("name").orEmpty(), kind, choices, data.bool("isLink") ?: false,
+                data.bool("severalPicks") ?: false, c.uses, c.multiple, c.notNumber, c.notDate)
         }
 
         private fun fits(kind: FieldKind, value: String): Boolean {

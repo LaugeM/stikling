@@ -107,6 +107,102 @@ class TransferSessionTest {
         assertEquals("a;b", readPhoneSheet("Name;Acquired\n\"a;b\";20/12/2026",true).rows.single().first())
     }
 
+    @Test fun deletionHiddenFromWebCannotPassTheImportLockOrBeChangedByUndo() = runBlocking {
+        val s = session()
+        val kind = ImportKind.Plants
+        val source = "Kaldenavn;Mærke\nÆble;Blå"
+        val at = "2026-10-14T11:59:00Z"
+        fun field(exact: String?) = RawRecord.read(dst, "ownFields", buildJsonObject {
+            put("id", roomId); put("name", "Mærke"); put("kind", "Choice")
+            put("choices", buildJsonArray { add("Rød"); add("Grøn") }); put("updatedAt", at)
+            put("deletedAt", JsonPrimitive(exact)); put("DeletedAt", JsonNull)
+        }.toString())
+        suspend fun plan(custom: String) = s.planImport(s.importing(kind), source, true, custom, DateOrder.DayFirst, true)
+        store.saveLocal(listOf(field(null)))
+        val approved = plan("")
+        val custom = JsonArray(approved.matches.map(::encodeMatch)).toString()
+        val gone = field(at)
+        store.saveLocal(listOf(gone))
+        val receipt = SyntheticFile()
+        assertTrue(runCatching {
+            s.add(kind, approved.sheet, approved.matches, approved.dates.order, approved.rows) { receipt.save(ImportJournal(it).encode()) }
+        }.isFailure)
+        assertNull(receipt.text)
+        assertTrue(store.list(dst, "plants").isEmpty())
+        assertEquals(0, notified)
+        val fresh = plan(custom)
+        assertNotEquals(approved.stamp, fresh.stamp)
+        assertEquals(Column.AboutLine, fresh.matches.last().field)
+        val saved = s.add(kind, fresh.sheet, fresh.matches, fresh.dates.order, fresh.rows) {}
+        val plant = checkNotNull(store.find(saved.records.single { it.key.kind == "plants" }.key))
+        assertEquals(JsonPrimitive("Mærke: Blå"), plant.data["notes"])
+        assertEquals(gone, store.find(gone.key))
+        s.undo(ImportJournal.decode(dst, ImportJournal(saved, ImportPhase.Imported).encode()).receipt)
+        assertEquals(gone, store.find(gone.key))
+    }
+
+    @Test fun aRemovedDefinitionCannotBeReactivatedByAnOldImportApproval() = runBlocking {
+        val s = session()
+        val kind = ImportKind.Plants
+        val source = "Kaldenavn;Mærke\nÆble;Blå"
+        suspend fun plan(custom: String) = s.planImport(s.importing(kind), source, true, custom, DateOrder.DayFirst, true)
+        val approved = plan("")
+        val custom = JsonArray(approved.matches.map(::encodeMatch)).toString()
+        val gone = RawRecord.read(dst, "ownFields",
+            """{"id":"$roomId","name":"Mærke","kind":"Choice","choices":["Rød","Grøn"],"deletedAt":"2026-10-12T12:00:00Z"}""")
+        store.saveLocal(listOf(gone))
+        var receiptSaved = false
+        assertTrue(runCatching {
+            s.add(kind, approved.sheet, approved.matches, approved.dates.order, approved.rows) { receiptSaved = true }
+        }.isFailure)
+        assertFalse(receiptSaved)
+        assertEquals(gone, store.find(gone.key))
+        assertTrue(store.list(dst, "plants").isEmpty())
+        assertEquals(0, notified)
+
+        val fresh = plan(custom)
+        assertNotEquals(approved.stamp, fresh.stamp)
+        assertEquals(roomId, fresh.matches.last().own?.restoring?.id)
+        val restoredDraft = plan(JsonArray(fresh.matches.map(::encodeMatch)).toString())
+        assertEquals(fresh.stamp, restoredDraft.stamp)
+        val saved = s.add(kind, fresh.sheet, fresh.matches, fresh.dates.order, fresh.rows) {}
+        val field = checkNotNull(store.find(gone.key))
+        assertEquals(listOf("Rød","Grøn","Blå"), field.data.getValue("choices").jsonArray.map { it.jsonPrimitive.content })
+        val recovered = ImportJournal.decode(dst, ImportJournal(saved, ImportPhase.Imported).encode())
+        s.undo(recovered.receipt)
+        val removedAgain = checkNotNull(store.find(gone.key))
+        assertTrue(removedAgain.isDeleted())
+        assertEquals(gone.data["choices"], removedAgain.data["choices"])
+        assertEquals(gone.data["kind"], removedAgain.data["kind"])
+    }
+
+    @Test fun syncedFieldMustBeReviewedEvenWithManuallyMatchedColumns() = runBlocking {
+        val s = session()
+        val kind = ImportKind.Plants
+        val source = "Nickname;Mark\nMint;Blue"
+        val first = s.planImport(s.importing(kind), source, true, "", DateOrder.DayFirst, true)
+        val custom = JsonArray(first.matches.map(::encodeMatch)).toString()
+        val approved = s.planImport(s.importing(kind), source, true, custom, DateOrder.DayFirst, true)
+        val field = rec("ownFields", roomId, "name" to "Mark", "kind" to "Number")
+        store.saveLocal(listOf(field))
+
+        var receiptSaved = false
+        assertTrue(runCatching {
+            s.add(kind, approved.sheet, approved.matches, approved.dates.order, approved.rows) { receiptSaved = true }
+        }.isFailure)
+        assertFalse(receiptSaved)
+        assertTrue(store.list(dst, "plants").isEmpty())
+        assertEquals(0, notified)
+        val refreshed = s.planImport(s.importing(kind), source, true, custom, DateOrder.DayFirst, true)
+        assertNotEquals(approved.stamp, refreshed.stamp)
+        assertEquals(roomId, refreshed.matches.last().own?.existingId)
+        assertEquals("ProblemOwnNumber", refreshed.rows.single().problems.single().resource)
+        val added = s.add(kind, refreshed.sheet, refreshed.matches, refreshed.dates.order, refreshed.rows) {}
+        val plant = added.records.single { it.key.kind == "plants" }
+        assertEquals("Mark: Blue", plant.data.getValue("notes").jsonPrimitive.content)
+        assertEquals(field, store.find(field.key))
+    }
+
     @Test fun changedParentWithIdenticalNameRequiresAnotherReview() = runBlocking {
         val s=session()
         val kind=ImportKind.Propagations
@@ -160,7 +256,7 @@ class TransferSessionTest {
         val sheet = ImportSheet.read("Name;Room\nSynthetic mint;Synthetic room\nSynthetic cactus;Synthetic room")
         val data = s.importing(kind)
         val order = DateOrder.DayFirst
-        val matches = ImportColumns.suggest(kind, sheet, emptyList(), order, LocalDate(2026,1,1), false)
+        val matches = ImportColumns.suggest(kind, sheet, data.definitions, order, LocalDate(2026,1,1), false)
         val preview = s.preview(data, sheet, matches, order)
         val disk = SyntheticFile()
         val original = ImportCheckpoint(disk, SyntheticFile())
@@ -228,7 +324,7 @@ class TransferSessionTest {
     }
     @Test fun sameRowsCannotBeImportedAgainAndUndoKeepsNewerEdits()=runBlocking{
         val s=session();val kind=ImportKind.Plants;val sheet=ImportSheet.read("Name\nSynthetic Coleus")
-        val data=s.importing(kind);val order=DateOrder.DayFirst;val matches=ImportColumns.suggest(kind,sheet,emptyList(),order,LocalDate(2026,1,1),false)
+        val data=s.importing(kind);val order=DateOrder.DayFirst;val matches=ImportColumns.suggest(kind,sheet,data.definitions,order,LocalDate(2026,1,1),false)
         val selected=s.preview(data,sheet,matches,order)
         val done=s.add(kind,sheet,matches,order,selected){}
         assertEquals(1,done.added.size)
@@ -257,7 +353,7 @@ class TransferSessionTest {
         val s=session();val kind=ImportKind.Plants
         val sheet=ImportSheet.read("Name;Room\nSynthetic Ficus;Bench\nSynthetic Mint;Bench")
         val data=s.importing(kind);val order=DateOrder.DayFirst
-        val matches=ImportColumns.suggest(kind,sheet,emptyList(),order,LocalDate(2026,1,1),false)
+        val matches=ImportColumns.suggest(kind,sheet,data.definitions,order,LocalDate(2026,1,1),false)
         val done=s.add(kind,sheet,matches,order,s.preview(data,sheet,matches,order)){}
         val room=done.records.single{it.key.kind=="places"}
         val newer=room.edit(listOf(JsonEdit.Set(listOf(JsonStep.Field("name")),JsonPrimitive("Renamed elsewhere"))))

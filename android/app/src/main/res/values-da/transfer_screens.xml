@@ -338,4 +338,6 @@
   <string name="transfer_sheet_limit">Del filen op i mindre lister med højst 2.000 rækker inklusive overskrifter og 100 kolonner.</string>
   <string name="transfer_review_changed">Forhåndsvisningen har ændret sig. Gå tilbage til kolonnerne, og vælg rækkerne igen.</string>
   <string name="transfer_import_cant_save">Importen kunne ikke gemmes på enheden. Tjek, om der er ledig plads, og prøv igen.</string>
+  <string name="transfer_import_unclosed_quote" formatted="false">"Der mangler et afsluttende anførselstegn i en celle. Sæt det ind, og prøv igen."</string>
+  <string name="transfer_import_restore_field" formatted="false">"Gendan felt: {0}"</string>
 </resources>

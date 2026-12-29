@@ -137,6 +137,8 @@ internal val transferStrings:Map<String,Int> = mapOf(
     "Account.ProblemWholeDay" to R.string.r7_transfer_account_problemwholeday,
     "Account.SignInTryAgain" to R.string.r7_transfer_account_signintryagain,
     "Catalogue.LinkFromMoving" to R.string.r7_transfer_catalogue_linkfrommoving,
+    "Import.UnclosedQuote" to R.string.transfer_import_unclosed_quote,
+    "Import.RestoreField" to R.string.transfer_import_restore_field,
     "Import.UndoConflict" to R.string.r7_transfer_import_undoconflict,
     "Import.UncertainAdd" to R.string.r7_transfer_import_uncertainadd,
     "Import.UncertainUndo" to R.string.r7_transfer_import_uncertainundo,
