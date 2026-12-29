@@ -11,6 +11,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
@@ -30,6 +33,8 @@ import app.stikling.core.model.*
 import app.stikling.core.sync.PhotoSize
 import app.stikling.edits.*
 import app.stikling.labels.Options
+import app.stikling.labels.PrintRead
+import app.stikling.labels.canHandOff
 import app.stikling.labels.Tick
 import app.stikling.labels.TickText
 import app.stikling.plantform.FormPlace
@@ -98,6 +103,8 @@ internal fun SitterSheet(
         }
         var loadFailed by remember { mutableStateOf(false) }
         var seq by remember { mutableIntStateOf(0) }
+        var readForOutput by remember { mutableStateOf<PrintRead?>(null) }
+        val requested = PrintRead(view.revision, seq)
         LaunchedEffect(active, view, seq) {
             loadFailed = false
             try {
@@ -116,6 +123,7 @@ internal fun SitterSheet(
                 if (app.sync.state.value.active == active) {
                     session = s
                     data = d
+                    readForOutput = requested
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -147,6 +155,7 @@ internal fun SitterSheet(
         var busy by remember { mutableStateOf(false) }
         var saveFailed by remember { mutableStateOf(false) }
         var printFailed by remember { mutableStateOf(false) }
+        var previewChanged by remember { mutableStateOf(false) }
         var printing by remember { mutableStateOf(false) }
         DisposableEffect(copy, active) {
             onDispose {
@@ -266,6 +275,16 @@ internal fun SitterSheet(
                         return@Column
                     }
             val p = remember(d, today, words) { SitterPageRules.build(d, today, zone, words) }
+            val prepared = readForOutput
+            val shownDay = today
+            fun currentOutput(): Boolean {
+                val now = app.collectionView.value
+                return prepared.canHandOff(
+                    PrintRead(now.revision, seq),
+                    app.sync.state.value.active == active && now.space == active.space,
+                    field == null && !busy && data === d && today == shownDay,
+                )
+            }
             val choices = p.choices
             val current = field
             val editHeading =
@@ -480,11 +499,12 @@ internal fun SitterSheet(
             if (p.showNoPace) Text(stringResource(R.string.sitter_sheet_no_pace))
             PrimaryButton(
                 text = stringResource(R.string.sitter_sheet_print),
-                enabled = !printing && current == null,
+                enabled = !printing && current == null && currentOutput(),
                 onClick = {
-                    if (!printing) {
+                    if (!printing && currentOutput()) {
                         printing = true
                         printFailed = false
+                        previewChanged = false
                         scope.launch {
                             try {
                                 val images = mutableMapOf<String, String>()
@@ -520,10 +540,8 @@ internal fun SitterSheet(
                                     withContext(Dispatchers.Default) {
                                         sitterHtml(p, words, images)
                                     }
-                                if (app.sync.state.value.active == active)
-                                    printSitter(context, p.title, html) {
-                                        app.sync.state.value.active == active
-                                    }
+                                previewChanged = !currentOutput() ||
+                                    !printSitter(context, p.title, html, ::currentOutput)
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (_: Exception) {
@@ -536,10 +554,12 @@ internal fun SitterSheet(
                 },
             )
             TextButton(
-                enabled = current == null,
+                enabled = current == null && currentOutput(),
                 onClick = {
+                    previewChanged = !currentOutput()
+                    if (previewChanged) return@TextButton
+                    printFailed = false
                     try {
-                        check(app.sync.state.value.active == active)
                         context.startActivity(
                             Intent.createChooser(
                                 Intent(Intent.ACTION_SEND)
@@ -555,15 +575,18 @@ internal fun SitterSheet(
             ) {
                 Text(stringResource(R.string.wishes_wishlist_share_as_text))
             }
-            if (printFailed) Text(stringResource(R.string.sitter_sheet_share_failed))
+            if (previewChanged) Text(stringResource(R.string.print_preview_changed),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            else if (printFailed) Text(stringResource(R.string.sitter_sheet_share_failed))
             Text(p.title, style = MaterialTheme.typography.headlineSmall)
             Text(p.header)
+            val visibleSheet = remember(p, words) { p.forSitter(words) }
             p.generalNote?.let { Text(it) }
             p.box.check.forEach { Text(it) }
             p.box.steps.forEach { (n, s) -> Text(listOfNotNull(n, s).joinToString(": ")) }
             p.box.topUp?.let { Text(it) }
             if (choices.layout == SitterLayout.Visits)
-                p.byVisit.forEach { v ->
+                visibleSheet.byVisit.forEach { v ->
                     Text(words.day(v.day, true), style = MaterialTheme.typography.titleMedium)
                     if (v.count == 0) Text(stringResource(R.string.sitter_sheet_nothing_to_check))
                     v.groups.forEach { g ->
@@ -575,7 +598,7 @@ internal fun SitterSheet(
                 }
             if (choices.layout == SitterLayout.Chart && p.hasDates)
                 Text(stringResource(R.string.sitter_sheet_chart_key))
-            p.groups.forEach { g ->
+            visibleSheet.groups.forEach { g ->
                 Text(g.heading, style = MaterialTheme.typography.titleMedium)
                 g.cards.forEach { c ->
                     Panel {

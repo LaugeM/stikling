@@ -46,6 +46,14 @@ data class LabelItem(
 data class LabelInk(val number: String?, val name: String?, val botanical: String?, val date: String?, val qr: String?)
 
 data class LabelSelection(val plants: List<String>, val cuttings: List<String>) {
+    private val plantIds = plants.toSet()
+    private val cuttingIds = cuttings.toSet()
+    fun includes(item: LabelItem) = item.id in if (item.isPlant) plantIds else cuttingIds
+
+    /** Like the web's new query, an explicit removal keeps only the labels still on this sheet. */
+    fun without(item: LabelItem, loaded: LabelPage): LabelSelection =
+        loaded.copy(items = loaded.items.filter(::includes)).without(item).selection()
+
     companion object {
         fun read(plants: String?, cuttings: String?): LabelSelection {
             fun ids(s: String?) = s.orEmpty().split(',').mapNotNull { LabelRoutes.guidInput(it, wrappers = true) }.distinct()

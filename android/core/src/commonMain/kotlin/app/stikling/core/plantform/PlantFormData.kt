@@ -37,6 +37,11 @@ import kotlin.time.Instant
 /** One of the person's own fields. */
 class FormField internal constructor(val id: String, val name: String, val kind: FieldKind, val choices: List<String>,
                                      val isLink: Boolean, val several: Boolean) {
+    /** Localize a stored number only; leave an unreadable old value and unfinished input as written. */
+    internal fun boxed(stored: String, danish: Boolean): String =
+        if (danish && kind == FieldKind.Number && '.' in stored && problem(stored, danish) == null)
+            stored.replace('.', ',') else stored
+
     /** The value to store, or null for an empty one. Throws when it doesn't fit the field. */
     fun value(typed: String, danish: Boolean) = FieldValues.normalize(kind, choices, isLink, several, typed, danish)
 
