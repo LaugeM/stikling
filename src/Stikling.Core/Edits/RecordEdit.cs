@@ -350,6 +350,13 @@ public sealed class RecordEdit<T> : RecordEdit where T : Entity
             ? answer.Choice
             : null;
 
+    /// <summary>The form created its first record. Later edits compare with that write, not the unsaved defaults.</summary>
+    internal void AcceptCreated(T saved)
+    {
+        IsGone = false;
+        Accept(saved, saved);
+    }
+
     // From here on the form counts from what it holds now, so saving again neither asks the same nor takes
     // back what the other device wrote
     private void Accept(T draft, T record)
