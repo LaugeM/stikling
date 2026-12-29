@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -99,5 +100,59 @@ class RoundScreenTest {
         state.value = going("a", 0)
 
         app.onNodeWithText("Watered").assertIsDisplayed()
+    }
+
+    private fun checkBackButtons(fromMap: Boolean, name: String?, label: String, description: String) {
+        val state = mutableStateOf<RoundUi>(going("a", 0).copy(mapBackName = name))
+        var closes = 0
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    val shown by state
+                    RoundScreen(shown, actions, onClose = { closes++ }, fromMap = fromMap)
+                }
+            }
+        }
+        // The small top button has the web's named label and a localized spoken destination.
+        app.onNodeWithText(label).assertIsDisplayed()
+        app.onNodeWithContentDescription(description).performClick()
+        assertEquals(1, closes)
+        app.runOnIdle { state.value = RoundUi.Empty("Empty", "No plants", name) }
+        app.onNodeWithText(label).assertIsDisplayed()
+        app.onNodeWithContentDescription(description).assertIsDisplayed()
+        app.onNodeWithText(description).performScrollTo().performClick()
+        assertEquals(2, closes)
+        app.runOnIdle {
+            state.value = RoundUi.Done(
+                "Done", emptyList(), null, null, null, false, null, mapBackName = name,
+            )
+        }
+        app.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        app.onNodeWithText(description).performScrollTo().performClick()
+        assertEquals(3, closes)
+        if (fromMap) {
+            app.onNodeWithText("Today").assertDoesNotExist()
+            app.onNodeWithText("I dag").assertDoesNotExist()
+        }
+    }
+
+    @Test fun wholeRoomMapRoundNamesTheRoomOnEveryBackButton() {
+        checkBackButtons(true, "Kitchen", "Kitchen", "Back to Kitchen")
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun spotMapRoundNamesTheOriginalSpotInDanishOnEveryBackButton() {
+        checkBackButtons(true, "Køkken / Vindue", "Køkken / Vindue", "Tilbage til Køkken / Vindue")
+    }
+
+    @Test fun todaysRoundStillSaysTodayOnEveryBackButton() {
+        checkBackButtons(false, null, "Today", "Back to Today")
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun todaysRoundStillSaysTodayInDanish() {
+        checkBackButtons(false, null, "I dag", "Tilbage til I dag")
     }
 }

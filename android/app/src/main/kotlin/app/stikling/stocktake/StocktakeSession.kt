@@ -4,17 +4,21 @@ import app.stikling.ActiveRecords
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.shelves.StocktakeDepartureEdit
 import app.stikling.core.shelves.StocktakeChanged
+import app.stikling.core.storage.forSubject
 import app.stikling.core.storage.webField
 import app.stikling.core.storage.isDeleted
+import app.stikling.core.storage.isDeletedByNameOnly
 import app.stikling.storage.saveWrites
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.latestSettings
 import app.stikling.core.settings.DateStyle
 import app.stikling.core.settings.SettingsReader
 import app.stikling.core.model.StocktakeAnswer
-import app.stikling.core.model.StocktakeEntry
 import app.stikling.core.plantform.PlantDeparture
 import app.stikling.core.shelves.StocktakeCard
+import app.stikling.core.shelves.StocktakePosition
+import app.stikling.core.shelves.StocktakeResultSeen
+import app.stikling.core.shelves.StocktakeSeenMark
 import app.stikling.core.shelves.StocktakePageLoader
 import app.stikling.core.shelves.StocktakePageRules
 import app.stikling.core.storage.RawRecord
@@ -27,7 +31,6 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import java.util.UUID
 import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -37,22 +40,16 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** Only the identity, version and answer the walker saw. The domain projection's enum reader cannot write. */
-@Serializable
-internal data class WalkMark(val id: String, val on: LocalDate, val answer: StocktakeAnswer?, val updatedAt: Instant)
-
 private fun StocktakeCard.todayFingerprint() = todayRows.associate {
     it.key.id to UUID.nameUUIDFromBytes(it.json.encodeToByteArray()).toString()
 }
 
-private fun StocktakeEntry.snapshot() = WalkMark(id, on, answer, updatedAt)
-
 /** A tap is a request to set or clear the answer the walker saw, not a toggle at retry time. */
 @Serializable
-internal data class WalkAnswer(val spaceId: String, val plantId: String, val date: LocalDate, val seen: WalkMark?,
-    val choice: StocktakeAnswer, val observedRows: Map<String, String>) {
+internal data class WalkAnswer(val spaceId: String, val plantId: String, val date: LocalDate, val seen: StocktakeSeenMark?,
+    val choice: StocktakeAnswer, val observedRows: Map<String, String>, val position: StocktakePosition? = null) {
     constructor(card: StocktakeCard, date: LocalDate, choice: StocktakeAnswer) :
-        this(card.raw.key.space.id, card.raw.key.id, date, card.mark?.snapshot(), choice, card.todayFingerprint())
+        this(card.raw.key.space.id, card.raw.key.id, date, card.seenMark, choice, card.todayFingerprint(), card.position)
     val clear get() = seen?.on == date && seen.answer == choice
 }
 
@@ -60,7 +57,8 @@ internal data class WalkAnswer(val spaceId: String, val plantId: String, val dat
 @Serializable
 internal data class WalkDeparture(val receipt: String, val spaceId: String, val plantId: String, val name: String, val fromMissing: Boolean,
     val initial: PlantDeparture, val form: PlantDeparture = initial,
-    val original: String, val companions: List<String>, val submittedIds: Set<String> = emptySet()) {
+    val original: String, val companions: List<String>, val submittedIds: Set<String> = emptySet(),
+    val resultSeen: StocktakeResultSeen? = null) {
     // A random form id keeps distinct departures separate. After a lost acknowledgement the same saved choices
     // must find the same history entry; newly typed words or a different price must never claim that receipt.
     val requestId: String get() = receiptFor(EditAnswers())
@@ -79,7 +77,8 @@ internal data class WalkDeparture(val receipt: String, val spaceId: String, val 
         fun open(card: StocktakeCard, fromMissing: Boolean, id: String = Uuid.random().toString()): WalkDeparture? {
             val form = StocktakePageRules.openGone(card, fromMissing) ?: return null
             return WalkDeparture(id, card.raw.key.space.id, card.raw.key.id, card.name, fromMissing, form,
-                original = card.raw.json, companions = card.companions.map { it.json })
+                original = card.raw.json, companions = card.companions.map { it.json },
+                resultSeen = card.seenResult)
         }
     }
 }
@@ -121,9 +120,9 @@ internal class StocktakeSession(
         (latest.choice("dates", DateStyle.entries) ?: DateStyle.DayFirst).also { permitted() }
     }
 
-    private fun card(plant: RawRecord?, entries: List<RawRecord>, day: LocalDate): StocktakeCard {
+    private suspend fun card(plant: RawRecord?, entries: List<RawRecord>, day: LocalDate, photos: List<RawRecord> = emptyList()): StocktakeCard {
         if (plant == null) throw WalkGone()
-        return StocktakePageLoader.build(day, "en", zone, listOf(plant.requireOwnId()), emptyList(), emptyList(), entries)
+        return StocktakePageLoader.build(day, "en", zone, listOf(plant.requireOwnId()), checked.list(space, "places"), photos, entries)
             .rooms.firstOrNull()?.cards?.singleOrNull() ?: throw WalkGone()
     }
 
@@ -134,11 +133,14 @@ internal class StocktakeSession(
         val entries = checked.list(space, "stocktakeEntries")
         for (row in entries) seen[row.key] = row
         val latest = card(store.find(RecordKey(space, "plants", tap.plantId)), entries, tap.date)
+        // The user answered in this room and spot, not wherever a sync put the plant.
+        // Old saved taps with no location witness must be reviewed, not replayed.
+        latest.checkWalk(tap.position)
         val mark = latest.mark
         (if (tap.clear && mark?.on != tap.date || !tap.clear && mark?.on == tap.date && mark.answer == tap.choice) {
             emptyList()
         } else {
-            if (mark?.snapshot() != tap.seen || latest.todayFingerprint() != tap.observedRows) throw WalkChanged()
+            if (latest.seenMark != tap.seen || latest.todayFingerprint() != tap.observedRows) throw WalkChanged()
             StocktakePageRules.answer(latest, tap.choice, tap.date, entries, CollectionRole.Editor, ctx)
         }) to Unit
     }
@@ -162,8 +164,15 @@ internal class StocktakeSession(
             val plants = checked.list(space, RecordKinds.plants.name)
             seen[opened.key] = null // also compare absence when explicitly recovering a stripped/missing plant
             for (row in plants) seen[row.key] = row
+            val ctx = context(request)
+            // The original plant locates the result even if the current plant is a stripped
+            // deletion (the departure writer asks about restoring that separately). Re-read
+            // the room/spot directory and the last answer under the same lock as the write.
+            val resultRow = card(opened, checked.list(space, "stocktakeEntries"), ctx.now.toLocalDateTime(zone).date,
+                store.forSubject(space, "photos", opened.key.id).onEach { it.requireOwnId() })
+            resultRow.checkResult(draft.resultSeen)
             val result = StocktakeDepartureEdit.plan(opened, draft.companions.map(::source), draft.form,
-                plants, answers, CollectionRole.Editor, context(request))
+                plants, answers, CollectionRole.Editor, ctx)
             result.writes to result.left
         }
 
@@ -189,7 +198,7 @@ internal class StocktakeSession(
                     else -> store.find(key)?.requireOwnId()
                 }
                 if (w is RecordWrite.New) {
-                    check(key !in originals && (old == null || key == restore && old.isDeleted()))
+                    check(key !in originals && (old == null || key == restore && (old.isDeleted() || old.data.isDeletedByNameOnly())))
                 } else check(old != null)
                 originals[key] = old
             }

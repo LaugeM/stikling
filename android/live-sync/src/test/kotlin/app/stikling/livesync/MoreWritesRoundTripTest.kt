@@ -104,7 +104,7 @@ class MoreWritesRoundTripTest : LiveTest() {
 
     /** A plant that has left the collection, so a tidy rule may change its tags. */
     private fun taggedPlant(id: String, nickname: String, tags: String) =
-        """{"id":"$id","createdAt":"${minute(0)}","updatedAt":"${minute(0)}","deletedAt":null,"nickname":"$nickname","genus":"Monstera","species":"deliciosa","origin":"Purchased","livesElsewhere":true,"tags":$tags}"""
+        """{"id":"$id","createdAt":"${minute(0)}","updatedAt":"${minute(0)}","deletedAt":null,"nickname":"$nickname","genus":"Monstera","species":"deliciosa","origin":"Purchased","status":"Sold","tags":$tags}"""
 
     /** One of the records holds this piece of JSON on both devices, so the rule did what it was asked. */
     private suspend fun assertSaved(first: Device, second: Device, keys: List<RecordKey>, json: String) {
@@ -430,7 +430,9 @@ class MoreWritesRoundTripTest : LiveTest() {
             first.create(space, "plants", taggedPlant(newId(), "Plant $i", """["Rare","Blue"]"""))
         }
 
-        val tidied = TidyWrites.removeTag(first.store.list(space, "plants"), "Rare", ctx, CollectionRole.Editor)
+        val tidied = TidyWrites.removeTag(first.store.list(space, "plants"),
+            first.store.list(space, "savedViews"), first.store.list(space, "careIntervals"), "Rare",
+            ctx, CollectionRole.Editor)
         assertTrue(tidied.removed)
         assertEquals(12, tidied.writes.size)
         first.write(tidied.writes)
@@ -443,7 +445,8 @@ class MoreWritesRoundTripTest : LiveTest() {
 
         markLater(second, plantKeys)
 
-        val tidiedAgain = TidyWrites.removeTag(second.store.list(space, "plants"), "Blue",
+        val tidiedAgain = TidyWrites.removeTag(second.store.list(space, "plants"),
+            second.store.list(space, "savedViews"), second.store.list(space, "careIntervals"), "Blue",
             context(space, person.personId()), CollectionRole.Editor)
         assertTrue(tidiedAgain.removed)
         assertEquals(12, tidiedAgain.writes.size)

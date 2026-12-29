@@ -1,9 +1,21 @@
 package app.stikling.core.tidy
 
+import app.stikling.core.care.enumCode
+import app.stikling.core.measurements.idAt
+import app.stikling.core.measurements.text
+import app.stikling.core.model.CareScope
+import app.stikling.core.model.DotNetText
 import app.stikling.core.names.cleanTag
+import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.isDeletedToOne
 import app.stikling.core.storage.isWebField
+import app.stikling.core.storage.webField
+import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.guid
+import io.ktor.http.URLDecodeException
+import io.ktor.http.decodeURLPart
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 
 /** Check each typed binding in source order. The last spelling wins only if all were readable. */
@@ -47,7 +59,8 @@ internal fun RawRecord.checkTidyReferences() {
         "places" -> references("roomId", "mergedIntoId")
         "photos" -> data.eachBinding("subjectId") { requireNotNull(it.asGuidOrNull()) }
         "supplies" -> references("productId")
-        "careLogs", "propagationCareLogs", "feeds" -> data.eachBinding("products") { value ->
+        "soilBatches" -> data.eachBinding("soilMixId") { requireNotNull(it.asGuidOrNull()) }
+        "careLogs", "propagationCareLogs", "feeds", "feedMixings" -> data.eachBinding(doseField) { value ->
             // The typed list can contain null and can be superseded. The effective list must still
             // be usable for a live record; the ordinary report/removal code enforces that separately.
             if (value != JsonNull) for (item in requireNotNull(value as? JsonArray)) {
@@ -55,4 +68,49 @@ internal fun RawRecord.checkTidyReferences() {
             }
         }
     }
+}
+
+/** When deletion is disputed, keep references and never rewrite a plant's tags. With no exact
+ * deletedAt, a sync-readable version (id and updatedAt) is live to sync. A web-only legacy row
+ * without a sync version still follows the web reader; explicit contradictions always stay protected. */
+internal fun RawRecord.tidyDisputedDeletion(zone: TimeZone) = data.isDeletedToOne() &&
+    ("deletedAt" in data || RecordStamp.read(data, zone) != null)
+
+// A mixed can keeps its own ProductDose list rather than the current recipe's list.
+private val RawRecord.doseField get() = if (key.kind == "feedMixings") "doses" else "products"
+private enum class TidyDoseUnit { Millilitres, Grams, Drops }
+private enum class TidyWaterUnit { Litres, Millilitres }
+
+/** The same typed references for the report and the final check. Null lists and elements are empty on the web. */
+internal fun RawRecord.tidyDoseIds(): List<String> {
+    val doses = data.webField(doseField)?.takeUnless { it == JsonNull } ?: return emptyList()
+    return requireNotNull(doses as? JsonArray).mapNotNull { item ->
+        if (item == JsonNull) return@mapNotNull null
+        val dose = requireNotNull(item as? JsonObject)
+        storedDecimal(dose.webField("amount"))
+        dose.webField("per")?.let { requireNotNull(storedDecimal(it)) }
+        dose.text("name")
+        dose.enumCode<TidyDoseUnit>("unit", false)
+        dose.enumCode<TidyWaterUnit>("perUnit", false)
+        dose.idAt("productId")
+    }
+}
+
+/** PlantListFilters stores each tag in its own escaped query value (a literal + is not a space).
+ * If an old filter cannot be decoded, we cannot promise a tag is unused. Keep tags in that case. */
+internal fun tidyReferencedTags(views: List<RawRecord>, intervals: List<RawRecord>): Set<String>? {
+    val keys = mutableSetOf<String>()
+    fun add(value: String?) { cleanTag(value)?.let { keys.add(DotNetText.ignoreCaseKey(it)) } }
+    for (view in views) {
+        for (pair in view.data.text("filters").orEmpty().split('&')) {
+            if (!pair.startsWith("tag=")) continue
+            val tag = try { pair.substring(4).decodeURLPart() } catch (_: URLDecodeException) { return null }
+            if ('\uFFFD' in tag) return null
+            add(tag)
+        }
+    }
+    for (interval in intervals) {
+        if (interval.data.enumCode<CareScope>("scope", false) == CareScope.Tag.ordinal) add(interval.data.text("tag"))
+    }
+    return keys
 }

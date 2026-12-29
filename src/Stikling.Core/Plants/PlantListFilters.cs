@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Unicode;
 using Stikling.Core.Models;
 
 namespace Stikling.Core.Plants;
@@ -194,6 +196,50 @@ public sealed record PlantListFilters
             LightAt = lightAt,
             GoodFor = goodFor
         };
+    }
+
+    /// <summary>
+    /// The tags a written filter names. False when one of them can't be read, like a broken escape,
+    /// which <see cref="Parse"/> would pass through as it stands. The Android app's rule is the same.
+    /// </summary>
+    public static bool TryReadTags(string? text, out IReadOnlyList<string> tags)
+    {
+        var read = new List<string>();
+        tags = read;
+        foreach (var part in (text ?? "").Split('&'))
+        {
+            if (!part.StartsWith("tag=", StringComparison.Ordinal))
+                continue;
+            var written = part[4..];
+            var value = Uri.UnescapeDataString(written);
+            if (!EscapesAreWhole(written) || value.Contains('\uFFFD'))
+                return false;
+            if (PlantTags.Clean(value) is { } tag)
+                read.Add(tag);
+        }
+        return true;
+    }
+
+    // Every % starts two hex digits, and each run of escaped bytes is whole UTF-8 characters
+    private static bool EscapesAreWhole(string written)
+    {
+        var bytes = new List<byte>();
+        for (var i = 0; i < written.Length; i++)
+        {
+            if (written[i] != '%')
+            {
+                if (!Utf8.IsValid([.. bytes]))
+                    return false;
+                bytes.Clear();
+                continue;
+            }
+            if (i + 2 >= written.Length
+                || !byte.TryParse(written.AsSpan(i + 1, 2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var escaped))
+                return false;
+            bytes.Add(escaped);
+            i += 2;
+        }
+        return Utf8.IsValid([.. bytes]);
     }
 
     // A pick as one written pair: "raised=&lt;value&gt;", "field=&lt;guid&gt;:&lt;value&gt;", or the same with no value for "not set"

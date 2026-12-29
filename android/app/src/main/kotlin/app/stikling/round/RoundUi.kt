@@ -2,49 +2,22 @@ package app.stikling.round
 
 import androidx.compose.runtime.Immutable
 
-/** Which cards to load when starting or reopening a round. */
-@Immutable
-sealed interface RoundRequest {
-    data object Due : RoundRequest
-    data object Next : RoundRequest
-    data object Back : RoundRequest
-
-    /** [daily] is set when it was started from Today's round row, so finishing it puts that row off for the day. */
-    data class Room(val placeId: String, val daily: Boolean = false) : RoundRequest
-
-    /** A plain string, so the open round survives the activity being recreated. */
-    fun save(): String = when (this) {
-        Due -> "due"
-        Next -> "next"
-        Back -> "back"
-        is Room -> "room:$placeId:$daily"
-    }
-
-    companion object {
-        fun restore(text: String?): RoundRequest? = when {
-            text == null -> null
-            text == "due" -> Due
-            text == "next" -> Next
-            text == "back" -> Back
-            text.startsWith("room:") -> text.split(':').let { Room(it[1], it.getOrNull(2) == "true") }
-            else -> null
-        }
-    }
-}
-
 /**
  * What the round screen shows, with every text already worked out. The view model builds it
  * off the main thread after each load and each answer; the screen only lays it out.
  */
 @Immutable
 sealed interface RoundUi {
+    /** Name of the room/place the round opened from, read again after a restart. */
+    val mapBackName: String? get() = null
+
     data object Loading : RoundUi
 
     /** The records could not be read. [detail] is for the log, never shown. */
-    data class Failed(val title: String, val detail: String) : RoundUi
+    data class Failed(val title: String, val detail: String, override val mapBackName: String? = null) : RoundUi
 
     /** Nothing to go round, like "Nothing is due for water right now." */
-    data class Empty(val title: String, val message: String) : RoundUi
+    data class Empty(val title: String, val message: String, override val mapBackName: String? = null) : RoundUi
 
     data class Going(
         /** "Due for water", "Next round" or the room's name. */
@@ -65,6 +38,7 @@ sealed interface RoundUi {
         val leaveOutHand: Boolean?,
         /** At the start of a round: a way out for a day with little energy, as the web's round start. */
         val onePlant: Boolean = false,
+        override val mapBackName: String? = null,
     ) : RoundUi
 
     data class Done(
@@ -81,6 +55,7 @@ sealed interface RoundUi {
         val status: String?,
         /** Set when nobody is left in the round, so the way out is offered here too. */
         val onePlant: Boolean = false,
+        override val mapBackName: String? = null,
     ) : RoundUi
 }
 

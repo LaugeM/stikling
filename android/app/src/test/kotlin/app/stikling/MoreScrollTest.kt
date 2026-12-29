@@ -69,6 +69,22 @@ class MoreScrollTest {
         return position
     }
 
+    @Test
+    fun mapOfTheHomeReturnsToTheExactSamePlaceInMore() {
+        waitForLoaded()
+        app.onNodeWithText("More").performClick()
+        waitForMenu()
+        app.onNodeWithText("Map of the home").performScrollTo()
+        app.settle()
+        val before = menuScrollPosition()
+        assertTrue("The Map row should be below the fold on this phone", before > 0f)
+        app.onNodeWithText("Map of the home").performClick()
+        waitForText("There are no rooms yet.")
+        app.runOnUiThread { app.activity.onBackPressedDispatcher.onBackPressed() }
+        waitForText("Shelf photos")
+        assertMenuScrollPosition(before)
+    }
+
     private fun pressBack() {
         app.runOnUiThread { app.activity.onBackPressedDispatcher.onBackPressed() }
         waitForMenu()

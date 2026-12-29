@@ -30,6 +30,8 @@ Editors can take stock room by room from More, from Plants or from the seasonal 
 
 Under More, editors can open Tags to add a tag to several plants, rename a tag or merge two tags. Use the web app when a public page filter needs to follow the new name. Recently removed lets editors put back plants, cuttings, photos and notes removed in the last 30 days. Putting back a photo or note also brings back its plant or cutting if needed. The phone queues restored photos for upload.
 
+More → Rooms lists the rooms; More → Map of the home opens their map, before Shelf photos. Open a room or spot for its map, or choose Show on map on a placed plant or active propagation to find it there. With one current room the home map goes straight to its room map. Viewers and helpers can look; editing the layout needs permission to edit. Back returns to the same place in the menu or room page. The maps also have a list and buttons for moving and turning without dragging.
+
 Under More, Treatment recipes is in Care; Soil mixes, Fertiliser and products, and Feed mixes follow Pots in Supplies. All supplies opens these same catalogues as well as Orders, Sellers, Money and Pots. Use-by rows and search hits open the matching entry. An existing plant with no feeds can open Feed mixes from its watering form; logging a treatment with no recipes can open Treatment recipes. Back returns to the form without discarding it. Viewers and helpers can read feeds and treatment recipes and measure a mix without recording it. Soil mixes, products and catalogue writes are for editors.
 
 ## Adding a page under More

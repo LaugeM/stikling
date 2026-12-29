@@ -140,6 +140,9 @@ fun JsonObject.subjectId(): String? =
 /** Whether the web reads this record as deleted. Freeing media requires [isDeletedToAll]. */
 fun RawRecord.isDeleted(): Boolean = data.webField("deletedAt")?.let { it != JsonNull } == true
 
+/** A new link needs an owner that both the web and sync consider live. This does not decide what to show or free. */
+fun RawRecord.isLiveForLinks(): Boolean = !isDeleted() && !data.isDeletedByNameOnly()
+
 /**
  * Deleted to the web, which reads the last spelling, and to sync, which reads the exact name. It decides what may be
  * left out or removed: when the two don't agree, the record counts as there.

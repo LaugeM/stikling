@@ -19,11 +19,11 @@
     <string name="tidy_up_not_the_same_for">%1$s and %2$s are not the same plant</string>
     <string name="tidy_up_not_the_same">Not the same</string>
     <string name="tidy_up_section_tags">Tags nothing uses</string>
-    <string name="tidy_up_hint_tags">No plant in your collection has these. They are only left on plants that are gone.</string>
+    <string name="tidy_up_hint_tags">No plant in your collection, saved view or care interval uses these. They are only left on plants that are gone.</string>
     <string name="tidy_up_section_products">Products nothing uses</string>
-    <string name="tidy_up_hint_products">No care entry, feed or stock points at these.</string>
+    <string name="tidy_up_hint_products">No care entry, feed, mixed can or stock points at these.</string>
     <string name="tidy_up_section_mixes">Soil mixes nothing uses</string>
-    <string name="tidy_up_hint_mixes">No plant or cutting is in these.</string>
+    <string name="tidy_up_hint_mixes">No plant or cutting is in these, and no batch was mixed from them.</string>
     <plurals name="tidy_up_removed_detail">
         <item quantity="one">What you deleted, kept for %1$d days</item>
         <item quantity="other">What you deleted, kept for %1$d days</item>
