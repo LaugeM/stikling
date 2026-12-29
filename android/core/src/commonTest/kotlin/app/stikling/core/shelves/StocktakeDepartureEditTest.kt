@@ -50,6 +50,25 @@ class StocktakeDepartureEditTest {
         assertEquals(JsonPrimitive("2026-12-29"), saved.data["statusSince"])
     }
 
+    @Test fun keepingMineTakesACompanionThatWentAlongElsewhereWithIt() {
+        val c = card(row(1), row(2, "pottedWithPlantId" to id(1)))
+        fun elsewhere(cause: String) = listOf(
+            row(1, "status" to "Died", "statusSince" to "2026-12-28", "causeOfDeath" to "Pests"),
+            row(2, "pottedWithPlantId" to id(1), "status" to "Died", "statusSince" to "2026-12-28", "causeOfDeath" to cause))
+        fun keepMine(current: List<RawRecord>): StocktakeDepartureResult {
+            val question = assertFailsWith<AskFirst> { save(c, current) }.question as EditQuestion.Newer
+            return save(c, current, question.conflicts.fold(EditAnswers()) { a, conflict -> a.pick(conflict, EditChoice.Mine) })
+        }
+        val current = elsewhere("Pests")
+        val edits = keepMine(current).writes.filterIsInstance<RecordWrite.Edit>()
+        current.forEach { original ->
+            val saved = original.editToSave(edits.single { it.key == original.key }.edits)
+            assertEquals(JsonPrimitive("Sold"), saved.data["status"])
+            assertEquals(JsonPrimitive("2026-12-29"), saved.data["statusSince"])
+        }
+        assertFailsWith<StocktakeChanged> { keepMine(elsewhere("Cold")) }
+    }
+
     @Test fun aNewerStatusDayWithoutANewerStatusStillStopsTheWrite() {
         val c = card(row(1))
         assertFailsWith<StocktakeChanged> { save(c, listOf(row(1, "statusSince" to "2026-12-28"))) }

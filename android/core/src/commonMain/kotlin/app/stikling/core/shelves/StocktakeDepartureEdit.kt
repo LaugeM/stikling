@@ -28,6 +28,10 @@ object StocktakeDepartureEdit {
         if (row.data.any { (key, value) -> key.isWebField("id") &&
             guid((value as? JsonPrimitive)?.takeIf { it.isString }?.content) != row.key.id }) throw StocktakeChanged()
     }
+    /** What FullPlantFormWrites.setStatus gives a companion from the main plant. */
+    private val followed = listOf("status", "statusSince", "potsTaken", "leftTo", "leftFor", "leftBecause",
+        "causeOfDeath", "getAgain", "getAgainWhy")
+
     fun plan(opened: RawRecord, pottedAtOpening: List<RawRecord>, draft: PlantDeparture,
              current: List<RawRecord>, answers: EditAnswers, role: CollectionRole, ctx: WriteContext): StocktakeDepartureResult {
         require(StocktakePageRules.mayOpen(role) && opened.key.space == ctx.space && opened.key.kind == "plants")
@@ -86,6 +90,10 @@ object StocktakeDepartureEdit {
                 if (main && statusAnswered && name.isWebField("statusSince")) continue
                 val was = old.data.webField(name) ?: JsonNull
                 val found = stored.data.webField(name) ?: JsonNull
+                // A companion that went along with the status the person has just answered about holds the main
+                // plant's own words, so they are part of that answer. A value of its own still stops the write.
+                if (!main && statusAnswered && followed.any { name.isWebField(it) } &&
+                    found == (now.data.webField(name) ?: JsonNull)) continue
                 if (was != found && found != (after.data.webField(name) ?: JsonNull)) throw StocktakeChanged()
             }
         }
