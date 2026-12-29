@@ -34,6 +34,7 @@ PLANT, FLAGGED, CUTTING, ROOM, WISH = "Test fern", "Test palm", "Test cutting", 
 
 # The rows on More from the top down, since each is looked for from where the one before was, and what only the page behind each shows: a record, or the name of a text
 MORE = [
+    ("settings", "settings", "appearance"),
     ("problems", "problems_pests_title", "problems_open_acase"),
     ("treatment-plans", "treatment_plans_plans_title", "treatment_plans_plans_none"),
     ("away", "away_title", "away_empty"),
@@ -46,7 +47,6 @@ MORE = [
     ("care-kinds", "own_kinds_care_title", "own_kinds_care_hint"),
     ("care-intervals", "ci_title", "ci_add"),
     ("measure-kinds", "own_kinds_measure_title", "own_kinds_measure_hint"),
-    ("settings", "settings", "appearance"),
 ]
 TABS = ("today", "plants", "propagate", "more")
 
@@ -310,6 +310,14 @@ class Walk:
         if not any(n["app"] == APP for n in screen):
             raise CheckFailed(f"{page}: the app is not on the screen")
 
+    def open_more(self):
+        """Opens More at the top."""
+        # The tab that is already open keeps its page, so go by another one
+        self.tab("today")
+        self.tab("more")
+        # More is a static menu, so once its top card is visible there is no need to wait 4 s before scrolling
+        self.phone.wait_for(self.text["account"], whole=True)
+
     def pages(self):
         self.start()
         self.seen("today", FLAGGED)
@@ -328,12 +336,15 @@ class Walk:
         self.seen("more", self.text["rooms_title"])
         scrolled = 0
         for page, row, expected in MORE:
-            # The tab that is already open keeps its page, so go by another one
-            self.tab("today")
-            self.tab("more")
-            # More is a static menu, so once its top card is visible there is no need to wait 4 s before scrolling
-            self.phone.wait_for(self.text["account"], whole=True)
-            found = self.phone.find(self.text[row], whole=True, wait=0, skip=max(0, scrolled - 2))
+            self.open_more()
+            try:
+                found = self.phone.find(self.text[row], whole=True, wait=0, skip=max(0, scrolled - 2))
+            except CheckFailed:
+                if scrolled <= 2:
+                    raise
+                # The scrolling before the first look can have gone past the row, so look again from the top
+                self.open_more()
+                found = self.phone.find(self.text[row], whole=True, wait=0)
             scrolled = self.phone.scrolled
             self.phone.tap(found)
             self.seen(page, self.text.get(expected, expected))
