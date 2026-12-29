@@ -39,6 +39,7 @@ MORE = [
     ("problems", "problems_pests_title", "problems_open_acase"),
     ("treatment-plans", "treatment_plans_plans_title", "treatment_plans_plans_none"),
     ("away", "away_title", "away_empty"),
+    ("sitter", "sitter_sheet_away_sitter_sheet", "sitter_sheet_intro"),
     ("wishlist", "wishes_wishlist_title", WISH),
     ("flowering", "prop_tl_kind_flowering", "week_flowering_flowering_empty_title"),
     ("tags", "plant_form_tags", "tags_rooms_tags_hint"),

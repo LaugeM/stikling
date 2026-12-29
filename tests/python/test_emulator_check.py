@@ -210,6 +210,7 @@ class EmulatorCheckTests(unittest.TestCase):
         walk.tab = walk.seen = lambda *args: None
         walk.pages()
         self.assertEqual(rows, [row for row in opened if row in rows])
+        self.assertIn(walk.text["sitter_sheet_away_sitter_sheet"], opened)
         return len(tops)
 
     def test_more_is_gone_through_from_the_top_once_when_it_keeps_its_place(self):

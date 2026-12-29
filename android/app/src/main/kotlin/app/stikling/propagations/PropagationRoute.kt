@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -13,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -37,6 +39,8 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.propagations.*
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
+import app.stikling.labels.LabelSelectionBar
+import app.stikling.labels.labelsPage
 import app.stikling.photos.AddPhoto
 import app.stikling.photos.PhotoTarget
 import app.stikling.plantform.FormPlace
@@ -80,6 +84,9 @@ internal fun PropagationRoute(
         var progress by rememberSaveable { mutableStateOf(Progress.Active) }
         // The propagation a split opened came from, so Back from it returns there once
         var splitFrom by rememberSaveable { mutableStateOf<String?>(null) }
+        // Picked for labels, dropped with the collection
+        var selecting by rememberSaveable { mutableStateOf(false) }
+        var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
         val state = rememberLazyListState()
         val scope = rememberCoroutineScope()
         val visit = rememberSaveable { Uuid.random().toString() }
@@ -128,13 +135,19 @@ internal fun PropagationRoute(
             if (active != null && actions.visit == visit && actions.sheet?.owner == active && actions.sheet?.batchId == selected) {
                 PropagationSheets(actions, view, text, formId)
             }
-            doing?.let { BatchMenuSheets(it) }
+            doing?.let { d -> BatchMenuSheets(d) { id -> pages = listOf(labelsPage(cuttings = id)) } }
             val zone = remember { TimeZone.currentSystemDefault() }
             // What is on screen stays while it is read again, so a save doesn't lose the place
             Load(Triple(view.revision, refresh, language), {
                 val loader = PropagationLoader(app.records.open(), view.space, zone)
                 loader to loader.load(Clock.System.now().toLocalDateTime(zone).date, language)
             }) { (loader, list) ->
+                // A picked propagation that is gone is dropped, and an empty list leaves select mode
+                LaunchedEffect(list) {
+                    val available = list.filter(Progress.All).map { it.id }.toSet()
+                    picked = picked.filter { it in available }
+                    if (list.isEmpty) selecting = false
+                }
                 // A split opens the propagation it made, but only on the route that showed the one it came from.
                 // The list must have the new id before it is shown, so "not found" never appears for it.
                 LaunchedEffect(actions.createdBatch, list) {
@@ -161,17 +174,35 @@ internal fun PropagationRoute(
                     val split = maxWidth >= 840.dp && selected != null && start == null
                     Row(Modifier.align(Alignment.TopCenter).widthIn(max = if (split) 1200.dp else 660.dp).fillMaxSize()) {
                         if (selected == null || split) {
-                            BatchList(rows, search, progress, selected, state, text, photos,
-                                Modifier.weight(1f), add,
-                                onFilter = { query, filter ->
-                                    search = query
-                                    progress = filter
-                                    scope.launch { state.scrollToItem(0) }
-                                },
-                                onOpen = {
-                                    splitFrom = null
-                                    selected = it
-                                })
+                            Column(Modifier.weight(1f)) {
+                                BatchList(rows, search, progress, selected, state, text, photos,
+                                    Modifier.fillMaxWidth().weight(1f), add,
+                                    selecting = selecting, picked = picked,
+                                    onSelecting = {
+                                        selecting = !selecting
+                                        if (!selecting) picked = emptyList()
+                                    },
+                                    onPicked = { id -> picked = if (id in picked) picked - id else picked + id },
+                                    onFilter = { query, filter ->
+                                        search = query
+                                        progress = filter
+                                        scope.launch { state.scrollToItem(0) }
+                                    },
+                                    onOpen = {
+                                        splitFrom = null
+                                        selected = it
+                                    })
+                                if (selecting) LabelSelectionBar(
+                                    count = picked.size,
+                                    selectAllShown = { picked = (picked + rows.map { it.id }).distinct() },
+                                    clear = { picked = emptyList() },
+                                    labels = {
+                                        // The picked ones in the order of the list, as the web app sends them
+                                        pages = listOf(labelsPage(cuttings = list.filter(Progress.All).filter { it.id in picked }
+                                            .map { it.id }.joinToString(",")))
+                                    },
+                                )
+                            }
                         }
                         if (selected != null) {
                             if (split) VerticalDivider()
@@ -190,7 +221,11 @@ internal fun PropagationRoute(
                                             Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.batch_form_edit),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
-                                        if (batch != null) doing?.let { BatchMenuButton(it) }
+                                        if (batch != null && active != null && !active.canEdit) {
+                                            IconButton({ pages = listOf(labelsPage(cuttings = batch.id)) }) {
+                                                Icon(painterResource(R.drawable.ic_tag), stringResource(R.string.batch_end_propagations_det_print_label_menu))
+                                            }
+                                        } else if (batch != null) doing?.let { BatchMenuButton(it) }
                                     }
                                     if (batch == null) {
                                         BatchMissing(doing)
@@ -254,6 +289,7 @@ private fun <T : Any> Load(version: Any, read: suspend () -> T, content: @Compos
 private fun BatchList(
     rows: List<Batch>, search: String, progress: Progress, selected: String?,
     state: LazyListState, text: PropagationText, photos: LocalPhotos, modifier: Modifier, add: (() -> Unit)?,
+    selecting: Boolean, picked: List<String>, onSelecting: () -> Unit, onPicked: (String) -> Unit,
     onFilter: (String, Progress) -> Unit, onOpen: (String) -> Unit,
 ) {
     LazyColumn(modifier, state = state, contentPadding = PaddingValues(16.dp),
@@ -263,10 +299,16 @@ private fun BatchList(
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.prop_list_title), Modifier.semantics { heading() },
                     style = MaterialTheme.typography.headlineLarge)
-                if (add != null) Button(add, Modifier.heightIn(min = 48.dp), shape = ControlShape,
-                    contentPadding = PaddingValues(start = 12.dp, end = 16.dp)) {
-                    Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(20.dp))
-                    Text(stringResource(R.string.batch_form_add), Modifier.padding(start = 6.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    // Everyone can pick rows for labels, as on the web
+                    if (selecting || rows.isNotEmpty()) TextButton(onClick = onSelecting, Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(if (selecting) R.string.label_selection_done else R.string.label_selection_select))
+                    }
+                    if (add != null && !selecting) Button(add, Modifier.heightIn(min = 48.dp), shape = ControlShape,
+                        contentPadding = PaddingValues(start = 12.dp, end = 16.dp)) {
+                        Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(20.dp))
+                        Text(stringResource(R.string.batch_form_add), Modifier.padding(start = 6.dp))
+                    }
                 }
             }
         }
@@ -295,15 +337,27 @@ private fun BatchList(
             }
         }
         items(rows, key = { it.id }) { row ->
-            Surface(onClick = { onOpen(row.id) }, shape = MaterialTheme.shapes.large,
-                color = if (selected == row.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            val checked = row.id in picked
+            val body: @Composable () -> Unit = {
                 Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
+                    if (selecting) Checkbox(checked, null)
                     row.cover?.let { photos.Show(it, row.displayName, Modifier.size(64.dp), thumbnail = true) }
                     Identity(row, text, Modifier.weight(1f), compact = true)
                 }
             }
+            if (selecting) {
+                // While picking, a row is ticked instead of opened
+                Surface(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                        value = checked, role = Role.Checkbox, onValueChange = { onPicked(row.id) },
+                    ),
+                    shape = MaterialTheme.shapes.large,
+                    color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                ) { body() }
+            } else Surface(onClick = { onOpen(row.id) }, shape = MaterialTheme.shapes.large,
+                color = if (selected == row.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { body() }
         }
     }
 }
