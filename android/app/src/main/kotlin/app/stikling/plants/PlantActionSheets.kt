@@ -365,7 +365,9 @@ private fun TakeOutSheet(doing: PlantDoing, standing: PlantStanding) {
     val resources = LocalResources.current
     val offers = doing.offers
     val pots = remember(offers, resources) {
-        offers?.let { it.choices.potsFor(false, null).map { pot -> pot.id to PlantFormText(resources, doing.danish, it.choices.settings.units).pot(pot) } }.orEmpty()
+        offers?.let {
+            PlantFormText(resources, doing.danish, it.choices.settings.units).pots(it.choices.potsFor(false, null))
+        }.orEmpty()
     }
     val pot = pots.firstOrNull { it.first == doing.draft.pick }
     val none = stringResource(R.string.act_potup_no_pot)

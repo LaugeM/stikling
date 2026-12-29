@@ -88,7 +88,7 @@ internal fun Subject.displayName(language: String, list: Boolean = false): Strin
 }
 
 internal fun Subject.sortName(language: String) = displayName(language).sortName(language)
-internal fun String.sortName(language: String) = NameOrder(this, language.substringBefore('-').equals("da", true))
+internal fun String.sortName(language: String) = NameOrder(this, isDanish(language))
 
 /** Same comparison for plant names, room names and care labels. */
 internal class NameOrder(private val text: String, private val danish: Boolean) : Comparable<NameOrder> {
