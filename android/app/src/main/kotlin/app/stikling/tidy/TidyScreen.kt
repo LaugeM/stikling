@@ -1,5 +1,7 @@
 package app.stikling.tidy
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
@@ -229,7 +231,7 @@ internal fun TidyBody(
                     }
                     items(lines.take(count), key = { "${section.name}:${it.id}" }) { row ->
                         val kind = if (section == TidySection.ParentMissing) "propagation" else "plant"
-                        Panel { TidyLink(row.name, { open("$kind:${row.id}") }, enabled = canOpen) }
+                        NameRow { TidyLink(row.name, { open("$kind:${row.id}") }, enabled = canOpen) }
                     }
                     if (section == TidySection.MaybeSame) {
                         items(report.maybeSame.take(count), key = { "pair:${it.first.id}:${it.second.id}" }) { pair ->
@@ -295,6 +297,14 @@ private fun InactiveBack(label: String) {
         Spacer(Modifier.width(4.dp))
         Text(label)
     }
+}
+
+/** A long list of names, so the card is no taller than its button. */
+@Composable
+private fun NameRow(content: @Composable () -> Unit) {
+    val card = RoundedCornerShape(12.dp)
+    Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, card)
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, card).padding(horizontal = 4.dp, vertical = 2.dp)) { content() }
 }
 
 /** Wrapped names need a near-straight edge, including the first digit or letter of each line at 200%. */
