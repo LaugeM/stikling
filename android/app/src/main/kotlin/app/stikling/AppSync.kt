@@ -697,6 +697,36 @@ internal class AppSync(
     }
 
     /** What each person has on this phone from a sign-in, whoever is signed in now. */
+    suspend fun beforeLeaving(active: ActiveRecords): Waiting {
+        check(active == state.value.active)
+        return LocalRemoval(open(), media(), forget).beforeLeaving(checkNotNull(active.personId), active.space)
+    }
+
+    /** Keep this copy for the usual removal warning, even if it was the main collection. */
+    suspend fun leave(active: ActiveRecords, accepted: Waiting) = operations.withLock {
+        val expected = checkNotNull(active.login)
+        val person = checkNotNull(active.personId)
+        val id = checkNotNull(active.collectionId)
+        val waiting = beforeLeaving(active)
+        if (!waiting.isWithin(accepted)) return@withLock waiting
+        check(state.value.memberships.any { it.id == id && !it.isOwner })
+        val store = open()
+        val directory = store.directory(person)
+        session.detachMain(expected, id)
+        try {
+            withContext(NonCancellable) {
+                api(expected).people.leave(id)
+                select(expected, person, state.value.memberships.filterNot { it.id == id }, null)
+                if (directory != null) store.saveDirectory(directory.copy(
+                    collections = directory.collections.map { if (it.id == id) it.copy(gone = true) else it },
+                ))
+            }
+        } finally {
+            request(expected)
+        }
+        null
+    }
+
     suspend fun onPhone(): List<OnPhone> = LocalRemoval(open(), media(), forget).people()
 
     /**

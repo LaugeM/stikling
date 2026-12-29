@@ -72,12 +72,16 @@ internal class LocalRemoval(
 
     suspend fun check(person: String): OnPhone = check(person, media.spaces())
 
-    private suspend fun check(person: String, images: Set<RecordSpace>): OnPhone {
+    suspend fun beforeLeaving(person: String, space: RecordSpace): Waiting =
+        check(person, media.spaces(), space).waiting
+
+    private suspend fun check(person: String, images: Set<RecordSpace>, only: RecordSpace? = null): OnPhone {
         val directory = store.directory(person)
         val roles = directory?.collections.orEmpty().filterNot { it.gone }.associate { collectionSpace(person, it.id) to it.role }
         val names = directory?.collections.orEmpty().associate { collectionSpace(person, it.id) to it.name }
         var waiting = Waiting()
         for (space in (store.recordSpaces() + images).filter { it.personId == person }.sortedBy { it.id }) {
+            if (only != null && space != only) continue
             val here = store.onlyHere(space)
             // Without the list of collections it isn't known whether the account can open this one.
             val unknown = space.owner == RecordOwner.Person || directory == null

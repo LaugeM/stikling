@@ -132,6 +132,7 @@ class AppSyncTest {
     private var settings: String? = null
     private var photo = byteArrayOf()
     private var before: suspend (String) -> HttpStatusCode? = { null }
+    private var leftShared = false
     private val client = HttpClient(MockEngine { request ->
         val token = request.headers[HttpHeaders.Authorization]!!.removePrefix("Bearer ")
         val path = request.url.encodedPath
@@ -145,6 +146,12 @@ class AppSyncTest {
         val who = if (token == "second") other else person
         when {
             error != null -> respond("", error)
+            path == "/collections/$shared/leave" -> {
+                leftShared = true
+                respond("", HttpStatusCode.NoContent)
+            }
+            path == "/me" && leftShared -> respond("""{"personId":"$who","collections":[
+                {"id":"$home","name":"Home","role":"editor","isOwner":true}]}""")
             path == "/me" && noCollections -> respond("""{"personId":"$who","collections":[]}""")
             path == "/me" && role != null -> respond("""{"personId":"$who","collections":[
                 {"id":"$shared","name":"Work","role":"$role"}$joined]}""")
@@ -1070,6 +1077,27 @@ class AppSyncTest {
         assertEquals(JsonPrimitive("dark"), mine["theme"])
         assertEquals(JsonPrimitive(42), mine["future"])
         assertEquals(home, tokens.saved?.mainCollectionId)
+    }
+
+    @Test
+    fun leavingRechecksHeldBackChangesAndDoesNotAdoptTheSharedMainIntoHome() = exercise {
+        role = "viewer"
+        shown()
+        val active = checkNotNull(finished().active)
+        assertEquals(shared, tokens.saved?.mainCollectionId)
+        val before = beforeLeaving(active)
+        store.saveLocal(listOf(record("plants", raw, active.space)))
+        val warning = checkNotNull(leave(active, before))
+        assertFalse(leftShared)
+        assertTrue(warning.items.isNotEmpty())
+        assertNull(leave(active, warning))
+        syncAgain()
+        assertTrue(leftShared)
+        assertEquals(home, state.value.active?.collectionId)
+        assertEquals(raw, store.list(active.space, "plants").single().json)
+        assertTrue(store.list(own, "plants").isEmpty())
+        assertTrue(pushes.isEmpty())
+        assertTrue(onPhone().single().waiting.gone.isNotEmpty())
     }
 
     @Test

@@ -147,6 +147,18 @@ internal class AccountSession(
         write()
     }
 
+    // A collection left deliberately must never be copied into another one by signed-out adoption.
+    // Detach before sending the request, since even a lost reply may mean the person has left.
+    suspend fun detachMain(expected: Login, id: String) = ifCurrent(expected) {
+        if (account?.mainCollectionId == id) {
+            val next = checkNotNull(account).copy(mainCollectionId = null)
+            withContext(NonCancellable + io) {
+                store.save(next)
+                account = next
+            }
+        }
+    }
+
     suspend fun rememberMain(expected: Login, id: String) = ifCurrent(expected) {
         val next = checkNotNull(account).copy(mainCollectionId = id)
         withContext(NonCancellable + io) {
