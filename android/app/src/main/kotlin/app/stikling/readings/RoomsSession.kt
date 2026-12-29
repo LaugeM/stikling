@@ -90,7 +90,7 @@ internal class RoomsSession(val store: RecordStore, val active: ActiveRecords, v
             put("hoursPerDay",lampNumber(boxes["hoursPerDay"])?.let { Json.parseToJsonElement(it.toPlainString()) } ?: JsonNull)
         }
         val latest=one("growLights",id)
-        val restoring=original!=null && (latest==null || latest.isDeleted())
+        val restoring=original!=null && RoomScreenEdits.needsRestore(latest)
         RoomScreenEdits.save(id,"growLights",original,latest,typed,touched,answers,ctx) { values,base ->
             val writer=GrowLampWrites(ctx,role)
             val built=writer.save(id,values,listOfNotNull(base),collection)
@@ -111,8 +111,12 @@ internal class RoomsSession(val store: RecordStore, val active: ActiveRecords, v
     }
     suspend fun mark(id:String,photo:String,subject:ShelfSubject,point:ShelfPoint) = write {
         val ctx=context()
-        ShelfPhotoRules.confirmMark(id,one("photoMarks",id),one("photos",photo),
-            one(if(subject.kind==SubjectType.Plant) "plants" else "propagations",subject.id),subject,photo,point,role,ctx)
+        val previous=one("photoMarks",id)
+        val marks=if(previous==null) store.forSubject(space,"photoMarks",subject.id) else emptyList()
+        val plant = subject.kind == SubjectType.Plant
+        val other = if (marks.isEmpty()) null else one(if (plant) "propagations" else "plants",subject.id)
+        ShelfPhotoRules.confirmMark(id,previous,one("photos",photo),
+            one(if(plant) "plants" else "propagations",subject.id),subject,photo,point,role,ctx,marks,other)
     }
     suspend fun unmark(photo:String,id:String) = write { ShelfPhotoRules.removeMark(photo,id,one("photoMarks",id),role,context()) }
     suspend fun removePicture(id:String) = write { ShelfPhotoRules.deletePhoto(id,one("photos",id),all("photoMarks"),role,context()) }

@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteFullException
 import android.net.Uri
 import app.stikling.ActiveRecords
 import app.stikling.core.care.SubjectType
+import app.stikling.core.lights.RoomScreenEdits
 import app.stikling.core.media.MediaStore
 import app.stikling.core.photos.PhotoDateSource
 import app.stikling.core.photos.PhotoWrites
@@ -14,6 +15,7 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.isDeleted
+import app.stikling.core.storage.isLiveForLinks
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.RecordWrite
@@ -677,17 +679,24 @@ internal class Photos(
             gone = ::IllegalStateException,
             persist = { records -> saveImagesAnd(records, fresh, who, store) },
         ) {
-            val subject = store.find(target.key)?.takeUnless(RawRecord::isDeleted) ?: return@saveWrites emptyList<RecordWrite>() to null
+            val subject = store.find(target.key)?.takeIf { target.type == SubjectType.Place || !it.isDeleted() }
+                ?: return@saveWrites emptyList<RecordWrite>() to null
             // A wish that was marked as got has moved its photos on, so one that comes late follows them
             val became = if (target.type != SubjectType.Wish) null
                 else WishWrites.became(subject)?.let { store.find(it) }?.takeUnless(RawRecord::isDeleted)
             // A photo whose record was saved just before the app was stopped is already where it belongs
             fresh = photos.filter { store.find(photoKey(target.space, it.id)) == null }
             val context = WriteContext(target.space, clock.now(), zone(), who.personId, newId)
-            val writes = if (target.type == SubjectType.Place)
-                app.stikling.core.shelves.ShelfPhotoRules.recordPhotos(target.id,fresh.map {it.photo},emptyList(),
+            val writes = if (target.type == SubjectType.Place) {
+                // A shelf file can finish after the form was saved. Resolve merges again under
+                // this lock, including a loop's survivor; an ordinary deletion has no destination.
+                val owner = if (subject.isLiveForLinks()) target.id else {
+                    RoomScreenEdits.places(store.list(target.space,"places"),context).find(target.id)?.id
+                        ?: return@saveWrites emptyList<RecordWrite>() to null
+                }
+                app.stikling.core.shelves.ShelfPhotoRules.recordPhotos(owner,fresh.map {it.photo},emptyList(),
                     if(who.canEdit) CollectionRole.Editor else who.role ?: CollectionRole.Viewer,context)
-            else PhotoWrites(context, who.role ?: CollectionRole.Editor).add(subject, fresh.map { it.photo }, note, day, became)
+            } else PhotoWrites(context, who.role ?: CollectionRole.Editor).add(subject, fresh.map { it.photo }, note, day, became)
             // The cover is saved with the photo's record, so if it fails the photo still waits and both are tried again.
             check(writes.filterIsInstance<RecordWrite.Edit>().all { it.key == subject.key })
             val guesses = if (day != null || target.type in setOf(SubjectType.Wish, SubjectType.Pot, SubjectType.Place)) 0 else fresh.count { it.isGuess(context.now, context.zone) }

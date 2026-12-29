@@ -2,6 +2,7 @@ package app.stikling.core.shelves
 
 import app.stikling.core.PropagationAge
 import app.stikling.core.care.SubjectType
+import app.stikling.core.lights.RoomScreenEdits
 import app.stikling.core.measurements.*
 import app.stikling.core.model.*
 import app.stikling.core.rooms.Room
@@ -20,14 +21,14 @@ import kotlinx.serialization.json.*
 
 /** Only metadata is read. A missing image is not a missing shelf photo. */
 data class ShelfPicture(val id: String, val placeId: String, val takenAt: Instant, val day: LocalDate,
-    val width: Int, val height: Int, val description: String?) {
+    val width: Int, val height: Int, val description: String?, internal val acceptsNewMarks: Boolean = true) {
     val aspect get() = if (width > 0 && height > 0) width.toDouble() / height else 4.0 / 3.0
 }
 
 data class ShelfSubject(val kind: SubjectType, val id: String, val name: String, val placeId: String?,
     val active: Boolean, val coverId: String?, val plantStatus: String?, val batchStage: String?,
     val batchType: String?, val startedOn: LocalDate?, val livesElsewhere: Boolean, val livesWith: String?,
-    val pottedWithPlantId: String?, internal val searchFields: List<String>) {
+    val pottedWithPlantId: String?, internal val searchFields: List<String>, internal val acceptsNewMarks: Boolean = true) {
     fun ageOn(today: LocalDate): Int? =
         startedOn?.takeIf { active && kind == SubjectType.Propagation }?.let { PropagationAge(it).daysSinceStart(today) }
 }
@@ -48,7 +49,9 @@ sealed interface ShelfBack {
 }
 data class ShelfDetail(val photo: ShelfPicture, val placeId: String?, val placeName: String?,
     val dots: List<ShelfDot>, val listed: List<ShelfDot>, val openMarkId: String?, val back: ShelfBack,
-    val mayEdit: Boolean, val startMarking: Boolean)
+    val mayEdit: Boolean, val startMarking: Boolean) {
+    val mayMark get() = mayEdit && photo.acceptsNewMarks
+}
 
 internal data class ShelfMarkRow(val id: String, val photoId: String, val subjectId: String,
     val type: SubjectType?, val point: ShelfPoint, val createdAt: Instant)
@@ -72,6 +75,9 @@ class ShelfPhotoPages internal constructor(private val places: Places, private v
     }.sortedWith(compareBy<ShelfPhotoGroup> { it.placeId == null }
         .thenBy(nullsFirst(order)) { it.name }.thenBy { it.placeId })
 
+    /** The current label of a place picked by id, following a merge. */
+    fun placeName(id: String?) = places.nameOf(guid(id))
+
     /** A room includes its spots. The unfiltered list alone includes photos whose place has gone. */
     fun list(placeFilter: String? = null): ShelfPhotoList {
         val scope = placeFilter?.let { requireNotNull(guid(it)) }
@@ -90,20 +96,20 @@ class ShelfPhotoPages internal constructor(private val places: Places, private v
         val listed = dots.distinctBy { it.subject.id }.sortedWith(compareBy(order) { it.subject.name })
         val back = opened?.let { ShelfBack.Subject(it.subject) }
             ?: if (fromRoom && place != null) ShelfBack.Room(place.id, name) else ShelfBack.List
-        return ShelfDetail(photo, place?.id, name, dots, listed, opened?.id, back, mayEdit, mayEdit && marking)
+        return ShelfDetail(photo, place?.id, name, dots, listed, opened?.id, back, mayEdit, mayEdit && marking && photo.acceptsNewMarks)
     }
 
     /** Every word must occur. The total is measured before the page takes the first sixty. */
     fun picks(photoId: String, search: String? = null): ShelfPicks {
         if (!mayEdit) return ShelfPicks(emptyList(), 0)
-        val photo = photosById[guid(photoId)] ?: return ShelfPicks(emptyList(), 0)
+        val photo = photosById[guid(photoId)]?.takeIf { it.acceptsNewMarks } ?: return ShelfPicks(emptyList(), 0)
         val placeId = places.find(photo.placeId)?.id
         val previous = if (placeId == null) null else photos.asSequence()
             .filter { it.takenAt < photo.takenAt && places.find(it.placeId)?.id == placeId }.maxByOrNull { it.takenAt }
         val last = visible[previous?.id].orEmpty().mapTo(mutableSetOf()) { it.subject.id }
         val already = visible[photo.id].orEmpty().mapTo(mutableSetOf()) { it.subject.id }
         val words = search.orEmpty().split(' ').map(DotNetText::trim).filter(String::isNotEmpty)
-        val choices = subjects.filter { s -> s.active && s.id !in already &&
+        val choices = subjects.filter { s -> s.active && s.acceptsNewMarks && s.id !in already &&
             words.all { word -> s.searchFields.any { shelfContains(it, word, order, danish) } }
         }.sortedWith(compareBy<ShelfSubject> { when {
             places.isIn(it.placeId, placeId) -> 0
@@ -130,15 +136,7 @@ class ShelfPhotoPageLoader(private val store: RecordStore, private val space: Re
             fun scope(rows: List<RawRecord>, kind: String) = rows.scoped(read, kind).also {
                 require(it.all { r -> r.data.idAt("id") == r.key.id }) { "The stored id does not match the row." }
             }
-            val places = Places(scope(rooms,"places").mapNotNull { row ->
-                val f = row.data
-                if (!row.live(read) && f.idAt("mergedIntoId") == null) null
-                else reader.decode<Place>(buildJsonObject {
-                    for (n in listOf("id","name","roomId","mergedIntoId","createdAt","updatedAt","deletedAt","leftOn"))
-                        f.webField(n)?.let { put(n,it) }
-                    f.idAt("roomId"); f.idAt("mergedIntoId")
-                }, keepMerges = true)
-            })
+            val places = RoomScreenEdits.places(scope(rooms,"places"),read)
             val hidden = mutableSetOf<String>()
             val pictures = scope(photos,"photos").mapNotNull { row ->
                 val f = row.data
@@ -149,7 +147,7 @@ class ShelfPhotoPageLoader(private val store: RecordStore, private val space: Re
                 if (type != SubjectType.Place) return@mapNotNull null
                 val at = f.instant("takenAt", read)
                 ShelfPicture(row.key.id, f.requiredGuid("subjectId") ?: EMPTY_ID, at, at.day(zone),
-                    f.numberInt("width"), f.numberInt("height"), f.text("description"))
+                    f.numberInt("width"), f.numberInt("height"), f.text("description"),row.isLiveForLinks())
             }
             val plantModels = mutableListOf<Plant>()
             val batchModels = mutableListOf<Propagation>()
@@ -203,7 +201,7 @@ class ShelfPhotoPageLoader(private val store: RecordStore, private val space: Re
                     if (s is Propagation) type?.name ?: f.webField("type")?.jsonPrimitive?.content else null,
                     (s as? Propagation)?.startedOn, (s as? Plant)?.livesElsewhere == true,
                     if (s is Plant) f.text("livesWith")?.let(DotNetText::trim)?.ifEmpty { null } else null,
-                    (s as? Plant)?.pottedWithPlantId, fields)
+                    (s as? Plant)?.pottedWithPlantId, fields,row.isLiveForLinks())
             }
             val subjects = subjects(scope(plants,"plants"),SubjectType.Plant) + subjects(scope(cuttings,"propagations"),SubjectType.Propagation)
             val dots = scope(marks,"photoMarks").mapNotNull { row ->
@@ -219,6 +217,18 @@ class ShelfPhotoPageLoader(private val store: RecordStore, private val space: Re
                     .thenBy { places.find(it.id)?.createdAt }.thenBy { it.id }))
             }.sortedWith(compareBy<Room,String>(ordered) { it.name }.thenBy { places.find(it.id)?.createdAt }.thenBy { it.id })
             return ShelfPhotoPages(places, choices, pictures, subjects, dots, role, language)
+        }
+
+        /** Evaluate the same activity rules as the picker on the one subject read again at commit.
+         * A future numeric status is gone; a future stage is not Done or Failed, as in the list. */
+        internal fun mayPick(row: RawRecord, kind: SubjectType): Boolean = with(row.data) {
+            when (kind) {
+                SubjectType.Plant -> Plant(id=row.key.id, status=strict("status",PlantStatus.entries,PlantStatus.Active) ?: PlantStatus.Died,
+                    pottedWithPlantId=idAt("pottedWithPlantId"), livesElsewhere=bool("livesElsewhere") == true).inCollection
+                SubjectType.Propagation -> Propagation(id=row.key.id,
+                    stage=strict("stage",PropagationStage.entries,PropagationStage.Started) ?: PropagationStage.Started).isActive
+                else -> false
+            }
         }
 
         private fun hasBotanical(s: Subject) = !s.genus.isNullOrEmpty() ||

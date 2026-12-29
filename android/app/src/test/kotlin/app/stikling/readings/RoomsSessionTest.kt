@@ -64,6 +64,40 @@ class RoomsSessionTest {
         assertFalse(s.one("plants",id(2))!!.isDeleted());assertEquals(2,changed)
     }
 
+    @Test fun staleShelfPickerNeverAddsAnotherDotForAnUnavailableChoice()=runBlocking {
+        val place=raw("places",1,""""name":"Shelf"""")
+        val photo=raw("photos",3,""""subjectType":"Place","subjectId":"${id(1)}"""")
+        val plant=raw("plants",2,""""nickname":"Blue"""")
+        store.saveLocal(listOf(place,plant,photo))
+        val choice=s.shelves("en").picks(id(3),"Blue").items.single()
+        store.saveLocal(listOf(raw("plants",2,""""nickname":"Blue","status":"Died"""")))
+        assertTrue(runCatching { s.mark(id(4),id(3),choice,ShelfPoint.center) }.isFailure)
+        assertTrue(s.all("photoMarks").isEmpty())
+        store.saveLocal(listOf(plant))
+        s.mark(id(5),id(3),choice,ShelfPoint.center)
+        assertTrue(runCatching { s.mark(id(4),id(3),choice,ShelfPoint.center) }.isFailure)
+        assertEquals(listOf(id(5)),s.all("photoMarks").map { it.key.id })
+        assertEquals(1,changed)
+    }
+
+    @Test fun aMarkForACuttingWithThePlantsIdBlocksTheOldPickerOnlyWhileItIsVisible()=runBlocking {
+        val picture=raw("photos",3,""""subjectType":"Place","subjectId":"${id(1)}"""")
+        val plant=raw("plants",2,""""nickname":"Blue"""")
+        val cutting=raw("propagations",2,""""nickname":"Fern"""")
+        store.saveLocal(listOf(picture,plant,cutting))
+        val picked=s.shelves("en").picks(id(3),"Blue").items.single()
+        val arrived=raw("photoMarks",5,""""photoId":"${id(3)}","subjectId":"${id(2)}","subjectType":"Propagation"""")
+        store.saveLocal(listOf(arrived))
+        assertEquals(0,s.shelves("en").picks(id(3),"Blue").total)
+        assertTrue(runCatching { s.mark(id(4),id(3),picked,ShelfPoint.center) }.isFailure)
+        assertEquals(listOf(id(5)),s.all("photoMarks").map { it.key.id }); assertEquals(0,changed)
+        store.saveLocal(listOf(raw("propagations",2,""""deletedAt":"2026-01-01T10:00:00Z"""")))
+        assertEquals(1,s.shelves("en").picks(id(3),"Blue").total)
+        s.mark(id(4),id(3),picked,ShelfPoint.center)
+        assertEquals(setOf(id(4),id(5)),s.all("photoMarks").map { it.key.id }.toSet()); assertEquals(1,changed)
+        assertEquals(arrived.json,s.one("photoMarks",id(5))!!.json)
+    }
+
     @Test fun signedInViewerAndHelperCanReadButCannotEditLampsReadingsOrShelfPhotos()=runBlocking {
         store.saveLocal(listOf(raw("places",1,"\"name\":\"Test room\"")))
         for(role in listOf(CollectionRole.Viewer,CollectionRole.Helper)){
@@ -130,5 +164,32 @@ class RoomsSessionTest {
         store.saveLocal(listOf(raw("places",1,"\"name\":\"Room\""),stored))
         for(place in listOf("",id(9))) assertTrue(place,runCatching{lamp(mapOf("placeId" to place),stored)}.isFailure)
         assertEquals(stored.json,s.one("growLights",id(4))!!.json);assertEquals(0,changed)
+    }
+
+    @Test fun signedDecimalsRoundTripAndMistypedTemperatureNeverClearsAnExistingReading() = runBlocking {
+        for (danish in listOf(true,false)) {
+            store.saveLocal(listOf(raw("places",1,""""name":"Room""""),
+                raw("placeReadings",2,""""placeId":"${id(1)}","day":"2025-01-01","temperatureC":20,"lux":100""")))
+            suspend fun change(text: String) {
+                val snapshot = requireNotNull(s.meter(id(1),danish))
+                val form = snapshot.page.open(s.now(),snapshot.page.rows.single()).copy(temperature=text)
+                s.meterSave(id(2),id(1),snapshot.sources.getValue(id(2)),snapshot.page.units,form,setOf("temperatureC"),EditAnswers())
+            }
+            for (text in listOf("-7,5","7.5")) {
+                change(text)
+                val page = requireNotNull(s.meter(id(1),danish)).page
+                val form = page.open(s.now(),page.rows.single())
+                val expected = (if (text.startsWith('-')) "-" else "") + (if (danish) "7,5" else "7.5")
+                assertEquals(expected,boxShown("temperatureC",requireNotNull(form.temperature),danish))
+            }
+            val before = s.one("placeReadings",id(2))!!.json
+            for (text in listOf("7,5,,","-")) {
+                assertTrue(runCatching { change(text) }.isFailure)
+                assertEquals(before,s.one("placeReadings",id(2))!!.json)
+            }
+            change("")
+            val remaining = requireNotNull(s.meter(id(1),danish)).page.rows.single().values
+            assertNull(remaining.temperatureC); assertEquals(100,remaining.lux)
+        }
     }
 }

@@ -5,6 +5,7 @@ import app.stikling.core.measurements.*
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.StocktakeAnswer
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.isLiveForLinks
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
@@ -46,7 +47,7 @@ class ShelfWrites(private val context: WriteContext, private val role: Collectio
             else -> throw IllegalArgumentException("Only a plant or propagation can be marked.")
         }
         listOf(subject).scoped(context, ownerKind)
-        require(photo.live(context) && photo.data.subjectType() == SubjectType.Place && subject.live(context))
+        require(photo.isLiveForLinks() && photo.data.subjectType() == SubjectType.Place && subject.isLiveForLinks())
         photo.data.checkShelfPhoto(context); subject.data.checkShelfSubject(type, context)
         val photoId = id(photo.key.id)
         val subjectId = id(subject.key.id)
@@ -82,9 +83,12 @@ class ShelfWrites(private val context: WriteContext, private val role: Collectio
         authorize(context, role, "photoMarks")
         val key = requireNotNull(guid(photoId))
         return marks.scoped(context, "photoMarks").filter { mark ->
+            mark.isLiveForLinks() && mark.data.requiredGuid("photoId") == key
+        }.map { mark ->
+            // Stale coordinates on another photo (or a tombstone) have no bearing on this deletion.
             readMark(mark)
-            mark.live(context) && mark.data.idAt("photoId") == key
-        }.map { remove(it, context) }
+            remove(mark, context)
+        }
     }
 
     private fun answers(plantId: String, rows: List<RawRecord>): List<RawRecord> {

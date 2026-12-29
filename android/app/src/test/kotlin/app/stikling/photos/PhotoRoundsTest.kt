@@ -773,6 +773,35 @@ class PhotoRoundsTest {
     }
 
     @Test
+    fun aShelfPhotoThatArrivesAfterOppositeRoomMergesUsesTheRoomThePickerKeeps() = runBlocking {
+        val shelf = PhotoTarget(MainSpaces.collection,SubjectType.Place,id(8),draft=true)
+        fun room(n: Int,fields: String) = RawRecord.read(shelf.space,"places","""{"id":"${id(n)}",$fields}""")
+        savedWithAHangingPhoto(shelf,id(3)) { listOf(room(3,""""name":"Later room"""")) }.getOrThrow()
+        val older = room(4,""""name":"First room","createdAt":"2025-01-01T00:00:00Z","deletedAt":"2026-01-01T00:00:00Z","mergedIntoId":"${id(3)}"""")
+        val later = room(3,""""name":"Later room","createdAt":"2025-01-02T00:00:00Z","deletedAt":"2026-01-01T00:00:00Z","mergedIntoId":"${id(4)}"""")
+        records.saveLocal(listOf(later,older))
+        val photos = restarted()
+        val saved = all("photos").single()
+        assertEquals("Place",saved.text("subjectType")); assertEquals(id(4),saved.text("subjectId"))
+        assertTrue(photos.state.value.waiting!!.isEmpty())
+        assertEquals(setOf(older.json,later.json),all("places").map { it.json }.toSet())
+    }
+
+    @Test
+    fun aLateShelfPhotoStillWaitsIfItsRoomWasDeletedForSyncWithoutAMerge() = runBlocking {
+        val shelf = PhotoTarget(MainSpaces.collection,SubjectType.Place,id(8),draft=true)
+        val room = RawRecord.read(shelf.space,"places","""{"id":"${id(3)}","name":"Old room"}""")
+        savedWithAHangingPhoto(shelf,id(3)) { listOf(room) }.getOrThrow()
+        val gone = RawRecord.read(shelf.space,"places","""{"id":"${id(3)}","deletedAt":"2026-01-01T00:00:00Z","DeletedAt":null}""")
+        records.saveLocal(listOf(gone))
+        val photos = restarted()
+        assertTrue(all("photos").isEmpty())
+        assertEquals(1,photos.state.value.waiting!!.size)
+        assertEquals(PhotoFailure.SubjectGone,photos.state.value.missing.single().failure)
+        assertEquals(gone.json,all("places").single().json)
+    }
+
+    @Test
     fun aLatePhotoFollowsAGotWishToItsPlant() = runBlocking {
         savedWithAHangingPhoto(form(8), id(3)) { listOf(wish(3)) }.getOrThrow()
         plant(4)

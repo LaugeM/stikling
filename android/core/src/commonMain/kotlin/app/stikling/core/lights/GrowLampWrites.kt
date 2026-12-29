@@ -2,7 +2,6 @@ package app.stikling.core.lights
 
 import app.stikling.core.measurements.*
 import app.stikling.core.model.DotNetText
-import app.stikling.core.model.Place
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.plantform.*
@@ -40,15 +39,7 @@ data class LitCollection(val places: List<RawRecord> = emptyList(), val plants: 
                          val propagations: List<RawRecord> = emptyList())
 
 private class Affected(val c: WriteContext, val raw: LitCollection) {
-    val places by lazy {
-        Places(raw.places.scoped(c,"places").mapNotNull { r ->
-            val o = r.data
-            val merge = o.idAt("mergedIntoId")
-            val alive = r.live(c)
-            if (!alive && merge == null) null else Place(id=r.key.id,roomId=o.idAt("roomId"),
-                mergedIntoId=merge,createdAt=o.instant("createdAt",c),deletedAt=if(alive) null else o.instant("deletedAt",c))
-        })
-    }
+    val places by lazy { roomPlaces(raw.places,c,labels=false) }
 
     private fun ordinal(o: JsonObject, name: String, names: List<String>): Int {
         val token = o.webField(name) ?: return 0
@@ -72,12 +63,13 @@ private class Affected(val c: WriteContext, val raw: LitCollection) {
         val result = mutableListOf<RecordWrite>()
         for ((kind,records) in listOf("plants" to raw.plants, "propagations" to raw.propagations)) {
             for (record in records.scoped(c,kind)) {
+                // Imported tombstones may still have obsolete fields; no history is owed to them.
+                if (!record.isLiveForLinks()) continue
                 val o = record.data
                 val livesElsewhere = if (kind == "plants") {
                     require(o.webField("livesElsewhere") != JsonNull) { "Invalid livesElsewhere." }
                     o.bool("livesElsewhere") ?: false
                 } else false
-                if (!record.live(c)) continue
                 val active = if(kind=="plants") ordinal(o,"status",PlantStatus.entries.map { it.name }) == 0 &&
                     o.idAt("pottedWithPlantId")==null && !livesElsewhere
                     else ordinal(o,"stage",PropagationStage.entries.map { it.name }) !in setOf(3,4)
