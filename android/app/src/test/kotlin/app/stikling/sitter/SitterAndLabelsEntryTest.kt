@@ -4,6 +4,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.*
+import app.stikling.R
 import app.stikling.core.care.*
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.labels.*
