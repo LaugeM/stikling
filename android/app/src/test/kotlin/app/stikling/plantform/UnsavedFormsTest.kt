@@ -221,8 +221,8 @@ class UnsavedFormsTest {
     @Test
     fun aSupplyIsKeptUnderTheSearch() {
         tapTab("More")
-        await("Supplies")
-        ui.onNodeWithText("Supplies").performScrollTo().performClick()
+        await("All supplies")
+        ui.onNodeWithText("All supplies").performScrollTo().performClick()
         await("Stock")
         ui.onNodeWithText("Stock").performClick()
         await("Add a supply")
@@ -327,8 +327,8 @@ class UnsavedFormsTest {
     @Test
     fun aSupplyThatIsTypedAsksWhenTheWidgetIsTapped() {
         tapTab("More")
-        await("Supplies")
-        ui.onNodeWithText("Supplies").performScrollTo().performClick()
+        await("All supplies")
+        ui.onNodeWithText("All supplies").performScrollTo().performClick()
         await("Stock")
         ui.onNodeWithText("Stock").performClick()
         await("Add a supply")
