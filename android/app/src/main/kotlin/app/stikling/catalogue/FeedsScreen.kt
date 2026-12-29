@@ -72,7 +72,7 @@ import kotlinx.serialization.json.*
 }
 
 @Composable internal fun plantCount(n:Int)=androidx.compose.ui.res.pluralStringResource(R.plurals.ci_plants,n,n)
-@Composable internal fun DoseLine(row: JsonObject, showNoDose: Boolean = false) {
+@Composable internal fun DoseLine(row: JsonObject, showNoDose: Boolean = false, showName: Boolean = true) {
     val rate = FeedScreenRules.rate(row)
     val label = if (rate == null) {
         if (showNoDose) stringResource(R.string.feeds_feeds_no_dose) else null
@@ -81,7 +81,7 @@ import kotlinx.serialization.json.*
         if (rate.perLitre) "$quantity/L"
         else stringResource(R.string.plant_page_dose_rate,quantity,catalogueNumbers().number(rate.per),unitName(displayWaterUnit(rate.perUnit)))
     }
-    Text(listOfNotNull(row.txt("name"), label).joinToString(" · "))
+    Text(listOfNotNull(row.txt("name").takeIf { showName }, label).joinToString(" · "))
 }
 @Composable private fun doseText(value: String, unit: String, one: Boolean): String {
     val number = catalogueNumbers().number(value)

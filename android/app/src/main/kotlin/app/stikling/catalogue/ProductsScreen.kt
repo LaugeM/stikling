@@ -19,13 +19,14 @@ import kotlinx.serialization.json.*
         ui.data.products.forEach { card -> key(card.product.txt("id")) {
             val p=card.product;val f=FeedScreenRules.initial(FeedCatalogue.Product,p);val n=card.use.count
             CatalogueCard(ui, p.txt("id")) {
-                Header(p.txt("name"));Text(kindText(f.txt("kind")))
+                Header(p.txt("name"))
                 if(card.level!=FeedSupplyLevel.Have) Text(stringResource(if(card.level==FeedSupplyLevel.Low)R.string.feeds_level_low else R.string.feeds_level_out))
-                Text(if(n==0) stringResource(R.string.feeds_product_not_logged) else stringResource(R.string.feeds_product_used,
-                    plantCount(n),ui.day(card.use.lastUsed.toString())))
+                val used=if(n==0) stringResource(R.string.feeds_product_not_logged) else stringResource(R.string.feeds_product_used,
+                    plantCount(n),ui.day(card.use.lastUsed.toString()))
+                Text(kindText(f.txt("kind"))+" · "+used)
                 FeedScreenRules.nutrientLabel(f)?.let {Text(it)}
                 if(f.txt("defaultDose").isEmpty()) Text(stringResource(R.string.feeds_product_no_usual_dose))
-                else DoseLine(FeedScreenRules.newDose(p))
+                else DoseLine(FeedScreenRules.newDose(p), showName = false)
                 if(f.txt("notes").isNotBlank()) Text(f.txt("notes"))
                 if(card.level==FeedSupplyLevel.Have) Action(R.string.feeds_product_running_low){ui.open("low",p)}
                 EditDelete(ui,p,if(n>0)stringResource(R.string.feeds_product_delete_logged,p.txt("name"),plantCount(n))

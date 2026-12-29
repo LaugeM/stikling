@@ -29,7 +29,8 @@ class ProductPanelTest : GardenUiHarness() {
     @Test fun savedProductIsListedWithItsNameAndDose(){
         add("products","Synthetic A", ""","defaultDose":1,"per":1,"unit":"Grams","perUnit":"Litres" """)
         show{ProductsScreen(it,back={})}; waitFor("Synthetic A");rule.onNodeWithText("Synthetic A").assertExists()
-        rule.onNodeWithText("1 g/L",substring=true).assertExists()
+        rule.onNodeWithText("1 g/L").assertExists()
+        rule.onNodeWithText(" · not logged yet",substring=true).assertExists()
     }
 
     @Test fun saveAsksAboutTheChangedNameAndKeepsTheRemoteNoteAfterMineIsChosen() {
