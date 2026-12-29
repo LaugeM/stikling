@@ -2,4 +2,5 @@
     <files-path name="camera" path="photo-camera/" />
     <cache-path name="orders" path="open-orders/" />
     <cache-path name="labelPictures" path="label-pictures/" />
+    <cache-path name="year-cards" path="year-cards/" />
 </paths>
