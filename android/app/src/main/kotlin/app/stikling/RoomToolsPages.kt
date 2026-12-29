@@ -1,7 +1,6 @@
 package app.stikling
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -16,11 +15,8 @@ internal data object ShelfPhotosDestination : MoreDestination.CollectionPage {
     @Composable override fun Content(context: MorePageContext) = with(context) {
         val app = LocalContext.current.applicationContext as StiklingApplication
         var pages by rememberSaveable { mutableStateOf(listOf("shelf:")) }
-        if (pages.isEmpty()) {
-            SideEffect { back() }
-        } else {
-            OpenPages(app, collection, pages, R.string.more) { pages = it }
-        }
+        // The last page keeps its place in the list, so it goes back only once
+        OpenPages(app, collection, pages, R.string.more) { if (it.isEmpty()) back() else pages = it }
     }
 }
 
@@ -30,10 +26,7 @@ internal data class RoomToolDestination(val page: String) : MoreDestination.Coll
     @Composable override fun Content(context: MorePageContext) = with(context) {
         val app = LocalContext.current.applicationContext as StiklingApplication
         var pages by rememberSaveable { mutableStateOf(listOf(page)) }
-        if (pages.isEmpty()) {
-            SideEffect { back() }
-        } else {
-            OpenPages(app, collection, pages, R.string.rooms_title) { pages = it }
-        }
+        // The last page keeps its place in the list, so it goes back only once
+        OpenPages(app, collection, pages, R.string.rooms_title) { if (it.isEmpty()) back() else pages = it }
     }
 }
