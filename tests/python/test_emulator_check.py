@@ -161,6 +161,35 @@ class EmulatorCheckTests(unittest.TestCase):
         self.assertEqual([10, 11, 12], reads)
         self.assertEqual(12, phone.scrolled)
 
+    def test_a_row_that_was_scrolled_past_is_looked_for_from_the_top(self):
+        rows = [check.texts(check.LANGUAGES["en"][0])[row] for _, row, _ in check.MORE]
+        opened = []
+
+        class Phone:
+            """The rows are one scroll apart, and the first look for the fifth row is on a page that has moved too far."""
+            scrolled = 0
+
+            def find(self, text, whole=False, wait=4, skip=0):
+                if text in rows and whole:
+                    place = rows.index(text)
+                    if place == 4 and skip:
+                        raise check.CheckFailed(text)
+                    self.scrolled = place
+                    if skip > place:
+                        raise AssertionError(f"{text} was scrolled past")
+                return text
+
+            def tap(self, node):
+                opened.append(node)
+
+            def __getattr__(self, name):
+                return lambda *args, **more: None
+
+        walk = check.Walk(Phone(), "look", "en")
+        walk.tab = walk.seen = lambda *args: None
+        walk.pages()
+        self.assertEqual(rows, [row for row in opened if row in rows])
+
     def test_the_import_is_started_once_more_but_not_when_the_app_failed(self):
         def prepare(first, crash=""):
             """What the first try shows. A second one works."""
