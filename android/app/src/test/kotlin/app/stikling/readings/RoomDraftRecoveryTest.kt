@@ -7,6 +7,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.*
 import androidx.compose.ui.unit.Density
+import app.stikling.MainActivity
+import app.stikling.Restart
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import kotlinx.coroutines.CompletableDeferred
@@ -23,12 +25,12 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk=[34],qualifiers="en-rGB-land")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class RoomDraftRecoveryTest {
-    @get:Rule val ui=createComposeRule()
+    @get:Rule val ui=createAndroidComposeRule<MainActivity>()
     @Test fun changingAFieldAtDoubleTextSizeSurvivesRebuildingTheSavedState() {
-        val restore=StateRestorationTester(ui)
+        val restart=Restart(ui)
         val id="a2000000-0000-4000-8000-000000000022"
         val raw=RawRecord.read(MainSpaces.collection,"growLights","{\"id\":\""+id+"\",\"name\":\"Before\"}")
-        restore.setContent {
+        restart.show {
             val density=LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density,2f)) {
                 val d=rememberRoomDraft()
@@ -38,7 +40,7 @@ class RoomDraftRecoveryTest {
         }
         ui.onNodeWithText("Open lamp").performClick()
         ui.onNode(hasSetTextAction()).performTextReplacement("A different lamp")
-        restore.emulateSavedInstanceStateRestore()
+        restart.now()
         ui.onNode(hasSetTextAction()).assertTextContains("A different lamp")
     }
 
@@ -46,7 +48,7 @@ class RoomDraftRecoveryTest {
         val entered=CompletableDeferred<Unit>()
         val release=CompletableDeferred<Unit>()
         var stored=""
-        ui.setContent {
+        Restart(ui).show {
             val scope=rememberCoroutineScope()
             val actions=remember(scope){ScreenActions(scope,{true})}
             val draft=remember {RoomDraft(mutableStateOf("")).apply {start(null,mapOf("name" to "A","placeId" to "first"))}}
