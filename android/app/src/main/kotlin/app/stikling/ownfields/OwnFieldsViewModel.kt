@@ -21,7 +21,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal data class FieldOutcome(val owner: ActiveRecords, val form: String, val edit: FieldEdit, val error: Exception?, val renamed: RawRecord? = null)
+internal data class FieldOutcome(val owner: ActiveRecords, val form: String, val edit: FieldEdit, val error: Exception?,
+    val renamed: RawRecord? = null, val origin: String? = null)
 
 /** The view retains drafts. Success and failure here belong to the exact owner and opening of the form. */
 internal class OwnFieldsViewModel(application: Application) : AndroidViewModel(application) {
@@ -76,12 +77,14 @@ internal class OwnFieldsViewModel(application: Application) : AndroidViewModel(a
         viewModelScope.launch {
             try {
                 var renamed: RawRecord? = null
+                var origin: String? = null
                 withContext(Dispatchers.IO) {
                     // The committed collection still needs sync even if its page has closed.
-                    if (session(owner, danish).apply(edit, answers) { renamed = it }) notifyWrite(owner)
+                    val stored = session(owner, danish).apply(edit, answers, renamed = { renamed = it }, left = { origin = it })
+                    if (stored) notifyWrite(owner)
                 }
                 if (open(owner)) {
-                    outcome = FieldOutcome(owner, form, edit, null, renamed)
+                    outcome = FieldOutcome(owner, form, edit, null, renamed, origin)
                     load(owner, danish)
                 }
             } catch (x: CancellationException) { throw x }

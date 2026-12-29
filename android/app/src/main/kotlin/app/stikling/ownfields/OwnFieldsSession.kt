@@ -43,7 +43,8 @@ internal sealed interface FieldEdit {
 }
 
 internal data class FieldCatalog(val rows: List<OwnFieldsPageRow>, val witness: String, val fieldOrigins: Map<String, String>, val records: Map<String, RawRecord>)
-internal class FieldCatalogChanged : Exception()
+/** [witness] and [origin] are what the check found, so that saving again after the message starts from them. */
+internal class FieldCatalogChanged(val witness: String, val origin: String? = null) : Exception()
 internal class FieldGone : Exception()
 internal class FieldSeveralConfirmationRequired(val count: Int) : Exception()
 
@@ -95,8 +96,14 @@ internal class OwnFieldsSession(
     }
     suspend fun load() = catalog().rows
 
-    /** True means a new transaction was stored; repeated no-op actions do not wake the upload queue. */
-    suspend fun apply(edit: FieldEdit, answers: EditAnswers = EditAnswers(), renamed: (RawRecord) -> Unit = {}): Boolean = store.withPullLock {
+    private suspend fun originNow(id: String, left: (String) -> Unit) {
+        store.list(active.space, "ownFields").firstOrNull { it.key.id == id }?.let { left(fieldOrigin(it)) }
+    }
+
+    /** True means a new transaction was stored; repeated no-op actions do not wake the upload queue.
+     * [left] gets the field as this edit of it left it, which a choice being typed then starts from. */
+    suspend fun apply(edit: FieldEdit, answers: EditAnswers = EditAnswers(), renamed: (RawRecord) -> Unit = {},
+                      left: (String) -> Unit = {}): Boolean = store.withPullLock {
         checkOwner()
         val fields = store.list(active.space, "ownFields")
         val ctx = WriteContext(active.space, clock.now(), zone, createdBy = active.personId,
@@ -114,6 +121,7 @@ internal class OwnFieldsSession(
             // The next rename opens on the exact committed record (or the chosen newer
             // record when no write was needed), not on a later asynchronously loaded row.
             renamed(fresh.singleOrNull() ?: fields.single { it.key == edit.opened.key })
+            originNow(edit.opened.key.id, left)
             return@withPullLock fresh.isNotEmpty()
         }
         val plants = store.list(active.space, "plants")
@@ -149,7 +157,7 @@ internal class OwnFieldsSession(
                     false
                 }
             }
-            if (stale) throw FieldCatalogChanged()
+            if (stale) throw FieldCatalogChanged(witness(fields), fieldOrigin(row))
             // The web checks the plants at the moment of switching to one pick. Do this
             // under the same pull lock as the write, not against the cached display count.
             if (edit is FieldEdit.Several && live.severalPicks && !edit.confirmed &&
@@ -169,7 +177,7 @@ internal class OwnFieldsSession(
             is FieldEdit.Remove -> actions.remove(edit.id)
         }
         if (edit is FieldEdit.Add && writes.isNotEmpty() && edit.witness != null && edit.witness != witness(fields))
-            throw FieldCatalogChanged()
+            throw FieldCatalogChanged(witness(fields))
         val original = (fields + plants).associateBy { it.key }
         val changes = linkedMapOf<RecordKey, RawRecord>()
         writes.forEach { write -> when (write) {
@@ -178,6 +186,7 @@ internal class OwnFieldsSession(
         } }
         checkOwner()
         if (changes.isNotEmpty()) store.saveLocal(changes.values.toList())
+        if (edit is FieldEdit.Existing) originNow(edit.id, left)
         changes.isNotEmpty()
     }
 }

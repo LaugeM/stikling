@@ -381,4 +381,89 @@ class OwnFieldsScreenTest {
         ui.onNode(hasSetTextAction()).assertTextContains("Newer name")
         assertEquals(0, saved.get())
     }
+
+
+    private fun addedElsewhere(name: String, kind: FieldKind = FieldKind.Text, choices: String = "") =
+        runBlocking {
+            val session = OwnFieldsSession(memory, editor, false, { true })
+            session.apply(FieldEdit.Add(name, kind, choices, false, false))
+            session.load().single { it.name == name }.id
+        }
+
+    private val changedMessage get() = ui.activity.getString(R.string.own_fields_screen_changed)
+
+    @Test fun addingAFieldWorksOnTheSecondTryAfterAnotherOneArrived() {
+        show(); openAdd()
+        ui.onNode(hasSetTextAction()).performTextInput("Awards")
+        addedElsewhere("Season")
+        click("Add field")
+        waitFor(changedMessage)
+        assertEquals(0, saved.get())
+        click("Add field")
+        ui.waitUntil(15000) { pump(); saved.get() == 1 && model.writing == null }
+        assertEquals(setOf("Awards", "Season"),
+            runBlocking { OwnFieldsSession(memory, editor, false, { true }).load().map { it.name }.toSet() })
+    }
+
+    @Test fun aTypedChoiceCanBeAddedAfterTheFieldWasRenamedInTheSameSheet() {
+        addedElsewhere("Season", FieldKind.Choice, "Green")
+        show(); waitFor("Season"); click("Season")
+        ui.onAllNodes(hasSetTextAction())[1].performScrollTo().performTextInput("Gold")
+        ui.onAllNodes(hasSetTextAction())[0].performScrollTo().performTextReplacement("Flower colour")
+        click("Rename")
+        ui.waitUntil(15000) { pump(); saved.get() == 1 && model.writing == null && model.outcome == null &&
+            model.rows(editor)?.singleOrNull()?.name == "Flower colour" }
+        click("Add")
+        ui.waitUntil(15000) { pump(); saved.get() == 2 && model.writing == null }
+        ui.onAllNodesWithText(changedMessage).assertCountEquals(0)
+        assertEquals(listOf("Green", "Gold"),
+            runBlocking { OwnFieldsSession(memory, editor, false, { true }).load().single().choices })
+    }
+
+    @Test fun aTypedChoiceCanBeAddedOnTheSecondTryAfterTheFieldChangedElsewhere() {
+        val id = addedElsewhere("Season", FieldKind.Choice, "Green")
+        show(); waitFor("Season"); click("Season")
+        ui.onAllNodes(hasSetTextAction())[1].performScrollTo().performTextInput("Gold")
+        runBlocking { OwnFieldsSession(memory, editor, false, { true }).apply(FieldEdit.Several(id, true)) }
+        click("Add")
+        waitFor(changedMessage)
+        assertEquals(0, saved.get())
+        click("Add")
+        ui.waitUntil(15000) { pump(); saved.get() == 1 && model.writing == null }
+        assertEquals(listOf("Green", "Gold"),
+            runBlocking { OwnFieldsSession(memory, editor, false, { true }).load().single().choices })
+    }
+
+    @Test fun aQuestionAboutTheKindIsNotAnsweredByRename() {
+        val id = addedElsewhere("Reading")
+        show(); waitFor("Reading"); click("Reading")
+        click("Number")
+        runBlocking {
+            OwnFieldsSession(memory, editor, false, { true }).apply(FieldEdit.Kind(id, FieldKind.Date, FieldKind.Text))
+        }
+        click("Change to Number")
+        waitFor("There is a newer version")
+        ui.onNodeWithText("Rename").assertIsNotEnabled()
+        assertEquals(0, saved.get())
+    }
+
+    private fun addChoiceField(choices: String) {
+        show(); openAdd()
+        ui.onNode(hasSetTextAction()).performTextInput("Season")
+        click("Choice")
+        ui.onAllNodes(hasSetTextAction())[1].performTextInput(choices)
+        click("Add field")
+    }
+
+    @Test fun aChoiceThatIsTooLongSaysSo() {
+        addChoiceField("x".repeat(41))
+        waitFor("A choice can be at most 40 characters.")
+        assertEquals(0, saved.get())
+    }
+
+    @Test fun tooManyChoicesSaySo() {
+        addChoiceField((1..51).joinToString("\n") { "Choice $it" })
+        waitFor("A field can have at most 50 choices.")
+        assertEquals(0, saved.get())
+    }
 }

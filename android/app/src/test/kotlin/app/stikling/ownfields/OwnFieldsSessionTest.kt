@@ -244,4 +244,18 @@ class OwnFieldsSessionTest {
         assertTrue(session.apply(FieldEdit.Rename(next.source!!, "After that")))
         assertEquals(before + 1, saves)
     }
+
+
+    @Test fun aRenameThatWouldOverfillAPlantsPicksSaysWhichRuleItBroke() = runBlocking {
+        val long = listOf("a", "b", "c", "d").map { it.repeat(40) } + "e".repeat(35)
+        session.apply(FieldEdit.Add("Season", FieldKind.Choice, long.joinToString("\n"), false, true))
+        val id = session.load().single().id
+        val picks = kotlinx.serialization.json.JsonPrimitive(long.joinToString("\n")).toString()
+        val input = """{"id":"$plant","nickname":"Lily","createdAt":"$then","updatedAt":"$then","ownFields":{"$id":$picks}}"""
+        memory.saveLocal(listOf(RawRecord.read(space, "plants", input)))
+        val before = saves
+        val refused = runCatching { session.apply(FieldEdit.RenameChoice(id, long.last(), "f".repeat(40))) }.exceptionOrNull()
+        assertTrue(refused is app.stikling.core.fields.FieldChoiceRefused.RenameTooLong)
+        assertEquals(before, saves)
+    }
 }

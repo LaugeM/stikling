@@ -26,6 +26,7 @@ import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.edits.AskFirst
 import app.stikling.core.edits.EditUnit
+import app.stikling.core.fields.FieldChoiceRefused
 import app.stikling.core.fields.OwnFieldNameEdit
 import app.stikling.core.storage.RawRecord
 import app.stikling.edits.EditWords
@@ -59,7 +60,8 @@ internal fun FieldSheet(model: OwnFieldsViewModel, owner: ActiveRecords, danish:
     val resources = context.resources
     val copy = remember(owner.person, token) { SheetCopy(SheetCopy.folder(context.noBackupFilesDir, owner.person), token) }
     val opened = opening.source
-    val initialCatalog = opening.witness
+    // What a new field is checked against. After the message that something changed, it is what was found then.
+    var witness by rememberSaveable { mutableStateOf<String?>(null) }
     val editWords = remember(resources) { object : EditWords {
         override fun heading(unit: EditUnit) = resources.getString(if (unit.fields.single() == "kind")
             R.string.own_fields_what_it_holds else R.string.plant_form_name)
@@ -95,13 +97,19 @@ internal fun FieldSheet(model: OwnFieldsViewModel, owner: ActiveRecords, danish:
         val original = opened ?: return // If recovery failed, never save over a fresh, unseen row.
         save(FieldEdit.Rename(original, typed))
     }
-    fun newField() = FieldEdit.Add(typed, kind, options, link, several, initialCatalog)
+    fun newField() = FieldEdit.Add(typed, kind, options, link, several, witness ?: opening.witness)
     fun addField() { if (OwnFieldsPageRules.maySubmit(typed, busy)) save(newField()) }
     fun requestClose() { if (!busy) { if (dirty) discard = true else close() } }
     GuardForm("own-fields", owner.space.id, null, dirty || busy, false, close, saving = busy)
 
     LaunchedEffect(result) {
+        // A choice being typed follows what has been said or done here, so adding it can be tried again.
+        (result?.error as? FieldCatalogChanged)?.let { changed ->
+            witness = changed.witness
+            if (choiceOrigin != null) choiceOrigin = changed.origin
+        }
         if (result != null && result.error == null) {
+            if (choiceOrigin != null && result.origin != null) choiceOrigin = result.origin
             when (result.edit) {
                 is FieldEdit.Add, is FieldEdit.Remove -> close()
                 is FieldEdit.Rename -> {
@@ -127,6 +135,9 @@ internal fun FieldSheet(model: OwnFieldsViewModel, owner: ActiveRecords, danish:
                 is FieldCatalogChanged -> stringResource(R.string.own_fields_screen_changed)
                 is FieldGone -> stringResource(R.string.own_fields_field_gone)
                 is OwnFieldNameEdit.NameInUse -> stringResource(R.string.own_fields_field_duplicate, error.name)
+                is FieldChoiceRefused.TooLong -> stringResource(R.string.own_fields_field_choice_long, error.max)
+                is FieldChoiceRefused.TooMany -> stringResource(R.string.own_fields_field_too_many_choices, error.max)
+                is FieldChoiceRefused.RenameTooLong -> stringResource(R.string.own_fields_field_choice_rename_too_long, error.max)
                 else -> stringResource(R.string.act_save_failed)
             }, true)
         }
@@ -163,8 +174,10 @@ internal fun FieldSheet(model: OwnFieldsViewModel, owner: ActiveRecords, danish:
                     enter = if (creating) ::addField else null)
                 if (row != null) {
                     PrimaryButton(stringResource(R.string.rooms_rename),
+                        // Only a question about the name is answered here. One about the kind has its own button.
                         enabled = opened != null && OwnFieldsPageRules.maySubmit(typed, busy) &&
-                            (typed != opening.name || model.question.question != null), onClick = ::rename)
+                            (typed != opening.name || model.question.question != null && result?.edit is FieldEdit.Rename),
+                        onClick = ::rename)
                 }
                 Text(stringResource(R.string.own_fields_what_it_holds), Modifier.semantics { heading() })
                 FlowKinds(kind, !busy) {
