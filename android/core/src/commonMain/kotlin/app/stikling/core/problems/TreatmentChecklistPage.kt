@@ -95,7 +95,7 @@ class TreatmentChecklistLoader(private val store: RecordStore, private val conte
     private val space get() = context.space
 
     /** Missing, deleted, non-treatment, or wrong-case deep links return no page. An existing treatment can belong to a closed case. */
-    suspend fun load(caseId: String, treatmentId: String?, today: LocalDate, language: String, role: CollectionRole, restored: RawRecord? = null): TreatmentChecklistPage? {
+    suspend fun load(caseId: String, treatmentId: String?, today: LocalDate, language: String, role: CollectionRole, restored: RawRecord? = null, startNew: Boolean = false): TreatmentChecklistPage? {
         val caseKey = id(caseId)
         val caseRow = store.find(RecordKey(space,"pestCases",caseKey))?.takeIf { it.live(context) } ?: return null
         val c = caseRow.data
@@ -123,7 +123,7 @@ class TreatmentChecklistLoader(private val store: RecordStore, private val conte
             typed to row
         }.sortedWith(compareByDescending<Pair<PestTreatment,RawRecord>> { it.first.occurredOn }.thenByDescending { it.first.createdAt })
         val existing = if (treatmentId != null) treatments.singleOrNull { it.first.kind == PestTreatmentKind.Treated }?.second ?: return null
-            else treatments.filter { (t,r) -> t.kind == PestTreatmentKind.Treated && !t.skipped && r.data.bool("isRelease") != true &&
+            else if (startNew) null else treatments.filter { (t,r) -> t.kind == PestTreatmentKind.Treated && !t.skipped && r.data.bool("isRelease") != true &&
                 t.occurredOn == today && r.data.ids("treatedPlantIds") != null }
                 .maxWithOrNull(compareBy<Pair<PestTreatment,RawRecord>> { it.first.createdAt }.thenBy { it.first.updatedAt })?.second
         val entry = if (existing != null) TreatmentRoundEntry(caseKey,existing.key.id,existing,existing.data) else {

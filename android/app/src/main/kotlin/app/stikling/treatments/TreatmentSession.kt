@@ -22,7 +22,6 @@ internal fun JsonObject.field(name: String): JsonElement? =
 private fun RawRecord.live() = data.field("deletedAt").let { it == null || it == JsonNull }
 
 /** Desired states, not toggle commands. Retrying a tick cannot undo it. */
-@kotlinx.serialization.Serializable
 internal data class TickChange(val ids: List<String>, val on: Boolean)
 
 internal class TreatmentSession(
@@ -140,6 +139,10 @@ internal class TreatmentSession(
             // Validate the case and its current plants before putting a deleted treatment back.
             TreatmentChecklistLoader(store, ctx).load(opened.caseId, opened.id, ctx.now.toLocalDateTime(zone).date,
                 language, role, base.row)
+        } else if (stored == null && opened.original == null) {
+            // Another device can have started its own round since this one was opened.
+            TreatmentChecklistLoader(store, ctx).load(opened.caseId, null, ctx.now.toLocalDateTime(zone).date,
+                language, role, startNew = true)
         } else round(opened.caseId, stored?.key?.id, opened.id)
         if (page == null) throw TreatmentChanged()
         var entry = page.entry
@@ -188,6 +191,10 @@ internal class TreatmentSession(
                     is RecordWrite.Edit -> requireNotNull(result).editToSave(write.edits)
                 }
             }
+        }
+        if (base?.comesBack == true && result == base.row) {
+            // Even a trimmed note or an already satisfied tick must outrank the deletion.
+            result = (base.writes(emptyList(), ctx).single() as RecordWrite.New).record
         }
         commit(stored, result)
         result?.key?.id

@@ -22,7 +22,7 @@ internal class TreatmentWords(private val words: ProblemWords) : EditWords {
             "steps" -> (values[name] as? JsonArray)?.mapIndexed { i, item ->
                 val step = item.jsonObject
                 val delay = step.text("daysAfter")?.toIntOrNull()?.takeIf { it > 0 }
-                words.joined("${i + 1}. " + (step.text("what") ?: words.text(R.string.problems_case_step)),
+                words.joined("${i + 1}. " + (step.text("what")?.takeIf { it.isNotBlank() } ?: words.text(R.string.problems_case_step)),
                     delay?.let { words.plural(R.plurals.problems_duration_day, it) }, step.text("notes"))
             }?.joinToString("\n")
             "recipeId" -> words.joined(values.text("what"), values.text("method"),

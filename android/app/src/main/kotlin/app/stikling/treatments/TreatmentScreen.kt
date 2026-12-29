@@ -19,7 +19,8 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import app.stikling.*
 import app.stikling.R
-import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditQuestion
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.edits.FormQuestion
 import app.stikling.edits.NewerVersion
 import androidx.compose.ui.platform.LocalResources
@@ -68,8 +69,6 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
     var loaded by remember { mutableStateOf(false) }
     var refreshing by rememberSaveable { mutableStateOf(false) }
     var readError by remember { mutableStateOf(false) }
-    var saveError by rememberSaveable { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
     // Keep large original records and drafts out of the activity's shared saved state buffer.
     val root = LocalContext.current.noBackupFilesDir
     val token = rememberSaveable { treatmentId() }
@@ -85,19 +84,21 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
     val draftId = rememberSaveable { treatmentId() }
     val caseId = path.substringAfter(':', "").substringBefore(':')
     var asking by rememberSaveable { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val question = remember { FormQuestion() }
-    var pendingTick by rememberSaveable { mutableStateOf<String?>(null) }
+    val model = viewModel<TreatmentWrites>(key = "treatments|$catalogue")
+    val writes = remember(model, token) { model.page(token) }
+    val question = writes.question
+    val busy = writes.busy
+    val saveError = writes.failed
     val planBox = remember(planForm) { planForm?.let { Json.decodeFromString<PlanBox>(it) } }
     val roundBox = remember(roundForm) { roundForm?.let { Json.decodeFromString<RoundBox>(it) } }
     fun setPlan(box: PlanBox?) { planForm = box?.let { Json.encodeToString(it) } }
     fun setRound(box: RoundBox?) { roundForm = box?.let { Json.encodeToString(it) } }
-    fun open(row: TreatmentPlanEntry?) { setPlan(PlanBox.start(row)); cleanForm = planForm; saveError = false }
-    fun dropPlan() { question.clear(); planForm = null; cleanForm = null; saveError = false }
+    fun open(row: TreatmentPlanEntry?) { setPlan(PlanBox.start(row)); cleanForm = planForm; writes.failed = false }
+    fun dropPlan() { question.clear(); planForm = null; cleanForm = null; writes.failed = false }
     val dirty = if (catalogue) planForm != cleanForm else roundBox?.dirty == true
     val leave = { if (!busy) { if (dirty) asking = true else if (planBox != null) dropPlan() else close() } }
     BackHandler { leave() }
-    GuardForm("treatment|$path", session.owner.space.id, null, dirty || busy, false,
+    GuardForm(if (catalogue) "treatment|$path" else problemFormId(path), session.owner.space.id, null, dirty || busy, false,
         leave = { if (planBox != null) dropPlan() else { setRound(null); close() } }, saving = busy)
     if (asking) LeaveDialog(stay = { asking = false }) {
         asking = false
@@ -108,12 +109,12 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
             if (catalogue) {
                 plans = withContext(Dispatchers.IO) { session.plans() }
             } else {
-                val previous = roundBox?.takeIf { it.dirty || pendingTick != null }?.original
+                val previous = roundBox?.takeIf { it.dirty || writes.pendingTick != null }?.original
                 val page = withContext(Dispatchers.IO) { session.round(caseId, knownId, draftId, previous) }
                 checklist = page
                 if (page != null) {
                     if (page.entry.original != null) knownId = page.entry.id
-                    if (roundBox == null || refreshing || (!dirty && pendingTick == null && page.entry.original != null)) setRound(RoundBox.from(page))
+                    if (roundBox == null || refreshing || (!dirty && writes.pendingTick == null && page.entry.original != null)) setRound(RoundBox.from(page))
                     refreshing = false
                 }
             }
@@ -122,39 +123,29 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
             plans = null; checklist = null; readError = true
         } finally { loaded = true }
     }
-    fun save(write: suspend () -> Unit, done: () -> Unit) {
-        if (busy) return
-        busy = true; saveError = false
-        scope.launch {
-            try {
-                withContext(Dispatchers.IO + NonCancellable) { write() }
-                ensureActive()
-                question.clear()
-                pendingTick = null
-                done()
-            } catch (e: AskFirst) {
-                question.ask(e.question)
-            } catch (e: CancellationException) { throw e } catch (_: Exception) {
-                pendingTick = null
-                saveError = true
-            } finally { busy = false }
+    LaunchedEffect(writes.saved) {
+        val saved = writes.saved ?: return@LaunchedEffect
+        writes.saved = null
+        if (catalogue) {
+            dropPlan()
+            attempt++
+        } else if (saved.exit) close()
+        else {
+            if (saved.id != null) knownId = saved.id
+            refreshing = true
+            attempt++
         }
     }
+
     fun persist(box: RoundBox, tick: TickChange?, exit: Boolean = false) {
-        if (checklist == null || busy || refreshing) return
+        if (checklist == null || writes.busy || refreshing) return
         val opened = TreatmentRoundEntry(caseId, box.id, box.original?.let { RawRecord.read(session.owner.space, "pestTreatments", it) }, box.base)
-        pendingTick = tick?.let { Json.encodeToString(it) }
-        var storedId: String? = null
-        save({
-            storedId = session.changeRound(opened, box.recipeChanged, box.pick, box.what, box.noteChanged, box.notes, tick, box.displayedRecipe?.choice(), question.answers)
-        }, {
-            if (storedId != null) knownId = storedId
-            if (exit) close()
-            else {
-                // Keep buttons disabled while a successful write is being re-read.
-                refreshing = true; attempt++
-            }
-        })
+        val desired = tick ?: writes.pendingTick
+        val answers = question.answers
+        writes.save(desired, exit) {
+            session.changeRound(opened, box.recipeChanged, box.pick, box.what, box.noteChanged, box.notes, desired,
+                box.displayedRecipe?.choice(), answers)
+        }
     }
 
     Page {
@@ -167,8 +158,8 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
             checklist == null -> Muted(stringResource(R.string.treatment_plans_tick_gone))
             roundBox != null -> RoundBody(checkNotNull(checklist), roundBox, !busy && !refreshing, question, close, { updated ->
                 if (!busy && !refreshing) setRound(updated)
-            }, { updated, tick -> persist(updated, tick ?: pendingTick?.let { Json.decodeFromString<TickChange>(it) }) }, {
-                if (roundBox.dirty && checklist?.entry?.original != null) persist(roundBox, pendingTick?.let { Json.decodeFromString<TickChange>(it) }, true)
+            }, { updated, tick -> persist(updated, tick) }, {
+                if (roundBox.dirty && checklist?.entry?.original != null) persist(roundBox, null, true)
                 else leave()
             })
         }
@@ -178,8 +169,8 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 PlanForm(planBox, plans?.recipes.orEmpty(), busy, saveError, ::setPlan, leave, question, ::dropPlan,
-                    onSave = { save({ session.savePlan(planBox.id, planBox.original, planBox.draft(), question.answers) }, { dropPlan(); attempt++ }) },
-                    onDelete = { save({ session.deletePlan(planBox.id, checkNotNull(planBox.original)) }, { dropPlan(); attempt++ }) })
+                    onSave = { writes.save { session.savePlan(planBox.id, planBox.original, planBox.draft(), question.answers); null } },
+                    onDelete = { writes.save { session.deletePlan(planBox.id, checkNotNull(planBox.original)); null } })
             }
         }
     }
@@ -277,9 +268,13 @@ private fun PlanForm(box: PlanBox, recipes: List<TreatmentPlanChoice>, busy: Boo
         { update(box.copy(repeatDays = it)) }, number = true)
     Field(stringResource(R.string.ci_notes), box.notes, { update(box.copy(notes = it)) },
         placeholder = stringResource(R.string.treatment_plans_plans_notes_placeholder))
-    NewerVersion(question, TreatmentWords(ProblemWords(LocalResources.current)), enabled, onSave, drop)
+    fun submit() {
+        validate = true
+        if (errors.isEmpty()) onSave()
+    }
+    NewerVersion(question, TreatmentWords(ProblemWords(LocalResources.current)), enabled, ::submit, drop)
     PrimaryButton(stringResource(if (forCase) R.string.problems_case_start_plan else if (box.original == null) R.string.treatment_plans_plans_add_plan else R.string.supplies_supplies_save_changes),
-        enabled, { validate = true; if (errors.isEmpty()) onSave() })
+        enabled, ::submit)
     QuietButton(stringResource(R.string.cancel), enabled, cancel)
     if (box.original != null) QuietButton(stringResource(R.string.away_delete), enabled, { deleting = true }, true)
     if (deleting) Confirm(stringResource(R.string.treatment_plans_plans_delete_confirm, box.name),
@@ -318,14 +313,18 @@ private fun RoundBody(page: TreatmentChecklistPage, box: RoundBox, enabled: Bool
             })
             picked.method?.takeIf { it.isNotBlank() }?.let { Muted(it) }
         } else Field(stringResource(R.string.problems_treat_what_used), box.what, {
-            if (enabled) change(box.copy(what = it, pick = null, recipeChanged = true, displayedRecipe = null))
+            if (enabled) {
+                val original = (box.base.field("what") as? JsonPrimitive)?.contentOrNull.orEmpty()
+                val hadRecipe = (box.base.field("recipeId") as? JsonPrimitive)?.contentOrNull != null
+                change(box.copy(what = it, pick = null, recipeChanged = hadRecipe || it != original, displayedRecipe = null))
+            }
         }, placeholder = stringResource(R.string.problems_treat_what_placeholder))
         Field(stringResource(R.string.ci_notes), box.notes, {
             if (enabled) change(box.copy(notes = it, noteChanged = it != (box.base.field("notes") as? JsonPrimitive)?.contentOrNull.orEmpty()))
         }, placeholder = stringResource(R.string.problems_treat_notes_placeholder))
         // With a soft keyboard, an explicit commit is clearer than interpreting each keystroke as a save.
         NewerVersion(question, TreatmentWords(ProblemWords(LocalResources.current)), enabled, { save(box, null) }, close)
-        if ((box.dirty && page.entry.original != null) || question.question != null) {
+        if (question.question != EditQuestion.Deleted && (box.dirty && page.entry.original != null || question.question != null)) {
             SecondaryButton(stringResource(R.string.supplies_supplies_save_changes), enabled, { save(box, null) })
         }
     }

@@ -54,7 +54,7 @@ internal class OpenForm {
 }
 
 /** The id the guard knows the form on [page] by. */
-private fun formId(page: String) = "problem|$page"
+internal fun problemFormId(page: String) = "problem|$page"
 
 /**
  * Every form of pests and problems calls this with [values], what it would save. It is unsaved when they are no longer
@@ -69,7 +69,7 @@ internal fun WatchForm(nav: ProblemNav, vararg values: Any?) {
     SideEffect { nav.form.changed = changed }
     DisposableEffect(nav.form) { onDispose { nav.form.changed = null } }
     GuardForm(
-        formId(nav.page), nav.space, makes = null, unsaved = changed || !nav.enabled, photos = false, leave = nav.drop,
+        problemFormId(nav.page), nav.space, makes = null, unsaved = changed || !nav.enabled, photos = false, leave = nav.drop,
         saving = !nav.enabled,
     )
 }
@@ -141,7 +141,7 @@ internal fun ProblemsScreen(
     /** Forgets what was typed on pages that are closed for good. */
     fun forget(closed: List<String>) = closed.forEach {
         holder.removeState(it)
-        guard?.forget(formId(it))
+        guard?.forget(problemFormId(it))
     }
 
     fun back() {
@@ -177,7 +177,7 @@ internal fun ProblemsScreen(
     val leave: () -> Unit = {
         if (!ui.busy) {
             // Before the form is drawn again, the guard still knows what was typed in it
-            if (form.changed ?: (guard?.knows(formId(page)) == true)) asking = true else back()
+            if (form.changed ?: (guard?.knows(problemFormId(page)) == true)) asking = true else back()
         }
     }
     BackHandler { leave() }
