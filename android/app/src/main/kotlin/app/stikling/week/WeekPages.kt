@@ -15,6 +15,7 @@ import app.stikling.today.OnTimePassing
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
@@ -276,7 +277,8 @@ private fun Heading(label: String) { Text(label, Modifier.semantics { heading() 
 private fun PlantLine(name: String, meta: String, click: () -> Unit, desc: String? = null,
     thumb: @Composable () -> Unit = {}) {
     TextButton(onClick = click, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        contentPadding = PaddingValues(vertical = 8.dp)) {
+        // The button's own round ends would cut the first letter, since the text starts at the edge
+        shape = RectangleShape, contentPadding = PaddingValues(vertical = 8.dp)) {
         val spoken = if (desc == null) Modifier else Modifier.clearAndSetSemantics { contentDescription = desc }
         Row(spoken.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             thumb()
