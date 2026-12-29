@@ -36,7 +36,7 @@ internal fun RemovedScreen(view: CollectionView, back: () -> Unit) {
     if (active == null) { Loading(); return }
     RecordsPage(active) {
         val factory = remember(app) { viewModelFactory { initializer { RemovedViewModel(app) } } }
-        val model: RemovedViewModel = viewModel(factory = factory)
+        val model: RemovedViewModel = viewModel(key = "removed|${active.space.owner.name}|${active.space.id}", factory = factory)
         val state = model.screen
         val resources = LocalResources.current
         val language = stringResource(R.string.today_language)

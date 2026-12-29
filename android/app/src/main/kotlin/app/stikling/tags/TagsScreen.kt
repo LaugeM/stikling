@@ -52,7 +52,7 @@ import kotlin.uuid.Uuid
 /** Tags are names attached to plants, not the printable plant labels. */
 @Composable
 internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBack: () -> Unit,
-                        model: TagsViewModel = viewModel(factory = TagsViewModel.Factory)) {
+                        model: TagsViewModel = viewModel(key = "tags|${active.space.owner.name}|${active.space.id}", factory = TagsViewModel.Factory)) {
     val language = stringResource(R.string.today_language)
     LaunchedEffect(collection, active, language) { model.load(active, language) }
     val page = model.data(active)

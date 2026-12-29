@@ -141,7 +141,7 @@ class TagsPageTest {
     private fun verifyMixedClockChange(rename: Boolean) {
         val c = ctx()
         // The last alias may still be a valid web timestamp but our clock may legitimately need to correct it.
-        val source = row(1, """ "nickname":"Plant A","tags":["Old"],"updatedAt":"2026-12-01T10:02:00Z","UpdatedAt":"2026-12-01T10:06:00Z","unknown":"keep" """)
+        val source = row(1, """ "nickname":"Plant A","tags":["Old"],"updatedAt":"2026-12-01T10:02:00Z","UpdatedAt":"2026-12-03T10:06:00Z","unknown":"keep" """)
         assertNull(SyncRules.problem(source.json, c.now, zone))
         val result = if (rename) TagActions.rename(listOf(source), "Old", "New", "da", role, c)
             else TagActions.add(listOf(source), setOf(id(1)), "New", "da", role, c)
@@ -165,7 +165,7 @@ class TagsPageTest {
     @Test fun genuinelyBrokenClocksMayStillBeResetOnBothOperations() {
         for (rename in listOf(false, true)) {
             val c = ctx()
-            val source = row(1, """ "nickname":"Plant A","tags":["Old"],"updatedAt":"2026-12-01T10:06:00Z","UpdatedAt":"2026-12-01T10:07:00Z" """)
+            val source = row(1, """ "nickname":"Plant A","tags":["Old"],"updatedAt":"2026-12-03T10:06:00Z","UpdatedAt":"2026-12-03T10:07:00Z" """)
             val result = if (rename) TagActions.rename(listOf(source), "Old", "New", "da", role, c)
                 else TagActions.add(listOf(source), setOf(id(1)), "New", "da", role, c)
             val after = source.edit(result.writes.filterIsInstance<RecordWrite.Edit>().single().edits)
