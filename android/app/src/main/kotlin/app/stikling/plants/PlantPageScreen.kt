@@ -94,9 +94,11 @@ internal class PlantLinks(
     val edit: (() -> Unit)? = null, val young: (() -> Unit)? = null,
     /** Starts a propagation from it. */
     val propagate: (() -> Unit)? = null,
+    /** Makes a label for it. */
+    val labels: () -> Unit = {},
 ) {
     /** The same with another way [back]. */
-    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate)
+    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels)
 }
 
 @Composable

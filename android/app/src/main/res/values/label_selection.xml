@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="label_selection_clear">Clear</string>
+    <string name="label_selection_done">Done</string>
+    <string name="label_selection_print_label">Print a label</string>
+    <string name="label_selection_print_label_hint">For its pot or a stake</string>
+    <string name="label_selection_select">Select</string>
+    <string name="label_selection_select_all">Select all shown</string>
+    <plurals name="label_selection_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+</resources>

@@ -92,6 +92,10 @@ private fun Top(doing: PlantDoing, standing: PlantStanding) {
     Item(R.drawable.ic_swap, R.string.plant_form_swap, standing.spare?.let { spareName(it) } ?: stringResource(R.string.plant_actions_swap_hint), more = true) { doing.open("menu:swap") }
     Item(R.drawable.ic_tag, R.string.plant_actions_marks, stringResource(R.string.plant_actions_marks_hint), more = true) { doing.open("menu:marks") }
     Item(R.drawable.ic_parcel, R.string.plant_form_gone_menu, stringResource(R.string.plant_actions_gone_hint), more = true) { doing.open("menu:gone") }
+    Item(R.drawable.ic_tag, R.string.label_selection_print_label, stringResource(R.string.label_selection_print_label_hint)) {
+        doing.close()
+        doing.links.labels()
+    }
 }
 
 @Composable
