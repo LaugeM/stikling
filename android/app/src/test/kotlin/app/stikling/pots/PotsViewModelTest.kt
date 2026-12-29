@@ -8,11 +8,13 @@ import app.stikling.core.pots.LibraryKind
 import app.stikling.core.pots.LibraryPot
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.sync.PhotoSize
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
@@ -96,6 +98,52 @@ class PotsViewModelTest {
         assertFalse("The save should not have failed", model.saveError(space))
 
         model.clearSavedForm()
+        assertEquals(null, model.savedForm)
+    }
+
+    @Test
+    fun aPotSavedBeforeTheLibraryIsReadIsStillSaved() {
+        runBlocking { app.records.open().saveLocal(emptyList()) }
+        runBlocking { app.sync.active() }
+        val view = CollectionView(space, revision = System.nanoTime())
+        app.collectionView.value = view
+        val model = PotsViewModel(app)
+        val opened = CompletableDeferred<Unit>()
+        model.openStore = {
+            opened.await()
+            app.records.open()
+        }
+        model.load(view, "en") { "Box" }
+        val pot = LibraryPot(kind = LibraryKind.Inner, name = "Box", topCm = "13")
+        model.save(view, "en", id(1), pot, null, emptySet(), { "Box" }, anotherSize = false)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("The form has to show that it is saving", model.busy)
+
+        // A new revision starts the read again while the save waits
+        model.load(view, "en") { "Box" }
+        opened.complete(Unit)
+
+        waitFor { !model.busy }
+        assertEquals(id(1) to false, model.savedForm)
+        assertFalse(model.saveError(space))
+        assertNotNull(runBlocking { app.records.open().find(RecordKey(space, "pots", id(1))) })
+    }
+
+    @Test
+    fun aPotSavedWhenTheLibraryCannotBeReadSaysSo() {
+        runBlocking { app.sync.active() }
+        val view = CollectionView(space, revision = System.nanoTime())
+        app.collectionView.value = view
+        val model = PotsViewModel(app)
+        model.openStore = { error("No store") }
+        model.load(view, "en") { "Box" }
+        waitFor { model.failed }
+        val pot = LibraryPot(kind = LibraryKind.Inner, name = "Box", topCm = "13")
+        model.save(view, "en", id(1), pot, null, emptySet(), { "Box" }, anotherSize = false)
+
+        waitFor { model.saveError(space) }
+        assertTrue(model.saveError(space))
+        assertFalse(model.busy)
         assertEquals(null, model.savedForm)
     }
 
