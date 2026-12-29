@@ -189,7 +189,11 @@ class EmulatorCheckTests(unittest.TestCase):
 
             def to_top(self, text):
                 tops.append(text)
-                self.place = 0
+                if text == check.texts("values")["account"]:
+                    self.place = 0
+
+            def wait_for(self, text, **kwargs):
+                return [text]
 
             def find(self, text, whole=False, wait=4):
                 if text in rows and whole:
@@ -211,7 +215,15 @@ class EmulatorCheckTests(unittest.TestCase):
         walk.pages()
         self.assertEqual(rows, [row for row in opened if row in rows])
         self.assertIn(walk.text["sitter_sheet_away_sitter_sheet"], opened)
-        return len(tops)
+        self.assertEqual([walk.text["plants_back"]], [top for top in tops if top != walk.text["account"]])
+        self.assertEqual([
+            walk.text["plant_form_actions"], walk.text["story_share_and_print"], walk.text["plant_story_menu_title"], walk.text["story_family_tree_link"],
+            walk.text["rooms_more_about"].replace("%1$s", check.ROOM), walk.text["plant_story_spot_history_page_title"],
+        ], [node for node in opened if node in {
+            walk.text["plant_form_actions"], walk.text["story_share_and_print"], walk.text["plant_story_menu_title"], walk.text["story_family_tree_link"],
+            walk.text["rooms_more_about"].replace("%1$s", check.ROOM), walk.text["plant_story_spot_history_page_title"],
+        }])
+        return tops.count(walk.text["account"])
 
     def test_more_is_gone_through_from_the_top_once_when_it_keeps_its_place(self):
         self.assertEqual(1, self.walk_more(forgets=False))
@@ -247,6 +259,17 @@ class EmulatorCheckTests(unittest.TestCase):
             prepare("The import failed: no room")
         with self.assertRaisesRegex(check.CheckFailed, "Oh no"):
             prepare("Importing", "E/AndroidRuntime( 99): Process: app.stikling, PID: 99\nE/AndroidRuntime( 99): Oh no")
+
+    def test_the_example_adds_a_plant_today_so_the_plant_year_has_cards_on_any_date(self):
+        for month, date in ((1, 1), (1, 19), (7, 15), (12, 31)):
+            now = datetime.datetime(2027, month, date, 12, tzinfo=datetime.timezone.utc)
+            created = [plant["createdAt"][:10] for plant in check.example(now)["plants"]]
+            self.assertIn(now.date().isoformat(), created)
+
+    def test_propagation_results_is_known_by_a_text_that_shows_with_the_examples_cutting(self):
+        self.assertTrue(check.example(datetime.datetime(2027, 3, 1, tzinfo=datetime.timezone.utc))["propagations"])
+        looked_for = {route: text for route, _, text in check.MORE}
+        self.assertEqual("plant_stats_stats_hint", looked_for["propagation-results"])
 
     def test_the_example_uses_the_backups_names_and_ids_of_its_own(self):
         example = check.example(datetime.datetime(2026, 11, 1, 12, tzinfo=datetime.timezone.utc))

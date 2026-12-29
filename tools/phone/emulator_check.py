@@ -42,17 +42,21 @@ MORE = [
     ("sitter", "sitter_sheet_away_sitter_sheet", "sitter_sheet_intro"),
     ("wishlist", "wishes_wishlist_title", WISH),
     ("crosses", "breeding_nav_book", "r7_cross_log_title"),
+    ("propagation-results", "more_propagation_results", "plant_stats_stats_hint"),
     ("flowering", "prop_tl_kind_flowering", "week_flowering_flowering_empty_title"),
+    ("year", "more_year", "numbers_year_leave_out"),
     ("tags", "plant_form_tags", "tags_rooms_tags_hint"),
     ("recently-removed", "recently_removed_removed_title", "recently_removed_removed_empty"),
     ("rooms", "rooms_title", ROOM),
     ("supplies", "more_all_supplies", "supplies_stock_stock_none"),
     ("orders", "orders_list_title", "orders_list_intro"),
     ("sellers", "promises_sellers_supplies_sellers_title", "promises_sellers_supplies_sellers_intro"),
+    ("money", "money_title", "money_intro"),
     ("pots", "pots_title", "pots_intro"),
     ("care-kinds", "own_kinds_care_title", "own_kinds_care_hint"),
     ("care-intervals", "ci_title", "ci_add"),
     ("measure-kinds", "own_kinds_measure_title", "own_kinds_measure_hint"),
+    ("own-fields", "plant_form_fields", "own_fields_hint"),
 ]
 TABS = ("today", "plants", "propagate", "more")
 
@@ -94,9 +98,11 @@ def example(now):
 
     room = record(1, name=ROOM)
     fern = record(10, nickname=PLANT, genus="Nephrolepis", species="exaltata", placeId=room["id"], waterAt=3)
-    palm = record(11, nickname=FLAGGED, genus="Chamaedorea", placeId=room["id"],
+    palm = record(11, nickname=FLAGGED, genus="Chamaedorea", placeId=room["id"], parentPlantId=fern["id"],
                   attention={"reason": "Yellow leaves", "since": day(3)})
-    more = [record(20 + n, nickname=f"Test plant {n + 1}", genus="Hoya", cultivar="A long made up cultivar name")
+    # The last one is added today, so the plant year has a card in it, also early in January
+    more = [record(20 + n, days=0 if n == 11 else 60, nickname=f"Test plant {n + 1}", genus="Hoya",
+                   cultivar="A long made up cultivar name")
             for n in range(12)]
     return {
         "version": 1,
@@ -338,6 +344,18 @@ class Walk:
         # The list shows the name too, so it is the button back that proves that the page opened
         self.phone.wait_for(self.text["plants_back"])
         self.seen("plant", FLAGGED)
+        # Story and family are on the plant's own page, not rows in More.
+        self.phone.to_top(self.text["plants_back"])
+        self.phone.tap(self.phone.wait_for(self.text["plant_form_actions"])[0])
+        self.phone.tap(self.phone.find(self.text["story_share_and_print"]))
+        self.phone.tap(self.phone.find(self.text["plant_story_menu_title"]))
+        self.seen("plant-story", self.text["plant_story_your_words"])
+        self.phone.shell("input keyevent KEYCODE_BACK")
+        self.phone.wait_for(self.text["plants_back"])
+        self.phone.tap(self.phone.find(self.text["story_family_tree_link"], whole=True))
+        self.seen("plant-family", self.text["plant_story_family_title_of"].replace("%1$s", FLAGGED))
+        self.phone.shell("input keyevent KEYCODE_BACK")
+        self.phone.wait_for(self.text["plants_back"])
         self.tab("propagate")
         self.seen("propagations", CUTTING)
         self.phone.tap(self.phone.find(CUTTING))
@@ -358,6 +376,13 @@ class Walk:
                 found = self.phone.find(self.text[row], whole=True, wait=0)
             self.phone.tap(found)
             self.seen(page, self.text.get(expected, expected))
+            if page == "rooms":
+                self.phone.tap(self.phone.find(ROOM))
+                self.phone.tap(self.phone.wait_for(self.text["rooms_more_about"].replace("%1$s", ROOM))[0])
+                self.phone.tap(self.phone.find(self.text["plant_story_spot_history_page_title"]))
+                self.seen("spot-history", self.text["plant_story_spot_history_title"].replace("%1$s", ROOM))
+                self.phone.shell("input keyevent KEYCODE_BACK")
+                self.phone.wait_for(self.text["rooms_more_about"].replace("%1$s", ROOM))
 
     def form(self):
         """A half typed plant survives a turn of the phone and a stop by Android, and then it is saved."""

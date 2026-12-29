@@ -35,6 +35,7 @@ import app.stikling.crosses.LocalBreedingParentTitle
 import app.stikling.crosses.PropagateBookLinks
 import app.stikling.crosses.BatchCrossLinks
 import app.stikling.CollectionView
+import app.stikling.story.PlantGrowthCurve
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.model.PropagationType
@@ -269,7 +270,7 @@ internal fun PropagationRoute(
                                                 doing = doing,
                                                 correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
                                                 delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
-                                            ))
+                                            )) { select -> PlantGrowthCurve(view, batch.id, select, SubjectType.Propagation) }
                                         }
                                     }
                                 }

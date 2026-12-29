@@ -20,7 +20,11 @@ Crosses and seeds under More opens the cross log, seed lots and stored pollen. T
 
 Select plants or propagations for labels, or print one from its page. Android can share PNGs with a label maker or print tape and sheets, including partially used sticker sheets. QR codes open the web app.
 
+From a plant, follow the family tree to another generation, or choose Print its story in the plant's menu to select photos and notes for a local print or PDF. The paper does not include prices or recipients. After three measurements of the same kind, plants and propagations show a growth chart above their history. Choose a point to jump to its exact entry. From a room or spot, What has lived here opens its past occupants, for helpers and viewers too. Back returns to the place you came from.
+
 More keeps your place when you go back from a page. The week ahead shows seven days of care and watering checks. You can tick what you did, log it for today and undo the entries from this visit. Watering checks for later days start unticked. Flowering shows plants in bud or in flower, what usually flowers next month and past blooms by month and year.
+
+Money shows what was spent and brought in each year from the prices typed. Propagation results shows how each medium and type has done, and opens Your year. The year's cards can be saved or shared one by one, together or as a video. They are drawn on the phone from the photos already stored there. Editors can add, change and remove their own fields under Settings on More.
 
 Under More, editors can open Tags to add a tag to several plants, rename a tag or merge two tags. Use the web app when a public page filter needs to follow the new name. Recently removed lets editors put back plants, cuttings, photos and notes removed in the last 30 days. Putting back a photo or note also brings back its plant or cutting if needed. The phone queues restored photos for upload.
 

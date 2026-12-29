@@ -35,7 +35,7 @@ open class PlantPageTest {
     private fun entry(n: Int, at: String, fields: String) =
         put("timeline", n, """"subjectType":"Plant","subjectId":"${id(1)}","occurredAt":"$at","createdAt":"$at","createdBy":"$me",$fields""")
 
-    private suspend fun page(role: CollectionRole = CollectionRole.Editor, person: String = me): PlantPage? {
+    private fun plantReader(): PlantReader {
         val empty = TodayStore(JsonObject(emptyMap()))
         val store = object : RecordStore by empty {
             override suspend fun list(space: RecordSpace, kind: String) =
@@ -43,7 +43,59 @@ open class PlantPageTest {
             override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>) =
                 list(space, kind).filter { it.key.id in ids }
         }
-        return PlantReader(store, empty.space, TimeZone.UTC).page(id(1), "en", person, role, LocalDate(2026, 12, 17))
+        return PlantReader(store, empty.space, TimeZone.UTC)
+    }
+
+    private suspend fun page(role: CollectionRole = CollectionRole.Editor, person: String = me): PlantPage? {
+        return plantReader().page(id(1), "en", person, role, LocalDate(2026, 12, 17))
+    }
+
+    @Test
+    fun aCrossWithNoSeedlingsOpensTheFamilyOfEitherParentForAnyReader() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        put("crosses", 2, """"podParentPlantId":"${id(88)}","pollenParentPlantId":"${id(1)}","deletedAt":"2026-12-17T09:00:00Z"""")
+        put("crosses", 3, """"podParentPlantId":"${id(88)}","note":"${id(1)}"""")
+        assertFalse(page(CollectionRole.Viewer)!!.hasFamily)
+        put("crosses", 4, """"podParentPlantId":"${id(88)}","pollenParentPlantId":"${id(1)}"""")
+        assertTrue(page(CollectionRole.Viewer)!!.hasFamily)
+        assertTrue(page(CollectionRole.Helper)!!.hasFamily)
+    }
+
+    @Test
+    fun familyLinkIncludesAParentWhoLivesElsewhereWithoutAddingHerToThePlantList() = runTest {
+        put("plants", 1, """"nickname":"Fern","parentPlantId":"${id(2)}"""")
+        put("plants", 2, """"nickname":"Mother","livesElsewhere":true""")
+
+        assertEquals(listOf(id(1)), plantReader().load("en").rows.map { it.plant.id })
+        assertTrue(page(CollectionRole.Viewer)!!.hasFamily)
+        assertTrue(page(CollectionRole.Editor)!!.hasFamily)
+    }
+
+    @Test
+    fun familyLinkIncludesAChildWhoLivesElsewhereWithoutAddingItToThePlantList() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        put("plants", 2, """"nickname":"Child","parentPlantId":"${id(1)}","livesElsewhere":true""")
+
+        assertEquals(listOf(id(1)), plantReader().load("en").rows.map { it.plant.id })
+        assertTrue(page(CollectionRole.Helper)!!.hasFamily)
+        assertTrue(page(CollectionRole.Editor)!!.hasFamily)
+    }
+
+    @Test
+    fun familyLinkIgnoresDeletedRelativesEvenIfTheyLiveElsewhere() = runTest {
+        put("plants", 1, """"nickname":"Fern","parentPlantId":"${id(2)}"""")
+        put("plants", 2, """"nickname":"Deleted mother","livesElsewhere":true,"deletedAt":"2026-12-17T09:00:00Z"""")
+        put("plants", 3, """"nickname":"Deleted child","parentPlantId":"${id(1)}","deletedAt":"2026-12-17T09:00:00Z"""")
+
+        assertEquals(listOf(id(1)), plantReader().load("en").rows.map { it.plant.id })
+        assertFalse(page()!!.hasFamily)
+    }
+
+    @Test
+    fun aPodParentNeedsNoDirectParentOfItsOwnToHaveAFamily() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        put("crosses", 2, """"podParentPlantId":"${id(1)}","pollenParentName":"Outside"""")
+        assertTrue(page()!!.hasFamily)
     }
 
     @Test

@@ -9,6 +9,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import app.stikling.CollectionView
+import app.stikling.story.PlantGrowthCurve
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -98,9 +101,11 @@ internal class PlantLinks(
     val labels: (() -> Unit)? = null,
     /** Local cross-book path; editors get the three actions, everyone can read a related cross. */
     val breeding: ((String) -> Unit)? = null,
+    val story: (() -> Unit)? = null,
+    val family: (() -> Unit)? = null,
 ) {
     /** The same with another way [back]. */
-    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding)
+    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding, story, family)
 }
 
 @Composable
@@ -122,7 +127,9 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     DisposableEffect(model) { onDispose(model::left) }
     val state by model.state.collectAsStateWithLifecycle()
     val photos = remember(active) { PagePhotos(app.media, active.space) { app.sync.fetchFullPhoto(active.space, it) } }
-    PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet) {
+    PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet, growth = { select ->
+        PlantGrowthCurve(CollectionView(active.space, revision), plantId, select)
+    }) {
         AddPhoto(PhotoTarget(active.space, SubjectType.Plant, plantId), it)
     }
 }
@@ -135,6 +142,7 @@ internal fun PlantPageScreen(
     /** Measurements are records of their own, which only an editor can change. */
     canMeasure: Boolean = false, space: RecordSpace? = null,
     openSheet: MutableState<String?> = rememberSaveable { mutableStateOf<String?>(null) },
+    growth: (@Composable ((String) -> Unit) -> Unit)? = null,
     addPhoto: @Composable (Modifier) -> Unit = {},
 ) {
     // A refresh can remove the plant or change our access. The draft belongs to this visit.
@@ -169,7 +177,7 @@ internal fun PlantPageScreen(
                 CopyDraft(drafts, sheet, SaveProblem.PlantGone, close)
             } else LaunchedEffect(forms) { forms?.run { close(top) } }
         }
-        else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, openSheet, drafts, opening, addPhoto)
+        else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, openSheet, drafts, opening, addPhoto, growth)
     }
 }
 
@@ -243,6 +251,7 @@ private fun Message(message: Int, links: PlantLinks, retry: (() -> Unit)?) {
 private fun Ready(
     page: PlantPage, state: PlantPageState, canLog: Boolean, language: String, photos: PagePhotos, actions: PlantPageActions, leads: PlantLinks,
     canMeasure: Boolean, space: RecordSpace?, openSheet: MutableState<String?>, drafts: Drafts, opening: String, addPhoto: @Composable (Modifier) -> Unit,
+    growth: (@Composable ((String) -> Unit) -> Unit)?,
 ) {
     val resources = LocalResources.current
     val inches = LocalUnits.current.inches
@@ -324,14 +333,17 @@ private fun Ready(
     val doing = PlantDoing(page, state, text, names, language == "da", links, actions, acting, unsaved, show = ::open, sending = ::send,
         close = close, leave = { sheet = null })
 
-    val diaryActions = DiaryActions({ viewer = it }, correct = { open("correct:${it.id}") }, delete = { open("delete:${it.id}") })
+    val historyList = rememberLazyListState()
+    val historyScope = rememberCoroutineScope()
+    var selectedEntry by rememberSaveable { mutableStateOf<String?>(null) }
+    val diaryActions = DiaryActions({ viewer = it }, correct = { open("correct:${it.id}") }, delete = { open("delete:${it.id}") }, selected = selectedEntry)
     // One that is potted with another, or lives elsewhere, can't leave the collection from here
     val canMark = page.row.active || page.row.status.let { it != null && it != PlantStatus.Active }
     val bar = Bar(
         canLog = canLog, canCare = page.row.active, busy = state.busy,
         kind = WateringForms.doneKind(page.form),
         done = page.diary.firstOrNull { it.day == today }?.entries.orEmpty().any { it is DiaryCare && it.isWatering },
-        menu = { doing.open("menu") }.takeIf { links.edit != null },
+        menu = { doing.open("menu") }.takeIf { links.edit != null || links.story != null },
         note = { open("note") }, care = { open("care") }, water = { actions.water(WateringForms.doneKind(page.form)) },
     )
 
@@ -354,6 +366,22 @@ private fun Ready(
         }
     }
 
+    fun LazyListScope.growthCurve() {
+        if (growth == null) return
+        item(key = "growth-curve") {
+            growth { id ->
+                // The curve immediately precedes the diary heading in both layouts.
+                val base = historyList.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "growth-curve" }?.index
+                val offset = historyEntryOffset(page.diary, page.unreadable > 0, today, id)
+                if (base != null && offset != null) historyScope.launch {
+                    selectedEntry = null
+                    historyList.scrollToItem(base + offset)
+                    selectedEntry = id
+                }
+            }
+        }
+    }
+
     val shown = if (lost) state.copy(saved = null, problem = state.problem ?: SaveProblem.Gone) else state
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 720.dp) Row(Modifier.widthIn(max = 1240.dp).fillMaxSize().padding(horizontal = 12.dp)) {
@@ -363,7 +391,7 @@ private fun Ready(
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
             }
-            LazyColumn(Modifier.weight(0.58f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 32.dp)) {
+            LazyColumn(Modifier.weight(0.58f), state = historyList, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 32.dp)) {
                 if (canLog) item(key = "actions") {
                     Column(Modifier.widthIn(max = 520.dp).padding(bottom = 16.dp)) {
                         StatusLine(shown, page, sheet == null, text, actions)
@@ -371,16 +399,18 @@ private fun Ready(
                     }
                 }
                 references()
+                growthCurve()
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
             }
         } else Column(Modifier.widthIn(max = 660.dp).fillMaxSize()) {
-            LazyColumn(Modifier.weight(1f), rememberLazyListState(), PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+            LazyColumn(Modifier.weight(1f), historyList, PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
                 profile(page, today, text, names, photos, links, bar, large, wide = false, doing, addPhoto) { viewer = it }
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
                 references()
+                growthCurve()
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
             }
@@ -506,6 +536,8 @@ private fun Ready(
         }), busy, state.problem, close) {
             send { actions.delete(entry) }
         }
+        which == "menu" && links.edit == null && links.story != null ->
+            MenuSheet("menu", R.string.plant_form_actions, doing) { PlantReaderMenuRows(doing) }
         isAction(which) && links.edit != null -> if (which.startsWith("act:")) PlantActionSheet(which, doing) else PlantActionsMenu(which, doing, state.departure?.takeIf { canMark }?.let { stored ->
             PlantLeaving({ status ->
                 // One that was sent and not saved is gone on with
@@ -763,7 +795,7 @@ private fun BackRow(row: PlantRow?, links: PlantLinks, menu: (() -> Unit)? = nul
         links.edit?.let {
             IconButton(it) { Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.plant_form_edit), tint = MaterialTheme.colorScheme.primary) }
         }
-        if (menu == null && links.edit == null) links.labels?.let { print ->
+        if (links.edit == null) links.labels?.let { print ->
             IconButton(print) {
                 Icon(painterResource(R.drawable.ic_tag), stringResource(R.string.label_selection_print_label))
             }
@@ -802,6 +834,9 @@ private fun LazyListScope.profile(
         Column(Modifier.padding(bottom = 14.dp)) {
             BackRow(row, links, bar.menu)
             Name(row, names, doing)
+            if (page.hasFamily) links.family?.let {
+                app.stikling.story.StoryLink(stringResource(R.string.story_family_tree_link), it)
+            }
         }
     }
     item(key = "photo") {
@@ -996,6 +1031,9 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     row.medium?.let { Fact(R.string.plants_medium, text.medium(it)) }
                     doing.standing?.let { movedLine(it, today, text) }?.let { Fact(R.string.plant_actions_moved, it) }
                     if (row.plant.tags.isNotEmpty()) Fact(R.string.plants_tags, row.plant.tags.joinToString(", "))
+                }
+                if (page.hasFamily) links.family?.let {
+                    app.stikling.story.StoryLink(stringResource(R.string.story_see_family_tree), it)
                 }
                 Family(page, names, links)
                 links.breeding?.let { open -> app.stikling.crosses.PlantCrossLinks(row.plant.id, open) }

@@ -34,6 +34,7 @@ internal class PlantLeaving(val gone: (PlantStatus) -> Unit, val back: () -> Uni
 internal fun PlantActionsMenu(part: String, doing: PlantDoing, leaving: PlantLeaving?) {
     val standing = doing.standing
     MenuSheet(part, when (part) {
+        "menu:sharing" -> R.string.story_share_and_print
         "menu:health" -> R.string.plant_actions_health
         "menu:pot" -> R.string.plant_actions_pot
         "menu:cross" -> R.string.breeding_nav_plant_menu
@@ -49,6 +50,7 @@ internal fun PlantActionsMenu(part: String, doing: PlantDoing, leaving: PlantLea
                 Hint(stringResource(R.string.plant_actions_unreadable), Modifier.padding(horizontal = 20.dp))
             }
             !standing.inCollection -> Away(doing, standing, leaving)
+            part == "menu:sharing" -> PlantReaderMenuRows(doing)
             part == "menu:health" -> Health(doing, standing)
             part == "menu:pot" -> Pot(doing, standing)
             part == "menu:cross" -> Crossing(doing, standing)
@@ -57,11 +59,34 @@ internal fun PlantActionsMenu(part: String, doing: PlantDoing, leaving: PlantLea
             part == "menu:gone" -> Leave(doing, leaving)
             else -> Top(doing, standing)
         }
-        if (part == "menu") doing.links.labels?.let { print ->
-            Item(R.drawable.ic_tag, R.string.label_selection_print_label, stringResource(R.string.label_selection_print_label_hint)) {
-                doing.close()
-                print()
-            }
+        if (part == "menu") {
+            // The editor's web menu for a plant living with somebody else offers the label, not its story.
+            // Active plants get their story in Share and print, dead and potted-in plants get it here.
+            if (standing?.inCollection == true || standing?.livesElsewhere == true || doing.page.row.plant.livesElsewhere) {
+                PlantPrintLabelRow(doing)
+            } else PlantReaderMenuRows(doing)
+        }
+    }
+}
+
+/** These print actions only read. Never show an editor's menu to a helper or viewer. */
+@Composable
+private fun PlantPrintLabelRow(doing: PlantDoing) {
+    doing.links.labels?.let { print ->
+        Item(R.drawable.ic_tag, R.string.label_selection_print_label, stringResource(R.string.label_selection_print_label_hint)) {
+            doing.close()
+            print()
+        }
+    }
+}
+
+@Composable
+internal fun PlantReaderMenuRows(doing: PlantDoing) {
+    PlantPrintLabelRow(doing)
+    doing.links.story?.let { story ->
+        Item(R.drawable.ic_note, R.string.plant_story_menu_title, stringResource(R.string.plant_story_menu_hint)) {
+            doing.close()
+            story()
         }
     }
 }
@@ -90,6 +115,11 @@ internal val SaveProblem.inMenu get() = if (this == SaveProblem.Failed) R.string
 @Composable
 private fun Top(doing: PlantDoing, standing: PlantStanding) {
     doing.links.propagate?.let { PropagateRow(doing, it) }
+    if (doing.links.story != null) {
+        Item(R.drawable.ic_note, R.string.story_share_and_print, stringResource(R.string.story_share_print_hint), more = true) {
+            doing.open("menu:sharing")
+        }
+    }
     Item(R.drawable.ic_place, R.string.plant_actions_move, doing.page.row.location ?: stringResource(R.string.plant_actions_move_hint)) { doing.open("act:move") }
     Item(R.drawable.ic_flag, R.string.plant_actions_health, stringResource(R.string.plant_actions_health_hint), more = true) { doing.open("menu:health") }
     val resting = standing.dormantSince

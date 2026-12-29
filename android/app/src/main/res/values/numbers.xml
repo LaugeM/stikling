@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="numbers_clear_date">Clear date</string>
+  <string name="numbers_photo_dates">Photos taken %1$s and %2$s, %3$d days apart.</string>
+  <string name="numbers_read_error">These figures couldn’t be read.</string>
+</resources>
