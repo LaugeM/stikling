@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import app.stikling.*
+import app.stikling.R
 import app.stikling.core.storage.*
 import app.stikling.shelves.*
 import kotlinx.coroutines.runBlocking
