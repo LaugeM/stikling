@@ -227,7 +227,7 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
             closeForm()
             if (editId != null) {
                 val stretches = fresh?.stretches ?: return
-                stretches.firstOrNull { it.id == editId }?.let { openEdit(it, fromToday) }
+                if (editId == "new") openNew() else stretches.firstOrNull { it.id == editId }?.let { openEdit(it, fromToday) }
             }
         }
         handledNavId = navId

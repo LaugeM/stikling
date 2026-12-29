@@ -86,13 +86,15 @@ internal fun AwayScreen(
     openEditId: String? = null,
     openedFromToday: Boolean = false,
     navId: Int = 0,
+    onSitter: (() -> Unit)? = null,
+    returnToSheet: Boolean = false,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val model: AwayViewModel = viewModel(key = "away-${collection.space.id}", factory = AwayViewModel.Factory)
     val sync by app.sync.state.collectAsStateWithLifecycle()
     // For a moment after a change of collection the two can differ, so the list is read when they agree
     val active = sync.active?.takeIf { it.space == collection.space }
-    AwayScreen(app, model, collection, active, onBack, openEditId, openedFromToday, navId)
+    AwayScreen(app, model, collection, active, onBack, openEditId, openedFromToday, navId, onSitter, returnToSheet)
 }
 
 @Composable
@@ -105,6 +107,8 @@ internal fun AwayScreen(
     openEditId: String? = null,
     openedFromToday: Boolean = false,
     navId: Int = 0,
+    onSitter: (() -> Unit)? = null,
+    returnToSheet: Boolean = false,
 ) {
     val mayEdit = active?.canEdit == true
     val data = model.data(collection.space)
@@ -119,6 +123,13 @@ internal fun AwayScreen(
     val keeps = remember(model, navId) { guard?.knows(formId) != false }
     LaunchedEffect(model, navId, openEditId, fresh, mayEdit) {
         model.arrive(navId, openEditId, openedFromToday, fresh.takeIf { mayEdit }, keeps)
+    }
+    // A save closes the form asynchronously. Return to the sheet once that happens.
+    var sawForm by rememberSaveable(navId) { mutableStateOf(false) }
+    LaunchedEffect(returnToSheet, draft != null) {
+        if (returnToSheet) {
+            if (draft != null) sawForm = true else if (sawForm) onBack()
+        }
     }
     val today = model.today()
     val resources = LocalResources.current
@@ -156,6 +167,7 @@ internal fun AwayScreen(
     val list = rememberKeptListState(collection.space.id, ready = data != null && !model.failed)
     if (draft == null) {
         AwayList(list, model, collection, data, mayEdit, today, dateFormat, onBack,
+            onSitter = onSitter.takeUnless { returnToSheet },
             onAdd = {
                 model.handled(navId)
                 model.openNew()
@@ -201,6 +213,7 @@ private fun AwayList(
     today: LocalDate,
     dateFormat: DateTimeFormatter,
     onBack: () -> Unit,
+    onSitter: (() -> Unit)?,
     onAdd: () -> Unit,
     onOpen: (AwayStretch) -> Unit,
 ) {
@@ -220,6 +233,9 @@ private fun AwayList(
             Button(onClick = onAdd, modifier = Modifier.heightIn(min = 48.dp).semantics {
                 contentDescription = addLabel
             }) { Text(stringResource(R.string.away_add)) }
+        }
+        if (mayEdit && onSitter != null) item {
+            TextButton(onClick = onSitter) { Text(stringResource(R.string.sitter_sheet_away_sitter_sheet)) }
         }
         item { Hint(stringResource(R.string.away_hint)) }
         when {

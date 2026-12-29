@@ -108,9 +108,9 @@ private fun sellerForm(space: RecordSpace, sellerId: String) = "seller|${space.i
 
 internal fun sellersViewModelKey(space: RecordSpace) = "sellers|${space.owner.name}|${space.id}"
 
-/** The sellers pages, opened from the Supplies page. */
+/** The sellers pages, opened from More or Supplies. */
 @Composable
-internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
+internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit, fromSupplies: Boolean = true) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
@@ -219,7 +219,7 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
             model.failed && pages == null -> Retry(R.string.supplies_failed, load)
             pages == null -> Loading(Modifier.padding(32.dp))
             openId == null -> holder.KeepPage("list") {
-                SellersList(pages, text, back) { id ->
+                SellersList(pages, text, back, fromSupplies) { id ->
                     model.clearProblem()
                     openSellerId = id
                 }
@@ -242,6 +242,7 @@ private fun SellersList(
     pages: SellerPages,
     text: SellersText,
     back: () -> Unit,
+    fromSupplies: Boolean,
     open: (String) -> Unit,
 ) {
     LazyVerticalGrid(
@@ -251,7 +252,7 @@ private fun SellersList(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        wide { Row { BackButton(stringResource(R.string.promises_sellers_supplies_back_to_supplies), back) } }
+        wide { Row { BackButton(stringResource(if (fromSupplies) R.string.promises_sellers_supplies_back_to_supplies else R.string.more), back) } }
         wide {
             Text(stringResource(R.string.promises_sellers_supplies_sellers_title),
                 Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)

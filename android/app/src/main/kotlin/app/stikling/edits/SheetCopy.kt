@@ -75,8 +75,8 @@ internal class SheetCopy(private val root: File, val token: String = UUID.random
 
     // Only called when Android takes a snapshot. Long notes and the text they replaced
     // can otherwise exhaust the activity's shared Binder buffer.
-    fun saveText(part: String, text: String): String? {
-        if (text.length <= 16_384) return text
+    fun saveText(part: String, text: String, privateOnly: Boolean = false): String? {
+        if (!privateOnly && text.length <= 16_384) return text
         return try {
             writeText(part, text)
             // A second file protects the typed text if one file is lost or damaged. The
@@ -89,7 +89,7 @@ internal class SheetCopy(private val root: File, val token: String = UUID.random
             "@$token:${digest(text)}"
         } catch (_: IOException) {
             // If storage is full, only keep what fits safely in the activity state.
-            text.takeIf { it.length <= 32_768 }
+            text.takeIf { !privateOnly && it.length <= 32_768 }
         }
     }
 

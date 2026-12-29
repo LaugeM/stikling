@@ -42,8 +42,8 @@ public class StiklingDbContext(DbContextOptions<StiklingDbContext> options) : Db
     /// Runs work that opens its own transaction, the way the retrying execution strategy needs it:
     /// when SQL Server drops the connection for a moment, the whole of it runs again from the start.
     /// So the work keeps everything it collects (lists of what to delete afterwards and so on) inside
-    /// itself, and anything tracked from a failed try is forgotten before the next one. Work that
-    /// isn't in a transaction of its own doesn't need this.
+    /// itself, and anything tracked from a failed try is forgotten before the next one. Queries and
+    /// saves outside a transaction don't need this, but <c>ExecuteSqlAsync</c> does.
     /// </summary>
     public Task<T> RetryingAsync<T>(Func<Task<T>> work)
     {

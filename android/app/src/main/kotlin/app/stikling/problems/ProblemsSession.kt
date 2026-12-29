@@ -6,6 +6,7 @@ import app.stikling.core.edits.EditBase
 import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemReader
+import app.stikling.core.problems.TreatmentPlanDraft
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
@@ -104,6 +105,14 @@ internal class ProblemsSession(
         val key = PutOffs.planStep(caseId, stepId, round)
         val existing = store.find(RecordKey(space, RecordKinds.putOffs.name, PutOffs.id(key)))
         listOf(RoundWrites.putOff(key, to, existing, it))
+    }
+
+    suspend fun makePlan(caseId: String, id: String, draft: TreatmentPlanDraft, on: LocalDate) = write { context ->
+        require(draft.errors().isEmpty())
+        val case = record(RecordKinds.pestCases, caseId)
+        val plan = draft.save(context.copy(newId = { id }), role) as RecordWrite.New
+        require(store.find(plan.record.key) == null)
+        listOf(plan, CaseWrites.followPlan(case, context, role, plan.record, on))
     }
 
     suspend fun followPlan(caseId: String, planId: String, on: LocalDate) = write {
