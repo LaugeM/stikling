@@ -48,6 +48,11 @@ object ImportActions {
         fun accepted(r:ImportRow)=r.canChoose && (!r.looksLikeYours || r.id in confirmedSimilar)
         require(confirmedSimilar.all { it in selected })
         val wanted=rows.filter { it.id in selected && accepted(it) }
+        if (wanted.isNotEmpty()) {
+            require(ImportColumns.currentTargets(matches, data.definitions, data.danish) == matches) {
+                "Import field changed since review."
+            }
+        }
         val before=(data.plants+data.propagations+data.fields+places).associateBy { it.key }
         val current=before.toMutableMap()
         val written=linkedSetOf<RecordKey>()
@@ -67,10 +72,16 @@ object ImportActions {
             val choices=candidates.filter { v->v.length<=40 && t.choices.none { c->n.equal(c,v) } }.take(maxOf(0,50-t.choices.size))
             fun fields()=OwnFieldWrites(all("ownFields"),all("plants"),ctx,role,data.danish)
             if(t.existingId==null) {
-                val new=fields().add(t.name,t.kind,if(t.kind==FieldKind.Choice) choices else emptyList(),t.link,t.several)
+                val options = if (t.kind == FieldKind.Choice) t.choices + choices else t.choices
+                val new = fields().add(t.name, t.kind, options, t.link, t.several)
+                // Check the operation itself as well as the reviewed lookup: an add may
+                // never quietly become a live-field reuse or an unreviewed reactivation.
+                val write = new.writes.singleOrNull()
+                require(if (t.restoring == null) write is RecordWrite.New
+                    else write is RecordWrite.Edit && new.id == t.restoring.id) { "Import field changed since review." }
                 collectWrites(new.writes);fieldIds[t.id]=new.id
             } else {
-                val fresh=requireNotNull(data.definitions.firstOrNull { it.id==t.existingId }) { "field" }
+                val fresh=requireNotNull(data.definitions.live.firstOrNull { it.id==t.existingId }) { "field" }
                 require(t.kind==fresh.kind && t.link==fresh.isLink && t.several==fresh.severalPicks)
                 fieldIds[t.id]=t.existingId
                 if(t.kind==FieldKind.Choice) for(c in choices.filter { s->fresh.choices.none { n.equal(it,s) } }) collectWrites(fields().addChoice(t.existingId,c))

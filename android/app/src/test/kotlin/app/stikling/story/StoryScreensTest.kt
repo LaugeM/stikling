@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.R
+import app.stikling.Restart
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.sync.CollectionRole
@@ -98,6 +99,29 @@ class StoryScreensTest {
         ui.onAllNodesWithText("987654",substring=true).assertCountEquals(0)
     }
 
+    @Test fun printRejectsAMovedPhotoFromThePinnedPickerAndKeepsTheOwnersWordsForReview() {
+        plant()
+        val photo = "abcdef00-1234-4567-89ab-000000000022"
+        val other = "abcdef00-1234-4567-89ab-000000000023"
+        fun storePhoto(subject: String) = runBlocking {
+            app.records.open().saveLocal(listOf(RawRecord.read(space, "photos",
+                """{"id":"$photo","subjectId":"$subject","subjectType":"Plant","takenAt":"2026-01-03T10:00:00Z"}""")))
+        }
+        storePhoto(id)
+        show { PlantStoryPage(CollectionView(space),id){} }
+        await("A few words from you")
+        ui.onNode(hasSetTextAction()).performTextReplacement("For the new home")
+        storePhoto(other)
+        val list = ui.onNode(hasScrollToIndexAction())
+        val print = hasText("Print or save as PDF") and hasClickAction()
+        list.performScrollToNode(print)
+        ui.onNode(print).performClick()
+        await("The story or your choices changed")
+        list.performScrollToIndex(0)
+        ui.onNode(hasSetTextAction()).assertTextContains("For the new home")
+        ui.onAllNodes(hasText("Photos") and hasClickAction()).assertCountEquals(0)
+    }
+
     @Test fun removingAndRestoringTheScreenKeepsTheUnprintedDraft() {
         plant()
         var visible by mutableStateOf(true)
@@ -114,6 +138,64 @@ class StoryScreensTest {
         ui.onNode(hasSetTextAction()).assertTextContains("Only in my draft")
         val stored=runBlocking {app.records.open().list(space,"plants").single().data.toString()}
         assertFalse(stored.contains("Only in my draft"))
+    }
+
+    @Test fun aRestoredStoryDoesNotPrintTheUncheckedNoteThatMovedIntoAnotherNotesPosition() {
+        plant()
+        val hid = "abcdef00-1234-4567-89ab-000000000033"
+        fun received(vararg words: String) {
+            val items = words.joinToString(",") { """{"kind":"Note","day":"2026-01-03","text":"$it"}""" }
+            val row = RawRecord.read(space, "receivedHistories",
+                """{"id":"$hid","subjectId":"$id","items":[$items]}""")
+            runBlocking { app.records.open().saveLocal(listOf(row)) }
+        }
+        val removed = "Originally selected"
+        val excluded = "Explicitly left out"
+        val kept = "Selected and still present"
+        val words = "For the windowsill"
+        received(removed, excluded, kept)
+        val sent = java.util.concurrent.atomic.AtomicReference<List<PaperLine>>()
+        val restart = Restart(ui)
+        restart.show {
+            // Use the real page, SQLite, chooser, and print preparation. Replace only
+            // the handoff to Android's print service; inspect the actual adapter's paper.
+            CompositionLocalProvider(LocalStoryPrint provides { _, _, adapter -> sent.set(adapter.lines) }) {
+                PlantStoryPage(CollectionView(space), id) {}
+            }
+        }
+        await("A few words from you")
+        ui.onNode(hasSetTextAction()).performTextReplacement(words)
+        val list = ui.onNode(hasScrollToIndexAction())
+        fun toggle(label: String) = hasText(label, substring = true) and isToggleable()
+        fun showToggle(label: String): SemanticsNodeInteraction {
+            val matcher = toggle(label)
+            list.performScrollToNode(matcher)
+            return ui.onNode(matcher)
+        }
+        showToggle("About it").assertIsOn().performClick()
+        showToggle(excluded).assertIsOn().performClick()
+        showToggle(kept).assertIsOn()
+        restart.stop()
+        received(excluded, kept)
+        restart.start()
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty()
+        }
+        list.performScrollToIndex(0)
+        ui.onNode(hasSetTextAction()).assertTextContains(words)
+        showToggle("About it").assertIsOff()
+        showToggle(excluded).assertIsOff()
+        showToggle(kept).assertIsOn()
+        val button = hasText("Print or save as PDF") and hasClickAction()
+        list.performScrollToNode(button)
+        ui.onNode(button).performClick()
+        ui.waitUntil(10_000) { sent.get() != null }
+        val paper = sent.get().filterIsInstance<PaperLine.Words>().map { it.text }
+        assertTrue(words in paper)
+        assertTrue(kept in paper)
+        assertFalse(excluded in paper)
+        assertFalse(removed in paper)
+        assertFalse("Original note" in paper)
     }
 
     @Test fun excludedFactsAndNotesAreNotPaintedOrPrinted() {
@@ -168,6 +250,23 @@ class StoryScreensTest {
         show {PlantStoryPage(CollectionView(space),id){}}
         await("was deleted")
         ui.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+    }
+
+    @Test fun tappingTheVisibleDotOfTwoEqualReadingsOpensTheLatestButBothRowsRemainAvailable() {
+        val chart = GrowthChart("Height", "7.5 cm", "Overlapping measurements", listOf(
+            GrowthChartPoint(10.0,90.0,false,"First day","first"),
+            GrowthChartPoint(290.0,10.0,false,"Same day, morning","morning"),
+            GrowthChartPoint(290.0,10.0,true,"Same day, evening","evening"),
+        ),emptyList(),emptyList(),emptyList())
+        var opened = ""
+        show { GrowthContent(GrowthCharts(listOf(chart),"Growth",null)) { opened = it } }
+        ui.onNodeWithContentDescription("Overlapping measurements").performTouchInput {
+            val inset = 12.dp.toPx()
+            click(androidx.compose.ui.geometry.Offset(inset+(2f*center.x-2f*inset)*290f/300f, center.y*.2f))
+        }
+        ui.runOnIdle { assertEquals("evening", opened) }
+        ui.onNodeWithText("Same day, morning").performClick()
+        ui.runOnIdle { assertEquals("morning", opened) }
     }
 
     @Test fun pointAndCareMarkerOpenDistinctEntriesAndDecorativeMarkersAreNotLinks() {

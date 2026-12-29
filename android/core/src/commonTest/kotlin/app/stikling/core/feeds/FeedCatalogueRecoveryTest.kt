@@ -94,4 +94,24 @@ class FeedCatalogueRecoveryTest {
         assertEquals(JsonPrimitive("also keep"),after.last()["futureNote"])
         assertEquals(JsonPrimitive(0.75),after.last()["percent"])
     }
+
+    @Test fun anUnreadableRecipeDoseStopsTheLoadButATombstoneIsNotRendered() {
+        for (bad in listOf("""{"name":"A","amount":{}}""","""{"name":"A","amount":2,"perUnit":"no such unit"}""")) {
+            val row = obj("""{"id":"$id","name":"Broken","ingredients":[$bad]}""")
+            fun show(recipe: JsonObject) = FeedScreenLoader.read(mapOf("treatmentRecipes" to listOf(recipe)),
+                TimeZone.UTC,"da",CollectionRole.Viewer,labels).recipes
+            assertFailsWith<IllegalArgumentException>(bad) { show(row) }
+            assertTrue(show(JsonObject(row + ("deletedAt" to JsonPrimitive("2026-12-01T10:00:00Z")))).isEmpty())
+        }
+    }
+
+    @Test fun nullIngredientNameAndNoAmountAreTheSameEmptyRowAsAnOmittedName() {
+        val fields = obj("""{"name":"Synthetic","ingredients":[{"name":null},null,{"name":"First","amount":2},{"name":"Second","newField":7}]}""")
+        val write = FeedScreenActions(ctx,CollectionRole.Editor).saveRecipe(fields,null) as RecordWrite.New
+        val rows = write.record.data.screenRows("ingredients")
+        assertEquals(listOf("First","Second"),rows.map { it["name"]!!.jsonPrimitive.content })
+        assertEquals(JsonPrimitive(7),rows.last()["newField"])
+        val invalid = obj("""{"name":"Synthetic","ingredients":[{"name":null,"amount":2}]}""")
+        assertTrue("IngredientNeedsName" in FeedScreenRules.errors(FeedCatalogue.TreatmentRecipe,invalid), "A real dose still needs a name")
+    }
 }

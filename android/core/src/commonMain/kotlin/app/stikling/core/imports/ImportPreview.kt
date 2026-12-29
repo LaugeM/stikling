@@ -15,7 +15,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
 
 class ImportData internal constructor(val space: RecordSpace, val kind: ImportKind, val languages: List<String>, val danish: Boolean,
-    val plants: List<RawRecord>, val propagations: List<RawRecord>, val fields: List<RawRecord>, val definitions: List<OwnFieldsPageRow>)
+    val plants: List<RawRecord>, val propagations: List<RawRecord>, val fields: List<RawRecord>, val definitions: ImportDefinitions)
 
 /** Give the screen its two collection lists in one call. Editing is checked before reading any list. */
 class ImportPageLoader(private val store: RecordStore, private val ctx: WriteContext) {
@@ -44,8 +44,12 @@ class ImportPageLoader(private val store: RecordStore, private val ctx: WriteCon
             }
             valid(plants,"plants"); valid(related,if(kind==ImportKind.Plants) "ownFields" else "propagations")
             val fields = if(kind==ImportKind.Plants) related else emptyList()
-            return ImportData(ctx.space,kind,languages,da,plants,if(kind==ImportKind.Propagations) related else emptyList(),fields,
-                if(kind==ImportKind.Plants) OwnFieldsPageLoader.rows(ctx.space,fields,plants,ctx.zone,da) else emptyList())
+            val definitions = if (kind == ImportKind.Plants) {
+                val (disputed, agreed) = fields.partition { it.data.isDeletedToOne() }
+                ImportDefinitions(OwnFieldsPageLoader.rows(ctx.space, agreed, plants, ctx.zone, da),
+                    agreed.filter(RawRecord::isDeleted), disputed)
+            } else ImportDefinitions.Empty
+            return ImportData(ctx.space,kind,languages,da,plants,if(kind==ImportKind.Propagations) related else emptyList(),fields,definitions)
         }
     }
 }
@@ -73,7 +77,7 @@ private fun <T:Enum<T>> enumWire(raw:JsonObject,name:String,default:String?,entr
 }
 private fun status(r:JsonObject)=enumWire(r,"status","Active",PlantStatus.entries)
 private fun names(r:JsonObject,batch:Boolean,da:Boolean)=Names(r.text("nickname"),r.text("genus"),r.text("species"),r.text("cultivar"),
-    enumWire(r,"nameQualifier",null,NameQualifier.entries),r.text("nameNote"),batch,da)
+    r.webField("nameQualifier").string?.let { DotNetEnum.parse(it, NameQualifier.entries)?.name },r.text("nameNote"),batch,da)
 
 data class CellProblem(val resource: String, val value: String, val fieldName: String? = null)
 enum class ParentMatch { NotGiven, Found, NotFound, Several }
