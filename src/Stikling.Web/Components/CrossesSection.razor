@@ -2,6 +2,16 @@
 
 @if (Book is { Any: true } || (Book is not null && PollenCount > 0))
 {
+    @* A phone gets one line, so the propagations stay on the first screen. The page it opens has the rest. *@
+    <a class="item-card crosses-line" href="crosses?from=propagations">
+        <div class="item-text">
+            <div class="item-name">@Strings.Layout.CrossesAndSeeds</div>
+            @if (Counts.Any())
+            {
+                <div class="item-meta">@string.Join(" · ", Counts)</div>
+            }
+        </div>
+    </a>
     <section class="crosses-section" aria-labelledby="crosses-title">
         <div class="crosses-heading">
             <h2 id="crosses-title">@Strings.Crosses.SectionTitle</h2>
@@ -39,6 +49,21 @@
     protected override void OnParametersSet()
     {
         recent = Book is null ? [] : [.. Book.Log().Take(3)];
+    }
+
+    // What there is some of, for the line on a phone
+    private IEnumerable<string> Counts
+    {
+        get
+        {
+            if (Book!.Crosses.Count > 0)
+                yield return Plural.Of(Book.Crosses.Count, Strings.Crosses.LineCrosses_One, Strings.Crosses.LineCrosses_Other);
+            var lots = Book.Lots.Count(l => !l.IsUsedUp);
+            if (lots > 0)
+                yield return Plural.Of(lots, Strings.Crosses.SectionLots_One, Strings.Crosses.SectionLots_Other);
+            if (PollenCount > 0)
+                yield return Plural.Of(PollenCount, Strings.Crosses.SectionPollen_One, Strings.Crosses.SectionPollen_Other);
+        }
     }
 
     private string LotsText

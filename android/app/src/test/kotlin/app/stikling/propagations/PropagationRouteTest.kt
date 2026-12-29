@@ -69,8 +69,8 @@ class PropagationRouteTest {
         }
         runBlocking { app.records.open().saveLocal(entries + listOf(seedling, cross, lot)) }
         ui.onNodeWithText("Propagate").performClick()
-        // The cross links load above the list and can move the seedling while it is being tapped.
-        waitFor("Window pair (Alfa × Beta)")
+        // The counts load above the list and can move the seedling while it is being tapped.
+        waitFor("1 cross · 1 seed lot")
         ui.onNode(hasScrollToIndexAction()).performScrollToKey(id)
         ui.onNodeWithText("Seedling 17").performClick()
         waitFor("By the window")
@@ -80,6 +80,35 @@ class PropagationRouteTest {
         waitFor(crossLink)
         ui.onNodeWithText(crossLink).performScrollTo()
         return crossLink
+    }
+
+    private fun seedBook(vararg records: Pair<String, String>) = runBlocking {
+        app.records.open().saveLocal(listOf(batch("Basil")) + records.map { (kind, json) -> RawRecord.read(main, kind, json) })
+    }
+
+    @Test
+    fun theCrossesAreOneRowWithCountsThatOpensTheBook() {
+        seedBook(
+            "crosses" to """{"id":"fe000000-0000-4000-8000-000000000001","podParentName":"Alfa","pollenParentName":"Beta","pollinatedOn":"2026-01-03"}""",
+            "crosses" to """{"id":"fe000000-0000-4000-8000-000000000002","podParentName":"Beta","pollenParentName":"Alfa","pollinatedOn":"2026-01-04"}""",
+            "seedLots" to """{"id":"fe000000-0000-4000-8000-000000000003","genus":"Hoya","usedUpOn":"2026-02-01"}""",
+            "pollen" to """{"id":"fe000000-0000-4000-8000-000000000004","fromName":"Alfa","collectedOn":"2026-01-03"}""",
+        )
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("2 crosses · 1 pollen kept") // the used up lot isn't counted
+        ui.onNodeWithText("Alfa × Beta").assertDoesNotExist()
+        ui.onNodeWithText("Record a cross").assertDoesNotExist()
+        ui.onNode(hasText("Crosses and seeds") and hasText("2 crosses · 1 pollen kept") and hasClickAction()).performClick()
+        waitFor("Record a cross")
+    }
+
+    @Test
+    fun theRowToTheBookHasNoCountsBeforeThereIsACross() {
+        seedBook()
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Basil")
+        ui.onNode(hasText("Crosses and seeds") and hasClickAction()).assertIsDisplayed()
+        ui.onAllNodesWithText("0 ", substring = true).assertCountEquals(0)
     }
 
     @Test

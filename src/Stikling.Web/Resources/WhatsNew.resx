@@ -679,4 +679,8 @@
     <value>Search now finds old measurements by the new name of a kind you renamed, as the history shows them.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026CrossesLine" xml:space="preserve">
+    <value>On a phone, your crosses, seeds and pollen now take up one line on Propagations, so your cuttings come first.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
 </root>
