@@ -68,6 +68,16 @@ internal class Restart(private val ui: AndroidComposeTestRule<ActivityScenarioRu
         start()
     }
 
+    /** The phone is turned: the screen is made again from what was saved with it, and the view models stay. */
+    fun turn() {
+        kept = ui.runOnIdle { registry.performSave() }
+        ui.runOnIdle { running = false }
+        ui.runOnIdle {
+            registry = SaveableStateRegistry(kept) { true }
+            running = true
+        }
+    }
+
     fun stop() {
         kept = ui.runOnIdle { registry.performSave() }
         ui.runOnIdle { running = false }

@@ -181,6 +181,18 @@ internal fun PlantsScreen(
                             item(span = { GridItemSpan(maxLineSpan) }) {
                                 Filters(list, query, expanded, { expanded = !expanded }) { query = it }
                             }
+                            // What else there is about the picked room, as on the web
+                            val room = list.rooms.find { it.id == query.room }
+                            if (room != null && !selecting) item(span = { GridItemSpan(maxLineSpan) }) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TextButton(onClick = { pages = listOf("room:${room.id}") }) {
+                                        Text(stringResource(R.string.plants_about_room, room.name))
+                                    }
+                                    TextButton(onClick = { pages = listOf("shelf:${room.id}") }) {
+                                        Text(stringResource(R.string.shelf_photos_list_title))
+                                    }
+                                }
+                            }
                             if (visible.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                                 Column {
                                     Text(stringResource(R.string.plants_no_match))
