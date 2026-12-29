@@ -27,7 +27,7 @@ internal class StoryPrint(
 
     override fun onLayout(old: PrintAttributes?, new: PrintAttributes, signal: CancellationSignal,
                           cb: LayoutResultCallback, extras: Bundle?) {
-        attributes = new
+        attributes = withPaperMargins(new)
         if (signal.isCanceled || !stillOwner()) { cb.onLayoutCancelled(); return }
         cb.onLayoutFinished(PrintDocumentInfo.Builder(title + ".pdf")
             .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN).build(), old != new)
@@ -137,4 +137,19 @@ internal class StoryPrint(
 
     override fun onFinish() { scope.cancel(); super.onFinish() }
 }
+
+/** 12 mm in thousandths of an inch, the margin the web app prints with. */
+private const val PAPER_MARGIN = 472
+
+/** Save as PDF asks for no margins, which would put the text on the edge of the paper. */
+internal fun withPaperMargins(wanted: PrintAttributes): PrintAttributes {
+    val least = wanted.minMargins ?: PrintAttributes.Margins.NO_MARGINS
+    return PrintAttributes.Builder()
+        .setMediaSize(wanted.mediaSize ?: PrintAttributes.MediaSize.ISO_A4)
+        .setMinMargins(PrintAttributes.Margins(
+            maxOf(least.leftMils, PAPER_MARGIN), maxOf(least.topMils, PAPER_MARGIN),
+            maxOf(least.rightMils, PAPER_MARGIN), maxOf(least.bottomMils, PAPER_MARGIN)))
+        .build()
+}
+
 private class UnavailableStoryPhoto : Exception()

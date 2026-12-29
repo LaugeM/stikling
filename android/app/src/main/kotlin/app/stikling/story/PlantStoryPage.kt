@@ -136,8 +136,8 @@ internal fun PlantStoryPage(collection: CollectionView, plantId: String, onBack:
                             Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
                                 row.forEach { photo -> val date=dates.day(photo.day)
                                     Column(Modifier.weight(1f)) {
-                                        LocalPhoto(app.media,owner.space,PlantPicture(photo.id,null,null),
-                                            stringResource(R.string.plant_story_photo_from,date),Modifier.fillMaxWidth().aspectRatio(1f),large=true)
+                                        LocalPhoto(app.media,owner.space,PlantPicture(photo.id,null,stringResource(R.string.plant_story_photo_from,date)),
+                                            date,Modifier.fillMaxWidth().aspectRatio(1f),large=true)
                                         Text(date,color=Color.Black)
                                     }
                                 }

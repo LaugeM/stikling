@@ -1,5 +1,6 @@
 package app.stikling.story
 
+import android.print.PrintAttributes
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.compose.ui.semantics.SemanticsActions
@@ -148,6 +149,16 @@ class StoryScreensTest {
             if(i<=1) ui.onNodeWithText("Start a propagation").assertHasClickAction()
             else ui.onAllNodesWithText("Start a propagation").assertCountEquals(0)
         }
+    }
+
+    @Test fun savingAsPdfStillLeavesAMarginAroundTheStory() {
+        fun asked(margins: PrintAttributes.Margins) = PrintAttributes.Builder()
+            .setMediaSize(PrintAttributes.MediaSize.NA_LETTER).setMinMargins(margins).build()
+        val pdf = withPaperMargins(asked(PrintAttributes.Margins.NO_MARGINS))
+        assertEquals(PrintAttributes.Margins(472, 472, 472, 472), pdf.minMargins)
+        assertEquals(PrintAttributes.MediaSize.NA_LETTER, pdf.mediaSize)
+        assertEquals(PrintAttributes.Margins(472, 900, 472, 600),
+            withPaperMargins(asked(PrintAttributes.Margins(100, 900, 200, 600))).minMargins)
     }
 
     @Test fun absentPlantDoesNotTurnIntoAnEmptyDraft() {
