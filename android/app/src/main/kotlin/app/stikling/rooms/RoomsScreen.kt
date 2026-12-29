@@ -115,6 +115,8 @@ internal fun RoomsScreen(
     initialPlaceId: String? = null,
     /** What the button back from it says. */
     backLabel: Int = R.string.back,
+    /** Opens a page by its kind and id, like "readings:id". Null hides the rows that open pages. */
+    openPage: ((String) -> Unit)? = null,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     RoomsScreen(
@@ -126,6 +128,7 @@ internal fun RoomsScreen(
         initialPlaceId = initialPlaceId,
         backLabel = backLabel,
         access = roomsAccess(app, collection),
+        openPage = openPage,
     )
 }
 
@@ -140,6 +143,7 @@ internal fun RoomsScreen(
     initialPlaceId: String? = null,
     backLabel: Int = R.string.back,
     access: RoomsAccess? = null,
+    openPage: ((String) -> Unit)? = null,
 ) {
     val resources = LocalResources.current
     val names = remember(resources) { SubjectNames(resources) }
@@ -157,7 +161,7 @@ internal fun RoomsScreen(
     // Where each page was scrolled to. A page that is opened starts at its top, and Back returns to the place.
     val places = rememberSaveableStateHolder()
     fun forget(size: Int, id: String) = places.removeState(pageKey(size, id))
-    val openPage = { id: String ->
+    val openPlace = { id: String ->
         forget(stack.size + 1, id)
         stack = stack + id
     }
@@ -380,7 +384,7 @@ internal fun RoomsScreen(
                     open == null -> list(
                         listState,
                         onBack = onBack,
-                        onOpen = openPage,
+                        onOpen = openPlace,
                         onRetry = { retry++ },
                         onAdd = access?.let {
                             {
@@ -414,7 +418,7 @@ internal fun RoomsScreen(
                         open, pageState, names,
                         onBack = popPage,
                         backLabel = if (stack.size == 1) backLabel else R.string.back,
-                        onOpen = openPage,
+                        onOpen = openPlace,
                         onRetry = { retry++ },
                         onMore = access?.let { { show(Sheet.Menu) } },
                         onAddSpot = access?.let {
@@ -425,6 +429,7 @@ internal fun RoomsScreen(
                         },
                         aboutOpen = aboutOpen,
                         onAbout = { aboutOpen = !aboutOpen },
+                        openPage = openPage,
                         note = NoteState(
                             note,
                             onDraft = {
@@ -710,6 +715,7 @@ private fun LazyListScope.page(
     onAddSpot: (() -> Unit)?,
     aboutOpen: Boolean,
     onAbout: () -> Unit,
+    openPage: ((String) -> Unit)?,
     note: NoteState,
     actions: AboutActions?,
     message: String?,
@@ -727,7 +733,7 @@ private fun LazyListScope.page(
                 )
             }
         state is PageState.Ready && state.id == open ->
-            pageReady(state.view!!, names, onOpen, onMore, onAddSpot, aboutOpen, onAbout, note, actions, message, busy)
+            pageReady(state.view!!, names, onOpen, onMore, onAddSpot, aboutOpen, onAbout, openPage, note, actions, message, busy)
         state is PageState.Failed -> item(key = "failed") { FailedLine(onRetry) }
         else -> item(key = "loading") { LoadingLine() }
     }
@@ -741,6 +747,7 @@ private fun LazyListScope.pageReady(
     onAddSpot: (() -> Unit)?,
     aboutOpen: Boolean,
     onAbout: () -> Unit,
+    openPage: ((String) -> Unit)?,
     note: NoteState,
     actions: AboutActions?,
     message: String?,
@@ -782,7 +789,7 @@ private fun LazyListScope.pageReady(
     }
     item(key = "about") { AboutRow(view, aboutOpen, onAbout) }
     if (aboutOpen) {
-        item(key = "about-content") { AboutContent(view, note, actions, message, busy) }
+        item(key = "about-content") { AboutContent(view, note, actions, message, busy, openPage) }
     } else if (message != null) {
         item(key = "message") { Message(message, error = true) }
     }

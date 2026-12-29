@@ -79,6 +79,24 @@ class RoomReadingsPageTest {
     }
 
     @Test
+    fun screenRejectsInvalidClockInsteadOfClearingTheExistingReading() {
+        val places = RoomReadingsLoader.knownPlaces(listOf(record("places", """{"id":"$room","name":"Room"}""")), ctx)
+        val id = "abcdef00-1234-4567-89ab-000000000102"
+        val raw = record("placeReadings", """{"id":"$id","placeId":"$room","day":"2026-10-31","time":"12:30:00","lux":10}""")
+        val page = RoomReadingsLoader.page(places,places.find(room)!!,listOf(raw),ctx,PlantFormUnits(),CollectionRole.Editor)
+        val opened = page.open(now,page.rows.single())
+        fun fields(time: String) = page.screenFields(ctx.copy(newId={id}),CollectionRole.Editor,opened.copy(time=time))
+        val bad = opened.copy(time="25:00")
+        assertFalse(bad.validTime())
+        assertFailsWith<IllegalArgumentException>{fields("25:00")}
+        assertFailsWith<IllegalArgumentException>{fields(" ")}
+        assertEquals("12:30:00",raw.data.s("time"))
+        assertEquals(JsonNull,fields("").getValue("time"))
+        assertEquals("14:35:00",fields("14:35").s("time"))
+        assertTrue(opened.copy(time=null).validTime())
+    }
+
+    @Test
     fun readersAndHelpersCannotCorrectAddOrRemoveAReading() {
         for(role in listOf(CollectionRole.Viewer,CollectionRole.Helper)) {
             assertFailsWith<IllegalArgumentException> { blank(false).open(now) }
