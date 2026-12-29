@@ -1,0 +1,337 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="r7_transfer_account_cantaddnoname" formatted="false">"No name"</string>
+  <string name="r7_transfer_account_fieldaboutit" formatted="false">"About it, the notes"</string>
+  <string name="r7_transfer_account_fieldaboutline" formatted="false">"A line in About it"</string>
+  <string name="r7_transfer_account_fieldcultivar" formatted="false">"Cultivar"</string>
+  <string name="r7_transfer_account_fieldgenus" formatted="false">"Genus"</string>
+  <string name="r7_transfer_account_fieldgoton" formatted="false">"Date you got it"</string>
+  <string name="r7_transfer_account_fieldhowmany" formatted="false">"How many"</string>
+  <string name="r7_transfer_account_fieldlastfed" formatted="false">"Last fed"</string>
+  <string name="r7_transfer_account_fieldlastrepotted" formatted="false">"Last repotted"</string>
+  <string name="r7_transfer_account_fieldlastwatered" formatted="false">"Last watered"</string>
+  <string name="r7_transfer_account_fieldmedium" formatted="false">"Grows in"</string>
+  <string name="r7_transfer_account_fieldname" formatted="false">"Name"</string>
+  <string name="r7_transfer_account_fieldnamenote" formatted="false">"Locality or code"</string>
+  <string name="r7_transfer_account_fieldnamesure" formatted="false">"How sure the name is"</string>
+  <string name="r7_transfer_account_fieldnickname" formatted="false">"Nickname"</string>
+  <string name="r7_transfer_account_fieldnumber" formatted="false">"Collection number"</string>
+  <string name="r7_transfer_account_fieldorigin" formatted="false">"How you got it"</string>
+  <string name="r7_transfer_account_fieldownfield" formatted="false">"A field of its own"</string>
+  <string name="r7_transfer_account_fieldplace" formatted="false">"Room"</string>
+  <string name="r7_transfer_account_fieldpottedwith" formatted="false">"Potted with (kept in About it)"</string>
+  <string name="r7_transfer_account_fieldprice" formatted="false">"Price paid"</string>
+  <string name="r7_transfer_account_fieldraised" formatted="false">"How it was raised"</string>
+  <string name="r7_transfer_account_fieldskip" formatted="false">"Leave out"</string>
+  <string name="r7_transfer_account_fieldsource" formatted="false">"Source"</string>
+  <string name="r7_transfer_account_fieldspecies" formatted="false">"Species"</string>
+  <string name="r7_transfer_account_fieldstatus" formatted="false">"Status"</string>
+  <string name="r7_transfer_account_fieldtags" formatted="false">"Tags"</string>
+  <string name="r7_transfer_account_groupcare" formatted="false">"Care"</string>
+  <string name="r7_transfer_account_groupkeeporleaveout" formatted="false">"Keep or leave out"</string>
+  <string name="r7_transfer_account_groupmoreaboutit" formatted="false">"More about it"</string>
+  <string name="r7_transfer_account_groupname" formatted="false">"Name"</string>
+  <string name="r7_transfer_account_groupwhereandwhen" formatted="false">"Where and when"</string>
+  <string name="r7_transfer_account_groupyourfields" formatted="false">"Your fields"</string>
+  <string name="r7_transfer_account_importaboutit" formatted="false">"About it: {0}"</string>
+  <string name="r7_transfer_account_importaddfailednone" formatted="false">"Couldn\'t add the plants on this device. Nothing was added, so you can try again."</string>
+  <string name="r7_transfer_account_importaddfailedsome" formatted="false">"Couldn\'t add the rest of them on this device. Undo takes out the ones added so far."</string>
+  <string name="r7_transfer_account_importaddplants" formatted="false">"Add {0}"</string>
+  <string name="r7_transfer_account_importadded_one" formatted="false">"{0} plant added"</string>
+  <string name="r7_transfer_account_importadded_other" formatted="false">"{0} plants added"</string>
+  <string name="r7_transfer_account_importadding" formatted="false">"Adding"</string>
+  <string name="r7_transfer_account_importaddingprogress" formatted="false">"Adding {0} of {1}"</string>
+  <string name="r7_transfer_account_importbacktocolumns" formatted="false">"Back to columns"</string>
+  <string name="r7_transfer_account_importcantadd" formatted="false">"Can\'t add it: {0}"</string>
+  <string name="r7_transfer_account_importcantaddcount" formatted="false">"{0} can\'t be added"</string>
+  <string name="r7_transfer_account_importcantread" formatted="false">"Couldn\'t read that file."</string>
+  <string name="r7_transfer_account_importcaredate" formatted="false">"{0} {1}"</string>
+  <string name="r7_transfer_account_importcarefed" formatted="false">"Fed"</string>
+  <string name="r7_transfer_account_importcarelogged_one" formatted="false">"{0} care date logged"</string>
+  <string name="r7_transfer_account_importcarelogged_other" formatted="false">"{0} care dates logged"</string>
+  <string name="r7_transfer_account_importcarerepotted" formatted="false">"Repotted"</string>
+  <string name="r7_transfer_account_importcarewatered" formatted="false">"Watered"</string>
+  <string name="r7_transfer_account_importchoosefile" formatted="false">"Choose a CSV file"</string>
+  <string name="r7_transfer_account_importcolumn_one" formatted="false">"{0} column"</string>
+  <string name="r7_transfer_account_importcolumn_other" formatted="false">"{0} columns"</string>
+  <string name="r7_transfer_account_importcolumnslabel" formatted="false">"Columns"</string>
+  <string name="r7_transfer_account_importdatesinfile" formatted="false">"Dates in this file"</string>
+  <string name="r7_transfer_account_importdayfirst" formatted="false">"Day first"</string>
+  <string name="r7_transfer_account_importdayfirstexample" formatted="false">"03/04 is 3 April"</string>
+  <string name="r7_transfer_account_importempty" formatted="false">"Empty"</string>
+  <string name="r7_transfer_account_importfieldmade_one" formatted="false">"{0} field made"</string>
+  <string name="r7_transfer_account_importfieldmade_other" formatted="false">"{0} fields made"</string>
+  <string name="r7_transfer_account_importfiletoobig" formatted="false">"That file is over 5 MB. A list of plants is far smaller than that, so check it\'s the right file."</string>
+  <string name="r7_transfer_account_importfirstrowheadings" formatted="false">"The first row is the headings"</string>
+  <string name="r7_transfer_account_importfrom" formatted="false">"From “{0}”"</string>
+  <string name="r7_transfer_account_importgotoplants" formatted="false">"Go to Plants"</string>
+  <string name="r7_transfer_account_importgoesintofield" formatted="false">"Goes into your field {0}."</string>
+  <string name="r7_transfer_account_importgot" formatted="false">"Got {0}"</string>
+  <string name="r7_transfer_account_importimportmore" formatted="false">"Import more plants"</string>
+  <string name="r7_transfer_account_importintro" formatted="false">"Bring in plants from Excel, Google Sheets or a list you keep somewhere else. Save the sheet as CSV and choose the file, or copy the cells, headings included, and paste them."</string>
+  <string name="r7_transfer_account_importkindchoice" formatted="false">"Choice"</string>
+  <string name="r7_transfer_account_importkinddate" formatted="false">"Date"</string>
+  <string name="r7_transfer_account_importkindnumber" formatted="false">"Number"</string>
+  <string name="r7_transfer_account_importkindoffield" formatted="false">"Kind of field"</string>
+  <string name="r7_transfer_account_importkindtext" formatted="false">"Text"</string>
+  <string name="r7_transfer_account_importlookslikeyours" formatted="false">"Looks like one you have"</string>
+  <string name="r7_transfer_account_importlookslike_one" formatted="false">"{0} looks like one you have"</string>
+  <string name="r7_transfer_account_importlookslike_other" formatted="false">"{0} look like ones you have"</string>
+  <string name="r7_transfer_account_importmakesfield" formatted="false">"Makes a new field called {0}."</string>
+  <string name="r7_transfer_account_importmonthfirst" formatted="false">"Month first"</string>
+  <string name="r7_transfer_account_importmonthfirstexample" formatted="false">"03/04 is 4 March"</string>
+  <string name="r7_transfer_account_importnewfield" formatted="false">"New field: {0}"</string>
+  <string name="r7_transfer_account_importnextcheck" formatted="false">"Next: check {0}"</string>
+  <string name="r7_transfer_account_importnonamecolumn" formatted="false">"None of the columns is set to Name, Nickname or Genus, so the plants have no name to add them by."</string>
+  <string name="r7_transfer_account_importnoplants" formatted="false">"There are no plants in this file. If the first row is a plant, untick the headings box."</string>
+  <string name="r7_transfer_account_importnoplantsinfile" formatted="false">"There are no plants in that file."</string>
+  <string name="r7_transfer_account_importnoplantspasted" formatted="false">"There are no plants in what you pasted."</string>
+  <string name="r7_transfer_account_importnoneadded" formatted="false">"No plants added"</string>
+  <string name="r7_transfer_account_importnotadded" formatted="false">"Not added"</string>
+  <string name="r7_transfer_account_importpagetitle" formatted="false">"Import plants · Stikling"</string>
+  <string name="r7_transfer_account_importpastelabel" formatted="false">"Or paste cells"</string>
+  <string name="r7_transfer_account_importpastedcells" formatted="false">"Pasted cells"</string>
+  <string name="r7_transfer_account_importplantsheading" formatted="false">"Plants"</string>
+  <string name="r7_transfer_account_importplantslabel" formatted="false">"Plants"</string>
+  <string name="r7_transfer_account_importroommade_one" formatted="false">"{0} room made"</string>
+  <string name="r7_transfer_account_importroommade_other" formatted="false">"{0} rooms made"</string>
+  <string name="r7_transfer_account_importrowline" formatted="false">"Row {0}"</string>
+  <string name="r7_transfer_account_importrowname" formatted="false">"Row {0} · {1}"</string>
+  <string name="r7_transfer_account_importrow_one" formatted="false">"{0} row"</string>
+  <string name="r7_transfer_account_importrow_other" formatted="false">"{0} rows"</string>
+  <string name="r7_transfer_account_importstartagain" formatted="false">"Start again"</string>
+  <string name="r7_transfer_account_importtickall" formatted="false">"Tick all"</string>
+  <string name="r7_transfer_account_importticktoadd" formatted="false">"Tick the plants to add"</string>
+  <string name="r7_transfer_account_importticked" formatted="false">"{0} of {1} ticked"</string>
+  <string name="r7_transfer_account_importtitle" formatted="false">"Import plants"</string>
+  <string name="r7_transfer_account_importundo" formatted="false">"Undo"</string>
+  <string name="r7_transfer_account_importundofailed" formatted="false">"Couldn\'t undo it on this device. Try again, or remove the plants on Plants."</string>
+  <string name="r7_transfer_account_importundone_plant" formatted="false">"Removed the plant again."</string>
+  <string name="r7_transfer_account_importundone_plantfield" formatted="false">"Removed the plant and the field it made again."</string>
+  <string name="r7_transfer_account_importundone_plantfields" formatted="false">"Removed the plant and the {0} fields it made again."</string>
+  <string name="r7_transfer_account_importundone_plants" formatted="false">"Removed the {0} plants again."</string>
+  <string name="r7_transfer_account_importundone_plantsfield" formatted="false">"Removed the {0} plants and the field it made again."</string>
+  <string name="r7_transfer_account_importundone_plantsfields" formatted="false">"Removed the {0} plants and the {1} fields it made again."</string>
+  <string name="r7_transfer_account_importuntickall" formatted="false">"Untick all"</string>
+  <string name="r7_transfer_account_importusecells" formatted="false">"Use these cells"</string>
+  <string name="r7_transfer_account_importyourcolumns" formatted="false">"Your columns"</string>
+  <string name="r7_transfer_account_importyourfields" formatted="false">"Your fields"</string>
+  <string name="r7_transfer_account_problemdate" formatted="false">"Couldn\'t read \"{0}\" as a date, kept in About it"</string>
+  <string name="r7_transfer_account_problemfuture" formatted="false">"\"{0}\" is in the future, kept in About it"</string>
+  <string name="r7_transfer_account_problemhowmany" formatted="false">"Couldn\'t read \"{0}\" as a number of plants, kept in About it"</string>
+  <string name="r7_transfer_account_problemmedium" formatted="false">"Didn\'t know \"{0}\" as a medium, kept in About it"</string>
+  <string name="r7_transfer_account_problemnamesure" formatted="false">"Didn\'t know \"{0}\" as how sure the name is, kept in About it"</string>
+  <string name="r7_transfer_account_problemnumber" formatted="false">"Couldn\'t use \"{0}\" as a number, kept in About it"</string>
+  <string name="r7_transfer_account_problemorigin" formatted="false">"Didn\'t know \"{0}\" as an origin, kept in About it"</string>
+  <string name="r7_transfer_account_problemowndate" formatted="false">"Couldn\'t read \"{0}\" as a date for {1}, kept in About it"</string>
+  <string name="r7_transfer_account_problemownnumber" formatted="false">"Couldn\'t read \"{0}\" as a number for {1}, kept in About it"</string>
+  <string name="r7_transfer_account_problemowntoolong" formatted="false">"\"{0}\" is too long for {1}, kept in About it"</string>
+  <string name="r7_transfer_account_problemownwholeday" formatted="false">"\"{0}\" needs a whole day for {1}, kept in About it"</string>
+  <string name="r7_transfer_account_problemprice" formatted="false">"Couldn\'t read \"{0}\" as a price, kept in About it"</string>
+  <string name="r7_transfer_account_problemraised" formatted="false">"Didn\'t know \"{0}\" as how it was raised, kept in About it"</string>
+  <string name="r7_transfer_account_problemstatus" formatted="false">"Didn\'t know \"{0}\" as a status, kept in About it"</string>
+  <string name="r7_transfer_account_problemwholeday" formatted="false">"\"{0}\" needs a whole day, kept in About it"</string>
+  <string name="r7_transfer_account_signintryagain" formatted="false">"Try again"</string>
+  <string name="r7_transfer_catalogue_linkfrommoving" formatted="false">"Print a catalogue to take along"</string>
+  <string name="r7_transfer_changed" formatted="false">"The collection changed while the form was open. Review it again before saving."</string>
+  <string name="r7_transfer_common_back" formatted="false">"Back"</string>
+  <string name="r7_transfer_common_cancel" formatted="false">"Cancel"</string>
+  <string name="r7_transfer_compare_addlabel" formatted="false">"Add {0} to your wishlist"</string>
+  <string name="r7_transfer_compare_addtowishlist" formatted="false">"+ Wishlist"</string>
+  <string name="r7_transfer_compare_addedtowishlist" formatted="false">"{0} is on your wishlist."</string>
+  <string name="r7_transfer_compare_askforswap" formatted="false">"Ask for a swap"</string>
+  <string name="r7_transfer_compare_cansparenostage_one" formatted="false">"Can spare {0} cutting"</string>
+  <string name="r7_transfer_compare_cansparenostage_other" formatted="false">"Can spare {0} cuttings"</string>
+  <string name="r7_transfer_compare_canspare_one" formatted="false">"Can spare {0} {1} cutting"</string>
+  <string name="r7_transfer_compare_canspare_other" formatted="false">"Can spare {0} {1} cuttings"</string>
+  <string name="r7_transfer_compare_change" formatted="false">"Change"</string>
+  <string name="r7_transfer_compare_copiedpaste" formatted="false">"Copied. Paste it in your message."</string>
+  <string name="r7_transfer_compare_copy" formatted="false">"Copy"</string>
+  <string name="r7_transfer_compare_differencetheirs" formatted="false">"Theirs: {0}"</string>
+  <string name="r7_transfer_compare_differencetheirsnone" formatted="false">"Theirs: no cultivar"</string>
+  <string name="r7_transfer_compare_differenceyours" formatted="false">"Yours: {0}"</string>
+  <string name="r7_transfer_compare_differenceyoursnone" formatted="false">"Yours: no cultivar"</string>
+  <string name="r7_transfer_compare_entrylink" formatted="false">"Compare with a friend"</string>
+  <string name="r7_transfer_compare_errorempty" formatted="false">"Paste a link or a list first."</string>
+  <string name="r7_transfer_compare_failed" formatted="false">"Couldn\'t open that page right now. Try again in a bit."</string>
+  <string name="r7_transfer_compare_forthem" formatted="false">"For them"</string>
+  <string name="r7_transfer_compare_forthemcount_one" formatted="false">"{0} for them"</string>
+  <string name="r7_transfer_compare_forthemcount_other" formatted="false">"{0} for them"</string>
+  <string name="r7_transfer_compare_foryou" formatted="false">"For you"</string>
+  <string name="r7_transfer_compare_foryoucount_one" formatted="false">"{0} for you"</string>
+  <string name="r7_transfer_compare_foryoucount_other" formatted="false">"{0} for you"</string>
+  <string name="r7_transfer_compare_go" formatted="false">"Compare"</string>
+  <string name="r7_transfer_compare_gone" formatted="false">"This page has been turned off."</string>
+  <string name="r7_transfer_compare_heading" formatted="false">"Compare with a friend"</string>
+  <string name="r7_transfer_compare_inputhint" formatted="false">"Ask for the link to their Stikling page, or for the list they share from their wishlist or swap list."</string>
+  <string name="r7_transfer_compare_inputlabel" formatted="false">"A link to their page, or a list they sent"</string>
+  <string name="r7_transfer_compare_intro" formatted="false">"See what your friend has from your wishlist, and what you have from theirs."</string>
+  <string name="r7_transfer_compare_loading" formatted="false">"Loading their page…"</string>
+  <string name="r7_transfer_compare_marklabel" formatted="false">"Mark {0} as up for swap"</string>
+  <string name="r7_transfer_compare_markedupforswap" formatted="false">"{0} is now up for swap."</string>
+  <string name="r7_transfer_compare_more" formatted="false">"More of their plants ({0})"</string>
+  <string name="r7_transfer_compare_nowishlistlist" formatted="false">"Their list doesn\'t include a wishlist."</string>
+  <string name="r7_transfer_compare_nowishlistpage" formatted="false">"Their page doesn\'t share a wishlist."</string>
+  <string name="r7_transfer_compare_noneforthem" formatted="false">"None of your plants are on their wishlist."</string>
+  <string name="r7_transfer_compare_noneforyou" formatted="false">"None of their plants are on your wishlist."</string>
+  <string name="r7_transfer_compare_notfound" formatted="false">"There\'s no page at this address."</string>
+  <string name="r7_transfer_compare_nothingbody" formatted="false">"None of their plants are on your wishlist, and none of yours are on theirs. Have a look at the rest of their plants."</string>
+  <string name="r7_transfer_compare_nothingtitle" formatted="false">"Nothing matches yet"</string>
+  <string name="r7_transfer_compare_offline" formatted="false">"Comparing with a page needs a connection. Pasting a list works offline."</string>
+  <string name="r7_transfer_compare_pagetitle" formatted="false">"Compare with a friend · Stikling"</string>
+  <string name="r7_transfer_compare_pasteinstead" formatted="false">"Paste a list instead"</string>
+  <string name="r7_transfer_compare_plainhave" formatted="false">"They have these"</string>
+  <string name="r7_transfer_compare_plainquestion" formatted="false">"Is this what they have, or what they\'re looking for?"</string>
+  <string name="r7_transfer_compare_plainwant" formatted="false">"They\'re looking for these"</string>
+  <string name="r7_transfer_compare_replycouldihave" formatted="false">"Could I have one of these?"</string>
+  <string name="r7_transfer_compare_replyhello" formatted="false">"Hi! I compared our plant lists in Stikling."</string>
+  <string name="r7_transfer_compare_replyicouldoffer" formatted="false">"I could offer:"</string>
+  <string name="r7_transfer_compare_replylabel" formatted="false">"Message"</string>
+  <string name="r7_transfer_compare_replytitle" formatted="false">"Your reply"</string>
+  <string name="r7_transfer_compare_replywouldyouswap" formatted="false">"Would you like to swap some plants?"</string>
+  <string name="r7_transfer_compare_sendreply" formatted="false">"Send a reply"</string>
+  <string name="r7_transfer_compare_theirlist" formatted="false">"Their list"</string>
+  <string name="r7_transfer_compare_theyhaveit" formatted="false">"They have it"</string>
+  <string name="r7_transfer_compare_theywant" formatted="false">"They\'re looking for {0}"</string>
+  <string name="r7_transfer_compare_unread_one" formatted="false">"Couldn\'t read {0} line"</string>
+  <string name="r7_transfer_compare_unread_other" formatted="false">"Couldn\'t read {0} lines"</string>
+  <string name="r7_transfer_gate" formatted="false">"Only an owner or editor can make changes here."</string>
+  <string name="r7_transfer_importpropagations_fieldmethod" formatted="false">"How it was started"</string>
+  <string name="r7_transfer_importpropagations_fieldparent" formatted="false">"Parent plant"</string>
+  <string name="r7_transfer_importpropagations_fieldstartedon" formatted="false">"Started on"</string>
+  <string name="r7_transfer_importpropagations_problemhowmany" formatted="false">"Couldn\'t read \"{0}\" as a number of cuttings, kept in About it"</string>
+  <string name="r7_transfer_importpropagations_problemmethod" formatted="false">"Didn\'t know \"{0}\" as how it was started, kept in About it"</string>
+  <string name="r7_transfer_layout_rooms" formatted="false">"Rooms"</string>
+  <string name="r7_transfer_moving_back" formatted="false">"Back"</string>
+  <string name="r7_transfer_moving_beforethemove" formatted="false">"Before the move"</string>
+  <string name="r7_transfer_moving_beforethemovehint" formatted="false">"Rooms you left behind. They are kept with their history and photos."</string>
+  <string name="r7_transfer_moving_camealong" formatted="false">"Came along"</string>
+  <string name="r7_transfer_moving_camealonghint" formatted="false">"The room moved with you, like a plant cabinet. It stays as it is."</string>
+  <string name="r7_transfer_moving_dayfuture" formatted="false">"The day of the move cannot be later than today."</string>
+  <string name="r7_transfer_moving_dayheading" formatted="false">"When did you move?"</string>
+  <string name="r7_transfer_moving_dayhint" formatted="false">"Every plant and propagation gets a line in its history on this day. It can be earlier, not later."</string>
+  <string name="r7_transfer_moving_daylabel" formatted="false">"Day of the move"</string>
+  <string name="r7_transfer_moving_doneback" formatted="false">"Back to Rooms"</string>
+  <string name="r7_transfer_moving_doneheading" formatted="false">"Moved"</string>
+  <string name="r7_transfer_moving_donemoved_one" formatted="false">"{0} plant or propagation moved to its new room"</string>
+  <string name="r7_transfer_moving_donemoved_other" formatted="false">"{0} plants and propagations moved to their new rooms"</string>
+  <string name="r7_transfer_moving_donenewrooms_one" formatted="false">"{0} new room made"</string>
+  <string name="r7_transfer_moving_donenewrooms_other" formatted="false">"{0} new rooms made"</string>
+  <string name="r7_transfer_moving_doneplace" formatted="false">"Place them now"</string>
+  <string name="r7_transfer_moving_donetext" formatted="false">"The move on {0} is saved."</string>
+  <string name="r7_transfer_moving_donetoplace_one" formatted="false">"{0} plant or propagation still to place"</string>
+  <string name="r7_transfer_moving_donetoplace_other" formatted="false">"{0} plants and propagations still to place"</string>
+  <string name="r7_transfer_moving_errdayfuture" formatted="false">"The day of the move cannot be in the future."</string>
+  <string name="r7_transfer_moving_errplacefrombefore" formatted="false">"Things can only be moved to a room that is still in use."</string>
+  <string name="r7_transfer_moving_error" formatted="false">"That did not work: {0}"</string>
+  <string name="r7_transfer_moving_frombeforethemove" formatted="false">"From before the move, left {0}"</string>
+  <string name="r7_transfer_moving_goesto" formatted="false">"Goes to"</string>
+  <string name="r7_transfer_moving_goestohint" formatted="false">"Everything in it moves to a new room."</string>
+  <string name="r7_transfer_moving_kindpropagation" formatted="false">"Propagation"</string>
+  <string name="r7_transfer_moving_leftbehind" formatted="false">"Left behind"</string>
+  <string name="r7_transfer_moving_leftbehindhint" formatted="false">"Nothing is in it, so it is just left behind."</string>
+  <string name="r7_transfer_moving_lefton" formatted="false">"Left {0}"</string>
+  <string name="r7_transfer_moving_linkfrommoving" formatted="false">"Print a catalogue to take along"</string>
+  <string name="r7_transfer_moving_madehere" formatted="false">"New rooms you have named here"</string>
+  <string name="r7_transfer_moving_moveall" formatted="false">"Move all to…"</string>
+  <string name="r7_transfer_moving_movealllabel" formatted="false">"Move everything from {0} to"</string>
+  <string name="r7_transfer_moving_needsname" formatted="false">"Give every new room a name to go on."</string>
+  <string name="r7_transfer_moving_newroomlabel" formatted="false">"New room"</string>
+  <string name="r7_transfer_moving_newroomplaceholder" formatted="false">"Name of the new room"</string>
+  <string name="r7_transfer_moving_next" formatted="false">"Next"</string>
+  <string name="r7_transfer_moving_norooms" formatted="false">"You have no rooms yet."</string>
+  <string name="r7_transfer_moving_noroomshint" formatted="false">"Add the rooms you lived in on the Rooms page first, then come back to say where everything went."</string>
+  <string name="r7_transfer_moving_orderempty" formatted="false">"Nothing stands in this room yet."</string>
+  <string name="r7_transfer_moving_orderemptyhint" formatted="false">"Add plants or propagations here and they will show up to put in order."</string>
+  <string name="r7_transfer_moving_orderhint" formatted="false">"The order you walk through {0} when you go round it. Drag a handle, or use the arrows."</string>
+  <string name="r7_transfer_moving_ordermovedown" formatted="false">"Move {0} down"</string>
+  <string name="r7_transfer_moving_ordermoveup" formatted="false">"Move {0} up"</string>
+  <string name="r7_transfer_moving_ordernothere" formatted="false">"Only a room in use has an order for going round."</string>
+  <string name="r7_transfer_moving_orderrow" formatted="false">"Order for going round"</string>
+  <string name="r7_transfer_moving_orderrowown" formatted="false">"Your own order"</string>
+  <string name="r7_transfer_moving_orderrowusual" formatted="false">"The usual order"</string>
+  <string name="r7_transfer_moving_ordersaved" formatted="false">"The order is saved."</string>
+  <string name="r7_transfer_moving_ordertitle" formatted="false">"Order for going round"</string>
+  <string name="r7_transfer_moving_orderusual" formatted="false">"Use the usual order"</string>
+  <string name="r7_transfer_moving_orderusualdone" formatted="false">"Back to the usual order."</string>
+  <string name="r7_transfer_moving_pagetitle" formatted="false">"We moved house"</string>
+  <string name="r7_transfer_moving_pickroom" formatted="false">"Pick a room"</string>
+  <string name="r7_transfer_moving_placeempty" formatted="false">"Nothing is left to place."</string>
+  <string name="r7_transfer_moving_placeemptyhint" formatted="false">"Everything that stood in an old room has a room now."</string>
+  <string name="r7_transfer_moving_placefrom" formatted="false">"From {0}"</string>
+  <string name="r7_transfer_moving_placehint" formatted="false">"Pick a room for each plant and propagation, or move everything from one old room at once. Nothing moves until you save."</string>
+  <string name="r7_transfer_moving_placelater" formatted="false">"Place later"</string>
+  <string name="r7_transfer_moving_placelaterhint" formatted="false">"The room is left behind. You place what is in it afterwards, one by one."</string>
+  <string name="r7_transfer_moving_placenorooms" formatted="false">"There is no room to move things to."</string>
+  <string name="r7_transfer_moving_placenoroomshint" formatted="false">"Add a room on the Rooms page first."</string>
+  <string name="r7_transfer_moving_placeonelabel" formatted="false">"Room for {0}"</string>
+  <string name="r7_transfer_moving_placesave" formatted="false">"Move"</string>
+  <string name="r7_transfer_moving_placesavecount_one" formatted="false">"Move {0}"</string>
+  <string name="r7_transfer_moving_placesavecount_other" formatted="false">"Move {0}"</string>
+  <string name="r7_transfer_moving_placetitle" formatted="false">"Place after the move"</string>
+  <string name="r7_transfer_moving_roomsheading" formatted="false">"What happens to each room?"</string>
+  <string name="r7_transfer_moving_roomshint" formatted="false">"A room you leave behind is kept as it was, with its history and photos."</string>
+  <string name="r7_transfer_moving_rowdetail" formatted="false">"Say where everything went and keep the old rooms"</string>
+  <string name="r7_transfer_moving_rowtitle" formatted="false">"We moved house"</string>
+  <string name="r7_transfer_moving_save" formatted="false">"Save the move"</string>
+  <string name="r7_transfer_moving_saveerror" formatted="false">"The move could not be saved: {0}"</string>
+  <string name="r7_transfer_moving_stepof" formatted="false">"Step {0} of {1}"</string>
+  <string name="r7_transfer_moving_stilltoplacedetail" formatted="false">"Pick a room for each"</string>
+  <string name="r7_transfer_moving_stilltoplace_one" formatted="false">"{0} plant or propagation still to place after the move"</string>
+  <string name="r7_transfer_moving_stilltoplace_other" formatted="false">"{0} plants and propagations still to place after the move"</string>
+  <string name="r7_transfer_moving_summarycamealong" formatted="false">"came along"</string>
+  <string name="r7_transfer_moving_summaryday" formatted="false">"Moved on {0}."</string>
+  <string name="r7_transfer_moving_summarygoesto" formatted="false">"goes to {0}"</string>
+  <string name="r7_transfer_moving_summaryheading" formatted="false">"Check the move"</string>
+  <string name="r7_transfer_moving_summaryleftbehind" formatted="false">"is left behind"</string>
+  <string name="r7_transfer_moving_summarynotes" formatted="false">"Rooms you leave behind are kept as they were, and are not offered for new plants. Watering reminders learn again from the move."</string>
+  <string name="r7_transfer_moving_summaryplacelater" formatted="false">"is left behind, to place later"</string>
+  <string name="r7_transfer_moving_title" formatted="false">"We moved house"</string>
+  <string name="r7_transfer_moving_tlkindmovedhouse" formatted="false">"Moved house"</string>
+  <string name="r7_transfer_moving_useagain" formatted="false">"Use this room again"</string>
+  <string name="r7_transfer_moving_whathappensto" formatted="false">"What happens to {0}"</string>
+  <string name="r7_transfer_retry" formatted="false">"Try again"</string>
+  <string name="r7_transfer_shared_loading" formatted="false">"Loading…"</string>
+  <string name="r7_transfer_shared_sharebutton" formatted="false">"Share"</string>
+  <string name="r7_transfer_shared_sharecopied" formatted="false">"Copied"</string>
+  <string name="r7_transfer_shared_sharefailed" formatted="false">"Couldn\'t share it"</string>
+  <string name="r7_transfer_shared_swapmarkcuttings" formatted="false">"Cuttings to spare"</string>
+  <string name="r7_transfer_shared_swapmarkupforswap" formatted="false">"Up for swap"</string>
+  <string name="r7_transfer_shared_swapstagerooted" formatted="false">"rooted"</string>
+  <string name="r7_transfer_shared_swapstagerooting" formatted="false">"rooting"</string>
+  <string name="r7_transfer_shared_swapstagestarted" formatted="false">"just started"</string>
+  <string name="r7_transfer_shared_wishlisttitle" formatted="false">"Wishlist"</string>
+  <string name="r7_transfer_tidy_importaddfailednone" formatted="false">"Couldn\'t add the propagations on this device. Nothing was added, so you can try again."</string>
+  <string name="r7_transfer_tidy_importadd_one" formatted="false">"Add {0} propagation"</string>
+  <string name="r7_transfer_tidy_importadd_other" formatted="false">"Add {0} propagations"</string>
+  <string name="r7_transfer_tidy_importadded_one" formatted="false">"{0} propagation added"</string>
+  <string name="r7_transfer_tidy_importadded_other" formatted="false">"{0} propagations added"</string>
+  <string name="r7_transfer_tidy_importcount" formatted="false">"{0} of them"</string>
+  <string name="r7_transfer_tidy_importgotopropagations" formatted="false">"Go to propagations"</string>
+  <string name="r7_transfer_tidy_importkindlabel" formatted="false">"What to import"</string>
+  <string name="r7_transfer_tidy_importkindplants" formatted="false">"Plants"</string>
+  <string name="r7_transfer_tidy_importkindpropagations" formatted="false">"Propagations"</string>
+  <string name="r7_transfer_tidy_importnextcheck" formatted="false">"Next: check {0}"</string>
+  <string name="r7_transfer_tidy_importnoparent" formatted="false">"Added without a parent"</string>
+  <string name="r7_transfer_tidy_importnoparentcount" formatted="false">"{0} without a parent"</string>
+  <string name="r7_transfer_tidy_importnorows" formatted="false">"There are no propagations to import."</string>
+  <string name="r7_transfer_tidy_importnorowsinfile" formatted="false">"There are no propagations in that file."</string>
+  <string name="r7_transfer_tidy_importnorowspasted" formatted="false">"There are no propagations in what you pasted."</string>
+  <string name="r7_transfer_tidy_importnoneadded" formatted="false">"No propagations added"</string>
+  <string name="r7_transfer_tidy_importparentis" formatted="false">"Taken from {0}"</string>
+  <string name="r7_transfer_tidy_importparentnotfound" formatted="false">"Parent not found: {0}"</string>
+  <string name="r7_transfer_tidy_importparentseveral" formatted="false">"More than one plant matched: {0}"</string>
+  <string name="r7_transfer_tidy_importpropagation_one" formatted="false">"{0} propagation"</string>
+  <string name="r7_transfer_tidy_importpropagation_other" formatted="false">"{0} propagations"</string>
+  <string name="r7_transfer_tidy_importpropagationslabel" formatted="false">"Propagations"</string>
+  <string name="r7_transfer_tidy_importpropsintro" formatted="false">"Bring in propagations from Excel, Google Sheets or a list you keep somewhere else. Save the sheet as CSV and choose the file, or copy the cells, headings included, and paste them. A column with the plant each one was taken from links it to that plant."</string>
+  <string name="r7_transfer_tidy_importpropspagetitle" formatted="false">"Import propagations · Stikling"</string>
+  <string name="r7_transfer_tidy_importpropstitle" formatted="false">"Import"</string>
+  <string name="r7_transfer_tidy_importundone_one" formatted="false">"Removed the propagation again."</string>
+  <string name="r7_transfer_tidy_importundone_other" formatted="false">"Removed the {0} propagations again."</string>
+  <string name="r7_transfer_common_plant_one" formatted="false">"{0} plant"</string>
+  <string name="r7_transfer_common_plant_other" formatted="false">"{0} plants"</string>
+  <string name="r7_transfer_import_undoconflict" formatted="false">"Some imported records or their rooms have changed. Undo is no longer safe; review them in your collection."</string>
+  <string name="r7_transfer_import_uncertainadd" formatted="false">"Could not establish whether the import was saved. Check your collection before importing again."</string>
+  <string name="r7_transfer_import_uncertainundo" formatted="false">"Could not establish whether Undo finished. Check your collection; no further changes will be made here."</string>
+</resources>

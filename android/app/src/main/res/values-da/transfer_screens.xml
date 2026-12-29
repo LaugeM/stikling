@@ -1,0 +1,337 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="r7_transfer_account_cantaddnoname" formatted="false">"Intet navn"</string>
+  <string name="r7_transfer_account_fieldaboutit" formatted="false">"Om planten, noterne"</string>
+  <string name="r7_transfer_account_fieldaboutline" formatted="false">"En linje i Om planten"</string>
+  <string name="r7_transfer_account_fieldcultivar" formatted="false">"Kultivar"</string>
+  <string name="r7_transfer_account_fieldgenus" formatted="false">"Slægt"</string>
+  <string name="r7_transfer_account_fieldgoton" formatted="false">"Dato du fik den"</string>
+  <string name="r7_transfer_account_fieldhowmany" formatted="false">"Hvor mange"</string>
+  <string name="r7_transfer_account_fieldlastfed" formatted="false">"Sidst gødet"</string>
+  <string name="r7_transfer_account_fieldlastrepotted" formatted="false">"Sidst ompottet"</string>
+  <string name="r7_transfer_account_fieldlastwatered" formatted="false">"Sidst vandet"</string>
+  <string name="r7_transfer_account_fieldmedium" formatted="false">"Gror i"</string>
+  <string name="r7_transfer_account_fieldname" formatted="false">"Navn"</string>
+  <string name="r7_transfer_account_fieldnamenote" formatted="false">"Findested eller kode"</string>
+  <string name="r7_transfer_account_fieldnamesure" formatted="false">"Hvor sikkert navnet er"</string>
+  <string name="r7_transfer_account_fieldnickname" formatted="false">"Kælenavn"</string>
+  <string name="r7_transfer_account_fieldnumber" formatted="false">"Samlingsnummer"</string>
+  <string name="r7_transfer_account_fieldorigin" formatted="false">"Hvordan du fik den"</string>
+  <string name="r7_transfer_account_fieldownfield" formatted="false">"Sit eget felt"</string>
+  <string name="r7_transfer_account_fieldplace" formatted="false">"Rum"</string>
+  <string name="r7_transfer_account_fieldpottedwith" formatted="false">"Pottet sammen med (gemmes i Om planten)"</string>
+  <string name="r7_transfer_account_fieldprice" formatted="false">"Betalt pris"</string>
+  <string name="r7_transfer_account_fieldraised" formatted="false">"Hvordan den er dyrket"</string>
+  <string name="r7_transfer_account_fieldskip" formatted="false">"Udelad"</string>
+  <string name="r7_transfer_account_fieldsource" formatted="false">"Kilde"</string>
+  <string name="r7_transfer_account_fieldspecies" formatted="false">"Art"</string>
+  <string name="r7_transfer_account_fieldstatus" formatted="false">"Status"</string>
+  <string name="r7_transfer_account_fieldtags" formatted="false">"Tags"</string>
+  <string name="r7_transfer_account_groupcare" formatted="false">"Pleje"</string>
+  <string name="r7_transfer_account_groupkeeporleaveout" formatted="false">"Behold eller udelad"</string>
+  <string name="r7_transfer_account_groupmoreaboutit" formatted="false">"Mere om planten"</string>
+  <string name="r7_transfer_account_groupname" formatted="false">"Navn"</string>
+  <string name="r7_transfer_account_groupwhereandwhen" formatted="false">"Hvor og hvornår"</string>
+  <string name="r7_transfer_account_groupyourfields" formatted="false">"Dine felter"</string>
+  <string name="r7_transfer_account_importaboutit" formatted="false">"Om planten: {0}"</string>
+  <string name="r7_transfer_account_importaddfailednone" formatted="false">"Planterne kunne ikke tilføjes på denne enhed. Der er ikke tilføjet noget, så du kan bare prøve igen."</string>
+  <string name="r7_transfer_account_importaddfailedsome" formatted="false">"Resten kunne ikke tilføjes på denne enhed. Fortryd fjerner dem der er tilføjet indtil nu."</string>
+  <string name="r7_transfer_account_importaddplants" formatted="false">"Tilføj {0}"</string>
+  <string name="r7_transfer_account_importadded_one" formatted="false">"{0} plante tilføjet"</string>
+  <string name="r7_transfer_account_importadded_other" formatted="false">"{0} planter tilføjet"</string>
+  <string name="r7_transfer_account_importadding" formatted="false">"Tilføjer"</string>
+  <string name="r7_transfer_account_importaddingprogress" formatted="false">"Tilføjer {0} af {1}"</string>
+  <string name="r7_transfer_account_importbacktocolumns" formatted="false">"Tilbage til kolonner"</string>
+  <string name="r7_transfer_account_importcantadd" formatted="false">"Kan ikke tilføjes: {0}"</string>
+  <string name="r7_transfer_account_importcantaddcount" formatted="false">"{0} kan ikke tilføjes"</string>
+  <string name="r7_transfer_account_importcantread" formatted="false">"Kunne ikke læse den fil."</string>
+  <string name="r7_transfer_account_importcaredate" formatted="false">"{0} {1}"</string>
+  <string name="r7_transfer_account_importcarefed" formatted="false">"Gødet"</string>
+  <string name="r7_transfer_account_importcarelogged_one" formatted="false">"{0} plejedato gemt"</string>
+  <string name="r7_transfer_account_importcarelogged_other" formatted="false">"{0} plejedatoer gemt"</string>
+  <string name="r7_transfer_account_importcarerepotted" formatted="false">"Ompottet"</string>
+  <string name="r7_transfer_account_importcarewatered" formatted="false">"Vandet"</string>
+  <string name="r7_transfer_account_importchoosefile" formatted="false">"Vælg en CSV-fil"</string>
+  <string name="r7_transfer_account_importcolumn_one" formatted="false">"{0} kolonne"</string>
+  <string name="r7_transfer_account_importcolumn_other" formatted="false">"{0} kolonner"</string>
+  <string name="r7_transfer_account_importcolumnslabel" formatted="false">"Kolonner"</string>
+  <string name="r7_transfer_account_importdatesinfile" formatted="false">"Datoer i denne fil"</string>
+  <string name="r7_transfer_account_importdayfirst" formatted="false">"Dag først"</string>
+  <string name="r7_transfer_account_importdayfirstexample" formatted="false">"03/04 er 3. april"</string>
+  <string name="r7_transfer_account_importempty" formatted="false">"Tom"</string>
+  <string name="r7_transfer_account_importfieldmade_one" formatted="false">"{0} felt oprettet"</string>
+  <string name="r7_transfer_account_importfieldmade_other" formatted="false">"{0} felter oprettet"</string>
+  <string name="r7_transfer_account_importfiletoobig" formatted="false">"Filen er over 5 MB. En liste over planter fylder langt mindre, så tjek at det er den rigtige fil."</string>
+  <string name="r7_transfer_account_importfirstrowheadings" formatted="false">"Første række er overskrifter"</string>
+  <string name="r7_transfer_account_importfrom" formatted="false">"Fra “{0}”"</string>
+  <string name="r7_transfer_account_importgotoplants" formatted="false">"Gå til Planter"</string>
+  <string name="r7_transfer_account_importgoesintofield" formatted="false">"Kommer i dit felt {0}."</string>
+  <string name="r7_transfer_account_importgot" formatted="false">"Fået {0}"</string>
+  <string name="r7_transfer_account_importimportmore" formatted="false">"Importér flere planter"</string>
+  <string name="r7_transfer_account_importintro" formatted="false">"Hent planter ind fra Excel, Google Sheets eller en liste du har et andet sted. Gem regnearket som CSV og vælg filen, eller kopier cellerne med overskrifterne og indsæt dem her."</string>
+  <string name="r7_transfer_account_importkindchoice" formatted="false">"Valg"</string>
+  <string name="r7_transfer_account_importkinddate" formatted="false">"Dato"</string>
+  <string name="r7_transfer_account_importkindnumber" formatted="false">"Tal"</string>
+  <string name="r7_transfer_account_importkindoffield" formatted="false">"Felttype"</string>
+  <string name="r7_transfer_account_importkindtext" formatted="false">"Tekst"</string>
+  <string name="r7_transfer_account_importlookslikeyours" formatted="false">"Ligner en du allerede har"</string>
+  <string name="r7_transfer_account_importlookslike_one" formatted="false">"{0} ligner en du allerede har"</string>
+  <string name="r7_transfer_account_importlookslike_other" formatted="false">"{0} ligner nogle du allerede har"</string>
+  <string name="r7_transfer_account_importmakesfield" formatted="false">"Opretter et nyt felt med navnet {0}."</string>
+  <string name="r7_transfer_account_importmonthfirst" formatted="false">"Måned først"</string>
+  <string name="r7_transfer_account_importmonthfirstexample" formatted="false">"03/04 er 4. marts"</string>
+  <string name="r7_transfer_account_importnewfield" formatted="false">"Nyt felt: {0}"</string>
+  <string name="r7_transfer_account_importnextcheck" formatted="false">"Næste: tjek {0}"</string>
+  <string name="r7_transfer_account_importnonamecolumn" formatted="false">"Ingen af kolonnerne er sat til Navn, Kaldenavn eller Slægt, så planterne mangler et navn."</string>
+  <string name="r7_transfer_account_importnoplants" formatted="false">"Der er ingen planter i filen. Er første række en plante, så fjern fluebenet ved overskrifter."</string>
+  <string name="r7_transfer_account_importnoplantsinfile" formatted="false">"Der er ingen planter i den fil."</string>
+  <string name="r7_transfer_account_importnoplantspasted" formatted="false">"Der er ingen planter i det du indsatte."</string>
+  <string name="r7_transfer_account_importnoneadded" formatted="false">"Ingen planter tilføjet"</string>
+  <string name="r7_transfer_account_importnotadded" formatted="false">"Ikke tilføjet"</string>
+  <string name="r7_transfer_account_importpagetitle" formatted="false">"Importér planter · Stikling"</string>
+  <string name="r7_transfer_account_importpastelabel" formatted="false">"Eller indsæt celler"</string>
+  <string name="r7_transfer_account_importpastedcells" formatted="false">"Indsatte celler"</string>
+  <string name="r7_transfer_account_importplantsheading" formatted="false">"Planter"</string>
+  <string name="r7_transfer_account_importplantslabel" formatted="false">"Planter"</string>
+  <string name="r7_transfer_account_importroommade_one" formatted="false">"{0} rum oprettet"</string>
+  <string name="r7_transfer_account_importroommade_other" formatted="false">"{0} rum oprettet"</string>
+  <string name="r7_transfer_account_importrowline" formatted="false">"Række {0}"</string>
+  <string name="r7_transfer_account_importrowname" formatted="false">"Række {0} · {1}"</string>
+  <string name="r7_transfer_account_importrow_one" formatted="false">"{0} række"</string>
+  <string name="r7_transfer_account_importrow_other" formatted="false">"{0} rækker"</string>
+  <string name="r7_transfer_account_importstartagain" formatted="false">"Start forfra"</string>
+  <string name="r7_transfer_account_importtickall" formatted="false">"Vælg alle"</string>
+  <string name="r7_transfer_account_importticktoadd" formatted="false">"Vælg de planter du vil tilføje"</string>
+  <string name="r7_transfer_account_importticked" formatted="false">"{0} af {1} valgt"</string>
+  <string name="r7_transfer_account_importtitle" formatted="false">"Importér planter"</string>
+  <string name="r7_transfer_account_importundo" formatted="false">"Fortryd"</string>
+  <string name="r7_transfer_account_importundofailed" formatted="false">"Det kunne ikke fortrydes på denne enhed. Prøv igen, eller fjern planterne under Planter."</string>
+  <string name="r7_transfer_account_importundone_plant" formatted="false">"Planten er fjernet igen."</string>
+  <string name="r7_transfer_account_importundone_plantfield" formatted="false">"Planten og det nye felt er fjernet igen."</string>
+  <string name="r7_transfer_account_importundone_plantfields" formatted="false">"Planten og de {0} nye felter er fjernet igen."</string>
+  <string name="r7_transfer_account_importundone_plants" formatted="false">"De {0} planter er fjernet igen."</string>
+  <string name="r7_transfer_account_importundone_plantsfield" formatted="false">"De {0} planter og det nye felt er fjernet igen."</string>
+  <string name="r7_transfer_account_importundone_plantsfields" formatted="false">"De {0} planter og de {1} nye felter er fjernet igen."</string>
+  <string name="r7_transfer_account_importuntickall" formatted="false">"Fravælg alle"</string>
+  <string name="r7_transfer_account_importusecells" formatted="false">"Brug disse celler"</string>
+  <string name="r7_transfer_account_importyourcolumns" formatted="false">"Dine kolonner"</string>
+  <string name="r7_transfer_account_importyourfields" formatted="false">"Dine felter"</string>
+  <string name="r7_transfer_account_problemdate" formatted="false">"Kunne ikke læse \"{0}\" som dato, gemt i Om planten"</string>
+  <string name="r7_transfer_account_problemfuture" formatted="false">"\"{0}\" ligger i fremtiden, gemt i Om planten"</string>
+  <string name="r7_transfer_account_problemhowmany" formatted="false">"Kunne ikke læse \"{0}\" som et antal planter, gemt i Om planten"</string>
+  <string name="r7_transfer_account_problemmedium" formatted="false">"Forstod ikke \"{0}\" som vækstmedie, gemt i Om planten"</string>
+  <string name="r7_transfer_account_problemnamesure" formatted="false">"Forstod ikke hvor sikkert navnet er ud fra \"{0}\", gemt i Om planten"</string>
+  <string name="r7_transfer_account_problemnumber" formatted="false">"Kunne ikke bruge \"{0}\" som nummer, gemt i Om planten"</string>
+  <string name="r7_transfer_account_problemorigin" formatted="false">"Forstod ikke \"{0}\" som oprindelse, gemt i Om planten"</string>
+  <string name="r7_transfer_account_problemowndate" formatted="false">"Kunne ikke læse \"{0}\" som dato til {1}, gemt i Om planten"</string>
+  <string name="r7_transfer_account_problemownnumber" formatted="false">"Kunne ikke læse \"{0}\" som tal til {1}, gemt i Om planten"</string>
+  <string name="r7_transfer_account_problemowntoolong" formatted="false">"\"{0}\" er for langt til {1}, gemt i Om planten"</string>
+  <string name="r7_transfer_account_problemownwholeday" formatted="false">"\"{0}\" skal være en hel dag for {1}, gemt i Om planten"</string>
+  <string name="r7_transfer_account_problemprice" formatted="false">"Kunne ikke læse \"{0}\" som pris, gemt i Om planten"</string>
+  <string name="r7_transfer_account_problemraised" formatted="false">"Forstod ikke \"{0}\" som hvordan den er dyrket, gemt i Om planten"</string>
+  <string name="r7_transfer_account_problemstatus" formatted="false">"Forstod ikke \"{0}\" som status, gemt i Om planten"</string>
+  <string name="r7_transfer_account_problemwholeday" formatted="false">"\"{0}\" skal være en hel dag, gemt i Om planten"</string>
+  <string name="r7_transfer_account_signintryagain" formatted="false">"Prøv igen"</string>
+  <string name="r7_transfer_catalogue_linkfrommoving" formatted="false">"Print et katalog du kan tage med"</string>
+  <string name="r7_transfer_changed" formatted="false">"Samlingen blev ændret, mens formularen var åben. Tjek den igen, før du gemmer."</string>
+  <string name="r7_transfer_common_back" formatted="false">"Tilbage"</string>
+  <string name="r7_transfer_common_cancel" formatted="false">"Annuller"</string>
+  <string name="r7_transfer_compare_addlabel" formatted="false">"Føj {0} til din ønskeliste"</string>
+  <string name="r7_transfer_compare_addtowishlist" formatted="false">"+ Ønskeliste"</string>
+  <string name="r7_transfer_compare_addedtowishlist" formatted="false">"{0} står nu på din ønskeliste."</string>
+  <string name="r7_transfer_compare_askforswap" formatted="false">"Bed om at bytte"</string>
+  <string name="r7_transfer_compare_cansparenostage_one" formatted="false">"Kan undvære {0} stikling"</string>
+  <string name="r7_transfer_compare_cansparenostage_other" formatted="false">"Kan undvære {0} stiklinger"</string>
+  <string name="r7_transfer_compare_canspare_one" formatted="false">"Kan undvære {0} stikling, {1}"</string>
+  <string name="r7_transfer_compare_canspare_other" formatted="false">"Kan undvære {0} stiklinger, {1}"</string>
+  <string name="r7_transfer_compare_change" formatted="false">"Skift"</string>
+  <string name="r7_transfer_compare_copiedpaste" formatted="false">"Kopieret. Indsæt det i din besked."</string>
+  <string name="r7_transfer_compare_copy" formatted="false">"Kopiér"</string>
+  <string name="r7_transfer_compare_differencetheirs" formatted="false">"Hos dem: {0}"</string>
+  <string name="r7_transfer_compare_differencetheirsnone" formatted="false">"Hos dem: ingen kultivar"</string>
+  <string name="r7_transfer_compare_differenceyours" formatted="false">"Hos dig: {0}"</string>
+  <string name="r7_transfer_compare_differenceyoursnone" formatted="false">"Hos dig: ingen kultivar"</string>
+  <string name="r7_transfer_compare_entrylink" formatted="false">"Sammenlign med en ven"</string>
+  <string name="r7_transfer_compare_errorempty" formatted="false">"Indsæt et link eller en liste først."</string>
+  <string name="r7_transfer_compare_failed" formatted="false">"Kunne ikke åbne siden lige nu. Prøv igen om lidt."</string>
+  <string name="r7_transfer_compare_forthem" formatted="false">"Til dem"</string>
+  <string name="r7_transfer_compare_forthemcount_one" formatted="false">"{0} til dem"</string>
+  <string name="r7_transfer_compare_forthemcount_other" formatted="false">"{0} til dem"</string>
+  <string name="r7_transfer_compare_foryou" formatted="false">"Til dig"</string>
+  <string name="r7_transfer_compare_foryoucount_one" formatted="false">"{0} til dig"</string>
+  <string name="r7_transfer_compare_foryoucount_other" formatted="false">"{0} til dig"</string>
+  <string name="r7_transfer_compare_go" formatted="false">"Sammenlign"</string>
+  <string name="r7_transfer_compare_gone" formatted="false">"Denne side er slået fra."</string>
+  <string name="r7_transfer_compare_heading" formatted="false">"Sammenlign med en ven"</string>
+  <string name="r7_transfer_compare_inputhint" formatted="false">"Bed om linket til deres Stikling-side eller om den liste de deler fra deres ønskeliste eller bytteliste."</string>
+  <string name="r7_transfer_compare_inputlabel" formatted="false">"Et link til deres side eller en liste de har sendt"</string>
+  <string name="r7_transfer_compare_intro" formatted="false">"Se hvad din ven har fra din ønskeliste, og hvad du har fra deres."</string>
+  <string name="r7_transfer_compare_loading" formatted="false">"Henter deres side…"</string>
+  <string name="r7_transfer_compare_marklabel" formatted="false">"Sæt {0} til bytte"</string>
+  <string name="r7_transfer_compare_markedupforswap" formatted="false">"{0} er nu til bytte."</string>
+  <string name="r7_transfer_compare_more" formatted="false">"Flere af deres planter ({0})"</string>
+  <string name="r7_transfer_compare_nowishlistlist" formatted="false">"Der er ingen ønskeliste med i listen."</string>
+  <string name="r7_transfer_compare_nowishlistpage" formatted="false">"Din vens side viser ikke nogen ønskeliste."</string>
+  <string name="r7_transfer_compare_noneforthem" formatted="false">"Ingen af dine planter står på deres ønskeliste."</string>
+  <string name="r7_transfer_compare_noneforyou" formatted="false">"Ingen af deres planter står på din ønskeliste."</string>
+  <string name="r7_transfer_compare_notfound" formatted="false">"Der er ingen side på denne adresse."</string>
+  <string name="r7_transfer_compare_nothingbody" formatted="false">"Ingen af deres planter står på din ønskeliste, og ingen af dine står på deres. Tag et kig på resten af deres planter."</string>
+  <string name="r7_transfer_compare_nothingtitle" formatted="false">"Intet passer sammen endnu"</string>
+  <string name="r7_transfer_compare_offline" formatted="false">"Du skal have forbindelse for at sammenligne med en side. En liste kan du indsætte uden."</string>
+  <string name="r7_transfer_compare_pagetitle" formatted="false">"Sammenlign med en ven · Stikling"</string>
+  <string name="r7_transfer_compare_pasteinstead" formatted="false">"Indsæt en liste i stedet"</string>
+  <string name="r7_transfer_compare_plainhave" formatted="false">"De har dem her"</string>
+  <string name="r7_transfer_compare_plainquestion" formatted="false">"Er det noget de har, eller noget de leder efter?"</string>
+  <string name="r7_transfer_compare_plainwant" formatted="false">"De leder efter dem her"</string>
+  <string name="r7_transfer_compare_replycouldihave" formatted="false">"Må jeg få en af dem her?"</string>
+  <string name="r7_transfer_compare_replyhello" formatted="false">"Hej, jeg har sammenlignet vores plantelister i Stikling."</string>
+  <string name="r7_transfer_compare_replyicouldoffer" formatted="false">"Jeg kan tilbyde:"</string>
+  <string name="r7_transfer_compare_replylabel" formatted="false">"Besked"</string>
+  <string name="r7_transfer_compare_replytitle" formatted="false">"Dit svar"</string>
+  <string name="r7_transfer_compare_replywouldyouswap" formatted="false">"Har du lyst til at bytte nogle planter?"</string>
+  <string name="r7_transfer_compare_sendreply" formatted="false">"Send et svar"</string>
+  <string name="r7_transfer_compare_theirlist" formatted="false">"Din vens liste"</string>
+  <string name="r7_transfer_compare_theyhaveit" formatted="false">"De har den"</string>
+  <string name="r7_transfer_compare_theywant" formatted="false">"De leder efter {0}"</string>
+  <string name="r7_transfer_compare_unread_one" formatted="false">"Kunne ikke læse {0} linje"</string>
+  <string name="r7_transfer_compare_unread_other" formatted="false">"Kunne ikke læse {0} linjer"</string>
+  <string name="r7_transfer_gate" formatted="false">"Kun ejere og redaktører kan ændre noget her."</string>
+  <string name="r7_transfer_importpropagations_fieldmethod" formatted="false">"Hvordan den er startet"</string>
+  <string name="r7_transfer_importpropagations_fieldparent" formatted="false">"Moderplante"</string>
+  <string name="r7_transfer_importpropagations_fieldstartedon" formatted="false">"Startet"</string>
+  <string name="r7_transfer_importpropagations_problemhowmany" formatted="false">"Kunne ikke læse \"{0}\" som et antal stiklinger, gemt i Om den"</string>
+  <string name="r7_transfer_importpropagations_problemmethod" formatted="false">"Kendte ikke \"{0}\" som måde at starte på, gemt i Om den"</string>
+  <string name="r7_transfer_layout_rooms" formatted="false">"Rum"</string>
+  <string name="r7_transfer_moving_back" formatted="false">"Tilbage"</string>
+  <string name="r7_transfer_moving_beforethemove" formatted="false">"Før flytningen"</string>
+  <string name="r7_transfer_moving_beforethemovehint" formatted="false">"Rum du lod blive tilbage. De er gemt med deres historik og billeder."</string>
+  <string name="r7_transfer_moving_camealong" formatted="false">"Fulgte med"</string>
+  <string name="r7_transfer_moving_camealonghint" formatted="false">"Rummet flyttede med, som et plantestativ. Det bliver som det er."</string>
+  <string name="r7_transfer_moving_dayfuture" formatted="false">"Flyttedagen kan ikke ligge efter i dag."</string>
+  <string name="r7_transfer_moving_dayheading" formatted="false">"Hvornår flyttede du?"</string>
+  <string name="r7_transfer_moving_dayhint" formatted="false">"Hver plante og stikling får en linje i sin historik den dag. Du kan vælge en dag tilbage i tiden, men ikke frem."</string>
+  <string name="r7_transfer_moving_daylabel" formatted="false">"Flyttedag"</string>
+  <string name="r7_transfer_moving_doneback" formatted="false">"Tilbage til Rum"</string>
+  <string name="r7_transfer_moving_doneheading" formatted="false">"Flyttet"</string>
+  <string name="r7_transfer_moving_donemoved_one" formatted="false">"{0} plante eller stikling flyttet til sit nye rum"</string>
+  <string name="r7_transfer_moving_donemoved_other" formatted="false">"{0} planter og stiklinger flyttet til deres nye rum"</string>
+  <string name="r7_transfer_moving_donenewrooms_one" formatted="false">"{0} nyt rum oprettet"</string>
+  <string name="r7_transfer_moving_donenewrooms_other" formatted="false">"{0} nye rum oprettet"</string>
+  <string name="r7_transfer_moving_doneplace" formatted="false">"Placér dem nu"</string>
+  <string name="r7_transfer_moving_donetext" formatted="false">"Flytningen den {0} er gemt."</string>
+  <string name="r7_transfer_moving_donetoplace_one" formatted="false">"{0} plante eller stikling mangler stadig et rum"</string>
+  <string name="r7_transfer_moving_donetoplace_other" formatted="false">"{0} planter og stiklinger mangler stadig et rum"</string>
+  <string name="r7_transfer_moving_errdayfuture" formatted="false">"Flyttedagen kan ikke ligge i fremtiden."</string>
+  <string name="r7_transfer_moving_errplacefrombefore" formatted="false">"Du kan kun flytte til et rum der stadig er i brug."</string>
+  <string name="r7_transfer_moving_error" formatted="false">"Det lykkedes ikke: {0}"</string>
+  <string name="r7_transfer_moving_frombeforethemove" formatted="false">"Fra før flytningen, flyttet fra den {0}"</string>
+  <string name="r7_transfer_moving_goesto" formatted="false">"Flytter til"</string>
+  <string name="r7_transfer_moving_goestohint" formatted="false">"Alt i rummet flytter til et nyt rum."</string>
+  <string name="r7_transfer_moving_kindpropagation" formatted="false">"Stikling"</string>
+  <string name="r7_transfer_moving_leftbehind" formatted="false">"Blev tilbage"</string>
+  <string name="r7_transfer_moving_leftbehindhint" formatted="false">"Der står ikke noget i det, så det bliver bare tilbage."</string>
+  <string name="r7_transfer_moving_lefton" formatted="false">"Flyttet fra den {0}"</string>
+  <string name="r7_transfer_moving_linkfrommoving" formatted="false">"Print et katalog du kan tage med"</string>
+  <string name="r7_transfer_moving_madehere" formatted="false">"Nye rum du har navngivet her"</string>
+  <string name="r7_transfer_moving_moveall" formatted="false">"Flyt alle til…"</string>
+  <string name="r7_transfer_moving_movealllabel" formatted="false">"Flyt alt fra {0} til"</string>
+  <string name="r7_transfer_moving_needsname" formatted="false">"Giv hvert nyt rum et navn for at gå videre."</string>
+  <string name="r7_transfer_moving_newroomlabel" formatted="false">"Nyt rum"</string>
+  <string name="r7_transfer_moving_newroomplaceholder" formatted="false">"Navn på det nye rum"</string>
+  <string name="r7_transfer_moving_next" formatted="false">"Næste"</string>
+  <string name="r7_transfer_moving_norooms" formatted="false">"Du har ikke nogen rum endnu."</string>
+  <string name="r7_transfer_moving_noroomshint" formatted="false">"Tilføj først de rum du boede i på siden Rum. Kom så tilbage og fortæl hvor det hele kom hen."</string>
+  <string name="r7_transfer_moving_orderempty" formatted="false">"Der står ikke noget i dette rum endnu."</string>
+  <string name="r7_transfer_moving_orderemptyhint" formatted="false">"Når du tilføjer planter eller stiklinger her, kan du sætte dem i rækkefølge."</string>
+  <string name="r7_transfer_moving_orderhint" formatted="false">"Sådan går du rundt i {0} på runden. Træk i et håndtag, eller brug pilene."</string>
+  <string name="r7_transfer_moving_ordermovedown" formatted="false">"Flyt {0} ned"</string>
+  <string name="r7_transfer_moving_ordermoveup" formatted="false">"Flyt {0} op"</string>
+  <string name="r7_transfer_moving_ordernothere" formatted="false">"Kun et rum der er i brug, har en rækkefølge på runden."</string>
+  <string name="r7_transfer_moving_orderrow" formatted="false">"Rækkefølge på runden"</string>
+  <string name="r7_transfer_moving_orderrowown" formatted="false">"Din egen rækkefølge"</string>
+  <string name="r7_transfer_moving_orderrowusual" formatted="false">"Den sædvanlige rækkefølge"</string>
+  <string name="r7_transfer_moving_ordersaved" formatted="false">"Rækkefølgen er gemt."</string>
+  <string name="r7_transfer_moving_ordertitle" formatted="false">"Rækkefølge på runden"</string>
+  <string name="r7_transfer_moving_orderusual" formatted="false">"Brug den sædvanlige rækkefølge"</string>
+  <string name="r7_transfer_moving_orderusualdone" formatted="false">"Tilbage til den sædvanlige rækkefølge."</string>
+  <string name="r7_transfer_moving_pagetitle" formatted="false">"Vi er flyttet"</string>
+  <string name="r7_transfer_moving_pickroom" formatted="false">"Vælg et rum"</string>
+  <string name="r7_transfer_moving_placeempty" formatted="false">"Der er ikke mere at placere."</string>
+  <string name="r7_transfer_moving_placeemptyhint" formatted="false">"Alt der stod i et gammelt rum, har nu fået et rum."</string>
+  <string name="r7_transfer_moving_placefrom" formatted="false">"Fra {0}"</string>
+  <string name="r7_transfer_moving_placehint" formatted="false">"Vælg et rum til hver plante og stikling, eller flyt alt fra et gammelt rum på én gang. Intet bliver flyttet før du gemmer."</string>
+  <string name="r7_transfer_moving_placelater" formatted="false">"Placér senere"</string>
+  <string name="r7_transfer_moving_placelaterhint" formatted="false">"Rummet bliver tilbage. Bagefter placerer du det der står i det, ét ad gangen."</string>
+  <string name="r7_transfer_moving_placenorooms" formatted="false">"Der er intet rum at flytte til."</string>
+  <string name="r7_transfer_moving_placenoroomshint" formatted="false">"Tilføj først et rum på siden Rum."</string>
+  <string name="r7_transfer_moving_placeonelabel" formatted="false">"Rum til {0}"</string>
+  <string name="r7_transfer_moving_placesave" formatted="false">"Flyt"</string>
+  <string name="r7_transfer_moving_placesavecount_one" formatted="false">"Flyt {0}"</string>
+  <string name="r7_transfer_moving_placesavecount_other" formatted="false">"Flyt {0}"</string>
+  <string name="r7_transfer_moving_placetitle" formatted="false">"Placér efter flytningen"</string>
+  <string name="r7_transfer_moving_roomsheading" formatted="false">"Hvad sker der med hvert rum?"</string>
+  <string name="r7_transfer_moving_roomshint" formatted="false">"Et rum du lader blive tilbage, bliver gemt som det var, med sin historik og sine billeder."</string>
+  <string name="r7_transfer_moving_rowdetail" formatted="false">"Fortæl hvor det hele kom hen, og behold de gamle rum"</string>
+  <string name="r7_transfer_moving_rowtitle" formatted="false">"Vi er flyttet"</string>
+  <string name="r7_transfer_moving_save" formatted="false">"Gem flytningen"</string>
+  <string name="r7_transfer_moving_saveerror" formatted="false">"Flytningen kunne ikke gemmes: {0}"</string>
+  <string name="r7_transfer_moving_stepof" formatted="false">"Trin {0} af {1}"</string>
+  <string name="r7_transfer_moving_stilltoplacedetail" formatted="false">"Vælg et rum til hver"</string>
+  <string name="r7_transfer_moving_stilltoplace_one" formatted="false">"{0} plante eller stikling mangler et rum efter flytningen"</string>
+  <string name="r7_transfer_moving_stilltoplace_other" formatted="false">"{0} planter og stiklinger mangler et rum efter flytningen"</string>
+  <string name="r7_transfer_moving_summarycamealong" formatted="false">"fulgte med"</string>
+  <string name="r7_transfer_moving_summaryday" formatted="false">"Flyttet den {0}."</string>
+  <string name="r7_transfer_moving_summarygoesto" formatted="false">"flytter til {0}"</string>
+  <string name="r7_transfer_moving_summaryheading" formatted="false">"Tjek flytningen"</string>
+  <string name="r7_transfer_moving_summaryleftbehind" formatted="false">"bliver tilbage"</string>
+  <string name="r7_transfer_moving_summarynotes" formatted="false">"Rum du lader blive tilbage, bliver gemt som de var, men du kan ikke vælge dem til nye planter. Vandingspåmindelserne lærer forfra fra flytningen."</string>
+  <string name="r7_transfer_moving_summaryplacelater" formatted="false">"bliver tilbage, og du placerer planterne senere"</string>
+  <string name="r7_transfer_moving_title" formatted="false">"Vi er flyttet"</string>
+  <string name="r7_transfer_moving_tlkindmovedhouse" formatted="false">"Flytning"</string>
+  <string name="r7_transfer_moving_useagain" formatted="false">"Brug dette rum igen"</string>
+  <string name="r7_transfer_moving_whathappensto" formatted="false">"Hvad sker der med {0}"</string>
+  <string name="r7_transfer_retry" formatted="false">"Prøv igen"</string>
+  <string name="r7_transfer_shared_loading" formatted="false">"Henter…"</string>
+  <string name="r7_transfer_shared_sharebutton" formatted="false">"Del"</string>
+  <string name="r7_transfer_shared_sharecopied" formatted="false">"Kopieret"</string>
+  <string name="r7_transfer_shared_sharefailed" formatted="false">"Kunne ikke dele det"</string>
+  <string name="r7_transfer_shared_swapmarkcuttings" formatted="false">"Stiklinger til overs"</string>
+  <string name="r7_transfer_shared_swapmarkupforswap" formatted="false">"Til bytte"</string>
+  <string name="r7_transfer_shared_swapstagerooted" formatted="false">"har slået rødder"</string>
+  <string name="r7_transfer_shared_swapstagerooting" formatted="false">"slår rødder"</string>
+  <string name="r7_transfer_shared_swapstagestarted" formatted="false">"lige startet"</string>
+  <string name="r7_transfer_shared_wishlisttitle" formatted="false">"Ønskeliste"</string>
+  <string name="r7_transfer_tidy_importaddfailednone" formatted="false">"Stiklingerne kunne ikke tilføjes på denne enhed. Der er ikke tilføjet noget, så du kan bare prøve igen."</string>
+  <string name="r7_transfer_tidy_importadd_one" formatted="false">"Tilføj {0} stikling"</string>
+  <string name="r7_transfer_tidy_importadd_other" formatted="false">"Tilføj {0} stiklinger"</string>
+  <string name="r7_transfer_tidy_importadded_one" formatted="false">"{0} stikling tilføjet"</string>
+  <string name="r7_transfer_tidy_importadded_other" formatted="false">"{0} stiklinger tilføjet"</string>
+  <string name="r7_transfer_tidy_importcount" formatted="false">"{0} stk."</string>
+  <string name="r7_transfer_tidy_importgotopropagations" formatted="false">"Gå til stiklinger"</string>
+  <string name="r7_transfer_tidy_importkindlabel" formatted="false">"Hvad vil du importere"</string>
+  <string name="r7_transfer_tidy_importkindplants" formatted="false">"Planter"</string>
+  <string name="r7_transfer_tidy_importkindpropagations" formatted="false">"Stiklinger"</string>
+  <string name="r7_transfer_tidy_importnextcheck" formatted="false">"Næste: tjek {0}"</string>
+  <string name="r7_transfer_tidy_importnoparent" formatted="false">"Tilføjet uden moderplante"</string>
+  <string name="r7_transfer_tidy_importnoparentcount" formatted="false">"{0} uden moderplante"</string>
+  <string name="r7_transfer_tidy_importnorows" formatted="false">"Der er ingen stiklinger at importere."</string>
+  <string name="r7_transfer_tidy_importnorowsinfile" formatted="false">"Der er ingen stiklinger i den fil."</string>
+  <string name="r7_transfer_tidy_importnorowspasted" formatted="false">"Der er ingen stiklinger i det du indsatte."</string>
+  <string name="r7_transfer_tidy_importnoneadded" formatted="false">"Ingen stiklinger tilføjet"</string>
+  <string name="r7_transfer_tidy_importparentis" formatted="false">"Taget fra {0}"</string>
+  <string name="r7_transfer_tidy_importparentnotfound" formatted="false">"Moderplante ikke fundet: {0}"</string>
+  <string name="r7_transfer_tidy_importparentseveral" formatted="false">"Mere end én plante passede: {0}"</string>
+  <string name="r7_transfer_tidy_importpropagation_one" formatted="false">"{0} stikling"</string>
+  <string name="r7_transfer_tidy_importpropagation_other" formatted="false">"{0} stiklinger"</string>
+  <string name="r7_transfer_tidy_importpropagationslabel" formatted="false">"Stiklinger"</string>
+  <string name="r7_transfer_tidy_importpropsintro" formatted="false">"Hent stiklinger ind fra Excel, Google Sheets eller en liste du har et andet sted. Gem arket som CSV og vælg filen, eller kopiér cellerne med overskrifter og indsæt dem. Har arket en kolonne med den plante hver stikling er taget fra, bliver stiklingen koblet til planten."</string>
+  <string name="r7_transfer_tidy_importpropspagetitle" formatted="false">"Importér stiklinger · Stikling"</string>
+  <string name="r7_transfer_tidy_importpropstitle" formatted="false">"Importér"</string>
+  <string name="r7_transfer_tidy_importundone_one" formatted="false">"Stiklingen er fjernet igen."</string>
+  <string name="r7_transfer_tidy_importundone_other" formatted="false">"De {0} stiklinger er fjernet igen."</string>
+  <string name="r7_transfer_common_plant_one" formatted="false">"{0} plante"</string>
+  <string name="r7_transfer_common_plant_other" formatted="false">"{0} planter"</string>
+  <string name="r7_transfer_import_undoconflict" formatted="false">"Nogle importerede poster eller deres rum er ændret. Du kan ikke længere fortryde sikkert; se efter i din samling."</string>
+  <string name="r7_transfer_import_uncertainadd" formatted="false">"Det kunne ikke fastslås, om importen blev gemt. Se efter i din samling, før du importerer igen."</string>
+  <string name="r7_transfer_import_uncertainundo" formatted="false">"Det kunne ikke fastslås, om fortrydelsen blev gennemført. Se efter i din samling; der foretages ikke flere ændringer her."</string>
+</resources>
