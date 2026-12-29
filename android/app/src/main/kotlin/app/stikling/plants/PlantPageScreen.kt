@@ -100,9 +100,10 @@ internal class PlantLinks(
     val labels: (() -> Unit)? = null,
     val story: (() -> Unit)? = null,
     val family: (() -> Unit)? = null,
+    val roomMap: ((String) -> Unit)? = null,
 ) {
     /** The same with another way [back]. */
-    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, story, family)
+    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, story, family, roomMap)
 }
 
 @Composable
@@ -1018,6 +1019,11 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
         AnimatedVisibility(open) {
             Column(Modifier.padding(bottom = 8.dp)) {
                 Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (row.active) row.room?.let { room -> links.roomMap?.let { go ->
+                        TextButton(onClick = { go(room.id) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.map_show_on_map))
+                        }
+                    } }
                     row.notes?.let { Text(it, Modifier.padding(bottom = 4.dp)) }
                     row.number?.let { Fact(R.string.plant_page_number, stringResource(R.string.plants_number, it.removePrefix("#"))) }
                     acquired?.let { Fact(R.string.plants_acquired, it) }
