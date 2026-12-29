@@ -24,6 +24,8 @@ More keeps your place when you go back from a page. The week ahead shows seven d
 
 Money shows what was spent and brought in each year from the prices typed. Propagation results shows how each medium and type has done, and opens Your year. The year's cards can be saved or shared one by one, together or as a video. They are drawn on the phone from the photos already stored there. Editors can add, change and remove their own fields under Settings on More.
 
+Editors can take stock room by room from More, from Plants or from the seasonal card on Today, and check the results before acting on missing plants. Tidy up is under More or Your data in Settings. It lists gaps and possible duplicates, and asks before removing an unused item. Its Recently removed row opens the collection's existing restore screen. Helpers and viewers do not see these editor actions.
+
 Under More, editors can open Tags to add a tag to several plants, rename a tag or merge two tags. Use the web app when a public page filter needs to follow the new name. Recently removed lets editors put back plants, cuttings, photos and notes removed in the last 30 days. Putting back a photo or note also brings back its plant or cutting if needed. The phone queues restored photos for upload.
 
 ## Adding a page under More

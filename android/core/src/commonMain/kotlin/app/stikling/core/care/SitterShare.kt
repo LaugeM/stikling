@@ -1,7 +1,25 @@
 package app.stikling.core.care
 
+/** Keep the editor's room-based walk intact; its headings are not public when places are hidden. */
+fun SitterPage.forSitter(words: SitterWords): SitterPage {
+    if (!choices.hidePlaces) return copy(candidates = emptyList())
+    val heading = words.text(sitterResource("SitterListTitle"))
+    val cards = mutableMapOf<Pair<Boolean, String>, SitterCard>()
+    fun publicGroups(groups: List<SitterGroup>): List<SitterGroup> {
+        val listed = groups.flatMap { it.cards }.map { card ->
+            cards.getOrPut(card.candidate.isPlant to card.candidate.id) {
+                card.copy(candidate = card.candidate.copy(place = null), room = null, spot = null, place = null)
+            }
+        }
+        return if (listed.isEmpty()) emptyList() else listOf(SitterGroup(heading, listed))
+    }
+    return copy(candidates = emptyList(), groups = publicGroups(groups), byVisit = byVisit.map { it.copy(groups = publicGroups(it.groups)) })
+}
+
 /** Plain text for an explicit share or copy action. Nothing is sent from core. */
-fun SitterPage.shareText(words: SitterWords): String = buildString {
+fun SitterPage.shareText(words: SitterWords): String = forSitter(words).publicText(words)
+
+private fun SitterPage.publicText(words: SitterWords): String = buildString {
     fun t(key: String, vararg args: String) = words.text(sitterResource(key), *args)
     appendLine(title)
     if (header.isNotEmpty()) appendLine(header)

@@ -78,6 +78,23 @@ class OwnFieldsScreenTest {
     private fun click(s: String) { ui.onNodeWithText(s).performScrollTo().performClick() }
     private fun openAdd() { waitFor("No fields of your own yet."); click("Add a field") }
 
+    @Test fun removingAChoiceFromALegacyFieldLeavesThePlantsValueUntouched() {
+        val fid = "ab000000-0000-0000-0000-000000000001"
+        val pid = "ab000000-0000-0000-0000-000000000002"
+        val old = RawRecord.read(space, "ownFields", """{"id":"$fid","name":"Sun spot","kind":"Choice","choices":[null,"East"]}""")
+        val kept = RawRecord.read(space, "plants", """{"id":"$pid","nickname":"One","ownFields":{"$fid":"East"}}""")
+        val none = RawRecord.read(space, "plants", """{"id":"ab000000-0000-0000-0000-000000000003","ownFields":null}""")
+        runBlocking { memory.saveLocal(listOf(old, kept, none)) }
+        show()
+        waitFor("Sun spot")
+        ui.onNode(hasText("Sun spot") and hasClickAction()).performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Remove: East").performScrollTo().performClick()
+        waitFor("No choices yet.")
+        val actual = runBlocking { memory.list(space, "plants").associateBy { it.key } }
+        assertEquals(kept.data, actual.getValue(kept.key).data)
+        assertEquals(none.data, actual.getValue(none.key).data)
+    }
+
     @Test @Config(qualifiers="da-rDK-w640dp-h360dp-land")
     fun aPanelKeepsTheWholeSpokenRowAndItsChoiceActionsAtDoubleSize() {
         val session = OwnFieldsSession(memory, editor, true, { true })

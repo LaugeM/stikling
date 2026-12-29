@@ -43,6 +43,7 @@ MORE = [
     ("wishlist", "wishes_wishlist_title", WISH),
     ("propagation-results", "more_propagation_results", "plant_stats_stats_hint"),
     ("flowering", "prop_tl_kind_flowering", "week_flowering_flowering_empty_title"),
+    ("stocktake", "today_stocktake", "stocktake_intro"),
     ("year", "more_year", "numbers_year_leave_out"),
     ("tags", "plant_form_tags", "tags_rooms_tags_hint"),
     ("recently-removed", "recently_removed_removed_title", "recently_removed_removed_empty"),
@@ -57,6 +58,7 @@ MORE = [
     ("care-intervals", "ci_title", "ci_add"),
     ("measure-kinds", "own_kinds_measure_title", "own_kinds_measure_hint"),
     ("own-fields", "plant_form_fields", "own_fields_hint"),
+    ("tidy-up", "tidy_up_title", "tidy_up_intro"),
 ]
 TABS = ("today", "plants", "propagate", "more")
 
@@ -384,6 +386,40 @@ class Walk:
                 self.phone.shell("input keyevent KEYCODE_BACK")
                 self.phone.wait_for(self.text["rooms_more_about"].replace("%1$s", ROOM))
 
+    def stocktake_tidy_back(self):
+        """Uses real Back rather than starting a fresh More tab. The synthetic collection is never edited."""
+        def back_to(opened, target):
+            self.phone.shell("input keyevent KEYCODE_BACK")
+            self.phone.wait_gone(self.text[opened])
+            self.phone.wait_for(self.text[target])
+
+        self.start()
+        self.tab("plants")
+        self.phone.tap(self.phone.find(self.text["today_stocktake"], whole=True))
+        self.seen("stocktake-plants", self.text["stocktake_intro"])
+        back_to("stocktake_intro", "today_stocktake")
+        self.phone.wait_for(self.text["plant_form_add"])
+        self.open_more_at_top()
+        self.phone.tap(self.phone.find(self.text["today_stocktake"], whole=True))
+        self.seen("stocktake", self.text["stocktake_intro"])
+        back_to("stocktake_intro", "today_stocktake")  # The same row, with no swipe.
+        self.phone.tap(self.phone.find(self.text["tidy_up_title"], whole=True))
+        self.seen("tidy-up", self.text["tidy_up_intro"])
+        self.phone.tap(self.phone.find(self.text["tidy_up_removed_title"], whole=True))
+        self.phone.wait_for(self.text["recently_removed_removed_empty"])
+        back_to("recently_removed_removed_empty", "tidy_up_removed_title")
+        back_to("tidy_up_intro", "tidy_up_title")
+        self.open_more_at_top()
+        self.phone.tap(self.phone.find(self.text["settings"], whole=True))
+        self.phone.wait_for(self.text["appearance"])
+        self.phone.tap(self.phone.find(self.text["tidy_up_title"], whole=True))
+        self.seen("tidy-settings", self.text["tidy_up_intro"])
+        back_to("tidy_up_intro", "tidy_up_title")
+        self.phone.wait_for(self.text["tidy_screen_your_data"])
+        self.phone.tap(self.phone.find(self.text["recently_removed_removed_title"], whole=True))
+        self.phone.wait_for(self.text["recently_removed_removed_empty"])
+        back_to("recently_removed_removed_empty", "tidy_screen_your_data")
+
     def form(self):
         """A half typed plant survives a turn of the phone and a stop by Android, and then it is saved."""
         name, add = "Testgenus", self.text["plant_form_add"]
@@ -423,6 +459,7 @@ RUNS = {
     "danish-large-text": (("da", False, "2.0", False), Walk.pages),
     "danish-large-text-on-its-side": (("da", True, "2.0", True), Walk.pages),
     "english-on-its-side": (("en", False, "1.0", True), Walk.pages),
+    "stocktake-tidy-back": (("da", False, "1.0", False), Walk.stocktake_tidy_back),
     "form": (("en", False, "1.0", False), Walk.form),
 }
 
