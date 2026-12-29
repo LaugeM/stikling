@@ -2,6 +2,9 @@ package app.stikling.today
 
 import app.stikling.R
 import app.stikling.core.storage.MainSpaces
+import app.stikling.core.model.SETTINGS_ID
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.TodayLoader
 import app.stikling.core.today.TodaySections
 import app.stikling.storage.contract.MemoryRecordStore
@@ -13,6 +16,7 @@ import app.stikling.today.TodayRecords.wateringReminderOn
 import app.stikling.today.TodayRecords.weeklyWatering
 import kotlin.time.measureTimedValue
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -40,6 +44,26 @@ class TodayUiBuilderTest {
     private suspend fun ready() = build() as TodayUi.Ready
 
     private fun TodayUi.Ready.section(key: String) = todo.single { it.key == key }
+
+    @Test
+    fun onlyEditorsGetTheSeasonalStocktakeAndNeverOnAnEasyDay() = runBlocking {
+        val day = LocalDate(2027, 3, 5)
+        store.put("plants", monstera())
+        store.saveLocal(listOf(RawRecord.read(MainSpaces.person, "settings",
+            """{"id":"$SETTINGS_ID","stocktakeReminder":true}""")))
+        val resources = RuntimeEnvironment.getApplication().resources
+        val language = resources.getString(R.string.today_language)
+        val data = TodayLoader(store, MainSpaces.person).load(MainSpaces.collection, day, TimeZone.UTC)
+        val sections = TodaySections.forDay(data, day, TimeZone.UTC, language = language)
+        assertTrue(sections.stocktakeShows)
+        fun board(role: CollectionRole, sectionsShown: TodaySections = sections) =
+            TodayUiBuilder(resources, language).build(data, sectionsShown, role = role) as TodayUi.Ready
+        assertTrue(board(CollectionRole.Editor).todo.any { it.key == "stocktake" })
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            assertTrue(board(role).todo.none { it.key == "stocktake" })
+        }
+        assertTrue(board(CollectionRole.Editor, sections.easyDayOnly()).todo.none { it.key == "stocktake" })
+    }
 
     @Test
     fun anEmptyStoreIsTheFirstRun() = runBlocking {
