@@ -105,6 +105,22 @@ class LabelPagesTest {
         assertTrue(main.items.isEmpty());assertEquals(setOf("plants"),store.reads)
     }
 
+    @Test fun leavingOneOutFreezesTheVisibleLabelSetEvenIfAnotherPickedRecordIsRestored() {
+        val a = id(1); val b = id(2); val c = id(3)
+        val old = LabelSelection(listOf(a, b), listOf(a, c))
+        fun row(id: String, plant: Boolean) = LabelItem(id, plant, null, "Label", null, null, id)
+        val plantA = row(a, true); val plantB = row(b, true)
+        val cuttingA = row(a, false); val cuttingC = row(c, false)
+        // B is temporarily absent, so the owner sees A, cutting A and cutting C.
+        val seen = LabelPage(listOf(plantA, cuttingA, cuttingC), false, LabelChoices())
+        val new = old.without(plantA, seen)
+        val restored = listOf(plantB, plantA, cuttingA, cuttingC)
+        assertEquals(listOf(cuttingA, cuttingC), restored.filter(new::includes))
+        assertEquals(LabelSelection(emptyList(), listOf(a)), new.without(cuttingC,
+            LabelPage(restored, false, LabelChoices())))
+        assertEquals(listOf(a, b), old.plants) // navigation has not rewritten the plant list
+    }
+
     @Test fun hiddenOptionsRemainChosenWhenTheSizeChanges() {
         val item=LabelItem(id(1),true,"14x","Shelf","Hoya carnosa","Got May 2024","link")
         val flat=LabelChoices(tab=LabelTab.Tape,tapeMm=9,parts=LabelParts(date=true,qr=true))

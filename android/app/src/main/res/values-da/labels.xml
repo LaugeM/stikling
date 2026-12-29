@@ -83,4 +83,5 @@
     <string name="labels_tape_width">Tapebredde</string>
     <string name="labels_title">Etiketter</string>
     <string name="labels_width">Bredde (mm)</string>
+    <string name="print_preview_changed">Forhåndsvisningen er ændret. Tjek den, og prøv igen.</string>
 </resources>

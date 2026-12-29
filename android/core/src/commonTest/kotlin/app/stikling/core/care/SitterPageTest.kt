@@ -64,6 +64,42 @@ class SitterPageTest {
         }
     }
 
+    @Test fun hidingPlacesKeepsRoomAndSpotOutOfEveryPublicLayoutAndVisit() {
+        val room = Place("room", name = "PRIVATE-NURSERY")
+        val spot = Place("spot", name = "PRIVATE-SHELF", roomId = room.id)
+        val plant = Plant("p1", nickname = "Fern", placeId = spot.id)
+        val trip = AwayStretch("trip", from = date.plusDays(1), until = date.plusDays(4))
+        val collection = TodayData(plants = listOf(plant), places = Places(listOf(room, spot)), stretches = listOf(trip))
+        for (layout in SitterLayout.entries) {
+            fun build(hidden: Boolean) = SitterPageRules.build(
+                SitterData(SitterChoices(layout = layout, visits = VisitPattern.EveryDay, hidePlaces = hidden),
+                    null, collection, emptyMap(), emptySet()), date, zone, text)
+            val shown = build(false)
+            assertContains(shown.shareText(text), room.name)
+            assertContains(shown.shareText(text), spot.name)
+            val editor = build(true)
+            val hidden = editor.forSitter(text)
+            // The editor can still recognise the plant by place. That picker is not part of the export.
+            assertContains(editor.candidates.single().place.orEmpty(), spot.name)
+            assertTrue(hidden.candidates.isEmpty())
+            assertTrue(hidden.byVisit.any { it.count > 0 })
+            val publicGroups = hidden.groups + hidden.byVisit.flatMap { it.groups }
+            for (g in publicGroups) {
+                assertFalse(g.heading.contains(room.name), "private room in $layout heading")
+                for (card in g.cards) {
+                    assertNull(card.candidate.place)
+                    assertNull(card.room)
+                    assertNull(card.spot)
+                    assertNull(card.place)
+                }
+            }
+            val shared = editor.shareText(text)
+            assertContains(shared, "Fern")
+            assertFalse(shared.contains(room.name, ignoreCase = true))
+            assertFalse(shared.contains(spot.name, ignoreCase = true))
+        }
+    }
+
     @Test fun onlyAnEditorCanSaveAndOtherPropertiesKeepTheirWireValues() {
         val space = RecordSpace(RecordOwner.Collection, "garden")
         val context = WriteContext(space, Instant.parse("2026-12-18T12:00:00Z"), zone, null) { error("The singleton has its own id.") }

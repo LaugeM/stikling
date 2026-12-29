@@ -202,6 +202,32 @@ class PlantFormHelpersTest {
         .single { it.key.kind == "plants" }.data
 
     @Test
+    fun ownNumberSavesOnlyAReadableValueOrAnExplicitClearInEitherLanguage() {
+        val fid = "abcdef00-1234-4567-89ab-000000000070"
+        val definition = raw("ownFields", buildJsonObject { put("id", fid); put("name", "Synthetic"); put("kind", "Number") })
+        val old = plant(""""nickname":"Fern","ownFields":{"$fid":"8.5"},"future":"keep"""")
+        val data = all(old, definition)
+        val field = data.fields.single()
+        for (danish in listOf(true, false)) for (typed in listOf("7,5", "7.5", "7,5,,", "", "-")) {
+            val draft = data.edit(plantId)!!.typeOwnField(field, typed, danish)
+            val outcome = PlantFormSave.plan(draft, data, emptyList(), CollectionRole.Editor, ctx, danish) { "" }
+            if (typed == "7,5,," || typed == "-") {
+                assertTrue(assertIs<PlantFormOutcome.Refused>(outcome).errors.any {
+                    it.problem == PlantFormProblem.NotANumber && it.field == fid
+                })
+            } else {
+                val row = assertIs<PlantFormOutcome.Save>(outcome).records.single { it.key.kind == "plants" }
+                val value = row.data["ownFields"]?.jsonObject?.get(fid)?.jsonPrimitive?.content
+                assertEquals(if (typed.isEmpty()) null else "7.5", value)
+                assertEquals("keep", row.data.str("future"))
+                val reopened = all(row, definition).edit(plantId)!!
+                assertEquals(if (typed.isEmpty()) "" else if (danish) "7,5" else "7.5", reopened.ownFieldBox(field, danish))
+            }
+            assertEquals("8.5", old.data.getValue("ownFields").jsonObject.getValue(fid).jsonPrimitive.content)
+        }
+    }
+
+    @Test
     fun whatChangedElsewhereWhileTheFormWasOpenStays() {
         val draft = all(plant(""""nickname":"Fern","tags":["Old","Both"],"goodMonths":{"Pruning":[3],"Later":[1]},"ownFields":{"$plantId":"x"},"notes":"First","future":{"a":1}""")).edit(plantId)!!
             .write("nickname", "Fern two").toggle("tags", "old").toggle("tags", "New").toggleMonth(GoodMonthKind.Cuttings, 5)
