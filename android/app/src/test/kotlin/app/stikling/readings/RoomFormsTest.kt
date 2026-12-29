@@ -234,7 +234,7 @@ class RoomFormsTest {
         tap("Green room")
         val waiting = chooseShelfFile()
         tap("Save")
-        ui.waitUntil("The saved shelf photo opens",20_000) { opened == waiting }
+        ui.waitUntil("The saved shelf photo opens",20_000) { ui.settle(); opened == waiting }
         val photo = runBlocking { app.records.open().find(RecordKey(c.space,"photos",waiting)) }
         assertEquals(id(1),photo!!.data.webField("subjectId")!!.jsonPrimitive.content)
         assertEquals(first.json,stored("places",1)!!.json); assertEquals(later.json,stored("places",6)!!.json)
@@ -253,7 +253,7 @@ class RoomFormsTest {
         assertEquals(listOf(waiting),app.photos.state.value.waiting!!.map { it.id })
         assertEquals(null,runBlocking { app.records.open().find(RecordKey(c.space,"photos",waiting)) })
         restart.turn(); shown("This room or spot is gone."); tap("Blue room"); tap("Save")
-        ui.waitUntil("The same photo opens for marking",20_000) { opened == waiting }
+        ui.waitUntil("The same photo opens for marking",20_000) { ui.settle(); opened == waiting }
         val storedPhoto = runBlocking { app.records.open().find(RecordKey(c.space,"photos",waiting)) }
         assertEquals(id(6),storedPhoto!!.data.webField("subjectId")!!.jsonPrimitive.content)
         assertEquals(gone.json,stored("places",1)!!.json)
