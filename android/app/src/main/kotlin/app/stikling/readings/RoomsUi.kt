@@ -4,8 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.*
@@ -20,6 +19,9 @@ import app.stikling.R
 import app.stikling.core.edits.*
 import app.stikling.core.storage.RawRecord
 import app.stikling.edits.*
+import app.stikling.problems.BackButton
+import app.stikling.problems.Page
+import app.stikling.problems.PrimaryButton
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 import java.io.File
@@ -27,18 +29,18 @@ import java.util.UUID
 
 /** Scope is cancelled when switching sign-in, collection, role or route. Check the same identity again at commit. */
 @Composable
-internal fun RoomsHost(collection:CollectionView,route:String,back:()->Unit,
+internal fun RoomsHost(collection:CollectionView,route:String,back:()->Unit,defaultParent:String,
     content:@Composable (RoomsSession, ScreenActions, String)->Unit) {
     val app=LocalContext.current.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active=sync.active?.takeIf { it.space==collection.space }
     val language=stringResource(R.string.today_language)
     key(route,active?.sheetOwner,active?.role?.name,active?.canEdit) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(16.dp),
-            verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        Page {
             var formBack by remember { mutableStateOf<(() -> Unit)?>(null) }
-            CompositionLocalProvider(RoomBack provides { f -> formBack=f }) {
-                TextButton(onClick={ formBack?.invoke() ?: back() }) { Text(stringResource(R.string.r7_back)) }
+            val parent = remember { mutableStateOf<String?>(null) }
+            CompositionLocalProvider(RoomBack provides { f -> formBack=f }, RoomParentName provides parent) {
+                BackButton(parent.value ?: defaultParent, stringResource(R.string.r7_back)) { formBack?.invoke() ?: back() }
                 if(active!=null) {
                     var session by remember(active) { mutableStateOf<RoomsSession?>(null) }
                     var failed by remember(active) { mutableStateOf(false) }
@@ -65,6 +67,25 @@ internal fun RoomsHost(collection:CollectionView,route:String,back:()->Unit,
     }
 }
 
+// Only the caption changes when a snapshot or a draft resolves the parent.
+private val RoomParentName = staticCompositionLocalOf<MutableState<String?>?> { null }
+@Composable internal fun RoomParent(label: String?) {
+    val parent = RoomParentName.current
+    DisposableEffect(parent, label) {
+        parent?.value = label
+        onDispose { parent?.value = null }
+    }
+}
+
+/** Text links retain their button semantics; straight edges and padding leave room for wrapped labels. */
+@Composable internal fun RoomTextButton(
+    onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    TextButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp), enabled = enabled,
+        shape = RectangleShape, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = content)
+}
+
 internal val RoomBack = staticCompositionLocalOf<(((() -> Unit)?) -> Unit)> { {} }
 @Composable internal fun RoomBackWhile(active:Boolean,route:()->Unit) {
     val host=RoomBack.current
@@ -73,10 +94,9 @@ internal val RoomBack = staticCompositionLocalOf<(((() -> Unit)?) -> Unit)> { {}
     BackHandler(enabled=active) { current() }
 }
 internal fun Modifier.live()=semantics { liveRegion=LiveRegionMode.Polite }
-@Composable internal fun Heading(text:String)=Text(text,Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
 @Composable internal fun RetryRoom(block:()->Unit) {
     Text(stringResource(R.string.rooms_failed),Modifier.live())
-    TextButton(onClick=block){ Text(stringResource(R.string.rooms_try_again)) }
+    RoomTextButton(onClick=block){ Text(stringResource(R.string.rooms_try_again)) }
 }
 internal class ScreenActions(private val scope:CoroutineScope,private val current:()->Boolean) {
     var busy by mutableStateOf(false); private set
@@ -152,14 +172,14 @@ internal class RoomDraft(private val state:MutableState<String>){
     val close = { if(!actions.busy) { if(d.dirty) exit=true else d.close() } }
     RoomBackWhile(true,close)
     NewerVersion(q,words,!actions.busy,submit,{if(!actions.busy)d.close()})
-    Button(onClick=submit,enabled=enabled&&!actions.busy){Text(stringResource(R.string.r7_save))}
-    TextButton(onClick=close,enabled=!actions.busy){Text(stringResource(R.string.r7_cancel))}
-    if(remove!=null) TextButton(onClick={del=true},enabled=!actions.busy){Text(stringResource(R.string.r7_remove))}
+    PrimaryButton(stringResource(R.string.r7_save), enabled && !actions.busy, submit)
+    RoomTextButton(onClick=close,enabled=!actions.busy){Text(stringResource(R.string.r7_cancel))}
+    if(remove!=null) RoomTextButton(onClick={del=true},enabled=!actions.busy){Text(stringResource(R.string.r7_remove))}
     if(del || exit) AlertDialog(onDismissRequest={del=false;exit=false},
         text={Text(if(del)stringResource(R.string.r7_remove)+"?" else stringResource(R.string.plant_form_leave_title))},
-        confirmButton={TextButton(onClick={if(del){del=false;remove?.invoke()}else{exit=false;d.close()}}){
+        confirmButton={RoomTextButton(onClick={if(del){del=false;remove?.invoke()}else{exit=false;d.close()}}){
             Text(stringResource(if(del)R.string.r7_remove else R.string.photos_discard))}},
-        dismissButton={TextButton(onClick={del=false;exit=false}){Text(stringResource(R.string.r7_cancel))}})
+        dismissButton={RoomTextButton(onClick={del=false;exit=false}){Text(stringResource(R.string.r7_cancel))}})
 }
 internal val RoomQuestions=staticCompositionLocalOf<MutableState<FormQuestion?>> {error("Form host required")}
 /** Also check the live lock in the callback: a queued IME event may arrive before recomposition disables the field. */

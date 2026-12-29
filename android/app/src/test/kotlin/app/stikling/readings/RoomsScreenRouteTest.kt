@@ -1,5 +1,11 @@
 package app.stikling.readings
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -48,4 +54,88 @@ class RoomsScreenRouteTest {
         ui.activityRule.scenario.onActivity{it.setContent{StiklingTheme{ShelfPhotoScreen(c,opened,{}, {},fromRoom=true)}}}
         shown("Green room");ui.onNodeWithText("Mark plants").performScrollTo().performClick();shown("Which plant is it?")
     }
+
+    /** Check the unmerged, rendered caption and the merged, spoken button separately. */
+    private fun expectBack(caption:String):SemanticsNodeInteraction {
+        val spoken=ui.activity.getString(R.string.r7_back)
+        val match=hasText(spoken) and hasClickAction()
+        ui.onAllNodesWithText(spoken).assertCountEquals(1)
+        ui.onAllNodes(match).assertCountEquals(1)
+        val button=ui.onNode(match)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role,Role.Button))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Text,listOf(AnnotatedString(spoken))))
+        ui.onNode(hasText(caption) and hasAnyAncestor(hasClickAction()),useUnmergedTree=true).assertExists()
+        ui.onAllNodes(hasText(caption) and hasClickAction()).assertCountEquals(0)
+        return button
+    }
+
+    private fun assertShelfBackLabelsAndRoutes() {
+        var exited=0
+        ui.activityRule.scenario.onActivity{it.setContent{StiklingTheme{
+            ShelfPhotosScreen(c,{exited++},{_,_,_->})
+        }}}
+        val more=ui.activity.getString(R.string.more)
+        val add=ui.activity.getString(R.string.shelf_photos_add_photo)
+        val list=ui.activity.getString(R.string.shelf_photos_list_title)
+        shown(add)
+        expectBack(more).assertExists()
+        ui.onNodeWithText(add).performScrollTo().performClick()
+        shown(ui.activity.getString(R.string.shelf_photos_add_place_hint))
+        expectBack(list).performScrollTo().performClick()
+        shown(add)
+        Assert.assertEquals(0,exited)
+        expectBack(more).performScrollTo().performClick()
+        Assert.assertEquals(1,exited)
+    }
+
+    @Test
+    @Config(qualifiers="da-rDK-w320dp-h640dp", fontScale=2.0f)
+    fun shelfDraftReturnsToItsListAndOnlyTheListReturnsToMore() {
+        assertShelfBackLabelsAndRoutes()
+    }
+
+    @Test
+    @Config(qualifiers="en-rGB-w320dp-h640dp", fontScale=2.0f)
+    fun shelfDraftReturnsToItsListAndOnlyTheListReturnsToMoreInEnglish() {
+        assertShelfBackLabelsAndRoutes()
+    }
+
+    @Test
+    @Config(qualifiers="en-rGB-w320dp-h640dp", fontScale=2.0f)
+    fun longRoomNameWrapsOnTheBackButtonAndKeepsItsAction() {
+        val name="The long south-facing window at the end of the conservatory"
+        runBlocking{app.records.open().saveLocal(listOf(row("places",7,"\"name\":\"$name\"")))}
+        var exited=0
+        ui.activityRule.scenario.onActivity{it.setContent{StiklingTheme{
+            RoomGrowLightsScreen(c,id(7)){exited++}
+        }}}
+        ui.waitUntil(20_000){ui.onAllNodesWithText(name,useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()}
+        val button=expectBack(name)
+        button.performScrollTo().assertHeightIsAtLeast(48.dp)
+        val results=mutableListOf<TextLayoutResult>()
+        ui.onNodeWithText(name,useUnmergedTree=true).fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results)
+        Assert.assertTrue(results.single().lineCount>1)
+        Assert.assertFalse(results.single().hasVisualOverflow)
+        button.performClick()
+        Assert.assertEquals(1,exited)
+    }
+
+    /** With a lamp present and no latitude in personal settings, the visual introduction still exists. */
+    private fun assertLampIntroWithoutNewSpokenContent() {
+        ui.activityRule.scenario.onActivity{it.setContent{StiklingTheme{
+            RoomGrowLightsScreen(c,id(1)){}
+        }}}
+        shown("Desk lamp")
+        val intro=ui.activity.getString(R.string.r7_lampsintro)
+        ui.onNodeWithText(intro,useUnmergedTree=true).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText(intro).assertDoesNotExist()
+    }
+
+    @Test fun lampIntroIsVisibleWithoutLatitude() { assertLampIntroWithoutNewSpokenContent() }
+
+    @Test
+    @Config(qualifiers="da-rDK-w320dp-h640dp",fontScale=2.0f)
+    fun lampIntroIsVisibleWithoutLatitudeInDanish() { assertLampIntroWithoutNewSpokenContent() }
+
 }

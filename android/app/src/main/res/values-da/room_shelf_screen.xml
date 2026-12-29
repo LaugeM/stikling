@@ -1,5 +1,6 @@
 <resources>
     <string name="r7_lampsheading">Vækstlys</string>
+    <string name="r7_lampsintro">Vækstlys i dette rum eller på denne plads.</string>
     <string name="r7_lampsnone">Intet vækstlys her.</string>
     <string name="r7_lampadd">Tilføj et vækstlys</string>
     <string name="r7_lampwatts">%1$s W</string>
