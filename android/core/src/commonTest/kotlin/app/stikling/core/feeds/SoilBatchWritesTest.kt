@@ -92,15 +92,6 @@ class SoilBatchWritesTest {
     }
 
     @Test
-    fun whatTheServerHasAsDeletedIsNotDeletedAgain() {
-        val actions = SoilBatchWrites(context, CollectionRole.Editor)
-        val gone = JsonPrimitive("2026-11-01T00:00:00Z")
-        val batch = sample("soilBatches", "deletedAt" to gone, "DeletedAt" to JsonNull)
-        val mixing = sample("batchMixings", "batchId" to JsonPrimitive(target), "deletedAt" to gone, "DeletedAt" to JsonNull)
-        assertTrue(actions.deleteBatch(target, batch, listOf(mixing), emptyList()).isEmpty())
-    }
-
-    @Test
     fun aMissingBatchLinkHasTheDefaultGuidAndCanStillBeCleanedUp() {
         val actions = SoilBatchWrites(context, CollectionRole.Editor)
         val empty = "00000000-0000-0000-0000-000000000000"

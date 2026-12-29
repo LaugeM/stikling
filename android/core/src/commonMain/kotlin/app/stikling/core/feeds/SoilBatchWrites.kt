@@ -4,7 +4,6 @@ import app.stikling.core.measurements.*
 import app.stikling.core.model.DotNetText
 import app.stikling.core.stock.StockWrites
 import app.stikling.core.storage.RawRecord
-import app.stikling.core.storage.isDeletedByNameOnly
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
 import app.stikling.core.today.RecordWrite
@@ -108,7 +107,7 @@ class SoilBatchWrites(private val context: WriteContext, private val role: Colle
         batch?.let { check(it, batches, target) }
         // GetAllAsync reads the typed list before filtering out tombstones or other batches.
         val selected = mixingRows.scoped(context, mixings).onEach { it.checkSoilInput(context.zone) }
-            .filter { it.live(context) && !it.data.isDeletedByNameOnly() && (it.data.idAt("batchId") ?: EMPTY) == target }
+            .filter { it.live(context) && (it.data.idAt("batchId") ?: EMPTY) == target }
         val stock = if (selected.isNotEmpty()) StockWrites(context, role) else null
         // Without matching mixings the C# service never reads the stock repository.
         val rows = if (stock == null) emptyMap() else checkedEntries(entries)
@@ -117,7 +116,7 @@ class SoilBatchWrites(private val context: WriteContext, private val role: Colle
                 addAll(stockReturns(row.key.id, rows, requireNotNull(stock)))
                 add(remove(row, context))
             }
-            if (batch != null && batch.live(context) && !batch.data.isDeletedByNameOnly()) add(remove(batch, context))
+            if (batch != null && batch.live(context)) add(remove(batch, context))
         }
     }
 }

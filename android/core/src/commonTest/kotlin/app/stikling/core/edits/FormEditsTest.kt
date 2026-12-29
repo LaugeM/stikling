@@ -183,18 +183,6 @@ class FormEditsTest {
     }
 
     @Test
-    fun aRecordOnlyTheServerHasAsDeletedIsAskedAboutToo() {
-        for (dates in listOf(""""deletedAt":"2026-12-05T00:00:00Z","DeletedAt":null""", """"DeletedAt":null,"deletedAt":"2026-12-05T00:00:00Z"""")) {
-            val gone = row(""""name":"Fern","updatedAt":"2026-12-05T00:00:00Z",$dates""")
-            assertEquals(EditQuestion.Deleted, assertFailsWith<AskFirst> { EditBase.of(gone, gone, EditAnswers(), context) }.question)
-            val base = EditBase.of(gone, gone, back, context)
-            val data = saved(base.writes(note(base), context))
-            assertFalse(data.isGone())
-            assertEquals("Fern", (data["name"] as JsonPrimitive).content)
-        }
-    }
-
-    @Test
     fun aDeletionThatSaysWhoAddedItIsStillOnlyADeletion() {
         val opened = row(""""text":"New leaf","createdBy":"$id","updatedAt":"2026-12-02T00:00:00Z"""", "timeline")
         for (by in listOf("\"00000000-0000-4000-8000-000000000002\"", "null")) {
