@@ -18,6 +18,7 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.core.sync.PhotoSize
 import app.stikling.photos.*
 import app.stikling.plantform.GuardForm
+import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.readings.*
 import app.stikling.problems.Body
 import app.stikling.problems.Heading
@@ -56,12 +57,16 @@ internal fun ShelfPhotosScreen(collection:CollectionView,onBack:()->Unit,openPho
         val busy=target in state.busy || a.busy
         val mayChange = { !a.busy && target !in app.photos.state.value.busy }
         val files=state.waiting.orEmpty().filter {it.draft==token}
-        val dirty=files.isNotEmpty() || place!=preset
-        fun leave(){ if(mayChange()){ app.photos.drop(target);adding=false } }
+        val unsavedForms=LocalUnsavedForms.current
+        // One still being copied, or not read yet after Android stopped the app, goes with the form too
+        val hasPhotos=files.isNotEmpty() || target in state.busy || target in state.later ||
+            (state.waiting==null && unsavedForms?.hasPhotos(token)==true)
+        val dirty=hasPhotos || place!=preset
+        fun leave(){ if(!a.busy){ app.photos.drop(target);adding=false;discard=false;a.forgetError() } }
         // Another tab asks before it drops the draft, and the photos waiting for it
         if(adding && s.active.canEdit) GuardForm(token,s.space.id,makes=SubjectType.Place,
-            unsaved=if(dirty || busy) true else if(state.waiting!=null) false else null,
-            photos=files.isNotEmpty(),leave=::leave,saving=busy)
+            unsaved=if(dirty || a.busy) true else if(state.waiting!=null) false else null,
+            photos=hasPhotos,leave=::leave,saving=a.busy)
         // The save can end after the phone was turned, so the form that is here then opens the photo
         LaunchedEffect(a.finished) {
             val done=a.finished ?: return@LaunchedEffect
@@ -120,9 +125,9 @@ internal fun ShelfPhotosScreen(collection:CollectionView,onBack:()->Unit,openPho
                     {activity?.photoLaunchers?.takePhoto(target)},{activity?.photoLaunchers?.chooseFromGallery(target)},
                     enabled=enabled&&activity!=null,missing=state.missingFor(target),onMissingSeen=app.photos::missingSeen)
                 files.forEach { f->Text(f.photo.fileName ?: f.photo.fileDate.toString()) }
-                val close={if(mayChange()){if(dirty)discard=true else leave()}}
+                val close={if(!a.busy){if(dirty)discard=true else leave()}}
                 RoomBackWhile(true,close)
-                if(discard) LeaveDialog(photos=files.isNotEmpty(),stay={discard=false},leave={discard=false;leave()})
+                if(discard) LeaveDialog(photos=hasPhotos,stay={discard=false},leave={discard=false;leave()})
                 PrimaryButton(stringResource(R.string.r7_save), enabled && files.isNotEmpty(), {
                     val destination=place;var owner="";var added=listOf<String>();var changed=false
                     val failed=button?.problems?.values?.sum() ?: 0
@@ -142,7 +147,7 @@ internal fun ShelfPhotosScreen(collection:CollectionView,onBack:()->Unit,openPho
                         if(changed)s.saved()
                     }
                 })
-                RoomTextButton(onClick=close,enabled=!busy){Text(stringResource(R.string.r7_cancel))}
+                RoomTextButton(onClick=close,enabled=!a.busy){Text(stringResource(R.string.r7_cancel))}
             } else {
                 Muted(stringResource(R.string.shelf_photos_list_intro))
                 if(page.filtered)RoomTextButton(onClick={filter=null}){Text(stringResource(R.string.shelf_photos_show_all))}
