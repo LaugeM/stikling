@@ -338,4 +338,6 @@
   <string name="transfer_sheet_limit">Split the file into smaller lists with at most 2,000 rows including headings and 100 columns.</string>
   <string name="transfer_review_changed">The preview changed. Go back to the columns and select the rows again.</string>
   <string name="transfer_import_cant_save">The import could not be saved on this device. Check the available space and try again.</string>
+  <string name="transfer_import_unclosed_quote" formatted="false">"A cell is missing its closing quotation mark. Close the quote and try again."</string>
+  <string name="transfer_import_restore_field" formatted="false">"Restore field: {0}"</string>
 </resources>

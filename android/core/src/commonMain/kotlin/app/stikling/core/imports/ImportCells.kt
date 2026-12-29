@@ -19,25 +19,39 @@ object ImportCells {
     private fun plain(input: String) = DotNetText.trim(time.replace(DotNetText.trim(input),""))
     fun defaultOrder(languages: List<String>) =
         if (languages.firstOrNull()?.endsWith("-US",true) == true) DateOrder.MonthFirst else DateOrder.DayFirst
-    fun inferOrder(values: Sequence<String>): DateOrder? {
-        var day = false; var month = false
-        for (v in values) {
-            val p = date3.matchEntire(plain(v))?.groupValues ?: continue
-            if (p[1].length == 4) continue
-            day = day || p[1].toInt() > 12; month = month || p[2].toInt() > 12
+    fun inferOrder(values: Sequence<String>, today: LocalDate): DateOrder? = inspectDates(values, today).first
+
+    /** Only a date that actually exists in one order is evidence against the other order. */
+    internal fun inspectDates(values: Sequence<String>, today: LocalDate): Pair<DateOrder?, Boolean> {
+        var day = false
+        var month = false
+        var different = false
+        for (value in values) {
+            val parts = date3.matchEntire(plain(value))?.groupValues ?: continue
+            if (parts[1].length == 4) continue
+            val first = parts[1].toInt()
+            val second = parts[2].toInt()
+            val y = readYear(parts[3], today) ?: continue
+            val d = make(y, second, first)
+            val m = make(y, first, second)
+            different = different || d != m
+            day = day || (d != null && m == null)
+            month = month || (m != null && d == null)
         }
-        return if (day == month) null else if (day) DateOrder.DayFirst else DateOrder.MonthFirst
+        val inferred = if (day == month) null else if (day) DateOrder.DayFirst else DateOrder.MonthFirst
+        return inferred to (inferred == null && different)
+    }
+    private fun readYear(token: String, today: LocalDate): Int? {
+        val n = token.toIntOrNull() ?: return null
+        return when (token.length) { 4 -> n; 2 -> n + if (2000 + n > today.year) 1900 else 2000; else -> null }
+    }
+    private fun make(y: Int?, m: Int?, d: Int? = null): String? {
+        if (y == null || y !in 1..9999 || m == null || m !in 1..12 || (d != null && d !in 1..31)) return null
+        return runCatching { LocalDate(y,m,d ?: 1).toString().let { if (d == null) it.take(7) else it } }.getOrNull()
     }
     fun date(input: String, order: DateOrder, today: LocalDate): String? {
         val text = plain(input)
-        fun year(token: String): Int? {
-            val n = token.toIntOrNull() ?: return null
-            return when(token.length) {4 -> n; 2 -> n + if (2000+n > today.year) 1900 else 2000; else -> null}
-        }
-        fun make(y: Int?, m: Int?, d: Int? = null): String? {
-            if (y == null || y !in 1..9999 || m == null || m !in 1..12) return null
-            return runCatching { LocalDate(y,m,d ?: 1).toString().let { if (d == null) it.take(7) else it } }.getOrNull()
-        }
+        fun year(token: String) = readYear(token, today)
         if (text.length == 4 && text.all { it in '0'..'9' } && text != "0000") return text
         date3.matchEntire(text)?.groupValues?.let { (_,a,b,c) ->
             return if (a.length == 4) make(a.toInt(),b.toInt(),c.toInt())
@@ -58,21 +72,69 @@ object ImportCells {
             else -> null
         }
     }
+    // Do not remove a sign, leading decimal, or malformed group while stripping a currency label.
     fun price(input: String): String? {
-        val start = input.indexOfFirst { it in '0'..'9' }
-        if (start < 0 || DotNetText.trim(input.take(start)).lastOrNull() in listOf('-','−')) return null
-        val number = input.substring(start,input.indexOfLast { it in '0'..'9' }+1).filterNot { it == ' ' || it == '\u00a0' || it == '\u202f' }
-        if (number.any { it !in '0'..'9' && it != ',' && it != '.' }) return null
-        val a = number.lastIndexOf(','); val b = number.lastIndexOf('.'); val last = maxOf(a,b)
-        val fraction = last >= 0 && (minOf(a,b) >= 0 || (number.count { it == number[last] } == 1 && number.length-last-1 in 1..2))
-        val digits = if (fraction) number.take(last).filter(Char::isDigit) + "." + number.drop(last+1) else number.filter(Char::isDigit)
-        return runCatching { storedDecimal(JsonPrimitive(digits)) }.getOrNull()
+        fun digit(c: Char) = c in '0'..'9'
+        fun separator(c: Char) = c == ',' || c == '.'
+        val first = input.indexOfFirst(::digit)
+        if (first < 0) return null
+        val last = input.indexOfLast(::digit)
+        var start = first
+        while (start > 0 && separator(input[start - 1])) start--
+        // Keep the customary "kr." together, also without a space ("kr.50" means 50).
+        // With any other word touching a leading decimal, don't guess which it belongs to.
+        if (start < first && input.getOrNull(start - 1)?.isLetter() == true) {
+            if (input[start] != '.' || !input.take(start).takeLastWhile(Char::isLetter).equals("kr", true)) return null
+            start++
+        }
+        // A negative sign, a stray separator and accounting parentheses are not currency decoration.
+        fun affix(text: String, plus: Boolean = false) = (!plus || text.count { it == '+' } <= 1) && text.indices.all { i ->
+            val c = text[i]
+            c.isLetter() || c.category == CharCategory.CURRENCY_SYMBOL || DotNetText.isWhiteSpace(c) || (plus && c == '+') ||
+                (c == '.' && i > 0 && text[i - 1].isLetter())
+        }
+        // In Danish a literal ",-" immediately after whole kroner stands for zero øre.
+        val suffix = input.substring(last + 1)
+        val wholeKroner = suffix.startsWith(",-")
+        if (!affix(input.take(start), plus = true) || !affix(suffix.removePrefix(",-"))) return null
+
+        val number = input.substring(start, last + 1).replace('\u00a0', ' ').replace('\u202f', ' ')
+        val comma = number.lastIndexOf(',')
+        val point = number.lastIndexOf('.')
+        val at = maxOf(comma, point)
+        val decimal = at >= 0 && (minOf(comma, point) >= 0 ||
+            (number.indexOf(number[at]) == at && number.length - at - 1 in 1..2))
+        // Before ",-" the integer can use Danish thousands groups, but cannot have another comma or decimal.
+        if (wholeKroner && (comma >= 0 || decimal)) return null
+        val integer = if (decimal) number.take(at) else number
+        val fraction = if (decimal) number.substring(at + 1) else ""
+        if (decimal && (fraction.isEmpty() || !fraction.all(::digit) || number[at] in integer)) return null
+
+        // Grouping is optional. When present, use one separator, 1–3 digits in
+        // the first group and exactly 3 after every separator, including spaces.
+        var group: Char? = null
+        var width = 0
+        for (c in integer) {
+            if (digit(c)) width++ else {
+                if (!(separator(c) || c == ' ')) return null
+                if (group == null) {
+                    if (width !in 1..3) return null
+                    group = c
+                } else if (c != group || width != 3) return null
+                width = 0
+            }
+        }
+        if (group != null && width != 3 || integer.isEmpty() && !decimal) return null
+        val whole = integer.filter(::digit).ifEmpty { "0" }
+        return runCatching { storedDecimal(JsonPrimitive(if (decimal) "$whole.$fraction" else whole)) }.getOrNull()
     }
     internal fun value(table: Map<String,String>, cell: String) = table[cell.lowercase().filterNot { it in " -_" }]
 }
 
 data class OwnTarget(val name: String, val kind: FieldKind, val existingId: String? = null, val choices: List<String> = emptyList(),
-                     val link: Boolean = false, val several: Boolean = false) { val id get() = existingId ?: fieldId(name) }
+                     val link: Boolean = false, val several: Boolean = false, val restoring: FieldReactivation? = null) {
+    val id get() = existingId ?: restoring?.id ?: fieldId(name)
+}
 data class ColumnMatch(val field: Column, val own: OwnTarget? = null)
 
 /** Headings and a user's explicit changes are different: only untouched, unrecognised headings become new custom fields. */
@@ -99,19 +161,47 @@ object ImportColumns {
             } else word(kind,h)?.takeIf(used::add) ?: Column.AboutLine
         }
     }
-    fun suggest(kind: ImportKind, sheet: ImportSheet, own: List<OwnFieldsPageRow>, order: DateOrder, today: LocalDate, danish: Boolean): List<ColumnMatch> {
+    private fun OwnFieldsPageRow.target() = OwnTarget(name, kind, id, choices, isLink, severalPicks)
+
+    /** Resolve a saved column mapping against the collection being reviewed or written.
+     * A new field may have arrived in a pull. A missing, ambiguous or displaced target
+     * keeps the original cell in About it rather than writing to another definition. */
+    fun currentTargets(matches: List<ColumnMatch>, definitions: ImportDefinitions, danish: Boolean): List<ColumnMatch> {
+        if (matches.none { it.own != null }) return matches
+        val names = FieldNames(danish)
+        val byId = definitions.live.associateBy { it.id }
+        val used = mutableSetOf<String>()
+        val keepInNotes = ColumnMatch(Column.AboutLine)
+        return matches.map { match ->
+            val old = match.own ?: return@map match
+            val target = if (old.existingId != null) {
+                byId[old.existingId]?.target() ?: return@map keepInNotes
+            } else {
+                val same = definitions.live.filter { names.equal(it.name, old.name) }
+                when (same.size) {
+                    0 -> definitions.forNewField(old, names) ?: return@map keepInNotes
+                    1 -> same.single().takeIf { old.restoring == null || it.id == old.restoring.id }?.target() ?: return@map keepInNotes
+                    else -> return@map keepInNotes
+                }
+            }
+            if (used.add(target.id)) ColumnMatch(Column.OwnField, target) else keepInNotes
+        }
+    }
+
+    fun suggest(kind: ImportKind, sheet: ImportSheet, own: ImportDefinitions, order: DateOrder, today: LocalDate, danish: Boolean): List<ColumnMatch> {
         val names = FieldNames(danish)
         val seen = mutableListOf<String>()
         val prefix = fixed(kind,sheet.headings)
-        return base(kind,sheet.headings).mapIndexed { i,f ->
+        val suggested = base(kind,sheet.headings).mapIndexed { i,f ->
             val h = sheet.headings[i]
             val name = DotNetText.trim(h).take(40).trimEnd()
             if (kind != ImportKind.Plants || f != Column.AboutLine || (if(prefix!=null) i<prefix.size else word(kind,h)!=null) ||
                 name.isEmpty() || Regex("""Column [0-9]+""").matches(name) || seen.any { names.equal(it,name) }) ColumnMatch(f)
             else {
                 seen += name
-                val def = own.firstOrNull { names.equal(it.name.trim(),name) }
-                if (def != null) ColumnMatch(Column.OwnField,OwnTarget(def.name,def.kind,def.id,def.choices,def.isLink,def.severalPicks))
+                val matching = own.live.filter { names.equal(it.name, name) }
+                if (matching.size > 1) ColumnMatch(Column.AboutLine)
+                else if (matching.size == 1) ColumnMatch(Column.OwnField, matching.single().target())
                 else {
                     val values = sheet.rows.mapNotNull { it[i].takeIf(String::isNotEmpty) }
                     val distinct = mutableListOf<String>()
@@ -130,7 +220,8 @@ object ImportColumns {
                 }
             }
         }
+        return currentTargets(suggested, own, danish)
     }
-    fun order(sheet: ImportSheet, matches: List<ColumnMatch>, languages: List<String>) =
-        ImportReview.dateChoice(sheet,matches,ImportCells.defaultOrder(languages)).order
+    fun order(sheet: ImportSheet, matches: List<ColumnMatch>, languages: List<String>, today: LocalDate) =
+        ImportReview.dateChoice(sheet,matches,ImportCells.defaultOrder(languages), today).order
 }

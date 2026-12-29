@@ -24,6 +24,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.imports.*
 import app.stikling.core.imports.ImportKind
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.*
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -123,11 +124,84 @@ class TransferScreensTest {
     }
     @Test @Config(sdk=[34],qualifiers="da-rDK-w640dp-h360dp-land",fontScale=2f)
     fun placeAfterMoveAnnouncesEmptyStateAtDoubleSize(){show{PlaceAfterMoveScreen(it,{})};waitFor(words.get("Moving.PlaceEmpty"))}
+    @Test fun aBrokenQuotedCellCanBeCorrectedBeforeAnyPlantIsAdded() {
+        show { ImportPlantsScreen(it,{}) }
+        val use = words.get("Account.ImportUseCells")
+        val broken = "Nickname;Notes\nMint;\"missing end\nBasil;intact"
+        waitFor(use)
+        app.onNode(hasSetTextAction()).performTextInput(broken)
+        click(use)
+        waitFor(words.get("Import.UnclosedQuote"))
+        app.onNodeWithText(words.get("Account.ImportPlantsLabel")).assertDoesNotExist()
+        Assert.assertTrue(runBlocking { application.records.open().list(MainSpaces.collection, "plants").isEmpty() })
+        click(words.get("Common.Back"))
+        app.onNode(hasSetTextAction()).assertTextContains(broken)
+            .performTextReplacement(broken.replace("missing end", "now closed\""))
+        click(use)
+        val two = words.count("Common.Plant", 2)
+        click(words.get("Account.ImportNextCheck", two))
+        click(words.get("Account.ImportAddPlants", two))
+        waitFor(words.count("Account.ImportAdded", 2))
+    }
     @Test fun plantImportCanReviewAPastedFile(){
         show{ImportPlantsScreen(it,{})};waitFor(words.get("Account.ImportUseCells"))
         app.onNode(hasSetTextAction()).performTextInput("Name\nSynthetic Ficus")
         click(words.get("Account.ImportUseCells"));click(words.get("Account.ImportNextCheck",words.count("Common.Plant",1)));waitFor(words.get("Account.ImportPlantsLabel"))
     }
+    @Test @Config(sdk=[34],qualifiers="en-rUS-w412dp-h907dp")
+    fun aPastedSpreadsheetTimestampUsesTheRegionAndAcceptsAnotherOrder() {
+        show { ImportPlantsScreen(it,{}) }
+        waitFor(words.get("Account.ImportUseCells"))
+        app.onNode(hasSetTextAction()).performTextInput("Nickname;Acquired\nMint;03/04/2024 00:00")
+        click(words.get("Account.ImportUseCells"))
+        val dates = words.get("Account.ImportDatesInFile") + ": "
+        click(dates + words.get("Account.ImportMonthFirst"))
+        click(words.get("Account.ImportDayFirst"))
+        waitFor(dates + words.get("Account.ImportDayFirst"))
+        val one = words.count("Common.Plant", 1)
+        click(words.get("Account.ImportNextCheck", one))
+        waitFor("2024-04-03")
+        click(words.get("Account.ImportAddPlants", one))
+        waitFor(words.count("Account.ImportAdded", 1))
+        val saved = runBlocking { application.records.open().list(MainSpaces.collection, "plants").single() }
+        Assert.assertEquals("2024-04-03", saved.data["acquiredOn"]?.toString()?.trim('"'))
+    }
+
+    @Test @Config(sdk=[34],qualifiers="da-rDK-w412dp-h907dp")
+    fun wholeKronerAreStoredWhileTheNegativePriceStaysInTheNote() {
+        show { ImportPlantsScreen(it,{}) }
+        waitFor(words.get("Account.ImportUseCells"))
+        app.onNode(hasSetTextAction()).performTextInput("Kaldenavn;Pris\nMynte;250,-\nBasilikum;kr. 1.250,-\nTimian;-€7,50")
+        click(words.get("Account.ImportUseCells"))
+        val three = words.count("Common.Plant", 3)
+        click(words.get("Account.ImportNextCheck", three))
+        waitFor(words.get("Account.ImportAboutIt", "Pris: -€7,50"))
+        click(words.get("Account.ImportAddPlants", three))
+        waitFor(words.count("Account.ImportAdded", 3))
+        val saved = runBlocking { application.records.open().list(MainSpaces.collection, "plants") }
+        fun plant(name: String) = saved.single { it.data["nickname"] == JsonPrimitive(name) }.data
+        Assert.assertEquals(250.0, plant("Mynte")["pricePaid"]?.toString()?.toDoubleOrNull())
+        Assert.assertEquals(1250.0, plant("Basilikum")["pricePaid"]?.toString()?.toDoubleOrNull())
+        Assert.assertEquals(JsonPrimitive("Pris: -€7,50"), plant("Timian")["notes"])
+    }
+
+    @Test @Config(sdk=[34],qualifiers="da-rDK-w412dp-h907dp")
+    fun anImpossibleDateLeavesTheDanishDateChoiceAvailable() {
+        show { ImportPlantsScreen(it,{}) }
+        waitFor(words.get("Account.ImportUseCells"))
+        app.onNode(hasSetTextAction()).performTextInput("Kaldenavn;Købt\nA;03/04/2024 00:00\nB;02/31/2024")
+        click(words.get("Account.ImportUseCells"))
+        waitFor(words.get("Account.ImportDatesInFile") + ": " + words.get("Account.ImportDayFirst"))
+        val two = words.count("Common.Plant", 2)
+        click(words.get("Account.ImportNextCheck", two))
+        waitFor("2024-04-03")
+        click(words.get("Account.ImportAddPlants", two))
+        waitFor(words.count("Account.ImportAdded", 2))
+        val saved = runBlocking { application.records.open().list(MainSpaces.collection, "plants") }
+        Assert.assertEquals(JsonPrimitive("2024-04-03"), saved.single { it.data["nickname"] == JsonPrimitive("A") }.data["acquiredOn"])
+        Assert.assertEquals(JsonPrimitive("Købt: 02/31/2024"), saved.single { it.data["nickname"] == JsonPrimitive("B") }.data["notes"])
+    }
+
     @Test fun startAgainResetsHeadingsAndDateOrder() {
         show { ImportPlantsScreen(it,{}) }
         val dates=words.get("Account.ImportDatesInFile")+": "
@@ -208,6 +282,26 @@ class TransferScreensTest {
         show { CompareScreen(it,{},{},lookup={PublicLookup(offline=true)}) }
         waitFor(words.get("Compare.Go"));app.onNode(hasSetTextAction()).performTextInput("@aloe")
         click(words.get("Compare.Go"));waitFor(words.get("Compare.Offline"));click(words.get("Compare.PasteInstead"));waitFor(words.get("Compare.InputHint"))
+    }
+
+    @Test fun eitherCopyOfAFriendsRepeatedWishMarksOnlyTheOfferedPlant() {
+        val id = "10000000-0000-4000-8000-000000000057"
+        val name = "Loftbud-42"
+        val plant = RawRecord.read(MainSpaces.collection, "plants",
+            """{"id":"$id","nickname":"$name","savedDetail":"kept"}""")
+        runBlocking { application.records.open().saveLocal(listOf(plant)) }
+        show { CompareScreen(it, {}, {}) }
+        waitFor(words.get("Compare.Go"))
+        app.onNode(hasSetTextAction()).performTextInput("Plants I'm looking for\n- $name\n- $name")
+        click(words.get("Compare.Go"))
+        val label = words.get("Compare.MarkLabel", name)
+        app.waitUntil(15000) { app.onAllNodesWithText(label).fetchSemanticsNodes().size == 2 }
+        app.onAllNodesWithText(label)[1].performScrollTo().performClick()
+        waitFor(words.get("Compare.MarkedUpForSwap", name))
+        app.waitUntil(15000) { app.onAllNodesWithText(label).fetchSemanticsNodes().isEmpty() }
+        val saved = runBlocking { application.records.open().find(plant.key) }
+        Assert.assertEquals(JsonPrimitive("UpForSwap"), saved?.data?.get("spare"))
+        Assert.assertEquals(plant.data["savedDetail"], saved?.data?.get("savedDetail"))
     }
 
     @Test fun addingAnOwnWishKeepsTheOpenedFriendListWhenOffline(){

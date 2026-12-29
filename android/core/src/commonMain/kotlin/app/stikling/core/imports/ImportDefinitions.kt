@@ -1,0 +1,51 @@
+package app.stikling.core.imports
+
+import app.stikling.core.fields.*
+import app.stikling.core.measurements.text
+import app.stikling.core.model.DotNetEnum
+import app.stikling.core.pots.nameBasedRecordId
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.webField
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.uuid.Uuid
+
+/** A reviewed reactivation belongs to one removed record, not just a column name. */
+data class FieldReactivation(val id: String, val version: String)
+
+class ImportDefinitions internal constructor(
+    val live: List<OwnFieldsPageRow>,
+    removed: List<RawRecord>,
+    private val disputed: List<RawRecord> = emptyList(),
+) {
+    private val removedById = removed.associateBy { it.key.id }
+
+    /** OwnFieldWrites.add looks up a removed definition by its last name; a minimal
+     * sync tombstone has no name and is found by the id derived from the heading. */
+    internal fun forNewField(requested: OwnTarget, names: FieldNames): OwnTarget? {
+        // Sync reads the exact deletion stamp, the web the last spelling. Do not treat
+        // a disagreement as a free name or as permission to revive that definition.
+        if (disputed.any { it.key.id == requested.id || names.equal(it.data.text("name").orEmpty(), requested.name) })
+            return null
+        val matching = removedById.values.filter { names.equal(it.data.text("name").orEmpty(), requested.name) }
+        if (matching.size > 1) return null
+        val row = matching.singleOrNull() ?: removedById[fieldId(requested.name)]?.takeIf {
+            it.data.text("name").isNullOrEmpty()
+        } ?: return requested.takeIf { it.restoring == null }
+        if (requested.restoring != null && requested.restoring.id != row.key.id) return null
+        // The same id can return as a different tombstone, even with the same deletion time.
+        val bound = FieldReactivation(row.key.id, nameBasedRecordId(Uuid.parse(row.key.id), row.json))
+        // A newer client's kind must not be reinterpreted as Text. Keep an unreadable cell in notes.
+        val kind = row.data.webField("kind")
+        if (kind != null && (kind !is JsonPrimitive || !kind.isString ||
+                DotNetEnum.parse(kind.content, FieldKind.entries) == null)) return null
+        val settings = try { OwnFieldsPageLoader.definition(row) } catch (_: IllegalArgumentException) { return null }
+        // A bare tombstone has no settings to reuse. For a full definition keep
+        // its actual type, flags and choices rather than overwriting them with guesses.
+        val bare = settings.name.isEmpty() && listOf("kind", "choices", "isLink", "severalPicks").all { row.data.webField(it) == null }
+        return if (bare) requested.copy(restoring = bound)
+        else OwnTarget(settings.name.ifEmpty { requested.name }, settings.kind, choices = settings.choices,
+            link = settings.isLink, several = settings.severalPicks, restoring = bound)
+    }
+
+    companion object { val Empty = ImportDefinitions(emptyList(), emptyList()) }
+}
