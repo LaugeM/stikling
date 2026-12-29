@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.*
 import androidx.compose.ui.unit.Density
+import app.stikling.ActiveRecords
 import app.stikling.MainActivity
 import app.stikling.Restart
 import app.stikling.core.storage.MainSpaces
@@ -33,7 +34,7 @@ class RoomDraftRecoveryTest {
         restart.show {
             val density=LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density,2f)) {
-                val d=rememberRoomDraft()
+                val d=rememberRoomDraft(ActiveRecords().person)
                 if(!d.open)Button(onClick={d.start(raw,mapOf("name" to "Before"))}){Text("Open lamp")}
                 else BoxField(d,"name","Lamp name")
             }

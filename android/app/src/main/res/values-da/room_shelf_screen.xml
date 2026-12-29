@@ -34,4 +34,9 @@
     <string name="r7_markkeyslabel">Billede til markering. Flyt krydset med piletasterne, og tryk på Enter for at markere en plante der.</string>
     <string name="r7_backtolist">Hyldebilleder</string>
     <string name="r7_readingtimeinvalid">Skriv et gyldigt klokkeslæt, eller lad feltet stå tomt.</string>
+    <string name="r7_numberinvalid">Skriv et tal, uden bogstaver eller enheder.</string>
+    <string name="r7_numbergrouped">Skriv tallet uden punktum eller komma ved tusinder.</string>
+    <string name="r7_wattsrange">Watt skal være et helt tal fra 1 til 5000.</string>
+    <string name="r7_hoursrange">Timer om dagen skal være fra 0 til 24, i hele eller halve timer.</string>
+    <string name="r7_lampneedsplace">Vælg det rum eller den plads, lampen lyser på.</string>
 </resources>

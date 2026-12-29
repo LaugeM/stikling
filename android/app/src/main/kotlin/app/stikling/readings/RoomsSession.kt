@@ -12,10 +12,9 @@ import app.stikling.core.settings.DateStyle
 import app.stikling.core.settings.ClockStyle
 import app.stikling.core.sync.latestSettings
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.guid
 import app.stikling.core.today.*
 import app.stikling.storage.saveWrites
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.util.UUID
 import kotlin.time.Clock
 import kotlinx.datetime.*
@@ -50,8 +49,12 @@ internal class RoomsSession(val store: RecordStore, val active: ActiveRecords, v
         val ctx=context()
         val p=RoomReadingsLoader(store,ctx,active.person).load(placeId,role,units.danish) ?: error("Place gone")
         val page=p.copy(units=units)
+        val boxes=mapOf("lux" to form.light,"temperatureC" to form.temperature,"humidityPercent" to form.humidity)
+        require(boxes.all { (name,text) -> numberProblem(name,text.orEmpty())==null })
+        val numbers=form.copy(light=form.light?.let(::typedNumber),temperature=form.temperature?.let(::typedNumber),
+            humidity=form.humidity?.let(::typedNumber))
         // Convert once using the units actually shown in the saved form, not a later preference.
-        val typed=page.screenFields(ctx.copy(newId={id}),role,form)
+        val typed=page.screenFields(ctx.copy(newId={id}),role,numbers)
         RoomScreenEdits.save(id,"placeReadings",original,one("placeReadings",id),typed,touched,answers,ctx) { values,base ->
             PlaceMeterWrites(ctx,role).save(id,values,listOfNotNull(base))
         }
@@ -63,34 +66,28 @@ internal class RoomsSession(val store: RecordStore, val active: ActiveRecords, v
         p.remove(ctx,role,p.rows.single { it.id==id },true,all("placeReadings"))
     }
 
-    data class Lamps(val here:String,val places:Places,val rows:List<RoomScreenEdits.Lamp>,val daylight:DaylightToday?)
-    suspend fun lamps(placeId: String): Lamps? = store.withPullLock {
+    /** [here] is null once the room or spot was removed, which an open form still has to live with. */
+    data class Lamps(val here:String?,val places:Places,val rows:List<RoomScreenEdits.Lamp>,val daylight:DaylightToday?)
+    suspend fun lamps(placeId: String): Lamps = store.withPullLock {
         val ctx=context(); val places=RoomScreenEdits.places(all("places"),ctx)
-        val here=places.find(placeId) ?: return@withPullLock null
+        val here=places.find(guid(placeId))?.id
         val latitude=SettingsReader(store.latestSettings(active.person,zone)?.takeUnless {it.isDeleted()}?.data).latitude
-        Lamps(here.id,places,RoomScreenEdits.lamps(here.id,places,all("growLights"),zone),latitude?.let {Daylight.today(now().date,it)})
+        val rows=here?.let { RoomScreenEdits.lamps(it,places,all("growLights"),zone) }.orEmpty()
+        Lamps(here,places,rows,latitude?.let {Daylight.today(now().date,it)})
     }
-    suspend fun lampSave(id: String,placeId:String,original:RawRecord?, boxes:Map<String,String>,touched:Set<String>,answers:EditAnswers) = write {
+    suspend fun lampSave(id: String,original:RawRecord?, boxes:Map<String,String>,touched:Set<String>,answers:EditAnswers) = write {
         val ctx=context(); val places=all("places"); val directory=RoomScreenEdits.places(places,ctx)
-        require(directory.find(placeId)!=null)
+        require(listOf("watts","hoursPerDay").all { numberProblem(it,boxes[it].orEmpty())==null })
+        // A lamp that lights no room or spot is shown nowhere, so it couldn't be opened or removed again
+        val at=boxes["placeId"]?.ifBlank { null }
+        require(at!=null && directory.find(at)!=null)
         val collection=LitCollection(places,all("plants"),all("propagations"))
         val typed=buildJsonObject {
             put("name",boxes["name"].orEmpty())
             put("notes",boxes["notes"]?.ifBlank { null })
-            val at=boxes["placeId"]?.ifBlank { null }
-            if (at!=null && (original==null || "placeId" in touched)) require(directory.find(at)!=null)
             put("placeId",at)
-            fun number(s:String?):BigDecimal? {
-                val n=s?.trim()?.toBigDecimalOrNull() ?: return null
-                if(n.signum()==0) return BigDecimal.ZERO
-                val magnitude=n.precision().toLong()-n.scale().toLong()
-                if(magnitude < -28) return BigDecimal.ZERO
-                if(magnitude > 29) return null
-                val v=if(n.scale()>28) n.setScale(28,RoundingMode.HALF_EVEN) else n
-                return v.takeIf {it.abs()<=BigDecimal("79228162514264337593543950335")}
-            }
-            put("watts",number(boxes["watts"])?.coerceIn(BigDecimal("-1"),BigDecimal("100000"))?.setScale(0,RoundingMode.HALF_UP)?.toInt())
-            put("hoursPerDay",number(boxes["hoursPerDay"])?.let { Json.parseToJsonElement(it.toPlainString()) } ?: JsonNull)
+            put("watts",lampNumber(boxes["watts"])?.let(::wholeWatts))
+            put("hoursPerDay",lampNumber(boxes["hoursPerDay"])?.let { Json.parseToJsonElement(it.toPlainString()) } ?: JsonNull)
         }
         val latest=one("growLights",id)
         val restoring=original!=null && (latest==null || latest.isDeleted())

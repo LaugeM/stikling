@@ -34,4 +34,9 @@
     <string name="r7_markkeyslabel">Photo to mark. Move the cross with the arrow keys, then press Enter to mark a plant there.</string>
     <string name="r7_backtolist">Shelf photos</string>
     <string name="r7_readingtimeinvalid">Enter a valid time or leave it empty.</string>
+    <string name="r7_numberinvalid">Write a number, without letters or units.</string>
+    <string name="r7_numbergrouped">Write the number without a comma or point for thousands.</string>
+    <string name="r7_wattsrange">Watts must be a whole number from 1 to 5000.</string>
+    <string name="r7_hoursrange">Hours a day must be from 0 to 24, in halves.</string>
+    <string name="r7_lampneedsplace">Pick the room or spot it lights.</string>
 </resources>

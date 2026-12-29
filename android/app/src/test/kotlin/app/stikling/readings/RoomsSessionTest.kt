@@ -71,7 +71,7 @@ class RoomsSessionTest {
             val read=RoomsSession(store,who,{true},{error("No write notification")},TimeZone.UTC)
             assertFalse(requireNotNull(read.meter(id(1),false)).page.mayEdit)
             assertFalse(read.shelves("da").list().mayEdit)
-            assertTrue(runCatching{read.lampSave(id(4),id(1),null,mapOf("name" to "Lamp"),setOf("name"),EditAnswers())}.isFailure)
+            assertTrue(runCatching{read.lampSave(id(4),null,mapOf("name" to "Lamp","placeId" to id(1)),setOf("name"),EditAnswers())}.isFailure)
             assertTrue(runCatching{read.removePicture(id(4))}.isFailure)
         }
         assertTrue(s.all("growLights").isEmpty())
@@ -93,11 +93,42 @@ class RoomsSessionTest {
         val removed=raw("growLights",4,"\"deletedAt\":\"2025-01-02T00:00:00Z\"")
         store.saveLocal(listOf(raw("places",1,"\"name\":\"Room\""),removed,
             raw("plants",6,"\"placeId\":\""+id(1)+"\"")))
-        s.lampSave(id(4),id(1),living,mapOf("name" to "Desk","placeId" to id(1)),
+        s.lampSave(id(4),living,mapOf("name" to "Desk","placeId" to id(1)),
             emptySet(),EditAnswers(bringBack=true))
         assertFalse(requireNotNull(s.one("growLights",id(4))).isDeleted())
         assertTrue(s.one("growLights",id(4))!!.json.contains("futureExtra"))
         val log=s.all("timeline").single()
         assertTrue(log.json.contains("GotGrowLight"));assertFalse(log.json.contains("GrowLightRemoved"))
+    }
+
+    private suspend fun lamp(boxes:Map<String,String>,original:RawRecord?)=s.lampSave(id(4),original,
+        mapOf("name" to "Desk","placeId" to id(1),"watts" to "","hoursPerDay" to "","notes" to "")+boxes,boxes.keys,EditAnswers())
+
+    @Test fun aDecimalCommaIsSavedAsTheNumberItMeans()=runBlocking {
+        store.saveLocal(listOf(raw("places",1,"\"name\":\"Room\"")))
+        lamp(mapOf("hoursPerDay" to "7,5"),null)
+        assertTrue(s.one("growLights",id(4))!!.json.contains("\"hoursPerDay\":7.5"))
+        s.meterSave(id(2),id(1),null,PlantFormUnits(),RoomMeterForm(LocalDate(2025,1,1),temperature="21,5"),emptySet(),EditAnswers())
+        assertEquals("21.5",s.meter(id(1),false)!!.page.rows.single().values.temperatureC.toString())
+    }
+
+    @Test fun textThatIsNoNumberStopsTheSaveAndKeepsWhatWasStored()=runBlocking {
+        val stored=raw("growLights",4,"\"name\":\"Desk\",\"placeId\":\""+id(1)+"\",\"watts\":30,\"hoursPerDay\":8")
+        val reading=raw("placeReadings",2,"\"placeId\":\""+id(1)+"\",\"day\":\"2025-01-01\",\"lux\":890,\"temperatureC\":20")
+        store.saveLocal(listOf(raw("places",1,"\"name\":\"Room\""),stored,reading))
+        for(boxes in listOf(mapOf("watts" to "40 W"),mapOf("watts" to "1,000"),mapOf("hoursPerDay" to "8 hours")))
+            assertTrue(boxes.toString(),runCatching{lamp(boxes,stored)}.isFailure)
+        val form=requireNotNull(s.meter(id(1),false)).page.let { it.open(s.now(),it.rows.single()) }
+        assertTrue(runCatching{s.meterSave(id(2),id(1),reading,PlantFormUnits(),form.copy(temperature="21 C"),
+            setOf("temperatureC"),EditAnswers())}.isFailure)
+        assertEquals(stored.json,s.one("growLights",id(4))!!.json)
+        assertEquals(reading.json,s.one("placeReadings",id(2))!!.json);assertEquals(0,changed)
+    }
+
+    @Test fun aGrowLightIsNotSavedWithoutARoomOrSpotThatIsThere()=runBlocking {
+        val stored=raw("growLights",4,"\"name\":\"Desk\",\"placeId\":\""+id(1)+"\"")
+        store.saveLocal(listOf(raw("places",1,"\"name\":\"Room\""),stored))
+        for(place in listOf("",id(9))) assertTrue(place,runCatching{lamp(mapOf("placeId" to place),stored)}.isFailure)
+        assertEquals(stored.json,s.one("growLights",id(4))!!.json);assertEquals(0,changed)
     }
 }

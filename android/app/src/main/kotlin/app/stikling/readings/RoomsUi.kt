@@ -2,6 +2,7 @@ package app.stikling.readings
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.RectangleShape
@@ -12,19 +13,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.*
 import app.stikling.R
 import app.stikling.core.edits.*
+import app.stikling.core.lights.RoomReadingProblem
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordSpace
 import app.stikling.edits.*
+import app.stikling.plantform.GuardForm
 import app.stikling.problems.BackButton
 import app.stikling.problems.Page
 import app.stikling.problems.PrimaryButton
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
-import java.io.File
 import java.util.UUID
 
 /** Scope is cancelled when switching sign-in, collection, role or route. Check the same identity again at commit. */
@@ -56,8 +63,9 @@ internal fun RoomsHost(collection:CollectionView,route:String,back:()->Unit,defa
                     }
                     val s=session
                     if(s!=null) {
-                        val scope=rememberCoroutineScope()
-                        val a=remember(s,scope){ ScreenActions(scope,s.current) }
+                        // It outlives turning the phone, so a save under way ends and an open question stays
+                        val a=viewModel<RoomFormModel>(key="room-form|${active.space.id}|${active.sheetOwner}|$route").actions
+                        SideEffect { a.current=s.current }
                         if(a.error) Text(stringResource(R.string.plant_form_not_saved),Modifier.live())
                         content(s,a,language)
                     } else if(failed) RetryRoom { retry++ } else CircularProgressIndicator()
@@ -98,22 +106,33 @@ internal fun Modifier.live()=semantics { liveRegion=LiveRegionMode.Polite }
     Text(stringResource(R.string.rooms_failed),Modifier.live())
     RoomTextButton(onClick=block){ Text(stringResource(R.string.rooms_try_again)) }
 }
-internal class ScreenActions(private val scope:CoroutineScope,private val current:()->Boolean) {
+/** A write that ended well, for whichever screen is there to hear it. */
+internal data class RoomDone(val form:String,val added:List<String> = emptyList(),val failed:Int=0)
+
+internal class ScreenActions(private val scope:CoroutineScope,var current:()->Boolean) {
     var busy by mutableStateOf(false); private set
     var error by mutableStateOf(false); private set
     var refresh by mutableIntStateOf(0); private set
-    fun run(question:FormQuestion?=null,done:()->Unit={},work:suspend ()->Unit){
+    var finished by mutableStateOf<RoomDone?>(null); private set
+    /** What the open form asks before it can be saved. */
+    val question=FormQuestion()
+    /** A form starts without the question and the message of the one before it. */
+    fun formOpened(form:String){ if(question.form!=form)error=false; question.opened(form) }
+    fun taken(){finished=null}
+    /** [asks] is for a form that shows [question]. [result] is read when [work] has ended well. */
+    fun run(asks:Boolean=false,done:()->Unit={},result:()->RoomDone?={null},work:suspend ()->Unit){
         if(busy || !current()) return
         busy=true;error=false
         scope.launch {
-            try { withContext(Dispatchers.IO){check(current());work()}; if(current()){refresh++;done()} }
+            try { withContext(Dispatchers.IO){check(current());work()}; if(current()){refresh++;finished=result();done()} }
             catch(e:CancellationException){throw e}
-            catch(e:AskFirst){if(question!=null) question.ask(e.question) else error=true}
-            catch(_:Exception){error=true}
+            catch(e:AskFirst){if(asks) question.ask(e.question) else error=true}
+            catch(_:Exception){question.hide();error=true}
             finally{busy=false}
         }
     }
 }
+internal class RoomFormModel:ViewModel() { val actions=ScreenActions(viewModelScope) { false } }
 @Composable internal fun <T> Snapshot(s:RoomsSession, revision:Long, refresh:Int, locale:String,
     read:suspend ()->T?, show:@Composable (T?)->Unit) {
     var data by remember(s,locale){ mutableStateOf<T?>(null) }
@@ -129,44 +148,65 @@ internal class ScreenActions(private val scope:CoroutineScope,private val curren
 
 internal fun JsonObject.box(field:String)=(this[field] as? JsonPrimitive)?.contentOrNull.orEmpty()
 private fun strings(m:Map<String,String>)=JsonObject(m.mapValues {JsonPrimitive(it.value)})
-internal class RoomDraft(private val state:MutableState<String>){
+internal class RoomDraft(private val state:MutableState<String>,private val closed:()->Unit={}){
     val open get()=state.value.isNotEmpty()
     val data get()=Json.parseToJsonElement(state.value).jsonObject
     val id get()=data.box("id")
+    /** Tells one opening of a form from the next, also of the same record. */
+    val form get()=data.box("form")
+    /** The name of the room or spot when the form opened. */
+    val place get()=data.box("place")
     val existing get()=data["raw"]!=JsonNull
     val values get()=data.getValue("values").jsonObject.mapValues {it.value.jsonPrimitive.content}
     val initial get()=data.getValue("initial").jsonObject
     fun raw(s:RoomsSession,kind:String)=data["raw"]?.jsonPrimitive?.contentOrNull?.let {RawRecord.read(s.space,kind,it)}
-    fun start(record:RawRecord?, values:Map<String,String>, units:String="") {
+    fun start(record:RawRecord?, values:Map<String,String>, units:String="", place:String="") {
         state.value=buildJsonObject {
             put("id",record?.key?.id ?: UUID.randomUUID().toString());put("raw",JsonPrimitive(record?.json))
+            put("form",UUID.randomUUID().toString());put("place",place)
             put("units",units);put("values",strings(values));put("initial",strings(values))
         }.toString()
     }
     val dirty get()=open && data["values"]!=data["initial"]
     fun set(field:String,v:String){ state.value=JsonObject(data+("values" to strings(values+(field to v)))).toString() }
-    fun close(){state.value=""}
+    fun close(){state.value="";closed()}
 }
-@Composable internal fun rememberRoomDraft():RoomDraft{
+/** A long draft goes in a file among the signed-in person's open sheets, which signing out deletes. */
+@Composable internal fun rememberRoomDraft(person:RecordSpace):RoomDraft{
     val token=rememberSaveable {UUID.randomUUID().toString()}
-    val root=LocalContext.current.noBackupFilesDir
-    val copy=remember(token,root) { SheetCopy(File(root,"room-sheets"),token) }
+    val app=LocalContext.current.applicationContext as StiklingApplication
+    val copy=remember(token,person) { SheetCopy(SheetCopy.folder(app.noBackupFilesDir,person),token) }
     val text=rememberSaveable(stateSaver=Saver<String,String>(save={copy.saveText("draft",it)},restore={copy.readText("draft",it)})) { mutableStateOf("") }
-    return remember(text) {RoomDraft(text)}
+    return remember(text,copy) {RoomDraft(text) { app.appScope.launch { copy.clear() } }}
 }
-@Composable internal fun FormControls(d:RoomDraft,actions:ScreenActions,labels: Map<String,Int>,save:(EditAnswers)->Unit,
-    enabled:Boolean,remove:(()->Unit)?=null) {
-    val q=remember(d.id) {FormQuestion()}
+/** Another tab asks before it drops what is typed here, as with the app's other forms. */
+@Composable internal fun RoomGuard(s:RoomsSession,a:ScreenActions,d:RoomDraft,kind:String){
+    if(d.open && s.active.canEdit) GuardForm("$kind|${d.form}",s.space.id,makes=null,unsaved=d.dirty||a.busy,photos=false,
+        leave=d::close,saving=a.busy)
+}
+/** Closes the form whose save ended, also when the phone was turned meanwhile. */
+@Composable internal fun CloseWhenSaved(a:ScreenActions,d:RoomDraft){
+    LaunchedEffect(a.finished) {
+        val done=a.finished ?: return@LaunchedEffect
+        if(d.open && d.form==done.form) d.close()
+        a.taken()
+    }
+}
+/** [label] and [shown] say a field and a stored value of it the way the form does. */
+@Composable internal fun FormControls(d:RoomDraft,actions:ScreenActions,label:(String)->String,shown:(String,String)->String,
+    save:(EditAnswers)->Unit,enabled:Boolean,remove:(()->Unit)?=null) {
+    val q=actions.question
     val ctx=LocalContext.current
-    val words=remember(ctx,labels){object:EditWords {
-        override fun heading(unit:EditUnit)=unit.fields.joinToString { labels[it]?.let { id -> ctx.getString(id) } ?: it }
-        override fun value(unit:EditUnit,values:JsonObject)=unit.fields.mapNotNull { (values[it] as? JsonPrimitive)?.contentOrNull }.joinToString(" · ").ifBlank {null}
-        override fun reason(reason:Any)=ctx.getString(R.string.rooms_try_again)
-    }}
+    val words=object:EditWords {
+        override fun heading(unit:EditUnit)=unit.fields.joinToString { label(it) }
+        override fun value(unit:EditUnit,values:JsonObject)=unit.fields.mapNotNull { field ->
+            (values[field] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let { shown(field,it) }
+        }.joinToString(" · ").ifBlank {null}
+        override fun reason(reason:Any)=ctx.getString(if(reason==RoomReadingProblem.NeedsValue)
+            R.string.room_readings_reading_needs_value else R.string.rooms_try_again)
+    }
     val submit = { save(q.answers) }
-    // AskFirst is routed to this instance by the submit callback's question.
-    val outer=RoomQuestions.current
-    SideEffect {outer.value=q}
+    SideEffect {actions.formOpened(d.form)}
     var exit by rememberSaveable {mutableStateOf(false)}
     var del by rememberSaveable {mutableStateOf(false)}
     val close = { if(!actions.busy) { if(d.dirty) exit=true else d.close() } }
@@ -175,17 +215,19 @@ internal class RoomDraft(private val state:MutableState<String>){
     PrimaryButton(stringResource(R.string.r7_save), enabled && !actions.busy, submit)
     RoomTextButton(onClick=close,enabled=!actions.busy){Text(stringResource(R.string.r7_cancel))}
     if(remove!=null) RoomTextButton(onClick={del=true},enabled=!actions.busy){Text(stringResource(R.string.r7_remove))}
-    if(del || exit) AlertDialog(onDismissRequest={del=false;exit=false},
-        text={Text(if(del)stringResource(R.string.r7_remove)+"?" else stringResource(R.string.plant_form_leave_title))},
-        confirmButton={RoomTextButton(onClick={if(del){del=false;remove?.invoke()}else{exit=false;d.close()}}){
-            Text(stringResource(if(del)R.string.r7_remove else R.string.photos_discard))}},
-        dismissButton={RoomTextButton(onClick={del=false;exit=false}){Text(stringResource(R.string.r7_cancel))}})
+    if(del) AlertDialog(onDismissRequest={del=false},text={Text(stringResource(R.string.r7_remove)+"?")},
+        confirmButton={RoomTextButton(onClick={del=false;remove?.invoke()}){Text(stringResource(R.string.r7_remove))}},
+        dismissButton={RoomTextButton(onClick={del=false}){Text(stringResource(R.string.r7_cancel))}})
+    if(exit) LeaveDialog(stay={exit=false},leave={exit=false;d.close()})
 }
-internal val RoomQuestions=staticCompositionLocalOf<MutableState<FormQuestion?>> {error("Form host required")}
 /** Also check the live lock in the callback: a queued IME event may arrive before recomposition disables the field. */
-@Composable internal fun BoxField(d:RoomDraft,name:String,label:String,limit:Int=Int.MAX_VALUE,actions:ScreenActions?=null){
+@Composable internal fun BoxField(d:RoomDraft,name:String,label:String,limit:Int=Int.MAX_VALUE,actions:ScreenActions?=null,
+    number:Boolean=false,problem:String?=null){
     OutlinedTextField(value=d.values[name].orEmpty(),onValueChange={if(actions?.busy!=true && it.length<=limit)d.set(name,it)},
-        label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=name!="notes",enabled=actions?.busy!=true)
+        label={Text(label)},modifier=Modifier.fillMaxWidth().semantics { if(problem!=null) error(problem) },
+        singleLine=name!="notes",enabled=actions?.busy!=true,isError=problem!=null,
+        supportingText=problem?.let { { Text(it,Modifier.live()) } },
+        keyboardOptions=if(number)KeyboardOptions(keyboardType=KeyboardType.Decimal) else KeyboardOptions.Default)
 }
 
 @Composable internal fun RadioRow(label:String,picked:Boolean,actions:ScreenActions,click:()->Unit){

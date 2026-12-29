@@ -233,7 +233,8 @@ class RoomsScreenTest {
         app.onNodeWithText("Living room").performClick()
         waitFor("Fern")
         app.onNodeWithText("About the room").performClick()
-        waitFor("Note")
+        // The switch comes after the tool rows. With nobody to edit and no note, there is no note heading to wait for.
+        waitFor("Outdoors")
 
         app.onNodeWithText("Readings").assertDoesNotExist()
         app.onNodeWithText("Grow lights").assertDoesNotExist()

@@ -49,8 +49,8 @@ class RoomsScreenRouteTest {
     }
     @Test fun shelfTileOpensItsDetailWithTheRoomBacklink() {
         var opened=""
-        ui.activityRule.scenario.onActivity{it.setContent{StiklingTheme{ShelfPhotosScreen(c,{}, { id,mark,room->
-            Assert.assertFalse(mark);Assert.assertTrue(room);opened=id },id(1))}}}
+        ui.activityRule.scenario.onActivity{it.setContent{StiklingTheme{ShelfPhotosScreen(c,{}, { id,mark->
+            Assert.assertFalse(mark);opened=id },id(1))}}}
         shown("None marked");ui.onNodeWithText("None marked").performScrollTo().performClick();Assert.assertEquals(id(3),opened)
         ui.activityRule.scenario.onActivity{it.setContent{StiklingTheme{ShelfPhotoScreen(c,opened,{}, {},fromRoom=true)}}}
         shown("Green room");ui.onNodeWithText("Mark plants").performScrollTo().performClick();shown("Which plant is it?")
@@ -71,7 +71,7 @@ class RoomsScreenRouteTest {
     private fun assertShelfBackLabelsAndRoutes() {
         var exited=0
         ui.activityRule.scenario.onActivity{it.setContent{StiklingTheme{
-            ShelfPhotosScreen(c,{exited++},{_,_,_->})
+            ShelfPhotosScreen(c,{exited++},{_,_->})
         }}}
         val more=ui.activity.getString(R.string.more)
         val add=ui.activity.getString(R.string.shelf_photos_add_photo)

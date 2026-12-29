@@ -173,25 +173,17 @@ internal fun OpenPages(
             "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label, openPage = open)
             "readings" -> RoomReadingsScreen(view, id, back)
             "lights" -> RoomGrowLightsScreen(view, id, back)
-            "shelf" -> ShelfPhotosScreen(view, back, { photoId, marking, fromRoom ->
-                val kind = when {
-                    fromRoom && marking -> "shelfphoto-room-mark"
-                    fromRoom -> "shelfphoto-room"
-                    marking -> "shelfphoto-mark"
-                    else -> "shelfphoto"
-                }
-                open("$kind:$photoId")
+            "shelf" -> ShelfPhotosScreen(view, back, { photoId, marking ->
+                open((if (marking) "shelfphoto-mark" else "shelfphoto") + ":$photoId")
             }, placeFilter = id.ifEmpty { null },
                 // From a room its own name is said, which the list of plants is not
                 backLabel = label.takeIf { it == R.string.plants_back })
-            "shelfphoto", "shelfphoto-room", "shelfphoto-mark", "shelfphoto-room-mark" -> {
-                val kind = page.substringBefore(':')
-                val fromRoom = kind.contains("room")
-                val marking = kind.contains("mark")
+            "shelfphoto", "shelfphoto-mark" -> {
+                val marking = page.startsWith("shelfphoto-mark:")
                 ShelfPhotoScreen(view, id, onBack = { back() }, openSubject = { subject ->
                     if (subject.kind == SubjectType.Plant) open("plant:${subject.id}")
                     else open("propagation:${subject.id}")
-                }, fromRoom = fromRoom, marking = marking)
+                }, marking = marking)
             }
             // For someone who can't edit a wish, who gets the list in place of its form
             "wishlist" -> WishlistScreen(view, back)

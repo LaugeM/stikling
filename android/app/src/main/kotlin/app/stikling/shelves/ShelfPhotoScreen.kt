@@ -3,6 +3,7 @@ package app.stikling.shelves
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,6 +65,12 @@ internal fun ShelfPhotoScreen(collection:CollectionView,photoId:String,onBack:(S
         is ShelfBack.Subject -> destination.item.name
     }
     RoomsHost(collection,"shelf-photo:"+photoId+":"+markSubject+":"+fromRoom,{onBack(back)},parent){s,a,lang->
+        // Also when the phone was turned while the photo was being deleted
+        LaunchedEffect(a.finished) {
+            val done=a.finished ?: return@LaunchedEffect
+            a.taken()
+            if(done.form=="delete|"+photoId) onBack(back)
+        }
         Snapshot(s,collection.revision,a.refresh,lang,{s.shelfView(lang)}){pages->
             val (model,dates)=pages ?: return@Snapshot
             val page=model.detail(photoId,markSubject,fromRoom,marking)
@@ -80,6 +87,8 @@ internal fun ShelfPhotoScreen(collection:CollectionView,photoId:String,onBack:(S
             LaunchedEffect(markId,page.dots,picking) {
                 if(picking && page.dots.any {it.id==markId}) {selected=markId;picking=false}
             }
+            // Back closes the list of plants before it leaves the photo
+            RoomBackWhile(picking && markMode && page.mayEdit) { picking=false }
             fun pick(p:ShelfPoint){if(!page.mayEdit||!markMode||a.busy)return;x=p.x;y=p.y;picking=true;search="";markId=UUID.randomUUID().toString()}
             val label=stringResource(R.string.shelf_photos_photo_alt,title)
             val accessible=stringResource(R.string.shelf_photos_mark_keys_label)
@@ -112,9 +121,13 @@ internal fun ShelfPhotoScreen(collection:CollectionView,photoId:String,onBack:(S
                     RoomTextButton(onClick={selected=if(selected==dot.id)null else dot.id},
                         modifier=Modifier.align(PhotoLabelAt(dot.point)).widthIn(min=48.dp)
                             .semantics{contentDescription=nm}){
+                        // A name needs a ground of its own to be read over any picture
+                        val pill = if(showName) Modifier.background(MaterialTheme.colorScheme.surface,RoundedCornerShape(12.dp))
+                            .padding(horizontal=8.dp,vertical=4.dp) else Modifier
                         Text(
                             if(showName) nm else "", style=MaterialTheme.typography.labelLarge,
-                            modifier=Modifier.drawWithContent { if(belowPhoto[dot.id] != true) drawContent() },
+                            color=MaterialTheme.colorScheme.onSurface,
+                            modifier=Modifier.drawWithContent { if(belowPhoto[dot.id] != true) drawContent() }.then(pill),
                             onTextLayout={ layout ->
                                 if (showName && layout.hasVisualOverflow) belowPhoto[dot.id] = true
                                 else belowPhoto.remove(dot.id)
@@ -181,7 +194,7 @@ internal fun ShelfPhotoScreen(collection:CollectionView,photoId:String,onBack:(S
             if(page.mayEdit)RoomTextButton(onClick={deletion=true},enabled=!a.busy){Text(stringResource(R.string.shelf_photos_delete_photo))}
             if(deletion)AlertDialog(onDismissRequest={deletion=false},text={Text(stringResource(R.string.shelf_photos_delete_confirm))},
                 confirmButton={RoomTextButton(enabled=!a.busy,onClick={
-                    a.run(done={deletion=false;onBack(page.back)}){s.removePicture(photoId)}
+                    a.run(done={deletion=false},result={RoomDone("delete|"+photoId)}){s.removePicture(photoId)}
                 }){Text(stringResource(R.string.r7_remove))}},
                 dismissButton={RoomTextButton(onClick={deletion=false}){Text(stringResource(R.string.r7_cancel))}})
         }

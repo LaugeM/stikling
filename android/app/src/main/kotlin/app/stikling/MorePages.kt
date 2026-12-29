@@ -8,7 +8,6 @@ import app.stikling.orders.OrdersScreen
 import app.stikling.ownkinds.KindsOfCareScreen
 import app.stikling.ownkinds.MeasurementKindsScreen
 import app.stikling.pots.PotsScreen
-import app.stikling.rooms.RoomsScreen
 import app.stikling.sitter.SitterSheet
 import app.stikling.sellers.SellersScreen
 import app.stikling.supplies.SuppliesScreen
@@ -119,7 +118,7 @@ internal sealed interface MoreDestination {
 
     @Serializable data object Rooms : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            RoomsScreen(collection, onBack = back, openPage = { open(RoomToolDestination(it)) })
+            RoomsWithPages(collection, back)
         }
     }
 

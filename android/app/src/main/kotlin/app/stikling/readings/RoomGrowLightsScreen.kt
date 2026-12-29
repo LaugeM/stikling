@@ -15,7 +15,7 @@ import app.stikling.problems.Title
 import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.core.lights.RoomScreenEdits
-import app.stikling.edits.FormQuestion
+import app.stikling.core.sync.guid
 import app.stikling.core.today.DaylightToday
 import kotlin.math.*
 import kotlin.time.DurationUnit
@@ -27,55 +27,76 @@ private val lampLabels=linkedMapOf("name" to R.string.r7_lampname,"placeId" to R
 @Composable
 internal fun RoomGrowLightsScreen(collection:CollectionView,placeId:String,onBack:()->Unit){
     RoomsHost(collection,"grow-lights:"+placeId,onBack,stringResource(R.string.rooms_title)){s,a,lang->
-        val d=rememberRoomDraft(); val q=remember{mutableStateOf<FormQuestion?>(null)}
-        CompositionLocalProvider(RoomQuestions provides q){
-            Snapshot(s,collection.revision,a.refresh,lang,{s.lamps(placeId)}){page->
-                if(page==null){Text(stringResource(R.string.rooms_gone));return@Snapshot}
-                val title = stringResource(R.string.r7_lampsheading)
-                RoomParent(if (d.open && s.active.canEdit) title else page.places.nameOf(page.here))
-                Title(title)
-                if (!d.open || !s.active.canEdit) {
-                    // Visual orientation only: the title and lamp names already announce the same subject.
-                    Box(Modifier.clearAndSetSemantics {}) { Muted(stringResource(R.string.r7_lampsintro)) }
+        val d=rememberRoomDraft(s.active.person)
+        RoomGuard(s,a,d,"grow-light")
+        CloseWhenSaved(a,d)
+        Snapshot(s,collection.revision,a.refresh,lang,{s.lamps(placeId)}){page->
+            if(page==null)return@Snapshot
+            val here=page.here
+            val editing=d.open && s.active.canEdit
+            // A room removed elsewhere still has its open form, so what was typed isn't gone with it
+            if(here==null && !editing){Text(stringResource(R.string.rooms_gone));return@Snapshot}
+            val title = stringResource(R.string.r7_lampsheading)
+            RoomParent(if (editing) title else page.places.nameOf(here))
+            Title(title)
+            if (!editing) {
+                // Visual orientation only: the title and lamp names already announce the same subject.
+                Box(Modifier.clearAndSetSemantics {}) { Muted(stringResource(R.string.r7_lampsintro)) }
+            }
+            page.daylight?.let { DaylightLine(it) }
+            if(editing){
+                Heading(stringResource(if(d.existing)R.string.r7_lampsheetedit else R.string.r7_lampsheetadd))
+                val where=d.values["placeId"].orEmpty()
+                val lit=page.places.find(where)?.id
+                val boxProblems=listOf("watts","hoursPerDay").mapNotNull { name ->
+                    numberProblem(name,d.values[name].orEmpty())?.let { name to it }
+                }.toMap()
+                val labels=lampLabels.mapValues { stringResource(it.value) }
+                if(here==null) Text(stringResource(R.string.rooms_gone),Modifier.live())
+                Panel {
+                    BoxField(d,"name",stringResource(R.string.r7_lampname),60,a)
+                    Text(stringResource(R.string.r7_lamplights))
+                    page.places.live.forEach { p->RadioRow(page.places.nameOf(p.id) ?: p.name,lit==p.id,a){d.set("placeId",p.id)} }
+                    if(lit==null) Text(stringResource(R.string.r7_lampneedsplace),Modifier.live())
+                    for(name in listOf("watts","hoursPerDay","notes"))BoxField(d,name,labels.getValue(name),actions=a,
+                        number=name!="notes",problem=boxProblems[name]?.let { stringResource(it) })
                 }
-                page.daylight?.let { DaylightLine(it) }
-                if(d.open && s.active.canEdit){
-                    Heading(stringResource(if(d.existing)R.string.r7_lampsheetedit else R.string.r7_lampsheetadd))
-                    Panel {
-                        BoxField(d,"name",stringResource(R.string.r7_lampname),60,a)
-                        Text(stringResource(R.string.r7_lamplights))
-                        val where=d.values["placeId"].orEmpty()
-                        RadioRow("—",where.isEmpty(),a){d.set("placeId","")}
-                        page.places.live.forEach { p->RadioRow(page.places.nameOf(p.id) ?: p.name,where==p.id,a){d.set("placeId",p.id)} }
-                        for(name in listOf("watts","hoursPerDay","notes"))BoxField(d,name,stringResource(lampLabels.getValue(name)),actions=a)
-                    }
-                    FormControls(d,a,lampLabels,save={ans->
-                        val id=d.id;val raw=d.raw(s,"growLights");val boxes=d.values
-                        val touched=boxes.filter{(k,v)->d.initial.box(k)!=v}.keys
-                        a.run(q.value,d::close){s.lampSave(id,placeId,raw,boxes,touched,ans)}
-                    },enabled=d.values["name"].orEmpty().isNotBlank(),remove=if(!d.existing)null else ({
-                        val raw=requireNotNull(d.raw(s,"growLights"));a.run(done=d::close){s.removeLamp(raw.key.id,raw)}
+                val removed=stringResource(R.string.shelf_photos_place_removed)
+                val opening=d.form
+                FormControls(d,a,label={ labels[it] ?: it },shown={ field,value ->
+                    if(field=="placeId") page.places.nameOf(guid(value)) ?: removed else value
+                },save={ans->
+                    val id=d.id;val raw=d.raw(s,"growLights");val boxes=d.values
+                    val touched=boxes.filter{(k,v)->d.initial.box(k)!=v}.keys
+                    a.run(asks=true,result={RoomDone(opening)}){s.lampSave(id,raw,boxes,touched,ans)}
+                },enabled=d.values["name"].orEmpty().isNotBlank() && lit!=null && boxProblems.isEmpty(),
+                    remove=if(!d.existing)null else ({
+                        val raw=requireNotNull(d.raw(s,"growLights"))
+                        a.run(result={RoomDone(opening)}){s.removeLamp(raw.key.id,raw)}
                     }))
-                } else {
-                    if(page.rows.isEmpty())Muted(stringResource(R.string.r7_lampsnone))
-                    page.rows.forEach { lamp->
-                        val data=RoomScreenEdits.fields(lamp.raw.data,RoomScreenEdits.lamp)
-                        val label=buildList {
-                            add(data.box("name"));data.box("watts").takeIf{it.isNotBlank()}?.let{add(stringResource(R.string.r7_lampwatts,it))}
-                            data.box("hoursPerDay").takeIf{it.isNotBlank()}?.let {add(stringResource(R.string.r7_lamphours,
-                                if(lang.startsWith("da")) it.replace('.',',') else it))}
-                            if(lamp.inherited)add(stringResource(R.string.r7_lampfromroom))
-                        }.joinToString(" · ")
-                        Panel {
-                            if(s.active.canEdit) RoomTextButton(onClick={d.start(lamp.raw,RoomScreenEdits.lamp.associateWith(data::box))}){Text(label)}
-                            else Body(label)
-                        }
+            } else if(here!=null) {
+                if(page.rows.isEmpty())Muted(stringResource(R.string.r7_lampsnone))
+                page.rows.forEach { lamp->
+                    val data=RoomScreenEdits.fields(lamp.raw.data,RoomScreenEdits.lamp)
+                    val label=buildList {
+                        add(data.box("name"));data.box("watts").takeIf{it.isNotBlank()}?.let{add(stringResource(R.string.r7_lampwatts,it))}
+                        data.box("hoursPerDay").takeIf{it.isNotBlank()}?.let {add(stringResource(R.string.r7_lamphours,
+                            if(lang.startsWith("da")) it.replace('.',',') else it))}
+                        if(lamp.inherited)add(stringResource(R.string.r7_lampfromroom))
+                    }.joinToString(" · ")
+                    Panel {
+                        if(s.active.canEdit) RoomTextButton(onClick={
+                            // A lamp can still point at a room or spot that was merged into another
+                            val at=page.places.find(guid(data.box("placeId")))?.id.orEmpty()
+                            d.start(lamp.raw,RoomScreenEdits.lamp.associateWith(data::box)+("placeId" to at))
+                        }){Text(label)}
+                        else Body(label)
                     }
-                    val name=stringResource(R.string.r7_lampdefaultname)
-                    if(s.active.canEdit) PrimaryButton(stringResource(R.string.r7_lampadd), true, {
-                        d.start(null,mapOf("name" to name,"placeId" to page.here,"watts" to "","hoursPerDay" to "","notes" to ""))
-                    })
                 }
+                val name=stringResource(R.string.r7_lampdefaultname)
+                if(s.active.canEdit) PrimaryButton(stringResource(R.string.r7_lampadd), true, {
+                    d.start(null,mapOf("name" to name,"placeId" to here,"watts" to "","hoursPerDay" to "","notes" to ""))
+                })
             }
         }
     }
