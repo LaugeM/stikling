@@ -236,6 +236,7 @@ private fun Content(nav: ProblemNav, book: ProblemBook) {
             "step" -> TreatPage(nav, book, case, onStep = true)
             "trap" -> TrapPage(nav, book, case)
             "follow" -> FollowPage(nav, book, case)
+            "makePlan" -> if (nav.canEdit) app.stikling.treatments.MakePlan(nav, book, case)
             "move" -> MovePage(nav, book, case)
             else -> FoundPage(nav, book, case)
         }

@@ -58,8 +58,9 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
             if (view.isCheck) {
                 SecondaryButton(words.text(R.string.problems_case_found_some), nav.enabled, { nav.open("found:${case.id}") })
             }
-            if (view.case.status == PestCaseStatus.Active && !view.case.planRunning && book.plans.isNotEmpty()) {
-                SecondaryButton(words.text(R.string.problems_case_follow_plan), nav.enabled, { nav.open("follow:${case.id}") })
+            if (view.case.status == PestCaseStatus.Active && !view.case.planRunning) {
+                if (nav.hasTreatmentPages) SecondaryButton(words.text(R.string.treatment_screen_make_plan), nav.enabled, { nav.open("makePlan:${case.id}") })
+                if (book.plans.isNotEmpty()) SecondaryButton(words.text(R.string.problems_case_follow_plan), nav.enabled, { nav.open("follow:${case.id}") })
             }
             QuietButton(words.text(R.string.problems_app_edit), nav.enabled, { nav.open("edit:${case.id}") })
         }

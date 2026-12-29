@@ -1,4 +1,5 @@
 <resources>
+    <string name="treatment_screen_make_plan">Lav en behandlingsplan</string>
     <string name="treatment_screen_start">Start dagens behandling</string>
     <string name="treatment_screen_continue">Fortsæt dagens behandling</string>
     <string name="treatment_screen_other">Log en behandling</string>

@@ -1,6 +1,7 @@
 package app.stikling.treatments
 
 import app.stikling.ActiveRecords
+import app.stikling.core.edits.*
 import app.stikling.core.problems.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -21,6 +22,7 @@ internal fun JsonObject.field(name: String): JsonElement? =
 private fun RawRecord.live() = data.field("deletedAt").let { it == null || it == JsonNull }
 
 /** Desired states, not toggle commands. Retrying a tick cannot undo it. */
+@kotlinx.serialization.Serializable
 internal data class TickChange(val ids: List<String>, val on: Boolean)
 
 internal class TreatmentSession(
@@ -60,15 +62,15 @@ internal class TreatmentSession(
         return true
     }
 
-    suspend fun savePlan(id: String, initial: String?, draft: TreatmentPlanDraft) = store.withPullLock {
+    suspend fun savePlan(id: String, initial: String?, draft: TreatmentPlanDraft, answers: EditAnswers = EditAnswers()) = store.withPullLock {
         mayWrite()
         require(draft.errors().isEmpty())
         val ctx = context(id)
         val current = row("treatmentPlans", id)
-        if (current != null && !current.live()) throw TreatmentChanged()
         if (initial == null) {
             val wanted = (draft.save(ctx, role) as RecordWrite.New).record
             if (current != null) {
+                if (!current.live()) throw TreatmentChanged()
                 // A restored creation may have committed before the screen received its result.
                 val same = listOf("name", "steps", "repeatAfterDays", "notes").all {
                     current.data.field(it) == wanted.data.field(it)
@@ -78,26 +80,23 @@ internal class TreatmentSession(
             } else commit(null, wanted)
         } else {
             val opened = RawRecord.read(owner.space, "treatmentPlans", initial)
-            if (current == null || current.key != opened.key || current.key.id != id) throw TreatmentChanged()
+            require(opened.key.id == id)
+            val base = EditBase.of(current, opened, answers, ctx)
             val change = draft.save(ctx, role, opened) as RecordWrite.Edit
             val wanted = opened.edit(change.edits)
-            val touched = listOf("name", "steps", "repeatAfterDays", "notes").filter {
-                opened.data.field(it) != wanted.data.field(it)
-            }
-            if (touched.isEmpty() || touched.all { wanted.data.field(it) == current.data.field(it) }) false
-            else {
-                if (touched.any { current.data.field(it) != opened.data.field(it) && current.data.field(it) != wanted.data.field(it) })
-                    throw TreatmentChanged()
-                val fresh = TreatmentPlanDraft.read(current.data)
-                val merged = fresh.copy(
-                    name = if ("name" in touched) draft.name else fresh.name,
-                    steps = if ("steps" in touched) draft.steps else fresh.steps,
-                    notes = if ("notes" in touched) draft.notes else fresh.notes,
-                    repeatAfterDays = if ("repeatAfterDays" in touched) draft.repeatAfterDays else fresh.repeatAfterDays,
-                )
-                val write = merged.save(ctx, role, current) as RecordWrite.Edit
-                commit(current, current.edit(write.edits))
-            }
+            val fields = listOf("name", "steps", "repeatAfterDays", "notes")
+            fun values(row: RawRecord) = JsonObject(fields.associateWith { row.data.field(it) ?: JsonNull })
+            val newer = values(base.row)
+            val merged = EditShape().merge(values(opened), values(wanted), newer, answers)
+            if (merged == newer && !base.comesBack) return@withPullLock false
+            // A step can have fields added by a newer app. Keep those even when choosing our step order.
+            val fresh = TreatmentPlanDraft.read(base.row.data).steps.associateBy { it.id }
+            val plan = TreatmentPlanDraft.read(merged)
+            val restored = plan.copy(steps = plan.steps.map { step ->
+                fresh[step.id]?.let { step.copy(original = it.original) } ?: step
+            })
+            val write = restored.save(ctx, role, base.row) as RecordWrite.Edit
+            commit(current, base.row.editToSave(write.edits))
         }
     }
 
@@ -107,7 +106,7 @@ internal class TreatmentSession(
         if (!current.live()) return@withPullLock false
         if (current != RawRecord.read(owner.space, "treatmentPlans", initial)) throw TreatmentChanged()
         val write = TreatmentPlanEntry(current, TreatmentPlanDraft.read(current.data)).delete(context(id), role).single() as RecordWrite.Edit
-        commit(current, current.edit(write.edits))
+        commit(current, current.editToSave(write.edits))
     }
 
     suspend fun round(caseId: String, knownId: String?, draftId: String): TreatmentChecklistPage? {
@@ -128,12 +127,18 @@ internal class TreatmentSession(
     suspend fun changeRound(
         opened: TreatmentRoundEntry,
         recipeChanged: Boolean, recipeId: String?, what: String?, noteChanged: Boolean, notes: String?,
-        tick: TickChange?, displayedRecipe: TreatmentPlanChoice? = null,
+        tick: TickChange?, displayedRecipe: TreatmentPlanChoice? = null, answers: EditAnswers = EditAnswers(),
     ): String? = store.withPullLock {
         mayWrite()
         val stored = row("pestTreatments", opened.id)
-        if (stored != null && !stored.live() || opened.original != null && stored == null) throw TreatmentChanged()
-        val page = round(opened.caseId, stored?.key?.id, opened.id) ?: throw TreatmentChanged()
+        val ctx = context(opened.id)
+        val base = opened.original?.let { EditBase.of(stored, it, answers, ctx) }
+        val page = if (base?.comesBack == true) {
+            // Validate the case and its current plants before putting a deleted treatment back.
+            TreatmentChecklistLoader(store, ctx).load(opened.caseId, opened.id, ctx.now.toLocalDateTime(zone).date,
+                language, role, base.row)
+        } else round(opened.caseId, stored?.key?.id, opened.id)
+        if (page == null) throw TreatmentChanged()
         var entry = page.entry
         if (entry.id != opened.id) throw TreatmentChanged()
         if (opened.original == null && listOf("occurredOn", "planStepId", "planRound").any {
@@ -142,28 +147,29 @@ internal class TreatmentSession(
         // For a new treatment the copied recipe and wait are facts about what the person saw.
         // Refresh eligibility and the case/step above, not the contents of that snapshot.
         if (stored == null && opened.original == null) entry = entry.copy(fields = opened.fields)
+        val recipeFields = listOf("recipeId", "what", "ingredients", "method", "daysBeforeEating")
+        var mine = opened
         if (recipeChanged) {
             val recipe = recipeId?.let { id ->
                 displayedRecipe?.takeIf { it.id.equals(id, true) } ?: throw TreatmentChanged()
             }
-            val chosen = entry.useRecipe(recipe, what)
-            val recipeFields = listOf("recipeId", "what", "ingredients", "method", "daysBeforeEating")
-            if (recipeFields.any { entry.fields.field(it) != opened.fields.field(it) && entry.fields.field(it) != chosen.fields.field(it) })
-                throw TreatmentChanged()
-            entry = chosen
+            mine = mine.useRecipe(recipe, what)
         }
-        if (noteChanged) {
-            val desired = entry.note(notes)
-            if (opened.notes != entry.notes && desired.notes != entry.notes) throw TreatmentChanged()
-            entry = desired
+        if (noteChanged) mine = mine.note(notes)
+        if (recipeChanged || noteChanged) {
+            val fields = recipeFields + "notes"
+            fun details(row: TreatmentRoundEntry) = JsonObject(fields.associateWith { row.fields.field(it) ?: JsonNull })
+            val newer = details(entry)
+            val merged = EditShape(groups = listOf(recipeFields)).merge(details(opened), details(mine), newer, answers)
+            val changed = merged.filter { (k, v) -> v != newer[k] }
+            entry = entry.copy(fields = JsonObject(entry.fields.filterKeys { k -> changed.keys.none { it.equals(k, true) } } + changed))
         }
-        val ctx = context(opened.id)
         val initial = entry.original
         var result = initial
         if (initial != null && (recipeChanged || noteChanged) && entry.fields != page.entry.fields) {
             val write = entry.write(ctx, role, tick = false) as? RecordWrite.Edit
             if (write != null) {
-                result = initial.edit(write.edits)
+                result = initial.editToSave(write.edits)
                 entry = entry.copy(original = result, fields = result.data)
             }
         }
@@ -176,11 +182,11 @@ internal class TreatmentSession(
                 entry = entry.withTicks(TreatmentTicks.group(old, tick.ids, tick.on))
                 result = when (val write = checkNotNull(entry.write(ctx, role, tick = true))) {
                     is RecordWrite.New -> write.record
-                    is RecordWrite.Edit -> requireNotNull(result).edit(write.edits)
+                    is RecordWrite.Edit -> requireNotNull(result).editToSave(write.edits)
                 }
             }
         }
-        commit(initial, result)
+        commit(stored, result)
         result?.key?.id
     }
 }

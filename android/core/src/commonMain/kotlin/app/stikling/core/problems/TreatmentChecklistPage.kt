@@ -95,7 +95,7 @@ class TreatmentChecklistLoader(private val store: RecordStore, private val conte
     private val space get() = context.space
 
     /** Missing, deleted, non-treatment, or wrong-case deep links return no page. An existing treatment can belong to a closed case. */
-    suspend fun load(caseId: String, treatmentId: String?, today: LocalDate, language: String, role: CollectionRole): TreatmentChecklistPage? {
+    suspend fun load(caseId: String, treatmentId: String?, today: LocalDate, language: String, role: CollectionRole, restored: RawRecord? = null): TreatmentChecklistPage? {
         val caseKey = id(caseId)
         val caseRow = store.find(RecordKey(space,"pestCases",caseKey))?.takeIf { it.live(context) } ?: return null
         val c = caseRow.data
@@ -109,7 +109,11 @@ class TreatmentChecklistLoader(private val store: RecordStore, private val conte
             planStartedOn=c.date("planStartedOn"),planStoppedOn=c.date("planStoppedOn"),planRepeatAfterDays=c.planInt("planRepeatAfterDays"))
         if (treatmentId == null && !parent.isOpen) return null
         val recipes = TreatmentPlanLoader(store,space).recipes(language)
-        val rows = if (treatmentId == null) store.list(space,"pestTreatments") else listOfNotNull(store.find(RecordKey(space,"pestTreatments",id(treatmentId))))
+        val rows = if (treatmentId == null) store.list(space,"pestTreatments") else {
+            val key = RecordKey(space,"pestTreatments",id(treatmentId))
+            require(restored == null || restored.key == key)
+            listOfNotNull(restored ?: store.find(key))
+        }
         val treatments = rows.filter { it.live(context) && it.data.idAt("caseId") == caseKey }.map { row ->
             val r = row.data
             val ordinal = r.ordinal("kind",kinds,0)

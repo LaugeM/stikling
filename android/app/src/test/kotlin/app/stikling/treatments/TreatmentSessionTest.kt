@@ -1,6 +1,9 @@
 package app.stikling.treatments
 
 import app.stikling.ActiveRecords
+import app.stikling.core.edits.*
+import app.stikling.problems.ProblemsSession
+import kotlinx.datetime.LocalDate
 import app.stikling.account.Login
 import app.stikling.core.problems.TreatmentPlanDraft
 import app.stikling.core.storage.*
@@ -181,5 +184,50 @@ class TreatmentSessionTest {
         memory.saveLocal(listOf(raw("pestTreatments", 11, """"deletedAt":"2026-12-17T10:16:00Z"""")))
         assertNull(s.round(tid(1), null, tid(11)))
         assertTrue(runCatching { s.changeRound(old, false, null, null, true, "Stale", null) }.isFailure)
+    }
+
+    @Test fun savingACasePlanCreatesItsOwnStepsAndNeverLeavesHalfASave() = runBlocking {
+        seedRound(memory)
+        val session = ProblemsSession(store, ActiveRecords(), fixedClock, TimeZone.UTC, "en")
+        val today = LocalDate.parse("2026-12-17")
+        session.makePlan(tid(1), tid(20), draft(), today)
+        val case = all("pestCases").single().data
+        assertEquals(tid(20), case.field("planId")!!.jsonPrimitive.content)
+        assertNotEquals(tid(21), case.field("planSteps")!!.jsonArray.single().jsonObject.field("id")!!.jsonPrimitive.content)
+        assertTrue(runCatching { session.makePlan(tid(1), tid(22), draft(), today) }.isFailure)
+        assertEquals(1, all("treatmentPlans").size)
+    }
+
+    @Test fun planAnswersApplyOnlyToTheVersionTheEditorSaw() = runBlocking {
+        val s = session()
+        s.savePlan(tid(20), null, draft())
+        val open = stored(20)
+        s.savePlan(tid(20), open.json, draft("Elsewhere"))
+        suspend fun save(answers: EditAnswers) = s.savePlan(tid(20), open.json, draft("Mine"), answers)
+        val ask = runCatching { save(EditAnswers()) }.exceptionOrNull() as AskFirst
+        val conflict = (ask.question as EditQuestion.Newer).conflicts.single()
+        assertFalse(save(EditAnswers().pick(conflict, EditChoice.Newer)))
+        val mine = EditAnswers().pick(conflict, EditChoice.Mine)
+        assertTrue(save(mine))
+        assertEquals("Mine", stored(20).data.field("name")!!.jsonPrimitive.content)
+        s.savePlan(tid(20), stored(20).json, draft("Another edit"))
+        assertTrue(runCatching { save(mine) }.exceptionOrNull() is AskFirst)
+    }
+
+    @Test fun choosingTheNewerNoteStillSavesTheTick() = runBlocking {
+        seedRound(memory)
+        val s = session()
+        val r = raw("pestTreatments", 11, """"caseId":"${tid(1)}","kind":"Treated","occurredOn":"2026-12-17","treatedPlantIds":[],"notes":"Before"""")
+        memory.saveLocal(listOf(r))
+        val opened = checkNotNull(s.round(tid(1), tid(11), tid(77))).entry
+        s.changeRound(opened, false, null, null, true, "Elsewhere", null)
+        suspend fun tick(answers: EditAnswers) = s.changeRound(opened, false, null, null, true, "Mine",
+            TickChange(listOf(tid(2)), true), answers = answers)
+        val ask = runCatching { tick(EditAnswers()) }.exceptionOrNull() as AskFirst
+        val conflict = (ask.question as EditQuestion.Newer).conflicts.single()
+        tick(EditAnswers().pick(conflict, EditChoice.Newer))
+        val saved = checkNotNull(s.round(tid(1), tid(11), tid(77))).entry
+        assertEquals("Elsewhere", saved.notes)
+        assertEquals(listOf(tid(2)), saved.ticks)
     }
 }
