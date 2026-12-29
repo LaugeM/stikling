@@ -3,6 +3,9 @@ package app.stikling
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -28,6 +31,18 @@ class MoreStackTest {
     private fun restore(stack: MoreStack): MoreStack = with(MoreStack.saver) {
         val saved = checkNotNull(SaverScope { true }.save(stack))
         checkNotNull(restore(saved))
+    }
+
+    @Test
+    fun moreHasHeadingsForTheGroupsWithPages() {
+        app.onNodeWithText("More").performClick()
+        val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        for (title in listOf("CARE", "COLLECTION", "ROOMS", "SUPPLIES", "SETTINGS")) {
+            app.onNodeWithText(title).assert(heading)
+        }
+        app.onNodeWithText("LOOK UP").assertDoesNotExist()
+        app.onNodeWithText("All supplies").assertExists()
+        app.onNodeWithText("Sellers").assertExists()
     }
 
     @Test
