@@ -1,5 +1,6 @@
 package app.stikling.plants
 
+import app.stikling.core.model.displayNameOrder
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -338,7 +339,7 @@ private fun TogetherSheet(doing: PlantDoing, standing: PlantStanding) {
     val plants = remember(offers, language) {
         offers?.choices?.plants.orEmpty().map { it.plant }.filter { it.inCollection && it.id != row.plant.id }
             .map { Triple(it.genus.equals(row.plant.genus, ignoreCase = true) && !it.genus.isNullOrBlank(), it.id, doing.names.plant(it).text) }
-            .sortedWith(compareByDescending<Triple<Boolean, String, String>> { it.first }.thenBy(java.text.Collator.getInstance(java.util.Locale.forLanguageTag(language))) { it.third })
+            .sortedWith(compareByDescending<Triple<Boolean, String, String>> { it.first }.thenBy(displayNameOrder(language)) { it.third })
             .map { it.second to it.third }
     }
     val into = plants.firstOrNull { it.first == doing.draft.pick }

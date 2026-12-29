@@ -1,5 +1,6 @@
 package app.stikling.settings
 
+import app.stikling.core.model.displayNameOrder
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,7 +53,6 @@ import app.stikling.plantform.PickField
 import app.stikling.plantform.PickSheet
 import app.stikling.plantform.TextBox
 import app.stikling.rooms.Hint
-import java.text.Collator
 import java.time.Month
 import java.time.format.TextStyle
 import java.util.Locale
@@ -183,7 +183,7 @@ private fun LatitudeSetting(settings: PersonalSettings, page: SyncedSettingsPage
     }
     val language = stringResource(R.string.today_language)
     val names = remember(language) {
-        val order = Collator.getInstance(Locale.forLanguageTag(language))
+        val order = displayNameOrder(language)
         cities.map { it.name to it.name }.sortedWith(compareBy<Pair<String, String>, String>(order) { it.second })
     }
     val picked = cities.firstOrNull { it.latitude == page.latitude }?.name

@@ -99,7 +99,8 @@ object SellerPageLoader {
         val plants = linked("plants")
         val batches = linked("propagations")
         val entries = live.map { it.copy(plantCount=plants[it.seller.id].orEmpty().size,batchCount=batches[it.seller.id].orEmpty().size) }
-        val byName = Comparator<SellerEntry> { a,b -> sellerCompare(a.seller.name,b.seller.name,language) }
+        val names = displayNameOrder(language)
+        val byName = compareBy<SellerEntry, String>(names) { it.seller.name }
         val list = entries.sortedWith(compareByDescending<SellerEntry>{it.plantCount+it.batchCount}.then(byName))
         val requested = guid(sellerId)
         val found = targets.find(requested)
@@ -124,7 +125,7 @@ object SellerPageLoader {
                 plant && d.bool("livesElsewhere") == true, if (plant) d.text("livesWith")?.let(DotNetText::trim)?.ifEmpty { null } else null,
                 if (plant) d.idAt("pottedWithPlantId") else null)
         }
-        val mine = plants[found].orEmpty().map { thing(it,true) }.sortedWith { a,b -> sellerCompare(a.name,b.name,language) }
+        val mine = plants[found].orEmpty().map { thing(it,true) }.sortedWith(compareBy(names) { it.name })
         val cuttings = batches[found].orEmpty().map { thing(it,false) }
         val caught = mutableSetOf<String>()
         val withPests = mutableSetOf<String>()
@@ -148,40 +149,3 @@ object SellerPageLoader {
             rows["sellers"].orEmpty().last { it.idAt("id")==found }))
     }
 }
-
-// These marks have primary weights on the web. Some JDK collators instead demote spaces
-// and hyphens or assign different weights to punctuation. The C# reference checks every mark.
-private val sellerMarks = " _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~\$".toList()
-private val markWeights = sellerMarks.mapIndexed { i,c -> c to ("!" + i.toString().padStart(2,'0')) }.toMap()
-private fun needsWeights(da: Boolean) = (sellerMarks.map { "p"+it+"z" } + "p0z")
-    .zipWithNext().any { (x,y) -> compareNames(x,y,da) >= 0 }
-private val needsEnglishWeights by lazy { needsWeights(false) }
-private val needsDanishWeights by lazy { needsWeights(true) }
-private val needsDanishCaseFold by lazy { compareNames("GROSS","Gross",true) != 0 }
-private val danishDoubleA = Regex("aa|Aa|AA")
-
-private fun sellerCompare(a: String, b: String, language: String): Int {
-    val da = language.substringBefore('-').equals("da",true)
-    val mapMarks = if (da) needsDanishWeights else needsEnglishWeights
-    fun key(s: String): String {
-        val normalized = if (!da) s else {
-            val joined = s.replace(danishDoubleA,"å")
-            // ICU contracts aa, Aa and AA, but not aA. On a case-sensitive JDK
-            // table fold only after that decision. The ignored joiner keeps the
-            // two separate letters apart instead of introducing a new contraction.
-            if (needsDanishCaseFold) joined.replace("aA","a\u200da").lowercase() else joined
-        }
-        if (!mapMarks) return normalized
-        // Every literal marker is encoded too. No input punctuation can collide with its
-        // encoded counterpart. Compare whole keys so accents never outrank later letters.
-        return buildString {
-            for (c in normalized) {
-                val weight = markWeights[c]
-                if (weight == null) append(c) else append(weight)
-            }
-        }
-    }
-    return if (da) compareNames(key(a),key(b),true) else compareEnglishSellerNames(key(a),key(b))
-}
-
-internal expect fun compareEnglishSellerNames(a: String, b: String): Int

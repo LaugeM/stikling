@@ -10,7 +10,7 @@ class DisplayNameOrderTest {
     fun todayAndOtherListsFollowCurrentCultureIgnoreCase() {
         val names = listOf("Aal", "aAl", "Z", "œ", "oe", "ß", "ss", "a-b", "a b", "ab")
         fun check(language: String, expected: List<String>) {
-            assertEquals(expected, names.sortedWith(displayNameOrder(language == "da-DK")), language)
+            assertEquals(expected, names.sortedWith(displayNameOrder(language)), language)
             assertEquals(expected, names.sortedBy { it.sortName(language) }, language)
         }
         check("en-US", listOf("a b", "a-b", "Aal", "aAl", "ab", "oe", "œ", "ss", "ß", "Z"))

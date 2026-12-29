@@ -95,4 +95,4 @@ internal class NameOrder(private val text: String, private val danish: Boolean) 
     override fun compareTo(other: NameOrder) = compareNames(text, other.text, danish)
 }
 
-internal expect fun compareNames(a: String, b: String, da: Boolean): Int
+internal fun compareNames(a: String, b: String, da: Boolean) = displayNameOrder(da).compare(a, b)
