@@ -18,6 +18,19 @@ class SaveIdentifiedTest {
         """{"id":"${id(1)}","nickname":"Gift","startedOn":"2025-01-02","future":{"keep":true}$extra}""")
 
     @Test
+    fun aKnownParentAndAFinishedBatchAreLeftAlone() = runBlocking {
+        val parent = row("plants", ""","genus":"Aloe"""")
+        val inherited = row("propagations", ""","parentPlantId":"${id(1)}"""")
+        val ended = row("propagations", ""","stage":"Done"""")
+        store.saveLocal(listOf(parent))
+        for (batch in listOf(inherited, ended)) {
+            store.saveLocal(listOf(batch))
+            assertTrue(runCatching { saveIdentified(store, active, batch, "Ficus", "elastica") { true } }.isFailure)
+            assertEquals(batch.data, store.find(batch.key)!!.data)
+        }
+    }
+
+    @Test
     fun pagePicksSaveAGuessAndKeepNewerUnrelatedFields() = runBlocking {
         for (kind in listOf("plants", "propagations")) {
             val opened = row(kind)

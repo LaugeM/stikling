@@ -82,7 +82,7 @@ internal object NameChecks {
     /** The plant's checks, newest first by day, then by when they were written, then by id, as the web orders them. */
     suspend fun history(store: RecordStore, space: RecordSpace, plantId: String, qualifier: NameQualifier?, zone: TimeZone): NameCheckHistory {
         val target = guid(plantId) ?: return NameCheckHistory(needsChecking(qualifier), emptyList())
-        val checks = store.list(space, RecordKinds.nameChecks.name).mapNotNull { row ->
+        val checks = store.listReadable(space, RecordKinds.nameChecks.name).mapNotNull { row ->
             if (row.isDeleted()) return@mapNotNull null
             val data = row.data
             if (guid(data.text("plantId")) != target) return@mapNotNull null
@@ -199,7 +199,10 @@ private fun EvidencePick(picture: PlantPicture, picked: Boolean, name: String, p
     val colors = MaterialTheme.colorScheme
     Box(Modifier.size(64.dp).clip(ControlShape)
         .border(2.dp, if (picked) colors.primary else colors.outlineVariant, ControlShape)
-        .semantics(mergeDescendants = true) { selected = picked }
+        .semantics(mergeDescendants = true) {
+            selected = picked
+            contentDescription = label
+        }
         .clickable(role = Role.Button, onClick = pick)) {
         photos.Show(picture, name, Modifier.fillMaxSize())
     }
