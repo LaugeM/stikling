@@ -688,6 +688,8 @@ internal fun StiklingApp(
                                     key(collection.space.owner.name, collection.space.id, route) {
                                         destination.Content(MorePageContext(
                                             collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
+                                            addPlant = { selectTab(Tab.Plants, newPlant = true) },
+                                            addBatch = { selectTab(Tab.Propagate, newPropagation = true) },
                                         ))
                                     }
                                 }

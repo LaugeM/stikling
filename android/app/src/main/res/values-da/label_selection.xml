@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="label_selection_clear">Ryd</string>
+    <string name="label_selection_done">Færdig</string>
+    <string name="label_selection_print_label">Udskriv en etiket</string>
+    <string name="label_selection_print_label_hint">Til potten eller en pind</string>
+    <string name="label_selection_select">Vælg</string>
+    <string name="label_selection_select_all">Vælg alle viste</string>
+    <plurals name="label_selection_selected">
+        <item quantity="one">%1$d valgt</item>
+        <item quantity="other">%1$d valgt</item>
+    </plurals>
+</resources>

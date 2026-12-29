@@ -28,6 +28,13 @@ import kotlin.time.Instant
 data class FieldAddition(val id: String, val writes: List<RecordWrite>)
 data class ChangedPlants(val count: Int, val writes: List<RecordWrite>)
 
+/** A rule about choices that was broken. The web has its own message for each, with the limit in it. */
+sealed class FieldChoiceRefused(val max: Int) : IllegalArgumentException() {
+    class TooLong(max: Int) : FieldChoiceRefused(max)
+    class TooMany(max: Int) : FieldChoiceRefused(max)
+    class RenameTooLong(max: Int) : FieldChoiceRefused(max)
+}
+
 /** A snapshot for one action. Supply all field rows, including tombstones, and the relevant plants. */
 class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private val context: WriteContext,
                      private val role: CollectionRole, private val danish: Boolean = false) {
@@ -73,7 +80,9 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
 
     private fun validate(d: Definition) {
         require(DotNetText.trim(d.name).length in 1..40)
-        require(d.choices.size <= 50 && d.choices.all { DotNetText.trim(it).length in 1..40 })
+        if (d.choices.any { DotNetText.trim(it).length > 40 }) throw FieldChoiceRefused.TooLong(40)
+        require(d.choices.all { DotNetText.trim(it).isNotEmpty() })
+        if (d.choices.size > 50) throw FieldChoiceRefused.TooMany(50)
         require(names.distinct(d.choices).size == d.choices.size)
     }
 
@@ -251,7 +260,8 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
         val row = live(id)
         val field = row.definition()
         val target = DotNetText.trim(to)
-        require(target.length in 1..40)
+        if (target.length > 40) throw FieldChoiceRefused.TooLong(40)
+        require(target.isNotEmpty())
         val index = field.choices.indexOfFirst { names.equal(it, from) }
         val other = field.choices.indexOfFirst { names.equal(it, target) }
         val merge = other >= 0 && other != index
@@ -266,7 +276,7 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
             if (lines.none { names.equal(it, from) }) return@mapNotNull null
             val next = names.join(lines.map { if (names.equal(it, from)) spelling else it }, choices)
             if (next == null || next == old) return@mapNotNull null
-            require(next.length <= 200)
+            if (next.length > 200) throw FieldChoiceRefused.RenameTooLong(200)
             plantWrite(plant, id, next)
         }
         val definition = if (index >= 0) {
