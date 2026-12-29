@@ -29,6 +29,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.BorderStroke
 import app.stikling.R
+import app.stikling.core.care.SubjectType
+import app.stikling.identify.IdentifyButton
 import app.stikling.core.care.WateringForm
 import app.stikling.core.names.NameField
 import app.stikling.core.names.NameSuggester
@@ -119,7 +121,7 @@ internal fun ChoiceBox(ui: FormUi, key: String, label: Int, names: List<String>,
 internal fun NameGroup(ui: FormUi, numberOnTop: Boolean, openSure: Boolean) {
     val draft = ui.draft
     Group(R.string.plant_form_name) {
-        BotanicalBoxes(ui, identify = app.stikling.core.care.SubjectType.Plant)
+        BotanicalBoxes(ui, identify = SubjectType.Plant)
         Sureness(ui, openSure)
         PlainBox(ui, "nickname", R.string.plant_form_nickname, R.string.plant_form_nickname_example, R.string.plant_form_name_hint)
         if (numberOnTop) NumberOnPot(ui)
@@ -144,12 +146,13 @@ internal fun Sureness(ui: FormUi, open: Boolean) {
 internal fun BotanicalBoxes(
     ui: FormUi, genusExample: Int = R.string.plant_form_genus_example, speciesExample: Int = R.string.plant_form_species_example,
     cultivarExample: Int? = R.string.plant_form_cultivar_example,
-    identify: app.stikling.core.care.SubjectType? = null,
+    identify: SubjectType? = null,
 ) {
     val draft = ui.draft
     NameBoxes(
-        identify = {
-            if (identify != null) app.stikling.identify.IdentifyButton(draft.id, identify, draft.isNew) { suggestion ->
+        identify = { clearSearch ->
+            if (identify != null) IdentifyButton(draft.id, identify, draft.isNew) { suggestion ->
+                clearSearch()
                 ui.update { current ->
                     val cultivar = suggestion.cultivar(current.text("genus"), current.text("species"), current.text("cultivar"))
                     val named = current.write("genus", suggestion.genus).write("species", suggestion.species).write("cultivar", cultivar)
@@ -194,7 +197,7 @@ internal fun NameBoxes(
     cultivarExample: Int? = R.string.plant_form_cultivar_example,
     suggestedLabel: Int = R.string.plant_form_suggested,
     nowLabel: Int = R.string.plant_form_now,
-    identify: @Composable () -> Unit = {},
+    identify: @Composable (() -> Unit) -> Unit = {},
 ) {
     var typing by remember { mutableStateOf<NameField?>(null) }
     val focus = remember { NameField.entries.associateWith { FocusRequester() } }
@@ -217,14 +220,17 @@ internal fun NameBoxes(
         }?.let { focus.getValue(it).requestFocus() }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        NameSearchBox(suggester, onPick = { name ->
-            change(mapOf(
-                "genus" to name.genus,
-                "species" to name.species.orEmpty(),
-                "cultivar" to name.cultivar.orEmpty(),
-            ))
-        })
-        identify()
+        var search by rememberSaveable { mutableIntStateOf(0) }
+        key(search) {
+            NameSearchBox(suggester, onPick = { name ->
+                change(mapOf(
+                    "genus" to name.genus,
+                    "species" to name.species.orEmpty(),
+                    "cultivar" to name.cultivar.orEmpty(),
+                ))
+            })
+        }
+        identify { search++ }
         for ((field, key, words) in buildList {
             add(Triple(NameField.Genus, "genus", genusLabel to genusExample))
             if (showSpecies) add(Triple(NameField.Species, "species", speciesLabel to speciesExample))

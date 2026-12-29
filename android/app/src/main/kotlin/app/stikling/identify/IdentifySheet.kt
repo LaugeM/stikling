@@ -20,7 +20,10 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.stikling.*
+import app.stikling.ActiveRecords
+import app.stikling.FormSheet
+import app.stikling.R
+import app.stikling.StiklingApplication
 import app.stikling.account.SignIn
 import app.stikling.core.care.SubjectType
 import app.stikling.core.plants.PlantPicture
@@ -74,8 +77,8 @@ private fun IdentifySheet(
         answer = Answer(problem = problem)
         fresh = null
     }
-    fun send(new: Boolean, read: suspend () -> ByteArray?) {
-        if (busy || saving || login == null || !current()) return
+    fun send(new: Boolean, cleanup: () -> Unit = {}, read: suspend () -> ByteArray?) {
+        if (busy || saving || login == null || !current()) return cleanup()
         busy = true
         answer = null
         fresh = null
@@ -95,17 +98,17 @@ private fun IdentifySheet(
                         it.copy(genus = g ?: it.genus, species = s ?: it.species,
                             commonNames = common?.let(::listOf) ?: it.commonNames)
                     })
-                    if (new && (fill == null || target.type == SubjectType.Plant && target.draft)) fresh = jpeg
+                    if (new && (fill == null || target.type == SubjectType.Plant)) fresh = jpeg
                 }
             } catch (e: CancellationException) { throw e } catch (_: Exception) {
                 failed()
             } finally { busy = false }
-        }
+        }.invokeOnCompletion { cleanup() }
     }
     val take = rememberLauncherForActivityResult(TakeOnePicture()) { ok ->
         val file = camera?.let(::File) ?: return@rememberLauncherForActivityResult
         camera = null
-        if (!ok || !current()) file.delete() else send(true) {
+        if (!ok || !current()) file.delete() else send(true, { file.delete() }) {
             try { PhotoConverter.identification(file) } finally { file.delete() }
         }
     }
@@ -160,7 +163,7 @@ private fun IdentifySheet(
                         try { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
                         catch (_: Exception) { failed() }
                     }) { Text(stringResource(R.string.identify_choose)) }
-                    ExistingPictures(app, target) { read -> send(false, read) }
+                    ExistingPictures(app, target) { read -> send(false, read = read) }
                 }
             }
             Text(stringResource(R.string.identify_credit), style = MaterialTheme.typography.bodySmall)

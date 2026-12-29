@@ -25,7 +25,9 @@ internal fun cameraFile(cache: File) =
 
 internal suspend fun StiklingApplication.savedPictures(target: PhotoTarget): List<PlantPicture> = withContext(Dispatchers.IO) {
     val reader = RecordReader(TimeZone.currentSystemDefault())
-    records.open().listReadable(target.space, "photos").mapNotNull { reader.decode<Photo>(it.data) }
+    records.open().listReadable(target.space, "photos").mapNotNull {
+        try { reader.decode<Photo>(it.data) } catch (_: IllegalArgumentException) { null }
+    }
         .filter { it.subjectId == target.id && it.subjectType == target.type && !it.isReference && !it.isDeleted }
         .sortedByDescending { it.takenAt }.map { PlantPicture(it.id, it.takenAt, null) }
 }
