@@ -20,6 +20,8 @@ class BackupPublishingTest {
         var fullDisk = false
         var shortWrite = false
         var ignoreRename = false
+        var renameLosesAccess = false
+        private val lost = mutableSetOf<String>()
         var readFails = false
         var emptyRead = false
         var corruptRead = false
@@ -43,6 +45,7 @@ class BackupPublishingTest {
         }
         override fun names(): Set<String> = files.keys.toSet()
         override fun name(document: String): BackupDocumentName {
+            checkAccess(document)
             if (nameFailsWhenFinished && files.getValue(document).isNotEmpty()) throw IOException("synthetic query failure")
             return BackupDocumentName(document, renameable, size)
         }
@@ -51,9 +54,14 @@ class BackupPublishingTest {
             val actual = renameAnswer?.invoke(name) ?: name
             check(renameable && actual !in files)
             files[actual] = files.remove(document)!!
+            if (renameLosesAccess) lost += actual
             return actual
         }
+        private fun checkAccess(document: String) {
+            if (document in lost) throw SecurityException("synthetic permission denial")
+        }
         override fun read(document: String): InputStream {
+            checkAccess(document)
             if (readFails || failsAfterShort && shortened) throw IOException("synthetic read failure")
             val bytes = files.getValue(document).copyOf()
             if (corruptRead && bytes.isNotEmpty()) bytes[0] = (bytes[0] + 1).toByte()
@@ -72,8 +80,9 @@ class BackupPublishingTest {
                 override fun close() { if (closeFails) throw IOException("synthetic close failure") }
             }
         }
-        override fun remove(document: String) { check(removeWorks); files.remove(document) }
+        override fun remove(document: String) { checkAccess(document); check(removeWorks); files.remove(document) }
         override fun open(document: String): OutputStream {
+            checkAccess(document)
             writes += document
             opened(document)
             return object : ByteArrayOutputStream() {
@@ -100,10 +109,13 @@ class BackupPublishingTest {
     }
 
     @Test fun diskFullNeverLeavesAValidLookingCsvEvenIfDeletionFails() = withExport { file ->
-        val docs = Documents().apply { create(file.name); fullDisk = true; removeWorks = false }
-        check(runCatching { publishBackupParts(docs, file.name, listOf(file)) {} }.isFailure)
+        val docs = Documents().apply { fullDisk = true; removeWorks = false }
+        check(runCatching { publishBackupParts(docs, null, listOf(file)) {} }.isFailure)
         assertFalse("partial CSV still has its public filename", file.name in docs.files)
         assertTrue(docs.files.keys.all { it.endsWith(".partial") })
+        val picked = Documents().apply { create(file.name); fullDisk = true; removeWorks = false }
+        check(runCatching { publishBackupParts(picked, file.name, listOf(file)) {} }.isFailure)
+        assertEquals("half a CSV is left in the picked file", 0, picked.files.getValue(file.name).size)
     }
 
     @Test fun aNonEmptyPickerDocumentSurvivesEvenIfWritingWouldFail() = withExport { file ->
@@ -133,18 +145,12 @@ class BackupPublishingTest {
         assertFalse(file.name in docs.files)
     }
 
-    @Test fun aPickedFileWhoseRenameIsIgnoredIsWrittenAsItIs() = withExport { file ->
-        val docs = Documents().apply { create(file.name); ignoreRename = true }
-        publishBackupParts(docs, file.name, listOf(file)) {}
-        assertArrayEquals(file.readBytes(), docs.files[file.name])
-        assertEquals(listOf(file.name), docs.writes)
-    }
-
-    @Test fun aPickedFileGetsItsOwnNameBackWhenTheProviderAddsAnEnding() = withExport { file ->
-        val docs = Documents().apply { create(file.name); renameAnswer = { if (it.endsWith(".partial")) "$it.csv" else it } }
-        publishBackupParts(docs, file.name, listOf(file)) {}
+    @Test fun aPickedFileIsNeverRenamedSinceAccessCanBeLostWithTheName() = withExport { file ->
+        val docs = Documents().apply { create(file.name); renameLosesAccess = true }
+        assertTrue(publishBackupParts(docs, file.name, listOf(file)) {})
         assertEquals(setOf(file.name), docs.files.keys)
         assertArrayEquals(file.readBytes(), docs.files[file.name])
+        assertEquals(listOf(file.name), docs.writes)
     }
 
     @Test fun aPickedFileThatCannotRenameIsWritten() = withExport { file ->

@@ -29,8 +29,8 @@ private class ShortCopy : IOException("Incomplete export copy")
 
 /**
  * Copy each part to its destination. A copy keeps a provisional name until its bytes are verified. In
- * a place that can't rename it is written under its final name at once, and emptied if it can't be
- * finished or removed.
+ * a place that can't rename, and in a file the person picked, it is written under its final name at
+ * once, and emptied if it can't be finished or removed.
  *
  * False when a copy was saved but could not be read back, so nobody knows whether it is whole.
  */
@@ -51,7 +51,9 @@ internal suspend fun <D : Any> publishBackupParts(
             val document = picked ?: documents.create(availableName(part.name, documents.names()))
             created += document
             val info = documents.name(document)
-            if (info?.canRename == true) {
+            // Android gives access to the picked file under the name it has, and a phone can take it away
+            // when the file is renamed. Access to a folder also covers the new name.
+            if (picked == null && info?.canRename == true) {
                 // A rename that throws leaves the file to be written as it is.
                 val staged = try { documents.rename(document, "stikling-${java.util.UUID.randomUUID()}.partial") }
                     catch (e: CancellationException) { throw e }
@@ -59,14 +61,14 @@ internal suspend fun <D : Any> publishBackupParts(
                 created[created.lastIndex] = staged
                 // Whatever name it has now, it gets its own back at the end.
                 if (documents.name(staged)?.value != info.value)
-                    finals += created.lastIndex to if (picked == null) part.name else info.value
+                    finals += created.lastIndex to part.name
             }
             if (!writePart(documents, created.last(), part, checkActive)) checked = false
         }
         for ((index, base) in finals) {
             currentCoroutineContext().ensureActive()
             checkActive()
-            val target = if (picked == null) availableName(base, documents.names()) else base
+            val target = availableName(base, documents.names())
             // A provider can answer a rename with another name than asked for, such as
             // "name (1).zip". That is a usable final name, so the copy is kept. One still ending
             // in .partial is not.
