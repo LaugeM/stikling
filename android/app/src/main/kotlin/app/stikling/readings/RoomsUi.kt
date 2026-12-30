@@ -26,6 +26,7 @@ import app.stikling.core.edits.*
 import app.stikling.core.lights.RoomReadingProblem
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
 import app.stikling.edits.*
 import app.stikling.plantform.GuardForm
 import app.stikling.problems.BackButton
@@ -38,16 +39,20 @@ import java.util.UUID
 /** Scope is cancelled when switching sign-in, collection, role or route. Check the same identity again at commit. */
 @Composable
 internal fun RoomsHost(collection:CollectionView,route:String,back:()->Unit,defaultParent:String,
+    waitForSnapshot:Boolean=false, openStore:(suspend ()->RecordStore)?=null,
     content:@Composable (RoomsSession, ScreenActions, String)->Unit) {
     val app=LocalContext.current.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active=sync.active?.takeIf { it.space==collection.space }
     val language=stringResource(R.string.today_language)
     key(route,active?.sheetOwner,active?.role?.name,active?.canEdit) {
-        Page {
+        // A restored reading draft lives below two loads. Neither placeholder owns its saved position.
+        val snapshotReady=remember(active,language) { mutableStateOf(false) }
+        Page(Modifier, ready=!waitForSnapshot || snapshotReady.value) {
             var formBack by remember { mutableStateOf<(() -> Unit)?>(null) }
             val parent = remember { mutableStateOf<String?>(null) }
-            CompositionLocalProvider(RoomBack provides { f -> formBack=f }, RoomParentName provides parent) {
+            CompositionLocalProvider(RoomBack provides { f -> formBack=f }, RoomParentName provides parent,
+                RoomScrollReady provides if(waitForSnapshot) snapshotReady else null) {
                 BackButton(parent.value ?: defaultParent, onClick = { formBack?.invoke() ?: back() })
                 if(active!=null) {
                     var session by remember(active) { mutableStateOf<RoomsSession?>(null) }
@@ -57,7 +62,7 @@ internal fun RoomsHost(collection:CollectionView,route:String,back:()->Unit,defa
                         failed=false
                         try {
                             if (app.sync.state.value.active!=active || !app.sync.isSignedIn(active)) return@LaunchedEffect
-                            val store=withContext(Dispatchers.IO) { app.records.open() }
+                            val store=withContext(Dispatchers.IO) { openStore?.invoke() ?: app.records.open() }
                             if (app.sync.state.value.active==active && app.sync.isSignedIn(active)) session=RoomsSession(store,active,
                                 { app.sync.state.value.active==active && app.sync.isSignedIn(active) },{ app.sync.localWrite(active) })
                         } catch(e:CancellationException){throw e} catch(_:Exception){ failed=true }
@@ -78,6 +83,8 @@ internal fun RoomsHost(collection:CollectionView,route:String,back:()->Unit,defa
         }
     }
 }
+
+private val RoomScrollReady = staticCompositionLocalOf<MutableState<Boolean>?> { null }
 
 // Only the caption changes when a snapshot or a draft resolves the parent.
 private val RoomParentName = staticCompositionLocalOf<MutableState<String?>?> { null }
@@ -141,13 +148,16 @@ internal class ScreenActions(private val scope:CoroutineScope,var current:()->Bo
 internal class RoomFormModel:ViewModel() { val actions=ScreenActions(viewModelScope) { false } }
 @Composable internal fun <T> Snapshot(s:RoomsSession, revision:Long, refresh:Int, locale:String,
     read:suspend ()->T?, show:@Composable (T?)->Unit) {
+    val scrollReady=RoomScrollReady.current
     var data by remember(s,locale){ mutableStateOf<T?>(null) }
     var filled by remember(s,locale){ mutableStateOf(false) }; var failed by remember(s,locale){ mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
     LaunchedEffect(s,locale,revision,refresh,retry) {
         failed=false
-        try { val next=withContext(Dispatchers.IO){read()}; if(s.current()){data=next;filled=true} }
-        catch(e:CancellationException){throw e} catch(_:Exception){failed=true}
+        try { val next=withContext(Dispatchers.IO){read()}; if(s.current()){
+            data=next;filled=true;scrollReady?.value=true
+        } }
+        catch(e:CancellationException){throw e} catch(_:Exception){failed=true;scrollReady?.value=false}
     }
     if(failed) RetryRoom {retry++} else if(filled) show(data) else CircularProgressIndicator()
 }

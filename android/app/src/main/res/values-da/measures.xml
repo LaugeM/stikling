@@ -11,6 +11,7 @@
     <string name="measure_root_length">Rodlængde</string>
     <string name="measure_with_unit">%1$s (%2$s)</string>
     <string name="measure_not_a_number">%1$s: skriv et tal.</string>
+    <string name="measure_not_a_whole_number">%1$s: skriv et helt tal.</string>
     <string name="measure_negative">En måling kan ikke være under 0.</string>
     <string name="measure_not_whole">Et antal skal være et helt tal.</string>
     <string name="measure_kind_gone">Den type måling findes ikke mere.</string>

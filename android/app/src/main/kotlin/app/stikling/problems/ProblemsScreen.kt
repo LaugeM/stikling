@@ -268,7 +268,7 @@ internal fun ProblemsScreen(
             CompositionLocalProvider(LocalReportProblem provides report.takeIf { ui.canEdit }, LocalOpenProblem provides ::open) {
                 plantPage(page.substringAfter(':'), nav.back)
             }
-        } else Page(modifier) {
+        } else Page(modifier, ready = ui.book != null) {
             val book = ui.book
             // One button for the page and for the wait before it, so a tap that is under way when the page gets ready counts
             BackButton(stringResource(R.string.back), nav.back)

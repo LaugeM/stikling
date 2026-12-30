@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
+import app.stikling.settle
 import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
@@ -389,6 +390,27 @@ class PlantFormScreenTest {
         await("Look at these before you save")
         await(hasSetTextAction() and hasText("How many in the pot"))
         box("How many in the pot").assertTextContains("many")
+    }
+
+    @Test
+    fun aHalfTypedPlantRestoresItsPlaceInTheLongFormAndNotOnlyItsFields() {
+        val restart = Restart(ui)
+        restart.show(app, listOf("new:|${id(2)}"))
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Genus", "Hoya")
+        val section = hasText("What it likes") and hasClickAction()
+        ui.onNode(section).performScrollTo().performClick()
+        ui.onNode(section).performScrollTo()
+        ui.settle()
+        val scroll = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and hasAnyDescendant(section)
+        val before = ui.onNode(scroll).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        assertTrue(before > 0f)
+        restart.now()
+        await(hasSetTextAction() and hasText("Genus"))
+        box("Genus").assertTextContains("Hoya")
+        ui.settle()
+        assertEquals(before, ui.onNode(scroll).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value(), 1f)
+        assertTrue(plants().isEmpty())
     }
 
     @Test

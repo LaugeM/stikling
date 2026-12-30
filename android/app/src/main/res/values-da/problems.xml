@@ -274,4 +274,15 @@
         <item quantity="one">Normalt hver dag. Ret datoen hvis du vil vente længere.</item>
         <item quantity="other">Normalt hver %1$s. dag. Ret datoen hvis du vil vente længere.</item>
     </plurals>
+    <string name="problems_guide_thrips">Om trips</string>
+    <string name="problems_guide_spider_mites">Om spindemider</string>
+    <string name="problems_guide_fungus_gnats">Om sørgemyg</string>
+    <string name="problems_guide_mealybugs">Om uldlus</string>
+    <string name="problems_guide_scale">Om skjoldlus</string>
+    <string name="problems_guide_aphids">Om bladlus</string>
+    <string name="problems_guide_whitefly">Om hvide fluer</string>
+    <string name="problems_guide_checking_for_pests">Sådan tjekker du for skadedyr</string>
+    <string name="problems_short_month_year">MMM yyyy</string>
+    <string name="problems_before">Tidligere med %1$s</string>
+    <string name="problems_before_hint">Hvad du gjorde dengang og hvordan det endte.</string>
 </resources>

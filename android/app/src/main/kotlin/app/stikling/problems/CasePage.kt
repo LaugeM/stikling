@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.stikling.R
+import app.stikling.core.model.Pest
+import app.stikling.guides.GuideLink
 import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.PestScope
 import app.stikling.core.model.PestTreatmentKind
@@ -41,6 +43,17 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
 
     Title(words.pest(pest))
     Muted(words.text(R.string.problems_case_scope_found, words.scope(view), words.date(view.case.startedOn)))
+    val (guide, link) = when (pest) {
+        Pest.Thrips -> "thrips" to R.string.problems_guide_thrips
+        Pest.SpiderMites -> "spider-mites" to R.string.problems_guide_spider_mites
+        Pest.FungusGnats -> "fungus-gnats" to R.string.problems_guide_fungus_gnats
+        Pest.Mealybugs -> "mealybugs" to R.string.problems_guide_mealybugs
+        Pest.Scale -> "scale" to R.string.problems_guide_scale
+        Pest.Aphids -> "aphids" to R.string.problems_guide_aphids
+        Pest.Whitefly -> "whitefly" to R.string.problems_guide_whitefly
+        Pest.Other -> "checking-for-pests" to R.string.problems_guide_checking_for_pests
+    }
+    GuideLink(guide, words.text(link))
     Badge(words.status(view.case.status))
     view.cleanDays?.let { Body(words.text(R.string.problems_case_clean_days, it.toString(), view.cleanTarget.toString())) }
 

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -70,10 +72,17 @@ internal val ButtonShape = RoundedCornerShape(10.dp)
 
 /** One page: a column that scrolls, no wider than is comfortable to read. */
 @Composable
-internal fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Page(modifier, ready = true, content = content)
+
+/** A short spinner must not measure the restored scroll of a long form and clamp it to zero. */
+@Composable
+internal fun Page(modifier: Modifier, ready: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    val kept = rememberScrollState()
+    val shown = if (ready) kept else remember { ScrollState(0) }
     Box(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = 600.dp).fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
+            Modifier.widthIn(max = 600.dp).fillMaxWidth().imePadding().verticalScroll(shown)
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,

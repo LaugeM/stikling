@@ -3,12 +3,15 @@ package app.stikling.readings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.stikling.problems.Body
 import app.stikling.problems.Muted
 import app.stikling.problems.Panel
 import app.stikling.problems.PrimaryButton
 import app.stikling.problems.Title
+import app.stikling.StiklingApplication
+import app.stikling.core.storage.RecordStore
 import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.core.lights.*
@@ -28,7 +31,14 @@ private fun RoomLightGuess.res()=when(this){RoomLightGuess.Low->R.string.room_re
 
 @Composable
 internal fun RoomReadingsScreen(collection:CollectionView,placeId:String,onBack:()->Unit){
-    RoomsHost(collection,"readings:"+placeId,onBack,stringResource(R.string.rooms_title)){s,a,lang->
+    val app=LocalContext.current.applicationContext as StiklingApplication
+    RoomReadingsScreen(collection,placeId,{app.records.open()},onBack)
+}
+
+@Composable
+internal fun RoomReadingsScreen(collection:CollectionView,placeId:String,openStore:suspend ()->RecordStore,onBack:()->Unit){
+    RoomsHost(collection,"readings:"+placeId,onBack,stringResource(R.string.rooms_title),
+        waitForSnapshot=true,openStore=openStore){s,a,lang->
         val draft=rememberRoomDraft(s.active.person)
         RoomGuard(s,a,draft,"room-reading")
         CloseWhenSaved(a,draft)

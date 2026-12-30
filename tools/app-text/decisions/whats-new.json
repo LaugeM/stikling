@@ -421,12 +421,7 @@
       "en": "Show your whole collection on a public page, with your own address, layout and what it shows. You find it under More.",
       "da": "Vis hele din samling på en offentlig side med din egen adresse, dit eget layout og det du vil vise. Du finder den under Mere."
     },
-    "Nov2026PestGuides": {
-      "web": "4702bf88a9bd",
-      "en": "Guides for the common pests: how to tell them apart, with photos, and the ways people treat them.",
-      "da": "Guider til de almindelige skadedyr: sådan kender du dem fra hinanden, med billeder, og de måder man behandler dem på.",
-      "page": "guides"
-    },
+    "Nov2026PestGuides": "same",
     "Nov2026Guides": {
       "web": "e641f2e4fb7f",
       "en": "Guides: short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil. They work offline and say where they come from.",
