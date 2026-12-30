@@ -1,0 +1,74 @@
+package app.stikling.scan
+
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.CollectionView
+import app.stikling.MainActivity
+import app.stikling.Restart
+import app.stikling.StiklingApplication
+import app.stikling.core.labels.LabelRoutes
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.labels.LabelMatrix
+import app.stikling.today.TodayRecords.id
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ScanLabelTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private val app get() = ui.activity.application as StiklingApplication
+
+    @After fun close() = runBlocking { app.records.close() }
+
+    @Test
+    fun aPhotoOpensTheLocalCuttingEvenWithoutACamera() {
+        val application = app
+        shadowOf(application.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, false)
+        runBlocking {
+            application.records.open().saveLocal(listOf(RawRecord.read(MainSpaces.collection, "propagations",
+                """{"id":"${id(1)}"}""")))
+        }
+        var page: String? = null
+        Restart(ui).show { ScanLabel(application, CollectionView(), {}) { page = it } }
+        ui.onNodeWithText("Use camera").assertDoesNotExist()
+        ui.onNodeWithText("Choose a photo of the label").performScrollTo().performClick()
+        val uri = Uri.parse("content://gallery.test/label")
+        val bytes = picture()
+        shadowOf(application.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(bytes) }
+        ui.activityRule.scenario.onActivity {
+            val request = shadowOf(it).nextStartedActivityForResult
+            it.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, Intent().setData(uri))
+        }
+        ui.waitUntil(10_000) { page != null }
+        assertEquals("propagation:${id(1)}", page)
+    }
+
+    private fun picture(): ByteArray {
+        val matrix = LabelMatrix.make(LabelRoutes.forId(id(1)))
+        val width = (matrix.size + 8) * 6
+        val pixels = IntArray(width * width) { i ->
+            val dark = matrix.getOrNull(i / width / 6 - 4)?.getOrNull(i % width / 6 - 4)
+            if (dark == true) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+        }
+        val bitmap = Bitmap.createBitmap(pixels, width, width, Bitmap.Config.ARGB_8888)
+        return ByteArrayOutputStream().apply { bitmap.compress(Bitmap.CompressFormat.PNG, 100, this) }.toByteArray()
+    }
+}
