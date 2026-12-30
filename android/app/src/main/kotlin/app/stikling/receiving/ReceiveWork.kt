@@ -152,7 +152,7 @@ internal class ReceiveWork : ViewModel() {
             } else {
                 if (now.here) return Saved(now)
                 if (now.subject?.json != before.check.subject?.json ||
-                    form.location in before.check.locations && form.location !in now.locations
+                    now.lostLocation(before.check, form.location)
                 ) return Saved(now, R.string.receive_changed)
             }
             val dir = File(app.cacheDir.resolve("received"), UUID.randomUUID().toString())

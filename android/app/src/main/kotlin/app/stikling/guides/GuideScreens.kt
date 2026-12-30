@@ -115,7 +115,10 @@ private fun Blocks(blocks: List<GuideBlock>, shelf: GuideShelf, open: (String) -
         is GuideBlock.Table -> Panel { for (row in block.rows) Named(row.name, row.text) }
         is GuideBlock.Links -> Column {
             block.text?.let { Muted(it) }
-            for (row in block.rows) shelf.guide(row.guide)?.let { LinkButton(row.text ?: it.title, { open(it.id) }) }
+            for (row in block.rows) shelf.guide(row.guide)?.let { guide ->
+                if (row.text == null) LinkButton(guide.title, { open(guide.id) })
+                else PageRow(guide.title, row.text) { open(guide.id) }
+            }
         }
         is GuideBlock.Photos -> for (photo in block.photos) Photo(photo)
         is GuideBlock.Methods -> Methods(block, shelf, open)

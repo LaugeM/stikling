@@ -15,6 +15,7 @@ import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.problems.ProblemRecords.collection
+import app.stikling.today.TodayRecords.put
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
@@ -72,6 +73,23 @@ class ProblemsEntryTest {
 
         tap("Back")
         waitForRow("Thrips")
+    }
+
+    @Test
+    fun aRestoredCaseWithEmptyPlantSlotsCanBeOpenedFromMore() {
+        runBlocking {
+            val store = application.records.open()
+            store.collection()
+            store.put("pestCases", """{"id":"${ProblemRecords.thrips}","pest":"Thrips","startedOn":"2026-03-01",
+                "scope":"PickedPlants","plantIds":[null,"${ProblemRecords.fig}"],"foundOnPlantIds":null,"planSteps":null,
+                "notes":"Look on the underside"}""")
+        }
+        app.activityRule.scenario.recreate()
+        app.onNodeWithText("More").performClick()
+        tap("Pests and problems")
+        waitFor("Thrips")
+        tap("Thrips")
+        waitFor("Look on the underside")
     }
 
     @Test

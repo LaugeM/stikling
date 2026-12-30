@@ -96,6 +96,25 @@ class ReceiveTest {
         } finally { dir.deleteRecursively() }
     }
 
+    @Test fun receivingDoesNotRecreateARenamedRoomFromADifferentlySpelledLocation() = runBlocking {
+        val session = session()
+        val room = RawRecord.read(owner.space, "places", """{"id":"$id","name":"Hall"}""")
+        val spot = RawRecord.read(owner.space, "places",
+            """{"id":"abcdef00-1234-4567-89ab-000000000002","name":"Shelf","roomId":"$id"}""")
+        store.saveLocal(listOf(room, spot))
+        val before = session.checkCopy(copy)
+        store.saveLocal(listOf(room.editToSave(listOf(JsonEdit.Set(listOf(JsonStep.Field("name")), JsonPrimitive("Kitchen"))))))
+
+        val result = runCatching { session.commit(copy, before, form.copy(location = " hall/shelf "), File("."), emptySet()) }
+        assertTrue("The changed room needs a fresh choice, not a second Hall", result.exceptionOrNull() is ChangedCopy)
+        assertNull(sessionSubject())
+        assertEquals(2, store.list(owner.space, "places").size)
+
+        session.commit(copy, session.checkCopy(copy), form.copy(location = " kitchen/shelf "), File("."), emptySet())
+        assertEquals(JsonPrimitive(spot.key.id), checkNotNull(sessionSubject()).data["placeId"])
+        assertEquals(2, store.list(owner.space, "places").size)
+    }
+
     @Test fun bringingBackADeletedCopyUsesTheOriginalKeysAndKeepsUnknownFields() = runBlocking {
         val session = session()
         session.commit(copy, session.checkCopy(copy), form, File("."), emptySet())
