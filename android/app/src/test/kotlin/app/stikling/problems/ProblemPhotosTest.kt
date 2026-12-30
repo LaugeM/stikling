@@ -204,9 +204,8 @@ class ProblemPhotosTest {
         await(thumbnail)
         ui.onAllNodes(thumbnail).onFirst().performScrollTo().performClick()
         await(hasText(caption, substring = true))
-        // The date depends on the device's year; the view and the test both use its rules.
-        val today = LocalDate.parse(java.time.LocalDate.now().toString())
-        val day = DiaryText(app.resources, "en").date(LocalDate(2026, 3, 16), today)
+        // Always with the year, as on the web.
+        val day = DiaryText(app.resources, "en").fullDate(LocalDate(2026, 3, 16))
         ui.onNodeWithText("$day · $caption").assertExists()
     }
 
