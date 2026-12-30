@@ -68,6 +68,19 @@ class AppTextTests(unittest.TestCase):
             self.assertEqual([], missing, f"Help in the app ({language}) names something the app doesn't call that. "
                              "Correct it in tools/app-text/decisions/help.json, see tools/app-text/README.md.")
 
+    def test_help_does_not_promise_the_webs_read_only_copy_after_removal(self) -> None:
+        # AppSync.choose will not open a former membership. Leaving hides the local copy, not a device wipe.
+        for language, unavailable, erased in (
+            ("en", "stays on this device to look at", "goes from this phone"),
+            ("da", "du kan stadig se den", "forsvinder den fra denne telefon"),
+        ):
+            with self.subTest(language=language):
+                topics = json.loads((GENERATED / f"help.{language}.json").read_text(encoding="utf-8"))["topics"]
+                answer = next(e["answer"] for t in topics for g in t["groups"] for e in g["entries"]
+                              if e["id"] == "leave-collection")
+                self.assertNotIn(unavailable, " ".join(answer))
+                self.assertNotIn(erased, " ".join(answer))
+
     def test_both_languages_have_the_same_shape(self) -> None:
         def shape(value, key=""):
             if isinstance(value, dict):
