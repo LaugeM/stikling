@@ -15,7 +15,7 @@ private const val prefix = "https://stikling.app/received/"
 internal fun receivedToken(link: String): String? =
     link.takeIf { it.startsWith(prefix) }?.substring(prefix.length)?.takeIf(tokenPattern::matches)
 
-internal enum class LinkError { Gone, NotFound, Offline, Invalid, Save }
+internal enum class LinkError { Gone, NotFound, Offline }
 internal class LinkFailure(val problem: LinkError) : Exception()
 
 /** Public GETs use no account session. Neither the paste nor the response can supply an address. */

@@ -52,10 +52,10 @@ internal class ReceiveSession(
 
     /** Download outside the sync lock. A stopped download has no records or upload marks. */
     suspend fun download(
-        copy: ShareCopy, shown: ReceiveCheck, directory: File,
+        shown: ReceiveCheck, directory: File,
         fetch: suspend (String) -> ByteArray, progress: (Int, Int) -> Unit,
     ): Set<String> {
-        val wanted = if (shown.here) shown.missing else copy.ordered.map { it.id }
+        val wanted = shown.missing
         val done = mutableSetOf<String>()
         progress(0, wanted.size)
         for ((index, id) in wanted.withIndex()) {

@@ -72,7 +72,7 @@ class ReceiveTest {
         val before = session.checkCopy(copy)
         val dir = Files.createTempDirectory("receive").toFile()
         try {
-            val none = session.download(copy, before, dir, { error("offline") }) { _, _ -> }
+            val none = session.download(before, dir, { error("offline") }) { _, _ -> }
             session.commit(copy, before, form, dir, none)
             assertTrue(runCatching { session.commit(copy, before, form, dir, none) }.exceptionOrNull() is ChangedCopy)
             val here = session.checkCopy(copy)

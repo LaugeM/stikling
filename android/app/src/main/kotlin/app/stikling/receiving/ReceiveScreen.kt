@@ -2,6 +2,14 @@ package app.stikling.receiving
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.stikling.core.receiving.SharedFrame
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.*
@@ -42,6 +50,7 @@ internal fun ReceiveScreen(
     var session by remember(active, token) { mutableStateOf<ReceiveSession?>(null) }
     var error by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var interrupted by rememberSaveable { mutableStateOf(false) }
     var progress by remember { mutableStateOf(0 to 0) }
     var nickname by rememberSaveable { mutableStateOf("") }
     var giver by rememberSaveable { mutableStateOf("") }
@@ -50,7 +59,7 @@ internal fun ReceiveScreen(
     val scope = rememberCoroutineScope()
     val forms = LocalUnsavedForms.current
     val visit = rememberSaveable { UUID.randomUUID().toString() }
-    val dirty = nickname.isNotEmpty() || giver.isNotEmpty() || location.isNotEmpty() || count != "1"
+    val dirty = checked?.here != true && (nickname.isNotEmpty() || giver.isNotEmpty() || location.isNotEmpty() || count != "1")
     GuardForm(visit, active.space.id, null, dirty || busy, false, {}, saving = busy)
     fun close() {
         if (!busy) forms?.ask({ form, _ -> form.id == visit }, back) ?: back()
@@ -70,6 +79,10 @@ internal fun ReceiveScreen(
             session = service
             checked = state
             copy = loaded
+            if (interrupted && !busy) {
+                interrupted = false
+                if (!state.here) error = R.string.receive_interrupted
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -107,15 +120,16 @@ internal fun ReceiveScreen(
                 if (busy || !active.canEdit) return
                 val form = ReceiveForm(nickname, giver, location, count.toIntOrNull() ?: 1)
                 busy = true
+                interrupted = true
                 error = null
                 progress = 0 to 0
                 scope.launch {
                     try {
                         val after = withContext(Dispatchers.IO) {
-                            val dir = File(app.cacheDir, "receive-" + UUID.randomUUID())
+                            val dir = File(app.cacheDir.resolve("received"), UUID.randomUUID().toString())
                             try {
                                 check(dir.mkdirs())
-                                val fetched = service.download(loaded, state, dir, { api.photo(key, it) }) { done, total ->
+                                val fetched = service.download(state, dir, { api.photo(key, it) }) { done, total ->
                                     progress = done to total
                                 }
                                 app.sync.whilePuttingBackPhoto(active) {
@@ -138,6 +152,7 @@ internal fun ReceiveScreen(
                             else -> R.string.receive_failed
                         }
                     } finally {
+                        interrupted = false
                         busy = false
                     }
                 }
@@ -187,7 +202,8 @@ private fun Preview(copy: ShareCopy, token: String, api: SharedCopies) {
         nameQualifier = NameQualifier.entries.find { it.name == copy.nameQualifier }))
     Panel {
         copy.coverPhotoId?.let {
-            PreviewImage(api, token, it, slots, Modifier.fillMaxWidth().height(220.dp), copy.name)
+            PreviewImage(api, token, it, slots, Modifier.fillMaxWidth().height(220.dp), copy.name,
+                copy.photos.firstOrNull { photo -> photo.id == it }?.frame)
         }
         Heading(copy.name)
         if (!copy.genus.isNullOrBlank() || !copy.nameNote.isNullOrBlank() || copy.nameQualifier == "Unknown") Muted(name.text)
@@ -205,7 +221,7 @@ private fun Preview(copy: ShareCopy, token: String, api: SharedCopies) {
 }
 
 @Composable
-private fun PreviewImage(api: SharedCopies, token: String, id: String, slots: Semaphore, modifier: Modifier, label: String?) {
+private fun PreviewImage(api: SharedCopies, token: String, id: String, slots: Semaphore, modifier: Modifier, label: String?, frame: SharedFrame? = null) {
     val image by produceState<ImageBitmap?>(null, token, id) {
         try {
             value = withContext(Dispatchers.IO) {
@@ -223,5 +239,18 @@ private fun PreviewImage(api: SharedCopies, token: String, id: String, slots: Se
             }
         } catch (e: CancellationException) { throw e } catch (_: Exception) { value = null }
     }
-    image?.let { Image(it, label, modifier, contentScale = ContentScale.Crop) } ?: Spacer(modifier)
+    val bitmap = image
+    when {
+        bitmap == null -> Spacer(modifier)
+        frame == null -> Image(bitmap, label, modifier, contentScale = ContentScale.Crop)
+        else -> Canvas(modifier.clipToBounds().semantics { contentDescription = label.orEmpty() }) {
+            val scale = maxOf(size.width / bitmap.width, size.height / bitmap.height) * frame.zoom.coerceIn(1.0, 4.0)
+            val width = (scale * bitmap.width).roundToInt()
+            val height = (scale * bitmap.height).roundToInt()
+            fun offset(side: Float, full: Int, focus: Double) =
+                (side / 2 - focus.coerceIn(0.0, 1.0) * full).roundToInt().coerceIn(minOf(0, side.roundToInt() - full), 0)
+            drawImage(bitmap, dstOffset = IntOffset(offset(size.width, width, frame.x), offset(size.height, height, frame.y)),
+                dstSize = IntSize(width, height))
+        }
+    }
 }
