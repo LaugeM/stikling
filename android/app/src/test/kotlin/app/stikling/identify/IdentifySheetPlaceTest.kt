@@ -65,9 +65,9 @@ class IdentifySheetPlaceTest {
 
     private fun await(text: String) = ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
-    private fun openSheet() {
+    private fun openSheet(scrolls: Boolean = true) {
         await(button)
-        ui.onNodeWithText(button).performScrollTo().performClick()
+        ui.onNodeWithText(button).apply { if (scrolls) performScrollTo() }.performClick()
         ui.onNodeWithText(title).assertExists()
     }
 
@@ -156,7 +156,7 @@ class IdentifySheetPlaceTest {
         signIn()
         val restart = Restart(ui)
         restart.show { IdentifyButton(id(1), SubjectType.Plant) {} }
-        openSheet()
+        openSheet(scrolls = false)
         val (request, shot) = takeAPhoto()
         restart.stop()
         app.testStatus().value = app.testStatus().value.copy(
