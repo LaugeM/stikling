@@ -57,7 +57,8 @@ internal class BackupPages(private val resources: Resources) : ReadableBackup {
             }
             val name = (plant ?: batch)?.backupName(language) ?: row.field("nickname") ?: row.field("genus") ?: id
             val details = listOfNotNull(row.field("collectionNumber"), room, row.field("acquiredOn"),
-                row.field("startedOn"), batch?.let { words.medium(it.medium) }, row.field("source")).joinToString(" · ")
+                row.field("statusSince"), row.field("startedOn"), row.field("rootedOn"), row.field("finishedOn"),
+                batch?.let { words.typeName(it.type) }, batch?.let { words.medium(it.medium) }, row.field("source")).joinToString(" · ")
             return Page(id, name, group, details, row)
         }
         val sections = listOf(R.string.plants to live("plants").map { page(it, false) },
@@ -65,6 +66,14 @@ internal class BackupPages(private val resources: Resources) : ReadableBackup {
         val pages = sections.flatMap { it.second }.associateBy { it.id }
         val children = pages.values.groupBy { it.row.field("parentPlantId")?.lowercase() }
         val history = live("timeline").groupBy { it.field("subjectId")?.lowercase() }
+        val captions = buildMap {
+            for (entry in live("timeline")) {
+                val text = entry.field("text")?.trim()?.ifEmpty { null } ?: continue
+                for (id in (entry.webField("photoIds") as? JsonArray).orEmpty()) {
+                    (id as? JsonPrimitive)?.contentOrNull?.let { putIfAbsent(it.lowercase(), text) }
+                }
+            }
+        }
         val photos = live("photos").filter { it.field("id")?.lowercase() in part.photoIds }
             .groupBy { it.field("subjectId")?.lowercase() }
         val care = live("careLogs").mapNotNull { runCatching { reader.decode<CareLog>(it) }.getOrNull() }
@@ -100,18 +109,24 @@ internal class BackupPages(private val resources: Resources) : ReadableBackup {
                     out.write("<p>${label(title)} · $it</p>")
                 }
             }
-            for (key in listOf("parentPlantId", "fromPropagationId")) {
-                pages[p.row.field(key)?.lowercase()]?.let {
-                    out.write("<p>${label(R.string.plant_page_parent)} ${link(it)}</p>")
-                }
+            val parent = pages[p.row.field("parentPlantId")?.lowercase()]
+            (parent ?: pages[p.row.field("fromPropagationId")?.lowercase()])?.let {
+                val guess = parent != null && p.row.field("parentIsGuess") == "true"
+                val title = if (guess) R.string.backup_guess else R.string.plant_page_parent
+                out.write("<p>${label(title)} ${link(it)}</p>")
             }
             children[id]?.let { out.write("<p>${label(R.string.backup_children)} · ${it.joinToString(", ", transform = ::link)}</p>") }
             p.row.field("notes")?.let { out.write("<p>${it.html()}</p>") }
             for (photo in photos[id].orEmpty().sortedBy { it.field("takenAt") }) {
                 val image = thumbnail(photo.field("id")!!.lowercase()) ?: continue
                 val format = PhotoRules.formatOf(image) ?: continue
-                val caption = listOfNotNull(photo.field("takenAt")?.take(10), photo.field("caption")).joinToString(" · ")
-                out.write("<figure><img alt='' src='data:${format.contentType};base64,")
+                val taken = photo.field("takenAt")?.let { app.stikling.core.sync.timestamp(it, zone) }
+                    ?.toLocalDateTime(zone)?.date?.let(words::date)
+                val note = captions[photo.field("id")?.lowercase()]
+                val reference = if (photo.field("isReference") == "true") resources.getString(R.string.backup_reference) else null
+                val caption = listOfNotNull(taken, reference, note).joinToString(" · ")
+                val alt = (photo.field("description") ?: note ?: taken.orEmpty()).html()
+                out.write("<figure><img alt='$alt' src='data:${format.contentType};base64,")
                 out.write(Base64.getEncoder().encodeToString(image))
                 out.write("'><figcaption>${caption.html()}</figcaption></figure>")
             }
@@ -120,8 +135,10 @@ internal class BackupPages(private val resources: Resources) : ReadableBackup {
                 for (entry in entries.sortedByDescending { it.field("occurredAt") }) {
                     val lines = (entry.webField("lines") as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
                     val saved = entry.field("text")
-                    val text = runCatching { words.diary.lines(saved, lines) }.getOrNull() ?: saved ?: continue
-                    out.write("<p>${entry.field("occurredAt").orEmpty().take(10).html()} · ${text.html()}</p>")
+                    val text = runCatching { words.lines(saved, lines) }.getOrNull() ?: saved ?: continue
+                    val date = app.stikling.core.sync.timestamp(entry.field("occurredAt"), zone)
+                        ?.toLocalDateTime(zone)?.date?.let(words::date).orEmpty()
+                    out.write("<p>${date.html()} · ${text.html()}</p>")
                 }
             }
             out.write("</article>")

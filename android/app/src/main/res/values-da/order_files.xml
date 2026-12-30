@@ -14,5 +14,5 @@
     <string name="order_file_name">Filnavn</string>
     <string name="order_file_changed">Navnet er ændret til “%1$s”. Tryk på Gem for at bruge dit navn i stedet.</string>
     <string name="order_file_copy_failed">Kunne ikke gemme en kopi. Tjek at filen er tilgængelig, og at der er plads på enheden.</string>
-    <string name="order_file_rename_failed">Kunne ikke omdøbe filen. Tjek at den stadig ligger på bestillingen.</string>
+    <string name="order_file_rename_failed">Kunne ikke omdøbe filen. Tjek at den stadig ligger på ordren.</string>
 </resources>

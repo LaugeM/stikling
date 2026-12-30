@@ -92,9 +92,15 @@ internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, data: Order
         if (result.resultCode == android.app.Activity.RESULT_OK && id != null && uri != null) {
             run(R.string.order_file_copy_failed) {
                 withContext(Dispatchers.IO) {
-                    val bytes = checkNotNull(model.files().read(order.id, id) { model.fetchFile(id) })
-                    check(model.current())
-                    checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(bytes) }
+                    try {
+                        val bytes = checkNotNull(model.files().read(order.id, id) { model.fetchFile(id) })
+                        check(model.current())
+                        checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(bytes) }
+                    } catch (e: Exception) {
+                        // Only the new document returned by ACTION_CREATE_DOCUMENT belongs to this copy.
+                        runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
+                        throw e
+                    }
                 }
             }
         }

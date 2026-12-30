@@ -4,10 +4,8 @@ import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.MIN_INSTANT
 import app.stikling.core.model.NameQualifier
-import app.stikling.core.model.Plant
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.model.Place
-import app.stikling.core.model.Propagation
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.RecordReader
 import app.stikling.core.model.displayNameOrder
@@ -21,7 +19,6 @@ import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.Places
 import app.stikling.core.today.day
-import app.stikling.core.today.displayName
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -34,8 +31,7 @@ import kotlinx.serialization.json.intOrNull
  * Plants and propagations as CSV bytes for a spreadsheet, as the web's CsvExport writes them.
  * This is a one-way copy and not a backup, so it only holds what is worth reading in a table.
  *
- * The names are English and the rows are sorted in the English name order, since the file has no
- * language of its own; the web uses the language of the device that made it.
+ * Headers stay in English for import. Names and sorting follow the app language.
  */
 object CsvExport {
     /** The fixed columns. The person's own fields follow, one column each, headed with the field's name. */
@@ -58,14 +54,14 @@ object CsvExport {
      * Deleted plants and ones that live with someone else are left out. [zone] gives the day each
      * plant was added in.
      */
-    fun plants(file: BackupFile, zone: TimeZone): ByteArray {
-        val fields = ownFields(file)
+    fun plants(file: BackupFile, zone: TimeZone, language: String = "en"): ByteArray {
+        val fields = ownFields(file, language)
         val places = readPlaces(file, zone)
 
         // Each plant's name once, and the live ones by id for the Potted with column
         val named = file.records(BackupLists.plants).mapNotNull { record ->
             val id = guid(record.text("id")) ?: return@mapNotNull null
-            NamedPlant(id, record, record.plantName(id), record.deleted())
+            NamedPlant(id, record, record.plantName(id, language), record.deleted())
         }
         val byId = HashMap<String, String>()
         for (plant in named) {
@@ -74,7 +70,7 @@ object CsvExport {
 
         val rows = named
             .filter { !it.deleted && !it.record.flag("livesElsewhere") }
-            .sortedWith(compareBy(displayNameOrder("en")) { it.name })
+            .sortedWith(compareBy(displayNameOrder(language)) { it.name })
             .map { plant ->
                 val record = plant.record
                 val origin = record.choice("origin", PlantOriginName.entries, PlantOriginName.Purchased)
@@ -114,7 +110,7 @@ object CsvExport {
      * are left out. The signature has no zone, and none is needed but for reading place timestamps,
      * which only order the places of a merge loop.
      */
-    fun propagations(file: BackupFile): ByteArray {
+    fun propagations(file: BackupFile, language: String = "en"): ByteArray {
         val places = readPlaces(file, TimeZone.UTC)
 
         // The web passes the live plants, so a deleted parent is not named; the first copy wins
@@ -122,14 +118,14 @@ object CsvExport {
         for (record in file.records(BackupLists.plants)) {
             if (record.deleted()) continue
             val id = guid(record.text("id")) ?: continue
-            if (id !in parents) parents[id] = record.plantName(id)
+            if (id !in parents) parents[id] = record.plantName(id, language)
         }
 
         val rows = file.records(BackupLists.propagations)
             .filter { !it.deleted() }
             .mapNotNull { record ->
                 val id = guid(record.text("id")) ?: return@mapNotNull null
-                val name = record.propagationName(id)
+                val name = record.propagationName(id, language)
                 val parent = record.idOf("parentPlantId")
                 name to listOf(
                     name,
@@ -142,7 +138,7 @@ object CsvExport {
                     record.text("notes"),
                 )
             }
-            .sortedWith(compareBy(displayNameOrder("en")) { it.first })
+            .sortedWith(compareBy(displayNameOrder(language)) { it.first })
             .map { it.second }
         return encode(write(propagationHeader, rows))
     }
@@ -156,11 +152,11 @@ object CsvExport {
         if (field.isNotEmpty() && field[0] in formulaStarts && !plainNumber.matches(field)) "'$field" else field
 
     /** The own fields that aren't deleted, each a column after Added, by name as the web lists them. */
-    private fun ownFields(file: BackupFile): List<Pair<String, String>> =
+    private fun ownFields(file: BackupFile, language: String): List<Pair<String, String>> =
         file.records("ownFields")
             .filter { !it.deleted() }
             .mapNotNull { record -> guid(record.text("id"))?.let { it to (record.text("name") ?: "") } }
-            .sortedWith(compareBy(displayNameOrder("en")) { it.second })
+            .sortedWith(compareBy(displayNameOrder(language)) { it.second })
 
     /** The rooms and spots, with merged ones kept so what points at them finds where they went. */
     private fun readPlaces(file: BackupFile, zone: TimeZone): Places {
@@ -240,25 +236,4 @@ object CsvExport {
             ?.mapNotNull { (it as? JsonPrimitive)?.takeIf { part -> part.isString }?.content }
             ?.joinToString("; ")
             .orEmpty()
-
-    /** The name to show in lists: the nickname, else the botanical name, in English. */
-    private fun JsonObject.plantName(id: String): String = Plant(
-        id = id,
-        nickname = text("nickname"),
-        genus = text("genus"),
-        species = text("species"),
-        cultivar = text("cultivar"),
-        nameQualifier = text("nameQualifier")?.let { DotNetEnum.parse(it, NameQualifier.entries) },
-        nameNote = text("nameNote"),
-    ).displayName("en")
-
-    private fun JsonObject.propagationName(id: String): String = Propagation(
-        id = id,
-        nickname = text("nickname"),
-        genus = text("genus"),
-        species = text("species"),
-        cultivar = text("cultivar"),
-        nameQualifier = text("nameQualifier")?.let { DotNetEnum.parse(it, NameQualifier.entries) },
-        nameNote = text("nameNote"),
-    ).displayName("en")
 }

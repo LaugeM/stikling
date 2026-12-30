@@ -225,6 +225,7 @@ internal fun RestoreConfirmation(summary: BackupSummary, name: String?, onConfir
                 Text(stringResource(R.string.backup_date, date(summary.day)))
                 Text(stringResource(R.string.backup_counts, summary.plants, summary.propagations, summary.photos, summary.files))
                 Text(stringResource(R.string.backup_explain))
+                if (summary.noOriginals) Text(stringResource(R.string.backup_no_originals))
                 if (summary.unknown) Text(stringResource(R.string.backup_unknown))
             }
         },

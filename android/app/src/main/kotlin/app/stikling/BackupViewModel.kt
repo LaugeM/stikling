@@ -50,6 +50,7 @@ internal data class BackupSummary(
     val day: LocalDate, val plants: Int, val propagations: Int, val photos: Int, val files: Int,
     /** The file has lists a newer version added, which a restore leaves out. */
     val unknown: Boolean = false,
+    val noOriginals: Boolean = false,
 )
 
 /** What a backup or restore ended with. A backup that was saved without everything lists what was left out. */
@@ -180,10 +181,15 @@ internal class BackupViewModel(
             fun count(list: BackupList) =
                 file.records(list).count { it["deletedAt"] == null || it["deletedAt"] == JsonNull }
             val unknown = file.unknown.values.any { it is JsonArray && it.isNotEmpty() }
+            val noOriginals = count(BackupLists.photos) > 0 && parts.none { part ->
+                java.util.zip.ZipFile(part).use { zip ->
+                    zip.entries().asSequence().any { it.name.startsWith("photos/") && "-small" !in it.name && !it.isDirectory }
+                }
+            }
             val confirmation = BackupState.Confirm(
                 BackupSummary(
                     file.exportedAt.toLocalDateTime(zone).date, count(BackupLists.plants),
-                    count(BackupLists.propagations), count(BackupLists.photos), count(BackupLists.files), unknown,
+                    count(BackupLists.propagations), count(BackupLists.photos), count(BackupLists.files), unknown, noOriginals,
                 ),
             )
             mutable.value = confirmation

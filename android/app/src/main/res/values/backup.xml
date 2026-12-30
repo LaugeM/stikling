@@ -74,4 +74,7 @@
     <string name="backup_no_photos">No photos match your choices.</string>
     <string name="backup_no_local">No full-size photos were available. Check your connection and try again.</string>
     <string name="backup_archive_saved">Photos saved: %1$d. Unavailable: %2$d.</string>
+    <string name="backup_guess">Probably grown from</string>
+    <string name="backup_reference">Reference photo</string>
+    <string name="backup_no_originals">This backup has no full-size photos. You can restore the records and any thumbnails it contains.</string>
 </resources>

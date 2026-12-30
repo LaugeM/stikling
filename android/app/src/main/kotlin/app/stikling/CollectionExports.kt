@@ -20,6 +20,7 @@ internal enum class Export { Plants, Propagations, Photos }
 internal suspend fun StiklingApplication.prepareExport(
     active: ActiveRecords, folder: File, type: Export, gone: Boolean, references: Boolean,
 ): Pair<List<String>, BackupOutcome> {
+    val language = getString(R.string.today_language)
     val now = Clock.System.now()
     val zone = TimeZone.currentSystemDefault()
     val day = now.toLocalDateTime(zone).date
@@ -27,10 +28,10 @@ internal suspend fun StiklingApplication.prepareExport(
     val file = BackupExport.export(records.open(), active.space, active.person, now)
     if (type != Export.Photos) {
         val name = "stikling-${type.name.lowercase()}-$day.csv"
-        File(folder, name).writeBytes(if (type == Export.Plants) CsvExport.plants(file, zone) else CsvExport.propagations(file))
+        File(folder, name).writeBytes(if (type == Export.Plants) CsvExport.plants(file, zone, language) else CsvExport.propagations(file, language))
         return listOf(name) to BackupOutcome(R.string.backup_csv_saved)
     }
-    val parts = PhotoFolders.plan(file, zone, gone, references).chunked(500)
+    val parts = PhotoFolders.plan(file, zone, gone, references, language).chunked(500)
     val names = mutableListOf<String>()
     var skipped = 0
     var added = 0

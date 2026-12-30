@@ -108,6 +108,7 @@ open class StiklingApplication : Application() {
         app.stikling.numbers.cleanYearCopies(cacheDir, Long.MAX_VALUE)
         app.stikling.numbers.cleanYearSaves(noBackupFilesDir, Long.MAX_VALUE)
         if (space.owner == RecordOwner.Collection) {
+            BackupChoices(this, space.id).folder(null)
             pageRenames.forget(space)
             check(app.stikling.sitter.SitterNotes.folder(noBackupFilesDir, space).deleteRecursively())
         }

@@ -4,11 +4,8 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.MIN_INSTANT
-import app.stikling.core.model.NameQualifier
-import app.stikling.core.model.Plant
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.model.Place
-import app.stikling.core.model.Propagation
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.RecordReader
 import app.stikling.core.pots.LibraryColour
@@ -19,7 +16,6 @@ import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.Places
-import app.stikling.core.today.displayName
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -60,7 +56,7 @@ object PhotoFolders {
      * [includeGone] keeps plants that are no longer in the collection and finished propagations;
      * [includeReferences] keeps reference photos, in a Reference folder inside their subject's.
      */
-    fun plan(file: BackupFile, zone: TimeZone, includeGone: Boolean, includeReferences: Boolean): List<Pair<String, String>> {
+    fun plan(file: BackupFile, zone: TimeZone, includeGone: Boolean, includeReferences: Boolean, language: String = "en"): List<Pair<String, String>> {
         val places = readPlaces(file, zone)
         val photos = file.records(BackupLists.photos)
 
@@ -79,10 +75,10 @@ object PhotoFolders {
         val folders = HashMap<Pair<String, String>, String>()
         addFolders(folders, SubjectType.Plant.name, "Plants", file.records(BackupLists.plants)
             .filter { !it.deleted() && (includeGone || it.inCollection()) }
-            .mapNotNull { it.subject(zone, ::plantFolderName) })
+            .mapNotNull { it.subject(zone) { row -> plantFolderName(row, language) } })
         addFolders(folders, SubjectType.Propagation.name, "Propagations", file.records(BackupLists.propagations)
             .filter { !it.deleted() && (includeGone || it.isActivePropagation()) }
-            .mapNotNull { it.subject(zone, ::propagationFolderName) })
+            .mapNotNull { it.subject(zone) { row -> propagationFolderName(row, language) } })
         addFolders(folders, SubjectType.Pot.name, "Pots", file.records("pots")
             .filter { !it.deleted() }
             .mapNotNull { it.subject(zone) { record -> record.familyName() } })
@@ -155,19 +151,19 @@ object PhotoFolders {
     }
 
     /** The number written on the pot in front of the name, when there is one. */
-    private fun plantFolderName(record: JsonObject): String {
+    private fun plantFolderName(record: JsonObject, language: String): String {
         val number = record.text("collectionNumber")
-        val name = record.plantName(record.idOf("id") ?: emptyId)
+        val name = record.plantName(record.idOf("id") ?: emptyId, language)
         return if (number == null || number.all(DotNetText::isWhiteSpace)) name
         else "${DotNetText.trim(number)} $name"
     }
 
-    private fun propagationFolderName(record: JsonObject): String {
+    private fun propagationFolderName(record: JsonObject, language: String): String {
         val started = record.text("startedOn")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         val month = started?.let {
             "${it.year.toString().padStart(4, '0')}-${it.month.number.toString().padStart(2, '0')}"
         } ?: "0001-01"
-        return "${record.propagationName(record.idOf("id") ?: emptyId)} $month"
+        return "${record.propagationName(record.idOf("id") ?: emptyId, language)} $month"
     }
 
     /** The name shared by every size of the same pot: the name, or one made from colour, material and kind. */
@@ -256,25 +252,4 @@ object PhotoFolders {
 
     /** Deleted as the web reads it: the last spelling of deletedAt decides. */
     private fun JsonObject.deleted(): Boolean = webField("deletedAt")?.let { it !== JsonNull } == true
-
-    /** The name to show in lists: the nickname, else the botanical name, in English. */
-    private fun JsonObject.plantName(id: String): String = Plant(
-        id = id,
-        nickname = text("nickname"),
-        genus = text("genus"),
-        species = text("species"),
-        cultivar = text("cultivar"),
-        nameQualifier = text("nameQualifier")?.let { DotNetEnum.parse(it, NameQualifier.entries) },
-        nameNote = text("nameNote"),
-    ).displayName("en")
-
-    private fun JsonObject.propagationName(id: String): String = Propagation(
-        id = id,
-        nickname = text("nickname"),
-        genus = text("genus"),
-        species = text("species"),
-        cultivar = text("cultivar"),
-        nameQualifier = text("nameQualifier")?.let { DotNetEnum.parse(it, NameQualifier.entries) },
-        nameNote = text("nameNote"),
-    ).displayName("en")
 }
