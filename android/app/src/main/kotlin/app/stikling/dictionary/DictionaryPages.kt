@@ -23,6 +23,11 @@ internal data object YourCollectionPage : MoreDestination.CollectionPage {
     @Composable override fun Content(context: MorePageContext) = PagesFrom("collection:", context)
 }
 
+@Serializable
+internal data object PlantNamesPage : MoreDestination.CollectionPage {
+    @Composable override fun Content(context: MorePageContext) = PagesFrom("plant-names:", context)
+}
+
 /** A page opened from More, with what is opened from it on top. */
 @Composable
 private fun PagesFrom(first: String, context: MorePageContext) = with(context) {

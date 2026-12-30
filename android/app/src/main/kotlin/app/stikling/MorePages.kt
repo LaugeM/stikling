@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import app.stikling.away.AwayScreen
 import app.stikling.careintervals.CareIntervalsScreen
 import app.stikling.dictionary.PlantDictionaryPage
+import app.stikling.dictionary.PlantNamesPage
 import app.stikling.dictionary.YourCollectionPage
 import app.stikling.orders.OrdersScreen
 import app.stikling.ownkinds.KindsOfCareScreen
@@ -71,6 +72,7 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Supplies, R.string.feeds_products_title, CataloguePageDestination(CatalogueDestination.Products), editorOnly = true),
     MoreEntry(MoreGroup.Supplies, R.string.feeds_feeds_title, CataloguePageDestination(CatalogueDestination.Feeds)),
     MoreEntry(MoreGroup.LookUp, R.string.dictionary_title, PlantDictionaryPage),
+    MoreEntry(MoreGroup.LookUp, R.string.plant_names_title, PlantNamesPage),
     MoreEntry(MoreGroup.Settings, R.string.own_kinds_care_title, MoreDestination.CareKinds, editorOnly = true),
     MoreEntry(MoreGroup.Settings, R.string.ci_title, MoreDestination.CareIntervals),
     MoreEntry(MoreGroup.Settings, R.string.own_kinds_measure_title, MoreDestination.MeasureKinds, editorOnly = true),
