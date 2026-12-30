@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import app.stikling.FormSheet
 import app.stikling.R
 import app.stikling.comingback.BringItBack
+import app.stikling.core.care.TimelineKind
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.WateringForm
@@ -385,6 +386,14 @@ internal fun DayField(name: String, shown: String, day: LocalDate, today: LocalD
     }, dismissButton = { TextButton({ open = false }) { Text(stringResource(R.string.plant_page_cancel)) } }) {
         DatePicker(state, Modifier.verticalScroll(rememberScrollState()), colors = colours)
     }
+}
+
+/** What is asked before a history entry is deleted. Recently removed keeps notes and photos, and no other entries. */
+internal fun deleteQuestion(kind: TimelineKind?, hasPhotos: Boolean) = when {
+    kind == TimelineKind.Note && hasPhotos -> R.string.plant_page_delete_confirm_note_photos
+    kind == TimelineKind.Note -> R.string.plant_page_delete_confirm_note
+    hasPhotos -> R.string.plant_page_delete_confirm_photos
+    else -> R.string.plant_page_delete_confirm
 }
 
 @Composable

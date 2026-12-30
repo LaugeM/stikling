@@ -49,6 +49,7 @@ import app.stikling.plants.DeleteDialog
 import app.stikling.plants.DiaryText
 import app.stikling.plants.NoteWords
 import app.stikling.plants.SaveProblem
+import app.stikling.plants.deleteQuestion
 import app.stikling.settings.LocalUnits
 import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.seconds
@@ -265,8 +266,7 @@ private fun diaryWords(): DiaryText {
 /** The plant page's question before an entry is deleted, with the dates that go along with it. */
 @Composable
 private fun DeleteEntry(model: PropagationActionsViewModel, open: SheetState, entry: BatchEntry, cleared: List<PropagationMilestone>) {
-    val question = stringResource(
-        if (entry.hasPhotos) R.string.plant_page_delete_confirm_photos else R.string.plant_page_delete_confirm)
+    val question = stringResource(deleteQuestion(entry.kind, entry.hasPhotos))
     val root = PropagationMilestone.FirstRoot in cleared
     val leaf = PropagationMilestone.FirstLeaf in cleared
     val goes = when {

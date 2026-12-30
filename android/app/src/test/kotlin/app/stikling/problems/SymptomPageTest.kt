@@ -248,6 +248,16 @@ class SymptomPageTest {
     }
 
     @Test
+    fun aCountOnTheSameDayAsTheLastLeavesOutTheDays() {
+        count(910, on = -2, onTrap = 2)
+        count(911, on = -2, onTrap = 12)
+        show("case:${ProblemRecords.thrips}")
+
+        waitFor("10 new ones on the trap.")
+        app.onNode(chart).assertDoesNotExist()
+    }
+
+    @Test
     fun aTrapThatIsOnlyPutUpAsksForACount() {
         count(910, on = -9, onTrap = null, newTrap = true)
         show("case:${ProblemRecords.thrips}")

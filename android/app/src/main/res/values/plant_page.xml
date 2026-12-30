@@ -85,7 +85,9 @@
     <string name="plant_page_save">Save</string>
     <string name="plant_page_corrected_note">Corrected note</string>
     <string name="plant_page_delete_confirm">Delete this entry? You can\'t get it back.</string>
-    <string name="plant_page_delete_confirm_photos">Delete this entry and its photos? You can\'t get them back.</string>
+    <string name="plant_page_delete_confirm_photos">Delete this entry and its photos? You can\'t get the entry back, but you can put the photos back from Recently removed under More within 30 days.</string>
+    <string name="plant_page_delete_confirm_note">Delete this note? You can put it back from Recently removed under More within 30 days.</string>
+    <string name="plant_page_delete_confirm_note_photos">Delete this note and its photos? You can put them back from Recently removed under More within 30 days.</string>
     <string name="plant_page_delete_confirm_care">Delete this entry? It\'s taken out of the history and the watering reminder.</string>
     <string name="plant_page_delete_yes">Delete</string>
     <string name="plant_page_keep">Keep it</string>
