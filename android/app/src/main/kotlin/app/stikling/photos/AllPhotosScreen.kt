@@ -83,7 +83,6 @@ import app.stikling.core.sync.RecordKinds
 import app.stikling.core.tags.TagPageRules
 import app.stikling.core.today.Places
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -223,11 +222,11 @@ private suspend fun readAllPhotos(
     // A record that can't be read is left out, as the app's other reads leave it out
     fun <T> List<RawRecord>.read(decode: (JsonObject) -> T?): List<T> =
         mapNotNull { raw -> runCatching { decode(raw.data) }.getOrNull() }
-    val places = Places(store.list(space, RecordKinds.places.name)
+    val places = Places(store.listReadable(space, RecordKinds.places.name)
         .read { reader.decode<Place>(it, keepMerges = true, keepDeleted = true) })
-    val plants = store.list(space, RecordKinds.plants.name).read { reader.decode<Plant>(it) }
-    val propagations = store.list(space, RecordKinds.propagations.name).read { reader.decode<Propagation>(it) }
-    val photos = store.list(space, RecordKinds.photos.name).read { reader.decode<Photo>(it) }
+    val plants = store.listReadable(space, RecordKinds.plants.name).read { reader.decode<Plant>(it) }
+    val propagations = store.listReadable(space, RecordKinds.propagations.name).read { reader.decode<Propagation>(it) }
+    val photos = store.listReadable(space, RecordKinds.photos.name).read { reader.decode<Photo>(it) }
     val everything = AllPhotos.tiles(photos, plants, propagations, places, language = language)
     val months = AllPhotos.group(
         if (filter.isEmpty) everything
@@ -242,16 +241,7 @@ private suspend fun readAllPhotos(
         .sortedWith { a, b -> order.compare(a.name, b.name) }
     // Tags are on plants only, so a tag leaves cuttings out; the choices are the tags of pictured plants
     val pictured = everything.filter { it.kind == SubjectType.Plant }.mapTo(HashSet()) { it.subjectId }
-    val seen = HashSet<String>()
-    val tagChoices = mutableListOf<String>()
-    for (plant in plants) {
-        if (plant.id !in pictured) continue
-        for (raw in plant.tags) {
-            val cleaned = TagPageRules.clean(raw) ?: continue
-            if (seen.add(cleaned.lowercase(Locale.ROOT))) tagChoices += cleaned
-        }
-    }
-    tagChoices.sortWith { a, b -> order.compare(a, b) }
+    val tagChoices = AllPhotos.tags(plants, pictured).sortedWith(order)
     return AllPhotosPage(everything, months, plantChoices, roomChoices, tagChoices)
 }
 

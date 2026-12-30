@@ -132,7 +132,7 @@ class MainActivity : ComponentActivity() {
 
     private fun receiveLink(intent: Intent) {
         if (intent.action == Intent.ACTION_VIEW) {
-            received = intent.dataString?.let(::receivedToken)
+            intent.dataString?.let(::receivedToken)?.let { received = it }
         }
     }
 
@@ -244,6 +244,13 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(openToday.intValue) {
                     if (openToday.intValue != seenToday) {
                         seenToday = openToday.intValue
+                        round = null
+                        onePlant = null
+                        addPhotos = false
+                    }
+                }
+                LaunchedEffect(received) {
+                    if (received != null) {
                         round = null
                         onePlant = null
                         addPhotos = false
@@ -501,7 +508,11 @@ internal fun StiklingApp(
     fun closeSearch() = unsaved.ask({ form, _ -> searchOpen && form.place == FormPlace.Search }) { searchOpen = false }
     LaunchedEffect(receivedToken, sync.active) {
         if (receivedToken != null && sync.active != null) {
-            openMore(ReceivePage(receivedToken))
+            unsaved.ask({ _, drawn -> drawn }) {
+                searchOpen = false
+                problems = null
+                openMore(ReceivePage(receivedToken))
+            }
             onReceived()
         }
     }

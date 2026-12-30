@@ -84,39 +84,40 @@ internal class ReceiveSession(
             check(active.canEdit && current() == active)
         }
         guard()
-        media.withSpaceLock(space) {
-            store.withPullLock {
-                guard()
-                val now = checkCopy(copy)
-                if (shown.subject?.json != now.subject?.json || now.missing.any { it !in shown.missing }) throw ChangedCopy()
-                val fetched = downloaded.intersect(now.missing.toSet())
-                val ctx = context()
-                val rules = ReceivedRecords(copy, ctx)
-                val writes = if (now.here) {
-                    rules.retry(checkNotNull(now.subject), fetched)
-                } else {
-                    if (now.subject?.data?.isDeletedToOne() == true) throw ChangedCopy()
-                    if (form.location in shown.locations && form.location !in now.locations) throw ChangedCopy()
-                    val place = PlaceFormWrites.placeId(form.location, null, places(), CollectionRole.Editor, ctx)
-                    val request = ReceiveRequest(form.nickname, form.giver, place.id, form.count)
-                    place.writes.map { it.record } + rules.initial(request, fetched + (copy.ids.keys - now.missing.toSet()))
-                }
-                val originals = writes.associate { it.key to store.find(it.key) }
-                val records = writes.mapNotNull { row ->
-                    val old = originals[row.key] ?: return@mapNotNull row
-                    when {
-                        now.here && row.key == now.subject?.key -> row
-                        old.data.isDeletedToAll() -> rules.merge(old, row.data)
-                        row.key.kind == "photos" && old.isLiveForLinks() -> null
-                        now.subject != null && row.key.kind in setOf("timeline", "receivedHistories") ->
-                            rules.merge(old, row.data)
-                        else -> throw ChangedCopy()
+        var committed = false
+        try {
+            media.withSpaceLock(space) {
+                store.withPullLock {
+                    guard()
+                    val now = checkCopy(copy)
+                    if (shown.subject?.json != now.subject?.json || now.missing.any { it !in shown.missing }) throw ChangedCopy()
+                    val fetched = downloaded.intersect(now.missing.toSet())
+                    val ctx = context()
+                    val rules = ReceivedRecords(copy, ctx)
+                    val writes = if (now.here) {
+                        rules.retry(checkNotNull(now.subject), fetched)
+                    } else {
+                        if (now.subject?.data?.isDeletedToOne() == true) throw ChangedCopy()
+                        if (form.location in shown.locations && form.location !in now.locations) throw ChangedCopy()
+                        val place = PlaceFormWrites.placeId(form.location, null, places(), CollectionRole.Editor, ctx)
+                        val request = ReceiveRequest(form.nickname, form.giver, place.id, form.count)
+                        place.writes.map { it.record } + rules.initial(request, fetched + (copy.ids.keys - now.missing.toSet()))
                     }
-                }
-                if (records.isEmpty()) return@withPullLock
-                check(records.all { SyncRules.problem(it.json, ctx.now, ctx.zone) == null })
-                var committed = false
-                try {
+                    val originals = writes.associate { it.key to store.find(it.key) }
+                    val records = writes.mapNotNull { row ->
+                        val old = originals[row.key] ?: return@mapNotNull row
+                        when {
+                            now.here && row.key == now.subject?.key -> row
+                            old.data.isDeletedToAll() -> rules.merge(old, row.data)
+                            row.key.kind == "photos" && old.isLiveForLinks() -> null
+                            row.key.kind in setOf("timeline", "receivedHistories") && now.subject == null && old.isLiveForLinks() -> null
+                            now.subject != null && row.key.kind in setOf("timeline", "receivedHistories") ->
+                                rules.merge(old, row.data)
+                            else -> throw ChangedCopy()
+                        }
+                    }
+                    if (records.isEmpty()) return@withPullLock
+                    check(records.all { SyncRules.problem(it.json, ctx.now, ctx.zone) == null })
                     withContext(NonCancellable) {
                         if (fetched.isEmpty()) store.saveRestore(records, originals, null, ::guard)
                         else media.duringRestore(space) { batch ->
@@ -129,14 +130,15 @@ internal class ReceiveSession(
                             store.saveRestore(records, originals, batch, ::guard)
                             committed = true
                         }
-                        saved()
+                        committed = true
                     }
-                } catch (e: RestoreCleanupException) {
-                    if (!committed) throw e
-                    saved()
-                    throw PendingImages()
                 }
             }
+        } catch (e: RestoreCleanupException) {
+            if (!committed) throw e
+            throw PendingImages()
+        } finally {
+            if (committed) saved()
         }
     }
 }

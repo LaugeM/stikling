@@ -123,7 +123,7 @@ class ReceivedRecords(private val copy: ShareCopy, private val ctx: WriteContext
 
     /** Preserve extension fields and move past the tombstone even if the device clock went back. */
     fun merge(old: RawRecord, fields: JsonObject): RawRecord {
-        val values = fields + ("updatedAt" to JsonPrimitive(updatedPast(old.data, ctx)))
+        val values = fields.filterKeys { !it.isWebField("id") } + ("updatedAt" to JsonPrimitive(updatedPast(old.data, ctx)))
         return old.editToSave(values.map { (key, value) -> JsonEdit.Set(listOf(JsonStep.Field(key)), value) })
     }
 

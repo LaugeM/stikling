@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.stikling.ActiveRecords
+import app.stikling.core.storage.RecordKey
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.model.NameQualifier
@@ -132,7 +133,7 @@ internal fun ReceiveScreen(
                                 val fetched = service.download(state, dir, { api.photo(key, it) }) { done, total ->
                                     progress = done to total
                                 }
-                                app.sync.whilePuttingBackPhoto(active) {
+                                app.sync.commitReceived(active) {
                                     service.commit(loaded, state, form, dir, fetched)
                                 }
                                 service.checkCopy(loaded)
@@ -146,6 +147,9 @@ internal fun ReceiveScreen(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
+                        if (e is PendingImages) checked = state.copy(subject = withContext(Dispatchers.IO) {
+                            app.records.open().find(RecordKey(active.space, loaded.kind, loaded.localId))
+                        })
                         error = when (e) {
                             is PendingImages -> R.string.receive_pending
                             is ChangedCopy -> R.string.receive_changed
@@ -160,7 +164,7 @@ internal fun ReceiveScreen(
             when {
                 busy -> {
                     LinearProgressIndicator()
-                    Muted(stringResource(R.string.receive_progress, progress.first, progress.second))
+                    if (progress.second > 0) Muted(stringResource(R.string.receive_progress, progress.first, progress.second))
                 }
                 state.here -> {
                     Heading(stringResource(R.string.receive_here))
@@ -186,7 +190,7 @@ internal fun ReceiveScreen(
             }
         }
         error?.let {
-            Alert(stringResource(it))
+            ErrorLine(stringResource(it))
             if (it == R.string.receive_changed || it == R.string.receive_failed) {
                 SecondaryButton(stringResource(R.string.receive_reload), !busy, { attempt++ })
             }
@@ -211,11 +215,14 @@ private fun Preview(copy: ShareCopy, token: String, api: SharedCopies) {
         if (copy.photos.isNotEmpty() || notes > 0) Body(stringResource(R.string.receive_counts, copy.photos.size, notes))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (photo in copy.photos.take(6)) PreviewImage(api, token, photo.id, slots, Modifier.weight(1f).aspectRatio(1f), null)
+            repeat((6 - copy.photos.size).coerceIn(0, 5)) { Spacer(Modifier.weight(1f)) }
         }
         if (copy.photos.size > 6) Muted(stringResource(R.string.receive_more, copy.photos.size - 6))
+        val date = java.time.format.DateTimeFormatter.ofPattern(stringResource(R.string.all_photos_format_day),
+            LocalResources.current.configuration.locales[0])
         for (item in remember(copy) { copy.items.filter { it.kind == "Milestone" } }) {
             Body(item.text.orEmpty())
-            Muted(listOfNotNull(item.day, item.dayCount).joinToString(" · "))
+            Muted(listOfNotNull(date.format(java.time.LocalDate.parse(item.day)), item.dayCount).joinToString(" · "))
         }
     }
 }

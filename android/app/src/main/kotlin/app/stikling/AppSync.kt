@@ -611,6 +611,14 @@ internal class AppSync(
         }
     }
 
+    /** A received copy stages images and records under one receipt, like a backup restore. */
+    suspend fun commitReceived(active: ActiveRecords, action: suspend () -> Unit) = operations.withLock {
+        fetches.withLock {
+            check(active.canEdit && active == state.value.active)
+            action()
+        }
+    }
+
     suspend fun restore(active: ActiveRecords, parts: List<File>) = operations.withLock {
         fun checkAccess() {
             check(active.canEdit && active == state.value.active)

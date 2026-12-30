@@ -5,7 +5,7 @@ import app.stikling.core.model.Photo
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Place
 import app.stikling.core.model.Propagation
-import app.stikling.core.plants.normalizeTags
+import app.stikling.core.tags.TagPageRules
 import app.stikling.core.today.Places
 import app.stikling.core.today.displayName
 import kotlinx.datetime.TimeZone
@@ -26,15 +26,18 @@ data class AllPhotosFilter(val plantId: String? = null, val roomId: String? = nu
 }
 
 /** `PlantTags.Clean`: a typed tag tidied, or null when nothing worth keeping was typed. */
-internal fun cleanTag(tag: String?): String? = tag?.let { normalizeTags(listOf(it)).firstOrNull() }
+internal fun cleanTag(tag: String?): String? = TagPageRules.clean(tag)
 
 /** `PlantTags.Same`: two tags are the same when they only differ in case or spacing. */
-internal fun sameTag(a: String?, b: String?): Boolean = cleanTag(a)?.equals(cleanTag(b), ignoreCase = true) == true
+internal fun sameTag(a: String?, b: String?): Boolean = TagPageRules.same(a, b)
 
 /**
  * Every photo of the plants and cuttings, by month, newest first. Worked out from what is stored, nothing is kept.
  */
 object AllPhotos {
+    fun tags(plants: List<Plant>, pictured: Set<String>) = plants.asSequence().filter { it.id in pictured }
+        .flatMap { it.tags }.mapNotNull(TagPageRules::clean).distinctBy(TagPageRules::identity).toList()
+
 
     /**
      * The tiles for plants and cuttings that still exist. Reference photos, deleted photos and photos of
