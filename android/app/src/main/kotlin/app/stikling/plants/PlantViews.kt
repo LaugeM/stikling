@@ -1,0 +1,139 @@
+package app.stikling.plants
+
+import android.content.Context
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import app.stikling.*
+import app.stikling.core.plants.*
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.WriteContext
+import app.stikling.storage.saveWrites
+import app.stikling.dictionary.everydayLanguage
+import kotlin.time.Clock
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.*
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.Json
+
+@Composable
+internal fun rememberDisplay(app: StiklingApplication, space: String): MutableState<PlantDisplay> {
+    val preferences = remember { app.getSharedPreferences("plant-list", Context.MODE_PRIVATE) }
+    val saver = Saver<PlantDisplay, String>({ Json.encodeToString(it) }, { Json.decodeFromString(it) })
+    val state = rememberSaveable(space, stateSaver = saver) {
+        mutableStateOf(preferences.getString(space, null)?.let {
+            try { Json.decodeFromString<PlantDisplay>(it) } catch (_: IllegalArgumentException) { null }
+        } ?: PlantDisplay())
+    }
+    LaunchedEffect(space, state.value) {
+        preferences.edit().putString(space, Json.encodeToString(state.value)).apply()
+    }
+    return state
+}
+
+@Composable
+internal fun ViewsDialog(app: StiklingApplication, view: CollectionView, views: PlantViews,
+                         query: PlantQuery, display: PlantDisplay, canEdit: Boolean,
+                         close: () -> Unit, apply: (SavedPlantView) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val danish = stringResource(R.string.today_language) == "da"
+    var name by rememberSaveable(view.space.id) { mutableStateOf("") }
+    var message by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var removed by rememberSaveable(view.space.id) { mutableStateOf<List<String>>(emptyList()) }
+    val active = app.sync.state.value.active
+    val existing = views.named(name)
+    fun write(deleting: RawRecord? = null, undo: Boolean = false) {
+        if (busy || active == null || !active.canEdit || active.space != view.space) return
+        busy = true
+        message = 0
+        val title = name
+        scope.launch {
+            try {
+                val store = app.records.open()
+                val (_, receipt) = store.saveWrites(
+                    isCurrent = { app.sync.state.value.active == active && active.canEdit },
+                    saved = { app.sync.localWrite(active) },
+                ) {
+                    val current = PlantViews(store.list(view.space, "savedViews"), danish)
+                    val context = WriteContext(view.space, Clock.System.now(), TimeZone.currentSystemDefault(),
+                        active.personId) { Uuid.random().toString() }
+                    val role = CollectionRole.Editor
+                    val writes = when {
+                        undo -> {
+                            val records = removed.map { RawRecord.read(view.space, "savedViews", it) }
+                            current.undo(records.first(), records.last(), context, role)
+                        }
+                        deleting != null -> current.delete(deleting, context, role)
+                        else -> current.save(existing?.record, title, query, display, context, role)
+                    }
+                    val deleted = deleting?.let { it.editToSave((writes.single() as RecordWrite.Edit).edits) }
+                    writes to deleted
+                }
+                if (deleting != null && receipt != null) removed = listOf(deleting.json, receipt.json)
+                else {
+                    if (undo) removed = emptyList() else name = ""
+                    message = R.string.list_viewsaved
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: ViewChanged) {
+                message = R.string.list_changed
+            } catch (_: Exception) {
+                message = R.string.list_failed
+            } finally { busy = false }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = { if (!busy) close() },
+        title = { Text(stringResource(R.string.list_savedviews)) },
+        text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (canEdit) item {
+                    OutlinedTextField(name, { name = it }, enabled = !busy, singleLine = true,
+                        label = { Text(stringResource(R.string.list_savewhatshown)) })
+                    existing?.let { Meta(stringResource(R.string.list_replaces, it.name)) }
+                    Button({ write() }, enabled = !busy && name.isNotBlank()) { Text(stringResource(R.string.plant_form_save)) }
+                }
+                if (message != 0) item { Announced { Text(stringResource(message)) } }
+                if (canEdit && removed.isNotEmpty()) item {
+                    val old = SavedPlantView(RawRecord.read(view.space, "savedViews", removed.first()))
+                    Announced { Text(stringResource(R.string.list_deleted, old.name)) }
+                    TextButton({ write(undo = true) }, enabled = !busy) { Text(stringResource(R.string.list_viewundo)) }
+                }
+                if (views.views.isEmpty()) item { Meta(stringResource(R.string.list_viewsempty)) }
+                items(views.views, key = { it.record.key.id }) { saved ->
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton({ apply(saved) }, enabled = !busy) { Text(saved.name) }
+                        if (canEdit) TextButton({ write(deleting = saved.record) }, enabled = !busy) {
+                            Text(stringResource(R.string.list_delete, saved.name))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(close, enabled = !busy) { Text(stringResource(R.string.label_selection_done)) } },
+    )
+}
+
+internal data class ListSnapshot(val plants: PlantList, val order: PlantOrder, val views: PlantViews)
+
+internal suspend fun loadList(app: StiklingApplication, view: CollectionView, language: String, logs: Boolean): ListSnapshot {
+    val store = app.records.open()
+    val zone = TimeZone.currentSystemDefault()
+    val active = app.sync.state.value.active?.takeIf { it.space == view.space }
+    val everyday = app.names.everyday(active?.let { store.everydayLanguage(it, language, zone) } ?: language)
+    val reader = PlantReader(store, view.space, zone)
+    val plants = reader.load(language)
+    val order = PlantOrder(plants, language, zone, if (logs) reader.activity() else emptyMap(), everyday::of)
+    return ListSnapshot(plants, order, PlantViews(store.list(view.space, "savedViews"), language == "da"))
+}

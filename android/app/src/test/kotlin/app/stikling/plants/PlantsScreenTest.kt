@@ -56,6 +56,33 @@ class PlantsScreenTest {
     }
 
     @Test
+    fun aWebViewOpensTheFilteredTableAndCanBeUndoneAfterDeletion() {
+        seed(MainSpaces.collection, "Aloe")
+        runBlocking {
+            app.records.open().saveLocal(listOf(record("savedViews",
+                """{"id":"${id(20)}","name":"My shelf","filters":"room=${id(5)}","layout":"Table","columns":"Name,Room","future":42}""",
+                MainSpaces.collection)))
+        }
+        ui.onNodeWithText("Plants").performClick()
+        await("My shelf")
+        ui.onNodeWithText("My shelf").performClick()
+        await("Columns")
+        ui.onNodeWithText("Mint").assertDoesNotExist()
+        ui.onNodeWithText("Aloe").assertExists()
+        ui.onNodeWithText("Views").performClick()
+        await("Delete My shelf")
+        ui.onNodeWithText("Delete My shelf").performClick()
+        await("Undo")
+        ui.onNodeWithText("Undo").performClick()
+        await("Delete My shelf")
+        runBlocking {
+            val restored = app.records.open().list(MainSpaces.collection, "savedViews").single()
+            assertEquals("42", restored.data["future"].toString())
+            assertEquals("null", restored.data["deletedAt"].toString())
+        }
+    }
+
+    @Test
     fun labelsIncludeBothPicksAndBackKeepsTheSelection() {
         seed(MainSpaces.collection, "Aloe")
         ui.onNodeWithText("Plants").performClick()

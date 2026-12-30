@@ -1,0 +1,65 @@
+package app.stikling.core.plants
+
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditBase
+import app.stikling.core.fields.FieldNames
+import app.stikling.core.names.SavedViewWrites
+import app.stikling.core.names.parseViewFilters
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.WriteContext
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class PlantDisplay(
+    val layout: PlantLayout = PlantLayout.List,
+    val sort: PlantSort = PlantSort.Name,
+    val columns: String? = null,
+    val tableSort: String? = null,
+) {
+    fun table(list: PlantList) = TableSettings.parse(columns, tableSort, list.fields.mapTo(mutableSetOf()) { it.id })
+    fun with(settings: TableSettings) = copy(columns = settings.columns.joinToString(","), tableSort = settings.sort)
+}
+
+class SavedPlantView(val record: RawRecord) {
+    private val data = record.data
+    val name = data.text("name").orEmpty()
+    val filters = parseViewFilters(data.text("filters"))
+    fun apply(current: PlantDisplay) = PlantDisplay(
+        PlantLayout.entries.find { it.name == data.text("layout") } ?: current.layout,
+        PlantSort.entries.find { it.name == data.text("sort") } ?: current.sort,
+        data.text("columns") ?: current.columns,
+        data.text("tableSort") ?: current.tableSort,
+    )
+}
+
+class ViewChanged : Exception()
+
+/** Recheck the version the person saw, including a view that appeared with the same name during a save. */
+class PlantViews(private val rows: List<RawRecord>, private val danish: Boolean) {
+    private val names = FieldNames(danish)
+    val views = rows.filterNot { it.data.isDeleted() }.map(::SavedPlantView).filter { it.name.isNotBlank() }
+        .sortedWith { a, b -> names.compare(a.name, b.name) }
+    fun named(name: String) = views.firstOrNull { names.equal(it.name, name.trim()) }
+
+    fun save(opened: RawRecord?, name: String, query: PlantQuery, display: PlantDisplay,
+             context: WriteContext, role: CollectionRole): List<RecordWrite> {
+        if (named(name)?.record != opened) throw ViewChanged()
+        val table = display.layout == PlantLayout.Table
+        return listOf(SavedViewWrites.save(rows, name, query, display.sort.name, display.layout.name,
+            display.columns.takeIf { table }, display.tableSort.takeIf { table }, danish, context, role))
+    }
+
+    fun delete(opened: RawRecord, context: WriteContext, role: CollectionRole): List<RecordWrite> {
+        if (opened !in rows) throw ViewChanged()
+        return SavedViewWrites.delete(rows, opened.key.id, context, role)
+    }
+
+    /** Undo on the original id, even after sync stripped the deleted record down to its dates. */
+    fun undo(opened: RawRecord, deleted: RawRecord, context: WriteContext, role: CollectionRole): List<RecordWrite> {
+        require(role == CollectionRole.Editor && opened.key.space == context.space && opened.key.kind == "savedViews")
+        if (deleted !in rows || !deleted.data.isDeleted() || named(SavedPlantView(opened).name) != null) throw ViewChanged()
+        return EditBase.of(deleted, opened, EditAnswers(bringBack = true), context).writes(emptyList(), context)
+    }
+}

@@ -1,6 +1,9 @@
 package app.stikling.plants
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.rememberScrollState
+import kotlin.time.Clock
+import kotlinx.datetime.todayIn
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -63,7 +66,13 @@ internal fun PlantsScreen(
 ) {
     val initial = InitialGoodMonth.current
     var query by rememberSaveable(view.space.id, stateSaver = querySaver) { mutableStateOf(PlantQuery(goodFor = initial)) }
-    var grid by rememberSaveable { mutableStateOf(false) }
+    var display by rememberDisplay(app, view.space.id)
+    val grid = display.layout == PlantLayout.Grid
+    val table = display.layout == PlantLayout.Table
+    val logs = table || display.sort == PlantSort.LastActivity
+    val horizontal = rememberScrollState()
+    var viewsOpen by rememberSaveable(view.space.id) { mutableStateOf(false) }
+    var columnsOpen by rememberSaveable(view.space.id) { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     // A plant, and the rooms, propagations and plants its page led to
     var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -86,7 +95,7 @@ internal fun PlantsScreen(
 
     // A changed space discards the old load and its images; a revision reloads in place without flashing Loading.
     key(view.space, language, attempt) {
-        var plants by remember { mutableStateOf<PlantList?>(null) }
+        var snapshot by remember { mutableStateOf<ListSnapshot?>(null) }
         var failed by remember { mutableStateOf(false) }
         // Picked for labels. The key above drops them with the collection, and they survive a turn of the phone
         var selecting by rememberSaveable { mutableStateOf(false) }
@@ -97,10 +106,9 @@ internal fun PlantsScreen(
                 picked = emptyList()
             }
         }
-        LaunchedEffect(view.revision) {
+        LaunchedEffect(view.revision, logs) {
             try {
-                val reader = PlantReader(app.records.open(), view.space, TimeZone.currentSystemDefault())
-                plants = withContext(Dispatchers.Default) { reader.load(language) }
+                snapshot = withContext(Dispatchers.Default) { loadList(app, view, language, logs) }
                 failed = false
             } catch (e: CancellationException) {
                 throw e
@@ -108,12 +116,13 @@ internal fun PlantsScreen(
                 failed = true
             }
         }
-        val list = plants
+        val loaded = snapshot
+        val list = loaded?.plants
         when {
             // The list stays read behind an open page, so it is there on the way back
             pages.isNotEmpty() -> Unit
             failed -> Retry(R.string.plants_failed) { attempt++ }
-            list == null -> Loading(Modifier.padding(32.dp))
+            loaded == null || list == null -> Loading(Modifier.padding(32.dp))
             else -> {
                 LaunchedEffect(list) {
                     query = list.available(query)
@@ -121,13 +130,32 @@ internal fun PlantsScreen(
                     picked = picked.filter { pick -> list.rows.any { it.plant.id == pick } }
                     if (list.rows.isEmpty()) selecting = false
                 }
-                val month = java.time.LocalDate.now().monthValue
-                val visible = remember(list, query, month) { list.filter(query, month) }
+                val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+                val month = today.month.ordinal + 1
+                val words = listWords()
+                val settings = remember(list, display) { display.table(list) }
+                val cells = remember(loaded, settings, words, today) {
+                    TableCells(loaded.order, words, DiaryText(app.resources, language), today, list, settings)
+                }
+                val visible = remember(loaded, query, month, display) {
+                    val filtered = list.filter(query, month, loaded.order)
+                    if (table) loaded.order.table(filtered, settings, cells::show)
+                    else loaded.order.sorted(filtered, display.sort)
+                }
+                fun applyView(saved: SavedPlantView) {
+                    query = list.available(saved.filters)
+                    display = saved.apply(display)
+                    viewsOpen = false
+                    expanded = false
+                }
+                if (viewsOpen) ViewsDialog(app, view, loaded.views, query, display.with(settings), canEdit,
+                    { viewsOpen = false }, ::applyView)
+                if (table && columnsOpen) ColumnDialog(cells, { columnsOpen = false }) { display = display.with(it) }
                 // Wider tiles for larger text, so a name in the grid has room
                 val tile = 144.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)
                 Column(Modifier.widthIn(max = 1240.dp).fillMaxSize().imePadding()) {
                     LazyVerticalGrid(
-                        columns = GridCells.Adaptive(if (grid) tile else 320.dp),
+                        columns = if (table) GridCells.Fixed(1) else GridCells.Adaptive(if (grid) tile else 320.dp),
                         state = scroll,
                         contentPadding = PaddingValues(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -166,8 +194,12 @@ internal fun PlantsScreen(
                                     }, Modifier.heightIn(min = 48.dp)) {
                                         Text(stringResource(if (selecting) R.string.label_selection_done else R.string.label_selection_select))
                                     }
-                                    if (list.rows.isNotEmpty()) TextButton(onClick = { grid = !grid }) {
-                                        Text(stringResource(if (grid) R.string.plants_list else R.string.plants_grid))
+                                    if (list.rows.isNotEmpty()) {
+                                        TextButton(onClick = { display = display.copy(layout = if (grid || table) PlantLayout.List else PlantLayout.Grid) }) {
+                                            Text(stringResource(if (grid || table) R.string.plants_list else R.string.plants_grid))
+                                        }
+                                        if (table) TextButton({ columnsOpen = true }) { Text(stringResource(R.string.list_columns)) }
+                                        else TextButton({ display = display.copy(layout = PlantLayout.Table) }) { Text(stringResource(R.string.list_viewtable)) }
                                     }
                                     // Everyone can see all the photos, as on the web
                                     if (!selecting) TextButton(onClick = { pages = listOf(allPhotosPage()) },
@@ -190,7 +222,24 @@ internal fun PlantsScreen(
                             }
                         } else {
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                Filters(list, query, month, expanded, { expanded = !expanded }) { query = it }
+                                Column {
+                                    Filters(list, query, month, expanded, { expanded = !expanded }) { query = it }
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (!table && (expanded || display.sort != PlantSort.Name)) {
+                                            val labels = listOf(R.string.list_sortname, R.string.list_sortnewest,
+                                                R.string.list_sortroom, R.string.list_sortgenus, R.string.list_sortactivity)
+                                            FilterChoices(stringResource(R.string.list_sortlabel), PlantSort.entries,
+                                                listOf(display.sort), { words.text(labels[it.ordinal]) }) { display = display.copy(sort = it) }
+                                        }
+                                        if (loaded.views.views.isNotEmpty() || canEdit && (expanded || table || query != PlantQuery()))
+                                            TextButton({ viewsOpen = true }) {
+                                                Text(stringResource(if (loaded.views.views.isEmpty()) R.string.list_savethisview else R.string.list_views))
+                                            }
+                                        for (saved in loaded.views.views) Choice(saved.filters.encode() == query.encode() &&
+                                            saved.apply(display).let { it.layout == display.layout && it.sort == display.sort },
+                                            { applyView(saved) }, saved.name)
+                                    }
+                                }
                             }
                             // What else there is about the picked room, as on the web
                             val room = list.rooms.find { it.id == query.room }
@@ -212,12 +261,18 @@ internal fun PlantsScreen(
                                     }
                                 }
                             }
+                            if (table) item(span = { GridItemSpan(maxLineSpan) }) {
+                                TableLine(cells, horizontal, checked = false.takeIf { selecting }) {
+                                    display = display.with(settings.tap(it))
+                                }
+                            }
                             items(visible, key = { it.plant.id }) { row ->
                                 val id = row.plant.id
                                 val name = names.plant(row.plant)
                                 val checked = id in picked
                                 val body: @Composable () -> Unit = {
-                                    if (grid) {
+                                    if (table) TableLine(cells, horizontal, row, checked.takeIf { selecting })
+                                    else if (grid) {
                                         Column {
                                             Box(Modifier.fillMaxWidth()) {
                                                 LocalPhoto(app.media, view.space, row.cover, name.text,
@@ -465,7 +520,7 @@ private fun Identity(row: PlantRow, names: SubjectNames, modifier: Modifier) {
     }
 }
 
-private fun statusLabel(status: PlantStatus?) = when (status) {
+internal fun statusLabel(status: PlantStatus?) = when (status) {
     PlantStatus.Died -> R.string.plants_status_died
     PlantStatus.GivenAway -> R.string.plants_status_given_away
     PlantStatus.Sold -> R.string.plants_status_sold

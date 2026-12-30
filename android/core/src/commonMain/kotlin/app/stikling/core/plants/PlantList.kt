@@ -110,7 +110,7 @@ class PlantList internal constructor(
     )
     val rooms = rows.mapNotNull { it.room }.distinctBy { it.id }.sortedBy { it.name.sortName(language) }
 
-    fun filter(query: PlantQuery, month: Int = 0): List<PlantRow> {
+    fun filter(query: PlantQuery, month: Int = 0, order: PlantOrder? = null): List<PlantRow> {
         val words = query.search.orEmpty().searchText().split(' ').filter { it.isNotBlank() }
         return rows.filter { row ->
             val statusMatches = when (query.status) {
@@ -134,7 +134,7 @@ class PlantList internal constructor(
                 (!query.dormant || row.plant.dormantSince != null) &&
                 (!query.quarantine || row.plant.quarantinedSince != null) &&
                 (!query.problem || row.problem) && words.all { word ->
-                    row.matches(word) || searchable.any { row.fields[it]?.searchText()?.contains(word) == true }
+                    row.matches(word) || order?.everyday(row)?.searchText()?.contains(word) == true || searchable.any { row.fields[it]?.searchText()?.contains(word) == true }
                 }
         }
     }
