@@ -254,6 +254,13 @@ private fun LazyListScope.ready(
 ) {
     item(key = "heading") { Heading(state.date) }
     notice(signInEnded, tooOld, missingPhotos)
+    if (state.away == null && canEdit && awayActions?.canEdit == true) {
+        item(key = "plan-away") {
+            TextButton(onClick = { awayActions.change(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.away_title))
+            }
+        }
+    }
     item(key = "counts") {
         Text(state.counts, Modifier.padding(top = 4.dp, bottom = 20.dp), style = metaStyle())
     }

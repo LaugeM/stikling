@@ -81,6 +81,17 @@ class TodayAwayNavigationTest {
     }
 
     @Test
+    fun planTimeAwayFromToday() {
+        seed(plant())
+        waitFor("Away and quiet time")
+        app.onNodeWithText("Away and quiet time").performClick()
+        waitFor("Nothing planned")
+        app.onNodeWithText("Back").performClick()
+        waitFor("Away and quiet time")
+        waitGone("Nothing planned")
+    }
+
+    @Test
     fun changeOpensTheFormForOneStretchAndBackReturnsToToday() {
         seed(plant(), stretch(2, day(-2), day(3)))
         waitFor("I'm back")
