@@ -1679,9 +1679,6 @@
   <data name="TodaySeeYear" xml:space="preserve">
     <value>See your year</value>
   </data>
-  <data name="TodayYearHiddenOnDevice" xml:space="preserve">
-    <value>The year preview is hidden on this device only.</value>
-  </data>
   <data name="TodayHideYear" xml:space="preserve">
     <value>Hide for this season</value>
   </data>

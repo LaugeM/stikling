@@ -1,6 +1,7 @@
 package app.stikling.watering
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -10,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.*
 import app.stikling.R
 import app.stikling.core.settings.WaterCheck
+import app.stikling.core.today.WaterPassChoice
 import app.stikling.core.watering.WaterBook
 import app.stikling.core.watering.WaterCard
 import app.stikling.core.watering.WaterStage
@@ -86,6 +88,7 @@ private fun WaterPage(
                     { app.sync.state.value.active == owner }, { app.sync.localWrite(owner) }, { app.sync.recheckSettings(owner) }).also { records = it }
                 show(withContext(Dispatchers.IO) { reader.read() })
                 shownRevision = revision
+                if (issue == R.string.problems_app_read_failed) issue = 0
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { book = null; issue = R.string.problems_app_read_failed }
         }
@@ -104,6 +107,12 @@ private fun WaterPage(
         }
         return
     }
+    // As on the web, the feeds and answers by touch belong to this visit. Going to a plant and back is still the same one.
+    val leave = {
+        keep(picked.copy(choices = WaterPassChoice()))
+        back()
+    }
+    BackHandler(onBack = leave)
     val oldRound = LocalCardRound.current
     fun choose(check: WaterCheck) {
         if (busy) return
@@ -160,6 +169,6 @@ private fun WaterPage(
     }
     WaterScreen(shown, picked, owner.canEdit, names, reader::mayEdit, busy, issue, notice, focus,
         onFocus = { focus = null }, change = { if (!busy) { issue = 0; keep(it) } }, method = ::choose, tap = ::act,
-        backLabel = stringResource(backLabel), back = back, open = open,
+        backLabel = stringResource(backLabel), back = leave, open = open,
         one = oldRound?.let { go -> { req -> back(); go(req) } })
 }
