@@ -39,6 +39,27 @@ class ProblemBookReadTest {
     }
 
     @Test
+    fun aCaseHasItsPhotosWithTheNewestLineFirst() = runTest {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+        fun line(n: Int, plant: Int, day: Int, photos: List<Int>, treatment: Int? = null) =
+            """{"id":"${id(n)}","subjectType":"Plant","subjectId":"${id(plant)}","kind":"Change","event":"Pest","pestCaseId":"${id(1)}",
+               "pestTreatmentId":${treatment?.let { "\"${id(it)}\"" }},"occurredAt":"2026-12-${day}T10:00:00+00:00",
+               "createdAt":"2026-12-${day}T10:00:00+00:00","photoIds":[${photos.joinToString(",") { "\"${id(it)}\"" }}]}"""
+        val fixture = TodayStore(Json.parseToJsonElement("""
+            {"plants":[{"id":"${id(10)}","nickname":"Fern"},{"id":"${id(11)}","nickname":"Fig","deletedAt":"2026-12-20T10:00:00+00:00"}],
+             "pestCases":[{"id":"${id(1)}","pest":"Thrips","startedOn":"2026-12-01","status":"Active","scope":"Everywhere","intervalDays":7}],
+             "photos":[{"id":"${id(30)}"},{"id":"${id(31)}"},{"id":"${id(33)}"},{"id":"${id(32)}","deletedAt":"2026-12-20T10:00:00+00:00"}],
+             "timeline":[${line(20, 10, 10, listOf(30, 32))},${line(21, 10, 12, listOf(31, 30), treatment = 40)},${line(22, 11, 14, listOf(33))}]}
+        """).jsonObject)
+
+        val photos = ProblemReader(fixture, fixture.space, fixture.person, TimeZone.UTC).load(LocalDate(2026, 12, 21), "en").cases.single().photos
+
+        // A photo that is gone and one of a plant that is gone are left out, and one on two lines is there once
+        assertEquals(listOf(id(31) to id(40), id(30) to id(40)), photos.map { it.id to it.treatmentId })
+        assertEquals(listOf(id(10), id(10)), photos.map { it.plant.id })
+    }
+
+    @Test
     fun theBookKeepsTheLastSpellingOfAnImportedNoteAndUpdate() = runTest {
         val data = Json.parseToJsonElement("""
             {"problems":[{"id":"abcdef00-1234-4567-89ab-000000000001","note":"Earlier","Note":"Checked again"}],

@@ -1895,10 +1895,7 @@
         }
       ]
     },
-    "pest-case-photos": {
-      "web": "186397644043",
-      "leave": "The app can't add photos to a pest case yet, only to a problem."
-    },
+    "pest-case-photos": "same",
     "where-pests-when-have-nothing": {
       "web": "b24dc7dcba72",
       "question": {
@@ -1961,10 +1958,7 @@
       ]
     },
     "difference-between-a-problem-and-a-pest": "same",
-    "lead-up-on-problem": {
-      "web": "f6f77856d22d",
-      "leave": "A problem in the app doesn't list the 30 days before it yet."
-    },
+    "lead-up-on-problem": "same",
     "look-again": {
       "web": "7510bee832ac",
       "answer": [
@@ -1983,7 +1977,23 @@
     "will-app-tell-me": "same",
     "check-plant-without-opening-case": {
       "web": "8b7e4ec591af",
-      "leave": "A plant's page in the app has no Check for pests yet."
+      "answer": [
+        {
+          "from": "A1",
+          "en": [
+            [
+              "then <em>Check for pests</em>",
+              "then <em>Health</em> and <em>Check for pests</em>"
+            ]
+          ],
+          "da": [
+            [
+              "og så på <em>Tjek for skadedyr</em>",
+              "og så på <em>Sundhed</em> og <em>Tjek for skadedyr</em>"
+            ]
+          ]
+        }
+      ]
     },
     "check-neighbours-mean": {
       "web": "71046344a5bd",

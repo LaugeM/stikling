@@ -308,12 +308,13 @@ object PlantFormSave {
     }
 
     /** `PestService.StartPlantCheck`: the plant was looked over and nothing was found. */
-    internal fun plantCheck(plantId: String, day: LocalDate, ctx: WriteContext) = ProblemWrites.newRecord(ctx, RecordKinds.pestTreatments.name) {
+    internal fun plantCheck(plantId: String, day: LocalDate, ctx: WriteContext, note: String? = null) = ProblemWrites.newRecord(ctx, RecordKinds.pestTreatments.name) {
         put("caseId", "00000000-0000-0000-0000-000000000000"); put("planRound", 0); put("plantId", plantId); put("kind", "Checked")
         put("occurredOn", day.toString())
         listOf("what", "recipeId").forEach { put(it, JsonNull) }
         put("ingredients", JsonArray(emptyList()))
-        listOf("method", "notes", "mentions", "nextDueOn", "onTrap").forEach { put(it, JsonNull) }
+        put("method", JsonNull); put("notes", note?.let(::JsonPrimitive) ?: JsonNull)
+        listOf("mentions", "nextDueOn", "onTrap").forEach { put(it, JsonNull) }
         put("newTrap", false); put("planStepId", JsonNull); put("isRelease", false); put("skipped", false)
         listOf("treatedPlantIds", "daysBeforeEating").forEach { put(it, JsonNull) }
     }

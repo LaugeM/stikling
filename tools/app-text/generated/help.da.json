@@ -1468,6 +1468,13 @@
               ]
             },
             {
+              "id": "pest-case-photos",
+              "question": "Kan jeg tilføje billeder til en skadedyrssag?",
+              "answer": [
+                "Ja. Når du opretter en sag, eller logger en behandling eller et tjek, kan du tilføje billeder og vælge hvilken plante de viser. De kommer på plantens historik og vises på sagen. En behandling du har logget ved en fejl, kan du fjerne fra dens række i sagen. Fjerner du en behandling eller sletter sagen, bliver billederne på planten."
+              ]
+            },
+            {
               "id": "where-pests-when-have-nothing",
               "question": "Hvor finder jeg skadedyr?",
               "answer": [
@@ -1514,6 +1521,16 @@
               ]
             },
             {
+              "id": "lead-up-on-problem",
+              "question": "Hvad er \"De 30 dage før\" på et problem?",
+              "answer": [
+                "Mens et problem er åbent, viser siden hvad der skete med planten i de 30 dage før det begyndte: om den blev flyttet, ompottet eller gødet, fik nyt vækstmedie eller nyt lys, om der var skadedyr på planter i samme rum, og hvad der blev målt på dens plads. Listen viser kun det der er logget, og siger ikke hvad problemet skyldes."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
               "id": "look-again",
               "question": "Hvad gør \"Se igen\"?",
               "answer": [
@@ -1535,6 +1552,16 @@
         {
           "title": "Behandling",
           "entries": [
+            {
+              "id": "check-plant-without-opening-case",
+              "question": "Kan jeg tjekke en plante uden at åbne en sag?",
+              "answer": [
+                "Ja. Tryk på de tre prikker på plantens side og så på <b>Sundhed</b> og <b>Tjek for skadedyr</b>. <b>Ingen tegn</b> logger at du har set den efter, og plantens side viser så hvornår den sidst blev tjekket. <b>Fandt nogle</b> åbner en sag i stedet. Et tjek i en sag tæller også."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
             {
               "id": "difference-between-treating-watching",
               "question": "Hvad er forskellen på at behandle og at holde øje?",

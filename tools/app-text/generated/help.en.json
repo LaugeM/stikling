@@ -1468,6 +1468,13 @@
               ]
             },
             {
+              "id": "pest-case-photos",
+              "question": "Can I add photos to a pest case?",
+              "answer": [
+                "Yes. When you open a case, or log a treatment or a check, add photos and pick which plant they show. They go on that plant's history and show on the case page. A treatment logged by mistake can be removed from its row on the case. Removing a treatment or deleting the case keeps the photos on the plant."
+              ]
+            },
+            {
               "id": "where-pests-when-have-nothing",
               "question": "Where do I find pests?",
               "answer": [
@@ -1514,6 +1521,16 @@
               ]
             },
             {
+              "id": "lead-up-on-problem",
+              "question": "What is \"In the 30 days before\" on a problem?",
+              "answer": [
+                "While a problem is open, its page lists what happened to the plant in the 30 days before it started: moves, repots, a new medium or light, feeds, pests on plants in the same room, and the readings of its spot. It only shows what was logged, and doesn't say what caused the problem."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
               "id": "look-again",
               "question": "What does Look again do?",
               "answer": [
@@ -1535,6 +1552,16 @@
         {
           "title": "Treatment",
           "entries": [
+            {
+              "id": "check-plant-without-opening-case",
+              "question": "Can I check a plant without opening a case?",
+              "answer": [
+                "Yes. Tap the three dots on the plant's page, then <b>Health</b> and <b>Check for pests</b>. <b>No signs</b> logs that you looked it over, and the plant's page then shows when it was last checked. <b>Found some</b> opens a case instead. A check on a case counts too."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
             {
               "id": "difference-between-treating-watching",
               "question": "What is the difference between treating and watching?",

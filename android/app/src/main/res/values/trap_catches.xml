@@ -12,4 +12,9 @@
     <string name="trap_catches_caption">Caught per week, worked out from each count.</string>
     <string name="trap_catches_chart">Caught per week: %1$s</string>
     <string name="trap_catches_point">%1$s by %2$s</string>
+    <!-- After a count that found new ones, on a case that is only watched -->
+    <string name="trap_catches_ask_one">There\'s a new one on the trap. Start treating again?</string>
+    <string name="trap_catches_ask_many">There are new ones on the trap. Start treating again?</string>
+    <string name="trap_catches_treat_again">Treat again</string>
+    <string name="trap_catches_not_now">Not now</string>
 </resources>

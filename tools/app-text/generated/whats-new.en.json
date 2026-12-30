@@ -72,6 +72,9 @@
           "text": "A plant can now leave as lost track of, culled or thrown out for pests, and you can say if you would get it again."
         },
         {
+          "text": "A problem now lists what changed for the plant in the 30 days before it started."
+        },
+        {
           "text": "Your own fields can hold a link, and a choice field can take several picks, like the months a plant blooms."
         },
         {
@@ -235,6 +238,9 @@
         },
         {
           "text": "Stikling can now name a plant from a photo. Take or pick one while you add or edit a plant, and tap a suggestion to fill in the name."
+        },
+        {
+          "text": "Pest cases can have photos. Add them when you open a case or log a treatment or check, and remove a treatment logged by mistake."
         },
         {
           "text": "Pest cases can mark the plants the pest was seen on, while the rest are still treated."
