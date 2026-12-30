@@ -154,7 +154,7 @@ class GrowingPagesTest {
         assertTrue(live("timeline").isEmpty())
         find(hasText("See the flowering calendar"))
         tap("See the flowering calendar")
-        await(hasText(text(R.string.week_flowering_flowering_title)))
+        await(hasText(text(R.string.week_flowering_flowering_through_year)))
     }
 
     @Test
