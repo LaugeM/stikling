@@ -11,7 +11,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.stikling.*
+import app.stikling.Announced
+import app.stikling.CollectionView
+import app.stikling.StiklingApplication
+import app.stikling.R
 import app.stikling.core.plants.*
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole

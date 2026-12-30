@@ -873,8 +873,8 @@
         },
         "A3",
         {
-          "en": "Good months are the months that suit taking cuttings, repotting, pruning or dividing the plant. They are only a hint: on the first of the month Today can carry one quiet line about it. Nothing is ever due, and nothing is written to the plant's history.",
-          "da": "Gode måneder er de måneder der passer til at tage stiklinger, ompotte, beskære eller dele planten. De er kun et tip: Den første i måneden kan I dag vise en enkelt linje om det. Du skal aldrig nå noget, og der bliver ikke skrevet noget i plantens historik."
+          "en": "Good months are the months that suit taking cuttings, repotting, pruning or dividing the plant. They are only a hint: on the first of the month Today can carry one quiet line about it. Nothing is ever due, and nothing is written to the plant's history. Tap a kind of care on Today to see the plants it suits this month.",
+          "da": "Gode måneder er de måneder der passer til at tage stiklinger, ompotte, beskære eller dele planten. De er kun et tip: Den første i måneden kan I dag vise en enkelt linje om det. Du skal aldrig nå noget, og der bliver ikke skrevet noget i plantens historik. Tryk på en plejetype i I dag for at se hvilke planter den passer til denne måned."
         }
       ]
     },
@@ -912,8 +912,8 @@
       "web": "ef6c44d20ac5",
       "answer": [
         {
-          "en": "Your own labels, like \"variegated\", \"rare\" or \"for swap\". Add them when you edit a plant, or make one under <em>Tags</em> in More by picking the plants it goes on. There a tag can also be renamed, or merged into another one. A tag also comes up when you search, and opens the plants that have it. Adding or removing a tag is written on the plant's history.",
-          "da": "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <em>Tags</em> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik."
+          "en": "Your own labels, like \"variegated\", \"rare\" or \"for swap\". Add them when you edit a plant, or make one under <em>Tags</em> in More by picking the plants it goes on. There a tag can also be renamed, or merged into another one. A tag also comes up when you search, and opens the plants that have it. Adding or removing a tag is written on the plant's history. Under <em>Filters</em> in Plants, pick several tags to show only plants that have them all.",
+          "da": "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <em>Tags</em> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik. Vælg flere tags under <em>Filtre</em> i Planter for kun at se de planter der har dem alle."
         }
       ]
     },
@@ -973,7 +973,12 @@
     },
     "save-filter-often": {
       "web": "8b8d3ef2777e",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Choose the filters and sort order in <em>Plants</em>, then tap <em>Save this view</em> or <em>Views</em>. Give the view a name and tap <em>Save</em>. Using an existing name replaces that view. Tap its name above the plants to open it again. Views include the table columns and are part of the collection, so they sync and go into backups.",
+          "da": "Vælg filtre og rækkefølge i <em>Planter</em>, og tryk på <em>Gem denne visning</em> eller <em>Visninger</em>. Giv visningen et navn, og tryk på <em>Gem</em>. Bruger du et navn der allerede findes, erstatter du den gamle visning. Tryk på navnet over planterne for at åbne den igen. Visninger gemmes med tabellens kolonner i samlingen, så de synkroniseres og kommer med i sikkerhedskopier."
+        }
+      ]
     },
     "many-plants-have-each-kind": {
       "web": "6ea9c0ca14d9",
@@ -999,18 +1004,19 @@
     },
     "sort-plant-list": {
       "web": "72e10199647a",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Under <em>Filters</em>, tap <em>Sort by</em> to order plants by name, when you added them, room, genus or last activity. In the table, tap a heading to sort by that column. Tap it again to reverse the order.",
+          "da": "Tryk på <em>Sortér efter</em> under <em>Filtre</em> for at sortere efter navn, hvornår du tilføjede planterne, rum, slægt eller seneste aktivitet. I tabellen kan du trykke på en overskrift for at sortere efter den kolonne. Tryk igen for at vende rækkefølgen."
+        }
+      ]
     },
     "see-plants-as-photos-or-a-list": {
       "web": "731bd80ac912",
-      "question": {
-        "en": "Can I see my plants as photos?",
-        "da": "Kan jeg se mine planter som billeder?"
-      },
       "answer": [
         {
-          "en": "Yes. A button on the Plants page switches between a list and a grid of photos. The grid shows each plant's cover photo with its name.",
-          "da": "Ja. En knap på siden Planter skifter mellem en liste og et gitter af billeder. Gitteret viser hver plantes profilbillede med navnet."
+          "en": "In <em>Plants</em> you can switch between a list, a grid of photos and <em>Table view</em>. In the table, tap <em>Columns</em> to choose what to show. Use the arrows to change the order. The name always comes first.",
+          "da": "I <em>Planter</em> kan du skifte mellem en liste, et gitter med billeder og <em>Tabelvisning</em>. Tryk på <em>Kolonner</em> i tabellen for at vælge hvad du vil se. Brug pilene til at ændre rækkefølgen. Navnet står altid først."
         }
       ]
     },

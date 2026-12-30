@@ -42,7 +42,7 @@
           "page": "settings?section=where"
         },
         {
-          "text": "Pick the good months for cuttings, repotting, pruning and dividing a plant, and Today says what this month is good for.",
+          "text": "Pick the good months for cuttings, repotting, pruning and dividing a plant, and see on the Plants list what this month is good for.",
           "page": "settings?section=today"
         },
         {
@@ -63,6 +63,9 @@
         },
         {
           "text": "Keep or pass on each seedling or cutting, with a reason and a rating from 1 to 5, and see how many of a cross were kept."
+        },
+        {
+          "text": "Saved views on the Plants list: save a search with its filters, sort and columns under a name, and open it again with one tap."
         },
         {
           "text": "A plant can now leave as lost track of, culled or thrown out for pests, and you can say if you would get it again."
@@ -136,7 +139,7 @@
           "page": "settings/tidy-up"
         },
         {
-          "text": "Each room and spot has grow lights with their watts and hours, the direction its windows face, and a light check of three questions that gives a rough guess of the light.",
+          "text": "Each room and spot has grow lights with their watts and hours, the direction its windows face, and a light check of three questions that gives a rough guess of the light. Filter the plant list by light or show just the plants under a grow light.",
           "page": "rooms"
         },
         {

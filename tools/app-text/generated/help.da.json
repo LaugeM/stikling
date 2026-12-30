@@ -659,7 +659,7 @@
               "answer": [
                 "Her noterer du hvad en plante gerne vil have: det lys den kan lide, hvordan den vil vandes, hvor meget luftfugtighed, den laveste temperatur den tåler, og om den hviler om vinteren eller sommeren. Lyset der hvor den står, og det lys den kan lide, er to forskellige ting, så det den kan lide, sætter du under <b>Hvad den kan lide</b> i plantens formular, under <b>Flere detaljer</b>.",
                 "Når du har sat en vækstsæson, spørger I dag om planten er gået i hvile når den tid kommer.",
-                "Gode måneder er de måneder der passer til at tage stiklinger, ompotte, beskære eller dele planten. De er kun et tip: Den første i måneden kan I dag vise en enkelt linje om det. Du skal aldrig nå noget, og der bliver ikke skrevet noget i plantens historik."
+                "Gode måneder er de måneder der passer til at tage stiklinger, ompotte, beskære eller dele planten. De er kun et tip: Den første i måneden kan I dag vise en enkelt linje om det. Du skal aldrig nå noget, og der bliver ikke skrevet noget i plantens historik. Tryk på en plejetype i I dag for at se hvilke planter den passer til denne måned."
               ]
             },
             {
@@ -680,7 +680,7 @@
               "id": "tags-for",
               "question": "Hvad bruger jeg tags til?",
               "answer": [
-                "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <b>Tags</b> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik."
+                "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <b>Tags</b> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik. Vælg flere tags under <b>Filtre</b> i Planter for kun at se de planter der har dem alle."
               ]
             }
           ]
@@ -751,6 +751,13 @@
               ]
             },
             {
+              "id": "save-filter-often",
+              "question": "Kan jeg gemme et filter jeg bruger ofte?",
+              "answer": [
+                "Vælg filtre og rækkefølge i <b>Planter</b>, og tryk på <b>Gem denne visning</b> eller <b>Visninger</b>. Giv visningen et navn, og tryk på <b>Gem</b>. Bruger du et navn der allerede findes, erstatter du den gamle visning. Tryk på navnet over planterne for at åbne den igen. Visninger gemmes med tabellens kolonner i samlingen, så de synkroniseres og kommer med i sikkerhedskopier."
+              ]
+            },
+            {
               "id": "many-plants-have-each-kind",
               "question": "Hvor mange planter har jeg af hver slags?",
               "answer": [
@@ -765,10 +772,17 @@
               ]
             },
             {
-              "id": "see-plants-as-photos-or-a-list",
-              "question": "Kan jeg se mine planter som billeder?",
+              "id": "sort-plant-list",
+              "question": "Kan jeg sortere plantelisten?",
               "answer": [
-                "Ja. En knap på siden Planter skifter mellem en liste og et gitter af billeder. Gitteret viser hver plantes profilbillede med navnet."
+                "Tryk på <b>Sortér efter</b> under <b>Filtre</b> for at sortere efter navn, hvornår du tilføjede planterne, rum, slægt eller seneste aktivitet. I tabellen kan du trykke på en overskrift for at sortere efter den kolonne. Tryk igen for at vende rækkefølgen."
+              ]
+            },
+            {
+              "id": "see-plants-as-photos-or-a-list",
+              "question": "Kan jeg se mine planter som billeder eller som en tabel?",
+              "answer": [
+                "I <b>Planter</b> kan du skifte mellem en liste, et gitter med billeder og <b>Tabelvisning</b>. Tryk på <b>Kolonner</b> i tabellen for at vælge hvad du vil se. Brug pilene til at ændre rækkefølgen. Navnet står altid først."
               ]
             },
             {

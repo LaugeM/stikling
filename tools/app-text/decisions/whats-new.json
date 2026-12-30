@@ -154,11 +154,7 @@
       "leave": "Only about the web app."
     },
     "Dec2026Frost": "same",
-    "Dec2026GoodMonths": {
-      "web": "9309f61a1254",
-      "en": "Pick the good months for cuttings, repotting, pruning and dividing a plant, and Today says what this month is good for.",
-      "da": "Vælg de måneder der passer til at tage stiklinger, ompotte, beskære eller dele en plante, så siger I dag hvad denne måned er god til."
-    },
+    "Dec2026GoodMonths": "same",
     "Dec2026WholeHome": "same",
     "Dec2026MapActions": "same",
     "Dec2026HomeMap": "same",
@@ -176,10 +172,7 @@
       "leave": "The app doesn't have this yet."
     },
     "Dec2026KeepOrPass": "same",
-    "Dec2026SavedViews": {
-      "web": "681f4135a191",
-      "leave": "The app doesn't have this yet."
-    },
+    "Dec2026SavedViews": "same",
     "Dec2026LeaveReasons": "same",
     "Dec2026LeadUp": {
       "web": "9f4360f700c0",
@@ -305,8 +298,8 @@
     },
     "Nov2026Light": {
       "web": "bad9fdeeee30",
-      "en": "Each room and spot has grow lights with their watts and hours, the direction its windows face, and a light check of three questions that gives a rough guess of the light.",
-      "da": "Hvert rum og hver plads kan nu have vækstlys med watt og timer, vinduernes retning og et lystjek med tre spørgsmål der giver et groft bud på lyset."
+      "en": "Each room and spot has grow lights with their watts and hours, the direction its windows face, and a light check of three questions that gives a rough guess of the light. Filter the plant list by light or show just the plants under a grow light.",
+      "da": "Hvert rum og hver plads kan nu have vækstlys med watt og timer, vinduernes retning og et lystjek med tre spørgsmål der giver et groft bud på lyset. Filtrér planterne efter lys, eller se dem der står under vækstlys."
     },
     "Nov2026QrLabels": {
       "web": "2f4f5076ad38",

@@ -659,7 +659,7 @@
               "answer": [
                 "It notes what a plant wants: the light it likes, how it likes its water, how much humidity, the lowest temperature it takes, and whether it rests in winter or summer. The light where it stands and the light it likes are two things, so set what it likes under <b>What it likes</b> on the plant's form, under <b>More details</b>.",
                 "When you set a growing season, Today asks whether the plant has gone dormant when its rest comes round.",
-                "Good months are the months that suit taking cuttings, repotting, pruning or dividing the plant. They are only a hint: on the first of the month Today can carry one quiet line about it. Nothing is ever due, and nothing is written to the plant's history."
+                "Good months are the months that suit taking cuttings, repotting, pruning or dividing the plant. They are only a hint: on the first of the month Today can carry one quiet line about it. Nothing is ever due, and nothing is written to the plant's history. Tap a kind of care on Today to see the plants it suits this month."
               ]
             },
             {
@@ -680,7 +680,7 @@
               "id": "tags-for",
               "question": "What are tags for?",
               "answer": [
-                "Your own labels, like \"variegated\", \"rare\" or \"for swap\". Add them when you edit a plant, or make one under <b>Tags</b> in More by picking the plants it goes on. There a tag can also be renamed, or merged into another one. A tag also comes up when you search, and opens the plants that have it. Adding or removing a tag is written on the plant's history."
+                "Your own labels, like \"variegated\", \"rare\" or \"for swap\". Add them when you edit a plant, or make one under <b>Tags</b> in More by picking the plants it goes on. There a tag can also be renamed, or merged into another one. A tag also comes up when you search, and opens the plants that have it. Adding or removing a tag is written on the plant's history. Under <b>Filters</b> in Plants, pick several tags to show only plants that have them all."
               ]
             }
           ]
@@ -751,6 +751,13 @@
               ]
             },
             {
+              "id": "save-filter-often",
+              "question": "Can I save a filter I use often?",
+              "answer": [
+                "Choose the filters and sort order in <b>Plants</b>, then tap <b>Save this view</b> or <b>Views</b>. Give the view a name and tap <b>Save</b>. Using an existing name replaces that view. Tap its name above the plants to open it again. Views include the table columns and are part of the collection, so they sync and go into backups."
+              ]
+            },
+            {
               "id": "many-plants-have-each-kind",
               "question": "How many plants do I have of each kind?",
               "answer": [
@@ -765,10 +772,17 @@
               ]
             },
             {
-              "id": "see-plants-as-photos-or-a-list",
-              "question": "Can I see my plants as photos?",
+              "id": "sort-plant-list",
+              "question": "Can I sort the plant list?",
               "answer": [
-                "Yes. A button on the Plants page switches between a list and a grid of photos. The grid shows each plant's cover photo with its name."
+                "Under <b>Filters</b>, tap <b>Sort by</b> to order plants by name, when you added them, room, genus or last activity. In the table, tap a heading to sort by that column. Tap it again to reverse the order."
+              ]
+            },
+            {
+              "id": "see-plants-as-photos-or-a-list",
+              "question": "Can I see my plants as photos or as a table?",
+              "answer": [
+                "In <b>Plants</b> you can switch between a list, a grid of photos and <b>Table view</b>. In the table, tap <b>Columns</b> to choose what to show. Use the arrows to change the order. The name always comes first."
               ]
             },
             {

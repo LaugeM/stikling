@@ -42,7 +42,7 @@
           "page": "settings?section=where"
         },
         {
-          "text": "Vælg de måneder der passer til at tage stiklinger, ompotte, beskære eller dele en plante, så siger I dag hvad denne måned er god til.",
+          "text": "Vælg de måneder der passer til at tage stiklinger, ompotte, beskære eller dele en plante, og se på plantelisten hvad denne måned er god til.",
           "page": "settings?section=today"
         },
         {
@@ -63,6 +63,9 @@
         },
         {
           "text": "Behold eller fravælg hver frøplante eller stikling, med en begrundelse og en bedømmelse fra 1 til 5, og se hvor mange af et kryds der er beholdt."
+        },
+        {
+          "text": "Gemte visninger på plantelisten: gem en søgning med dens filtre, sortering og kolonner under et navn, og åbn den igen med ét tryk."
         },
         {
           "text": "Er en plante væk, kan du nu skrive at du mistede sporet af den, at den blev kasseret eller smidt ud på grund af skadedyr, og om du ville have den igen."
@@ -136,7 +139,7 @@
           "page": "settings/tidy-up"
         },
         {
-          "text": "Hvert rum og hver plads kan nu have vækstlys med watt og timer, vinduernes retning og et lystjek med tre spørgsmål der giver et groft bud på lyset.",
+          "text": "Hvert rum og hver plads kan nu have vækstlys med watt og timer, vinduernes retning og et lystjek med tre spørgsmål der giver et groft bud på lyset. Filtrér planterne efter lys, eller se dem der står under vækstlys.",
           "page": "rooms"
         },
         {
