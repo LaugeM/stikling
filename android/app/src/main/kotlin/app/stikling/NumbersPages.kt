@@ -23,6 +23,6 @@ internal data object PropagationResultsDestination : MoreDestination.CollectionP
 @Serializable
 internal data object YearDestination : MoreDestination.CollectionPage {
     @Composable override fun Content(context: MorePageContext) = with(context) {
-        NumbersYearScreen(collection, onBack = back, onAddPlant = addPlant)
+        NumbersYearScreen(collection, onBack = back, onToday = back.takeIf { rootFromToday }, onAddPlant = addPlant)
     }
 }

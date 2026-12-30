@@ -57,6 +57,7 @@ open class StiklingApplication : Application() {
         )
     }
     internal val names by lazy { BundledNames(appScope, assets::open) }
+    internal val look by lazy { PersonalLook(this) }
     internal val backupDays by lazy { BackupDays(this) }
     private val times by lazy { getSharedPreferences("sync", MODE_PRIVATE) }
     private val choices by lazy { getSharedPreferences("open-collection", MODE_PRIVATE) }
@@ -110,6 +111,7 @@ open class StiklingApplication : Application() {
             check(app.stikling.sitter.SitterNotes.folder(noBackupFilesDir, space).deleteRecursively())
         }
         if (space.owner == RecordOwner.Person) {
+            look.forget(space)
             check(SheetCopy.folder(noBackupFilesDir, space).deleteRecursively())
             times.edit(commit = true) { remove(space.id) }
             choices.edit(commit = true) { remove(space.id) }

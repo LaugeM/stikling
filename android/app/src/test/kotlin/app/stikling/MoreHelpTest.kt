@@ -48,6 +48,13 @@ class MoreHelpTest {
     }
 
     @Test
+    fun privacyIsAvailableBeforeSignIn() {
+        app.onNodeWithText("More").performClick()
+        tap("Privacy")
+        assertEquals("https://stikling.app/privacy", launches.nextStartedActivity.dataString)
+    }
+
+    @Test
     fun deleteAccountOnlyOpensTheInstructionsInABrowser() {
         app.onNodeWithText("More").performClick()
         app.onNodeWithText("The Android app won’t delete anything.", substring = true).assertExists()

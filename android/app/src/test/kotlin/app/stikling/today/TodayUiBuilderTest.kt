@@ -228,6 +228,7 @@ class TodayUiBuilderTest {
         assertTrue(back.lead.startsWith("7 days away. "))
         assertEquals("Flagged: Brown tips · 5 days ago", back.rows.single().meta)
         assertNotNull(ui.section("attention"))
+        assertEquals("plant:${id(1)}", ui.section("attention").rows.single().open)
         assertNull(ui.worthALook)
     }
 
@@ -249,11 +250,13 @@ class TodayUiBuilderTest {
 
         val ui = ready()
 
+        assertTrue(ui.showWeek)
         val row = ui.section("care").care.single().rows.single()
         assertEquals("last 30 days ago", row.meta)
         assertEquals("${row.name}, Fertilise · last 30 days ago", row.description)
         val change = ui.section("changeWater").rows.single()
         assertEquals("Jar", change.name)
+        assertEquals("propagation:${id(4)}", change.open)
         assertEquals("Water not changed yet", change.meta)
         assertEquals(12, change.thumb.days)
     }
