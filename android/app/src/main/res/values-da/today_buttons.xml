@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="td_button_today_all_emptied">Alle tømt</string>
+    <string name="td_button_today_emptied">Tømt</string>
+    <string name="td_button_today_water_changed">Skiftet</string>
+    <string name="td_button_today_emptied_announce">%1$s: tømt</string>
+    <string name="td_button_today_water_changed_announce">%1$s: vand skiftet</string>
+    <string name="td_button_today_put_off_announce">%1$s: udskudt</string>
+    <string name="td_button_today_row_put_off">Udskyd</string>
+    <string name="td_button_today_row_put_off_until">Udskyd til</string>
+    <string name="td_button_today_row_tomorrow">I morgen</string>
+    <string name="td_button_today_row_days">%1$s dage</string>
+    <string name="td_button_today_row_week">En uge</string>
+    <string name="td_button_today_skip_today">Spring over i dag</string>
+    <string name="td_button_today_skip_month">Spring over denne måned</string>
+    <string name="td_button_today_not_this_year">Ikke i år</string>
+    <string name="td_button_water_start">Start</string>
+    <string name="td_button_photo_row_take_photo_of">Tag et billede af %1$s</string>
+    <string name="td_button_photo_row_last_photo">seneste billede %1$s</string>
+    <string name="td_button_photo_row_no_photos">ingen billeder endnu</string>
+    <string name="td_button_lost_track_away">Jeg mistede overblikket over vandingen mens jeg var væk</string>
+    <string name="td_button_lost_track_all_plants">Alle planter</string>
+    <string name="td_button_lost_track_one_room">Ét rum</string>
+    <string name="td_button_lost_track_none">Rummet har ingen planter at regne fra i dag.</string>
+    <string name="td_button_lost_track_already">Vandingen regnes allerede fra i dag.</string>
+    <string name="td_button_lost_track_since_when">Hvornår stoppede du med at logge?</string>
+    <string name="td_button_lost_track_since_last_watering">Efter den sidste vanding jeg loggede</string>
+    <string name="td_button_lost_track_from_day">Fra en bestemt dag</string>
+    <string name="td_button_lost_track_start_over">Jeg ved det ikke, start forfra i dag</string>
+    <string name="td_button_lost_track_gaps_left_out">Påmindelsen lærer ikke af hullerne fra da til i dag. Det du har logget før, tæller stadig.</string>
+    <string name="td_button_lost_track_confirm">Vandingen regnes fra i dag. De tidligere vandinger bliver i historikken.</string>
+    <string name="td_button_not_logged_nothing">Intet at ændre: planterne har ingen logget vanding at gå ud fra, eller perioden er der allerede.</string>
+    <string name="td_button_skip_season">Spring over denne måned</string>
+    <string name="td_button_skip_flowering">Ikke denne blomstring</string>
+    <string name="td_button_changed">Påmindelsen har ændret sig. Se på listen igen.</string>
+    <string name="td_button_lost_changed">Planterne eller deres vanding har ændret sig. Se valget igennem før du gemmer.</string>
+    <string name="td_button_failed">Kunne ikke gemme. Prøv igen.</string>
+    <plurals name="td_button_lost_track_saved_plants">
+        <item quantity="one">Vandingen regnes nu fra i dag for %1$d plante.</item>
+        <item quantity="other">Vandingen regnes nu fra i dag for %1$d planter.</item>
+    </plurals>
+    <plurals name="td_button_not_logged_saved_plants">
+        <item quantity="one">Gemt for %1$d plante. Påmindelsen lærer ikke af hullerne frem til i dag.</item>
+        <item quantity="other">Gemt for %1$d planter. Påmindelsen lærer ikke af hullerne frem til i dag.</item>
+    </plurals>
+    <string name="td_button_held_until">Udskudt til %1$s</string>
+    <string name="td_button_undo">Fortryd</string>
+    <string name="td_button_undone">Påmindelsen vises igen.</string>
+    <string name="td_button_review">Se valget igennem</string>
+</resources>

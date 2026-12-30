@@ -68,6 +68,9 @@
           "text": "A plant can now leave as lost track of, culled or thrown out for pests, and you can say if you would get it again."
         },
         {
+          "text": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count."
+        },
+        {
           "text": "Your own fields can hold a link, and a choice field can take several picks, like the months a plant blooms."
         },
         {
@@ -98,6 +101,9 @@
         },
         {
           "text": "Mark plants that need a hand, like high up or heavy."
+        },
+        {
+          "text": "I lost track resets watering to count from today."
         },
         {
           "text": "Just one plant picks one plant to look at."

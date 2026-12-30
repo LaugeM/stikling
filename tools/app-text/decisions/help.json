@@ -387,26 +387,7 @@
         }
       ]
     },
-    "daily-round": {
-      "web": "8afe97f29519",
-      "answer": [
-        {
-          "from": "A1",
-          "en": [
-            [
-              " Put it off to see another room, or skip it for the day.",
-              ""
-            ]
-          ],
-          "da": [
-            [
-              " Udskyd det for at få et andet rum, eller spring det over i dag.",
-              ""
-            ]
-          ]
-        }
-      ]
-    },
+    "daily-round": "same",
     "round-days": {
       "web": "a1dd2394fe02",
       "answer": [
@@ -474,7 +455,12 @@
     },
     "lost-track-watering": {
       "web": "882e711bb5e1",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "When Today welcomes you back after time away, you can say when you stopped logging watering for all your plants or one room. Pick the last watering you logged or a day. Gaps from then until today won’t affect the watering pace. If you start over from today, earlier waterings stay in the history.",
+          "da": "Når I dag byder dig velkommen tilbage, kan du fortælle hvornår du holdt op med at logge vanding, for alle planter eller ét rum. Vælg den sidste vanding du loggede, eller en dato. Huller fra da til i dag påvirker ikke vandingsrytmen. Starter du forfra i dag, bliver de tidligere vandinger i historikken."
+        }
+      ]
     },
     "needs-a-hand": {
       "web": "50fb8235010d",
@@ -554,8 +540,8 @@
       "web": "565d3deb7a2e",
       "answer": [
         {
-          "en": "Add a note or a photo to it, log care on it, or move its stage. Anything on its history counts as looking at it.",
-          "da": "Tilføj en note eller et billede, log pleje på den, eller ryk den et trin videre. Alt i dens historik tæller som at du har set til den."
+          "en": "Add a note or a photo to it, log care on it, or move its stage. Anything on its history counts as looking at it. To leave it for later, tap <em>Put off</em> on the row. Pick tomorrow, three days or a week.",
+          "da": "Tilføj en note eller et billede, log pleje på den, eller ryk den et trin videre. Alt i dens historik tæller som at du har set til den. Du kan også trykke på <em>Udskyd</em> på rækken og vælge i morgen, om tre dage eller om en uge."
         }
       ]
     },
@@ -572,15 +558,7 @@
         }
       ]
     },
-    "photo-reminder": {
-      "web": "ecb1290af16a",
-      "answer": [
-        {
-          "en": "Once a month, Today gets a row like <em>5 photos to take</em>, for the plants and propagations that haven't had a photo that month. It keeps every history growing. It is off until you turn on <em>Monthly photo reminder</em> in Settings.",
-          "da": "En gang om måneden får I dag en række, fx <em>5 billeder at tage</em>, for de planter og stiklinger der ikke har fået et billede den måned. Sådan bliver historikken ved med at vokse. Den er slået fra til du slår <em>Månedlig billedpåmindelse</em> til i Indstillinger."
-        }
-      ]
-    },
+    "photo-reminder": "same",
     "why-is-there-an-old-photo": {
       "web": "eb204e04963e",
       "leave": "The app doesn't have this yet."
@@ -597,13 +575,13 @@
           "en": [
             [
               " <em>Yes, it's dormant</em> marks it dormant, and <em>Not this year</em> stops asking until next season.",
-              ""
+              " <em>Not this year</em> stops asking until next season."
             ]
           ],
           "da": [
             [
               " <em>Ja, den hviler</em> markerer at den hviler, og <em>Ikke i år</em> stopper spørgsmålet indtil næste sæson.",
-              ""
+              " <em>Ikke i år</em> stopper spørgsmålet indtil næste sæson."
             ]
           ]
         }
@@ -706,8 +684,8 @@
           ]
         },
         {
-          "en": "Today then lists what is due, grouped by what to do. Each plant is due one interval after the last time you logged it. A plant with nothing logged yet first comes up one interval after you set the interval, so a new one is quiet at first. Feeding stops while a plant is dormant and picks up when it wakes. If you have set round days, care comes up on the round day before it is due.",
-          "da": "Så viser I dag det der skal gøres, samlet efter hvad det er. Hver plante skal have det ét interval efter sidste gang du loggede det. En plante uden noget logget kommer først op ét interval efter du satte intervallet, så en ny er stille i starten. Gødning holder pause mens en plante hviler, og starter igen når den vågner. Har du sat rundedage, kommer plejen op på rundedagen før den skal gøres."
+          "en": "Today then lists what is due, grouped by what to do. Each plant is due one interval after the last time you logged it. A plant with nothing logged yet first comes up one interval after you set the interval, so a new one is quiet at first. Feeding stops while a plant is dormant and picks up when it wakes. If you have set round days, care comes up on the round day before it is due. Put one plant off until tomorrow, in three days or for a week without logging care.",
+          "da": "Så viser I dag det der skal gøres, samlet efter hvad det er. Hver plante skal have det ét interval efter sidste gang du loggede det. En plante uden noget logget kommer først op ét interval efter du satte intervallet, så en ny er stille i starten. Gødning holder pause mens en plante hviler, og starter igen når den vågner. Har du sat rundedage, kommer plejen op på rundedagen før den skal gøres. Du kan udskyde plejen for én plante til i morgen, om tre dage eller en uge uden at logge den."
         },
         "A3"
       ]
@@ -764,26 +742,7 @@
       ]
     },
     "reminder-know-about-seasons-grow": "same",
-    "why-today-say-empty-outer": {
-      "web": "60850bd0bd07",
-      "answer": [
-        {
-          "from": "A1",
-          "en": [
-            [
-              " Tap <em>Emptied</em> on the plant, or <em>All emptied</em> for the lot.",
-              ""
-            ]
-          ],
-          "da": [
-            [
-              " Tryk på <em>Tømt</em> på planten eller på <em>Alle tømt</em> for dem alle.",
-              ""
-            ]
-          ]
-        }
-      ]
-    },
+    "why-today-say-empty-outer": "same",
     "still-wet-with-no-meter": {
       "web": "0af1767f2dba",
       "leave": "The app doesn't have this yet."
@@ -1619,8 +1578,8 @@
       "web": "b35f2f3dfdb3",
       "answer": [
         {
-          "en": "Yes, for a propagation in water or on a corm riser. Set the number of days when you start it or edit it. When that many days have gone since the water was changed, or since it was started, it comes up on Today under <em>Change the water</em>. Leave the number empty and nothing is asked.",
-          "da": "Ja, for en stikling i vand eller på et knoldstativ. Skriv antal dage når du starter eller redigerer den. Når der er gået så mange dage siden vandet blev skiftet, eller siden den blev startet, dukker den op under <em>Skift vandet</em> i I dag. Lader du feltet stå tomt, bliver du ikke mindet om det."
+          "en": "Yes, for a propagation in water or on a corm riser. Set the number of days when you start it or edit it. When that many days have gone since the water was changed, or since it was started, it comes up on Today under <em>Change the water</em>. <em>Changed</em> logs it. Leave the number empty and nothing is asked.",
+          "da": "Ja, for en stikling i vand eller på et knoldstativ. Skriv antal dage når du starter eller redigerer den. Når der er gået så mange dage siden vandet blev skiftet, eller siden den blev startet, dukker den op under <em>Skift vandet</em> i I dag. Tryk på <em>Skiftet</em> for at logge det. Lader du feltet stå tomt, bliver du ikke mindet om det."
         }
       ]
     },

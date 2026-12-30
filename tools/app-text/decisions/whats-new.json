@@ -187,7 +187,8 @@
     },
     "Dec2026NotLogged": {
       "web": "4fd874456e18",
-      "leave": "The app doesn't have this yet."
+      "en": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count.",
+      "da": "Vælg under Velkommen tilbage hvornår du holdt op med at logge vanding, så de tidligere vandinger stadig tæller."
     },
     "Dec2026CurveEvents": {
       "web": "c581f5be1ab7",
@@ -245,10 +246,7 @@
       "da": "Tekststørrelse i Indstillinger, og skærmen slukker ikke længere mens du går runden."
     },
     "Nov2026NeedsAHand": "same",
-    "Nov2026LostTrack": {
-      "web": "57f408aa81be",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026LostTrack": "same",
     "Nov2026OnePlant": "same",
     "Nov2026EasyDay": "same",
     "Nov2026RecentlyRemoved": "same",

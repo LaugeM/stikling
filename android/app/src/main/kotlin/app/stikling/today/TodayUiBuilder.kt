@@ -140,6 +140,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
             } else null,
             away = away?.let { away(it, day, SitterVisits.forDay(data, day)) },
             back = back(data, sections),
+            buttons = todayButtonsBoard(data, sections, resources, { plantRow(it, day) }) { format(it, R.string.today_format_date) },
             todo = if (away == null) todo(data, sections, fahrenheit, role) else emptyList(),
             worthALook = if (reminders && !sections.holding) worthALook(sections, active) else null,
             onePlant = away == null,

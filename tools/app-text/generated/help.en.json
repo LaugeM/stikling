@@ -338,7 +338,7 @@
               "id": "daily-round",
               "question": "What is the daily round?",
               "answer": [
-                "Turn it on under <b>Daily round</b> in Settings. Today then suggests the room that has gone longest without anything logged on its plants and propagations, so you work round the home a room a day. A room you go round and skip every plant in stays suggested, since nothing was logged there. If you have set round days, it only shows on those days."
+                "Turn it on under <b>Daily round</b> in Settings. Today then suggests the room that has gone longest without anything logged on its plants and propagations, so you work round the home a room a day. Put it off to see another room, or skip it for the day. A room you go round and skip every plant in stays suggested, since nothing was logged there. If you have set round days, it only shows on those days."
               ]
             },
             {
@@ -382,6 +382,13 @@
               "question": "Can I check a pot by its weight?",
               "answer": [
                 "Yes. Weigh the pot when the soil is dry and again just after watering, and put both in the plant's edit form, under <b>Watering</b>. Then anyone can lift the pot and tell which end it is closer to. The weights also go on the plant-sitter sheet. The app never tells you to water from a weight, it is only a way to check."
+              ]
+            },
+            {
+              "id": "lost-track-watering",
+              "question": "I haven't logged watering for ages. Will that confuse the reminders?",
+              "answer": [
+                "When Today welcomes you back after time away, you can say when you stopped logging watering for all your plants or one room. Pick the last watering you logged or a day. Gaps from then until today won’t affect the watering pace. If you start over from today, earlier waterings stay in the history."
               ]
             },
             {
@@ -451,7 +458,7 @@
               "id": "get-propagation-off-worth-look",
               "question": "How do I get a propagation off \"Worth a look\"?",
               "answer": [
-                "Add a note or a photo to it, log care on it, or move its stage. Anything on its history counts as looking at it."
+                "Add a note or a photo to it, log care on it, or move its stage. Anything on its history counts as looking at it. To leave it for later, tap <b>Put off</b> on the row. Pick tomorrow, three days or a week."
               ]
             },
             {
@@ -469,14 +476,14 @@
               "id": "photo-reminder",
               "question": "What is the photo reminder?",
               "answer": [
-                "Once a month, Today gets a row like <b>5 photos to take</b>, for the plants and propagations that haven't had a photo that month. It keeps every history growing. It is off until you turn on <b>Monthly photo reminder</b> in Settings."
+                "Once a month, the to-do list on Today gets a row like <b>5 photos to take</b>. Its <b>Start</b> button opens the plants and propagations that haven't had a photo that month, room by room, with a camera button on each. It keeps every history growing. The reminder is off until you turn it on in Settings."
               ]
             },
             {
               "id": "why-today-ask-if-plant",
               "question": "Why does Today ask if a plant has gone dormant?",
               "answer": [
-                "When a plant's growing season is set under <b>What it likes</b> on its form, Today asks around the time its rest usually starts. That is from November for a plant that rests in winter (May in the southern hemisphere), and from June for one that rests in summer (December in the south). If it went dormant earlier than that, Today asks earlier the next year. Plants without a season set are never asked, since most houseplants don't rest."
+                "When a plant's growing season is set under <b>What it likes</b> on its form, Today asks around the time its rest usually starts. That is from November for a plant that rests in winter (May in the southern hemisphere), and from June for one that rests in summer (December in the south). If it went dormant earlier than that, Today asks earlier the next year. <b>Not this year</b> stops asking until next season. Plants without a season set are never asked, since most houseplants don't rest."
               ],
               "related": [
                 "flag-something-later"
@@ -562,7 +569,7 @@
               "question": "Can the app remind me to feed or repot?",
               "answer": [
                 "Yes, with a care interval. Open <b>Care intervals</b> under More. Pick what it is, like fertilise, repot, prune or a kind of your own, and how often: every so many days, weeks, months or years. <b>Only part of the year</b> limits it, like April to October, or October to March over the new year. Then say who it covers: picked plants, a room, a tag like the one on your semi-hydro plants, the plants in LECA or PON, or all of them. A room, a tag or the plants in LECA or PON follows the plants, so one that is moved, tagged or put in LECA or PON later is covered from then on.",
-                "Today then lists what is due, grouped by what to do. Each plant is due one interval after the last time you logged it. A plant with nothing logged yet first comes up one interval after you set the interval, so a new one is quiet at first. Feeding stops while a plant is dormant and picks up when it wakes. If you have set round days, care comes up on the round day before it is due.",
+                "Today then lists what is due, grouped by what to do. Each plant is due one interval after the last time you logged it. A plant with nothing logged yet first comes up one interval after you set the interval, so a new one is quiet at first. Feeding stops while a plant is dormant and picks up when it wakes. If you have set round days, care comes up on the round day before it is due. Put one plant off until tomorrow, in three days or for a week without logging care.",
                 "Watering is never on an interval. The watering reminder learns how often each plant needs water from the waterings you log, and a fixed schedule would water a plant that isn't ready."
               ],
               "opens": [
@@ -594,7 +601,7 @@
               "id": "why-today-say-empty-outer",
               "question": "Why does Today say to empty the outer pot?",
               "answer": [
-                "A plant standing in an outer pot sits in the water that drains out after watering, and roots left in water for days can rot. An hour after you log a watering, Today asks you to tip it out, for plants with an outer pot where you don't keep water on purpose (standing in it or with a wick). Under <b>Remind me to empty the outer pot</b> in Settings you can change the wait or turn it off."
+                "A plant standing in an outer pot sits in the water that drains out after watering, and roots left in water for days can rot. An hour after you log a watering, Today asks you to tip it out, for plants with an outer pot where you don't keep water on purpose (standing in it or with a wick). Tap <b>Emptied</b> on the plant, or <b>All emptied</b> for the lot. Under <b>Remind me to empty the outer pot</b> in Settings you can change the wait or turn it off."
               ]
             }
           ]
@@ -1233,7 +1240,7 @@
               "id": "water-change-reminder",
               "question": "Can I be reminded to change the water?",
               "answer": [
-                "Yes, for a propagation in water or on a corm riser. Set the number of days when you start it or edit it. When that many days have gone since the water was changed, or since it was started, it comes up on Today under <b>Change the water</b>. Leave the number empty and nothing is asked."
+                "Yes, for a propagation in water or on a corm riser. Set the number of days when you start it or edit it. When that many days have gone since the water was changed, or since it was started, it comes up on Today under <b>Change the water</b>. <b>Changed</b> logs it. Leave the number empty and nothing is asked."
               ],
               "guides": [
                 "taking-a-cutting"

@@ -79,6 +79,7 @@ import app.stikling.account.AccountState
 import app.stikling.account.RemoveFromPhone
 import app.stikling.account.rememberSignIn
 import app.stikling.careintervals.DoneCareAction
+import app.stikling.today.rememberTodayButtons
 import app.stikling.careintervals.TodayCareActions
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.photos.AddPhotosRoute
@@ -317,6 +318,7 @@ class MainActivity : StiklingActivity() {
                         forgetPlants = { plants.removeState(view.space.id) },
                         onStartRound = { round = RoundVisit(checkNotNull(scope), it) },
                         onOnePlant = startOnePlant,
+                        todayButtons = rememberTodayButtons(app, active, photoLaunchers) { today.refresh(active) },
                         careActions = todayCareActions,
                         awayState = todayAwayState,
                         onImBack = { owner -> today.imBack(owner) },
@@ -443,6 +445,7 @@ internal fun StiklingApp(
     collections: @Composable (() -> Unit) -> Unit = {},
     backup: @Composable (() -> Unit) -> Unit = {},
     onOnePlant: (() -> Unit)? = null,
+    todayButtons: app.stikling.today.TodayButtonActions? = null,
     careActions: TodayCareActions? = null,
     awayState: TodayAwayState = TodayAwayState(),
     onImBack: ((ActiveRecords) -> Unit)? = null,
@@ -661,6 +664,7 @@ internal fun StiklingApp(
                 LocalUnsavedForms provides unsaved,
                 app.stikling.identify.LocalIdentificationSignIn provides signIn,
                 LocalOpenProblem provides ::openProblems,
+                app.stikling.today.LocalTodayButtons provides todayButtons,
                 LocalRowPhotos provides rowPhotos(sync.active?.space, collection.revision),
                 LocalReportProblem provides report.takeIf { sync.active?.canEdit == true },
             ) { key(current, searchOpen) {

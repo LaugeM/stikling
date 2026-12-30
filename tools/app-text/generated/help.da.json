@@ -338,7 +338,7 @@
               "id": "daily-round",
               "question": "Hvad er den daglige runde?",
               "answer": [
-                "Slå den til under <b>Daglig runde</b> i Indstillinger. Så foreslår I dag det rum der er gået længst uden at noget er logget på dets planter og stiklinger, så du kommer hele hjemmet rundt med et rum om dagen. Går du runden i et rum og springer alle planterne over, bliver det ved med at blive foreslået, for der blev ikke logget noget. Har du sat rundedage, vises den kun på de dage."
+                "Slå den til under <b>Daglig runde</b> i Indstillinger. Så foreslår I dag det rum der er gået længst uden at noget er logget på dets planter og stiklinger, så du kommer hele hjemmet rundt med et rum om dagen. Udskyd det for at få et andet rum, eller spring det over i dag. Går du runden i et rum og springer alle planterne over, bliver det ved med at blive foreslået, for der blev ikke logget noget. Har du sat rundedage, vises den kun på de dage."
               ]
             },
             {
@@ -382,6 +382,13 @@
               "question": "Kan jeg tjekke en potte på vægten?",
               "answer": [
                 "Ja. Vej potten når jorden er tør og igen lige efter vanding, og skriv begge vægte under <b>Vanding</b> når du redigerer planten. Så kan du eller en anden løfte potten og mærke om den er nærmest tør eller nyvandet. Vægten kommer også med på plantesitterarket. Appen siger aldrig at du skal vande ud fra vægten, det er kun en måde at tjekke på."
+              ]
+            },
+            {
+              "id": "lost-track-watering",
+              "question": "Jeg har ikke logget vanding i lang tid. Forvirrer det påmindelserne?",
+              "answer": [
+                "Når I dag byder dig velkommen tilbage, kan du fortælle hvornår du holdt op med at logge vanding, for alle planter eller ét rum. Vælg den sidste vanding du loggede, eller en dato. Huller fra da til i dag påvirker ikke vandingsrytmen. Starter du forfra i dag, bliver de tidligere vandinger i historikken."
               ]
             },
             {
@@ -451,7 +458,7 @@
               "id": "get-propagation-off-worth-look",
               "question": "Hvordan får jeg en stikling væk fra \"Værd at se på\"?",
               "answer": [
-                "Tilføj en note eller et billede, log pleje på den, eller ryk den et trin videre. Alt i dens historik tæller som at du har set til den."
+                "Tilføj en note eller et billede, log pleje på den, eller ryk den et trin videre. Alt i dens historik tæller som at du har set til den. Du kan også trykke på <b>Udskyd</b> på rækken og vælge i morgen, om tre dage eller om en uge."
               ]
             },
             {
@@ -469,14 +476,14 @@
               "id": "photo-reminder",
               "question": "Hvad er billedpåmindelsen?",
               "answer": [
-                "En gang om måneden får I dag en række, fx <b>5 billeder at tage</b>, for de planter og stiklinger der ikke har fået et billede den måned. Sådan bliver historikken ved med at vokse. Den er slået fra til du slår <b>Månedlig billedpåmindelse</b> til i Indstillinger."
+                "En gang om måneden kommer der en række på listen i I dag, fx <b>5 billeder at tage</b>. Dens <b>Start</b>-knap åbner de planter og stiklinger der ikke har fået et billede den måned, rum for rum, med en kameraknap på hver. Sådan bliver historikken ved med at vokse. Påmindelsen er slået fra til du slår den til i Indstillinger."
               ]
             },
             {
               "id": "why-today-ask-if-plant",
               "question": "Hvorfor spørger I dag om en plante hviler?",
               "answer": [
-                "Når en plantes vækstsæson er sat under <b>Hvad den kan lide</b> i dens formular, spørger I dag omkring det tidspunkt hvor den plejer at gå i hvile. Det er fra november for en plante der hviler om vinteren (maj på den sydlige halvkugle), og fra juni for en der hviler om sommeren (december på den sydlige halvkugle). Gik den i hvile tidligere end det, spørger I dag tidligere året efter. Planter uden sæson bliver aldrig spurgt, for de fleste stueplanter hviler ikke."
+                "Når en plantes vækstsæson er sat under <b>Hvad den kan lide</b> i dens formular, spørger I dag omkring det tidspunkt hvor den plejer at gå i hvile. Det er fra november for en plante der hviler om vinteren (maj på den sydlige halvkugle), og fra juni for en der hviler om sommeren (december på den sydlige halvkugle). Gik den i hvile tidligere end det, spørger I dag tidligere året efter. <b>Ikke i år</b> stopper spørgsmålet indtil næste sæson. Planter uden sæson bliver aldrig spurgt, for de fleste stueplanter hviler ikke."
               ],
               "related": [
                 "flag-something-later"
@@ -562,7 +569,7 @@
               "question": "Kan appen minde mig om at gøde eller ompotte?",
               "answer": [
                 "Ja, med et plejeinterval. Åbn <b>Plejeintervaller</b> under Mere. Vælg hvad det er, fx gødning, ompotning, beskæring eller en af dine egne plejetyper, og hvor tit: hver så mange dage, uger, måneder eller år. Med <b>Kun en del af året</b> kan du begrænse det, fx fra april til oktober eller fra oktober til marts hen over nytår. Vælg så hvilke planter det gælder: udvalgte planter, et rum, et tag som det på dine semi-hydro-planter, planterne i LECA eller PON eller dem alle. Et rum, et tag eller planterne i LECA eller PON følger planterne, så en plante der bliver flyttet, får tagget eller kommer i LECA eller PON senere, er med fra da af.",
-                "Så viser I dag det der skal gøres, samlet efter hvad det er. Hver plante skal have det ét interval efter sidste gang du loggede det. En plante uden noget logget kommer først op ét interval efter du satte intervallet, så en ny er stille i starten. Gødning holder pause mens en plante hviler, og starter igen når den vågner. Har du sat rundedage, kommer plejen op på rundedagen før den skal gøres.",
+                "Så viser I dag det der skal gøres, samlet efter hvad det er. Hver plante skal have det ét interval efter sidste gang du loggede det. En plante uden noget logget kommer først op ét interval efter du satte intervallet, så en ny er stille i starten. Gødning holder pause mens en plante hviler, og starter igen når den vågner. Har du sat rundedage, kommer plejen op på rundedagen før den skal gøres. Du kan udskyde plejen for én plante til i morgen, om tre dage eller en uge uden at logge den.",
                 "Vanding har aldrig et interval. Vandingspåmindelsen lærer hvor tit hver plante skal have vand, ud fra de vandinger du logger, og en fast plan ville vande en plante der ikke er klar."
               ],
               "opens": [
@@ -594,7 +601,7 @@
               "id": "why-today-say-empty-outer",
               "question": "Hvorfor siger I dag at jeg skal tømme yderpotten?",
               "answer": [
-                "En plante i en yderpotte står i det vand der løber igennem når den bliver vandet, og rødder der står i vand i flere dage, kan rådne. En time efter du har logget en vanding, beder I dag dig om at hælde det ud, for planter med en yderpotte hvor du ikke har vand med vilje (potten står i det, eller med en væge). Under <b>Mind mig om at tømme yderpotten</b> i Indstillinger kan du ændre ventetiden eller slå det fra."
+                "En plante i en yderpotte står i det vand der løber igennem når den bliver vandet, og rødder der står i vand i flere dage, kan rådne. En time efter du har logget en vanding, beder I dag dig om at hælde det ud, for planter med en yderpotte hvor du ikke har vand med vilje (potten står i det, eller med en væge). Tryk på <b>Tømt</b> på planten eller på <b>Alle tømt</b> for dem alle. Under <b>Mind mig om at tømme yderpotten</b> i Indstillinger kan du ændre ventetiden eller slå det fra."
               ]
             }
           ]
@@ -1233,7 +1240,7 @@
               "id": "water-change-reminder",
               "question": "Kan jeg få en påmindelse om at skifte vandet?",
               "answer": [
-                "Ja, for en stikling i vand eller på et knoldstativ. Skriv antal dage når du starter eller redigerer den. Når der er gået så mange dage siden vandet blev skiftet, eller siden den blev startet, dukker den op under <b>Skift vandet</b> i I dag. Lader du feltet stå tomt, bliver du ikke mindet om det."
+                "Ja, for en stikling i vand eller på et knoldstativ. Skriv antal dage når du starter eller redigerer den. Når der er gået så mange dage siden vandet blev skiftet, eller siden den blev startet, dukker den op under <b>Skift vandet</b> i I dag. Tryk på <b>Skiftet</b> for at logge det. Lader du feltet stå tomt, bliver du ikke mindet om det."
               ],
               "guides": [
                 "taking-a-cutting"

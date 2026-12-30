@@ -8,6 +8,20 @@ import kotlin.uuid.Uuid
 class PutOffs(saved: List<PutOff> = emptyList(), private val loadedOn: LocalDate = MIN_DAY) {
     private val ended = saved.filterNot { it.isDeleted }.groupBy { it.key }.mapValues { (_, rows) -> rows.maxOf { it.until } }
     fun endedOn(key: String) = ended[key]
+
+    /** Current postponed watering occurrences only. A later watering, changed expiry, or departed plant is not the same row. */
+    fun waterEnds(data: TodayData, day: LocalDate): Map<String, Pair<String, LocalDate>> {
+        val active = ended.filter { (key, until) -> key.startsWith("water:") && until > day && until > loadedOn }
+        if (active.isEmpty()) return emptyMap()
+        val ids = active.keys.mapTo(mutableSetOf()) { it.substringAfter(':').substringBefore(':') }
+        return buildMap {
+            for (p in data.activePlants) if (p.id in ids && p.wateringReminder) {
+                val last = WateringGuess.waterings(p.care(), data.index.careLogsByPlant[p.id].orEmpty()).lastOrNull()
+                val key = water(p.id, last)
+                active[key]?.let { put(p.id, key to it) }
+            }
+        }
+    }
     fun isPutOff(key: String, today: LocalDate) = ended[key]?.let { it > loadedOn && it > today } == true
 
     companion object {

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -148,8 +149,8 @@ internal fun TodayScreen(
     onYear: (() -> Unit)? = null,
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
-    val expanded = remember { mutableStateMapOf<String, Boolean>() }
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    val expanded = androidx.compose.runtime.saveable.rememberSaveable(collection, saver = expandedTodaySaver) { mutableStateMapOf<String, Boolean>() }
+    TodayButtonFrame(state, modifier) { state ->
         careActions?.let { CareAnnouncer(it) }
         if (easyDay != null) EasyDayAnnouncer(state as? TodayUi.Ready)
         // A kept place is only asked for under the right collection, or it would be dropped
@@ -309,6 +310,7 @@ private fun LazyListScope.ready(
         // A role can change before the board is rebuilt.
         if (section.key != "stocktake" || canEdit) {
             section(section, onStartRound, expanded, careActions,
+                photos = if (section.key == "photoRound") state.buttons?.photos.orEmpty() else emptyList(),
                 onStocktake = onStocktake.takeIf { section.key == "stocktake" && canEdit })
         }
     }
@@ -522,6 +524,7 @@ private fun LazyListScope.section(
     careActions: TodayCareActions?,
     onStocktake: (() -> Unit)? = null,
     firstRow: (@Composable () -> Unit)? = null,
+    photos: List<PhotoButtonRow> = emptyList(),
 ) {
     fun careGroups(prefix: String, groups: List<CareGroupUi>) {
         for (group in groups) {
@@ -552,6 +555,7 @@ private fun LazyListScope.section(
                     style = labelStyle(),
                 )
             }
+            if (section.key == "outerPot") EmptyAllButton()
             section.lead?.let { Text(it, Modifier.padding(top = 4.dp), style = metaStyle()) }
             if (onStartRound != null) section.action?.let { RoundButton(it, onStartRound, Modifier.padding(top = 10.dp)) }
         }
@@ -559,6 +563,7 @@ private fun LazyListScope.section(
     if (firstRow != null) item(key = "${section.key}:first") { firstRow() }
     if (section.key == "care") careErrorBanner(careActions?.careState?.error)
     rows(section.key, section.rows, onStartRound, onStocktake)
+    photoButtons(photos, expanded)
     careGroups(section.key, section.care)
     if (section.rows.isEmpty() && firstRow == null && section.empty != null) {
         item(key = "${section.key}:empty") {
@@ -587,8 +592,9 @@ private fun LazyListScope.section(
 }
 
 private fun LazyListScope.rows(prefix: String, rows: List<RowUi>, onStartRound: ((RoundRequest) -> Unit)?, onStocktake: (() -> Unit)? = null) {
-    items(rows, key = { "$prefix:${it.key}" }, contentType = { "row" }) { row ->
+    itemsIndexed(rows, key = { _, r -> "$prefix:${r.key}" }, contentType = { _, _ -> "row" }) { index, row ->
         RowCard(row, onStartRound, Modifier.padding(bottom = RowGap), onStocktake)
+        BoardRowButtons(prefix, row, rows.getOrNull(index + 1)?.let { "$prefix:${it.key}" }, index)
         val open = LocalOpenProblem.current
         row.recordCross?.let { route ->
             if (open != null) OutlineButton(onClick = { open(route) }, Modifier.fillMaxWidth().padding(bottom = RowGap).heightIn(min = 48.dp)) {
@@ -615,7 +621,7 @@ private fun RoundButton(action: SectionAction, onStartRound: (RoundRequest) -> U
 
 /** The List Row: a tile, then the name and one meta line, on Surface with a hairline. */
 @Composable
-private fun RowCard(row: RowUi, onStartRound: ((RoundRequest) -> Unit)?, modifier: Modifier = Modifier, onStocktake: (() -> Unit)? = null) {
+internal fun RowCard(row: RowUi, onStartRound: ((RoundRequest) -> Unit)?, modifier: Modifier = Modifier, onStocktake: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
     val openProblem = LocalOpenProblem.current
@@ -909,6 +915,7 @@ private fun BackPanel(back: BackUi, onStartRound: ((RoundRequest) -> Unit)?) {
             color = colors.onSurface,
         )
         Text(back.lead, Modifier.padding(top = 4.dp, bottom = 8.dp), style = metaStyle().copy(fontSize = 14.sp))
+        LostWateringChoice()
         back.rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider(color = colors.outlineVariant)
             Row(
