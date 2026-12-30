@@ -49,6 +49,7 @@ MORE = [
     ("receive", "receive_title", "receive_intro"),
     ("flowering", "prop_tl_kind_flowering", "week_flowering_flowering_empty_title"),
     ("collection", "collection_title", "dictionary_browse_link"),
+    ("catalogue", "catalogueprint_heading", "catalogueprint_intro"),
     ("quick-add", "quick_title", "quick_hint"),
     ("stocktake", "today_stocktake", "stocktake_intro"),
     ("year", "more_year", "numbers_year_leave_out"),

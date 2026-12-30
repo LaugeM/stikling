@@ -1,6 +1,8 @@
 # Stikling for Android
 
-More → Compare with a friend opens the same comparison as Wishlist. Editors can open We moved house under the rooms in More or from Rooms, and follow the still-to-place card on Today or Rooms. The Plants and Propagate lists open their own import flows. Pasted imports and comparisons work offline; looking up a public page and the optional website catalogue need a connection. Leaving a screen does not by itself import, undo or move anything.
+The swap list, Quick add and the printable catalogue open from More and work offline. Propagate also opens the swap list. The pictures and text leave out reserved plants and subtract promised cuttings. The text can include reservation names and prices when you choose that for this share. Editors can also open Quick add from Plants. It keeps a private draft until you cancel or save. One transaction adds the plants, their history and any new room or spot. Your collection, a room and We moved house also open the catalogue. It uses Android printing to print or save a PDF, with prices off initially.
+
+More → Compare with a friend opens the same comparison as Wishlist. Editors can open We moved house under the rooms in More or from Rooms, and follow the still-to-place card on Today or Rooms. The Plants and Propagate lists open their own import flows. Pasted imports and comparisons work offline. Looking up a public page needs a connection. Leaving a screen does not by itself import, undo or move anything.
 
 ## Modules and layout
 

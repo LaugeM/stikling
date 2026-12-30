@@ -27,6 +27,7 @@ import app.stikling.CollectionView
 import app.stikling.LeaveDialog
 import app.stikling.quickadd.QuickAddScreen
 import app.stikling.swap.SwapScreen
+import app.stikling.catalogueprint.CatalogueScreen
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.TransferPage
@@ -176,12 +177,20 @@ internal fun OpenPages(
     val mapCaller = caller?.takeIf { it.startsWith("map:") }?.let { MapPageRoute.read(it).kind }
     CompositionLocalProvider(LocalOpenForms provides forms, LocalBreedingView provides view, LocalOpenCross provides { crossId -> open("breeding:crosses/$crossId") }) { holder.KeepPage(top) {
         when (page.substringBefore(':')) {
-            "move", "compare", "place-after-move", "plant-import", "cutting-import", "moving-catalogue" ->
+            "move", "compare", "place-after-move", "plant-import", "cutting-import" ->
                 TransferPage(page, view, when (label) {
                     R.string.plants_back -> R.string.plants
                     R.string.round_back_today_button -> R.string.today
                     else -> label
                 }, back, open)
+            "catalogue", "moving-catalogue" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else CatalogueScreen(view, active, id.ifBlank { null },
+                    if (previousKind == "collection") R.string.collection_title else label,
+                    back, { open(newPlantPage()) })
+            }
             "swap" -> SwapScreen(view, label, back, open, lists?.plants)
             "quick-add" -> QuickAddScreen(view,
                 if (previousKind == "new") R.string.plant_form_add else R.string.plants, back, quickAdded ?: back)

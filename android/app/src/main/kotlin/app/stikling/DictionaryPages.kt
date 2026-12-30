@@ -27,6 +27,11 @@ internal data object PlantNamesPage : MoreDestination.CollectionPage {
 }
 
 @Serializable
+internal data object CataloguePrintPage : MoreDestination.CollectionPage {
+    @Composable override fun Content(context: MorePageContext) = PagesFrom("catalogue:", context)
+}
+
+@Serializable
 internal data object SwapPage : MoreDestination.CollectionPage {
     @Composable override fun Content(context: MorePageContext) = PagesFrom("swap:", context)
 }
