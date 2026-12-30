@@ -264,8 +264,10 @@ internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, use
             }
         }
         override fun name(document: Uri): BackupDocumentName? =
-            if (document.scheme == ContentResolver.SCHEME_FILE) BackupDocumentName(File(checkNotNull(document.path)).name, true)
-            else resolver.backupDocumentName(document)
+            if (document.scheme == ContentResolver.SCHEME_FILE) {
+                val file = File(checkNotNull(document.path))
+                BackupDocumentName(file.name, true, file.length())
+            } else resolver.backupDocumentName(document)
         override fun rename(document: Uri, name: String): Uri {
             if (document.scheme != ContentResolver.SCHEME_FILE)
                 return checkNotNull(DocumentsContract.renameDocument(resolver, document, name))
@@ -282,10 +284,11 @@ internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, use
 }
 
 private fun ContentResolver.backupDocumentName(document: Uri): BackupDocumentName? {
-    val columns = arrayOf(DocumentsContract.Document.COLUMN_FLAGS, OpenableColumns.DISPLAY_NAME)
+    val columns = arrayOf(DocumentsContract.Document.COLUMN_FLAGS, OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
     return query(document, columns, null, null, null)?.use {
         if (!it.moveToFirst()) null else it.getString(1)?.let { name ->
-            BackupDocumentName(name, it.getInt(0) and DocumentsContract.Document.FLAG_SUPPORTS_RENAME != 0)
+            val size = if (it.isNull(2)) null else it.getLong(2)
+            BackupDocumentName(name, it.getInt(0) and DocumentsContract.Document.FLAG_SUPPORTS_RENAME != 0, size)
         }
     }
 }

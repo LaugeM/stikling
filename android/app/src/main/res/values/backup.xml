@@ -77,5 +77,5 @@
     <string name="backup_guess">Probably grown from</string>
     <string name="backup_reference">Reference photo</string>
     <string name="backup_no_originals">This backup has no full-size photos. You can restore the records and any thumbnails it contains.</string>
-    <string name="backup_choose_safe_destination">Choose a new file in a folder that can rename files. No existing file was replaced.</string>
+    <string name="backup_choose_safe_destination">Choose a new file. The one you picked already has content, and nothing was replaced.</string>
 </resources>
