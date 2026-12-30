@@ -10,6 +10,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,6 +26,7 @@ class BundledNamesTest {
         synchronized(opened) { opened += file }
         if (file in missing) throw IOException("missing")
         val text = if (file == "plant-names.json") """{"genera":[{"name":"Testus"}]}"""
+            else if (file == "plant-regions.json") """{"genera":[{"name":"Testus","species":{"minor":"DEN"}}]}"""
             else """{"language":"${file.split('.')[1]}","plants":[]}"""
         text.byteInputStream()
     }
@@ -60,5 +62,20 @@ class BundledNamesTest {
         }
         val found = NameSuggester(names.dictionary(), emptyList(), names.searchIndex("en")).search("testus")
         assertEquals("Testus", found.single().genus)
+    }
+
+    @Test
+    fun theDictionaryIsLaidOutOnceAndReadAgainAfterAFault() = runBlocking {
+        missing += setOf("plant-names.json", "plant-regions.json")
+        assertTrue(names.browser("en").isEmpty)
+        assertTrue(names.regions().genus("Testus").of("minor").isEmpty())
+        missing.clear()
+        val browser = names.browser("en")
+        assertEquals("Testus", browser.genus("testus")?.name)
+        assertSame(browser, names.browser("en"))
+        // A link to a page has no use for the names in another language
+        assertSame(browser, names.pages("da"))
+        assertEquals(listOf("DEN"), names.regions().genus("Testus").of("minor"))
+        assertSame(names.regions(), names.regions())
     }
 }

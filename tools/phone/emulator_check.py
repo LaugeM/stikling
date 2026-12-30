@@ -47,6 +47,7 @@ MORE = [
     ("propagation-results", "more_propagation_results", "plant_stats_stats_hint"),
     ("receive", "receive_title", "receive_intro"),
     ("flowering", "prop_tl_kind_flowering", "week_flowering_flowering_empty_title"),
+    ("collection", "collection_title", "dictionary_browse_link"),
     ("stocktake", "today_stocktake", "stocktake_intro"),
     ("year", "more_year", "numbers_year_leave_out"),
     ("tags", "plant_form_tags", "tags_rooms_tags_hint"),
@@ -65,6 +66,8 @@ MORE = [
     ("soil-mixes", "soil_mixes_mixes_title", "soil_mixes_mixes_intro"),
     ("products", "feeds_products_title", "feeds_products_intro"),
     ("feeds", "feeds_feeds_title", "feeds_feeds_intro"),
+    ("dictionary", "dictionary_title", "dictionary_groups_heading"),
+    ("plant-names", "plant_names_title", "plant_names_hint"),
     ("care-kinds", "own_kinds_care_title", "own_kinds_care_hint"),
     ("care-intervals", "ci_title", "ci_add"),
     ("measure-kinds", "own_kinds_measure_title", "own_kinds_measure_hint"),
@@ -77,7 +80,8 @@ TABS = ("today", "plants", "propagate", "more")
 # A page that says one of these has not opened, also when nothing crashed
 FAILED = ("today_failed", "plants_failed", "plant_page_failed", "plant_form_failed", "prop_error", "rooms_failed",
           "ci_load_failed", "problems_app_read_failed", "synced_settings_unreadable",
-          "supplies_failed", "away_failed", "tags_read_failed")
+          "supplies_failed", "away_failed", "tags_read_failed",
+          "dictionary_could_not_load", "dictionary_collection_failed")
 OTHER_TEXTS = ("account", "plant_form_add", "plant_form_genus", "plants_back", "back")
 
 

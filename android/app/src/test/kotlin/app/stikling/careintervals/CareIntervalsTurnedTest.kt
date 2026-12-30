@@ -6,7 +6,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -47,7 +46,7 @@ class CareIntervalsTurnedTest {
 
     private fun field(label: String) = app.onNode(hasSetTextAction() and hasText(label))
 
-    private fun notes() = app.onNodeWithContentDescription("Notes")
+    private fun notes() = app.onNode(hasText("Notes") and hasSetTextAction())
 
     private fun turn() {
         app.activityRule.scenario.recreate()

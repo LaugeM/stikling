@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The names of the areas plants grow wild in, each after its code. They are the web app's, from Regions.da.resx. -->
+<resources>
+    <string-array name="dictionary_regions">
+        <item>ABT Alberta</item>
+        <item>AFG Afghanistan</item>
+        <item>AGE Nordøstargentina</item>
+        <item>AGS Sydargentina</item>
+        <item>AGW Nordvestargentina</item>
+        <item>ALA Alabama</item>
+        <item>ALB Albanien</item>
+        <item>ALD Aldabra</item>
+        <item>ALG Algeriet</item>
+        <item>ALT Altaj</item>
+        <item>ALU Aleuterne</item>
+        <item>AMU Amur</item>
+        <item>AND Andamanerne</item>
+        <item>ANG Angola</item>
+        <item>ANT Antarktis</item>
+        <item>ARI Arizona</item>
+        <item>ARK Arkansas</item>
+        <item>ARU Aruba</item>
+        <item>ASC Ascension</item>
+        <item>ASK Alaska</item>
+        <item>ASP Amsterdam og Saint Paul</item>
+        <item>ASS Assam</item>
+        <item>ATP Antipodeøerne</item>
+        <item>AUT Østrig</item>
+        <item>AZO Azorerne</item>
+        <item>BAH Bahamas</item>
+        <item>BAL Balearerne</item>
+        <item>BAN Bangladesh</item>
+        <item>BEN Benin</item>
+        <item>BER Bermuda</item>
+        <item>BGM Belgien</item>
+        <item>BIS Bismarckarkipelaget</item>
+        <item>BKN Burkina Faso</item>
+        <item>BLR Hviderusland</item>
+        <item>BLT Baltikum</item>
+        <item>BLZ Belize</item>
+        <item>BOL Bolivia</item>
+        <item>BOR Borneo</item>
+        <item>BOT Botswana</item>
+        <item>BOU Bouvetøen</item>
+        <item>BRC British Columbia</item>
+        <item>BRY Buryatien</item>
+        <item>BUL Bulgarien</item>
+        <item>BUR Burundi</item>
+        <item>BZC Vestcentralbrasilien</item>
+        <item>BZE Nordøstbrasilien</item>
+        <item>BZL Sydøstbrasilien</item>
+        <item>BZN Nordbrasilien</item>
+        <item>BZS Sydbrasilien</item>
+        <item>CAB Cabinda</item>
+        <item>CAF Den Centralafrikanske Republik</item>
+        <item>CAL Californien</item>
+        <item>CAY Caymanøerne</item>
+        <item>CBD Cambodja</item>
+        <item>CGS Chagosøerne</item>
+        <item>CHA Tchad</item>
+        <item>CHC Sydlige Centralkina</item>
+        <item>CHH Hainan</item>
+        <item>CHI Indre Mongoliet</item>
+        <item>CHM Manchuriet</item>
+        <item>CHN Nordlige Centralkina</item>
+        <item>CHQ Qinghai</item>
+        <item>CHS Sydøstkina</item>
+        <item>CHT Tibet</item>
+        <item>CHX Xinjiang</item>
+        <item>CKI Cocosøerne</item>
+        <item>CLC Centralchile</item>
+        <item>CLM Colombia</item>
+        <item>CLN Nordchile</item>
+        <item>CLS Sydchile</item>
+        <item>CMN Cameroun</item>
+        <item>CNT Connecticut</item>
+        <item>CNY De Kanariske Øer</item>
+        <item>COL Colorado</item>
+        <item>COM Comorerne</item>
+        <item>CON Republikken Congo</item>
+        <item>COO Cookøerne</item>
+        <item>COR Korsika</item>
+        <item>COS Costa Rica</item>
+        <item>CPI Centralamerikas stillehavsøer</item>
+        <item>CPP Kapprovinserne</item>
+        <item>CPV Caprivistrimlen</item>
+        <item>CRL Caroline-øerne</item>
+        <item>CRZ Crozetøerne</item>
+        <item>CTA Chita</item>
+        <item>CTM Chathamøerne</item>
+        <item>CUB Cuba</item>
+        <item>CVI Kap Verde</item>
+        <item>CYP Cypern</item>
+        <item>CZE Tjekkoslovakiet</item>
+        <item>DEL Delaware</item>
+        <item>DEN Danmark</item>
+        <item>DJI Djibouti</item>
+        <item>DOM Den Dominikanske Republik</item>
+        <item>DSV Desventuradasøerne</item>
+        <item>EAI Østlige Ægæiske Øer</item>
+        <item>EAS Påskeøen</item>
+        <item>ECU Ecuador</item>
+        <item>EGY Egypten</item>
+        <item>EHM Østlige Himalaya</item>
+        <item>ELS El Salvador</item>
+        <item>EQG Ækvatorialguinea</item>
+        <item>ERI Eritrea</item>
+        <item>ETH Etiopien</item>
+        <item>FAL Falklandsøerne</item>
+        <item>FIJ Fiji</item>
+        <item>FIN Finland</item>
+        <item>FLA Florida</item>
+        <item>FOR Færøerne</item>
+        <item>FRA Frankrig</item>
+        <item>FRG Fransk Guyana</item>
+        <item>GAB Gabon</item>
+        <item>GAL Galápagosøerne</item>
+        <item>GAM Gambia</item>
+        <item>GEO Georgia</item>
+        <item>GER Tyskland</item>
+        <item>GGI Guineabugtens øer</item>
+        <item>GHA Ghana</item>
+        <item>GIL Gilbertøerne</item>
+        <item>GNB Guinea-Bissau</item>
+        <item>GNL Grønland</item>
+        <item>GRB Storbritannien</item>
+        <item>GRC Grækenland</item>
+        <item>GST Golfstaterne</item>
+        <item>GUA Guatemala</item>
+        <item>GUI Guinea</item>
+        <item>GUY Guyana</item>
+        <item>HAI Haiti</item>
+        <item>HAW Hawaii</item>
+        <item>HBI Howland- og Bakerøerne</item>
+        <item>HMD Heard- og McDonaldøerne</item>
+        <item>HON Honduras</item>
+        <item>HUN Ungarn</item>
+        <item>ICE Island</item>
+        <item>IDA Idaho</item>
+        <item>ILL Illinois</item>
+        <item>IND Indien</item>
+        <item>INI Indiana</item>
+        <item>IOW Iowa</item>
+        <item>IRE Irland</item>
+        <item>IRK Irkutsk</item>
+        <item>IRN Iran</item>
+        <item>IRQ Irak</item>
+        <item>ITA Italien</item>
+        <item>IVO Elfenbenskysten</item>
+        <item>JAM Jamaica</item>
+        <item>JAP Japan</item>
+        <item>JAW Java</item>
+        <item>JNF Juan Fernández-øerne</item>
+        <item>KAM Kamtjatka</item>
+        <item>KAN Kansas</item>
+        <item>KAZ Kasakhstan</item>
+        <item>KEG Kerguelen</item>
+        <item>KEN Kenya</item>
+        <item>KER Kermadecøerne</item>
+        <item>KGZ Kirgisistan</item>
+        <item>KHA Khabarovsk</item>
+        <item>KOR Korea</item>
+        <item>KRA Krasnojarsk</item>
+        <item>KRI Kreta</item>
+        <item>KRY Krim</item>
+        <item>KTY Kentucky</item>
+        <item>KUR Kurilerne</item>
+        <item>KUW Kuwait</item>
+        <item>KZN Vulkanøerne</item>
+        <item>LAB Labrador</item>
+        <item>LAO Laos</item>
+        <item>LBR Liberia</item>
+        <item>LBS Libanon og Syrien</item>
+        <item>LBY Libyen</item>
+        <item>LDV Lakshadweep</item>
+        <item>LEE Leeward-øerne</item>
+        <item>LES Lesotho</item>
+        <item>LIN Lineøerne</item>
+        <item>LOU Louisiana</item>
+        <item>LSI Små Sundaøer</item>
+        <item>MAG Magadan</item>
+        <item>MAI Maine</item>
+        <item>MAN Manitoba</item>
+        <item>MAQ Macquarieøen</item>
+        <item>MAS Massachusetts</item>
+        <item>MAU Mauritius</item>
+        <item>MCI Mozambiquekanalens øer</item>
+        <item>MCS Marcusøen</item>
+        <item>MDG Madagaskar</item>
+        <item>MDR Madeira</item>
+        <item>MDV Maldiverne</item>
+        <item>MIC Michigan</item>
+        <item>MIN Minnesota</item>
+        <item>MLI Mali</item>
+        <item>MLW Malawi</item>
+        <item>MLY Malaya</item>
+        <item>MNT Montana</item>
+        <item>MOL Molukkerne</item>
+        <item>MON Mongoliet</item>
+        <item>MOR Marokko</item>
+        <item>MOZ Mozambique</item>
+        <item>MPE Marion- og Prince Edward-øerne</item>
+        <item>MRN Marianerne</item>
+        <item>MRQ Marquesasøerne</item>
+        <item>MRS Marshalløerne</item>
+        <item>MRY Maryland</item>
+        <item>MSI Mississippi</item>
+        <item>MSO Missouri</item>
+        <item>MTN Mauretanien</item>
+        <item>MXC Centralmexico</item>
+        <item>MXE Nordøstmexico</item>
+        <item>MXG Mexicos golfkyst</item>
+        <item>MXI Mexicos stillehavsøer</item>
+        <item>MXN Nordvestmexico</item>
+        <item>MXS Sydvestmexico</item>
+        <item>MXT Sydøstmexico</item>
+        <item>MYA Myanmar</item>
+        <item>NAM Namibia</item>
+        <item>NAT KwaZulu-Natal</item>
+        <item>NBR New Brunswick</item>
+        <item>NCA North Carolina</item>
+        <item>NCB Nicobarerne</item>
+        <item>NCS Nordkaukasus</item>
+        <item>NDA North Dakota</item>
+        <item>NEB Nebraska</item>
+        <item>NEP Nepal</item>
+        <item>NET Nederlandene</item>
+        <item>NEV Nevada</item>
+        <item>NFK Norfolk Island</item>
+        <item>NFL Newfoundland</item>
+        <item>NGA Nigeria</item>
+        <item>NGR Niger</item>
+        <item>NIC Nicaragua</item>
+        <item>NLA Nederlandske Antiller</item>
+        <item>NNS Nansei-øerne</item>
+        <item>NOR Norge</item>
+        <item>NRU Nauru</item>
+        <item>NSC Nova Scotia</item>
+        <item>NSW New South Wales</item>
+        <item>NTA Northern Territory</item>
+        <item>NUE Niue</item>
+        <item>NUN Nunavut</item>
+        <item>NWC Ny Kaledonien</item>
+        <item>NWG Ny Guinea</item>
+        <item>NWH New Hampshire</item>
+        <item>NWJ New Jersey</item>
+        <item>NWM New Mexico</item>
+        <item>NWT Northwest Territories</item>
+        <item>NWY New York</item>
+        <item>NZN New Zealands Nordø</item>
+        <item>NZS New Zealands Sydø</item>
+        <item>OFS Free State</item>
+        <item>OGA Ogasawaraøerne</item>
+        <item>OHI Ohio</item>
+        <item>OKL Oklahoma</item>
+        <item>OMA Oman</item>
+        <item>ONT Ontario</item>
+        <item>ORE Oregon</item>
+        <item>PAK Pakistan</item>
+        <item>PAL Palæstina</item>
+        <item>PAN Panama</item>
+        <item>PAR Paraguay</item>
+        <item>PEI Prince Edward Island</item>
+        <item>PEN Pennsylvania</item>
+        <item>PER Peru</item>
+        <item>PHI Filippinerne</item>
+        <item>PHX Phoenixøerne</item>
+        <item>PIT Pitcairnøerne</item>
+        <item>POL Polen</item>
+        <item>POR Portugal</item>
+        <item>PRM Primorje</item>
+        <item>PUE Puerto Rico</item>
+        <item>QLD Queensland</item>
+        <item>QUE Quebec</item>
+        <item>REU Réunion</item>
+        <item>RHO Rhode Island</item>
+        <item>ROD Rodrigues</item>
+        <item>ROM Rumænien</item>
+        <item>RUC Centraleuropæisk Rusland</item>
+        <item>RUE Østeuropæisk Rusland</item>
+        <item>RUN Nordeuropæisk Rusland</item>
+        <item>RUS Sydeuropæisk Rusland</item>
+        <item>RUW Nordvesteuropæisk Rusland</item>
+        <item>RWA Rwanda</item>
+        <item>SAK Sakhalin</item>
+        <item>SAM Samoa</item>
+        <item>SAR Sardinien</item>
+        <item>SAS Saskatchewan</item>
+        <item>SAU Saudi-Arabien</item>
+        <item>SCA South Carolina</item>
+        <item>SCI Selskabsøerne</item>
+        <item>SCS Sydkinesiske Hav</item>
+        <item>SCZ Santa Cruz-øerne</item>
+        <item>SDA South Dakota</item>
+        <item>SEL Selvagens</item>
+        <item>SEN Senegal</item>
+        <item>SEY Seychellerne</item>
+        <item>SGE Sydgeorgien</item>
+        <item>SIC Sicilien</item>
+        <item>SIE Sierra Leone</item>
+        <item>SIN Sinai</item>
+        <item>SOA South Australia</item>
+        <item>SOC Socotra</item>
+        <item>SOL Salomonøerne</item>
+        <item>SOM Somalia</item>
+        <item>SPA Spanien</item>
+        <item>SRL Sri Lanka</item>
+        <item>SSA Sydsandwichøerne</item>
+        <item>STH Sankt Helena</item>
+        <item>SUD Sudan</item>
+        <item>SUL Sulawesi</item>
+        <item>SUM Sumatra</item>
+        <item>SUR Surinam</item>
+        <item>SVA Svalbard</item>
+        <item>SWC Sydvestlige Caribien</item>
+        <item>SWE Sverige</item>
+        <item>SWI Schweiz</item>
+        <item>SWZ Eswatini</item>
+        <item>TAI Taiwan</item>
+        <item>TAN Tanzania</item>
+        <item>TAS Tasmanien</item>
+        <item>TCI Turks- og Caicosøerne</item>
+        <item>TCS Transkaukasien</item>
+        <item>TDC Tristan da Cunha</item>
+        <item>TEN Tennessee</item>
+        <item>TEX Texas</item>
+        <item>THA Thailand</item>
+        <item>TKM Turkmenistan</item>
+        <item>TOG Togo</item>
+        <item>TOK Tokelau og Manihiki</item>
+        <item>TON Tonga</item>
+        <item>TRT Trinidad og Tobago</item>
+        <item>TUA Tuamotuøerne</item>
+        <item>TUB Tubuaiøerne</item>
+        <item>TUE Europæisk Tyrkiet</item>
+        <item>TUN Tunesien</item>
+        <item>TUR Tyrkiet</item>
+        <item>TUV Tuvalu</item>
+        <item>TVA Tuva</item>
+        <item>TVL Nordprovinserne</item>
+        <item>TZK Tadsjikistan</item>
+        <item>UGA Uganda</item>
+        <item>UKR Ukraine</item>
+        <item>URU Uruguay</item>
+        <item>UTA Utah</item>
+        <item>UZB Usbekistan</item>
+        <item>VAN Vanuatu</item>
+        <item>VEN Venezuela</item>
+        <item>VER Vermont</item>
+        <item>VIC Victoria</item>
+        <item>VIE Vietnam</item>
+        <item>VNA Venezuelanske Antiller</item>
+        <item>VRG Virginia</item>
+        <item>WAK Wake Island</item>
+        <item>WAL Wallis og Futuna</item>
+        <item>WAS Washington</item>
+        <item>WAU Western Australia</item>
+        <item>WDC District of Columbia</item>
+        <item>WHM Vestlige Himalaya</item>
+        <item>WIN Windward-øerne</item>
+        <item>WIS Wisconsin</item>
+        <item>WSA Vestsahara</item>
+        <item>WSB Vestsibirien</item>
+        <item>WVA West Virginia</item>
+        <item>WYO Wyoming</item>
+        <item>XMS Juleøen</item>
+        <item>YAK Yakutien</item>
+        <item>YEM Yemen</item>
+        <item>YUG Jugoslavien</item>
+        <item>YUK Yukon</item>
+        <item>ZAI Den Demokratiske Republik Congo</item>
+        <item>ZAM Zambia</item>
+        <item>ZIM Zimbabwe</item>
+    </string-array>
+</resources>

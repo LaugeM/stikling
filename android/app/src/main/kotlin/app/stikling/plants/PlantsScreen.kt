@@ -276,6 +276,15 @@ internal fun PlantsScreen(
 @Composable
 internal fun TaggedPlants(
     app: StiklingApplication, view: CollectionView, tag: String, backLabel: Int, back: () -> Unit, open: (String) -> Unit,
+) = SomePlants(app, view, { Text(tag, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge) }, backLabel, back, open) {
+    loadTagged(tag, it)
+}
+
+/** A list of the plants [load] finds, for the app's language. */
+@Composable
+internal fun SomePlants(
+    app: StiklingApplication, view: CollectionView, title: @Composable (List<PlantRow>) -> Unit, backLabel: Int, back: () -> Unit,
+    open: (String) -> Unit, load: suspend PlantReader.(language: String) -> List<PlantRow>,
 ) {
     val language = stringResource(R.string.today_language)
     val names = remember(language) { SubjectNames(app.resources) }
@@ -288,7 +297,8 @@ internal fun TaggedPlants(
             try {
                 val reader = PlantReader(app.records.open(), view.space, TimeZone.currentSystemDefault())
                 rows = withContext(Dispatchers.Default) {
-                    reader.loadTagged(tag, language)
+                    // The reader has a load of its own
+                    load(reader, language)
                 }
                 failed = false
             } catch (e: CancellationException) {
@@ -308,8 +318,8 @@ internal fun TaggedPlants(
                 item {
                     Column {
                         TextButton(back, Modifier.heightIn(min = 48.dp)) { Text(stringResource(backLabel)) }
-                        Text(tag, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-                        // The last plant can lose the tag while the page is open
+                        title(list)
+                        // The last plant can leave the list while the page is open
                         if (list.isEmpty()) Announced { Text(stringResource(R.string.plants_no_match)) }
                         else Meta(pluralStringResource(R.plurals.today_plants, list.size, list.size.toString()))
                     }

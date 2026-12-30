@@ -1,6 +1,8 @@
 package app.stikling
 
 import android.util.Log
+import app.stikling.core.dictionary.DictionaryBrowser
+import app.stikling.core.dictionary.RegionBook
 import app.stikling.core.names.EverydayNameBook
 import app.stikling.core.names.EverydayNames
 import app.stikling.core.names.NameSearchIndex
@@ -24,6 +26,8 @@ internal class BundledNames(private val scope: CoroutineScope, private val open:
     private val wishNames = mutableMapOf<String, Deferred<WishNames>>()
     private val searchIndexes = mutableMapOf<String, Deferred<NameSearchIndex>>()
     private val everydayBooks = mutableMapOf<String, Deferred<EverydayNameBook>>()
+    private val browsers = mutableMapOf<String, Deferred<DictionaryBrowser>>()
+    private var regions: Deferred<RegionBook>? = null
 
     suspend fun dictionary(): PlantDictionary = readDictionary().await()
 
@@ -36,6 +40,15 @@ internal class BundledNames(private val scope: CoroutineScope, private val open:
     /** What the search box looks through in [language]. The forms share it, and it is built at the first search. */
     suspend fun searchIndex(language: String): NameSearchIndex = readSearchIndex(language).await()
 
+    /** The dictionary laid out for its pages, with the everyday names in [language]. It is empty when it can't be read. */
+    suspend fun browser(language: String): DictionaryBrowser = readBrowser(language).await()
+
+    /** The same when only its pages are looked up, in whatever language it is already laid out in. */
+    suspend fun pages(language: String): DictionaryBrowser = readPages(language).await()
+
+    /** Where the species grow wild. */
+    suspend fun regions(): RegionBook = readRegions().await()
+
     /** Lets go of the names when the phone is short of memory. They are read again when they are asked for. */
     @Synchronized
     fun clear() {
@@ -43,6 +56,8 @@ internal class BundledNames(private val scope: CoroutineScope, private val open:
         wishNames.clear()
         searchIndexes.clear()
         everydayBooks.clear()
+        browsers.clear()
+        regions = null
     }
 
     @Synchronized
@@ -88,6 +103,36 @@ internal class BundledNames(private val scope: CoroutineScope, private val open:
             EverydayNameBook(files, language)
         }
     }
+
+    @Synchronized
+    private fun forgetBrowser(language: String) {
+        browsers.remove(language)
+    }
+
+    @Synchronized
+    private fun readBrowser(language: String) = browsers.getOrPut(language) {
+        val dictionary = readDictionary()
+        val everyday = readEveryday(language)
+        scope.async(Dispatchers.IO) {
+            val names = dictionary.await()
+            if (names === PlantDictionary.Empty) forgetBrowser(language)
+            DictionaryBrowser(names, everyday.await())
+        }
+    }
+
+    @Synchronized
+    private fun readPages(language: String) = browsers[language] ?: browsers.values.firstOrNull() ?: readBrowser(language)
+
+    /** Only the pages of the dictionary use the areas, so they let go of them. */
+    @Synchronized
+    fun forgetRegions() {
+        regions = null
+    }
+
+    @Synchronized
+    private fun readRegions() = regions ?: scope.async(Dispatchers.IO) {
+        read("plant-regions.json", RegionBook::read) ?: RegionBook.Empty.also { forgetRegions() }
+    }.also { regions = it }
 
     @Synchronized
     private fun readWishNames(language: String) = wishNames.getOrPut(language) {

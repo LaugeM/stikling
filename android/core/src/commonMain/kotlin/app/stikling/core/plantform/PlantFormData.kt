@@ -192,11 +192,14 @@ class PlantFormRecords internal constructor(
         sellerNames.sellerId(guid(data.webField("sellerId").string), data.webField("source").string)
     } catch (_: IllegalArgumentException) { null }
 
-    /** The form for a new plant, or for a young plant of [parentId]. A parent that is gone gives an empty form. */
-    fun new(id: String, parentId: String?, now: Instant): PlantFormDraft {
+    /**
+     * The form for a new plant, or for a young plant of [parentId]. A parent that is gone gives an empty form. [name] is
+     * filled in when the plant is added from the dictionary.
+     */
+    fun new(id: String, parentId: String?, now: Instant, name: NameInUse? = null): PlantFormDraft {
         val parent = raw(RecordKinds.plants).firstOrNull { it.key.id == parentId }?.data?.takeUnless { it.isDeleted() }?.let(::PlantRow)
         return PlantFormDraft.new(id, today(now), settings.quarantineNew, settings.quarantineDays, parent, parentId,
-            parent?.id("placeId")?.let { places.find(it)?.id })
+            parent?.id("placeId")?.let { places.find(it)?.id }, name)
     }
 
     /** True when the plant has a record, also one that says it was deleted. */

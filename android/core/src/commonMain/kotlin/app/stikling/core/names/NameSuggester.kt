@@ -22,10 +22,15 @@ internal data class CultivarData(val name: String, val species: String? = null)
 internal data class GenusData(
     val name: String, val now: String? = null, val species: List<String> = emptyList(),
     val synonyms: Map<String, String> = emptyMap(), val cultivars: List<CultivarData> = emptyList(),
+    val family: String? = null,
 )
 
+/** Where names come from, to credit them. [covers] is what the source gave, as the file says it. */
 @Serializable
-internal data class NameData(val genera: List<GenusData> = emptyList())
+data class NameSource(val name: String, val covers: String, val licence: String, val url: String, val version: String? = null)
+
+@Serializable
+internal data class NameData(val genera: List<GenusData> = emptyList(), val sources: List<NameSource> = emptyList())
 
 internal val nameJson = Json { ignoreUnknownKeys = true }
 
@@ -42,12 +47,13 @@ internal data class SearchEntry(
 
 /** `PlantDictionary`: the names in the web's `plant-names.json`, without the everyday ones. */
 class PlantDictionary internal constructor(data: NameData) {
+    val sources = data.sources
     internal val genera = data.genera.map { genus ->
         NameEntry(if (genus.now == null) NameSuggestion(genus.name) else NameSuggestion(genus.now, formerly = genus.name),
             genus.name, genus.name, null)
     }
     private val byName = data.genera.groupBy { DotNetText.ignoreCaseKey(it.name) }
-    private val all = data.genera
+    internal val all = data.genera
     private val genusMoves = all.mapNotNull { genus -> genus.now?.let { nameKey(genus.name) to it } }.toMap()
     private val speciesMoves = buildMap {
         for (genus in all) for ((old, now) in genus.synonyms) {

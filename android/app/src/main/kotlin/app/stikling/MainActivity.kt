@@ -307,6 +307,7 @@ class MainActivity : ComponentActivity() {
                         plants = { addPlant, onAdded ->
                             plants.KeepPage(view.space.id) { PlantsScreen(app, view, addPlant, onAdded) }
                         },
+                        forgetPlants = { plants.removeState(view.space.id) },
                         onStartRound = { round = RoundVisit(checkNotNull(scope), it) },
                         onOnePlant = startOnePlant,
                         careActions = todayCareActions,
@@ -447,6 +448,8 @@ internal fun StiklingApp(
     /** Gets what opens a plant or a propagation on top of Today. */
     missingPhotos: @Composable (open: (String) -> Unit) -> Unit = {},
     personalSettings: PersonalSettings? = null,
+    /** Drops the filters and pages the list of plants was left with. */
+    forgetPlants: () -> Unit = {},
     receivedLink: String? = null, onReceived: () -> Unit = {},
     notificationSettings: @Composable () -> Unit = {},
 ) {
@@ -492,7 +495,10 @@ internal fun StiklingApp(
     val unsaved = rememberUnsavedForms()
     UnsavedFormsDialog(unsaved)
     var seenToday by rememberSaveable { mutableIntStateOf(0) }
+    // The list on screen was opened from a figure on Your collection, so Back leads there again
+    var fromCollection by rememberSaveable { mutableStateOf(false) }
     fun openMore(page: MoreDestination) {
+        fromCollection = false
         if (current != Tab.More) covered.removeState(Tab.More.name)
         if (page is MoreDestination.Away) awayNavId++
         more.push(page)
@@ -503,7 +509,8 @@ internal fun StiklingApp(
         more.pop()
         if (page is MoreDestination.Away && page.fromToday) current = Tab.Today
     }
-    fun selectTab(tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false) {
+    fun selectTab(tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false, figure: Boolean = false, page: MoreDestination? = null) {
+        val allPlants = figure && tab == Tab.Plants
         // Picked in the menu, a tab starts over. One that is on screen keeps its page.
         // The person may visit other tabs before returning to a saved propagation sheet.
         val resume = tab == Tab.Propagate && !newPropagation &&
@@ -515,15 +522,18 @@ internal fun StiklingApp(
                 FormPlace.Search, FormPlace.Problems, FormPlace.Today, FormPlace.More -> true
                 FormPlace.Propagate -> startsOver && !resume && (tab == Tab.Propagate ||
                     current == Tab.Propagate && form.id.startsWith("propagation-sheet|"))
-                // Plants keeps its pages for each collection, until a new plant takes their place
-                FormPlace.Plants -> newPlant && form.space == collection.space.id
+                // Plants keeps its pages for each collection, until a new plant or the whole list takes their place
+                FormPlace.Plants -> (newPlant || allPlants) && form.space == collection.space.id
             }
         }) {
             if (startsOver && !resume) covered.removeState(tab.name)
+            if (allPlants) forgetPlants()
             if (newPlant) addPlant = true
             if (newPropagation) startPropagation = true
             searchOpen = false
             more.clear()
+            page?.let(more::push)
+            fromCollection = figure
             problems = null
             todayPages = emptyList()
             current = tab
@@ -554,6 +564,7 @@ internal fun StiklingApp(
             searchOpen -> closeSearch()
             problems != null -> unsaved.ask({ form, _ -> form.place == FormPlace.Problems }) { problems = null }
             more.current != null -> closeMore()
+            fromCollection -> selectTab(Tab.More, page = YourCollectionPage)
             current == Tab.Propagate -> selectTab(Tab.Today)
             else -> current = Tab.Today
         }
@@ -776,6 +787,8 @@ internal fun StiklingApp(
                                             collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
                                             addPlant = { selectTab(Tab.Plants, newPlant = true) },
                                             addBatch = { selectTab(Tab.Propagate, newPropagation = true) },
+                                            showPlants = { selectTab(Tab.Plants, figure = true) },
+                                            showPropagations = { selectTab(Tab.Propagate, figure = true) },
                                         ))
                                     }
                                 }
