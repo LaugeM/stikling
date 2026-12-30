@@ -112,7 +112,7 @@ class PhotosTest {
         next.recoverCamera().join()
         next.load().join()
         assertTrue(all("photos").isEmpty())
-        assertTrue(next.state.value.waiting.isEmpty())
+        assertTrue(next.state.value.waiting.orEmpty().isEmpty())
         assertTrue("Nothing is left to try again", next.state.value.later.isEmpty())
         assertTrue(next.state.value.missing.none { it.again })
         assertEquals("The lost photo is told once", 1, next.state.value.missing.single { it.round == receipt.id }.count)
