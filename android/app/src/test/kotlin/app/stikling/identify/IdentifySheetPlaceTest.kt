@@ -243,6 +243,8 @@ class IdentifySheetPlaceTest {
             while (started.nextStartedActivityForResult != null) Unit
             ui.onNodeWithText("Take a photo").performScrollTo().performClick()
             ui.waitForIdle()
+            // The question itself is also started as an activity
+            while (started.nextStartedActivityForResult != null) Unit
             ui.runOnUiThread {
                 ui.activity.onRequestPermissionsResult(
                     started.lastRequestedPermission.requestCode, arrayOf(access), intArrayOf(result))

@@ -302,6 +302,8 @@ class AddPhotosScreenTest {
             val request = shadowOf(it).lastRequestedPermission
             assertEquals(listOf(access), request.requestedPermissions.toList())
             asked = request.requestCode
+            // The question itself is also started as an activity
+            while (shadowOf(it).nextStartedActivityForResult != null) Unit
         }
         forgetFileProviderFolders()
         ask()
