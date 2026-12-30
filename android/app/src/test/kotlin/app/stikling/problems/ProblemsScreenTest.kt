@@ -137,6 +137,17 @@ class ProblemsScreenTest {
     }
 
     @Test
+    fun aStaleNoSignsFormDoesNotCreateACheckOnAPlantThatHasLeft() {
+        show(model(), Pages.checkPlant(ProblemRecords.fig))
+        waitFor("Check for pests")
+        app.onNodeWithText("Notes (optional)").performScrollTo().performTextInput("Under the leaves")
+        runBlocking { store.put("plants", """{"id":"${ProblemRecords.fig}","nickname":"Fig","status":"Sold"}""") }
+        tap("No signs")
+        waitFor("That plant isn't in the collection any more.")
+        assertEquals(0, all("pestTreatments").size)
+    }
+
+    @Test
     fun noSignsOnAPlantIsSavedAndSaid() {
         show(model(), Pages.checkPlant(ProblemRecords.fig))
         waitFor("Check for pests")

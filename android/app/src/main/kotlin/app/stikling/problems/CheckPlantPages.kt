@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import app.stikling.R
 import app.stikling.core.model.Plant
 import app.stikling.core.problems.ProblemBook
+import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 
 /** A plant is looked over for pests without a case: nothing was found, or what was found goes on a case. */
@@ -15,6 +16,7 @@ import kotlinx.datetime.LocalDate
 internal fun CheckPlantPage(nav: ProblemNav, book: ProblemBook, plantId: String) {
     val words = nav.words
     val plant = checkable(nav, book, plantId) ?: return
+    val opening = rememberSaveable(nav.space, plant.id) { Uuid.random().toString() }
     var day by rememberSaveable { mutableStateOf(book.today.toString()) }
     var notes by rememberSaveable { mutableStateOf("") }
     WatchForm(nav, day, notes)
@@ -25,7 +27,7 @@ internal fun CheckPlantPage(nav: ProblemNav, book: ProblemBook, plantId: String)
     DateButton(words.text(R.string.problems_check_day), on, words.date(on), { day = it.toString() }, max = book.today)
     Field(words.text(R.string.problems_check_notes), notes, { notes = it }, lines = 2)
     PrimaryButton(words.text(R.string.problems_check_no_signs), nav.enabled, {
-        nav.save { checkPlant(plant.id, on, notes) }
+        nav.save { checkPlant(plant.id, on, notes, opening) }
     })
     SecondaryButton(words.text(R.string.problems_check_found), nav.enabled, {
         nav.open(if (book.cases.any { it.view.case.isOpen }) Pages.foundOn(plant.id) else Pages.newCase(plant.id))
@@ -43,7 +45,7 @@ internal fun FoundOnPage(nav: ProblemNav, book: ProblemBook, plantId: String) {
     Muted(words.text(R.string.problems_check_found_hint))
     book.cases.filter { it.view.case.isOpen }.forEach { row ->
         OpenRow(words.pest(row.view.case.pest), {
-            if (nav.enabled) nav.save(After.Open(Pages.case(row.id))) { seen(row.id, listOf(plant.id), emptyList()) }
+            if (nav.enabled) nav.save(After.Open(Pages.case(row.id))) { foundOnCase(row.id, plant.id) }
         }, R.drawable.ic_pest, alertTile = true) { Muted(words.scope(row.view)) }
     }
     SecondaryButton(words.text(R.string.problems_check_new_case), nav.enabled, { nav.open(Pages.newCase(plant.id)) })

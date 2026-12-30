@@ -99,9 +99,9 @@ public partial class GoldenVectors
                 deletedAt = deleted ? RoundNow.AddDays(-1) : (DateTimeOffset?)null, futureInfo = Unknown
             }));
 
-        private static JsonElement Line(int id, bool photo = false) => Whole<TimelineEntry>(Json(new
+        private static JsonElement Line(int id, bool photo = false, int plant = 1) => Whole<TimelineEntry>(Json(new
         {
-            id = Id(id), subjectType = "Plant", subjectId = Id(1), kind = "Change", @event = "Problem", occurredAt = Before,
+            id = Id(id), subjectType = "Plant", subjectId = Id(plant), kind = "Change", @event = "Problem", occurredAt = Before,
             text = "About the same", lines = new[] { new { key = "ProblemUpdateTrend", args = new[] { new { @enum = "ProblemTrend.Same" } } } },
             photoIds = photo ? new[] { Id(90) } : [], createdAt = Before, updatedAt = Before, futureInfo = Unknown
         }));
@@ -264,6 +264,8 @@ public partial class GoldenVectors
             await Changed("a sign from a newer version stays", p => p.Note = "Two leaves", problem: ProblemRow(signs: ["FutureSign", "BrownTips"]));
             await Changed("clearing the day to look at a problem again", p => p.LookAgainOn = null, problem: ProblemRow(again: RoundDay));
             await Changed("changing a problem whose line is gone", p => p.Note = "Two leaves", lines: [Line(62)]);
+            await Changed("an opening line belonging to a different plant is not rewritten", p => p.Note = "Two leaves",
+                lines: [Line(60, photo: true, plant: 2), Line(62)]);
             await Changed("no signs are left", p => p.Signs = []);
             await Changed("a problem that begins on a day to come", p => p.StartedOn = RoundDay.AddDays(1));
             await Changed("looking again before the problem began", p => p.LookAgainOn = RoundDay.AddDays(-11));

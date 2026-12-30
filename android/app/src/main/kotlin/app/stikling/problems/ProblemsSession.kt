@@ -3,6 +3,10 @@ package app.stikling.problems
 import app.stikling.ActiveRecords
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditBase
+import app.stikling.core.model.PestCase
+import app.stikling.core.model.PestCaseStatus
+import app.stikling.core.model.RecordReader
+import app.stikling.core.model.PestTreatment
 import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemReader
@@ -17,6 +21,7 @@ import app.stikling.core.storage.isDeleted
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.guid
 import app.stikling.core.today.CaseForm
 import app.stikling.core.today.CaseLogKind
 import app.stikling.core.today.CaseWrites
@@ -156,12 +161,33 @@ internal class ProblemsSession(
 
     /** A case that is only watched goes back to treating, with nothing said about where the pest was seen. */
     suspend fun treatAgain(caseId: String) = write {
-        listOf(CaseWrites.treatAgain(record(RecordKinds.pestCases, caseId), it, role, all(RecordKinds.pestTreatments)))
+        val row = store.find(RecordKey(space, RecordKinds.pestCases.name, caseId)) ?: return@write emptyList()
+        if (RecordReader(zone).decode<PestCase>(row.data)?.status != PestCaseStatus.Monitoring) emptyList()
+        else listOf(CaseWrites.treatAgain(row, it, role, all(RecordKinds.pestTreatments)))
+    }
+
+    /** A sighting from the plant's “Found some” page. */
+    suspend fun foundOnCase(caseId: String, plantId: String) = write { context ->
+        CaseWrites.requireCheckablePlant(record(RecordKinds.plants, plantId), context, role)
+        val case = record(RecordKinds.pestCases, caseId)
+        require(RecordReader(zone).decode<PestCase>(case.data)?.isOpen == true)
+        CaseWrites.seen(case, context, role, listOf(plantId), emptyList(), all(RecordKinds.timeline),
+            all(RecordKinds.pestTreatments))
     }
 
     /** The plant was looked over and nothing was found. */
-    suspend fun checkPlant(plantId: String, day: LocalDate, note: String) = write {
-        listOf(CaseWrites.checkPlant(record(RecordKinds.plants, plantId), it, role, day, note))
+    suspend fun checkPlant(plantId: String, day: LocalDate, note: String, opening: String? = null) = write { context ->
+        // The form's opening is also the check's id. A retry after a committed save acknowledges it, never rewrites it.
+        val id = opening?.let { requireNotNull(guid(it)) }
+        val previous = id?.let { store.find(RecordKey(space, RecordKinds.pestTreatments.name, it)) }
+        if (previous != null) {
+            val check = RecordReader(zone).decode<PestTreatment>(previous.data) ?: throw ProblemGoneException()
+            require(check.isCheckOf(plantId))
+            emptyList()
+        } else {
+            val saving = if (id == null) context else context.copy(newId = { id })
+            listOf(CaseWrites.checkPlant(record(RecordKinds.plants, plantId), saving, role, day, note))
+        }
     }
 
     suspend fun trapCount(caseId: String, day: LocalDate, onTrap: Int?, newTrap: Boolean, note: String) = write {
@@ -253,7 +279,9 @@ internal class ProblemsSession(
 
     /** Deletes an update. Its photos stay on the plant's history. */
     suspend fun removeUpdate(updateId: String) = write {
-        ProblemUpdateWrites.remove(record(RecordKinds.problemUpdates, updateId), it, role, all(RecordKinds.timeline))
+        val update = record(RecordKinds.problemUpdates, updateId)
+        val problem = ProblemUpdateWrites.problemId(update.data)?.let { id -> store.find(RecordKey(space, RecordKinds.problems.name, id)) }
+        ProblemUpdateWrites.remove(update, problem, it, role, all(RecordKinds.timeline))
     }
 
     /** Saves the form over a problem. [opened] is the stored problem the form was filled in from, as in [editCase]. */
@@ -305,7 +333,9 @@ internal class ProblemsSession(
         plantId: String?, photos: PhotoTarget?, build: suspend (WriteContext, List<StoredPhoto>) -> List<RecordWrite>,
     ): List<RecordWrite> {
         val save = saveWithPhotos
-        if (photos == null || plantId == null || save == null) return write { build(it, emptyList()) }
+        if (photos == null || save == null) return write { build(it, emptyList()) }
+        // A form with a waiting photo stays open until a real plant is chosen or the photo is removed.
+        requireNotNull(plantId) { "A photo needs a plant." }
         var writes = emptyList<RecordWrite>()
         save(photos, plantId) { stored, added ->
             allowed()

@@ -281,7 +281,8 @@ private fun TrapPanel(nav: ProblemNav, case: CaseRead, countedFrom: Int?, onCoun
             Body(words.text(if (catches.last().caught == 1) R.string.trap_catches_ask_one else R.string.trap_catches_ask_many))
             Buttons {
                 PrimaryButton(words.text(R.string.trap_catches_treat_again), nav.enabled, {
-                    nav.save(After.Then(Pages.treat(case.id))) { treatAgain(case.id) }
+                    onCount(null)
+                    nav.save(After.TreatIfActive(case.id)) { treatAgain(case.id) }
                 })
                 QuietButton(words.text(R.string.trap_catches_not_now), nav.enabled, { onCount(null) })
             }

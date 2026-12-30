@@ -312,7 +312,7 @@ enum class ProblemSign {
     PaleLeaves, PaleNewGrowth, LostVariegation, Speckled, Sticky, Curled, Other;
 
     companion object {
-        internal fun parse(text: String): ProblemSign? = DotNetEnum.parse(text, entries)
+        fun parse(text: String): ProblemSign? = DotNetEnum.parse(text, entries)
     }
 }
 
@@ -430,6 +430,9 @@ data class PestTreatment(
     val deletedAt: Instant? = null,
 ) {
     val isDeleted get() = deletedAt != null
+
+    /** An inspection of this one plant, not a check recorded against a pest case. */
+    fun isCheckOf(id: String) = !isDeleted && kind == PestTreatmentKind.Checked && caseId == EMPTY_ID && plantId == id
 }
 
 @Serializable

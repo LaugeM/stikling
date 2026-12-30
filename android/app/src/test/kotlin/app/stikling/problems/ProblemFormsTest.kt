@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
+import app.stikling.core.storage.MainSpaces
 import app.stikling.problems.ProblemRecords.collection
 import app.stikling.reminders.ReminderNotification
 import app.stikling.today.TodayRecords.day
@@ -20,6 +21,7 @@ import java.time.Year
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -183,6 +185,25 @@ class ProblemFormsTest {
         noQuestion()
         widget()
         noQuestion()
+    }
+
+    @Test
+    fun anImportedKnownSignStaysSelectedOnRotationAndCanBeRemoved() {
+        runBlocking {
+            app.records.open().put("problems", """{"id":"${ProblemRecords.yellow}","subjectId":"${ProblemRecords.fern}",
+                "startedOn":"${day(-5)}","signs":["0"," BrownTips ","FutureSign"],"futureInfo":"keep"}""")
+        }
+        problem()
+        tap("Change what you saw")
+        chip("Yellow leaves").assertIsSelected()
+        tap("Yellow leaves")
+        turn()
+        chip("Brown or crispy tips").assertIsSelected()
+        tap("Save")
+        await("What happened")
+        val row = runBlocking { app.records.open().list(MainSpaces.collection, "problems").single() }
+        assertEquals("""["FutureSign","BrownTips"]""", row.data["signs"].toString())
+        assertEquals("\"keep\"", row.data["futureInfo"].toString())
     }
 
     @Test

@@ -189,7 +189,8 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
         nav.photos.onCaseForm(nav, target, hasPhotos, photoPlants, view.case.foundOnPlantIds, marksSeen = false)
     }
     error?.let { ErrorLine(words.text(it)) }
-    FormButtons(nav, words.text(if (check) R.string.problems_case_log_check else R.string.problems_case_log_treatment)) {
+    val photosReady = target == null || photoPlant != null || (!hasPhotos && nav.photos.inboxLoaded())
+    FormButtons(nav, words.text(if (check) R.string.problems_case_log_check else R.string.problems_case_log_treatment), photosReady) {
         val days = eating.trim().ifEmpty { null }
         val number = days?.toIntOrNull()
         error = when {
@@ -211,7 +212,7 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
                 stepId = step?.id.takeIf { onPlan },
                 round = view.round,
             )
-            nav.save { treat(case.id, input, target, photoPlant) }
+            nav.save { treat(case.id, input, target.takeIf { photoPlant != null || hasPhotos }, photoPlant) }
         }
     }
 }
@@ -599,7 +600,9 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
         if (wrong.isNotEmpty()) return@save nav.question.hide()
         if (opened == null) {
             val plan = planId
-            nav.save(After.Open(Pages.case(""))) { openCase(form, plan, target, photoPlant) }
+            nav.save(After.Open(Pages.case(""))) {
+                openCase(form, plan, target.takeIf { photoPlant != null || hasPhotos }, photoPlant)
+            }
         } else {
             val answers = nav.question.answers
             nav.save { editCase(opened, form, answers) }
@@ -611,7 +614,9 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
             goneNote = words.text(R.string.newer_gone_treatments),
         )
     }
-    FormButtons(nav, words.text(if (old == null) R.string.problems_case_edit_open else R.string.problems_app_save), onSave = save)
+    val photosReady = target == null || photoPlant != null || (!hasPhotos && nav.photos?.inboxLoaded() == true)
+    FormButtons(nav, words.text(if (old == null) R.string.problems_case_edit_open else R.string.problems_app_save),
+        enabled = photosReady, onSave = save)
 }
 
 /** What the question about a newer version calls the parts of a case, which is what the form calls them. */

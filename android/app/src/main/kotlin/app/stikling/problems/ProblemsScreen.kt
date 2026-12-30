@@ -36,6 +36,7 @@ import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plants.OpenPages
 import app.stikling.core.model.ProblemSign
 import app.stikling.core.problems.CaseRead
+import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemRead
 import app.stikling.core.care.SubjectType
@@ -217,7 +218,10 @@ internal fun ProblemsScreen(
                     if (page.startsWith("${Pages.CHECK}:")) Toast.makeText(context, R.string.problems_check_saved, Toast.LENGTH_SHORT).show()
                     back(saved = true)
                 }
-                is After.Then -> open(after.page)
+                is After.TreatIfActive -> {
+                    val case = ui.book?.cases?.firstOrNull { it.id == after.caseId }
+                    if (case?.view?.case?.status == PestCaseStatus.Active) open(Pages.treat(after.caseId))
+                }
                 // The form gives way to the page of what it made
                 is After.Open -> {
                     // A form for a new problem that led here is done with too, so Back doesn't return to it

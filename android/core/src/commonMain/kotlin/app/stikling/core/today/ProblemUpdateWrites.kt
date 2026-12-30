@@ -10,6 +10,7 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.guid
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atTime
 import kotlinx.datetime.offsetAt
@@ -116,9 +117,9 @@ object ProblemUpdateWrites {
             "startedOn" to JsonPrimitive(form.startedOn.toString()), "signs" to ProblemWrites.strings(form.signs),
             "note" to ProblemWrites.str(form.note), "lookAgainOn" to ProblemWrites.str(form.lookAgainOn?.toString()),
         ))
-        if (problem.comesBack) return bringBack(problem, context, history, form, changed)
+        if (problem.comesBack) return bringBack(problem, context, historyOn(problem.row, history), form, changed)
         if (changed.isEmpty()) return emptyList()
-        return listOfNotNull(CaseWrites.edit(problem.row, context, changed), line(history, data, "timelineEntryId")?.let {
+        return listOfNotNull(CaseWrites.edit(problem.row, context, changed), line(historyOn(problem.row, history), data, "timelineEntryId")?.let {
             rewrite(it, context, openedLines(form), form.startedOn)
         })
     }
@@ -133,8 +134,9 @@ object ProblemUpdateWrites {
         editor(problem, context, role)
         if (problem.data.isGone()) return emptyList()
         val own = updates.filter { ProblemWrites.run { it.data.string("problemId") }.equals(problem.key.id, ignoreCase = true) }
-        return own.flatMap { remove(it, context, role, history) } + CaseWrites.delete(problem, context) +
-            listOf("timelineEntryId", "closedTimelineEntryId").mapNotNull { line(history, problem.data, it) }.map { takeOff(it, context) }
+        val onPlant = historyOn(problem, history)
+        return own.flatMap { remove(it, problem, context, role, onPlant) } + CaseWrites.delete(problem, context) +
+            listOf("timelineEntryId", "closedTimelineEntryId").mapNotNull { line(onPlant, problem.data, it) }.map { takeOff(it, context) }
     }
 
     /** A new update. The problem comes back with it when it was deleted meanwhile, and one that was closed gets it all the same. */
@@ -171,8 +173,10 @@ object ProblemUpdateWrites {
         editor(problem.row, context, role)
         val row = update.row
         require(row.key.space == context.space && row.key.kind == RecordKinds.problemUpdates.name)
+        require(problemId(row.data) == problem.row.key.id) { "The update belongs to a different problem." }
         val parent = problem.row.data
-        val line = line(history, row.data, "timelineEntryId")
+        val onPlant = historyOn(problem.row, history)
+        val line = line(onPlant, row.data, "timelineEntryId")
         val photos = line?.let { strings(it.data, "photoIds").size } ?: 0
         fun wrong(form: UpdateForm) = errors(form, startedOn(parent), photos, today(context))
         val form = edits.merge(opened, mine, form(row.data), answers, errors = ::wrong)
@@ -183,10 +187,10 @@ object ProblemUpdateWrites {
             "did" to ProblemWrites.strings(form.did.distinct()), "note" to ProblemWrites.str(ProblemWrites.clean(form.note)),
             "lookAgainOn" to ProblemWrites.str(form.lookAgainOn?.toString()),
         ))
-        if (changed.isEmpty() && !update.comesBack) return bringBack(problem, context, history)
+        if (changed.isEmpty() && !update.comesBack) return bringBack(problem, context, onPlant)
 
         // The problem's own lines come first, as on the web
-        val back = bringBack(problem, context, history)
+        val back = bringBack(problem, context, onPlant)
         val added = if (line == null && update.comesBack)
             ProblemWrites.timeline(parent, context, form.occurredOn, lines(form), emptyList()) else null
         val pointer = listOfNotNull(added?.let { "timelineEntryId" to JsonPrimitive(it.record.key.id) })
@@ -194,11 +198,15 @@ object ProblemUpdateWrites {
         return back + saved + listOfNotNull(added ?: line?.let { rewrite(it, context, lines(form), form.occurredOn) })
     }
 
-    /** Deletes an update and its line on the history. A line with photos stays as a plain photo entry. */
-    fun remove(update: RawRecord, context: WriteContext, role: CollectionRole, history: List<RawRecord>): List<RecordWrite> {
+    /** Deletes an update and its own line on the history. A line with photos stays as a plain photo entry. A missing
+     * parent proves no ownership of the linked line, so in that case only the update is removed. */
+    fun remove(update: RawRecord, problem: RawRecord?, context: WriteContext, role: CollectionRole, history: List<RawRecord>): List<RecordWrite> {
         editor(update, context, role, RecordKinds.problemUpdates.name)
         if (update.data.isGone()) return emptyList()
-        return listOfNotNull(CaseWrites.delete(update, context), line(history, update.data, "timelineEntryId")?.let { takeOff(it, context) })
+        val parent = problem?.takeIf { it.key.space == context.space && it.key.kind == RecordKinds.problems.name &&
+            it.key.id == problemId(update.data) && !it.data.isGone() }
+        val onPlant = parent?.let { historyOn(it, history) }.orEmpty()
+        return listOfNotNull(CaseWrites.delete(update, context), line(onPlant, update.data, "timelineEntryId")?.let { takeOff(it, context) })
     }
 
     private fun takeOff(line: RawRecord, context: WriteContext): RecordWrite =
@@ -238,7 +246,7 @@ object ProblemUpdateWrites {
 
     private fun openedLines(form: ProblemForm) = ProblemWrites.openedLines(form.signs.mapNotNull(::sign), ProblemWrites.clean(form.note))
 
-    private fun sign(name: String) = ProblemSign.entries.firstOrNull { it.name == name }
+    private fun sign(name: String) = ProblemSign.parse(name)
 
     private fun rewrite(line: RawRecord, context: WriteContext, lines: List<ProblemWrites.Line>, day: LocalDate): RecordWrite {
         val moment = if (today(context) == day) context.now else day.atTime(12, 0).toInstant(context.zone)
@@ -254,12 +262,22 @@ object ProblemUpdateWrites {
 
     private fun known(name: String) = UpdateAction.entries.firstOrNull { it.name == name }
 
+    /** A stale link in a restored problem must not edit or remove a different plant's history. */
+    private fun historyOn(problem: RawRecord, history: List<RawRecord>): List<RawRecord> {
+        val subject = guid(plantId(problem.data)) ?: return emptyList()
+        return history.filter { it.key.space == problem.key.space && it.key.kind == RecordKinds.timeline.name &&
+            guid(plantId(it.data)) == subject }
+    }
+
     private fun line(history: List<RawRecord>, record: JsonObject, field: String) = ProblemWrites.run {
         val id = record.string(field) ?: return@run null
         history.firstOrNull { it.key.id.equals(id, ignoreCase = true) && !it.data.present("deletedAt") }
     }
 
     fun id(record: JsonObject) = ProblemWrites.run { record.string("id") }
+
+    /** The problem the stored update is on. */
+    fun problemId(update: JsonObject) = guid(ProblemWrites.run { update.string("problemId") })
 
     /** The plant the stored [problem] is on. */
     fun plantId(problem: JsonObject) = ProblemWrites.run { problem.string("subjectId") }
