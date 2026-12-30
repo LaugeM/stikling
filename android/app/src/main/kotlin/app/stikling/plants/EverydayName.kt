@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.model.Plant
+import app.stikling.core.names.PlantNames
 
 @Composable
 internal fun EverydayName(plant: Plant) {
@@ -17,7 +18,8 @@ internal fun EverydayName(plant: Plant) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val language = stringResource(R.string.today_language)
     val name by produceState<String?>(null, plant, language) {
-        value = app.names.everyday(language).of(plant.genus, plant.species, plant.cultivar)
+        val species = PlantNames.speciesToLookUp(plant.species, plant.nameQualifier?.name)
+        value = app.names.everyday(language).of(plant.genus, species, plant.cultivar)
     }
     name?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
 }

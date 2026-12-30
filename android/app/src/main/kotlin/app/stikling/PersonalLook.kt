@@ -87,8 +87,12 @@ internal class PersonalLook(private val context: Context) {
         }
         if (next.theme != look.value.theme) tellAndroid(next.theme)
         if (next.language != look.value.language) (context.applicationContext as? StiklingApplication)?.useLanguage(next.language)
+        val previous = look.value
         next.applyFormats()
         look.value = next
+        if (previous.language != next.language || previous.dates != next.dates || previous.clock != next.clock) {
+            app.stikling.widget.TodayWidgetReceiver.refresh(context, clear = false)
+        }
     }
 
     /** Android draws the window it shows while the app starts, before any of our code runs, and remembers this for it. */

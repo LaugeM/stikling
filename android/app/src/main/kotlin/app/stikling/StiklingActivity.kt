@@ -35,7 +35,7 @@ abstract class StiklingActivity : ComponentActivity() {
         if (shown.reduceMotion) {
             val root = window.decorView
             root.compositionContext = root.createLifecycleAwareWindowRecomposer(
-                context = object : MotionDurationScale { override val scaleFactor = 0f }, lifecycle = lifecycle,
+                coroutineContext = object : MotionDurationScale { override val scaleFactor = 0f }, lifecycle = lifecycle,
             )
         }
         val look = (application as StiklingApplication).look

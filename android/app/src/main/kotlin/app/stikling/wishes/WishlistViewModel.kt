@@ -57,10 +57,11 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
     fun data(space: RecordSpace): WishScreenData? = read?.takeIf { it.first == space }?.second
 
     /** What plants are called in [language]. The list is shown with the names as they are stored until these are read. */
-    fun names(language: String): WishNames = named?.takeIf { it.first == language }?.second ?: WishNames.None
+    fun names(language: String): WishNames = named?.takeIf { it.first == (app.names.preferredLanguage() ?: language) }?.second ?: WishNames.None
 
     suspend fun loadNames(language: String) {
-        if (named?.first != language) named = language to app.names.forWishes(language)
+        val namesLanguage = app.names.preferredLanguage() ?: language
+        if (named?.first != namesLanguage) named = namesLanguage to app.names.forWishes(namesLanguage)
     }
 
     /** Whether the last save in [space] was of the wish [id] and failed. */
