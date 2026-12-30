@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the plant dictionary and Your collection, word for word as in the web app where it has them. -->
+<resources>
+    <string name="dictionary_title">Plant dictionary</string>
+    <string name="dictionary_intro">Every genus and species of the groups below, with where they grow wild.</string>
+    <string name="dictionary_search_placeholder">Search the dictionary</string>
+    <string name="dictionary_groups_heading">Groups</string>
+    <string name="dictionary_families_heading">All families</string>
+    <string name="dictionary_group_aroids">Aroids</string>
+    <string name="dictionary_group_prayer_plants">Prayer plants</string>
+    <string name="dictionary_group_begonias">Begonias</string>
+    <string name="dictionary_group_carnivorous">Carnivorous plants</string>
+    <string name="dictionary_group_cacti">Cacti</string>
+    <string name="dictionary_group_succulents">Succulents</string>
+    <string name="dictionary_group_orchids">Orchids</string>
+    <string name="dictionary_group_bromeliads">Bromeliads</string>
+    <string name="dictionary_group_other">Other houseplants</string>
+    <plurals name="dictionary_genus">
+        <item quantity="one">%1$s genus</item>
+        <item quantity="other">%1$s genera</item>
+    </plurals>
+    <plurals name="dictionary_species">
+        <item quantity="one">%1$s species</item>
+        <item quantity="other">%1$s species</item>
+    </plurals>
+    <plurals name="dictionary_cultivar">
+        <item quantity="one">%1$s cultivar</item>
+        <item quantity="other">%1$s cultivars</item>
+    </plurals>
+    <string name="dictionary_you_have">You have %1$s</string>
+    <string name="dictionary_you_have_short">you have %1$s</string>
+    <string name="dictionary_search_nothing">Nothing in the dictionary matches “%1$s”.</string>
+    <string name="dictionary_search_clear">Clear search</string>
+    <string name="dictionary_not_found">The dictionary has no page for that name.</string>
+    <string name="dictionary_back_to_dictionary">Go to the plant dictionary</string>
+    <string name="dictionary_group_empty">Nothing in this group yet.</string>
+    <string name="dictionary_part_of">Part of %1$s</string>
+    <string name="dictionary_old_genus">%1$s is an old name. It is now part of %2$s.</string>
+    <string name="dictionary_old_is_now">%1$s is now %2$s</string>
+    <string name="dictionary_old_names_heading">Old names</string>
+    <string name="dictionary_fact_family">Family</string>
+    <string name="dictionary_fact_group">Group</string>
+    <string name="dictionary_fact_species">Species</string>
+    <string name="dictionary_fact_cultivars">Cultivars</string>
+    <string name="dictionary_fact_grows_wild">Grows wild in</string>
+    <string name="dictionary_fact_also_known_as">Also known as</string>
+    <string name="dictionary_species_heading">Species · %1$s</string>
+    <string name="dictionary_cultivars_heading">Cultivars · %1$s</string>
+    <string name="dictionary_filter_species">Filter the species</string>
+    <string name="dictionary_filter_nothing">No species match “%1$s”.</string>
+    <string name="dictionary_range_short">%1$s +%2$s</string>
+    <string name="dictionary_add_as_plant">Add as plant</string>
+    <string name="dictionary_add_to_wishlist">Add to wishlist</string>
+    <string name="dictionary_you_have_heading">You have</string>
+    <string name="dictionary_on_wishlist">On your wishlist</string>
+    <string name="dictionary_see_in_dictionary">See it in the plant dictionary</string>
+    <string name="dictionary_browse_link">Browse the plant dictionary</string>
+    <string name="name_note_yours_heading">Yours</string>
+    <string name="name_note_label">Your note</string>
+    <string name="name_note_add">Add a note</string>
+    <string name="name_note_placeholder">For example: mine like it tight</string>
+    <string name="name_note_hint">Shows under the name on your plants of this name.</string>
+    <string name="name_note_aria">Your note on %1$s</string>
+    <string name="name_note_error">The note could not be saved.</string>
+    <string name="name_note_empty">You have nothing of this yet. What you add shows up here with how its cuttings went. A note you write stays with the name.</string>
+    <string name="name_note_had_heading">You had</string>
+    <string name="name_note_get_again_line">Would get again: %1$s</string>
+    <string name="name_note_get_again_yes">%1$s yes</string>
+    <string name="name_note_get_again_maybe">%1$s maybe</string>
+    <string name="name_note_get_again_no">%1$s no</string>
+    <string name="name_note_results_heading">How your cuttings went</string>
+    <string name="name_note_results_link">All results</string>
+    <string name="name_note_line_genus">Genus note</string>
+    <string name="name_note_line_species">Species note</string>
+    <string name="name_note_line_cultivar">Cultivar note</string>
+    <string name="name_note_line">%1$s: %2$s</string>
+    <string name="collection_title">Your collection</string>
+    <string name="collection_empty">Nothing to count yet. Add a plant and this page shows what your collection is made of.</string>
+    <string name="collection_import">or import a list</string>
+    <string name="collection_totals">Totals</string>
+    <string name="collection_longest">With you longest</string>
+    <string name="collection_propagations">Propagations</string>
+    <string name="collection_rooting_now">rooting now</string>
+    <string name="collection_rooted_this_year">rooted this year</string>
+    <string name="collection_by_room">By room</string>
+    <string name="collection_by_genus">By genus</string>
+    <string name="collection_no_genus">No genus</string>
+    <string name="collection_no_room">No room</string>
+    <plurals name="collection_plant">
+        <item quantity="one">plant</item>
+        <item quantity="other">plants</item>
+    </plurals>
+    <plurals name="collection_species">
+        <item quantity="one">species</item>
+        <item quantity="other">species</item>
+    </plurals>
+    <plurals name="collection_genus">
+        <item quantity="one">genus</item>
+        <item quantity="other">genera</item>
+    </plurals>
+    <plurals name="collection_years">
+        <item quantity="one">%1$s year</item>
+        <item quantity="other">%1$s years</item>
+    </plurals>
+    <plurals name="collection_months">
+        <item quantity="one">%1$s month</item>
+        <item quantity="other">%1$s months</item>
+    </plurals>
+    <string name="collection_show_all">Show all %1$s</string>
+    <plurals name="dictionary_native_more">
+        <item quantity="one">and %1$s more</item>
+        <item quantity="other">and %1$s more</item>
+    </plurals>
+    <string name="plant_names_title">Plant names</string>
+    <string name="plant_names_hint">The names suggested while you type come with the app, so they work offline. They cover the aroids, prayer plants, begonias, carnivorous plants and the genera of most other common houseplants in full. From big genera like Ficus and Euphorbia they have the species with an everyday name. Everyday names come in English, and in Danish on a device set to Danish, along with lists of cultivars, trade names and everyday names kept by hand.</string>
+    <string name="dictionary_could_not_load">The plant dictionary couldn\'t be read. Try again.</string>
+    <string name="dictionary_read_failed">Couldn\'t read what you have of the names. Try again.</string>
+    <string name="dictionary_jump_to">Go to %1$s</string>
+    <string name="dictionary_since">Since %1$s, %2$s</string>
+    <string name="dictionary_less_than_month">less than a month</string>
+    <string name="dictionary_source_line">%1$s. %2$s.</string>
+    <string name="dictionary_note_not_yours">Only someone who can edit the collection can change the note.</string>
+    <string name="dictionary_browse_wide">%1$s, %2$s</string>
+    <string name="dictionary_collection_failed">Couldn\'t count your collection. Try again.</string>
+</resources>

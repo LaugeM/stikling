@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the plant dictionary and Your collection, word for word as in the web app where it has them. -->
+<resources>
+    <string name="dictionary_title">Planteordbog</string>
+    <string name="dictionary_intro">Alle slægter og arter i grupperne herunder, og hvor de vokser vildt.</string>
+    <string name="dictionary_search_placeholder">Søg i ordbogen</string>
+    <string name="dictionary_groups_heading">Grupper</string>
+    <string name="dictionary_families_heading">Alle familier</string>
+    <string name="dictionary_group_aroids">Aroider</string>
+    <string name="dictionary_group_prayer_plants">Bønneplanter</string>
+    <string name="dictionary_group_begonias">Begonier</string>
+    <string name="dictionary_group_carnivorous">Kødædende planter</string>
+    <string name="dictionary_group_cacti">Kaktus</string>
+    <string name="dictionary_group_succulents">Sukkulenter</string>
+    <string name="dictionary_group_orchids">Orkidéer</string>
+    <string name="dictionary_group_bromeliads">Bromelier</string>
+    <string name="dictionary_group_other">Andre stueplanter</string>
+    <plurals name="dictionary_genus">
+        <item quantity="one">%1$s slægt</item>
+        <item quantity="other">%1$s slægter</item>
+    </plurals>
+    <plurals name="dictionary_species">
+        <item quantity="one">%1$s art</item>
+        <item quantity="other">%1$s arter</item>
+    </plurals>
+    <plurals name="dictionary_cultivar">
+        <item quantity="one">%1$s kultivar</item>
+        <item quantity="other">%1$s kultivarer</item>
+    </plurals>
+    <string name="dictionary_you_have">Du har %1$s</string>
+    <string name="dictionary_you_have_short">du har %1$s</string>
+    <string name="dictionary_search_nothing">Intet i ordbogen passer til “%1$s”.</string>
+    <string name="dictionary_search_clear">Ryd søgning</string>
+    <string name="dictionary_not_found">Ordbogen har ingen side med det navn.</string>
+    <string name="dictionary_back_to_dictionary">Gå til planteordbogen</string>
+    <string name="dictionary_group_empty">Der er ikke noget i denne gruppe endnu.</string>
+    <string name="dictionary_part_of">Hører til %1$s</string>
+    <string name="dictionary_old_genus">%1$s er et gammelt navn. Det er nu en del af %2$s.</string>
+    <string name="dictionary_old_is_now">%1$s hedder nu %2$s</string>
+    <string name="dictionary_old_names_heading">Gamle navne</string>
+    <string name="dictionary_fact_family">Familie</string>
+    <string name="dictionary_fact_group">Gruppe</string>
+    <string name="dictionary_fact_species">Arter</string>
+    <string name="dictionary_fact_cultivars">Kultivarer</string>
+    <string name="dictionary_fact_grows_wild">Vokser vildt i</string>
+    <string name="dictionary_fact_also_known_as">Kendes også som</string>
+    <string name="dictionary_species_heading">Arter · %1$s</string>
+    <string name="dictionary_cultivars_heading">Kultivarer · %1$s</string>
+    <string name="dictionary_filter_species">Filtrér arterne</string>
+    <string name="dictionary_filter_nothing">Ingen arter passer til “%1$s”.</string>
+    <string name="dictionary_range_short">%1$s +%2$s</string>
+    <string name="dictionary_add_as_plant">Tilføj som plante</string>
+    <string name="dictionary_add_to_wishlist">Tilføj til ønskelisten</string>
+    <string name="dictionary_you_have_heading">Du har</string>
+    <string name="dictionary_on_wishlist">På ønskelisten</string>
+    <string name="dictionary_see_in_dictionary">Se den i planteordbogen</string>
+    <string name="dictionary_browse_link">Gennemse planteordbogen</string>
+    <string name="name_note_yours_heading">Dine</string>
+    <string name="name_note_label">Din note</string>
+    <string name="name_note_add">Tilføj en note</string>
+    <string name="name_note_placeholder">For eksempel: mine kan lide at stå trangt</string>
+    <string name="name_note_hint">Vises under navnet på dine planter med dette navn.</string>
+    <string name="name_note_aria">Din note om %1$s</string>
+    <string name="name_note_error">Noten kunne ikke gemmes.</string>
+    <string name="name_note_empty">Du har ikke noget med dette navn endnu. Det du tilføjer, dukker op her sammen med hvordan stiklingerne gik. En note hører til selve navnet.</string>
+    <string name="name_note_had_heading">Du har haft</string>
+    <string name="name_note_get_again_line">Ville have den igen: %1$s</string>
+    <string name="name_note_get_again_yes">%1$s ja</string>
+    <string name="name_note_get_again_maybe">%1$s måske</string>
+    <string name="name_note_get_again_no">%1$s nej</string>
+    <string name="name_note_results_heading">Sådan gik dine stiklinger</string>
+    <string name="name_note_results_link">Alle resultater</string>
+    <string name="name_note_line_genus">Slægtsnote</string>
+    <string name="name_note_line_species">Artsnote</string>
+    <string name="name_note_line_cultivar">Kultivarnote</string>
+    <string name="name_note_line">%1$s: %2$s</string>
+    <string name="collection_title">Din samling</string>
+    <string name="collection_empty">Her er ikke noget at tælle endnu. Tilføj en plante, så viser siden hvad din samling består af.</string>
+    <string name="collection_import">eller importér en liste</string>
+    <string name="collection_totals">I alt</string>
+    <string name="collection_longest">Længst hos dig</string>
+    <string name="collection_propagations">Stiklinger</string>
+    <string name="collection_rooting_now">slår rødder nu</string>
+    <string name="collection_rooted_this_year">har slået rødder i år</string>
+    <string name="collection_by_room">Efter rum</string>
+    <string name="collection_by_genus">Efter slægt</string>
+    <string name="collection_no_genus">Ingen slægt</string>
+    <string name="collection_no_room">Intet rum</string>
+    <plurals name="collection_plant">
+        <item quantity="one">plante</item>
+        <item quantity="other">planter</item>
+    </plurals>
+    <plurals name="collection_species">
+        <item quantity="one">art</item>
+        <item quantity="other">arter</item>
+    </plurals>
+    <plurals name="collection_genus">
+        <item quantity="one">slægt</item>
+        <item quantity="other">slægter</item>
+    </plurals>
+    <plurals name="collection_years">
+        <item quantity="one">%1$s år</item>
+        <item quantity="other">%1$s år</item>
+    </plurals>
+    <plurals name="collection_months">
+        <item quantity="one">%1$s måned</item>
+        <item quantity="other">%1$s måneder</item>
+    </plurals>
+    <string name="collection_show_all">Vis alle %1$s</string>
+    <plurals name="dictionary_native_more">
+        <item quantity="one">og %1$s mere</item>
+        <item quantity="other">og %1$s mere</item>
+    </plurals>
+    <string name="plant_names_title">Plantenavne</string>
+    <string name="plant_names_hint">De navne der bliver foreslået mens du skriver, følger med appen, så de virker uden net. De dækker hele arumfamilien, bedeplanterne, begonierne, de kødædende planter og slægterne af de fleste andre almindelige stueplanter. Fra store slægter som Ficus og Euphorbia er arterne med et populærnavn med. Populærnavne findes på engelsk og på dansk på en enhed der er sat til dansk, sammen med lister over kultivarer, handelsnavne og populærnavne der er samlet i hånden.</string>
+    <string name="dictionary_could_not_load">Planteordbogen kunne ikke læses. Prøv igen.</string>
+    <string name="dictionary_read_failed">Det du har af navnene, kunne ikke læses. Prøv igen.</string>
+    <string name="dictionary_jump_to">Gå til %1$s</string>
+    <string name="dictionary_since">Siden %1$s, %2$s</string>
+    <string name="dictionary_less_than_month">mindre end en måned</string>
+    <string name="dictionary_source_line">%1$s. %2$s.</string>
+    <string name="dictionary_note_not_yours">Kun en der kan redigere samlingen, kan ændre noten.</string>
+    <string name="dictionary_browse_wide">%1$s, %2$s</string>
+    <string name="dictionary_collection_failed">Din samling kunne ikke tælles. Prøv igen.</string>
+</resources>

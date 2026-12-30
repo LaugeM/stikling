@@ -9,7 +9,8 @@
         "before": null,
         "stored": null,
         "typed": "  Likes it warm \n",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": null,
@@ -31,7 +32,8 @@
         "before": null,
         "stored": null,
         "typed": "  ",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": null,
@@ -63,7 +65,8 @@
           "deletedAt": null
         },
         "typed": "New",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": null,
@@ -101,7 +104,8 @@
           "deletedAt": null
         },
         "typed": " Old ",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": null,
@@ -139,7 +143,8 @@
           "deletedAt": null
         },
         "typed": "",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": null,
@@ -148,8 +153,8 @@
           "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
           "level": "Species",
           "key": "epipremnum aureum",
-          "text": "",
-          "removed": false
+          "text": "Old",
+          "removed": true
         }
       }
     },
@@ -177,7 +182,8 @@
           "deletedAt": "2026-10-23T13:00:00.1234567+00:00"
         },
         "typed": "Back",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": null,
@@ -215,7 +221,8 @@
           "deletedAt": "2026-10-23T17:00:00.1234567+00:00"
         },
         "typed": "Back",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": "Deleted",
@@ -253,7 +260,8 @@
           "deletedAt": "2026-10-23T17:00:00.1234567+00:00"
         },
         "typed": "Back",
-        "answer": "BringBack"
+        "answer": "BringBack",
+        "second": null
       },
       "expected": {
         "asked": "Deleted",
@@ -264,6 +272,84 @@
           "key": "epipremnum aureum",
           "text": "Gone",
           "removed": true
+        }
+      }
+    },
+    {
+      "name": "removed again, brought back as written here",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Gone",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T13:00:00.1234567+00:00",
+          "deletedAt": "2026-10-23T13:00:00.1234567+00:00"
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Gone",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": "2026-10-23T17:00:00.1234567+00:00"
+        },
+        "typed": "Back",
+        "answer": "BringBack",
+        "second": "Mine"
+      },
+      "expected": {
+        "asked": "Deleted",
+        "saved": true,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Back",
+          "removed": false
+        }
+      }
+    },
+    {
+      "name": "removed again, brought back as it was",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Gone",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T13:00:00.1234567+00:00",
+          "deletedAt": "2026-10-23T13:00:00.1234567+00:00"
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Gone",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": "2026-10-23T17:00:00.1234567+00:00"
+        },
+        "typed": "Back",
+        "answer": "BringBack",
+        "second": "Newer"
+      },
+      "expected": {
+        "asked": "Deleted",
+        "saved": true,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Gone",
+          "removed": false
         }
       }
     },
@@ -291,7 +377,8 @@
           "deletedAt": "2026-10-23T17:00:00.1234567+00:00"
         },
         "typed": "New",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": "Deleted",
@@ -329,7 +416,86 @@
           "deletedAt": "2026-10-23T17:00:00.1234567+00:00"
         },
         "typed": "New",
-        "answer": "BringBack"
+        "answer": "BringBack",
+        "second": null
+      },
+      "expected": {
+        "asked": "Deleted",
+        "saved": true,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "New",
+          "removed": false
+        }
+      }
+    },
+    {
+      "name": "changed and removed while writing, brought back",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": "2026-10-23T17:00:00.1234567+00:00"
+        },
+        "typed": "New",
+        "answer": "BringBack",
+        "second": null
+      },
+      "expected": {
+        "asked": "Deleted",
+        "saved": false,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "removed": true
+        }
+      }
+    },
+    {
+      "name": "changed and removed while writing, brought back as written here",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": "2026-10-23T17:00:00.1234567+00:00"
+        },
+        "typed": "New",
+        "answer": "BringBack",
+        "second": "Mine"
       },
       "expected": {
         "asked": "Deleted",
@@ -367,7 +533,8 @@
           "deletedAt": "2026-10-23T17:00:00.1234567+00:00"
         },
         "typed": "",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": null,
@@ -397,7 +564,8 @@
         },
         "stored": null,
         "typed": "New",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": "Deleted",
@@ -429,7 +597,8 @@
           "deletedAt": null
         },
         "typed": "Mine",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": "Newer",
@@ -467,7 +636,8 @@
           "deletedAt": null
         },
         "typed": "Mine",
-        "answer": "Mine"
+        "answer": "Mine",
+        "second": null
       },
       "expected": {
         "asked": "Newer",
@@ -505,7 +675,8 @@
           "deletedAt": null
         },
         "typed": "Mine",
-        "answer": "Newer"
+        "answer": "Newer",
+        "second": null
       },
       "expected": {
         "asked": "Newer",
@@ -543,7 +714,8 @@
           "deletedAt": null
         },
         "typed": "Old",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": null,
@@ -581,7 +753,8 @@
           "deletedAt": null
         },
         "typed": "Same",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": null,
@@ -619,7 +792,8 @@
           "deletedAt": null
         },
         "typed": "",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": "Newer",
@@ -649,7 +823,8 @@
           "deletedAt": null
         },
         "typed": "Mine",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": "Newer",
@@ -679,7 +854,8 @@
           "deletedAt": null
         },
         "typed": "",
-        "answer": null
+        "answer": null,
+        "second": null
       },
       "expected": {
         "asked": null,
