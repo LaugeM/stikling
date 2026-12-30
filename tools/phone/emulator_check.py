@@ -46,6 +46,7 @@ MORE = [
     ("crosses", "breeding_nav_book", "r7_cross_log_title"),
     ("propagation-results", "more_propagation_results", "plant_stats_stats_hint"),
     ("receive", "receive_title", "receive_intro"),
+    ("scan", "scan_title", "scan_intro"),
     ("flowering", "prop_tl_kind_flowering", "week_flowering_flowering_empty_title"),
     ("collection", "collection_title", "dictionary_browse_link"),
     ("stocktake", "today_stocktake", "stocktake_intro"),

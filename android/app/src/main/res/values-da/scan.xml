@@ -1,0 +1,18 @@
+<resources>
+    <string name="camera_denied">Tillad kameraet i Indstillinger.</string>
+    <string name="scan_title">Scan en etiket</string>
+    <string name="scan_intro">Ret kameraet mod QR-koden på en etiket fra Stikling for at åbne planten eller stiklingen. Du kan også vælge et billede af etiketten.</string>
+    <string name="scan_start">Brug kameraet</string>
+    <string name="scan_stop">Sluk kameraet</string>
+    <string name="scan_photo">Vælg et billede af etiketten</string>
+    <string name="scan_missing_camera">Der er ikke noget kamera på enheden. Vælg et billede i stedet.</string>
+    <string name="scan_camera_failed">Kameraet kunne ikke starte. Prøv igen, eller vælg et billede.</string>
+    <string name="scan_denied">Stikling har ikke adgang til kameraet. Prøv igen, giv adgang i Indstillinger, eller vælg et billede.</string>
+    <string name="scan_settings">Åbn appens indstillinger</string>
+    <string name="scan_foreign">Det er ikke en QR-kode fra Stikling.</string>
+    <string name="scan_unreadable">Kunne ikke læse en QR-kode. Prøv med et skarpere billede, hvor hele koden er med.</string>
+    <string name="scan_removed">Planten eller stiklingen på etiketten er fjernet.</string>
+    <string name="scan_missing">Planten eller stiklingen findes ikke i denne samling på telefonen. Måske hører den til en anden samling, eller også er den ikke synkroniseret endnu.</string>
+    <string name="scan_failed">Kunne ikke slå etiketten op. Prøv igen.</string>
+    <string name="scan_reading">Læser etiketten…</string>
+</resources>

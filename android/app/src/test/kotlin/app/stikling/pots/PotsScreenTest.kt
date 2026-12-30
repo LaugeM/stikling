@@ -122,6 +122,7 @@ class PotsScreenTest {
         type("Name (optional)", "Blue")
         val scenario = app.activityRule.scenario
         scenario.onActivity { activity ->
+            shadowOf(activity.application).grantPermissions(android.Manifest.permission.CAMERA)
             activity.photoLaunchers.addressOf = { Uri.parse("content://camera.test/${it.name}") }
         }
         app.onNodeWithText("Add a photo").performScrollTo().performClick()
