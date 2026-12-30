@@ -98,6 +98,62 @@ class PropagationRouteTest {
     }
 
     @Test
+    fun anEmptyPropagationListLinksToItsLocalGuideAndReturnsToTheSameTab() {
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor(ui.activity.getString(R.string.batch_form_start))
+        val link = ui.activity.getString(R.string.prop_empty_cutting_guide)
+        ui.onNode(hasScrollToIndexAction()).performScrollToKey("empty-help")
+        ui.onNodeWithText(link).performClick()
+        ui.waitUntil(10_000) {
+            ui.onAllNodesWithText("A cutting is a piece of stem", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        ui.onNode(hasScrollToIndexAction()).performScrollToKey("empty-help")
+        ui.onNodeWithText(ui.activity.getString(R.string.prop_empty_help_link)).assertExists()
+    }
+
+    @Test
+    fun theExperimentComparesFilteredBatchesButSelectStillPicksIndividualLabels() {
+        val otherId = "fe200000-0000-4000-8000-000000000002"
+        val first = RawRecord.read(main, "propagations", """{"id":"$id","nickname":"First cutting","experiment":"Tray","startedOn":"2026-03-01","medium":"Water"}""")
+        val second = RawRecord.read(main, "propagations", """{"id":"$otherId","nickname":"Second cutting","experiment":"tray","startedOn":"2026-03-02","medium":"Perlite"}""")
+        runBlocking { app.records.open().saveLocal(listOf(first, second)) }
+        ui.onNodeWithText("Propagate").performClick()
+        ui.waitUntil(10_000) { ui.onAllNodes(hasText("Select") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        val list = ui.onNode(hasScrollToIndexAction())
+        list.performScrollToKey("experiment:Tray")
+        ui.onNodeWithText("Tray (2 batches)").assertExists()
+        list.performScrollToKey(id)
+        ui.onNodeWithText("First cutting").performClick()
+        waitFor("Note")
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        list.performScrollToIndex(0)
+        ui.onNodeWithText("Select").performClick()
+        list.performScrollToKey(otherId)
+        ui.onNodeWithText("Second cutting").performClick()
+        ui.onNodeWithText("Tray (2 batches)").assertDoesNotExist()
+    }
+
+    @Test
+    fun resultsAndLabelReaderReturnToTheFilteredPropagationList() {
+        seedBook()
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Basil")
+        ui.onNode(hasSetTextAction()).performTextInput("Basil")
+        fun openAndBack(entry: Int, expected: Int) {
+            val label = ui.activity.getString(entry)
+            ui.onNode(hasScrollToIndexAction()).performScrollToKey("breeding")
+            ui.onNodeWithText(label).performClick()
+            waitFor(ui.activity.getString(expected))
+            ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitFor("Basil")
+            ui.onNode(hasSetTextAction()).assertTextContains("Basil")
+        }
+        openAndBack(R.string.more_propagation_results, R.string.plant_stats_stats_how_title)
+        openAndBack(R.string.scan_title, R.string.scan_intro)
+    }
+
+    @Test
     fun theCrossesAreOneRowWithCountsThatOpensTheBook() {
         seedBook(
             "crosses" to """{"id":"fe000000-0000-4000-8000-000000000001","podParentName":"Alfa","pollenParentName":"Beta","pollinatedOn":"2026-01-03"}""",

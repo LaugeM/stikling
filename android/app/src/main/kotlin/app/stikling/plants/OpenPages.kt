@@ -53,6 +53,8 @@ import app.stikling.dictionary.DictionaryRoute
 import app.stikling.dictionary.NameLinks
 import app.stikling.dictionary.NameTitle
 import app.stikling.dictionary.PlantNamesScreen
+import app.stikling.LocalMenuLabel
+import app.stikling.scan.ScanLabel
 import app.stikling.numbers.NumbersResultsScreen
 import app.stikling.labels.LabelSelectionHost
 import app.stikling.labels.labelRouteIds
@@ -167,6 +169,7 @@ internal fun OpenPages(
     val previousKind = current.value.dropLast(1).lastOrNull()?.substringBefore(':')
     val label = when {
         current.value.size == 1 -> backLabel
+        previousKind == "scan-label" -> R.string.scan_title
         previousKind == "swap" -> R.string.offer_swaptitle
         previousKind == "compare" -> R.string.r7_transfer_compare_heading
         previousKind == "move" -> R.string.r7_transfer_moving_title
@@ -360,7 +363,10 @@ internal fun OpenPages(
             "room-plants" -> SomePlants(app, view, { rows ->
                 NameTitle(rows.firstOrNull()?.room?.name ?: stringResource(R.string.plants), italic = false)
             }, label, back, { open("plant:$it") }) { loadRoom(id, it) }
-            "results" -> NumbersResultsScreen(view, onBack = back, onAddPlant = { open(newPlantPage()) }, onAddBatch = { open(newBatchPage()) })
+            "scan-label" -> CompositionLocalProvider(LocalMenuLabel provides label) {
+                ScanLabel(app, view, back, open)
+            }
+            "results" -> NumbersResultsScreen(view, onBack = back, onPropagate = back.takeIf { label == R.string.propagate }, onAddPlant = { open(newPlantPage()) }, onAddBatch = { open(newBatchPage()) })
             "map", "mapcase" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }

@@ -140,4 +140,6 @@
         <item quantity="one">%1$s propagation</item>
         <item quantity="other">%1$s propagations</item>
     </plurals>
+    <string name="plant_page_last_taken">Last taken %1$s</string>
+    <string name="plant_page_last_taken_year">Last taken %1$s · %2$d in the last year</string>
 </resources>

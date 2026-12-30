@@ -51,6 +51,31 @@ open class PlantPageTest {
     }
 
     @Test
+    fun lastTakenIsCountedFromThisParentAndNotItsSeedsOrTheSameSplitTwice() = runTest {
+        val today = LocalDate(2026, 12, 17)
+        put("plants", 1, """"nickname":"Mother"""")
+        fun batch(n: Int, date: String, extra: String, parent: Int = 1) =
+            put("propagations", n, """"parentPlantId":"${id(parent)}","startedOn":"$date",$extra""")
+        batch(2, "2026-12-17", """"type":"Seed","initialCount":30""")
+        batch(3, "2025-12-17", """"initialCount":10""")
+        batch(4, "2025-12-18", """"type":"Division","initialCount":5,"splitOffCount":2""")
+        batch(5, "2026-12-15", """"initialCount":2,"stage":"Done"""")
+        batch(6, "2026-12-16", """"initialCount":9,"deletedAt":"2026-12-17T00:00:00Z"""")
+        batch(7, "2026-12-17", """"initialCount":12""", parent = 99)
+        assertEquals(PlantPage.LastTaken(LocalDate(2026, 12, 15), 5), page(CollectionRole.Viewer)!!.lastTaken(today))
+    }
+
+    @Test
+    fun aPlantWithOnlySeedsHasNoLastTakenFactAndAnOldCuttingHasNoYearCount() = runTest {
+        val today = LocalDate(2026, 12, 17)
+        put("plants", 1, """"nickname":"Mother"""")
+        put("propagations", 2, """"parentPlantId":"${id(1)}","type":"Seed","startedOn":"2026-12-17"""")
+        assertNull(page()!!.lastTaken(today))
+        put("propagations", 3, """"parentPlantId":"${id(1)}","startedOn":"2020-05-01"""")
+        assertEquals(PlantPage.LastTaken(LocalDate(2020, 5, 1), 0), page()!!.lastTaken(today))
+    }
+
+    @Test
     fun aRepotMarkerOpensTheCareRowThatTheRealPlantDiaryKeeps() = runTest {
         put("plants", 1, """"nickname":"Fern"""")
         care(2, "2026-12-10", """"kind":"Repotted"""")

@@ -1125,6 +1125,11 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     row.origin?.let { Fact(R.string.plants_origin, text.origin(it)) }
                     row.source?.let { Fact(R.string.plants_source, it) }
                     row.medium?.let { Fact(R.string.plants_medium, text.medium(it)) }
+                    remember(page, today) { page.lastTaken(today) }?.let { last ->
+                        val ago = text.ago(minOf(today, last.on), today)
+                        Text(if (last.inLastYear > 0) stringResource(R.string.plant_page_last_taken_year, ago, last.inLastYear)
+                            else stringResource(R.string.plant_page_last_taken, ago))
+                    }
                     page.lastChecked?.let { day ->
                         Fact(R.string.problems_last_checked, if (day.daysUntil(today) <= 1) text.ago(minOf(day, today), today).replaceFirstChar(Char::uppercase)
                             else "${text.date(day, today)} · ${text.ago(day, today)}")

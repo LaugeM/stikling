@@ -140,4 +140,18 @@
     <string name="prop_moved">Moved house</string>
     <string name="prop_number">#%1$s</string>
     <string name="prop_pair">%1$s · %2$s</string>
+    <plurals name="prop_experiment_batches">
+        <item quantity="one">%1$d batch</item>
+        <item quantity="other">%1$d batches</item>
+    </plurals>
+    <string name="prop_experiment_differences">These batches differ in more than one thing: %1$s.</string>
+    <string name="prop_experiment_no_drying">not dried</string>
+    <string name="prop_empty_shared">Nothing here yet. Nobody has added any propagations.</string>
+    <string name="prop_empty_shared_owner">Nothing here yet. %1$s hasn\'t added any propagations.</string>
+    <string name="prop_empty_help_link">More about propagations in Help</string>
+    <string name="prop_empty_cutting_guide">Taking a cutting</string>
+    <string name="prop_experiment_corm">corm %1$s</string>
+    <string name="prop_experiment_first_root">first root day %1$d</string>
+    <string name="prop_experiment_first_leaf">first leaf day %1$d</string>
+    <string name="prop_experiment_slow">slow</string>
 </resources>

@@ -47,6 +47,21 @@ class PlantPage internal constructor(
     val hasFamily: Boolean get() = parent != null || cameFrom != null || youngPlants.isNotEmpty() ||
         propagations.isNotEmpty() || isCrossParent || hasStoredRelatives
 
+    /** Web PlantLineage.LastTaken: count the actual cuttings, not their batches. A split is already counted in its own batch. */
+    fun lastTaken(today: LocalDate): LastTaken? {
+        var latest: LocalDate? = null
+        var inLastYear = 0
+        for (batch in propagations) {
+            if (batch.propagation.type == PropagationType.Seed) continue
+            val day = batch.started ?: continue
+            if (latest == null || day > latest) latest = day
+            if (day.daysUntil(today) < 365) inLastYear += batch.propagation.startedCount
+        }
+        return latest?.let { LastTaken(it, inLastYear) }
+    }
+
+    data class LastTaken(val on: LocalDate, val inLastYear: Int)
+
     // The diary orders entries by their display time. A backdated entry still has its original creation time.
     private fun latestCare(matches: (DiaryCare) -> Boolean) = diary.firstNotNullOfOrNull { day ->
         day.entries.asSequence().filterIsInstance<DiaryCare>().filter(matches).maxWithOrNull(compareBy { it.createdAt })

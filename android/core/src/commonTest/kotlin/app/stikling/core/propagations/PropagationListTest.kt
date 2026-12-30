@@ -4,6 +4,8 @@ import app.stikling.core.respelledRows
 import app.stikling.core.goldenVectors
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.*
+import app.stikling.core.names.EverydayNameBook
+import app.stikling.core.names.EverydayNames
 import app.stikling.core.today.TodayStore
 import kotlin.test.*
 import kotlinx.coroutines.test.runTest
@@ -13,6 +15,90 @@ import kotlinx.serialization.json.*
 
 open class PropagationListTest {
     protected open fun spell(rows: JsonObject) = rows
+
+    @Test
+    fun namedExperimentsOrderAndCompareTheVisibleBatchesLikeTheWeb() = runTest {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+        fun row(n: Int, x: String) = """{"id":"${id(n)}",$x}"""
+        val entries = listOf(
+            row(1, """"experiment":" Bench ","nickname":"A","startedOn":"2026-03-01","type":"Cutting","medium":"Water","rootedOn":"2026-03-09","rootingAids":["Cinnamon"]"""),
+            row(2, """"experiment":"bench","nickname":"B","startedOn":"2026-03-02","type":"Division","medium":"Water","rootedOn":"2026-03-07","rootingAids":[2]"""),
+            row(3, """"experiment":"BENCH","nickname":"C","startedOn":"2026-04-04","type":"Leaf","medium":"Soil""""),
+            row(4, """"experiment":"Later","startedOn":"2026-04-15""""),
+            row(5, """"experiment":"bench","startedOn":"2026-03-01","stage":"Done""""),
+            row(6, """"experiment":"bench","startedOn":"2026-03-01","deletedAt":"2026-04-01T00:00:00Z""""),
+            row(7, """"nickname":"Ordinary""""))
+        val store = TodayStore(spell(Json.parseToJsonElement("""{"propagations":[${entries.joinToString(",")}]}""").jsonObject))
+        val list = PropagationLoader(store, store.space, TimeZone.UTC).load(LocalDate(2026, 4, 25), "en")
+        val groups = list.filter(Progress.Active).experiments("en")
+        assertEquals(listOf("Later","Bench"), groups.map { it.name })
+        val bench = groups.last()
+        assertEquals(listOf(id(2), id(1), id(3)), bench.batches.map { it.id })
+        assertEquals(listOf(ExperimentFactor.Medium, ExperimentFactor.Type, ExperimentFactor.StartMonth, ExperimentFactor.RootingAids), bench.differences)
+        assertEquals(ExperimentFactor.Type, bench.distinguishingFactor(bench.batches.first()))
+        assertEquals(listOf(id(5)), list.filter(Progress.Finished).experiments("en").single().batches.map { it.id })
+        assertTrue(list.filter(Progress.Active, "Ordinary").experiments("en").isEmpty())
+    }
+
+    @Test
+    fun comparisonUsesTheWholeCollectionAndNoBarForAnUnrootedFinishedBatch() = runTest {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+        val rows = listOf(
+            """"experiment":"Tray","nickname":"pending","firstRootOn":"2026-03-08","firstLeafOn":"2026-03-12","cormSizeMm":"5.5"""",
+            """"experiment":"tray","nickname":"finished","stage":"Failed","cormSizeMm":{"old":5}""",
+            """"experiment":"Tray","nickname":"rooted","stage":"Rooted","rootedOn":"2026-03-06"""",
+            """"nickname":"outside","rootedOn":"2026-03-05"""",
+            """"nickname":"outside2","rootedOn":"2026-03-06"""",
+            """"nickname":"sleeping","dormantSince":"2026-03-01"""",
+            """"nickname":"elsewhere","medium":"OrchidBark"""")
+        val json = rows.mapIndexed { i, fields ->
+            """{"id":"${id(i)}","type":"Corm","startedOn":"2026-03-01",$fields}"""
+        }.joinToString(",")
+        val store = TodayStore(spell(Json.parseToJsonElement("""{"propagations":[$json]}""").jsonObject))
+        val list = PropagationLoader(store, store.space, TimeZone.UTC).load(LocalDate(2026, 3, 21), "en")
+        val all = list.filter(Progress.All)
+        val group = all.experiments("en").single()
+        val pending = group.batches.single { it.displayName == "pending" }
+        val finished = group.batches.single { it.displayName == "finished" }
+        assertEquals(7, pending.firstRootDay)
+        assertEquals(11, pending.firstLeafDay)
+        assertEquals("5.5", pending.cormSizeMm)
+        assertNull(finished.cormSizeMm)
+        assertEquals(1f, group.barShare(pending))
+        assertEquals(0.25f, group.barShare(group.batches.single { it.displayName == "rooted" }))
+        assertNull(group.barShare(finished))
+        assertEquals(7, all.size)
+        assertEquals(listOf("pending"), all.filter(list::slowerThanUsual).map { it.displayName })
+    }
+
+    @Test
+    fun aMonthBoundaryDoesNotClaimDifferentConditionsForBatchesStartedADayApart() = runTest {
+        val store = TodayStore(spell(Json.parseToJsonElement("""{"propagations":[
+            {"id":"abcdef00-1234-4567-89ab-000000000001","experiment":"Drops","startedOn":"2026-05-01","genus":"Testia","species":"alba","medium":"Water"},
+            {"id":"abcdef00-1234-4567-89ab-000000000002","experiment":"drops","startedOn":"2026-04-30","genus":"Testia","medium":"Perlite"}]}""").jsonObject))
+        val group = PropagationLoader(store, store.space, TimeZone.UTC).load(LocalDate(2026, 5, 2), "en")
+            .filter(Progress.All).experiments("en").single()
+        assertEquals("drops", group.name)
+        assertEquals(listOf(ExperimentFactor.Medium), group.differences)
+        assertTrue(group.eachHasOwnMedium)
+        assertNull(group.distinguishingFactor(group.batches.first()))
+    }
+
+    @Test
+    fun aCuttingCanBeFoundByItsLocalEverydayNameButNeverByAnUncertainSpecies() = runTest {
+        val known = "abcdef00-1234-4567-89ab-000000000001"
+        val unknown = "abcdef00-1234-4567-89ab-000000000002"
+        val store = TodayStore(spell(Json.parseToJsonElement("""{"propagations":[
+            {"id":"$known","genus":"Testia","species":"alba","collectionNumber":"P-29"},
+            {"id":"$unknown","genus":"Testia","species":"alba","nameQualifier":"Sp"}]}""").jsonObject))
+        val book = EverydayNameBook(listOf(EverydayNames.read("""{"language":"da","plants":[
+            {"genus":"Testia","species":"alba","names":["Vinduesurt"]}]}""")), "da")
+        val list = PropagationLoader(store, store.space, TimeZone.UTC).load(LocalDate(2026, 12, 30), "da", book)
+        assertEquals(listOf(known), list.filter(Progress.Active, "Vinduesurt").map { it.id })
+        assertEquals(known, list.filter(Progress.All, "vindues P-29").single().id)
+        assertEquals("Vinduesurt", list.filter(Progress.All).first { it.id == known }.everyday)
+        assertNull(list.filter(Progress.All).first { it.id == unknown }.everyday)
+    }
 
     @Test
     fun aFinishedBatchHasTheSameStageInTheListAndOnItsPage() = runTest {

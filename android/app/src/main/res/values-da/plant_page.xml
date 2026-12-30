@@ -140,4 +140,6 @@
         <item quantity="one">%1$s stikling</item>
         <item quantity="other">%1$s stiklinger</item>
     </plurals>
+    <string name="plant_page_last_taken">Sidst taget %1$s</string>
+    <string name="plant_page_last_taken_year">Sidst taget %1$s · %2$d det seneste år</string>
 </resources>

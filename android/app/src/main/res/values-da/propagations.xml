@@ -140,4 +140,18 @@
     <string name="prop_moved">Flytning</string>
     <string name="prop_number">#%1$s</string>
     <string name="prop_pair">%1$s · %2$s</string>
+    <plurals name="prop_experiment_batches">
+        <item quantity="one">%1$d batch</item>
+        <item quantity="other">%1$d batches</item>
+    </plurals>
+    <string name="prop_experiment_differences">Disse batches er forskellige på mere end ét punkt: %1$s.</string>
+    <string name="prop_experiment_no_drying">ikke tørret</string>
+    <string name="prop_empty_shared">Der er ikke noget her endnu. Ingen har tilføjet nogen stiklinger.</string>
+    <string name="prop_empty_shared_owner">Der er ikke noget her endnu. %1$s har ikke tilføjet nogen stiklinger.</string>
+    <string name="prop_empty_help_link">Mere om stiklinger i Hjælp</string>
+    <string name="prop_empty_cutting_guide">Sådan tager du en stikling</string>
+    <string name="prop_experiment_corm">knold %1$s</string>
+    <string name="prop_experiment_first_root">første rod på dag %1$d</string>
+    <string name="prop_experiment_first_leaf">første blad på dag %1$d</string>
+    <string name="prop_experiment_slow">langsom</string>
 </resources>

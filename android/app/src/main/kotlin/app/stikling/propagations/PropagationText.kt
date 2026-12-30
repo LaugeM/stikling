@@ -6,6 +6,7 @@ import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.*
 import app.stikling.core.propagations.*
 import app.stikling.plants.DiaryText
+import app.stikling.plants.historyLabels
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.datetime.LocalDate
@@ -17,6 +18,43 @@ internal class PropagationText(private val resources: Resources, inches: Boolean
     val diary = DiaryText(resources, resources.getString(R.string.today_language), inches)
     private val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
         .withLocale(resources.configuration.locales[0])
+    fun comparisonCaution(factors: List<ExperimentFactor>): String {
+        val words = factors.map { f -> text(when (f) {
+            ExperimentFactor.Medium -> R.string.plant_stats_thing_medium
+            ExperimentFactor.Type -> R.string.plant_stats_thing_type
+            ExperimentFactor.Plant -> R.string.plant_stats_thing_plant
+            ExperimentFactor.StartMonth -> R.string.plant_stats_thing_start_month
+            ExperimentFactor.RootingAids -> R.string.plant_stats_thing_rooting_aids
+            ExperimentFactor.Drying -> R.string.plant_stats_thing_drying
+            ExperimentFactor.Place -> R.string.plant_stats_thing_place
+        }) }
+        return text(R.string.prop_experiment_differences, words.joinToString(", "))
+    }
+
+    fun experimentLabel(group: BatchExperiment, row: Batch): String {
+        val medium = medium(row.propagation.medium)
+        if (group.eachHasOwnMedium) return medium
+        val difference = when (group.distinguishingFactor(row)) {
+            ExperimentFactor.Place -> row.place
+            ExperimentFactor.Type -> typeName(row.propagation.type)
+            ExperimentFactor.RootingAids -> row.experimentAids?.mapNotNull { historyLabels["RootingAid.$it"]?.let { label -> text(label) } }?.joinToString(", ")
+            ExperimentFactor.Drying -> row.dryingHours?.takeIf { it > 0 }?.let { hours ->
+                if (hours >= 24 && hours % 24 == 0) diary.days(hours / 24)
+                else resources.getQuantityString(R.plurals.batch_form_hours, hours, hours.toString())
+            } ?: text(R.string.prop_experiment_no_drying)
+            ExperimentFactor.StartMonth -> row.propagation.startedOn.toJavaLocalDate().month.getDisplayName(
+                java.time.format.TextStyle.FULL_STANDALONE, resources.configuration.locales[0])
+            else -> row.displayName
+        }?.ifBlank { null } ?: return medium
+        return if (group.oneMedium) "$difference · $medium" else "$medium · $difference"
+    }
+
+    fun experimentMilestones(row: Batch): String? = buildList {
+        row.cormSizeMm?.toBigDecimalOrNull()?.let { add(text(R.string.prop_experiment_corm, diary.cormSize(it))) }
+        row.firstRootDay?.let { add(text(R.string.prop_experiment_first_root, it)) }
+        row.firstLeafDay?.let { add(text(R.string.prop_experiment_first_leaf, it)) }
+    }.joinToString(" · ").takeIf(String::isNotEmpty)?.replaceFirstChar(Char::uppercaseChar)
+
     fun date(day: LocalDate): String = day.toJavaLocalDate().format(format)
     private fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
 

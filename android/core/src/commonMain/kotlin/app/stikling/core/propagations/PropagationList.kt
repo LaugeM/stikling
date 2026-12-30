@@ -3,6 +3,9 @@ package app.stikling.core.propagations
 import app.stikling.core.care.SubjectType
 import app.stikling.core.PropagationAge
 import app.stikling.core.model.*
+import app.stikling.core.names.EverydayNameBook
+import app.stikling.core.names.PlantNames
+import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
@@ -33,11 +36,16 @@ class Batch internal constructor(
     val place: String?,
     val today: LocalDate,
     language: String,
+    everydayNames: EverydayNameBook? = null,
+    internal val experimentPlaceId: String? = null,
 ) {
     val id = propagation.id
     val displayName = propagation.displayName(language)
     val botanical = propagation.copy(nickname = null).displayName(language)
         .takeIf { listOf(propagation.genus, propagation.species, propagation.cultivar, propagation.nameNote).any { !it.isNullOrBlank() } }
+    val everyday = with(propagation) {
+        everydayNames?.of(genus, PlantNames.speciesToLookUp(species, nameQualifier?.name), cultivar)
+    }
     val parentId = fields.id("parentPlantId")
     val number = fields.text("collectionNumber")?.let(::normalize)
     val stage = fields.value("stage", PropagationStage.Started)
@@ -45,6 +53,11 @@ class Batch internal constructor(
     val rooted = fields.day("rootedOn")
     val firstRoot = fields.day("firstRootOn")
     val firstLeaf = fields.day("firstLeafOn")
+    val firstRootDay = started?.let { start -> firstRoot?.let { PropagationAge(start).daysSinceStart(it) } }
+    val firstLeafDay = started?.let { start -> firstLeaf?.let { PropagationAge(start).daysSinceStart(it) } }
+    val cormSizeMm = if (propagation.type == PropagationType.Corm) {
+        try { storedDecimal(fields.webField("cormSizeMm")) } catch (_: IllegalArgumentException) { null }
+    } else null
     val firstSeedling = fields.day("firstGerminatedOn")
     val germinated = fields.int("seedsGerminated")
     val days = started?.let { PropagationAge(it).daysSinceStart(today) }
@@ -53,13 +66,19 @@ class Batch internal constructor(
         (fields.int("spareCount") ?: 0).coerceIn(0, propagation.remainingCount.coerceAtLeast(0))
     val source = fields.text("source")
     val probably = fields.flag("parentIsGuess")
-    val experiment = fields.text("experiment")
+    val experiment = fields.webField("experiment").string?.let(DotNetText::trim)?.ifEmpty { null }
+    // A malformed optional experiment setting must not make all other batches disappear.
+    val experimentAids: List<String>? = if (experiment == null) null else {
+        try { fields.batchList("rootingAids").distinct().sortedBy(PropagationFormRow.aids::indexOf) }
+        catch (_: IllegalArgumentException) { null }
+    }
+    val dryingHours = fields.int("driedForHours")
     val container = fields.text("container")
     val notes = fields.text("notes")
     val cover = photos.find { it.id == fields.id("coverPhotoId") } ?: photos.firstOrNull()
 
     private val searchable = with(propagation) {
-        listOfNotNull(nickname, genus, species, cultivar, nameNote, botanical, source).joinToString(" ").searchText()
+        listOfNotNull(nickname, genus, species, cultivar, nameNote, botanical, source, everyday).joinToString(" ").searchText()
     }
 
     internal fun matches(word: String): Boolean {
@@ -80,6 +99,15 @@ class PropagationList internal constructor(batches: List<Batch>, language: Strin
     private val finished = all.filterNot { it.propagation.isActive }
     val isEmpty get() = all.isEmpty()
 
+    // RootingPace.For compares the whole collection, not the current group, search, or tab.
+    private val usualRootingDays = all.filter { it.daysToRoot != null }
+        .groupBy { it.propagation.type to it.propagation.medium }.filterValues { it.size >= 3 }
+        .mapValues { (_, rows) -> kotlin.math.floor(rows.sumOf { it.daysToRoot!!.toLong() }.toDouble() / rows.size + 0.5).toInt() }
+
+    fun slowerThanUsual(row: Batch): Boolean = row.rooted == null && row.propagation.dormantSince == null &&
+        (row.stage == PropagationStage.Started || row.stage == PropagationStage.Rooting) &&
+        usualRootingDays[row.propagation.type to row.propagation.medium]?.let { usual -> (row.days ?: 0) > usual } == true
+
     fun filter(progress: Progress, search: String = ""): List<Batch> {
         val rows = when (progress) {
             Progress.Active -> active
@@ -97,7 +125,7 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
         require(space.owner == RecordOwner.Collection)
     }
 
-    suspend fun load(today: LocalDate, language: String): PropagationList {
+    suspend fun load(today: LocalDate, language: String, everyday: EverydayNameBook? = null): PropagationList {
         val reader = RecordReader(zone)
         val batches = store.select(space, RecordKinds.propagations.name) { raw ->
             val fields = raw.data
@@ -125,7 +153,7 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
         return PropagationList(batches.map { (p, fields) ->
             Batch(p, fields, photos[p.id to false].orEmpty().sortedByDescending { it.takenAt },
                 photos[p.id to true].orEmpty().sortedByDescending { it.takenAt },
-                names[fields.id("parentPlantId")], places.nameOf(p.placeId), today, language)
+                names[fields.id("parentPlantId")], places.nameOf(p.placeId), today, language, everyday, places.find(p.placeId)?.id)
         }, language)
     }
 }

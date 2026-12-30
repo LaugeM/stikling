@@ -185,7 +185,7 @@ internal class DiaryText(private val resources: Resources, private val language:
     private fun toInches(value: BigDecimal, perInch: String) = value.divide(BigDecimal(perInch), MathContext.DECIMAL128)
 
     /** `Lengths.Mm`: "12 mm" or "0.47 in". */
-    private fun cormSize(mm: BigDecimal) =
+    fun cormSize(mm: BigDecimal) =
         if (inches) "${numbers.format(toInches(mm, "25.4"))} ${text(R.string.plant_form_unit_inch)}" else "${numbers.format(mm)} mm"
 
     /** `MeasureText.Length`: "34.5 cm" or "13.6 in". Inches are rounded to two decimals first, as in the web's number box. */

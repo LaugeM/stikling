@@ -229,10 +229,7 @@
     "Nov2026WishPriority": "same",
     "Nov2026AllPhotos": "same",
     "Nov2026PairHistory": "same",
-    "Nov2026RestBetweenCuttings": {
-      "web": "9b2e0adace4c",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026RestBetweenCuttings": "same",
     "Nov2026EasierToUse": {
       "web": "104d90af8827",
       "en": "Text size in Settings, and the screen stays on while you go round your plants.",

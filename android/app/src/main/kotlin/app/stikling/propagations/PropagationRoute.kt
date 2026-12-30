@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -149,15 +150,18 @@ internal fun PropagationRoute(
         }
         val add = { pages = listOf(newBatchPage()) }.takeIf { active?.canEdit == true }
         val swapAndBook: @Composable () -> Unit = {
-            val swap: @Composable () -> Unit = {
-                TextButton(onClick = { pages = listOf("swap:") }) { Text(stringResource(R.string.offer_swaptitle)) }
+            val shortcuts: @Composable () -> Unit = {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = { pages = listOf("swap:") }) { Text(stringResource(R.string.offer_swaptitle)) }
+                    TextButton(onClick = { pages = listOf("results:") }) { Text(stringResource(R.string.more_propagation_results)) }
+                    TextButton(onClick = { pages = listOf("scan-label:") }) { Text(stringResource(R.string.scan_title)) }
+                }
             }
-            // Side by side on a wide screen, so a phone on its side still shows the first propagations.
             if (LocalConfiguration.current.screenWidthDp >= 600) Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { PropagateBookLinks(view) { openBook(it) } }
-                swap()
+                Box(Modifier.weight(1f)) { shortcuts() }
             } else Column {
-                swap()
+                shortcuts()
                 PropagateBookLinks(view) { openBook(it) }
             }
         }
@@ -170,7 +174,7 @@ internal fun PropagationRoute(
         if (pages.isNotEmpty()) {
             val fromBook = pages.first().startsWith("breeding:")
             CompositionLocalProvider(LocalBreedingParentTitle provides batchBackName.takeIf { fromBook }) {
-                OpenPages(app, view, pages, if (fromBook || pages.first().startsWith("cutting-import:") || pages.first() == "swap:") R.string.propagate else R.string.back) { pages = it }
+                OpenPages(app, view, pages, if (fromBook || pages.first().startsWith("cutting-import:") || pages.first() in setOf("swap:", "results:", "scan-label:", "help:propagations/", "guide:taking-a-cutting")) R.string.propagate else R.string.back) { pages = it }
             }
         } else {
             // A split whose propagation wasn't shown before this page was left doesn't open it later. It is in the list.
@@ -186,7 +190,7 @@ internal fun PropagationRoute(
             // What is on screen stays while it is read again, so a save doesn't lose the place
             Load(Triple(view.revision, refresh, language), {
                 val loader = PropagationLoader(app.records.open(), view.space, zone)
-                loader to loader.load(Clock.System.now().toLocalDateTime(zone).date, language)
+                loader to loader.load(Clock.System.now().toLocalDateTime(zone).date, language, app.names.everyday(language))
             }) { (loader, list) ->
                 // A picked propagation that is gone is dropped, and an empty list leaves select mode
                 LaunchedEffect(list) {
@@ -225,8 +229,26 @@ internal fun PropagationRoute(
                                 item {
                                     Box(Modifier.padding(16.dp)) { swapAndBook() }
                                 }
-                                // The empty state can scroll internally: give it a bounded viewport.
-                                item { Box(Modifier.heightIn(max = viewport)) { empty(add, openImport) } }
+                                if (active == null) {
+                                    item { Text(stringResource(R.string.prop_list_loading), Modifier.padding(16.dp)) }
+                                } else if (active.canEdit) {
+                                    // The existing first-run card can scroll inside the bounded viewport.
+                                    item { Box(Modifier.heightIn(max = viewport)) { empty(add, openImport) } }
+                                    item(key = "empty-help") {
+                                        Column(Modifier.padding(horizontal = 16.dp)) {
+                                            TextButton(onClick = { pages = listOf("help:propagations/") }) {
+                                                Text(stringResource(R.string.prop_empty_help_link))
+                                            }
+                                            TextButton(onClick = { pages = listOf("guide:taking-a-cutting") }) {
+                                                Text(stringResource(R.string.prop_empty_cutting_guide))
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    val owner = status.memberships.firstOrNull { it.id == active.collectionId && !it.gone }
+                                        ?.ownerName?.trim()?.takeIf(String::isNotEmpty)
+                                    item(key = "empty-view") { EmptySharedPropagations(owner) }
+                                }
                             }
                         } else empty(add, openImport)
                     }
@@ -240,7 +262,7 @@ internal fun PropagationRoute(
                     Row(Modifier.align(Alignment.TopCenter).widthIn(max = if (split) 1200.dp else 660.dp).fillMaxSize()) {
                         if (selected == null || split) {
                             Column(Modifier.weight(1f)) {
-                                BatchList(rows, search, progress, selected, state, text, photos,
+                                BatchList(rows, list::slowerThanUsual, search, progress, selected, state, text, photos,
                                     Modifier.fillMaxWidth().weight(1f), add,
                                     onImport = openImport,
                                     breeding = swapAndBook,
@@ -374,13 +396,25 @@ private fun <T : Any> Load(version: Any, read: suspend () -> T, content: @Compos
 }
 
 @Composable
+internal fun EmptySharedPropagations(owner: String?) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.propagate), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+        Text(if (owner == null) stringResource(R.string.prop_empty_shared)
+            else stringResource(R.string.prop_empty_shared_owner, owner))
+    }
+}
+
+@Composable
 private fun BatchList(
-    rows: List<Batch>, search: String, progress: Progress, selected: String?,
+    rows: List<Batch>, slow: (Batch) -> Boolean, search: String, progress: Progress, selected: String?,
     state: LazyListState, text: PropagationText, photos: LocalPhotos, modifier: Modifier, add: (() -> Unit)?,
     onImport: (() -> Unit)?, breeding: @Composable () -> Unit, selecting: Boolean, picked: List<String>,
     onSelecting: () -> Unit, onPicked: (String) -> Unit,
     onFilter: (String, Progress) -> Unit, onOpen: (String) -> Unit,
 ) {
+    val language = stringResource(R.string.today_language)
+    val experiments = remember(rows, selecting, language) { if (selecting) emptyList() else rows.experiments(language) }
+    val ordinary = remember(rows, selecting) { if (selecting) rows else rows.filter { it.experiment == null } }
     LazyColumn(modifier, state = state, contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -432,30 +466,67 @@ private fun BatchList(
                 Text(stringResource(R.string.prop_list_clear_search))
             }
         }
-        items(rows, key = { it.id }) { row ->
-            val checked = row.id in picked
-            val body: @Composable () -> Unit = {
-                Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    if (selecting) Checkbox(checked, null)
-                    row.cover?.let { photos.Show(it, row.displayName, Modifier.size(64.dp), thumbnail = true) }
-                    Identity(row, text, Modifier.weight(1f), compact = true)
+        for (group in experiments) {
+            item(key = "experiment:${group.name}") {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val count = group.batches.size
+                    Text("${group.name} (${pluralStringResource(R.plurals.prop_experiment_batches, count, count)})",
+                        style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                    if (group.differences.size > 1) Text(text.comparisonCaution(group.differences))
                 }
             }
-            if (selecting) {
-                // While picking, a row is ticked instead of opened
-                Surface(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
-                        value = checked, role = Role.Checkbox, onValueChange = { onPicked(row.id) },
-                    ),
-                    shape = MaterialTheme.shapes.large,
-                    color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                ) { body() }
-            } else Surface(onClick = { onOpen(row.id) }, shape = MaterialTheme.shapes.large,
-                color = if (selected == row.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { body() }
+            items(group.batches, key = { it.id }) { row ->
+                ExperimentOrBatchRow(row, group, slow(row), picked, text, photos, selecting, selected, onPicked, onOpen)
+            }
+        }
+        items(ordinary, key = { it.id }) { row ->
+            ExperimentOrBatchRow(row, null, slow(row), picked, text, photos, selecting, selected, onPicked, onOpen)
         }
     }
+}
+
+@Composable
+private fun ExperimentOrBatchRow(
+    row: Batch, experiment: BatchExperiment?, slow: Boolean, picked: List<String>, text: PropagationText, photos: LocalPhotos,
+    selecting: Boolean, selected: String?, onPicked: (String) -> Unit, onOpen: (String) -> Unit,
+) {
+    val checked = row.id in picked
+    val body: @Composable () -> Unit = {
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            if (selecting) Checkbox(checked, null)
+            row.cover?.let { photos.Show(it, row.displayName, Modifier.size(64.dp), thumbnail = true) }
+            Column(Modifier.weight(1f)) {
+                if (experiment != null) {
+                    Text(text.experimentLabel(experiment, row), style = MaterialTheme.typography.titleMedium)
+                }
+                Identity(row, text, Modifier.fillMaxWidth(), compact = true)
+                if (slow) Text(stringResource(R.string.prop_experiment_slow), style = MaterialTheme.typography.bodyMedium)
+                if (experiment != null) {
+                    // The span is decorative; TalkBack already reads the real count and outcome.
+                    experiment.barShare(row)?.let { share ->
+                        LinearProgressIndicator(progress = { share }, modifier = Modifier.fillMaxWidth().clearAndSetSemantics {})
+                    }
+                    text.experimentMilestones(row)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    val batch = row.propagation
+                    if (batch.isActive) text.outcome(batch.pottedUpCount, batch.givenAwayCount, batch.failedCount)
+                        .takeIf(String::isNotEmpty)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                }
+            }
+        }
+    }
+    if (selecting) {
+        // While picking, a row is ticked instead of opened
+        Surface(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                value = checked, role = Role.Checkbox, onValueChange = { onPicked(row.id) },
+            ),
+            shape = MaterialTheme.shapes.large,
+            color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        ) { body() }
+    } else Surface(onClick = { onOpen(row.id) }, shape = MaterialTheme.shapes.large,
+        color = if (selected == row.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { body() }
 }
 
 @Composable
@@ -477,6 +548,9 @@ internal fun Identity(batch: Batch, text: PropagationText, modifier: Modifier, c
             maxLines = if (compact) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
         if (!p.nickname.isNullOrBlank()) batch.botanical?.let {
             Text(it, style = style.bodyMedium, fontStyle = if (p.genus.isNullOrBlank()) null else FontStyle.Italic)
+        }
+        if (compact && batch.parent == null && (p.nickname.isNullOrBlank() || batch.botanical == null)) {
+            batch.everyday?.let { Text(it, style = style.bodyMedium) }
         }
         batch.parent?.let {
             Text(stringResource(if (batch.probably) R.string.prop_probably else R.string.prop_card_from, it),
