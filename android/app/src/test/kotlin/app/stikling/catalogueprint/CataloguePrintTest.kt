@@ -3,8 +3,7 @@ package app.stikling.catalogueprint
 import android.graphics.Bitmap
 import android.os.CancellationSignal
 import android.print.PageRange
-import android.print.PrintAttributes
-import android.print.pdf.PrintedPdfDocument
+import android.graphics.Canvas
 import androidx.test.core.app.ApplicationProvider
 import app.stikling.StiklingApplication
 import app.stikling.core.media.MediaStore
@@ -42,23 +41,20 @@ class CataloguePrintTest {
         }
         val lines = List(300) { CataloguePaperLine.Row("photo-$it", "", null, "Plant $it", null, null, null, null, null) }
         val adapter = CataloguePrint(app, "Catalogue", lines, media, MainSpaces.collection, { true }, { true }, "Changed")
-        val attrs = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-            .setMinMargins(PrintAttributes.Margins.NO_MARGINS).build()
-        val doc = PrintedPdfDocument(app, attrs)
+        // Robolectric has no PDF writer. Paint the adapter's pages on a reusable canvas.
+        val paper = Bitmap.createBitmap(540, 780, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(paper)
+        var finished = 0
+        suspend fun draw(range: PageRange) = adapter.draw(540, 780, arrayOf(range), CancellationSignal(),
+            start = { canvas }, finish = { finished++ })
         try {
-            val pages = adapter.draw(doc, arrayOf(PageRange.ALL_PAGES), CancellationSignal())
+            val pages = draw(PageRange.ALL_PAGES)
             assertTrue(pages.size > 10)
+            assertEquals(pages.size, finished)
             assertEquals(300, reads)
-            ByteArrayOutputStream().use { out ->
-                doc.writeTo(out)
-                assertTrue(out.size() > 0)
-            }
-        } finally { doc.close() }
-        reads = 0
-        val selected = PrintedPdfDocument(app, attrs)
-        try {
-            assertEquals(listOf(PageRange(1, 1)), adapter.draw(selected, arrayOf(PageRange(1, 1)), CancellationSignal()))
+            reads = 0
+            assertEquals(listOf(PageRange(1, 1)), draw(PageRange(1, 1)))
             assertTrue(reads in 1..20)
-        } finally { selected.close() }
+        } finally { paper.recycle() }
     }
 }

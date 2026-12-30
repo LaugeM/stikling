@@ -140,7 +140,7 @@ class CatalogueModelTest {
         assertEquals(0, with.goneLeftOut)
         assertEquals("Gone", with.groups.last().heading)
         assertTrue(with.groups.last().isGone)
-        assertEquals(PlantStatus.Died, with.groups.last().rows[0].left)
+        assertEquals(listOf(PlantStatus.GivenAway, PlantStatus.Died), with.groups.last().rows.map { it.left })
     }
 
     @Test fun pottedWithAndLivesElsewhereAreNotInTheCollection() {

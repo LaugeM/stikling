@@ -8,6 +8,7 @@ import app.stikling.core.quickadd.quickPlants
 import app.stikling.core.quickadd.quickWrites
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.today.Places
+import app.stikling.core.today.RecordWrite
 import app.stikling.edits.sheetOwner
 import app.stikling.imports.ImportCheckpoint
 import app.stikling.imports.ReceiptFile
@@ -22,7 +23,7 @@ import kotlinx.serialization.json.Json
 
 @Serializable
 internal data class QuickDraft(
-    val firstId: String = UUID.randomUUID().toString(),
+    val firstId: String,
     val text: String = "",
     val room: String = "",
     val removed: Set<Int> = emptySet(),
@@ -47,16 +48,16 @@ internal class QuickBatch(private val session: TransferSession, private val file
     suspend fun restore(): QuickDraft = saving.withLock {
         check(session.active.canEdit)
         val text = synchronized(ImportCheckpoint.lock) { file.load().also { seen = it } }
-        if (text == null) return@withLock QuickDraft()
+        if (text == null) return@withLock QuickDraft(UUID.randomUUID().toString())
         val draft = Json.decodeFromString<QuickDraft>(text)
         if (!committed(draft)) draft else {
             discard()
-            QuickDraft()
+            QuickDraft(UUID.randomUUID().toString())
         }
     }
 
     fun edit(draft: QuickDraft) = synchronized(ImportCheckpoint.lock) {
-        check(session.active.canEdit && file.load() == seen)
+        check(session.active.canEdit && savingId != draft.firstId && file.load() == seen)
         val text = Json.encodeToString(draft)
         file.save(text)
         check(file.load() == text)
@@ -64,7 +65,7 @@ internal class QuickBatch(private val session: TransferSession, private val file
     }
 
     fun discard() = synchronized(ImportCheckpoint.lock) {
-        check(file.load() == seen)
+        check(file.load() == seen && savingId == null)
         file.clear()
         seen = null
     }
@@ -81,18 +82,28 @@ internal class QuickBatch(private val session: TransferSession, private val file
     }
 
     suspend fun save(draft: QuickDraft, rows: List<QuickPlant>) = saving.withLock {
-        session.write<Unit> {
-            if (committed(draft)) emptyList<app.stikling.core.today.RecordWrite>() to Unit else {
-                synchronized(ImportCheckpoint.lock) {
-                    check(file.load() == Json.encodeToString(draft))
+        val text = Json.encodeToString(draft)
+        synchronized(ImportCheckpoint.lock) { savingId = draft.firstId }
+        try {
+            session.write<Unit> {
+                if (committed(draft)) emptyList<RecordWrite>() to Unit else {
+                    synchronized(ImportCheckpoint.lock) { check(file.load() == text) }
+                    quickWrites(draft.firstId, rows, draft.room, places(), session.role, session.context()) to Unit
                 }
-                quickWrites(draft.firstId, rows, draft.room, places(), session.role, session.context()) to Unit
             }
-        }
-        synchronized(ImportCheckpoint.lock) {
-            if (file.load() == Json.encodeToString(draft)) discard()
+            synchronized(ImportCheckpoint.lock) {
+                if (file.load() == text) {
+                    file.clear()
+                    seen = null
+                }
+            }
+        } finally {
+            synchronized(ImportCheckpoint.lock) { savingId = null }
         }
     }
 
-    private companion object { val saving = Mutex() }
+    private companion object {
+        val saving = Mutex()
+        var savingId: String? = null
+    }
 }

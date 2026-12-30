@@ -27,6 +27,7 @@ internal fun QuickAddScreen(view: CollectionView, parent: Int, back: () -> Unit,
         BackHandler(busy) {}
         LaunchedEffect(batch, attempt) {
             failed = false
+            draft = null
             try {
                 draft = withContext(Dispatchers.IO) { batch.restore() }
             } catch (e: CancellationException) { throw e } catch (_: Exception) { failed = true }
@@ -84,7 +85,11 @@ internal fun QuickAddScreen(view: CollectionView, parent: Int, back: () -> Unit,
                     try {
                         withContext(Dispatchers.IO) { batch.save(current, rows) }
                         done()
-                    } catch (e: CancellationException) { throw e } catch (_: Exception) { failed = true }
+                    } catch (e: CancellationException) { throw e } catch (_: Exception) {
+                        // A storage error can arrive after commit. Recheck the receipt before allowing edits.
+                        draft = null
+                        failed = true
+                    }
                     finally { busy = false }
                 }
             }

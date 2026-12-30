@@ -82,10 +82,10 @@ internal fun SwapScreen(view: CollectionView, parent: Int, back: () -> Unit, ope
         var busy by remember { mutableStateOf(false) }
         var sharing by rememberSaveable { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
-        val list by produceState<SwapList?>(null, session, view, attempt) {
-            value = null
+        var list by remember(session, view, attempt) { mutableStateOf<SwapList?>(null) }
+        LaunchedEffect(session, view, attempt) {
             failed = false
-            try { value = withContext(Dispatchers.IO) { session.store.withPullLock { session.offers() } } }
+            try { list = withContext(Dispatchers.IO) { session.store.withPullLock { session.offers() } } }
             catch (e: CancellationException) { throw e } catch (_: Exception) { failed = true }
         }
         Muted(stringResource(R.string.offer_intro))
@@ -98,7 +98,7 @@ internal fun SwapScreen(view: CollectionView, parent: Int, back: () -> Unit, ope
         if (sharing && shown.rows.isNotEmpty()) {
             BackHandler { sharing = false }
             BackButton(stringResource(R.string.offer_swaptitle), { sharing = false })
-            key(shown) { ShareOptions(view, shown, session) }
+            ShareOptions(view, shown, session)
             return@TransferHost
         }
         if (shown.rows.isNotEmpty()) TPrimary(stringResource(R.string.offer_swapsharetitle)) { sharing = true }
@@ -161,7 +161,7 @@ private fun ShareOptions(view: CollectionView, list: SwapList, session: Transfer
     var nicknames by rememberSaveable { mutableStateOf(false) }
     var footer by rememberSaveable { mutableStateOf(true) }
     // Consent belongs to this preview only. Never restore it or carry it over to a changed list.
-    var details by remember { mutableStateOf(false) }
+    var details by remember(list) { mutableStateOf(false) }
     TButton(stringResource(if (pictures) R.string.offer_swaptabtext else R.string.offer_swaptabpicture)) {
         pictures = !pictures
         details = false

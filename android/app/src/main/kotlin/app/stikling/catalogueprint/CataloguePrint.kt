@@ -96,7 +96,12 @@ internal class CataloguePrint(
                     try {
                         cancellation(signal)
                         if (!stillReviewed()) throw CatalogueChanged()
-                        val pages = draw(doc, ranges, signal)
+                        var page: android.graphics.pdf.PdfDocument.Page? = null
+                        val pages = draw(doc.pageContentRect.width().coerceAtLeast(1),
+                            doc.pageContentRect.height().coerceAtLeast(1), ranges, signal,
+                            start = { number -> doc.startPage(number).also { page = it }.canvas },
+                            finish = { page?.let(doc::finishPage); page = null },
+                        )
                         // A sync or edit can happen while preparing a long document. Nothing
                         // has reached the system's destination before this final check.
                         if (!stillReviewed()) throw CatalogueChanged()
@@ -137,21 +142,20 @@ internal class CataloguePrint(
         return null
     }
 
-    internal suspend fun draw(doc: PrintedPdfDocument, ranges: Array<out PageRange>, signal: CancellationSignal): List<PageRange> {
+    internal suspend fun draw(
+        width: Int, height: Int, ranges: Array<out PageRange>, signal: CancellationSignal,
+        start: (Int) -> Canvas, finish: () -> Unit,
+    ): List<PageRange> {
         val result = mutableListOf<PageRange>()
         var pageNumber = 0
-        var page: android.graphics.pdf.PdfDocument.Page? = null
         var y = 0f
-        val width = doc.pageContentRect.width().coerceAtLeast(1)
-        val height = doc.pageContentRect.height().coerceAtLeast(1)
         var canvas: Canvas? = null
         fun next() {
-            page?.let(doc::finishPage)
-            page = null; canvas = null; y = 0f
+            if (canvas != null) finish()
+            canvas = null; y = 0f
             cancellation(signal)
             if (ranges.any { pageNumber in it.start..it.end }) {
-                page = doc.startPage(pageNumber)
-                canvas = page!!.canvas
+                canvas = start(pageNumber)
                 result.add(PageRange(pageNumber, pageNumber))
             }
             pageNumber++
@@ -257,7 +261,7 @@ internal class CataloguePrint(
                     is CataloguePaperLine.Total -> text(line.text, 11f, bold = true, gapAfter = 5f)
                 }
             }
-        } finally { page?.let(doc::finishPage) }
+        } finally { if (canvas != null) finish() }
         return result
     }
 
