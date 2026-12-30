@@ -38,6 +38,7 @@ import app.stikling.core.settings.Frost
 import app.stikling.core.settings.LengthUnit
 import app.stikling.core.settings.SettingsWrites
 import app.stikling.core.settings.SyncedSettingsPage
+import app.stikling.core.settings.ThemeMode
 import app.stikling.core.settings.TemperatureUnit
 import app.stikling.core.settings.cities
 import app.stikling.core.settings.cmFromPotInput
@@ -72,6 +73,17 @@ internal class PersonalSettings(
 @Composable
 internal fun UnitSettings(settings: PersonalSettings, page: SyncedSettingsPage) {
     val focus = LocalFocusManager.current
+    settings.Control(PersonalSetting.ThemeMode) {
+        OneOf(
+            stringResource(R.string.appearance_theme0),
+            listOf(
+                ThemeMode.System to stringResource(R.string.appearance_theme1),
+                ThemeMode.Light to stringResource(R.string.appearance_theme2),
+                ThemeMode.Dark to stringResource(R.string.appearance_theme3),
+            ),
+            page.theme,
+        ) { choice -> settings.choose(PersonalSetting.ThemeMode) { setTheme(choice) } }
+    }
     settings.Control(PersonalSetting.Lengths) {
         OneOf(
             stringResource(R.string.synced_settings_lengths),

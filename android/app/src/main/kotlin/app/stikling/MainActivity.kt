@@ -3,6 +3,7 @@ package app.stikling
 import android.content.Intent
 import app.stikling.receiving.ReceiveActivity
 import app.stikling.receiving.receivedToken
+import app.stikling.core.settings.ThemeMode
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -230,7 +231,12 @@ class MainActivity : ComponentActivity() {
                 allowed = notificationsAllowed(applicationContext)
                 notifications?.refresh()
             }
-            StiklingTheme(dynamicColor = systemColours) { CompositionLocalProvider(LocalUnits provides units) {
+            val dark = when (personalSettings?.ui?.page?.theme) {
+                ThemeMode.Dark -> true
+                ThemeMode.Light -> false
+                else -> androidx.compose.foundation.isSystemInDarkTheme()
+            }
+            StiklingTheme(dynamicColor = systemColours, dark = dark) { CompositionLocalProvider(LocalUnits provides units) {
                 val plants = rememberSaveableStateHolder()
                 // Keeps the open tab while a page covers it, so Add photos goes back to More
                 val tabs = rememberSaveableStateHolder()

@@ -81,6 +81,17 @@ class PersonalSettingsScreenTest {
     private fun box(label: String) = app.onNode(hasSetTextAction() and hasText(label))
 
     @Test
+    fun savesThemeModeWithTheWebValue() {
+        open()
+        tap("Dark")
+        waitForStored("theme", "\"Dark\"")
+        app.activityRule.scenario.recreate()
+        waitFor("Dark")
+        tap("System")
+        waitForStored("theme", "\"System\"")
+    }
+
+    @Test
     fun aSwitchIsSavedAndStaysOnWhenThePhoneIsTurned() {
         open()
         app.onNodeWithText("Daily round").performScrollTo().assertIsOff().assertHeightIsAtLeast(48.dp).performClick()

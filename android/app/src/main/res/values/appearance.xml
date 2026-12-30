@@ -1,0 +1,6 @@
+<resources>
+    <string name="appearance_theme0">Theme</string>
+    <string name="appearance_theme1">System</string>
+    <string name="appearance_theme2">Light</string>
+    <string name="appearance_theme3">Dark</string>
+</resources>
