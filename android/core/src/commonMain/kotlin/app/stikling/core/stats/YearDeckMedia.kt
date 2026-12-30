@@ -8,11 +8,13 @@ import kotlinx.serialization.json.doubleOrNull
 /** Only photo ids and crop metadata, never image bytes or the private loss list. */
 data class YearPhoto(val id: String, val x: Double = .5, val y: Double = .5, val zoom: Double = 1.0)
 
-internal fun yearPhoto(photo: JsonObject): YearPhoto {
-    val frame = photo.webField("frame") as? JsonObject
+internal fun yearPhoto(photo: JsonObject): YearPhoto = yearPhotoFrame(photo.id(), photo.webField("frame") as? JsonObject)
+
+/** The same bounded frame in a year card or a photo memory. */
+fun yearPhotoFrame(id: String, frame: JsonObject?): YearPhoto {
     fun number(name: String, fallback: Double, range: ClosedFloatingPointRange<Double>) =
         (frame?.webField(name) as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() }?.coerceIn(range) ?: fallback
-    return YearPhoto(photo.id(), number("x", .5, 0.0..1.0), number("y", .5, 0.0..1.0), number("zoom", 1.0, 1.0..4.0))
+    return YearPhoto(id, number("x", .5, 0.0..1.0), number("y", .5, 0.0..1.0), number("zoom", 1.0, 1.0..4.0))
 }
 
 data class YearDeckMedia(

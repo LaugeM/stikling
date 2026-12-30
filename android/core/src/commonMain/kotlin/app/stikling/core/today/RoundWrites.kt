@@ -153,10 +153,8 @@ object RoundWrites {
     fun putOff(key: String, until: LocalDate, existing: RawRecord?, context: WriteContext): RecordWrite {
         // A deleted put-off is not found by the web repository, so a new record takes its place
         if (existing != null && !existing.isDeleted()) {
-            return RecordWrite.Edit(existing.key, listOf(
-                JsonEdit.Set(field("until"), JsonPrimitive(until.toString())),
-                JsonEdit.Set(field("updatedAt"), JsonPrimitive(nextUpdatedAt(existing, context.now, context.zone))),
-            ))
+            return RecordWrite.Edit(existing.key, existing.data.setEdits("until", JsonPrimitive(until.toString())) +
+                existing.data.setEdits("updatedAt", JsonPrimitive(nextUpdatedAt(existing, context.now, context.zone))))
         }
         val stamp = RecordStamp.text(context.now)
         // A put-off has no createdBy, and its id comes from the key

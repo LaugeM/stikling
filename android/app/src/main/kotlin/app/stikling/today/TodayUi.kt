@@ -44,6 +44,8 @@ sealed interface TodayUi {
         val comingBack: List<ComingBackUi> = emptyList(),
         val stillToPlace: Int = 0,
         val showWeek: Boolean = false,
+        val lookBack: TodayLookBack? = null,
+        val showLookBack: Boolean = true,
     ) : TodayUi
 }
 

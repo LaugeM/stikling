@@ -72,5 +72,7 @@ class SettingsReader(stored: JsonObject?) {
         notifyAt = text("notifyAt")?.let { DailyReminder.stored(LocalTime.parse(it)) },
         notifyOn = choice("notifyOn", NotifyDays.entries) ?: NotifyDays.EveryDay,
         notifyWeekdays = days("notifyWeekdays"),
+        yearHiddenFor = number("yearHiddenFor"),
+        dateStyle = choice("dates", DateStyle.entries) ?: DateStyle.DayFirst,
     )
 }

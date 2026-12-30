@@ -334,8 +334,8 @@
       "web": "7c722efa3dde",
       "answer": [
         {
-          "en": "What needs doing from what you have saved: pest treatments that are due, anything you have flagged that has started, plants whose quarantine is up, problems you asked to look at again, propagations nobody has looked at for a week, plants to check for water, care you set to come back, orders on the way, notes coming back, and the monthly photo reminder if you have turned it on. Without an account it also reminds you to back up. While you are away or in quiet time, and on the day you are back, it shows less.",
-          "da": "Det der skal gøres, ud fra det du har gemt: skadedyrsbehandlinger der skal gives, markeringer der er gået i gang, planter hvis karantæne er slut, problemer du har bedt om at se på igen, stiklinger ingen har set til i en uge, planter der skal tjekkes for vand, pleje du har sat til at vende tilbage, bestillinger på vej, noter der vender tilbage, og den månedlige billedpåmindelse hvis den er slået til. Uden en konto minder den dig også om at tage en sikkerhedskopi. Mens du er ude eller holder pause, og den dag du kommer hjem, viser den mindre."
+          "en": "What needs doing from what you have saved: pest treatments that are due, anything you have flagged that has started, plants whose quarantine is up, problems you asked to look at again, propagations nobody has looked at for a week, plants to check for water, care you set to come back, orders on the way, notes coming back, and the monthly photo reminder if you have turned it on. Below the reminders, you can see an old photo next to the newest one, plants that have an anniversary, and your year with your plants in December. Without an account it also reminds you to back up. While you are away or in quiet time, and on the day you are back, it shows less.",
+          "da": "Det der skal gøres, ud fra det du har gemt: skadedyrsbehandlinger der skal gives, markeringer der er gået i gang, planter hvis karantæne er slut, problemer du har bedt om at se på igen, stiklinger ingen har set til i en uge, planter der skal tjekkes for vand, pleje du har sat til at vende tilbage, bestillinger på vej, noter der vender tilbage, og den månedlige billedpåmindelse hvis den er slået til. Under påmindelserne kan du se et gammelt billede ved siden af det nyeste, planter med årsdag og i december dit år med dine planter. Uden en konto minder den dig også om at tage en sikkerhedskopi. Mens du er ude eller holder pause, og den dag du kommer hjem, viser den mindre."
         },
         {
           "en": "A propagation without a nickname is listed as, for example, <em>Cutting of Monstera deliciosa</em>, so it isn't mistaken for the plant it came from. The line at the top counts your plants and the propagations going.",
@@ -356,8 +356,8 @@
       "web": "254f5fda9210",
       "answer": [
         {
-          "en": "A set of pictures of your year with your plants: how many plants you added and where they came from, how your propagations did, the quickest one to root, the medium that worked best, the plant you photographed most, one plant's first and last photo of the year side by side, and a collage. Open it from <em>Your year</em> under More, or at the end of Today. Leave out the cards you don't want, and save or share the rest one at a time, all at once or as a video. Everything is made on your phone. Earlier years are there too. Plants that died that year are never put on a card.",
-          "da": "En række billeder af dit år med dine planter: hvor mange planter du har tilføjet, og hvor de kom fra, hvordan dine stiklinger klarede sig, hvilken der var hurtigst til at slå rødder, hvilket medie der virkede bedst, hvilken plante du har taget flest billeder af, én plantes første og sidste billede i året side om side, og en collage. Du åbner det fra <em>Dit år</em> under Mere eller nederst i I dag. Fjern de kort du ikke vil have med, og gem eller del resten ét ad gangen, alle på én gang eller som en video. Det hele bliver lavet på din telefon. Tidligere år er der også. Planter der døde i løbet af året, kommer aldrig med på et kort."
+          "en": "A set of pictures of your year with your plants: how many plants you added and where they came from, how your propagations did, the quickest one to root, the medium that worked best, the plant you photographed most, one plant's first and last photo of the year side by side, and a collage. Open it from <em>Your year</em> under More, or at the end of Today. In December it also shows up on Today by itself, until the middle of January. You can hide it for the season. Leave out the cards you don't want, and save or share the rest one at a time, all at once or as a video. Everything is made on your phone. Earlier years are there too. Plants that died that year are never put on a card.",
+          "da": "En række billeder af dit år med dine planter: hvor mange planter du har tilføjet, og hvor de kom fra, hvordan dine stiklinger klarede sig, hvilken der var hurtigst til at slå rødder, hvilket medie der virkede bedst, hvilken plante du har taget flest billeder af, én plantes første og sidste billede i året side om side, og en collage. Du åbner det fra <em>Dit år</em> under Mere eller nederst i I dag. I december dukker det også op af sig selv på I dag, indtil midten af januar. Du kan skjule det for denne sæson. Fjern de kort du ikke vil have med, og gem eller del resten ét ad gangen, alle på én gang eller som en video. Det hele bliver lavet på din telefon. Tidligere år er der også. Planter der døde i løbet af året, kommer aldrig med på et kort."
         }
       ]
     },
@@ -581,14 +581,8 @@
         }
       ]
     },
-    "why-is-there-an-old-photo": {
-      "web": "eb204e04963e",
-      "leave": "The app doesn't have this yet."
-    },
-    "what-anniversary-on-today": {
-      "web": "2bed5a15ba19",
-      "leave": "The app doesn't have this yet."
-    },
+    "why-is-there-an-old-photo": "same",
+    "what-anniversary-on-today": "same",
     "why-today-ask-if-plant": {
       "web": "e5d4e5c11b3a",
       "answer": [

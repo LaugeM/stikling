@@ -623,6 +623,10 @@
   "only in the app": {
     "2026-12": [
       {
+        "en": "Today shows a plant's old photo beside its newest one and marks plant anniversaries. In December you can open your year with your plants or hide it for the season.",
+        "da": "I dag viser et gammelt billede af en plante ved siden af det nyeste og markerer planternes årsdage. I december kan du åbne dit år med dine planter eller skjule det for denne sæson."
+      },
+      {
         "en": "The guides, Help and this page are now in the app, so you can read them without a connection. You find them under More.",
         "da": "Guiderne, Hjælp og denne side er nu i appen, så du kan læse dem uden forbindelse. Du finder dem under Mere."
       }

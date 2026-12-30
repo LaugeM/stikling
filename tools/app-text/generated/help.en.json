@@ -297,7 +297,7 @@
               "id": "shows-up-on-today",
               "question": "What shows up on Today?",
               "answer": [
-                "What needs doing from what you have saved: pest treatments that are due, anything you have flagged that has started, plants whose quarantine is up, problems you asked to look at again, propagations nobody has looked at for a week, plants to check for water, care you set to come back, orders on the way, notes coming back, and the monthly photo reminder if you have turned it on. Without an account it also reminds you to back up. While you are away or in quiet time, and on the day you are back, it shows less.",
+                "What needs doing from what you have saved: pest treatments that are due, anything you have flagged that has started, plants whose quarantine is up, problems you asked to look at again, propagations nobody has looked at for a week, plants to check for water, care you set to come back, orders on the way, notes coming back, and the monthly photo reminder if you have turned it on. Below the reminders, you can see an old photo next to the newest one, plants that have an anniversary, and your year with your plants in December. Without an account it also reminds you to back up. While you are away or in quiet time, and on the day you are back, it shows less.",
                 "A propagation without a nickname is listed as, for example, <b>Cutting of Monstera deliciosa</b>, so it isn't mistaken for the plant it came from. The line at the top counts your plants and the propagations going."
               ]
             },
@@ -312,7 +312,7 @@
               "id": "your-year",
               "question": "What is Your year?",
               "answer": [
-                "A set of pictures of your year with your plants: how many plants you added and where they came from, how your propagations did, the quickest one to root, the medium that worked best, the plant you photographed most, one plant's first and last photo of the year side by side, and a collage. Open it from <b>Your year</b> under More, or at the end of Today. Leave out the cards you don't want, and save or share the rest one at a time, all at once or as a video. Everything is made on your phone. Earlier years are there too. Plants that died that year are never put on a card."
+                "A set of pictures of your year with your plants: how many plants you added and where they came from, how your propagations did, the quickest one to root, the medium that worked best, the plant you photographed most, one plant's first and last photo of the year side by side, and a collage. Open it from <b>Your year</b> under More, or at the end of Today. In December it also shows up on Today by itself, until the middle of January. You can hide it for the season. Leave out the cards you don't want, and save or share the rest one at a time, all at once or as a video. Everything is made on your phone. Earlier years are there too. Plants that died that year are never put on a card."
               ],
               "opens": [
                 "year"
@@ -470,6 +470,20 @@
               "question": "What is the photo reminder?",
               "answer": [
                 "Once a month, Today gets a row like <b>5 photos to take</b>, for the plants and propagations that haven't had a photo that month. It keeps every history growing. It is off until you turn on <b>Monthly photo reminder</b> in Settings."
+              ]
+            },
+            {
+              "id": "why-is-there-an-old-photo",
+              "question": "Why is there an old photo on Today?",
+              "answer": [
+                "When a plant has a photo taken on this day a year ago (or two or three), or six months ago, Today shows it next to the plant's newest photo, so you can see how much it has grown. The newest photo has to be at least 30 days newer, and only one plant is shown, the one with the longest gap. Tap <b>Before and after</b> to make a card of the two to share. The card says how long ago it was, like <b>A year ago today</b>. It goes away on its own tomorrow."
+              ]
+            },
+            {
+              "id": "what-anniversary-on-today",
+              "question": "What is the anniversary on Today?",
+              "answer": [
+                "When a plant has been with you another year, Today shows one line with the plants and how many years, for a week. It goes by the day you got the plant (<b>When you got it</b> on its form), so a plant with only a year there never gets one, and one with a month and no day gets it in the first week of that month. Dismiss hides the line until next year. It is not something to do, so it doesn't count in the number on the app icon."
               ]
             },
             {

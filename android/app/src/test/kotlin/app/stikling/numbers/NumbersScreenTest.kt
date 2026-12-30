@@ -72,6 +72,22 @@ class NumbersScreenTest {
         MoneyYear(2026, listOf(MoneyLine(today, "Synthetic sale", "7", MoneyPart.BroughtIn, MoneyLink.Plant, "fixture"))),
         MoneyYear(2025, listOf(MoneyLine(LocalDate(2025, 5, 3), "Synthetic cup", "2.375", MoneyPart.Supplies, MoneyLink.Supply, null)))
     ), today)
+    @Test fun januaryMemoryOpensTheOfferedSeasonNotTheCurrentPickerDefault() {
+        val owner = ActiveRecords()
+        val store = MemoryRecordStore()
+        runBlocking { store.saveLocal(listOf(RawRecord.read(owner.space, "plants",
+            """{"id":"ab000000-0000-0000-0000-000000000001","acquiredOn":"2026"}"""))) }
+        val host = application
+        var backed = false
+        show { NumbersForOwner(CollectionView(owner.space), host, owner, NumbersPage.Year, { backed = true }, {}, {}, {},
+            currentOwner = { owner }, open = { store }, readDay = { NumbersDay(LocalDate(2027, 1, 15), TimeZone.UTC) },
+            initialYear = 2026) }
+        waitFor(app.activity.getString(R.string.plant_stats_year_heading, 2026))
+        val back = app.activity.getString(R.string.today)
+        app.onNodeWithText(back).performScrollTo().performClick()
+        assertTrue(backed)
+    }
+
     @Test fun aRestoredBatchWithNoRootingAidsLoadsBothStatisticsAndYear() {
         val owner = ActiveRecords()
         val store = MemoryRecordStore()

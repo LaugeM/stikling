@@ -27,6 +27,7 @@ class PutOffs(saved: List<PutOff> = emptyList(), private val loadedOn: LocalDate
         fun resolve(id: String) = "resolve:$id"
         fun water(id: String, last: LocalDate?) = "water:$id:${last ?: ""}"
         fun interval(id: String, plant: String, last: LocalDate?) = "interval:$id:$plant:${last ?: ""}"
+        fun anniversary(id: String, year: Int) = "anniversary:$id:$year"
         fun backList(day: LocalDate) = "back:$day"
         fun round(id: String) = "round:$id"
 

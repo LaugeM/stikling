@@ -508,7 +508,7 @@ internal fun StiklingApp(
     fun openMore(page: MoreDestination) {
         fromCollection = false
         if (current != Tab.More) {
-            returnToToday = current == Tab.Today && (page == MoreDestination.Sitter || page is WeekPage || page == YearDestination)
+            returnToToday = current == Tab.Today && (page == MoreDestination.Sitter || page is WeekPage || page == YearDestination || page is SeasonYearDestination)
             covered.removeState(Tab.More.name)
         }
         if (page is MoreDestination.Away) awayNavId++
@@ -729,6 +729,11 @@ internal fun StiklingApp(
                                         }
                                     }
                                 }
+                                val memories = app.stikling.today.rememberMemoryActions(sync.active, sync.settingsReady, collection.revision) { id ->
+                                    todayPagesIn = collection.space.id
+                                    todayPages = listOf("plant:$id")
+                                }
+                                val openYear: (Int?) -> Unit = { year -> openMore(year?.let(::SeasonYearDestination) ?: YearDestination) }
                                 val easyDay = personalSettings?.let { settings ->
                                     EasyDay(settings.ui.troubles[PersonalSetting.EasyDay], settings.ui.savingEasyDay) { on ->
                                         settings.choose(PersonalSetting.EasyDay) { today -> setEasyDay(today.takeIf { on }) }
@@ -747,7 +752,7 @@ internal fun StiklingApp(
                                             canEdit = canEdit, careActions = careActions, awayActions = awayActions, tooOld = sync.tooOld,
                                             missingPhotos = photosLine, easyDay = easyDay, collection = sync.active?.space?.id,
                                             comingBack = comingBackActions, onStocktake = openStocktake,
-                                            onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = { openMore(YearDestination) })
+                                            onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = openYear, memoryActions = memories)
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                     canEdit = canEdit, onBackup = {
@@ -756,7 +761,7 @@ internal fun StiklingApp(
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay,
                                     collection = sync.active?.space?.id, comingBack = comingBackActions, onStocktake = openStocktake,
-                                    onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = { openMore(YearDestination) })
+                                    onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = openYear, memoryActions = memories)
                             }
                             sync.active == null && (current != Tab.More || more.current is MoreDestination.CollectionPage) ->
                                 CollectionUnavailable(sync)

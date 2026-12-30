@@ -22,16 +22,18 @@ internal fun cleanYearCopies(cache: File, before: Long = System.currentTimeMilli
 
 internal class YearFiles(private val media: YearMediaAccess) {
     // The exported originals never replace or edit collection records/media.
-    suspend fun images(year: Int, specs: List<YearArtwork>): List<File> = withContext(Dispatchers.IO) {
+    suspend fun images(year: Int, specs: List<YearArtwork>, requirePictures: Boolean = false): List<File> = withContext(Dispatchers.IO) {
         require(specs.isNotEmpty())
         val folder = folder()
         try {
             specs.map { spec ->
                 media.checkOwner()
                 val output = File(folder, "stikling-$year-${spec.card.id}.jpg")
-                val picture = drawYearArtwork(spec, spec.format.width, media::photo).bitmap
-                try { output.outputStream().use { check(picture.compress(Bitmap.CompressFormat.JPEG, 94, it)) } }
-                finally { picture.recycle() }
+                val drawing = drawYearArtwork(spec, spec.format.width, media::photo)
+                try {
+                    check(!requirePictures || drawing.missing == 0) { "A selected picture is unavailable." }
+                    output.outputStream().use { check(drawing.bitmap.compress(Bitmap.CompressFormat.JPEG, 94, it)) }
+                } finally { drawing.bitmap.recycle() }
                 media.checkOwner();output
             }
         } catch (e: Throwable) {

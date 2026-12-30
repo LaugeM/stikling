@@ -145,7 +145,8 @@ internal fun TodayScreen(
     onStocktake: (() -> Unit)? = null,
     onPlaceAfterMove: (() -> Unit)? = null,
     onWeek: (() -> Unit)? = null,
-    onYear: (() -> Unit)? = null,
+    onYear: ((Int?) -> Unit)? = null,
+    memoryActions: MemoryActions? = null,
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
@@ -225,7 +226,7 @@ internal fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove, onWeek, onYear)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove, onWeek, onYear, memoryActions)
             }
         }
     }
@@ -254,7 +255,7 @@ private fun LazyListScope.ready(
     canEdit: Boolean, onStocktake: (() -> Unit)?,
     onPlaceAfterMove: (() -> Unit)?,
     onWeek: (() -> Unit)?,
-    onYear: (() -> Unit)?,
+    onYear: ((Int?) -> Unit)?, memoryActions: MemoryActions?,
 ) {
     item(key = "heading") { Heading(state.date) }
     notice(signInEnded, tooOld, missingPhotos)
@@ -318,13 +319,10 @@ private fun LazyListScope.ready(
         section(it, onStartRound, expanded, careActions, firstRow = placement)
     }
     // An easy day has no such section, also not for what was said about an answer before it was chosen
-    if (state.easyEnd == null) comingBack(state.comingBack, comingBack)
-    if (state.easyEnd == null && state.away == null && onYear != null) {
-        item(key = "year") {
-            TextButton(onClick = onYear, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.more_year))
-            }
-        }
+    if (state.easyEnd == null && state.showLookBack) {
+        photoMemories(state.lookBack, memoryActions)
+        comingBack(state.comingBack, comingBack)
+        yearPromotion(state.lookBack?.year, memoryActions, onYear)
     }
     state.easyEnd?.let { line ->
         item(key = "easy-end") {

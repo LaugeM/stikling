@@ -228,7 +228,10 @@ class TodayViewModel(
         private const val TAG = "TodayViewModel"
 
         val Factory = viewModelFactory {
-            initializer { TodayViewModel(checkNotNull(this[APPLICATION_KEY])) }
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY]) as StiklingApplication
+                TodayViewModel(app, app.todayClock)
+            }
         }
     }
 }

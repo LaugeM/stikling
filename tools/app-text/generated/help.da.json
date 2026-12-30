@@ -297,7 +297,7 @@
               "id": "shows-up-on-today",
               "question": "Hvad viser \"I dag\"?",
               "answer": [
-                "Det der skal gøres, ud fra det du har gemt: skadedyrsbehandlinger der skal gives, markeringer der er gået i gang, planter hvis karantæne er slut, problemer du har bedt om at se på igen, stiklinger ingen har set til i en uge, planter der skal tjekkes for vand, pleje du har sat til at vende tilbage, bestillinger på vej, noter der vender tilbage, og den månedlige billedpåmindelse hvis den er slået til. Uden en konto minder den dig også om at tage en sikkerhedskopi. Mens du er ude eller holder pause, og den dag du kommer hjem, viser den mindre.",
+                "Det der skal gøres, ud fra det du har gemt: skadedyrsbehandlinger der skal gives, markeringer der er gået i gang, planter hvis karantæne er slut, problemer du har bedt om at se på igen, stiklinger ingen har set til i en uge, planter der skal tjekkes for vand, pleje du har sat til at vende tilbage, bestillinger på vej, noter der vender tilbage, og den månedlige billedpåmindelse hvis den er slået til. Under påmindelserne kan du se et gammelt billede ved siden af det nyeste, planter med årsdag og i december dit år med dine planter. Uden en konto minder den dig også om at tage en sikkerhedskopi. Mens du er ude eller holder pause, og den dag du kommer hjem, viser den mindre.",
                 "En stikling uden kaldenavn står som fx <b>Stikling af Monstera deliciosa</b>, så den ikke forveksles med den plante den kom fra. Linjen øverst tæller dine planter og de stiklinger der er i gang."
               ]
             },
@@ -312,7 +312,7 @@
               "id": "your-year",
               "question": "Hvad er \"Dit år\"?",
               "answer": [
-                "En række billeder af dit år med dine planter: hvor mange planter du har tilføjet, og hvor de kom fra, hvordan dine stiklinger klarede sig, hvilken der var hurtigst til at slå rødder, hvilket medie der virkede bedst, hvilken plante du har taget flest billeder af, én plantes første og sidste billede i året side om side, og en collage. Du åbner det fra <b>Dit år</b> under Mere eller nederst i I dag. Fjern de kort du ikke vil have med, og gem eller del resten ét ad gangen, alle på én gang eller som en video. Det hele bliver lavet på din telefon. Tidligere år er der også. Planter der døde i løbet af året, kommer aldrig med på et kort."
+                "En række billeder af dit år med dine planter: hvor mange planter du har tilføjet, og hvor de kom fra, hvordan dine stiklinger klarede sig, hvilken der var hurtigst til at slå rødder, hvilket medie der virkede bedst, hvilken plante du har taget flest billeder af, én plantes første og sidste billede i året side om side, og en collage. Du åbner det fra <b>Dit år</b> under Mere eller nederst i I dag. I december dukker det også op af sig selv på I dag, indtil midten af januar. Du kan skjule det for denne sæson. Fjern de kort du ikke vil have med, og gem eller del resten ét ad gangen, alle på én gang eller som en video. Det hele bliver lavet på din telefon. Tidligere år er der også. Planter der døde i løbet af året, kommer aldrig med på et kort."
               ],
               "opens": [
                 "year"
@@ -470,6 +470,20 @@
               "question": "Hvad er billedpåmindelsen?",
               "answer": [
                 "En gang om måneden får I dag en række, fx <b>5 billeder at tage</b>, for de planter og stiklinger der ikke har fået et billede den måned. Sådan bliver historikken ved med at vokse. Den er slået fra til du slår <b>Månedlig billedpåmindelse</b> til i Indstillinger."
+              ]
+            },
+            {
+              "id": "why-is-there-an-old-photo",
+              "question": "Hvorfor er der et gammelt billede i I dag?",
+              "answer": [
+                "Når en plante har et billede taget på samme dag for et år siden (eller to eller tre) eller for seks måneder siden, viser I dag det ved siden af plantens nyeste billede, så du kan se hvor meget den er vokset. Det nyeste billede skal være mindst 30 dage nyere, og der vises kun én plante, nemlig den med længst tid imellem. Tryk på <b>Før og efter</b> for at lave et kort med de to billeder som du kan dele. Kortet viser hvor længe siden det var, fx <b>For et år siden i dag</b>. Det forsvinder af sig selv i morgen."
+              ]
+            },
+            {
+              "id": "what-anniversary-on-today",
+              "question": "Hvad er årsdagen i I dag?",
+              "answer": [
+                "Når en plante har været hos dig endnu et år, viser I dag én linje med planterne og hvor mange år i en uge. Den går efter den dag du fik planten (<b>Hvornår du fik den</b> i dens formular), så en plante med kun et årstal aldrig får en, og en med en måned uden dag får den i månedens første uge. Skjul skjuler linjen til næste år. Den er ikke noget der skal gøres, så den tæller ikke med i tallet på appens ikon."
               ]
             },
             {

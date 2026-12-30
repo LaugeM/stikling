@@ -20,6 +20,10 @@ Records use the device's camelCase fields. Many examples include only the fields
 
 GUIDs are lowercase with hyphens. Enum values use their string names. Calendar days use `yyyy-MM-dd`. Timestamps include an offset and seven fractional digits. Keep 100 ns precision, since restoring a record can advance its timestamp by a single tick. The clock uses UTC. Formatting uses the invariant culture, with the UI language selected separately for notices.
 
+| File | What to check |
+| --- | --- |
+| `today-memories.json` | Select the old and newest photo, with their local-day ages, and the ordered anniversaries with each put-off key and return day. Compare the promotion year for the local day and personal hidden season. |
+
 ## Sync
 
 In `replaces.json` and `problem.json` the record fields are **strings containing JSON**. Read the strings exactly as supplied. Parsing and reserializing them can lose duplicate keys, change escapes or alter the length. All other record inputs are JSON objects except where the case tests a different type.
