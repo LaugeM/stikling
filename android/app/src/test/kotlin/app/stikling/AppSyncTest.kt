@@ -5,6 +5,7 @@ import app.stikling.account.AccountState
 import app.stikling.account.Accounts
 import app.stikling.account.FakeAuthServer
 import app.stikling.account.FakeTokenStore
+import app.stikling.account.RefreshNotSentException
 import app.stikling.account.RefreshRefusedException
 import app.stikling.account.StoredAccount
 import app.stikling.account.TokenGrant
