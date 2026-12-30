@@ -22,6 +22,7 @@ enum class PlantLayout { List, Grid, Table }
 
 data class PlantActivity(
     val last: Instant?, val watered: LocalDate?, val fed: LocalDate?, val repotted: LocalDate?, val moisture: Int?,
+    val measuredOn: LocalDate?,
 )
 
 /** Read the long logs only for a table or for ordering by activity. */
@@ -46,7 +47,7 @@ suspend fun PlantReader.activity(): Map<String, PlantActivity> {
         val day = logs.maxOfOrNull { it.occurredOn }?.atStartOfDayIn(TimeZone.UTC)
         PlantActivity(listOfNotNull(day, latest[id]).maxOrNull(), water?.occurredOn,
             last(CareKind.Fertilised)?.occurredOn, last(CareKind.Repotted)?.occurredOn,
-            reading?.takeIf { water == null || order.compare(water, it) <= 0 }?.moisture)
+            reading?.takeIf { water == null || order.compare(water, it) <= 0 }?.moisture, reading?.occurredOn)
     }
 }
 
@@ -59,7 +60,8 @@ class PlantOrder(
         val p = row.plant
         p.id to everyday(p.genus, PlantNames.speciesToLookUp(p.species, p.nameQualifier?.name), p.cultivar)
     }
-    private val parents = list.rows.associate { it.plant.id to guid(it.data.text("parentPlantId")) }
+    private val parents = list.parents
+    fun measuredOn(row: PlantRow) = activity[row.plant.id]?.measuredOn
     private val fields = list.fields.associateBy { "field:" + it.id }
     fun everyday(row: PlantRow) = names[row.plant.id]
     private fun generation(row: PlantRow): Int? {
@@ -134,15 +136,15 @@ class PlantOrder(
             val raw = value(row, column, "Cultivar" in settings.columns) ?: return null
             return when {
                 field?.kind == FieldKind.Number || column in setOf("Moisture", "Price", "Generation") ->
-                    raw.replace(',', '.').toDoubleOrNull()?.let { it to "" }
+                    raw.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }?.let { it to "" }
                 field?.kind == FieldKind.Date -> try { 0.0 to LocalDate.parse(raw).toString() } catch (_: IllegalArgumentException) { null }
                 field?.kind == FieldKind.Choice -> {
                     val picks = FieldValues.picks(raw)
-                    field.choices.indexOfFirst { choice -> picks.any { it.equals(choice, true) } }
+                    field.choices.indexOfFirst { choice -> picks.any { it.sameValue(choice) } }
                         .takeIf { it >= 0 }?.toDouble().let { (it ?: Double.MAX_VALUE) to raw }
                 }
                 column in setOf("Origin", "Status", "Medium", "Raised") -> 0.0 to label(row, column)
-                column == "Number" -> 0.0 to Regex("[0-9]+").replace(raw) { it.value.padStart(24, '0') }
+                column == "Number" -> 0.0 to Regex("[0-9]+").replace(raw.removePrefix("#")) { it.value.padStart(24, '0') }
                 column == "Added" -> added(row)?.let { it.toEpochMilliseconds().toDouble() to "" }
                 ranks.isNotEmpty() -> ranks.indexOf(raw).toDouble() to ""
                 else -> 0.0 to raw

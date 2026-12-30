@@ -73,7 +73,7 @@ class PlantRow internal constructor(
 
     fun suits(kind: GoodMonthKind, month: Int) = month in plant.goodMonths?.get(kind.name).orEmpty()
 
-    internal fun likes(need: ViewLikes?) = when (need) {
+    fun likes(need: ViewLikes?) = when (need) {
         null -> true
         ViewLikes.HighHumidity -> humidity == "High"
         ViewLikes.StaysMoist -> water == "EvenlyMoist"
@@ -93,9 +93,12 @@ class PlantRow internal constructor(
 
 private fun String.normalizedCode() = trim().removePrefix("#").trim().lowercase()
 
+internal fun String?.sameValue(other: String?) =
+    this?.let(DotNetText::ignoreCaseKey) == other?.let(DotNetText::ignoreCaseKey)
+
 class PlantList internal constructor(
     val rows: List<PlantRow>, language: String, val places: Places,
-    private val lit: Set<String>, val fields: List<OwnFieldsPageRow>,
+    private val lit: Set<String>, val fields: List<OwnFieldsPageRow>, internal val parents: Map<String, String?>,
 ) {
     val tags = rows.flatMap { it.plant.tags }.mapNotNull(::cleanTag)
         .distinctBy(DotNetText::ignoreCaseKey).sortedBy { it.sortName(language) }
@@ -107,7 +110,8 @@ class PlantList internal constructor(
 
     fun available(query: PlantQuery) = query.copy(
         room = places.find(query.room)?.id, spot = places.find(query.spot)?.id,
-        tags = query.tags.filter { tag -> tags.any { it.equals(tag, true) } },
+        tags = query.tags.mapNotNull { tag -> tags.find { it.sameValue(tag) } }.distinct(),
+        genus = genera.find { it.sameValue(query.genus) } ?: query.genus,
         picks = query.picks.filter { pick -> pick.fieldId == null || fields.any { it.id == pick.fieldId } },
     )
     val rooms = rows.mapNotNull { it.room }.distinctBy { it.id }.sortedBy { it.name.sortName(language) }
@@ -125,13 +129,13 @@ class PlantList internal constructor(
                 (!query.underGrowLight || row.plant.id in underLight) &&
                 (query.lightAt == null || row.light == query.lightAt) &&
                 (query.goodFor == null || row.suits(query.goodFor, month)) &&
-                (if (query.noGenus) row.plant.genus == null else query.genus == null || row.plant.genus.equals(query.genus, true)) &&
+                (if (query.noGenus) row.plant.genus == null else query.genus == null || row.plant.genus.sameValue(query.genus)) &&
                 row.likes(query.likes) &&
-                query.tags.all { tag -> row.plant.tags.any { cleanTag(it).equals(tag, true) } } &&
+                query.tags.all { tag -> row.plant.tags.any { cleanTag(it).sameValue(tag) } } &&
                 query.picks.all { pick ->
                     val value = if (pick.fieldId == null) row.raised else row.fields[pick.fieldId]
                     if (pick.value == null) value == null
-                    else value != null && FieldValues.picks(value).any { it.equals(pick.value, true) }
+                    else value != null && FieldValues.picks(value).any { it.sameValue(DotNetText.trim(pick.value)) }
                 } &&
                 (!query.dormant || row.plant.dormantSince != null) &&
                 (!query.quarantine || row.plant.quarantinedSince != null) &&
@@ -167,9 +171,14 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
         val places = places()
         val lit = live(RecordKinds.growLights) { _, data -> places.find(guid(data.text("placeId")))?.id }.toSet()
         val fields = store.list(space, RecordKinds.ownFields.name).filterNot { it.data.isDeleted() }
-            .map { OwnFieldsPageLoader.definition(it) }.sortedBy { it.name.sortName(language) }
-        return PlantList(rows(language, places) { !it.isDeleted() && !it.flag("livesElsewhere") },
-            language, places, lit, fields)
+            .mapNotNull { try { OwnFieldsPageLoader.definition(it) } catch (_: IllegalArgumentException) { null } }
+            .sortedBy { it.name.sortName(language) }
+        val parents = mutableMapOf<String, String?>()
+        val visible = rows(language, places) {
+            if (!it.isDeleted()) guid(it.text("id"))?.let { id -> parents[id] = guid(it.text("parentPlantId")) }
+            !it.isDeleted() && !it.flag("livesElsewhere")
+        }
+        return PlantList(visible, language, places, lit, fields, parents)
     }
 
     /** The plants the search counts under [tag], for the tag's page, in the list's order. */

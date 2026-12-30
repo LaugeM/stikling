@@ -556,7 +556,7 @@ private fun LazyListScope.section(
                     style = labelStyle(),
                 )
             }
-            if (section.goodMonths.isNotEmpty()) FlowRow {
+            if (section.goodMonths.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((kind, label) in section.goodMonths) {
                     if (onGoodMonth == null) Text(label, style = metaStyle())
                     else TextButton({ onGoodMonth(kind) }, Modifier.heightIn(min = 48.dp)) { Text(label) }
