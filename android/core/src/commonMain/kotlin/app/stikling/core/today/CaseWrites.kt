@@ -15,6 +15,7 @@ import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.PestScope
 import app.stikling.core.model.PestTreatment
 import app.stikling.core.model.RecordReader
+import app.stikling.core.plantform.PlantFormSave
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.setEdits
@@ -201,6 +202,15 @@ object CaseWrites {
         return writes
     }
 
+    /** The plant was looked over on [day] and nothing was found. The check belongs to the plant and not to a case. */
+    fun checkPlant(plant: RawRecord, context: WriteContext, role: CollectionRole, day: LocalDate, note: String?): RecordWrite.New {
+        require(plant.key.space == context.space && context.space.owner == RecordOwner.Collection)
+        require(plant.key.kind == RecordKinds.plants.name && !plant.data.present("deletedAt"))
+        require(role == CollectionRole.Editor) { "This role cannot log a check." }
+        require(day <= today(context))
+        return PlantFormSave.plantCheck(plant.key.id, day, context, ProblemWrites.clean(note))
+    }
+
     /** Deletes a treatment, check or trap count. A history line with photos stays as a plain photo entry. */
     fun removeTreatment(
         treatment: RawRecord, context: WriteContext, role: CollectionRole, lines: List<RawRecord>,
@@ -231,16 +241,22 @@ object CaseWrites {
         }.flatMap { removeTreatment(it, context, role, lines) } + delete(case, context)
     }
 
-    /** A new case from the form, with the plan picked on it and a history line for each plant the pest was seen on. */
+    /**
+     * A new case from the form, with the plan picked on it and a history line for each plant the pest was seen on. The
+     * photos with [photoIds] are of [photoPlant], which counts as a plant it was seen on, and they go on its line.
+     */
     fun openCase(
         context: WriteContext, role: CollectionRole, form: CaseForm, knownPlants: Set<String>, plan: RawRecord? = null,
+        photoPlant: String? = null, photoIds: List<String> = emptyList(),
     ): List<RecordWrite> {
         require(role == CollectionRole.Editor) { "This role cannot open a case." }
         require(context.space.owner == RecordOwner.Collection)
         require(errors(form, today(context)).isEmpty())
         require(form.status == PestCaseStatus.Active && form.resolvedOn == null)
         val id = requireNotNull(guid(context.newId())) { "A new record needs a GUID." }
-        val wanted = wanted(form, knownPlants, emptyList())
+        val shown = photoPlant?.lowercase()
+        val wanted = wanted(form.copy(foundOnPlantIds = form.foundOnPlantIds + listOfNotNull(shown)), knownPlants, emptyList())
+        require(photoIds.isEmpty() || shown in wanted) { "The photos are of a plant the case doesn't cover." }
         val plans = plan?.let { planFields(it, context, form.startedOn) }?.toMap()
         val record = ProblemWrites.newRecord(context.copy(newId = { id }), RecordKinds.pestCases.name) {
             put("pest", form.pest.name); put("startedOn", form.startedOn.toString()); put("status", form.status.name)
@@ -254,7 +270,7 @@ object CaseWrites {
             for (name in listOf("planRepeatAfterDays", "planStartedOn", "planStoppedOn")) put(name, plans?.get(name) ?: JsonNull)
         }
         return listOf<RecordWrite>(record) +
-            wanted.map { foundLine(context, id, form.pest, it, form.startedOn) }
+            wanted.map { foundLine(context, id, form.pest, it, form.startedOn, if (it == shown) photoIds else emptyList()) }
     }
 
     /**
@@ -355,7 +371,9 @@ object CaseWrites {
     }
 
     // PestFoundService.AddLine
-    private fun foundLine(context: WriteContext, caseId: String, pest: Pest, plant: String, day: LocalDate): RecordWrite {
+    private fun foundLine(
+        context: WriteContext, caseId: String, pest: Pest, plant: String, day: LocalDate, photoIds: List<String> = emptyList(),
+    ): RecordWrite {
         val moment = if (today(context) == day) context.now else day.atTime(12, 0).toInstant(context.zone)
         val line = ProblemWrites.Line("PestFound", pestEnglish(pest) + " found", listOf(ProblemWrites.arg(enum = "Pest." + pest.name)))
         return ProblemWrites.newRecord(context, RecordKinds.timeline.name) {
@@ -364,7 +382,7 @@ object CaseWrites {
             put("occurredAt", ProblemWrites.stamp(moment, context.zone.offsetAt(moment))); put("kind", "Change")
             put("text", line.english); put("lines", JsonArray(listOf(line.json()))); put("event", "Pest")
             put("failReason", JsonNull); put("count", JsonNull); put("price", JsonNull)
-            put("photoIds", ProblemWrites.empty); put("relatedType", JsonNull); put("relatedId", JsonNull)
+            put("photoIds", ProblemWrites.strings(photoIds.map { requireNotNull(guid(it)) }.distinct())); put("relatedType", JsonNull); put("relatedId", JsonNull)
             put("pestCaseId", caseId); put("pestTreatmentId", JsonNull); put("comesBackOn", JsonNull)
             put("cameBackDoneOn", JsonNull); put("mentions", JsonNull); put("edits", ProblemWrites.empty)
         }
@@ -427,7 +445,7 @@ object CaseWrites {
 
     private fun ids(ids: List<String>) = ProblemWrites.strings(ids.map { it.lowercase() })
 
-    private fun pestEnglish(pest: Pest) = when (pest) {
+    internal fun pestEnglish(pest: Pest) = when (pest) {
         Pest.SpiderMites -> "Spider mites"
         Pest.Thrips -> "Thrips"
         Pest.FungusGnats -> "Fungus gnats"

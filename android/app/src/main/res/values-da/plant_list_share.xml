@@ -1,0 +1,14 @@
+<resources>
+    <string name="plant_list_share_as_text">Del som tekst</string>
+    <string name="plant_list_share_selected">%1$s er valgt. Kun navnene bliver delt, aldrig rum, priser, hvor de kommer fra, eller tags.</string>
+    <string name="plant_list_share_shown">%1$s vises nu med søgningen og filtrene. Kun navnene bliver delt, aldrig rum, priser, hvor de kommer fra, eller tags.</string>
+    <string name="plant_list_share_nicknames">Tag dine kælenavne med</string>
+    <string name="plant_list_share_footer">Slut med \"%1$s\"</string>
+    <string name="plant_list_share_preview">Det her bliver delt</string>
+    <string name="plant_list_share_button">Del</string>
+    <string name="plant_list_share_failed">Det kunne ikke deles</string>
+    <string name="plant_list_share_unnamed_plant">Plante uden navn</string>
+    <string name="plant_list_share_mark_cuttings">Stiklinger til overs</string>
+    <string name="plant_list_share_mark_up_for_swap">Til bytte</string>
+    <string name="plant_list_share_kept_in_stikling">Samlet i Stikling, stikling.app</string>
+</resources>

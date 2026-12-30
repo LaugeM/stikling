@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="catalogueprint_page_title">Plant catalogue</string>
+    <string name="catalogueprint_heading">Print a catalogue</string>
+    <string name="catalogueprint_intro">A list of your plants to print or save as a PDF, for moving house, insurance or a show. Pick what goes on it. Nothing is saved.</string>
+    <string name="catalogueprint_options_label">What goes in the catalogue</string>
+    <string name="catalogueprint_which_plants">Which plants</string>
+    <string name="catalogueprint_whole_collection">Whole collection</string>
+    <string name="catalogueprint_group_by">Group by</string>
+    <string name="catalogueprint_group_room">Room</string>
+    <string name="catalogueprint_group_genus">Genus</string>
+    <string name="catalogueprint_columns">Columns</string>
+    <string name="catalogueprint_column_photo">Photo</string>
+    <string name="catalogueprint_column_number">Number</string>
+    <string name="catalogueprint_column_botanical">Botanical name</string>
+    <string name="catalogueprint_column_room">Room</string>
+    <string name="catalogueprint_column_received">Day received</string>
+    <string name="catalogueprint_column_price">Price</string>
+    <string name="catalogueprint_paper_label">The catalogue as it will print</string>
+    <string name="catalogueprint_total">Total %1$s</string>
+    <string name="catalogueprint_priced_of">(%1$d of %2$d have a price)</string>
+    <string name="catalogueprint_empty_all">No plants in the collection yet.</string>
+    <string name="catalogueprint_empty_room">No plants in this room.</string>
+    <string name="catalogueprint_print">Print or save as PDF</string>
+    <string name="catalogueprint_include_gone">Also list plants that are gone</string>
+    <string name="catalogueprint_empty_only_gone">No plants in the collection to list.</string>
+    <string name="catalogueprint_no_room">No room</string>
+    <string name="catalogueprint_no_genus">No genus</string>
+    <string name="catalogueprint_gone_group">Gone</string>
+    <string name="catalogueprint_name_unknown">Name unknown</string>
+    <string name="catalogueprint_name_none">Unnamed plant</string>
+    <string name="catalogueprint_add_plant">Add a plant</string>
+    <string name="catalogueprint_preparing">Getting the catalogue ready...</string>
+    <string name="catalogueprint_print_failed">Couldn\'t get the catalogue ready to print. Try again.</string>
+    <string name="catalogueprint_print_changed">The collection or your choices changed. Check the page and print again.</string>
+    <plurals name="catalogueprint_count_line">
+        <item quantity="one">%1$d plant · printed %2$s</item>
+        <item quantity="other">%1$d plants · printed %2$s</item>
+    </plurals>
+    <plurals name="catalogueprint_gone_left_out">
+        <item quantity="one">%1$d that is gone is not listed.</item>
+        <item quantity="other">%1$d that are gone are not listed.</item>
+    </plurals>
+    <plurals name="catalogueprint_gone_listed">
+        <item quantity="one">%1$d of them is gone.</item>
+        <item quantity="other">%1$d of them are gone.</item>
+    </plurals>
+</resources>

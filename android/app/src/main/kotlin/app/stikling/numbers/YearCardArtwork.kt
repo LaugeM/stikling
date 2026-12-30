@@ -22,7 +22,10 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** The only export input: a public-facing card's words and its selected photo ids, not a YearPage. */
-internal data class YearArtwork(val card: YearCardWords, val photos: List<YearPhoto>, val format: YearCardFormat)
+internal data class YearArtwork(val card: YearCardWords, val photos: List<YearPhoto>, val format: YearCardFormat,
+    val subtitle: String? = null, val footer: String = "Stikling", val pin: Boolean = false,
+    val requirePhotos: Boolean = false,
+)
 internal data class DrawnYearArtwork(val bitmap: Bitmap, val missing: Int)
 
 /** Only the existing local photo cache. Never downloads a photo or reads another collection. */
@@ -62,7 +65,7 @@ internal class YearMediaAccess(val app: StiklingApplication, private val owner: 
 /** Draw the same card for the preview, JPEG and video. Crop around the web's saved frame. */
 internal suspend fun drawYearArtwork(spec: YearArtwork, width: Int,
     readPhoto: suspend (String) -> Bitmap?): DrawnYearArtwork {
-    val height = width * spec.format.height / spec.format.width
+    val height = if (spec.pin) width * 3 / 2 else width * spec.format.height / spec.format.width
     val image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     try {
         val scale = width / 1080f
@@ -79,6 +82,7 @@ internal suspend fun drawYearArtwork(spec: YearArtwork, width: Int,
             currentCoroutineContext().ensureActive()
             val bitmap = readPhoto(photo.id)
             if (bitmap == null) {
+                check(!spec.requirePhotos)
                 missing++
                 paint.color = Color.rgb(208, 221, 193)
                 canvas.drawRect(rect, paint)
@@ -108,6 +112,7 @@ internal suspend fun drawYearArtwork(spec: YearArtwork, width: Int,
         val strings = buildList {
             words.heading?.takeIf { it != words.title }?.let { add(it to 46f) }
             add(words.title to 76f)
+            spec.subtitle?.let { add(it to 46f) }
             words.figures.forEach { add("${it.value}  ${it.caption}" to 76f) }
             if (words.before != null && words.after != null) add("${words.before}  →  ${words.after}" to 45f)
             words.line?.let { add(it to 43f) }
@@ -136,7 +141,7 @@ internal suspend fun drawYearArtwork(spec: YearArtwork, width: Int,
         }
         paint.color = green;paint.textSize = 34*scale;paint.typeface = Typeface.create("sans-serif",Typeface.BOLD)
         paint.textAlign = Paint.Align.CENTER
-        canvas.drawText("Stikling",w/2,h-24*scale,paint)
+        canvas.drawText(spec.footer,w/2,h-24*scale,paint)
         return DrawnYearArtwork(image,missing)
     } catch (failure: Throwable) {
         image.recycle()

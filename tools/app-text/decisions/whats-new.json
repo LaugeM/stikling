@@ -174,10 +174,7 @@
     "Dec2026KeepOrPass": "same",
     "Dec2026SavedViews": "same",
     "Dec2026LeaveReasons": "same",
-    "Dec2026LeadUp": {
-      "web": "9f4360f700c0",
-      "leave": "The app doesn't have this yet."
-    },
+    "Dec2026LeadUp": "same",
     "Dec2026NotLogged": {
       "web": "4fd874456e18",
       "leave": "The app doesn't have this yet."
@@ -205,12 +202,10 @@
     },
     "Dec2026ShareCards": {
       "web": "25efa5b37c22",
-      "leave": "The app doesn't have this yet."
+      "en": "Share a plant or propagation as a picture or a silent time-lapse. A 2:3 card can show how you rooted a cutting. You can also share the plant list as text.",
+      "da": "Del en plante eller stikling som et billede eller en video uden lyd. Et kort i 2:3 kan vise hvordan du fik stiklingen til at slå rødder. Du kan også dele plantelisten som tekst."
     },
-    "Dec2026Catalogue": {
-      "web": "e413244d651a",
-      "leave": "The app doesn't have this yet."
-    },
+    "Dec2026Catalogue": "same",
     "Dec2026OpenedUseBy": "same",
     "Dec2026DaysBeforeEating": "same",
     "Nov2026DescribePlant": {
@@ -453,10 +448,7 @@
       "en": "Stikling can now name a plant from a photo. Take or pick one while you add or edit a plant, and tap a suggestion to fill in the name.",
       "da": "Stikling kan nu genkende en plante ud fra et billede. Tag eller vælg et mens du tilføjer eller retter en plante, og tryk på et forslag for at udfylde navnet."
     },
-    "Nov2026PestPhotos": {
-      "web": "7a6679d301e5",
-      "leave": "The app can't add photos to a pest case yet, only to a problem."
-    },
+    "Nov2026PestPhotos": "same",
     "Nov2026PestFoundOn": "same",
     "Nov2026PestHints": "same",
     "Nov2026FirstSignDates": {
@@ -580,10 +572,7 @@
       "web": "2abb4bab9982",
       "leave": "About a fix in the web app."
     },
-    "Nov2026LeafLog": {
-      "web": "a9c34aa4fc00",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026LeafLog": "same",
     "Nov2026RoundFeed": {
       "web": "82133b4f1b8c",
       "leave": "The app doesn't have this yet."
@@ -616,13 +605,16 @@
   "only in the app": {
     "2026-12": [
       {
+        "en": "You can now mark in the app when a plant has buds, is in flower or is done, add past flowerings and log new leaves with photos. Open the menu on the page of a plant or cutting.",
+        "da": "Du kan nu i appen markere når en plante har knopper, blomstrer eller er færdig, tilføje tidligere blomstringer og skrive nye blade ned med billeder. Åbn menuen på plantens eller stiklingens side."
+      },
+      {
         "en": "The guides, Help and this page are now in the app, so you can read them without a connection. You find them under More.",
         "da": "Guiderne, Hjælp og denne side er nu i appen, så du kan læse dem uden forbindelse. Du finder dem under Mere."
       }
     ]
   },
   "pages the app doesn't have": {
-    "swap": "The app has no swap list yet.",
     "scan": "The app can't scan a label yet.",
     "add-photos": "Add photos opens over the tabs from its own row under More, and a link can't open it yet.",
     "today/one-plant": "Just one plant opens over the tabs from Today, and a link can't open it yet."

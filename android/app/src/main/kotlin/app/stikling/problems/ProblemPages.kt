@@ -16,10 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -28,17 +30,20 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.stikling.R
+import app.stikling.core.lights.labels
 import app.stikling.core.model.Plant
 import app.stikling.core.model.ProblemSign
+import app.stikling.core.problems.LeadUpItem
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemRead
 import app.stikling.core.today.CloseOutcome
+import app.stikling.core.today.ProblemUpdateWrites
 import app.stikling.core.today.UpdateTrend
 import app.stikling.core.today.lookAgainChoices
-import kotlinx.datetime.DatePeriod
+import app.stikling.plants.DiaryText
+import app.stikling.settings.LocalUnits
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
-import kotlinx.datetime.plus
 
 private val SignGroups = listOf(
     R.string.problems_sign_group_leaves to listOf(
@@ -119,6 +124,67 @@ internal fun ProblemPage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
             CloseOutcome.entries.firstOrNull { it.name == row.outcome }?.let { Body(words.outcome(it)) }
             nav.photos?.OnLine(row.closedPhotoIds, name, book.today)
         }
+    }
+    row.leadUp?.let { LeadUp(nav, it, ::day) }
+    if (nav.canEdit) Foot(nav, row, plant)
+}
+
+/** What the history and the care log show from before the problem started. It says nothing about the cause. */
+@Composable
+private fun LeadUp(nav: ProblemNav, items: List<LeadUpItem>, day: (LocalDate) -> String) {
+    val words = nav.words
+    val resources = LocalResources.current
+    val language = words.text(R.string.today_language)
+    val units = LocalUnits.current.copy(danish = language == "da")
+    val text = remember(resources, language, units) { DiaryText(resources, language, units.inches) }
+    Heading(words.text(R.string.problems_lead_up_heading))
+    Muted(words.text(R.string.problems_lead_up_hint))
+    if (items.isEmpty()) {
+        Muted(words.text(R.string.problems_lead_up_none))
+        return
+    }
+    Panel {
+        for (item in items) {
+            val said = when (item) {
+                is LeadUpItem.History -> text.lines(item.text, item.lines, item.kind, item.event)
+                is LeadUpItem.Fed -> text.line(item.line)
+                is LeadUpItem.PestNearby -> words.text(R.string.problems_lead_up_pest, words.pest(item.pest), words.name(item.plant).text)
+                is LeadUpItem.Reading ->
+                    words.text(R.string.problems_lead_up_reading, item.placeName, item.values.labels(units).joinToString(" · "))
+            }
+            val case = (item as? LeadUpItem.PestNearby)?.caseId
+            Column(
+                if (case == null) Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+                else Modifier.fillMaxWidth().clickable(enabled = nav.enabled, role = Role.Button) { nav.open(Pages.case(case)) }
+                    .heightIn(min = 48.dp),
+            ) {
+                Label(day(item.day))
+                if (case == null) Body(said.orEmpty())
+                else Text(
+                    said.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary,
+                    textDecoration = TextDecoration.Underline,
+                )
+            }
+        }
+    }
+}
+
+/** Changing what was seen, and deleting the problem, which can be done also when the plant has left the collection. */
+@Composable
+private fun Foot(nav: ProblemNav, row: ProblemRead, plant: Plant) {
+    val words = nav.words
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    if (plant.inCollection) {
+        SecondaryButton(words.text(R.string.problems_problem_change), nav.enabled, { nav.open(Pages.editProblem(row.id)) })
+    }
+    QuietButton(words.text(R.string.problems_problem_delete), nav.enabled, { deleting = true }, danger = true)
+    if (deleting) {
+        val hasPhotos = (row.updates.map { it.photoIds } + listOf(row.openedPhotoIds, row.closedPhotoIds)).any { it.isNotEmpty() }
+        val text = if (hasPhotos) R.string.problems_problem_delete_ask_photos else R.string.problems_problem_delete_ask
+        Confirm(words.text(text), words.text(R.string.problems_problem_delete), {
+            deleting = false
+            nav.save { removeProblem(row.id) }
+        }) { deleting = false }
     }
 }
 
@@ -234,8 +300,6 @@ internal fun LookAgain(nav: ProblemNav, picked: Int, onPick: (Int) -> Unit) {
     )
 }
 
-private fun lookAgainOn(day: LocalDate, choice: Int) = if (choice == 0) null else day.plus(DatePeriod(days = choice))
-
 /** The close sheet: the day it was over, and one button for each way it can end. */
 @Composable
 internal fun ClosePage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
@@ -259,6 +323,20 @@ internal fun ClosePage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
     QuietButton(words.text(R.string.cancel), nav.enabled, nav.back)
 }
 
+/** What can be seen on a plant, under four small headings. */
+@Composable
+internal fun Signs(nav: ProblemNav, seen: List<ProblemSign>, onPick: (List<ProblemSign>) -> Unit) {
+    val words = nav.words
+    Heading(words.text(R.string.problems_sheet_what_do_you_see))
+    for ((group, options) in SignGroups) {
+        Label(words.text(group))
+        Chips(
+            options.map { it to words.sign(it) }, { it in seen },
+            { picked -> onPick(if (picked in seen) seen - picked else seen + picked) },
+        )
+    }
+}
+
 /** ProblemSheet.razor in open mode: something is wrong with a plant. */
 @Composable
 internal fun ReportPage(nav: ProblemNav, book: ProblemBook, plantId: String) {
@@ -280,25 +358,18 @@ internal fun ReportPage(nav: ProblemNav, book: ProblemBook, plantId: String) {
 
     Title(words.text(R.string.problems_problem_somethings_wrong))
     Muted(words.name(plant).text)
-    Heading(words.text(R.string.problems_sheet_what_do_you_see))
-    for ((group, options) in SignGroups) {
-        Label(words.text(group))
-        Chips(
-            options.map { it to words.sign(it) }, { it in seen },
-            { picked -> signs = (if (picked in seen) seen - picked else seen + picked).joinToString(",") { it.name } },
-        )
-    }
+    Signs(nav, seen) { signs = it.joinToString(",") { sign -> sign.name } }
     if (seen.isNotEmpty()) {
         SecondaryButton(words.text(R.string.symptoms_check_button), nav.enabled, { nav.open(Pages.symptoms(plant.id, seen)) })
     }
     Muted(words.text(R.string.problems_sheet_bugs_question, "").trim())
-    QuietButton(words.text(R.string.problems_sheet_open_pest_case), nav.enabled, { nav.open("new:${plant.id}") })
+    QuietButton(words.text(R.string.problems_sheet_open_pest_case), nav.enabled, { nav.open(Pages.newCase(plant.id)) })
     DateButton(words.text(R.string.problems_sheet_since), on, words.date(on), { day = it.toString() }, max = book.today)
     if (target != null) nav.photos.OnForm(nav, target)
     Field(words.text(R.string.problems_sheet_note), note, { note = it }, lines = 3)
     LookAgain(nav, again) { again = it }
     PrimaryButton(words.text(R.string.problems_app_save), nav.enabled && seen.isNotEmpty(), {
-        val look = lookAgainOn(on, again)
+        val look = ProblemUpdateWrites.lookAgainOn(on, again)
         nav.save(After.Open(Pages.problem(""))) { openProblem(plant.id, seen, on, note, look, target) }
     }, Modifier.fillMaxWidth())
     QuietButton(words.text(R.string.cancel), nav.enabled, nav.back)

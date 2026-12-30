@@ -56,6 +56,8 @@ class PlantRow internal constructor(
     val humidity: String?,
     val season: String?,
     val fields: Map<String, String>,
+    /** What the plant is offered for, as stored: "CuttingsToSpare" or "UpForSwap". Null when not offered. */
+    val spare: String? = null,
 ) {
     // Don't infer that a plant with an unfamiliar status has left the collection.
     val active = status != null && plant.inCollection
@@ -259,6 +261,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
                 val field = guid(key) ?: return@mapNotNull null
                 value.string?.trim()?.takeIf { it.isNotEmpty() }?.let { field to it }
             }.toMap(),
+            data.text("spare")?.takeIf { it == "CuttingsToSpare" || it == "UpForSwap" },
         )
     }
 }

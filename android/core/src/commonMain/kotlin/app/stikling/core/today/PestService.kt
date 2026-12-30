@@ -64,6 +64,19 @@ object PestService {
             PestScope.PickedPlants -> plant.id in case.plantIds
         }
 
+    /**
+     * When the plant was last looked over for pests: its own checks, and checks and trap counts on any case that covers
+     * it now. Treatments don't count. Null when never.
+     */
+    fun lastChecked(plant: Plant, cases: List<PestCase>, treatments: List<PestTreatment>, places: Places): LocalDate? {
+        val covering = cases.filter { !it.isDeleted && covers(it, plant, places) }.mapTo(HashSet()) { it.id }
+        return treatments.filter {
+            val check = it.kind == PestTreatmentKind.Checked
+            !it.isDeleted && (check && it.plantId == plant.id ||
+                it.caseId in covering && (check || it.kind == PestTreatmentKind.TrapCount && it.onTrap != null))
+        }.maxOfOrNull { it.occurredOn }
+    }
+
     /** The open cases, or every case when [closed] is asked for. A closed case has no next date. */
     fun describe(data: TodayData, day: LocalDate, language: String, closed: Boolean = false): List<PestCaseView> {
         val treatments = data.pestTreatments.filterNot { it.isDeleted }

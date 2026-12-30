@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="swap_pictures_title">Tilgængelig til bytte</string>
+  <string name="swap_pictures_size">Størrelse</string>
+  <string name="swap_pictures_page">%1$d af %2$d</string>
+  <string name="swap_pictures_alt">Billede %1$d af %2$d af byttelisten</string>
+  <plurals name="swap_pictures_missing">
+    <item quantity="one">%1$d billede er ikke på denne enhed, så der vises et blad i stedet.</item>
+    <item quantity="other">%1$d billeder er ikke på denne enhed, så der vises et blad i stedet.</item>
+  </plurals>
+  <string name="swap_pictures_share">Del</string>
+  <string name="swap_pictures_save">Gem</string>
+  <string name="swap_pictures_saved">Gemt</string>
+  <string name="swap_pictures_draw_failed">Kunne ikke tegne billederne</string>
+  <string name="swap_pictures_export_failed">Billedet kunne ikke laves. Prøv igen.</string>
+  <string name="swap_pictures_save_failed">Filen blev ikke gemt. Prøv igen.</string>
+</resources>

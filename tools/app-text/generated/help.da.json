@@ -666,14 +666,21 @@
               "id": "flowering",
               "question": "Hvordan holder jeg styr på, hvornår en plante blomstrer?",
               "answer": [
-                "Kalenderen <b>Blomstring</b> under Mere viser det, og hvert trin står i plantens historik. Indtil videre markerer du på <a href=\"https://stikling.app\">stikling.app</a>, med den samme konto, at en plante har knopper, blomstrer eller er færdig."
+                "Åbn plantens side, tryk på de tre prikker, og vælg <b>Blomstring</b>. Markér at den har fået en blomsterstængel eller knopper, at den blomstrer, eller at den er færdig med at blomstre, i dag eller på en tidligere dag. Hvert trin kommer i dens historik, og du kan tilføje et billede lige bagefter. En blomstring fra før du begyndte at bruge appen, kan du tilføje med bare en måned under <b>Tilføj en tidligere blomstring</b>. Plantens side viser et mærke mens den har knopper eller blomstrer, og en liste over dens blomstringer. Tryk på en af dem for at fjerne et trin du har markeret ved en fejl."
               ]
             },
             {
               "id": "flowering-calendar-show",
               "question": "Hvad viser blomstringskalenderen?",
               "answer": [
-                "Åbn <b>Blomstring</b> under Mere. Den viser hvad der blomstrer nu, hvad der plejer at blomstre næste måned ud fra dine egne noter, og hele året måned for måned. Den siger aldrig hvad du skal gøre ved det."
+                "Åbn <b>Blomstring</b> under Mere. Den viser hvad der blomstrer nu, hvad der plejer at blomstre næste måned ud fra dine egne noter, og hele året måned for måned. Efter to år med blomstringer står der på plantens side hvornår den plejer at begynde, fx inden april, og der står det også hvis den ikke er begyndt endnu i år. Den siger aldrig hvad du skal gøre ved det."
+              ]
+            },
+            {
+              "id": "variegated",
+              "question": "Hvordan følger jeg en broget plante?",
+              "answer": [
+                "Åbn menuen på plantens eller stiklingens side og vælg <b>Nyt blad</b> hver gang et blad folder sig ud. Tilføj et billede hvis du vil, og vælg hvor broget det er, fra Grønt igen til Helt hvidt. Kortet Blade på siden viser dem, og siger til når det nyeste blad er helt grønt, eller de to sidste blade var mindre brogede hver gang. En stiklings blade følger med over på den plante, den bliver til."
               ]
             },
             {
@@ -696,6 +703,13 @@
         {
           "title": "Nye planter og import",
           "entries": [
+            {
+              "id": "add-lot-plants-at-once",
+              "question": "Kan jeg tilføje mange planter på én gang?",
+              "answer": [
+                "Ja. Åbn <b>Hurtig tilføjelse</b> under Mere. Skriv eller indsæt ét navn pr. linje, eller adskil navnene med komma. Det, du skriver efter et kendt navn, kommer i noterne. Du kan vælge et rum til alle planterne. Se listen igennem, og fjern dem, du ikke vil have med, før du tilføjer resten."
+              ]
+            },
             {
               "id": "identify-from-photo",
               "question": "Kan Stikling sige hvilken plante det er?",
@@ -886,6 +900,13 @@
               "answer": [
                 "Ja, til at give en plante væk med dens historie eller til at gemme. Åbn menuen på plantens side, tryk på Del og udskriv, og vælg <b>Skriv dens historie ud</b>. Du får én side med dens billeder efter dato, dens noter, hvor den kom fra, og hvad der er kommet fra den, og du vælger selv hvad der skal med.",
                 "Androids printvindue åbner, hvor du også kan gemme den som PDF. Hvad planten kostede, og hvem du har givet planter til, kommer ikke med."
+              ]
+            },
+            {
+              "id": "catalogue",
+              "question": "Kan jeg printe en liste over mine planter?",
+              "answer": [
+                "Åbn <b>Print et katalog</b> under Mere. Vælg hele samlingen eller et enkelt rum, gruppér planterne efter rum eller slægt, og vælg, hvad der skal med. Tryk på <b>Print eller gem som PDF</b>."
               ]
             },
             {
@@ -1209,8 +1230,8 @@
               "id": "if-have-several-cuttings-one",
               "question": "Hvad hvis jeg har flere stiklinger i ét glas?",
               "answer": [
-                "Skriv et antal når du starter den, fx 3 knolde i LECA. Så følges de som ét batch, og du kan potte op eller markere som mislykket én eller nogle få ad gangen, efterhånden som de går hver sin vej.",
-                "Når en kommer foran de andre, fx en knold der begynder at slå rødder, åbner du trinnene og trykker på <b>Del i to</b>. Den bliver til en stikling for sig med sit eget trin, knyttet til det batch den kom fra, og batchet beholder resten."
+                "Skriv et antal når du starter den, fx 3 knolde i LECA. Så følges de som én batch, og du kan potte op eller markere som mislykket én eller nogle få ad gangen, efterhånden som de går hver sin vej.",
+                "Når en kommer foran de andre, fx en knold der begynder at slå rødder, åbner du trinnene og trykker på <b>Del i to</b>. Den bliver til en stikling for sig med sit eget trin, knyttet til den batch den kom fra, og batchen beholder resten."
               ]
             }
           ]
@@ -1461,6 +1482,13 @@
               ]
             },
             {
+              "id": "pest-case-photos",
+              "question": "Kan jeg tilføje billeder til en skadedyrssag?",
+              "answer": [
+                "Ja. Når du opretter en sag, eller logger en behandling eller et tjek, kan du tilføje billeder og vælge hvilken plante de viser. De kommer på plantens historik og vises på sagen. En behandling du har logget ved en fejl, kan du fjerne fra dens række i sagen. Fjerner du en behandling eller sletter sagen, bliver billederne på planten."
+              ]
+            },
+            {
               "id": "where-pests-when-have-nothing",
               "question": "Hvor finder jeg skadedyr?",
               "answer": [
@@ -1507,6 +1535,16 @@
               ]
             },
             {
+              "id": "lead-up-on-problem",
+              "question": "Hvad er \"De 30 dage før\" på et problem?",
+              "answer": [
+                "Mens et problem er åbent, viser siden hvad der skete med planten i de 30 dage før det begyndte: om den blev flyttet, ompottet eller gødet, fik nyt vækstmedie eller nyt lys, om der var skadedyr på planter i samme rum, og hvad der blev målt på dens plads. Listen viser kun det der er logget, og siger ikke hvad problemet skyldes."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
               "id": "look-again",
               "question": "Hvad gør \"Se igen\"?",
               "answer": [
@@ -1528,6 +1566,16 @@
         {
           "title": "Behandling",
           "entries": [
+            {
+              "id": "check-plant-without-opening-case",
+              "question": "Kan jeg tjekke en plante uden at åbne en sag?",
+              "answer": [
+                "Ja. Tryk på de tre prikker på plantens side og så på <b>Sundhed</b> og <b>Tjek for skadedyr</b>. <b>Ingen tegn</b> logger at du har set den efter, og plantens side viser så hvornår den sidst blev tjekket. <b>Fandt nogle</b> åbner en sag i stedet. Et tjek i en sag tæller også."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
             {
               "id": "difference-between-treating-watching",
               "question": "Hvad er forskellen på at behandle og at holde øje?",
@@ -1778,7 +1826,7 @@
               "id": "name-check",
               "question": "Kan jeg notere at jeg har tjekket et usikkert navn?",
               "answer": [
-                "Ja. Står der cf., aff. eller sp. i navnet, kan du trykke på <b>Tjek navnet</b> under plantens navn. Vælg datoen og hvordan du tjekkede navnet. Du kan også vælge et af dine billeder af planten, fx et nærbillede af en blomst. Det seneste tjek står under navnet. Du kan stadig se alle dine tjek når du har ændret navnet."
+                "Ja. Står der cf., aff. eller sp. i navnet, kan du trykke på <b>Tjek navnet</b> under plantens navn eller når du har registreret en blomstring. Vælg datoen og hvordan du tjekkede navnet. Du kan også vælge et af dine billeder af planten, fx et nærbillede af en blomst. Det seneste tjek står under navnet. Du kan stadig se alle dine tjek når du har ændret navnet."
               ],
               "related": [
                 "name-note"
@@ -1967,10 +2015,24 @@
               "id": "swap",
               "question": "Hvordan markerer jeg hvad jeg kan bytte?",
               "answer": [
-                "Åbn menuen på plantens side, tryk på Krydsning og bytte og så <b>Til bytte</b>, og vælg stiklinger hvis du kan undvære stiklinger af den, eller planten hvis selve planten er til bytte. For en stikling åbner du dens menu, trykker på <b>Til bytte</b> og skriver hvor mange af stiklingerne du kan undvære. Det kan aldrig være flere end dem der er tilbage, og når du noterer stiklinger som givet væk, bliver de trukket fra det tal først. Listen over det du kan bytte, ligger på stikling.app indtil videre."
+                "Åbn menuen på plantens side, tryk på Krydsning og bytte og så <b>Til bytte</b>, og vælg stiklinger hvis du kan undvære stiklinger af den, eller planten hvis selve planten er til bytte. For en stikling åbner du dens menu, trykker på <b>Til bytte</b> og skriver hvor mange af stiklingerne du kan undvære. Det kan aldrig være flere end dem der er tilbage, og når du noterer stiklinger som givet væk, bliver de trukket fra det tal først. Du finder listen under <b>Tilgængelig til bytte</b> i Mere."
+              ],
+              "opens": [
+                "swap"
               ],
               "related": [
+                "swap-list",
                 "promises"
+              ]
+            },
+            {
+              "id": "swap-list",
+              "question": "Hvad er siden \"Tilgængelig til bytte\"?",
+              "answer": [
+                "Åbn <b>Tilgængelig til bytte</b> under Mere. Du kan kopiere listen eller dele den som tekst eller billeder. Se listen igennem først. Hvis en plante kun har et kælenavn, kommer det altid med."
+              ],
+              "related": [
+                "swap"
               ]
             },
             {
@@ -1991,13 +2053,30 @@
           "title": "Når du deler en plante",
           "entries": [
             {
+              "id": "share-plant-or-cutting",
+              "question": "Hvordan deler jeg en plante eller en stikling?",
+              "answer": [
+                "Åbn menuen på plantens side, tryk på <b>Del og udskriv</b> og så på <b>Del</b>. På en stikling trykker du på <b>Del</b> øverst. Vælg størrelse og billede, ret navnet og teksten og tryk på <b>Lav billede</b>. Tryk så på <b>Del</b> eller <b>Gem</b>. Det virker uden net, og du opretter ikke et offentligt link.",
+                "Vælg <b>Uden billede</b> for at vise et tal i stedet, fx antal dage til de første rødder. Når du retter teksten, gælder det kun for kortet.",
+                "Med to eller flere billeder kan du også lave et før og efter. Tryk på <b>Del</b> og så <b>Før og efter</b>. Det sætter to billeder side om side med datoen på hvert og hvor lang tid der gik imellem. Det starter med det første og det nyeste billede, og du kan skifte dem begge ud.",
+                "Med mindst tre billeder på telefonen kan du vælge <b>Timelapse</b>. Vælg hastighed og størrelse. Tryk på billederne for at tage dem ud eller med igen. Behold mellem 2 og 60. Tryk på <b>Lav en video</b> for at lave en MP4 uden lyd på telefonen. Du kan afbryde undervejs og dele eller gemme den færdige video.",
+                "På en stikling eller en batch laver størrelsen 2:3 i stedet et metodekort: op til tre billeder side om side, de ældste først, hver med sin dag, og under dem navnet, hvordan den startede, hvad den vokser i og hvor mange dage den var om at slå rødder. Kortet tager først det første billede, det der er taget tættest på de første rødder, og det nyeste. Tryk på et billede for at tage det af kortet eller sætte et andet på, op til tre. Du kan ændre hvordan den startede og vækstmediet før du deler. På en plante er 2:3 det almindelige kort, bare højere."
+              ],
+              "related": [
+                "share-link-plants-page"
+              ]
+            },
+            {
               "id": "share-link-plants-page",
               "question": "Kan jeg dele et link til en plantes side?",
               "answer": [
-                "Ja, hvis du er logget ind og kan redigere samlingen. Åbn menuen på plantens side, tryk på <b>Del og udskriv</b> og så <b>Del et link</b>. På en stikling trykker du på <b>Del</b> øverst. Tryk så på <b>Lav link</b>. Du får et link til en side alle kan åbne, uden appen eller en konto, med dens billeder og milepæle fra første dag til nu. Siden følger planten, så nye billeder kommer med efter næste synkronisering.",
+                "Ja, hvis du er logget ind og kan redigere samlingen. Åbn menuen på plantens side, tryk på <b>Del og udskriv</b> og så <b>Del</b>. På en stikling trykker du på <b>Del</b> øverst. Tryk så på <b>Del et link</b> og <b>Lav link</b>. Du får et link til en side alle kan åbne, uden appen eller en konto, med dens billeder og milepæle fra første dag til nu. Siden følger planten, så nye billeder kommer med efter næste synkronisering.",
                 "Du bestemmer hvad der står på den. Dine noter vises kun hvis du slår <b>Vis mine noter</b> til. Når linket er lavet, kan du trykke på et billede for at tage det af siden og ændre navnet og teksten. Siden viser aldrig rummet, prisen, butikken eller personen den kom fra, hvem den gik videre til, dens tags, potter, pleje eller vedhæftede filer.",
                 "<b>Slå linket fra</b> lukker siden inden for få minutter, og det samme sker hvis du sletter planten. Alle der åbner linket, kan så se at den er væk. Slår du det til igen, får du et nyt link. Et link kræver en konto, fordi siden vises fra Stiklings server med de billeder din enhed har sendt op.",
                 "En plante der er pottet op fra en stikling, viser i starten af sin side rodslåningen den kom fra, frem til den dag den blev pottet op. Når du har markeret en plante eller en stikling som givet væk eller solgt, kan den der har linket, gemme en kopi af dens historik i sin egen Stikling."
+              ],
+              "related": [
+                "share-plant-or-cutting"
               ]
             },
             {
@@ -2005,6 +2084,13 @@
               "question": "Hvordan sammenligner jeg lister med en ven?",
               "answer": [
                 "Åbn <b>Sammenlign med en ven</b> under Mere, og indsæt et link eller en liste din ven har sendt. Så ser du hvad de har fra din ønskeliste, og hvad du har fra deres, og derfra kan du sende dem et svar. Der bliver ikke gemt noget om din ven."
+              ]
+            },
+            {
+              "id": "share-list",
+              "question": "Hvordan deler jeg min planteliste?",
+              "answer": [
+                "Tryk på <b>Del som tekst</b> på siden Planter. Tjek listen før du deler. Den viser de planter du har valgt, eller dem du ser med din søgning og dine filtre. Ens navne samles, og numre og byttemærker kommer med. En plante uden botanisk navn står med sit kælenavn. Du vælger selv om andre kælenavne og den sidste linje om Stikling skal med. Rum, priser, hvor planterne kommer fra og tags kommer aldrig med."
               ]
             }
           ]

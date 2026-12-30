@@ -9,7 +9,7 @@ namespace Stikling.Core.Tests.GoldenVectors;
 public partial class GoldenVectors
 {
     [Fact]
-    public Task UpdatesOnAProblemAreCorrectedAndRemovedAlikeOnBothDevices() => ProblemEditsSupport.Run();
+    public Task ProblemsAndTheirUpdatesAreCorrectedAndRemovedAlikeOnBothDevices() => ProblemEditsSupport.Run();
 
     private static class ProblemEditsSupport
     {
@@ -82,12 +82,13 @@ public partial class GoldenVectors
 
         private static readonly object Unknown = new { figures = new object[] { 9, new { text = "untouched" } } };
 
-        private static JsonElement ProblemRow(bool deleted = false, bool closed = false) => Whole<Problem>(Json(new
+        private static JsonElement ProblemRow(
+            bool deleted = false, bool closed = false, string note = "Lower leaves", string[]? signs = null, DateOnly? again = null, int changed = 0) => Whole<Problem>(Json(new
         {
-            id = Id(22), subjectId = Id(1), subjectType = "Plant", startedOn = RoundDay.AddDays(-10), signs = new[] { "YellowLeaves", "BrownTips" },
-            note = "Lower leaves", closedOn = closed ? RoundDay.AddDays(-1) : (DateOnly?)null, outcome = closed ? "GotBetter" : null,
+            id = Id(22), subjectId = Id(1), subjectType = "Plant", startedOn = RoundDay.AddDays(-10), signs = signs ?? ["YellowLeaves", "BrownTips"],
+            note, lookAgainOn = again, closedOn = closed ? RoundDay.AddDays(-1) : (DateOnly?)null, outcome = closed ? "GotBetter" : null,
             timelineEntryId = Id(60), closedTimelineEntryId = closed ? Id(61) : (Guid?)null, createdAt = Before,
-            updatedAt = Before, deletedAt = deleted ? RoundNow.AddDays(-1) : (DateTimeOffset?)null, futureInfo = Unknown
+            updatedAt = Before.AddMinutes(changed), deletedAt = deleted ? RoundNow.AddDays(-1) : (DateTimeOffset?)null, futureInfo = Unknown
         }));
 
         private static JsonElement UpdateRow(bool deleted = false, string note = "Two leaves", string trend = "Same", string[]? did = null, DateOnly? again = null, int changed = 0) =>
@@ -111,7 +112,7 @@ public partial class GoldenVectors
 
             async Task Example(string name, string action, Action<ProblemUpdate>? change = null, bool bringBack = false,
                 JsonElement? problem = null, JsonElement? update = null, JsonElement[]? lines = null, JsonElement? openedUpdate = null,
-                bool photo = false)
+                bool photo = false, Action<Problem>? changeProblem = null, JsonElement? openedProblem = null)
             {
                 var newIds = Enumerable.Range(110, 4).Select(Id).ToArray();
                 var world = new RoundWorld(RoundPerson, newIds, Json(new { }));
@@ -125,7 +126,7 @@ public partial class GoldenVectors
                 var service = new ProblemService(problems, updates, history, world.Time);
 
                 // Both forms were opened before anything was changed somewhere else
-                var opened = Read<Problem>(storedProblem);
+                var opened = Read<Problem>(openedProblem ?? storedProblem);
                 opened.DeletedAt = null;
                 var was = openedUpdate is { } from ? Read<ProblemUpdate>(from) : Read<ProblemUpdate>(storedUpdate);
                 was.DeletedAt = null;
@@ -134,6 +135,13 @@ public partial class GoldenVectors
                 if (action == "add") draft.OccurredOn = RoundDay;
                 change?.Invoke(draft);
                 var form = new { occurredOn = draft.OccurredOn, trend = draft.Trend, did = draft.Did.ToArray(), note = draft.Note, lookAgainOn = draft.LookAgainOn };
+                var problemDraft = opened.Copy();
+                changeProblem?.Invoke(problemDraft);
+                var problemForm = new
+                {
+                    startedOn = problemDraft.StartedOn, signs = problemDraft.Signs.ToArray(), note = problemDraft.Note,
+                    lookAgainOn = problemDraft.LookAgainOn
+                };
                 Guid[] photos = photo ? [Id(91)] : [];
 
                 async Task<string> Save()
@@ -143,10 +151,18 @@ public partial class GoldenVectors
                         await service.RemoveUpdateAsync(Read<ProblemUpdate>(storedUpdate));
                         return "saved";
                     }
+                    if (action == "removeProblem")
+                    {
+                        await service.RemoveAsync(Read<Problem>(storedProblem));
+                        return "saved";
+                    }
                     var edit = new RecordEdit<ProblemUpdate>(was);
-                    async Task<EditOutcome> Try() => action == "add"
-                        ? await service.AddUpdateAsync(opened, draft, photos, problemEdit)
-                        : await service.EditUpdateAsync(opened, draft, edit, problemEdit);
+                    async Task<EditOutcome> Try() => action switch
+                    {
+                        "add" => await service.AddUpdateAsync(opened, draft, photos, problemEdit),
+                        "editProblem" => await service.EditAsync(problemDraft, problemEdit),
+                        _ => await service.EditUpdateAsync(opened, draft, edit, problemEdit)
+                    };
                     try
                     {
                         var outcome = await Try();
@@ -179,7 +195,7 @@ public partial class GoldenVectors
                     .ToArray();
                 cases.Add(new(name, new
                 {
-                    action, now = RoundNow, personId = RoundPerson, newIds, bringBack, photos, form,
+                    action, now = RoundNow, personId = RoundPerson, newIds, bringBack, photos, form, problemForm,
                     openedProblem = Json(opened), openedUpdate = Json(was),
                     stored = new { problems = new[] { storedProblem }, problemUpdates = action == "add" ? [] : new[] { storedUpdate }, timeline = rows }
                 }, new { result, written = result == "saved" ? written : [] }));
@@ -233,7 +249,45 @@ public partial class GoldenVectors
             await Example("a line with photos stays on the history", "remove", lines: [Line(60), Line(62, photo: true)]);
             await Example("removing an update whose line is gone", "remove", lines: [Line(60)]);
 
-            Check("problem-edits.json", "Correcting, adding and removing updates on a problem, also when the records were changed or " +
+            Task Changed(string name, Action<Problem> change, bool bringBack = false, JsonElement? problem = null,
+                JsonElement? opened = null, JsonElement[]? lines = null) =>
+                Example(name, "editProblem", bringBack: bringBack, problem: problem, lines: lines, changeProblem: change, openedProblem: opened);
+
+            await Changed("changing everything that was seen", p =>
+            {
+                p.StartedOn = RoundDay.AddDays(-6);
+                p.Signs = ["Spots", "BrownTips", "Spots"];
+                p.Note = "  Also the new ones  ";
+                p.LookAgainOn = RoundDay.AddDays(8);
+            }, lines: [Line(60, photo: true), Line(62)]);
+            await Changed("a problem that began today", p => (p.StartedOn, p.Note) = (RoundDay, " "));
+            await Changed("a sign from a newer version stays", p => p.Note = "Two leaves", problem: ProblemRow(signs: ["FutureSign", "BrownTips"]));
+            await Changed("clearing the day to look at a problem again", p => p.LookAgainOn = null, problem: ProblemRow(again: RoundDay));
+            await Changed("changing a problem whose line is gone", p => p.Note = "Two leaves", lines: [Line(62)]);
+            await Changed("no signs are left", p => p.Signs = []);
+            await Changed("a problem that begins on a day to come", p => p.StartedOn = RoundDay.AddDays(1));
+            await Changed("looking again before the problem began", p => p.LookAgainOn = RoundDay.AddDays(-11));
+            await Changed("a closed problem is changed", p => p.Note = "Two leaves", problem: ProblemRow(closed: true));
+            await Changed("a closed problem that begins after it ended", p => p.StartedOn = RoundDay, problem: ProblemRow(closed: true));
+            await Changed("another field of the problem was changed somewhere else", p => p.StartedOn = RoundDay.AddDays(-9),
+                problem: ProblemRow(note: "Two leaves", changed: 60), opened: ProblemRow());
+            await Changed("signs were added both here and somewhere else", p => p.Signs = ["YellowLeaves", "BrownTips", "Spots"],
+                problem: ProblemRow(signs: ["YellowLeaves", "BrownTips", "Drooping"], changed: 60), opened: ProblemRow());
+            await Changed("the same field of the problem was changed somewhere else", p => p.Note = "Three leaves",
+                problem: ProblemRow(note: "Four leaves", changed: 60), opened: ProblemRow());
+            await Changed("a problem deleted somewhere else while it was changed", p => p.Note = "Three leaves",
+                problem: ProblemRow(deleted: true), lines: []);
+            await Changed("a deleted problem comes back with what was changed", p => (p.Note, p.StartedOn) = ("Three leaves", RoundDay.AddDays(-9)),
+                bringBack: true, problem: ProblemRow(deleted: true, closed: true), lines: []);
+            await Changed("a deleted problem comes back changed on the line that kept its photos", p => p.Signs = ["Spots"],
+                bringBack: true, problem: ProblemRow(deleted: true), lines: [Line(60, photo: true)]);
+
+            await Example("deleting a problem with its update and lines", "removeProblem");
+            await Example("deleting a closed problem keeps the photos on the history", "removeProblem", problem: ProblemRow(closed: true),
+                lines: [Line(60, photo: true), Line(61), Line(62, photo: true)]);
+            await Example("deleting a problem whose update and lines are gone", "removeProblem", update: UpdateRow(deleted: true), lines: []);
+
+            Check("problem-edits.json", "Changing and deleting a problem, and correcting, adding and removing its updates, also when the records were changed or " +
                 "deleted somewhere else while the form was open.", cases);
         }
     }

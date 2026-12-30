@@ -24,6 +24,7 @@ import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.CaseForm
 import app.stikling.core.today.CaseWrites
 import app.stikling.core.today.CloseOutcome
+import app.stikling.core.today.ProblemForm
 import app.stikling.core.today.UpdateForm
 import app.stikling.photos.PhotoTarget
 import app.stikling.problems.ProblemRecords.collection
@@ -98,6 +99,23 @@ class ProblemsSessionTest {
         assertEquals("In the leaf joints", saved.text("notes"))
         assertTrue("pestCases" to made in queued())
         assertTrue(saves > 0)
+    }
+
+    @Test
+    fun aCheckOfAPlantIsSavedWithoutACaseAndAHelperCannotSaveOne() = runBlocking {
+        session().checkPlant(ProblemRecords.fig, day(-1), " Under the leaves ")
+
+        val saved = all("pestTreatments").single()
+        assertEquals("Checked", saved.text("kind"))
+        assertEquals(ProblemRecords.fig, saved.text("plantId"))
+        assertEquals("00000000-0000-0000-0000-000000000000", saved.text("caseId"))
+        assertEquals(day(-1).toString(), saved.text("occurredOn"))
+        assertEquals("Under the leaves", saved.text("notes"))
+        assertTrue("pestTreatments" to saved.text("id") in queued())
+
+        val helper = session(active = ActiveRecords(role = CollectionRole.Helper))
+        assertTrue(runCatching { helper.checkPlant(ProblemRecords.fig, day(0), "") }.isFailure)
+        assertEquals(1, all("pestTreatments").size)
     }
 
     @Test
@@ -435,6 +453,47 @@ class ProblemsSessionTest {
         assertEquals(emptyList<Any>(), session.load().problems.single().updates)
     }
 
+    private fun withPhoto(photoId: String) = ProblemsSession(
+        store, ActiveRecords(), clock, TimeZone.UTC, "en", saved = { saves++ }, newId = { id(9000 + ++made) },
+        saveWithPhotos = { _, _, plan ->
+            store.saveLocal(plan(store, listOf(StoredPhoto(photoId, 400, 300, null, null, TodayRecords.now))))
+        },
+    )
+
+    private val onForm = PhotoTarget(space, SubjectType.Plant, id(950), draft = true)
+
+    @Test
+    fun aTreatmentsPhotosGoOnThePlantTheyAreOf() = runBlocking {
+        withPhoto(id(77)).treat(ProblemRecords.thrips, TreatInput(PestTreatmentKind.Treated, day(-1), "Soap"), onForm, ProblemRecords.fern)
+
+        assertEquals(1, saves)
+        val treatment = all("pestTreatments").single()
+        val line = all("timeline").single()
+        assertEquals(treatment.text("id"), line.text("pestTreatmentId"))
+        assertEquals("Treated for thrips: Soap", line.text("text"))
+        assertEquals(listOf(id(77)), line.list("photoIds"))
+        val photo = session().load().cases.single { it.id == ProblemRecords.thrips }.photos.single()
+        assertEquals(id(77) to ProblemRecords.fern, photo.id to photo.plant.id)
+        assertEquals(treatment.text("id"), photo.treatmentId)
+    }
+
+    @Test
+    fun aNewCasesPhotosGoOnTheLineForWhereItWasFound() = runBlocking {
+        val form = CaseForm(
+            pest = Pest.Mealybugs, startedOn = day(-1), status = PestCaseStatus.Active, resolvedOn = null,
+            scope = PestScope.Everywhere, placeId = null, plantIds = emptyList(), foundOnPlantIds = emptyList(),
+            intervalDays = 7, notes = null,
+        )
+
+        val made = withPhoto(id(77)).openCase(form, null, onForm, ProblemRecords.fig)
+
+        assertEquals(1, saves)
+        assertEquals(listOf(ProblemRecords.fig), data("pestCases", made).list("foundOnPlantIds"))
+        assertEquals(listOf(id(77)), all("timeline").single().list("photoIds"))
+        val photo = session().load().cases.single { it.id == made }.photos.single()
+        assertEquals(ProblemRecords.fig to null, photo.plant.id to photo.treatmentId)
+    }
+
     @Test
     fun nothingNewGoesOnAPlantThatWasDeletedMeanwhile() = runBlocking {
         val opened = data("problems", ProblemRecords.yellow).toString()
@@ -449,6 +508,29 @@ class ProblemsSessionTest {
     }
 
     @Test
+    fun aProblemIsChangedAndDeletedWithItsUpdates() = runBlocking {
+        addedUpdate()
+        val opened = data("problems", ProblemRecords.yellow).toString()
+
+        session().editProblem(opened, ProblemForm(day(-6), listOf("Spots"), "On two leaves", null))
+
+        val saved = data("problems", ProblemRecords.yellow)
+        assertEquals(listOf("Spots"), saved.list("signs"))
+        assertEquals("On two leaves", saved.text("note"))
+        assertEquals(day(-6).toString(), saved.text("startedOn"))
+        assertEquals("true", saved.text("fromNewerVersion"))
+        // The form the first one opened from is older now, and the same field is changed in both
+        assertThrows(AskFirst::class.java) {
+            runBlocking { session().editProblem(opened, ProblemForm(day(-5), listOf("YellowLeaves"), "On one leaf", null)) }
+        }
+
+        session().removeProblem(ProblemRecords.yellow)
+        for (kind in listOf("problems", "problemUpdates", "timeline"))
+            assertTrue(kind, all(kind).all { it.text("deletedAt") != null })
+        assertEquals(emptyList<Any>(), session().load().problems)
+    }
+
+    @Test
     fun onlyAnEditorChangesAnUpdate() = runBlocking {
         val update = addedUpdate()
         val problem = data("problems", ProblemRecords.yellow).toString()
@@ -456,6 +538,9 @@ class ProblemsSessionTest {
             val other = session(active = ActiveRecords(Login(null), id(98), id(97), role))
             val form = UpdateForm(day(0), "Better", emptyList(), null, null)
             assertThrows(NotAllowedException::class.java) { runBlocking { other.addUpdate(problem, form) } }
+            val seen = ProblemForm(day(-6), listOf("Spots"), null, null)
+            assertThrows(NotAllowedException::class.java) { runBlocking { other.editProblem(problem, seen) } }
+            assertThrows(NotAllowedException::class.java) { runBlocking { other.removeProblem(ProblemRecords.yellow) } }
             assertThrows(NotAllowedException::class.java) { runBlocking { other.editUpdate(problem, update.toString(), form) } }
             assertThrows(NotAllowedException::class.java) { runBlocking { other.removeUpdate(update.text("id")!!) } }
         }

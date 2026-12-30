@@ -87,7 +87,7 @@
     <string name="plant_actions_some_given">Gav nogle væk</string>
     <string name="plant_actions_some_split">Pottede nogle op hver for sig</string>
     <string name="plant_actions_swap_hint">Tilbyd stiklinger eller selve planten</string>
-    <string name="plant_actions_swap_note">Vises på siden \"Tilgængelig til bytte\" på stikling.app. En plante der er væk, står ikke der, men markeringen bliver gemt i tilfælde af at den kommer tilbage.</string>
+    <string name="plant_actions_swap_note">Vises på siden \"Tilgængelig til bytte\". En plante der er væk, står ikke der, men markeringen bliver gemt i tilfælde af at den kommer tilbage.</string>
     <string name="plant_actions_marks">Tags og mærker</string>
     <string name="plant_actions_marks_hint">Tags, kræver en ekstra hånd</string>
     <string name="plant_actions_add_note">Tilføj %1$s til navnet</string>
@@ -145,7 +145,7 @@
     <string name="plant_actions_example_name">Coleus</string>
     <string name="plant_actions_split_numbered">Nummereres når der er flere, fx \"%1$s 1\".</string>
 
-    <string name="plant_actions_delete_ask">Slet %1$s? Er den død eller givet væk, så skriv det i stedet i menuen. Så bliver historikken gemt. Du kan ikke få en slettet plante tilbage.</string>
+    <string name="plant_actions_delete_ask">Slet %1$s? Er den død eller givet væk, så skriv det i stedet i menuen. Så bliver historikken gemt. Du kan sætte den tilbage fra Fjernet for nylig under Mere inden for 30 dage.</string>
     <string name="plant_actions_delete_title">Slet planten?</string>
     <string name="plant_actions_delete_potted">%1$s der står i samme potte, bliver taget ud og får deres egen plads på listen igen.</string>
     <string name="plant_actions_delete_yes">Slet</string>

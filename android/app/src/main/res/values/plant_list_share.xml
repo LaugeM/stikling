@@ -1,0 +1,14 @@
+<resources>
+    <string name="plant_list_share_as_text">Share as text</string>
+    <string name="plant_list_share_selected">The %1$s you selected. Names only, never rooms, prices, where they came from or tags.</string>
+    <string name="plant_list_share_shown">The %1$s shown now, with the search and filters. Names only, never rooms, prices, where they came from or tags.</string>
+    <string name="plant_list_share_nicknames">Include your nicknames</string>
+    <string name="plant_list_share_footer">End with \"%1$s\"</string>
+    <string name="plant_list_share_preview">What will be shared</string>
+    <string name="plant_list_share_button">Share</string>
+    <string name="plant_list_share_failed">Couldn\'t share it</string>
+    <string name="plant_list_share_unnamed_plant">Unnamed plant</string>
+    <string name="plant_list_share_mark_cuttings">Cuttings to spare</string>
+    <string name="plant_list_share_mark_up_for_swap">Up for swap</string>
+    <string name="plant_list_share_kept_in_stikling">Kept in Stikling, stikling.app</string>
+</resources>

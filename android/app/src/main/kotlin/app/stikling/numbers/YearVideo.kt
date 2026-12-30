@@ -9,6 +9,7 @@ import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import app.stikling.core.stats.YEAR_VIDEO_FADE_MILLIS
+import app.stikling.core.stats.YearVideoShot
 import app.stikling.core.stats.yearVideoShots
 import java.io.File
 import java.nio.ByteBuffer
@@ -31,15 +32,34 @@ private fun chooseEncoder(width: Int,height: Int): Pair<String,Int>? =
         }.getOrNull()
     }.firstOrNull()
 
-internal fun yearVideoAvailable(spec: YearArtwork): Boolean {
-    val width = 576
-    return runCatching { chooseEncoder(width,width*spec.format.height/spec.format.width) != null }.getOrDefault(false)
+private fun videoWidth(spec: YearArtwork): Int? {
+    // At 1080 x 1920 the two cards, blend buffer and pixels take 32 MiB before decoding.
+    val sizes = if (spec.requirePhotos && Runtime.getRuntime().maxMemory() >= 256L * 1024 * 1024)
+        listOf(1080, 576) else listOf(576)
+    return sizes.firstOrNull { width ->
+        runCatching { chooseEncoder(width, width * spec.format.height / spec.format.width) != null }.getOrDefault(false)
+    }
 }
+
+internal fun yearVideoAvailable(spec: YearArtwork) = videoWidth(spec) != null
 
 /** Silent local H.264. No network, external encoder or sound. The user's included deck determines the timeline. */
 internal suspend fun makeYearVideo(file: File, specs: List<YearArtwork>, media: YearMediaAccess, progress: (Float) -> Unit) {
     require(specs.size>=2 && specs.all { it.format == specs.first().format })
-    val w = 576; val h = w*specs.first().format.height/specs.first().format.width
+    encodeCards(file, specs, media, yearVideoShots(specs.map { it.card.id }), YEAR_VIDEO_FADE_MILLIS, progress)
+}
+
+internal suspend fun encodeCards(
+    file: File,
+    specs: List<YearArtwork>,
+    media: YearMediaAccess,
+    frames: List<YearVideoShot>,
+    fadeMillis: Long,
+    progress: (Float) -> Unit,
+) {
+    require(specs.size >= 2 && frames.size == specs.size && fadeMillis > 0)
+    val w = checkNotNull(videoWidth(specs.first()))
+    val h = w * specs.first().format.height / specs.first().format.width
     val (name,color) = checkNotNull(chooseEncoder(w,h))
     val codec = MediaCodec.createByCodecName(name)
     var muxer: MediaMuxer? = null
@@ -48,7 +68,6 @@ internal suspend fun makeYearVideo(file: File, specs: List<YearArtwork>, media: 
     var codecStarted = false
     val info = MediaCodec.BufferInfo()
     var ended = false
-    val frames = yearVideoShots(specs.map { it.card.id })
     val total = frames.last().startMillis + frames.last().holdMillis
     val count = (total*FPS/1000).toInt()
     val mix = Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
@@ -90,7 +109,7 @@ internal suspend fun makeYearVideo(file: File, specs: List<YearArtwork>, media: 
     }
     try {
         val format = MediaFormat.createVideoFormat(AVC,w,h).apply {
-            setInteger(MediaFormat.KEY_COLOR_FORMAT,color);setInteger(MediaFormat.KEY_BIT_RATE,3_000_000)
+            setInteger(MediaFormat.KEY_COLOR_FORMAT,color);setInteger(MediaFormat.KEY_BIT_RATE, if (w == 1080) 8_000_000 else 3_000_000)
             setInteger(MediaFormat.KEY_FRAME_RATE,FPS);setInteger(MediaFormat.KEY_I_FRAME_INTERVAL,1)
         }
         codec.configure(format,null,null,MediaCodec.CONFIGURE_FLAG_ENCODE)
@@ -108,7 +127,7 @@ internal suspend fun makeYearVideo(file: File, specs: List<YearArtwork>, media: 
             }
             val bg=previous
             val elapsed=at-frames[index].startMillis
-            val alpha=(elapsed*255/YEAR_VIDEO_FADE_MILLIS).toInt().coerceIn(0,255)
+            val alpha=(elapsed*255/fadeMillis).toInt().coerceIn(0,255)
             if (bg!=null && alpha<255) {
                 paint.alpha=255;canvas.drawBitmap(bg,0f,0f,paint)
                 paint.alpha=alpha;canvas.drawBitmap(checkNotNull(current),0f,0f,paint)
