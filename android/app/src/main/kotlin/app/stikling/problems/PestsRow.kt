@@ -38,8 +38,7 @@ internal fun PestsRow(open: Int, onOpen: () -> Unit) {
 @Composable
 internal fun PestsRow(collection: CollectionView?, records: suspend () -> RecordStore, onOpen: () -> Unit) {
     // Keep the count during a refresh, never while a different collection is being read.
-    val open = key(collection?.space) {
-        if (collection == null) return@key 0
+    val open = if (collection == null) 0 else key(collection.space) {
         produceState(0, collection.revision) {
             value = try {
                 withContext(Dispatchers.Default) { openCount(records(), collection.space, TimeZone.currentSystemDefault()) }
