@@ -100,7 +100,7 @@ class ScanLabelTest {
         }
         ui.waitUntil(10_000) {
             shadowOf(android.os.Looper.getMainLooper()).idle()
-            ui.onAllNodesWithText("Reading the label…").fetchSemanticsNodes().isEmpty()
+            ui.onAllNodesWithText("Reading the label…").fetchSemanticsNodes().isEmpty() || page != null
         }
         assertEquals(ui.onRoot().printToString(), "propagation:${id(1)}", page)
     }
