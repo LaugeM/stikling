@@ -81,6 +81,46 @@ class TodayAwayNavigationTest {
     }
 
     @Test
+    fun openSitterSheetBeforeATrip() {
+        seed(plant(), stretch(2, day(1), day(4)))
+        waitFor("Sheet for a plant-sitter")
+        app.onNodeWithText("Sheet for a plant-sitter").performClick()
+        waitFor("A page to print")
+    }
+
+    @Test
+    fun openSitterSheetFromAwayAndComeBack() {
+        seed(plant(), stretch(2, day(-2), day(3)))
+        waitFor("Sheet for a plant-sitter")
+        app.onNodeWithText("Sheet for a plant-sitter").performClick()
+        waitFor("A page to print")
+        app.onNodeWithText("Back").performClick()
+        waitFor("I'm back")
+    }
+
+    @Test
+    fun openTheWeekWhenThereIsACareInterval() {
+        seed(plant(), record("careIntervals",
+            """{"id":"${id(2)}","kind":"Fertilised","every":2,"unit":"Weeks","startsOn":"${day(-60)}"}"""))
+        waitFor("The week ahead")
+        app.onNodeWithText("The week ahead").performClick()
+        waitFor("Back")
+        app.onNodeWithText("Back").performClick()
+        waitFor("Away and quiet time")
+    }
+
+    @Test
+    fun planTimeAwayFromToday() {
+        seed(plant())
+        waitFor("Away and quiet time")
+        app.onNodeWithText("Away and quiet time").performClick()
+        waitFor("Nothing planned")
+        app.onNodeWithText("Back").performClick()
+        waitFor("Away and quiet time")
+        waitGone("Nothing planned")
+    }
+
+    @Test
     fun changeOpensTheFormForOneStretchAndBackReturnsToToday() {
         seed(plant(), stretch(2, day(-2), day(3)))
         waitFor("I'm back")

@@ -81,6 +81,39 @@ class PersonalSettingsScreenTest {
     private fun box(label: String) = app.onNode(hasSetTextAction() and hasText(label))
 
     @Test
+    fun savesThemeModeWithTheWebValue() {
+        open()
+        tap("Dark")
+        waitForStored("theme", "\"Dark\"")
+        app.activityRule.scenario.recreate()
+        waitFor("Dark")
+        tap("System")
+        waitForStored("theme", "\"System\"")
+    }
+
+    @Test
+    fun savesTextSizeWithTheWebValue() {
+        open()
+        tap("Largest")
+        waitForStored("textSize", "\"Largest\"")
+        app.activityRule.scenario.recreate()
+        waitFor("Largest")
+        tap("Normal")
+        waitForStored("textSize", "\"Normal\"")
+    }
+
+    @Test
+    fun keepingTheScreenOnDefaultsToOnAndCanBeTurnedOff() {
+        open()
+        val label = "Keep the screen on during a round"
+        app.onNodeWithText(label).performScrollTo().assertIsOn().performClick()
+        waitForStored("keepScreenOn", "false")
+        app.activityRule.scenario.recreate()
+        waitFor(label)
+        app.onNodeWithText(label).performScrollTo().assertIsOff()
+    }
+
+    @Test
     fun aSwitchIsSavedAndStaysOnWhenThePhoneIsTurned() {
         open()
         app.onNodeWithText("Daily round").performScrollTo().assertIsOff().assertHeightIsAtLeast(48.dp).performClick()
