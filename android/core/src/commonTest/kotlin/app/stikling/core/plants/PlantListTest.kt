@@ -55,7 +55,7 @@ open class PlantListTest {
             val plants = PlantReader(store, store.space, TimeZone.UTC).load("en")
             val queries = Json.decodeFromJsonElement<List<PlantQuery>>(input.getValue("queries"))
             val expected = Json.decodeFromJsonElement<List<List<String>>>(case.getValue("expected"))
-            assertEquals(expected, queries.map { query -> plants.filter(query).map { it.plant.id } })
+            assertEquals(expected, queries.map { query -> plants.filter(query, month = 2).map { it.plant.id } })
             assertEquals("Kitchen / Shelf", plants.rows.first { it.problem }.location)
             assertEquals(listOf("Kitchen"), plants.rooms.map { it.name })
         }

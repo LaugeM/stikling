@@ -19,7 +19,8 @@ public partial class GoldenVectors
             },
             plants = new object[]
             {
-                new { id = Id(1), nickname = "Alice", genus = "Hoya", cultivar = "Bella", tags = new[] { "red" },
+                new { id = Id(1), nickname = "Alice", genus = "Hoya", cultivar = "Bella", tags = new[] { "red", "small" },
+                    light = "Low", likesLight = "BrightIndirect", goodMonths = new Dictionary<string, int[]> { ["Cuttings"] = [2, 7] },
                     nameNote = "EPC 123", collectionNumber = "117a", placeId = Id(22), quarantinedSince = Today },
                 new { id = Id(2), genus = "Monstera", species = "deliciosa", cultivar = "Thai Constellation",
                     favourite = true, placeId = Id(20), dormantSince = Today },
@@ -63,6 +64,16 @@ public partial class GoldenVectors
         Query(search: "117A");
         Query(search: "17a");
         Query(search: "hoya green");
+        void Narrow(string[] tags, LightLevel? lightAt = null, GoodMonthKind? goodFor = null, LikesFilter? likes = null)
+        {
+            queries.Add(new { tags, lightAt, goodFor, likes });
+            var filter = new PlantFilter(Tags: tags, LightAt: lightAt, GoodFor: goodFor, Month: 2, Likes: likes);
+            results.Add(filter.Apply(plants).Select(p => p.Id).ToArray());
+        }
+        Narrow(["RED", "small"], LightLevel.Low, GoodMonthKind.Cuttings, LikesFilter.DarkerThanItLikes);
+        Narrow(["red", "green"]);
+        Narrow([], LightLevel.Medium);
+        Narrow([], goodFor: GoodMonthKind.Pruning);
         var original = new Case("Collection with a merged spot", new { collection, queries }, results);
         var edgePlaces = new object[]
         {
