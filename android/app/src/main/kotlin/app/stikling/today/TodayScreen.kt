@@ -145,6 +145,7 @@ internal fun TodayScreen(
     onStocktake: (() -> Unit)? = null,
     onPlaceAfterMove: (() -> Unit)? = null,
     onWeek: (() -> Unit)? = null,
+    onYear: (() -> Unit)? = null,
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
@@ -224,7 +225,7 @@ internal fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove, onWeek)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove, onWeek, onYear)
             }
         }
     }
@@ -253,6 +254,7 @@ private fun LazyListScope.ready(
     canEdit: Boolean, onStocktake: (() -> Unit)?,
     onPlaceAfterMove: (() -> Unit)?,
     onWeek: (() -> Unit)?,
+    onYear: (() -> Unit)?,
 ) {
     item(key = "heading") { Heading(state.date) }
     notice(signInEnded, tooOld, missingPhotos)
@@ -310,6 +312,13 @@ private fun LazyListScope.ready(
     }
     // An easy day has no such section, also not for what was said about an answer before it was chosen
     if (state.easyEnd == null) comingBack(state.comingBack, comingBack)
+    if (state.easyEnd == null && state.away == null && onYear != null) {
+        item(key = "year") {
+            TextButton(onClick = onYear, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.more_year))
+            }
+        }
+    }
     state.easyEnd?.let { line ->
         item(key = "easy-end") {
             Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {

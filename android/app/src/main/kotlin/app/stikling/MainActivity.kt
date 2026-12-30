@@ -519,7 +519,7 @@ internal fun StiklingApp(
     fun openMore(page: MoreDestination) {
         fromCollection = false
         if (current != Tab.More) {
-            returnToToday = current == Tab.Today && (page == MoreDestination.Sitter || page is WeekPage)
+            returnToToday = current == Tab.Today && (page == MoreDestination.Sitter || page is WeekPage || page == YearDestination)
             covered.removeState(Tab.More.name)
         }
         if (page is MoreDestination.Away) awayNavId++
@@ -757,7 +757,7 @@ internal fun StiklingApp(
                                             canEdit = canEdit, careActions = careActions, awayActions = awayActions, tooOld = sync.tooOld,
                                             missingPhotos = photosLine, easyDay = easyDay, collection = sync.active?.space?.id,
                                             comingBack = comingBackActions, onStocktake = openStocktake,
-                                            onPlaceAfterMove = placeAfterMove, onWeek = openWeek)
+                                            onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = { openMore(YearDestination) })
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                     canEdit = canEdit, onBackup = {
@@ -766,7 +766,7 @@ internal fun StiklingApp(
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay,
                                     collection = sync.active?.space?.id, comingBack = comingBackActions, onStocktake = openStocktake,
-                                    onPlaceAfterMove = placeAfterMove, onWeek = openWeek)
+                                    onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = { openMore(YearDestination) })
                             }
                             sync.active == null && (current != Tab.More || more.current is MoreDestination.CollectionPage) ->
                                 CollectionUnavailable(sync)

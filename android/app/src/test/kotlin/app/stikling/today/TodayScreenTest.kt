@@ -57,6 +57,16 @@ class TodayScreenTest {
         }
     }
 
+    @Test fun theYearOpensFromTheEndOfToday() {
+        var opened = false
+        val state = TodayUi.Ready("Monday", "2 plants", null, null, null, emptyList(), null)
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { TodayScreen(state, null, onYear = { opened = true }) } }
+        }
+        app.onNodeWithText("Your year").performClick()
+        assertEquals(true, opened)
+    }
+
     @Test fun recordCrossHasTheSameGapBelowItAsTheOtherFlowerRows() {
         val flowers = SectionUi("flowers", "Flowers", rows = listOf(
             RowUi("a", "One", thumb = Thumb(ThumbKind.Plant), description = "First flowering plant",
