@@ -58,7 +58,6 @@ private fun UpdateFields(nav: ProblemNav, book: ProblemBook, row: ProblemRead?, 
     val old = remember(update) { update?.let { ProblemUpdateWrites.form(json(it)) } }
     val oldChoice = remember(old) { old?.let(ProblemUpdateWrites::lookAgainChoice) }
     val of = rememberSaveable { words.joined(row?.plant?.let { words.name(it).text }, row?.let { words.signs(it.problem.knownSigns) }) }
-    val hadUpdates = rememberSaveable { row?.updates?.isNotEmpty() == true }
 
     var trend by rememberSaveable { mutableStateOf(old?.trend.orEmpty()) }
     var did by rememberSaveable { mutableStateOf(known(old?.did.orEmpty()).joinToString(",") { it.name }) }
@@ -104,9 +103,11 @@ private fun UpdateFields(nav: ProblemNav, book: ProblemBook, row: ProblemRead?, 
     )
     val id = remember(update) { update?.let { ProblemUpdateWrites.id(json(it)) } }
     val now = id?.let { row?.updates?.firstOrNull { update -> update.id.equals(it, ignoreCase = true) } }
+    // An update deleted somewhere else leaves its photos on the history, and they are still enough to say
+    val hadPhotos = rememberSaveable { now?.photoIds?.size ?: 0 }
     for (name in errors.split(',').filter { it.isNotEmpty() }) ErrorLine(words.updateError(UpdateFormError.valueOf(name)))
     val save: () -> Unit = save@{
-        val onLine = if (hasPhotos) 1 else now?.photoIds?.size ?: 0
+        val onLine = if (hasPhotos) 1 else now?.photoIds?.size ?: hadPhotos
         val wrong = ProblemUpdateWrites.errors(form, startedOn, onLine, book.today)
         errors = wrong.joinToString(",") { it.name }
         if (wrong.isNotEmpty()) return@save nav.question.hide()
@@ -115,12 +116,7 @@ private fun UpdateFields(nav: ProblemNav, book: ProblemBook, row: ProblemRead?, 
     }
     NewerVersion(
         nav.question, remember(words) { UpdateFormWords(words) }, nav.enabled, onBringBack = save, onLeave = nav.drop,
-        goneNote = when {
-            row != null -> null
-            update != null -> words.text(R.string.newer_gone_problem)
-            hadUpdates -> words.text(R.string.newer_gone_updates)
-            else -> null
-        },
+        goneNote = if (row == null) words.text(R.string.newer_gone_problem) else null,
     )
     PrimaryButton(words.text(R.string.problems_app_save), nav.enabled, save, Modifier.fillMaxWidth())
     QuietButton(words.text(R.string.cancel), nav.enabled, nav.back)

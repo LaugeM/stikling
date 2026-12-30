@@ -413,4 +413,25 @@ class ProblemsScreenTest {
         assertEquals("null", all("problemUpdates").single()["deletedAt"].toString())
         assertEquals("null", all("problems").single()["deletedAt"].toString())
     }
+
+    @Test
+    fun anUpdateWithOnlyPhotosCanComeBackWhenItWasDeletedMeanwhile() {
+        putUpdate(photos = "\"${id(77)}\"")
+        val model = model()
+        show(model, "editUpdate:${id(810)}")
+        waitFor("Delete update")
+        app.onNodeWithText("Spreading").performScrollTo().performTextReplacement("")
+        app.onNodeWithText("Worse").performScrollTo().performClick()
+        runBlocking {
+            val stored = store.find(RecordKey(space, "problemUpdates", id(810)))!!.data
+            store.put("problemUpdates", JsonObject(stored + ("deletedAt" to JsonPrimitive("2026-12-17T11:00:00+00:00"))).toString())
+        }
+        model.load()
+        app.waitUntil(10_000) { app.onAllNodesWithText("Delete update").fetchSemanticsNodes().isEmpty() }
+
+        tap("Save")
+
+        // Its photos stayed on the history, so there is still something to say
+        waitFor("This was deleted somewhere else")
+    }
 }

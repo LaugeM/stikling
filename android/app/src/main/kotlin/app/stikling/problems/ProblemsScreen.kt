@@ -198,7 +198,11 @@ internal fun ProblemsScreen(
                 // The form gives way to the page of what it made
                 is After.Open -> {
                     // A form for a new problem that led here is done with too, so Back doesn't return to it
-                    val (reports, under) = path.split('\n').dropLast(1).partition { it.startsWith("report:") }
+                    // and neither is the symptom check that was opened from it
+                    val below = path.split('\n').dropLast(1)
+                    val (reports, under) = below.withIndex().partition { (at, it) ->
+                        it.startsWith("report:") || it.startsWith("symptoms:") && below.getOrNull(at - 1)?.startsWith("report:") == true
+                    }.let { (done, kept) -> done.map { it.value } to kept.map { it.value } }
                     forget(reports, saved = false)
                     forget(listOf(page), saved = true)
                     path = (under + after.page).joinToString("\n")

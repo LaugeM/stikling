@@ -217,11 +217,17 @@ public partial class GoldenVectors
             await Example("a deleted closed problem comes back with the update", "edit", u => u.Note = "Three leaves", bringBack: true,
                 problem: ProblemRow(deleted: true, closed: true), update: UpdateRow(deleted: true), lines: []);
 
+            await Example("the opening line of a problem that comes back kept its photos", "edit", u => u.Note = "Three leaves", bringBack: true,
+                problem: ProblemRow(deleted: true, closed: true), update: UpdateRow(deleted: true), lines: [Line(60, photo: true)]);
+
             await Example("adding to a problem that was closed meanwhile", "add", u => u.Trend = ProblemTrend.Better, problem: ProblemRow(closed: true));
             await Example("adding only a photo", "add", photo: true);
             await Example("adding to a problem that was deleted meanwhile", "add", u => u.Trend = ProblemTrend.Better, problem: ProblemRow(deleted: true), lines: []);
             await Example("a deleted problem comes back with a new update", "add", u => u.Trend = ProblemTrend.Better, bringBack: true,
                 problem: ProblemRow(deleted: true), lines: [], photo: true);
+
+            await Example("a problem that comes back with a new update kept the photos on its opening line", "add",
+                u => u.Trend = ProblemTrend.Better, bringBack: true, problem: ProblemRow(deleted: true), lines: [Line(60, photo: true)]);
 
             await Example("removing an update and its line", "remove");
             await Example("a line with photos stays on the history", "remove", lines: [Line(60), Line(62, photo: true)]);

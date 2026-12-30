@@ -124,7 +124,7 @@ object ProblemUpdateWrites {
             ProblemWrites.timeline(parent, context, form.occurredOn, lines(form), emptyList()) else null
         val pointer = listOfNotNull(added?.let { "timelineEntryId" to JsonPrimitive(it.record.key.id) })
         val saved = update.writes(listOf(CaseWrites.edit(row, context, changed + pointer)), context)
-        return back + saved + listOfNotNull(added ?: line?.let { rewrite(it, context, form) })
+        return back + saved + listOfNotNull(added ?: line?.let { rewrite(it, context, lines(form), form.occurredOn) })
     }
 
     /** Deletes an update and its line on the history. A line with photos stays as a plain photo entry. */
@@ -138,14 +138,18 @@ object ProblemUpdateWrites {
         })
     }
 
-    /** Deleting the problem took its lines off the history, so they are written again when it comes back. */
+    /**
+     * Deleting the problem took its lines off the history, so they are written again when it comes back. An opening line with
+     * photos was kept as a plain photo entry, and it says again what was seen.
+     */
     private fun bringBack(problem: EditBase, context: WriteContext, history: List<RawRecord>): List<RecordWrite> {
         if (!problem.comesBack) return emptyList()
         val data = problem.row.data
         val added = mutableMapOf<String, RecordWrite.New>()
-        if (line(history, data, "timelineEntryId") == null) {
-            val signs = strings(data, "signs").mapNotNull { name -> ProblemSign.entries.firstOrNull { it.name == name } }
-            val lines = ProblemWrites.openedLines(signs, ProblemWrites.run { clean(data.string("note")) })
+        val signs = strings(data, "signs").mapNotNull { name -> ProblemSign.entries.firstOrNull { it.name == name } }
+        val lines = ProblemWrites.openedLines(signs, ProblemWrites.run { clean(data.string("note")) })
+        val opening = line(history, data, "timelineEntryId")
+        if (opening == null) {
             added["timelineEntryId"] = ProblemWrites.timeline(data, context, startedOn(data), lines, emptyList())
         }
         val closed = ProblemWrites.run { data.date("closedOn") }
@@ -153,12 +157,11 @@ object ProblemUpdateWrites {
         if (closed != null && outcome != null && line(history, data, "closedTimelineEntryId") == null)
             added["closedTimelineEntryId"] = ProblemWrites.timeline(data, context, closed, ProblemWrites.closedLines(outcome), emptyList())
         val pointers = added.flatMap { (field, entry) -> data.setEdits(field, JsonPrimitive(entry.record.key.id)) }
-        return problem.writes(listOf(RecordWrite.Edit(problem.row.key, pointers)), context) + added.values
+        return problem.writes(listOf(RecordWrite.Edit(problem.row.key, pointers)), context) + added.values +
+            listOfNotNull(opening?.let { rewrite(it, context, lines, startedOn(data)) })
     }
 
-    private fun rewrite(line: RawRecord, context: WriteContext, form: UpdateForm): RecordWrite {
-        val lines = lines(form)
-        val day = form.occurredOn
+    private fun rewrite(line: RawRecord, context: WriteContext, lines: List<ProblemWrites.Line>, day: LocalDate): RecordWrite {
         val moment = if (today(context) == day) context.now else day.atTime(12, 0).toInstant(context.zone)
         return CaseWrites.edit(line, context, listOf(
             "text" to JsonPrimitive(lines.joinToString("\n") { it.english }), "lines" to JsonArray(lines.map { it.json() }),

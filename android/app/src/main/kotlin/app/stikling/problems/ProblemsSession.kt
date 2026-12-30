@@ -209,11 +209,11 @@ internal class ProblemsSession(
         opened: String, form: UpdateForm, photos: PhotoTarget? = null, answers: EditAnswers = EditAnswers(),
     ): List<RecordWrite> {
         val was = RawRecord.read(space, RecordKinds.problems.name, opened)
-        val plantId = checkNotNull(ProblemUpdateWrites.plantId(was.data))
+        val plantId = checkNotNull(ProblemUpdateWrites.plantId(was.data)).lowercase()
         return writeWithPhotos(plantId, photos) { context, added ->
             val problem = EditBase.of(store.find(was.key), was, answers, context)
-            val onPlant = if (added.isEmpty()) emptyList()
-                else PhotoWrites(context, role).onLine(record(RecordKinds.plants, plantId), added)
+            // Also without photos, since nothing new goes on a plant that was deleted while the form was open
+            val onPlant = PhotoWrites(context, role).onLine(record(RecordKinds.plants, plantId), added)
             onPlant + ProblemUpdateWrites.add(problem, context, role, form, added.map { it.id }, all(RecordKinds.timeline))
         }
     }
@@ -267,6 +267,7 @@ internal class ProblemsSession(
             writes = build(context(), added)
             stored.recordsForWrites(writes, ::ProblemGoneException)
         }
+        if (writes.isNotEmpty()) saved()
         return writes
     }
 

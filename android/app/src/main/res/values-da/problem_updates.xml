@@ -10,7 +10,6 @@
     <string name="problems_update_in_future">Datoen ligger i fremtiden.</string>
     <string name="problems_update_look_again_after">\"Se igen\" skal ligge efter opdateringen.</string>
     <string name="newer_gone_problem">Problemet er også slettet. Det kommer tilbage sammen med opdateringen, men det gør de andre opdateringer ikke.</string>
-    <string name="newer_gone_updates">Opdateringerne blev slettet samtidig og kommer ikke med tilbage.</string>
     <!-- Beside the pests and problems under More -->
     <plurals name="problems_open_count">
         <item quantity="one">%1$d i gang</item>

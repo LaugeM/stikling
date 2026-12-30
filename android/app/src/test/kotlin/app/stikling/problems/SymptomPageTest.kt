@@ -57,6 +57,8 @@ class SymptomPageTest {
     private val clock = object : Clock {
         override fun now(): Instant = TodayRecords.now
     }
+    private var made = 0
+    private var closed = false
     private val pestCase = "There is an open pest case on it"
 
     @Before
@@ -64,10 +66,10 @@ class SymptomPageTest {
 
     private fun show(target: String, active: ActiveRecords = ActiveRecords()) {
         val model = ProblemsViewModel(app.activity.application as Application) {
-            ProblemsSession(store, active, clock, TimeZone.UTC, "en", newId = { id(9000) })
+            ProblemsSession(store, active, clock, TimeZone.UTC, "en", newId = { id(9000 + ++made) })
         }
         app.activityRule.scenario.onActivity {
-            it.setContent { StiklingTheme { ProblemsScreen(target, model, onClose = {}) } }
+            it.setContent { StiklingTheme { ProblemsScreen(target, model, onClose = { closed = true }) } }
         }
         model.load()
     }
@@ -143,6 +145,23 @@ class SymptomPageTest {
         tap("Open a pest case")
 
         waitFor("What you found")
+    }
+
+    @Test
+    fun aCaseOpenedFromTheCheckOfANewProblemIsDoneWithBoth() {
+        show("report:${ProblemRecords.fern}")
+        waitFor("What do you see?")
+        tap("Yellow leaves")
+        tap("What could it be?")
+        waitFor("Open a pest case")
+        tap("Open a pest case")
+        waitFor("What you found")
+        tap("Open case")
+        waitFor("Delete case")
+
+        tap("Back")
+
+        app.waitUntil(5_000) { closed }
     }
 
     @Test

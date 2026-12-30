@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,8 +32,6 @@ import app.stikling.core.problems.SymptomCheck
 import app.stikling.core.problems.SymptomContext
 import app.stikling.core.problems.SymptomFactKind
 import app.stikling.core.problems.WhichLeaves
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * SymptomCheckView.razor, "What could it be?": the few likely causes for the [signs] someone picked, and what to look at for
@@ -52,10 +50,8 @@ internal fun SymptomPage(nav: ProblemNav, book: ProblemBook, plantId: String, si
     // Null until it is answered, and then a meter reading answers it
     var answered by rememberSaveable { mutableStateOf<SoilNow?>(null) }
     var unticked by rememberSaveable { mutableStateOf("") }
-    val context by produceState<SymptomContext?>(null, book, plantId) {
-        value = withContext(Dispatchers.Default) { book.symptoms(plantId) }
-    }
-    val known = context
+    // Worked out before the page is drawn, so it is whole at once and keeps its place when the phone is turned
+    val known = remember(book, plantId) { book.symptoms(plantId) }
     val soil = answered ?: known?.soilFromMeter ?: SoilNow.NotSure
     val out = unticked.split(',').filter { it.isNotEmpty() }.map(SymptomFactKind::valueOf).toSet()
 
@@ -68,7 +64,6 @@ internal fun SymptomPage(nav: ProblemNav, book: ProblemBook, plantId: String, si
     Question(words, R.string.symptoms_question_soil, SymptomWords.soils, soil) { answered = it }
     known?.meterDay?.takeIf { known.soilFromMeter == soil }?.let { Muted(words.text(R.string.symptoms_from_meter, words.date(it))) }
 
-    // The page is drawn before the records are gone through, and then this follows
     if (known == null) return
     if (known.lines.isNotEmpty()) {
         Heading(words.text(R.string.symptoms_knows_heading))

@@ -410,7 +410,7 @@ class ProblemsSessionTest {
         val photo = StoredPhoto(id(77), 400, 300, null, null, TodayRecords.now)
         val target = PhotoTarget(space, SubjectType.Plant, id(950), draft = true)
         var goesTo = ""
-        val session = ProblemsSession(store, ActiveRecords(), clock, TimeZone.UTC, "en", newId = { id(9000 + ++made) },
+        val session = ProblemsSession(store, ActiveRecords(), clock, TimeZone.UTC, "en", saved = { saves++ }, newId = { id(9000 + ++made) },
             saveWithPhotos = { _, plantId, plan ->
                 goesTo = plantId
                 store.saveLocal(plan(store, listOf(photo)))
@@ -418,6 +418,8 @@ class ProblemsSessionTest {
 
         session.addUpdate(data("problems", ProblemRecords.yellow).toString(), UpdateForm(day(0), null, emptyList(), null, null), target)
 
+        // Sync and the other screens are told, as after every other write
+        assertEquals(1, saves)
         assertEquals(ProblemRecords.fern, goesTo)
         assertEquals(ProblemRecords.fern, all("photos").single().text("subjectId"))
         assertEquals(id(77), data("plants", ProblemRecords.fern).text("coverPhotoId"))
@@ -431,6 +433,19 @@ class ProblemsSessionTest {
         assertEquals("Photo", line.text("kind"))
         assertEquals(listOf(id(77)), line.list("photoIds"))
         assertEquals(emptyList<Any>(), session.load().problems.single().updates)
+    }
+
+    @Test
+    fun nothingNewGoesOnAPlantThatWasDeletedMeanwhile() = runBlocking {
+        val opened = data("problems", ProblemRecords.yellow).toString()
+        store.saveLocal(listOf(RawRecord.read(space, "plants",
+            JsonObject(data("plants", ProblemRecords.fern) + ("deletedAt" to JsonPrimitive("2026-12-17T10:00:00+00:00"))).toString())))
+
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { session().addUpdate(opened, UpdateForm(day(0), "Same", emptyList(), null, null)) }
+        }
+        assertEquals(0, all("problemUpdates").size)
+        assertEquals(0, saves)
     }
 
     @Test
