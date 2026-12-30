@@ -322,16 +322,19 @@ public static partial class HistoryText
             what = F("CareWith", what, feed);
         if (a[3].Number is { } litres)
             what = F("CareWater", what, Doses.Water(litres));
-        if (a[4].Text is { } products)
+        if (a[4].Text is { } saved)
+        {
+            var products = ShownNumber.InSavedDoses(saved);
             what = a[5].Text is { } withNote ? F("CareTailNotes", what, products, withNote) : F("CareTail", what, products);
+        }
         else if (a[5].Text is { } note)
             what = F("CareTail", what, note);
 
         var readings = new List<string>();
         if (a[6].Number is { } ec)
-            readings.Add($"EC {ec.ToString("0.0#", CultureInfo.InvariantCulture)}");
+            readings.Add($"EC {ShownNumber.Of(ec, "0.0#")}");
         if (a[7].Number is { } ph)
-            readings.Add($"pH {ph.ToString("0.0#", CultureInfo.InvariantCulture)}");
+            readings.Add($"pH {ShownNumber.Of(ph, "0.0#")}");
         return readings.Count == 0 ? what : $"{what} · {string.Join(" · ", readings)}";
     }
 

@@ -27,6 +27,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.FormSheet
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.account.SignIn
@@ -37,7 +38,11 @@ import app.stikling.edits.sheetOwner
 import app.stikling.photos.*
 import app.stikling.plants.PagePhotos
 import java.io.File
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.*
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 internal val LocalIdentificationSignIn = staticCompositionLocalOf<SignIn?> { null }
 
@@ -314,7 +319,7 @@ private fun IdentifySheet(
                             failed()
                         }
                     }) { Text(stringResource(R.string.identify_take)) }
-                    OutlinedButton({
+                    OutlineButton({
                         try { sources.choose() }
                         catch (_: Exception) { failed() }
                     }) { Text(stringResource(R.string.identify_choose)) }
@@ -339,21 +344,39 @@ private fun ExistingPictures(app: StiklingApplication, target: PhotoTarget, form
     }
     if (waiting.isEmpty() && saved.isEmpty()) return
     val pages = remember(target) { PagePhotos(app.media, target.space) { false } }
+    val zone = TimeZone.currentSystemDefault()
+    val now = Clock.System.now()
+    val several = waiting.size + saved.size > 1
+    @Composable
+    fun label(number: Int, takenAt: Instant) = if (!several) stringResource(R.string.identify_alt) else stringResource(
+        R.string.photos_tile, number,
+        takenText(takenAt.toLocalDateTime(zone).date, now, zone).replaceFirstChar { it.lowercase() },
+    )
     Text(stringResource(R.string.identify_existing))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (photo in waiting.asReversed()) {
+        waiting.asReversed().forEachIndexed { index, photo ->
             val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, photo.id) {
                 value = app.photoCache.decodeFile(photo.thumbnail, 360)
             }
             bitmap?.let {
-                Image(it, stringResource(R.string.identify_alt), Modifier.size(80.dp).clickable(role = Role.Button) {
-                    choose { PhotoConverter.identification(photo.full) }
-                })
+                ExistingPicture(label(index + 1, photo.photo.taken(now, zone).first.instant), { choose { PhotoConverter.identification(photo.full) } }) {
+                    Image(it, null, Modifier.fillMaxSize())
+                }
             }
         }
-        for (photo in saved) pages.Show(photo, stringResource(R.string.identify_alt), Modifier.size(80.dp)) {
-            choose { app.savedJpeg(target, photo.id) }
+        saved.forEachIndexed { index, photo ->
+            ExistingPicture(label(waiting.size + index + 1, checkNotNull(photo.takenAt)), { choose { app.savedJpeg(target, photo.id) } }) {
+                pages.Show(photo, "", Modifier.fillMaxSize())
+            }
         }
+    }
+}
+
+/** One thing to a screen reader, read as [label], whatever is drawn inside. */
+@Composable
+private fun ExistingPicture(label: String, choose: () -> Unit, picture: @Composable () -> Unit) {
+    Box(Modifier.size(80.dp).clickable(role = Role.Button, onClick = choose).semantics { contentDescription = label }) {
+        Box(Modifier.matchParentSize().clearAndSetSemantics {}) { picture() }
     }
 }
 
@@ -384,7 +407,7 @@ internal fun IdentificationResults(
         Text(stringResource(R.string.identify_keep))
     }
     for (name in answer.suggestions) {
-        OutlinedButton({ pick(name) }, Modifier.fillMaxWidth(), enabled = enabled) {
+        OutlineButton({ pick(name) }, Modifier.fillMaxWidth(), enabled = enabled) {
             Column {
                 name.commonNames.firstOrNull()?.let { Text(it) }
                 Text("${name.genus} ${name.species}", fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)

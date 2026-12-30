@@ -62,7 +62,7 @@ internal fun CollectionSwitcher(members: List<Membership>, selected: String, onP
                 modifier = Modifier.selectable(current, role = Role.RadioButton) { onPick(member.id) },
                 leadingContent = { RadioButton(selected = current, onClick = null) },
                 supportingContent = { Text(stringResource(role)) },
-            ) { Text(member.name) }
+            ) { Text(collectionName(member)) }
         }
     }
 }

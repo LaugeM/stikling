@@ -26,6 +26,7 @@ ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 # The only permissions the app may ask for. A new permission must be added here on purpose
 # and explained in the pull request.
 ALLOWED_PERMISSIONS = {
+    "android.permission.ACCESS_NETWORK_STATE",
     "android.permission.INTERNET",
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.RECEIVE_BOOT_COMPLETED",

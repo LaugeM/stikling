@@ -13,6 +13,7 @@ import app.stikling.core.storage.isDeletedToAll
 import app.stikling.core.storage.personId
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
+import app.stikling.core.sync.Membership
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.SyncKinds
 import app.stikling.core.sync.sendsFiles
@@ -27,7 +28,11 @@ private const val PROPAGATIONS = "propagations"
 internal data class OnPhone(val personId: String, val name: String?, val waiting: Waiting)
 
 /** A collection the account can't open any more, and what the phone has of it. The name isn't always known. */
-internal data class Gone(val name: String?, val plants: Int = 0, val propagations: Int = 0, val photos: Int = 0)
+internal data class Gone(
+    val name: String?, val plants: Int = 0, val propagations: Int = 0, val photos: Int = 0,
+    /** Whether the person the data is of owned it, and who else did, for what to call it. */
+    val isOwner: Boolean = false, val ownerName: String? = null,
+)
 
 /** Everything that may exist only on this phone, in numbers for the screen and piece by piece in [items]. */
 internal data class Waiting(
@@ -83,7 +88,7 @@ internal class LocalRemoval(
     private suspend fun check(person: String, images: Set<RecordSpace>, only: RecordSpace? = null): OnPhone {
         val directory = store.directory(person)
         val roles = directory?.collections.orEmpty().filterNot { it.gone }.associate { collectionSpace(person, it.id) to it.role }
-        val names = directory?.collections.orEmpty().associate { collectionSpace(person, it.id) to it.name }
+        val known = directory?.collections.orEmpty().associateBy { collectionSpace(person, it.id) }
         var waiting = Waiting()
         for (space in (store.recordSpaces() + images).filter { it.personId == person }.sortedBy { it.id }) {
             if (only != null && space != only) continue
@@ -132,7 +137,7 @@ internal class LocalRemoval(
                 turnedAway = waiting.turnedAway + refused.count { it.key !in deletedKeys } + uploads.size - waits.size,
                 deletedOnServer = waiting.deletedOnServer + deleted.size,
                 // Signing in again wouldn't bring it back.
-                gone = if (space in roles) waiting.gone else waiting.gone + gone(space, names[space]),
+                gone = if (space in roles) waiting.gone else waiting.gone + gone(space, known[space]),
                 canSend = waiting.canSend || goes || couldGo(space, person, role, unknown, (refused - disowned).map { it.key }, media = true),
                 items = waiting.items + refused + deleted,
                 uploads = waiting.uploads + uploads,
@@ -166,11 +171,12 @@ internal class LocalRemoval(
                 .map { WaitingItem(it.key, "deleted ${it.json.hashCode()}") }
         }
 
-    private suspend fun gone(space: RecordSpace, name: String?): Gone {
+    private suspend fun gone(space: RecordSpace, collection: Membership?): Gone {
         val keys = store.readableKeys(space, setOf(PLANTS, PROPAGATIONS, SyncKinds.PHOTOS))
         suspend fun live(kind: String) = store.findMany(space, kind, keys.filter { it.kind == kind }.map { it.id })
             .count { !it.data.isDeletedToAll() }
-        return Gone(name, live(PLANTS), live(PROPAGATIONS), live(SyncKinds.PHOTOS))
+        return Gone(collection?.name, live(PLANTS), live(PROPAGATIONS), live(SyncKinds.PHOTOS),
+            collection?.isOwner == true, collection?.ownerName)
     }
 
     private fun MediaUpload.item(space: RecordSpace, kind: String) = try {

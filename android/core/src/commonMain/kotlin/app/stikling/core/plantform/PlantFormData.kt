@@ -38,7 +38,7 @@ import kotlin.time.Instant
 class FormField internal constructor(val id: String, val name: String, val kind: FieldKind, val choices: List<String>,
                                      val isLink: Boolean, val several: Boolean) {
     /** Localize a stored number only; leave an unreadable old value and unfinished input as written. */
-    internal fun boxed(stored: String, danish: Boolean): String =
+    fun boxed(stored: String, danish: Boolean): String =
         if (danish && kind == FieldKind.Number && '.' in stored && problem(stored, danish) == null)
             stored.replace('.', ',') else stored
 
@@ -167,7 +167,7 @@ class PlantFormRecords internal constructor(
             rooms = Room.list(places, plants.map { it.plant }, standing, language),
             pots = pots.filterNot { it.first }.map { it.second },
             containers = pots.filter { it.first }.map { it.second },
-            mixes = live(RecordKinds.soilMixes).map { (id, data) -> MixChoice(id, data.webField("name").string.orEmpty(), soilMixRecipe(data), data.webField("retiredOn").let { it != null && it != JsonNull }) }
+            mixes = live(RecordKinds.soilMixes).map { (id, data) -> MixChoice(id, data.webField("name").string.orEmpty(), soilMixRecipe(data, language), data.webField("retiredOn").let { it != null && it != JsonNull }) }
                 .sortedWith(compareBy { it.name.sortName(language) }),
             soilBatches = raw(RecordKinds.soilBatches), mixings = raw(RecordKinds.batchMixings),
             feeds = live(RecordKinds.feeds).map { (id, data) -> FeedChoice(id, data.webField("name").string.orEmpty()) }

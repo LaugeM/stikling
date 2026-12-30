@@ -369,18 +369,19 @@ class SearchLoader(
     private suspend fun catalogueDocs(recordKind: String, kind: SearchKind, fallback: String, language: String) =
         live(recordKind) { id, record ->
             val title = record.text("name") ?: SearchStrings.format(language, fallback)
-            val ingredients = if (kind == SearchKind.Mix) try {
-                // Use the same decimal formatting and enum spellings as the catalogue itself.
-                app.stikling.core.feeds.SoilMixDraft(record).recipe.ifBlank { null }
+            val mix = if (kind == SearchKind.Mix) try {
+                app.stikling.core.feeds.SoilMixDraft(record)
             } catch (_: IllegalArgumentException) {
                 null // A damaged saved mix does not take down unrelated search results.
             } else null
+            // Shown as "2,5 × bark" in Danish, and still found by typing 2.5
+            val ingredients = mix?.recipe(language)?.ifBlank { null }
             val method = if (kind == SearchKind.TreatmentRecipe) record.text("method") else null
             val notes = record.text("notes")?.takeUnless { kind == SearchKind.TreatmentRecipe }
             val extras = if (notes == null) emptyList() else listOf(
                 SearchIndex.Extra(containsFolded(notes), SearchStrings.format(language, "SearchInNotes"), isNotes = true),
             )
-            SearchIndex.Doc(SearchItem(kind, id, title, meta = ingredients), foldNames(title, ingredients, method), extras)
+            SearchIndex.Doc(SearchItem(kind, id, title, meta = ingredients), foldNames(title, ingredients, mix?.recipe("en"), method), extras)
         }
 
     private fun placeDocs(places: Places, language: String): List<SearchIndex.Doc> = buildList {
@@ -455,11 +456,12 @@ class SearchLoader(
             text: String?,
             extras: List<SearchIndex.Extra> = emptyList(),
             opens: String = ownerId,
+            showsNumbers: Boolean = false,
         ) {
             if (text.isNullOrBlank()) return
             val joined = SearchIndex.collapse(text)
             if (joined.isNotEmpty()) {
-                notes += SearchIndex.NoteDoc(id, source, date, ownerType, ownerId, ownerName, label, joined, extras, opens)
+                notes += SearchIndex.NoteDoc(id, source, date, ownerType, ownerId, ownerName, label, joined, extras, opens, showsNumbers)
             }
         }
 
@@ -499,7 +501,8 @@ class SearchLoader(
                 language,
                 if (entry.kind == TimelineKind.Note) "SearchLabelNote" else "SearchLabelUpdate",
             )
-            addNote(entry.id, NoteSource.Timeline, entry.occurredAt, ownerType, entry.subjectId, ownerName, label, shown)
+            addNote(entry.id, NoteSource.Timeline, entry.occurredAt, ownerType, entry.subjectId, ownerName, label, shown,
+                showsNumbers = entry.kind == TimelineKind.Change)
         }
 
         for (log in careLogs) {

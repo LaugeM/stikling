@@ -173,7 +173,8 @@ public sealed class SearchService(
         var recipe = string.IsNullOrWhiteSpace(mix.Recipe) ? null : mix.Recipe;
         var title = string.IsNullOrWhiteSpace(mix.Name) ? Strings.Shared.SearchUnnamedMix : mix.Name.Trim();
         return new(new SearchItem(SearchKind.Mix, mix.Id, title, null, recipe, false, $"soil-mixes?show={mix.Id}"),
-            Names(title, recipe),
+            // Shown as "2,5 × bark" in Danish, and still found by typing 2.5
+            Names(title, recipe, SavedText.InEnglish(() => mix.Recipe)),
             Extras(mix.Notes));
     }
 
@@ -297,8 +298,12 @@ public sealed class SearchService(
                 continue;
 
             var route = owner.Type == SubjectType.Plant ? "plants" : "propagations";
-            Add(entry.Id, $"{route}/{entry.SubjectId}?entry={entry.Id}", NoteSource.Timeline, entry.OccurredAt, owner.Type,
-                entry.SubjectId, owner.Name, entry.Kind == TimelineKind.Note ? Strings.Shared.SearchLabelNote : Strings.Shared.SearchLabelUpdate, null, shown);
+            var isNote = entry.Kind == TimelineKind.Note;
+            var text = SearchIndex.Collapse(shown);
+            if (text.Length > 0)
+                notes.Add(new(entry.Id, $"{route}/{entry.SubjectId}?entry={entry.Id}", NoteSource.Timeline, entry.OccurredAt, owner.Type,
+                    entry.SubjectId, owner.Name, isNote ? Strings.Shared.SearchLabelNote : Strings.Shared.SearchLabelUpdate, text, [],
+                    ShowsNumbers: !isNote));
         }
 
         var ownKinds = CareLabels.Names(allOwnCareKinds);
