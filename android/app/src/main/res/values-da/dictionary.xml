@@ -7,7 +7,7 @@
     <string name="dictionary_groups_heading">Grupper</string>
     <string name="dictionary_families_heading">Alle familier</string>
     <string name="dictionary_group_aroids">Aroider</string>
-    <string name="dictionary_group_prayer_plants">Bønneplanter</string>
+    <string name="dictionary_group_prayer_plants">Bedeplanter</string>
     <string name="dictionary_group_begonias">Begonier</string>
     <string name="dictionary_group_carnivorous">Kødædende planter</string>
     <string name="dictionary_group_cacti">Kaktus</string>
@@ -77,7 +77,6 @@
     <string name="collection_title">Din samling</string>
     <string name="collection_empty">Her er ikke noget at tælle endnu. Tilføj en plante, så viser siden hvad din samling består af.</string>
     <string name="collection_import">eller importér en liste</string>
-    <string name="collection_totals">I alt</string>
     <string name="collection_longest">Længst hos dig</string>
     <string name="collection_propagations">Stiklinger</string>
     <string name="collection_rooting_now">slår rødder nu</string>
@@ -114,7 +113,7 @@
     <string name="plant_names_title">Plantenavne</string>
     <string name="plant_names_hint">De navne der bliver foreslået mens du skriver, følger med appen, så de virker uden net. De dækker hele arumfamilien, bedeplanterne, begonierne, de kødædende planter og slægterne af de fleste andre almindelige stueplanter. Fra store slægter som Ficus og Euphorbia er arterne med et populærnavn med. Populærnavne findes på engelsk og på dansk på en enhed der er sat til dansk, sammen med lister over kultivarer, handelsnavne og populærnavne der er samlet i hånden.</string>
     <string name="dictionary_could_not_load">Planteordbogen kunne ikke læses. Prøv igen.</string>
-    <string name="dictionary_read_failed">Det du har af navnene, kunne ikke læses. Prøv igen.</string>
+    <string name="dictionary_read_failed">Det du har med dette navn, kunne ikke læses. Prøv igen.</string>
     <string name="dictionary_jump_to">Gå til %1$s</string>
     <string name="dictionary_since">Siden %1$s, %2$s</string>
     <string name="dictionary_less_than_month">mindre end en måned</string>

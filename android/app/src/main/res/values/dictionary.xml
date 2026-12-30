@@ -77,7 +77,6 @@
     <string name="collection_title">Your collection</string>
     <string name="collection_empty">Nothing to count yet. Add a plant and this page shows what your collection is made of.</string>
     <string name="collection_import">or import a list</string>
-    <string name="collection_totals">Totals</string>
     <string name="collection_longest">With you longest</string>
     <string name="collection_propagations">Propagations</string>
     <string name="collection_rooting_now">rooting now</string>
@@ -114,7 +113,7 @@
     <string name="plant_names_title">Plant names</string>
     <string name="plant_names_hint">The names suggested while you type come with the app, so they work offline. They cover the aroids, prayer plants, begonias, carnivorous plants and the genera of most other common houseplants in full. From big genera like Ficus and Euphorbia they have the species with an everyday name. Everyday names come in English, and in Danish on a device set to Danish, along with lists of cultivars, trade names and everyday names kept by hand.</string>
     <string name="dictionary_could_not_load">The plant dictionary couldn\'t be read. Try again.</string>
-    <string name="dictionary_read_failed">Couldn\'t read what you have of the names. Try again.</string>
+    <string name="dictionary_read_failed">Couldn\'t read what you have of this name. Try again.</string>
     <string name="dictionary_jump_to">Go to %1$s</string>
     <string name="dictionary_since">Since %1$s, %2$s</string>
     <string name="dictionary_less_than_month">less than a month</string>
