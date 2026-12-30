@@ -125,11 +125,13 @@ internal fun AllPhotosScreen(
         var page by remember { mutableStateOf<AllPhotosPage?>(null) }
         var failed by remember { mutableStateOf(false) }
         val filter = AllPhotosFilter(plantId, roomId, tag)
+        var snapshot by remember(collection.revision, zone) { mutableStateOf<((AllPhotosFilter) -> AllPhotosPage)?>(null) }
         LaunchedEffect(collection.revision, filter, zone) {
             try {
-                page = withContext(Dispatchers.Default) {
-                    readAllPhotos(app, collection.space, language, zone, filter)
-                }
+                val select = snapshot ?: withContext(Dispatchers.Default) {
+                    readAllPhotos(app, collection.space, language, zone)
+                }.also { snapshot = it }
+                page = withContext(Dispatchers.Default) { select(filter) }
                 failed = false
             } catch (e: CancellationException) {
                 throw e
@@ -215,8 +217,8 @@ private class AllPhotosPage(
 
 /** Reads and works out the page off the main thread. The choices come from every photo, not the filtered ones. */
 private suspend fun readAllPhotos(
-    app: StiklingApplication, space: RecordSpace, language: String, zone: TimeZone, filter: AllPhotosFilter,
-): AllPhotosPage {
+    app: StiklingApplication, space: RecordSpace, language: String, zone: TimeZone,
+): (AllPhotosFilter) -> AllPhotosPage {
     val store = app.records.open()
     val reader = RecordReader(zone)
     // A record that can't be read is left out, as the app's other reads leave it out
@@ -228,11 +230,6 @@ private suspend fun readAllPhotos(
     val propagations = store.listReadable(space, RecordKinds.propagations.name).read { reader.decode<Propagation>(it) }
     val photos = store.listReadable(space, RecordKinds.photos.name).read { reader.decode<Photo>(it) }
     val everything = AllPhotos.tiles(photos, plants, propagations, places, language = language)
-    val months = AllPhotos.group(
-        if (filter.isEmpty) everything
-        else AllPhotos.tiles(photos, plants, propagations, places, filter, language),
-        zone,
-    )
     val order = displayNameOrder(language)
     val plantChoices = everything.filter { it.kind == SubjectType.Plant }.distinctBy { it.subjectId }
         .map { it.subjectId to it.name }
@@ -242,7 +239,11 @@ private suspend fun readAllPhotos(
     // Tags are on plants only, so a tag leaves cuttings out; the choices are the tags of pictured plants
     val pictured = everything.filter { it.kind == SubjectType.Plant }.mapTo(HashSet()) { it.subjectId }
     val tagChoices = AllPhotos.tags(plants, pictured).sortedWith(order)
-    return AllPhotosPage(everything, months, plantChoices, roomChoices, tagChoices)
+    return { filter ->
+        val tiles = if (filter.isEmpty) everything
+            else AllPhotos.tiles(photos, plants, propagations, places, filter, language)
+        AllPhotosPage(everything, AllPhotos.group(tiles, zone), plantChoices, roomChoices, tagChoices)
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

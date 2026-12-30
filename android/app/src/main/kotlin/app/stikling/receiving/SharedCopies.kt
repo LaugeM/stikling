@@ -27,8 +27,18 @@ internal class SharedCopies(
     }
 
     suspend fun photo(token: String, id: String) = withContext(Dispatchers.IO) {
-        get(token, id, PhotoRules.MAX_IMAGE_BYTES).also { require(PhotoRules.reads(it)) }
+        repeat(5) { attempt ->
+            try {
+                return@withContext get(token, id, PhotoRules.MAX_IMAGE_BYTES).also { require(PhotoRules.reads(it)) }
+            } catch (e: RateLimited) {
+                if (attempt == 4) throw e
+                delay(e.seconds * 1000L)
+            }
+        }
+        throw LinkFailure(LinkError.Offline)
     }
+
+    private class RateLimited(val seconds: Int) : Exception()
 
     private suspend fun get(token: String, photo: String?, limit: Int): ByteArray {
         require(tokenPattern.matches(token))
@@ -45,6 +55,7 @@ internal class SharedCopies(
             http.readTimeout = 20_000
             when (http.responseCode) {
                 404 -> throw LinkFailure(LinkError.NotFound)
+                429 -> throw RateLimited(http.getHeaderFieldInt("Retry-After", 1).coerceIn(1, 10))
                 410 -> throw LinkFailure(LinkError.Gone)
                 200 -> Unit
                 else -> throw LinkFailure(LinkError.Offline)
