@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="td_button_today_all_emptied">All emptied</string>
+    <string name="td_button_today_emptied">Emptied</string>
+    <string name="td_button_today_water_changed">Changed</string>
+    <string name="td_button_today_emptied_announce">%1$s: emptied</string>
+    <string name="td_button_today_water_changed_announce">%1$s: water changed</string>
+    <string name="td_button_today_put_off_announce">%1$s: put off</string>
+    <string name="td_button_today_row_put_off">Put off</string>
+    <string name="td_button_today_row_put_off_until">Put off until</string>
+    <string name="td_button_today_row_tomorrow">Tomorrow</string>
+    <string name="td_button_today_row_days">%1$s days</string>
+    <string name="td_button_today_row_week">A week</string>
+    <string name="td_button_today_skip_today">Skip today</string>
+    <string name="td_button_today_skip_month">Skip this month</string>
+    <string name="td_button_today_not_this_year">Not this year</string>
+    <string name="td_button_water_start">Start</string>
+    <string name="td_button_photo_row_take_photo_of">Take a photo of %1$s</string>
+    <string name="td_button_photo_row_last_photo">last photo %1$s</string>
+    <string name="td_button_photo_row_no_photos">no photos yet</string>
+    <string name="td_button_lost_track_away">I lost track of watering while I was away</string>
+    <string name="td_button_lost_track_all_plants">All plants</string>
+    <string name="td_button_lost_track_one_room">One room</string>
+    <string name="td_button_lost_track_none">There are no plants there to count from today.</string>
+    <string name="td_button_lost_track_already">Watering already counts from today.</string>
+    <string name="td_button_lost_track_since_when">When did you stop logging?</string>
+    <string name="td_button_lost_track_since_last_watering">Since the last watering I logged</string>
+    <string name="td_button_lost_track_from_day">From a day</string>
+    <string name="td_button_lost_track_start_over">I don\'t know, start over from today</string>
+    <string name="td_button_lost_track_gaps_left_out">Gaps from then until today are left out of the pace. What you logged before still counts.</string>
+    <string name="td_button_lost_track_confirm">Watering will count from today. Earlier waterings stay in the history.</string>
+    <string name="td_button_not_logged_nothing">Nothing to change: the plants have no logged watering to start from, or the stretch is already saved.</string>
+    <string name="td_button_skip_season">Skip this month</string>
+    <string name="td_button_skip_flowering">Not this flowering</string>
+    <string name="td_button_changed">This reminder has changed. Check the list again.</string>
+    <string name="td_button_lost_changed">The plants or their watering changed. Review the selection before saving.</string>
+    <string name="td_button_failed">Couldn\'t save. Please try again.</string>
+    <plurals name="td_button_lost_track_saved_plants">
+        <item quantity="one">Watering counts from today for %1$d plant.</item>
+        <item quantity="other">Watering counts from today for %1$d plants.</item>
+    </plurals>
+    <plurals name="td_button_not_logged_saved_plants">
+        <item quantity="one">Saved for %1$d plant. Gaps until today are left out of the pace.</item>
+        <item quantity="other">Saved for %1$d plants. Gaps until today are left out of the pace.</item>
+    </plurals>
+    <string name="td_button_held_until">Put off until %1$s</string>
+    <string name="td_button_undo">Undo</string>
+    <string name="td_button_undone">The reminder is back.</string>
+    <string name="td_button_review">Review selection</string>
+</resources>

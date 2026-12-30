@@ -278,17 +278,21 @@ class RoundSessionTest {
     }
 
     @Test
-    fun aHelperCannotAnswerARound() = runBlocking {
+    fun aHelperCanWaterButCannotChangeSharedReminders() = runBlocking {
         val active = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Helper)
         store.saveLocal(listOf(
             TodayRecords.record("places", """{"id":"${id(kitchen)}","name":"Kitchen"}""", active.space),
             TodayRecords.record("plants", """{"id":"${id(1)}","placeId":"${id(kitchen)}"}""", active.space),
         ))
-        val round = RoundSession(store, RoundRequest.Room(id(kitchen)), clock, { zone }, "en", active = active)
+        val round = RoundSession(store, RoundRequest.Room(id(kitchen), daily = true), clock, { zone }, "en", active = active)
         round.load()
         round.lookedOver()
         assertNotNull(round.snapshot.failure)
         assertTrue(store.list(active.space, "timeline").isEmpty())
+        round.water()
+        assertTrue(round.snapshot.done)
+        assertEquals(JsonPrimitive(active.personId), store.list(active.space, "careLogs").single().data["createdBy"])
+        assertTrue(store.list(active.space, "putOffs").isEmpty())
     }
 
     @Test

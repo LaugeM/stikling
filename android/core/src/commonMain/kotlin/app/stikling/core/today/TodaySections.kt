@@ -106,6 +106,8 @@ class TodaySections private constructor(
     }
 
     val wateringOn = settings.wateringReminder
+    /** Done watering rows must never bring back a section Today has deliberately put away. */
+    val allowsWaterReplies = wateringOn && !away && !holding && !isEasyDay
     val wateringDue = unlessCut(emptyList()) {
         if (wateringOn) WateringRound(data, day, zone, seasonFactors).due(language) else emptyList()
     }

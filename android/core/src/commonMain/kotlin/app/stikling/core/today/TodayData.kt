@@ -38,6 +38,8 @@ data class TodayData(
     val sitterSheet: SitterSheet = SitterSheet(),
     /** How many live records were left out because this version can't decode them. */
     val unreadable: Int = 0,
+    /** Already decoded for newestPhotos; the Today tab also uses the older ones. */
+    val photos: List<Photo> = emptyList(),
 ) {
     val index by lazy { TodayIndex(careLogs, plantChanges) }
     val propagationCareDays by lazy {

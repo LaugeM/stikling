@@ -39,8 +39,12 @@ import app.stikling.plants.LocalPhoto
 import app.stikling.problems.*
 import kotlinx.coroutines.*
 
+/** Today opens the same editor as a plant, with the two photos actually shown in its memory. */
+internal data class CardPairStart(val before: String, val after: String, val line: String)
+
 @Composable
-internal fun CardScreen(active: ActiveRecords, id: String, propagation: Boolean, link: () -> Unit, close: () -> Unit) {
+internal fun CardScreen(active: ActiveRecords, id: String, propagation: Boolean, link: () -> Unit, close: () -> Unit,
+    start: CardPairStart? = null) {
     val context = LocalContext.current
     val app = context.applicationContext as StiklingApplication
     val media = remember(app, active) { YearMediaAccess(app, active) { app.sync.state.value.active } }
@@ -78,16 +82,16 @@ internal fun CardScreen(active: ActiveRecords, id: String, propagation: Boolean,
         when {
             failed -> ErrorLine(stringResource(R.string.link_screen_load_failed))
             data == null -> Loading()
-            else -> CardEditor(data, media, active, export, save, loaded)
+            else -> CardEditor(data, media, active, export, save, loaded, start)
         }
     }
 }
 
 @Composable
 internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: ActiveRecords, export: CardExport,
-    save: YearSaveController, revision: Long?) {
+    save: YearSaveController, revision: Long?, start: CardPairStart? = null) {
     val prefs = remember { media.app.getSharedPreferences("share-card", 0) }
-    var mode by rememberSaveable { mutableStateOf(CardMode.Picture) }
+    var mode by rememberSaveable { mutableStateOf(if (start == null) CardMode.Picture else CardMode.Pair) }
     var name by rememberSaveable { mutableStateOf(data.name) }
     var caption by rememberSaveable { mutableStateOf(data.words.line.orEmpty()) }
     var pairCaption by rememberSaveable { mutableStateOf<String?>(null) }
@@ -98,7 +102,7 @@ internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: Active
     var playing by rememberSaveable { mutableStateOf(ValueAnimator.areAnimatorsEnabled()) }
     var single by rememberSaveable { mutableStateOf<String?>(null) }
     var noPhoto by rememberSaveable { mutableStateOf(false) }
-    var pair by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    var pair by rememberSaveable { mutableStateOf(start?.let { listOf(it.before, it.after) }) }
     var video by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var pictureSize by rememberSaveable { mutableStateOf(prefs.getString("picture", null) ?: "1:1") }
     var videoSize by rememberSaveable { mutableStateOf(prefs.getString("video", null) ?: "9:16") }
@@ -108,7 +112,7 @@ internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: Active
     val photos = data.photos
     val options = buildList {
         add(CardMode.Picture to stringResource(R.string.share_card_picture))
-        if (photos.size >= 2) add(CardMode.Pair to stringResource(R.string.share_card_pair))
+        if (photos.size >= 2 || start != null && mode == CardMode.Pair) add(CardMode.Pair to stringResource(R.string.share_card_pair))
         if (photos.size >= 3) add(CardMode.Video to stringResource(R.string.share_card_video))
     }
     val current = mode.takeIf { m -> options.any { it.first == m } } ?: CardMode.Picture
@@ -125,7 +129,7 @@ internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: Active
     }
     val context = LocalContext.current
     val line = when (kind) {
-        CardMode.Pair -> pairCaption ?: remember(photos, picked) {
+        CardMode.Pair -> pairCaption ?: start?.takeIf { it.before in picked && it.after in picked }?.line ?: remember(photos, picked) {
             val chosen = photos.filter { it.id in picked }
             apart(chosen.firstOrNull()?.day, chosen.lastOrNull()?.day, context.cardText())
         }
@@ -144,7 +148,7 @@ internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: Active
     if (options.size > 1) Chips(options, { it == current }, { mode = it }, enabled)
     if (plan != null) CardPreview(plan, media, enabled, movie && playing) { playing = !playing }
     if (export.changed) ErrorLine(stringResource(R.string.share_card_changed))
-    if (data.missing > 0) Muted(stringResource(R.string.share_card_missing))
+    if (data.missing > 0 || start != null && current == CardMode.Pair && !valid) Muted(stringResource(R.string.share_card_missing))
     if (photos.any { it.small && it.id in picked }) Muted(stringResource(R.string.share_card_small))
     if (photos.isNotEmpty() && kind == CardMode.Picture) {
         Chips(listOf(true to stringResource(R.string.share_card_none)), { picked.isEmpty() }, {

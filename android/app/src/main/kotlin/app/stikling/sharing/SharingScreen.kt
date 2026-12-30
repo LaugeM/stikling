@@ -30,6 +30,7 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.SyncKinds
 import app.stikling.problems.*
 import app.stikling.share.CardScreen
+import app.stikling.share.CardPairStart
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -64,7 +65,7 @@ internal fun LinkActions(url: String) {
 
 /** The Share sheet owns the subject. Other formats can use it without opening the Link panel. */
 @Composable
-internal fun ShareSheet(active: ActiveRecords, id: String, propagation: Boolean, close: () -> Unit) {
+internal fun ShareSheet(active: ActiveRecords, id: String, propagation: Boolean, start: CardPairStart? = null, close: () -> Unit) {
     var link by rememberSaveable(active, id, propagation) { mutableStateOf(false) }
     val holder = rememberSaveableStateHolder()
     val back = { if (link) link = false else close() }
@@ -72,7 +73,7 @@ internal fun ShareSheet(active: ActiveRecords, id: String, propagation: Boolean,
         Surface(Modifier.fillMaxSize()) {
             holder.SaveableStateProvider(if (link) "link" else "card") {
                 if (link) SharingScreen(active, back, id, propagation)
-                else CardScreen(active, id, propagation, { link = true }, close)
+                else CardScreen(active, id, propagation, { link = true }, close, start)
             }
         }
     }

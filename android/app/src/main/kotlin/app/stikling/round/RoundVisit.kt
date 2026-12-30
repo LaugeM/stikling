@@ -10,7 +10,7 @@ internal class RoundVisit private constructor(val key: String, val saved: Bundle
     var model: RoundViewModel? = null
 
     fun request(active: ActiveRecords?): RoundRequest? {
-        if (active?.canRound != true || key.substringBefore('|') != active.space.id) return null
+        if (active?.canLog != true || key.substringBefore('|') != active.space.id) return null
         return RoundRequest.restore(key.substringAfterLast('|'))
     }
 

@@ -51,7 +51,7 @@ internal class RoundViewModel(
         if (!finishedBeforeRestore) viewModelScope.launch {
             try {
                 val owner = active ?: app.sync.active()
-                check(owner.canRound)
+                check(owner.canLog)
                 val store = app.records.open()
                 val preferences = app.getSharedPreferences("round", Context.MODE_PRIVATE)
                 val round = RoundSession(

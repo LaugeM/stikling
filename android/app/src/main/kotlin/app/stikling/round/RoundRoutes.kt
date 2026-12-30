@@ -25,7 +25,7 @@ import app.stikling.plants.PagePhotos
 internal fun RoundRoute(
     visit: RoundVisit, request: RoundRequest, active: ActiveRecords, onOnePlant: () -> Unit, onClose: () -> Unit,
 ) {
-    val round: RoundViewModel = viewModel(key = visit.key, factory = RoundViewModel.factory(request, active, visit.saved))
+    val round: RoundViewModel = viewModel(key = "${visit.key}|${active.role}", factory = RoundViewModel.factory(request, active, visit.saved))
     SideEffect { visit.model = round }
     if (round.finishedBeforeRestore) {
         LaunchedEffect(round) { onClose() }

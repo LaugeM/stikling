@@ -77,6 +77,7 @@ internal data class RoundSnapshot(
     val today: LocalDate = LocalDate(1, 1, 1),
     /** The id of the photo each plant or cutting is shown by, for those that have one. */
     val covers: Map<String, String> = emptyMap(),
+    val canLookOver: Boolean = true,
 ) {
     val hasHand get() = cards.any(GoingRound::needsHand)
 
@@ -216,7 +217,7 @@ internal class RoundSession(
                         days = days,
                         careLogs = loaded.careLogs,
                         today = day,
-                        covers = covers,
+                        covers = covers, canLookOver = active.canEdit,
                     ).restart(cards.any(GoingRound::needsHand) && handDay() == day.toString())
                         .let { round -> if (reviewing) round.skipped() else round }
                         .stayOn(keep)
@@ -247,6 +248,10 @@ internal class RoundSession(
         act {
             if (day.reading?.value == value) return@act emptyList()
             val replacing = day.reading?.let { store.find(RecordKey(space, RecordKinds.careLogs.name, it.id)) }
+            if (replacing != null && !active.canEdit) {
+                check(app.stikling.core.sync.HelperSync.maySend(replacing.key.kind, replacing.json,
+                    checkNotNull(active.personId), CollectionRole.Helper))
+            }
             listOf(RoundWrites.reading(plant.id, value, replacing, today(), context()))
         }
     }
@@ -279,6 +284,7 @@ internal class RoundSession(
      * ready yet, so its reminder waits instead of telling anyone to water. Tapped again, both are taken back.
      */
     suspend fun lookedOver() {
+        if (!active.canEdit) return alone { error("Editor access required") }
         val (card, day) = current() ?: return
         val looked = day.lookedOverId
         if (looked != null) {
@@ -325,7 +331,7 @@ internal class RoundSession(
             val (writes, next) = store.saveWrites(::canWrite, saved, ::RecordGoneException) {
                 refreshDays()
                 val restarted = snapshot.restart(on)
-                val reopen = endHandled && (request as? RoundRequest.Room)?.daily == true && restarted.queue.isNotEmpty()
+                val reopen = active.canEdit && endHandled && (request as? RoundRequest.Room)?.daily == true && restarted.queue.isNotEmpty()
                 val writes = if (reopen) listOf(putOff(PutOffs.DAILY_ROUND, today())) else emptyList()
                 writes to restarted
             }
@@ -457,7 +463,7 @@ internal class RoundSession(
         endHandled = true
     }
 
-    private fun dailyRoundOpen() = !endHandled && (request as? RoundRequest.Room)?.daily == true
+    private fun dailyRoundOpen() = active.canEdit && !endHandled && (request as? RoundRequest.Room)?.daily == true
 
     private suspend fun finishDailyRound() = putOff(PutOffs.DAILY_ROUND, today().plus(1, DateTimeUnit.DAY))
 
@@ -484,7 +490,7 @@ internal class RoundSession(
     private suspend fun existingPutOff(key: String) =
         store.find(RecordKey(space, RecordKinds.putOffs.name, PutOffs.id(key)))
 
-    private fun canWrite() = active.canRound && isCurrent()
+    private fun canWrite() = active.canLog && isCurrent()
 
     private fun context() = WriteContext(space, clock.now(), zone, createdBy = active.personId, newId = newId)
 

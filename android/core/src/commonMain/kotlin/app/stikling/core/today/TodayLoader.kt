@@ -47,7 +47,7 @@ class TodayLoader(
                 (changes + timeline.filter { it.occurredAt >= since } + latest.values).distinctBy { it.id }
             }
         val photos = reader.read<Photo>(space, kinds.photos).filterNot { it.isReference }
-            .groupBy { it.subjectId }.mapValues { (_, group) -> group.maxBy { it.takenAt } }
+        val newest = photos.groupBy { it.subjectId }.mapValues { (_, group) -> group.maxBy { it.takenAt } }
         val pollen = reader.read<Pollen>(space, kinds.pollen)
         // The flowerings and crosses are only read when there is pollen to offer, as on the web
         val anyPollen = pollen.any { !it.isUsedUp }
@@ -65,7 +65,8 @@ class TodayLoader(
             careLogs = reader.read(space, kinds.careLogs),
             ownCareKinds = reader.read<OwnCareKind>(space, kinds.ownCareKinds),
             feeds = reader.read(space, kinds.feeds),
-            newestPhotos = photos,
+            newestPhotos = newest,
+            photos = photos,
             stretches = stretches,
             lastActivity = activity,
             comingBack = timeline.filter { it.isWaiting },

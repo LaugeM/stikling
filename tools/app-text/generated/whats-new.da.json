@@ -4,6 +4,9 @@
       "month": "2026-12",
       "lines": [
         {
+          "text": "I dag viser et gammelt billede af en plante ved siden af det nyeste og markerer planternes årsdage. I december kan du åbne dit år med dine planter eller skjule det for denne sæson."
+        },
+        {
           "text": "Du kan nu i appen markere når en plante har knopper, blomstrer eller er færdig, tilføje tidligere blomstringer og skrive nye blade ned med billeder. Åbn menuen på plantens eller stiklingens side."
         },
         {
@@ -21,6 +24,9 @@
         {
           "text": "Guiden om at tage en stikling fortæller nu hvad det kan skyldes at en stikling ikke slår rødder, og hvilke planter der kan vokse frem af et blad uden knude.",
           "page": "guides/taking-a-cutting"
+        },
+        {
+          "text": "Fortryder du en vanding på en runde, bliver gødningen fra samme vanding nu også fortrudt."
         },
         {
           "text": "Står der cf., aff. eller sp. i navnet, kan du nu notere hvornår og hvordan du tjekkede det, og tilføje et billede. Du kan se alle dine tjek på plantens side."
@@ -71,6 +77,9 @@
           "text": "Er en plante væk, kan du nu skrive at du mistede sporet af den, at den blev kasseret eller smidt ud på grund af skadedyr, og om du ville have den igen."
         },
         {
+          "text": "Vælg under Velkommen tilbage hvornår du holdt op med at logge vanding, så de tidligere vandinger stadig tæller."
+        },
+        {
           "text": "Dine egne felter kan rumme et link, og i et valgfelt kan du vælge flere, fx de måneder en plante blomstrer i."
         },
         {
@@ -104,6 +113,9 @@
         },
         {
           "text": "Giv planter der kræver en ekstra hånd, et mærke som højt oppe eller tung."
+        },
+        {
+          "text": "Har du mistet overblikket over vandingen, kan du lade appen regne fra i dag."
         },
         {
           "text": "Med \"Bare én plante\" får du én plante at se til."
@@ -164,7 +176,7 @@
           "text": "Log en udsætning af rovmider eller andre nyttedyr på en sag, med datoen, adskilt fra sprøjtning."
         },
         {
-          "text": "Skriv hvilket vand en plante får: postevand, demineraliseret vand eller regnvand. Det vises på plantesitterarket."
+          "text": "Skriv hvilket vand en plante får: postevand, demineraliseret vand eller regnvand. Det vises på Vand planter og på plantesitterarket."
         },
         {
           "text": "Vej en potte når den er tør og lige efter vanding, så du eller en plantesitter kan tjekke den ved at løfte den."
@@ -287,6 +299,9 @@
         },
         {
           "text": "Et bladlog til brogede planter: skriv hvert nyt blad op med et billede og hvor broget det er, og se hvornår en plante begynder at blive grøn igen."
+        },
+        {
+          "text": "På Vand planter hedder gødningen øverst nu Gødning til de andre, og der står hvor mange planter der får deres egen gødning."
         },
         {
           "text": "Planteordbogen har fået alle kaktusser og sukkulenter fra Kews liste med og flere sorter.",

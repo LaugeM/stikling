@@ -79,6 +79,7 @@ import app.stikling.account.AccountState
 import app.stikling.account.RemoveFromPhone
 import app.stikling.account.rememberSignIn
 import app.stikling.careintervals.DoneCareAction
+import app.stikling.today.rememberTodayButtons
 import app.stikling.careintervals.TodayCareActions
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.photos.AddPhotosRoute
@@ -317,6 +318,7 @@ class MainActivity : StiklingActivity() {
                         forgetPlants = { plants.removeState(view.space.id) },
                         onStartRound = { round = RoundVisit(checkNotNull(scope), it) },
                         onOnePlant = startOnePlant,
+                        todayButtons = rememberTodayButtons(app, active, photoLaunchers) { today.refresh(active) },
                         careActions = todayCareActions,
                         awayState = todayAwayState,
                         onImBack = { owner -> today.imBack(owner) },
@@ -443,6 +445,7 @@ internal fun StiklingApp(
     collections: @Composable (() -> Unit) -> Unit = {},
     backup: @Composable (() -> Unit) -> Unit = {},
     onOnePlant: (() -> Unit)? = null,
+    todayButtons: app.stikling.today.TodayButtonActions? = null,
     careActions: TodayCareActions? = null,
     awayState: TodayAwayState = TodayAwayState(),
     onImBack: ((ActiveRecords) -> Unit)? = null,
@@ -508,7 +511,7 @@ internal fun StiklingApp(
     fun openMore(page: MoreDestination) {
         fromCollection = false
         if (current != Tab.More) {
-            returnToToday = current == Tab.Today && (page == MoreDestination.Sitter || page is WeekPage || page == YearDestination)
+            returnToToday = current == Tab.Today && (page == MoreDestination.Sitter || page is WeekPage || page == YearDestination || page is SeasonYearDestination)
             covered.removeState(Tab.More.name)
         }
         if (page is MoreDestination.Away) awayNavId++
@@ -657,10 +660,17 @@ internal fun StiklingApp(
             }
             val report: (String) -> Unit = { plantId -> openProblems(ProblemPages.report(plantId)) }
             CompositionLocalProvider(
+                app.stikling.watering.LocalWaterStart provides if (sync.active?.canLog == true) ({
+                    todayPagesIn = collection.space.id
+                    todayPages = listOf(app.stikling.watering.waterPage(fromToday = true))
+                }) else null,
+                app.stikling.watering.LocalWaterPlants provides { selectTab(Tab.Plants) },
+                app.stikling.watering.LocalCardRound provides onStartRound.takeIf { sync.active?.canLog == true },
                 LocalMapRound provides { request -> if (sync.active?.canRound == true) onStartRound(request) },
                 LocalUnsavedForms provides unsaved,
                 app.stikling.identify.LocalIdentificationSignIn provides signIn,
                 LocalOpenProblem provides ::openProblems,
+                app.stikling.today.LocalTodayButtons provides todayButtons,
                 LocalRowPhotos provides rowPhotos(sync.active?.space, collection.revision),
                 LocalReportProblem provides report.takeIf { sync.active?.canEdit == true },
             ) { key(current, searchOpen) {
@@ -696,7 +706,7 @@ internal fun StiklingApp(
                                         todayPages = listOf(it)
                                     }
                                 }
-                                val start = onStartRound.takeIf { sync.active?.canRound == true }
+                                val start = onStartRound.takeIf { sync.active?.canLog == true }
                                 val one = onOnePlant.takeIf { sync.active?.canLog == true }
                                 val placeAfterMove: (() -> Unit)? = if (sync.active?.canEdit == true) ({
                                     todayPagesIn = collection.space.id
@@ -729,6 +739,11 @@ internal fun StiklingApp(
                                         }
                                     }
                                 }
+                                val memories = app.stikling.today.rememberMemoryActions(sync.active, sync.settingsReady, collection.revision) { id ->
+                                    todayPagesIn = collection.space.id
+                                    todayPages = listOf("plant:$id")
+                                }
+                                val openYear: (Int?) -> Unit = { year -> openMore(year?.let(::SeasonYearDestination) ?: YearDestination) }
                                 val easyDay = personalSettings?.let { settings ->
                                     EasyDay(settings.ui.troubles[PersonalSetting.EasyDay], settings.ui.savingEasyDay) { on ->
                                         settings.choose(PersonalSetting.EasyDay) { today -> setEasyDay(today.takeIf { on }) }
@@ -747,7 +762,7 @@ internal fun StiklingApp(
                                             canEdit = canEdit, careActions = careActions, awayActions = awayActions, tooOld = sync.tooOld,
                                             missingPhotos = photosLine, easyDay = easyDay, collection = sync.active?.space?.id,
                                             comingBack = comingBackActions, onStocktake = openStocktake,
-                                            onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = { openMore(YearDestination) })
+                                            onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = openYear, memoryActions = memories)
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                     canEdit = canEdit, onBackup = {
@@ -756,7 +771,7 @@ internal fun StiklingApp(
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay,
                                     collection = sync.active?.space?.id, comingBack = comingBackActions, onStocktake = openStocktake,
-                                    onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = { openMore(YearDestination) })
+                                    onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = openYear, memoryActions = memories)
                             }
                             sync.active == null && (current != Tab.More || more.current is MoreDestination.CollectionPage) ->
                                 CollectionUnavailable(sync)
