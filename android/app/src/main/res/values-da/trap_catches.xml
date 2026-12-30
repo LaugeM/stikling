@@ -5,6 +5,7 @@
         <item quantity="other">%1$s nye</item>
     </plurals>
     <string name="trap_catches_caught">%1$s på fælden på %2$s</string>
+    <string name="trap_catches_caught_no_days">%1$s på fælden</string>
     <string name="trap_catches_about">%1$s, cirka %2$s om ugen.</string>
     <string name="trap_catches_plain">%1$s.</string>
     <string name="trap_catches_caption">Fanget pr. uge, regnet ud fra hver optælling.</string>

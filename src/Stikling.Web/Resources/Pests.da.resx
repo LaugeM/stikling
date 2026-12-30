@@ -477,6 +477,9 @@
   <data name="CaseCaught" xml:space="preserve">
     <value>{0} på fælden på {1}</value>
   </data>
+  <data name="CaseCaughtNoDays" xml:space="preserve">
+    <value>{0} på fælden</value>
+  </data>
   <data name="CaseNew_One" xml:space="preserve">
     <value>{0} ny</value>
   </data>

@@ -31,7 +31,7 @@
     <string name="batch_end_plant_detail_optional">(optional)</string>
     <string name="batch_end_propagations_attention_placeholder">e.g. %1$s</string>
     <string name="batch_end_propagations_attention_reason_pot_up">Ready to pot up</string>
-    <string name="batch_end_propagations_det_confirm_delete">Delete %1$s? Plants potted up from it are kept. If it didn\'t make it, Mark failed under the stage button keeps its history instead. You can\'t put a deleted propagation back.</string>
+    <string name="batch_end_propagations_det_confirm_delete">Delete %1$s? Plants potted up from it are kept. If it didn\'t make it, Mark failed under the stage button keeps its history instead. You can put it back from Recently removed under More within 30 days.</string>
     <string name="batch_end_propagations_det_delete">Delete propagation</string>
     <string name="batch_end_propagations_det_dormant_help">Resting rather than stuck, e.g. a corm waiting out the winter. It won\'t come up on Today until it wakes up.</string>
     <string name="batch_end_propagations_det_dormant_hint">Resting, like a corm waiting out the winter</string>
