@@ -233,32 +233,36 @@ class IdentifySheetPlaceTest {
 
     @Test
     fun aPhotoIsTakenOnceCameraAccessIsGiven() {
+        val started = askForTheCamera(android.content.pm.PackageManager.PERMISSION_GRANTED)
+        assertNotNull(started.nextStartedActivityForResult)
+        assertEquals(1, File(app.cacheDir, "identify/camera").listFiles()!!.size)
+    }
+
+    @Test
+    fun withoutCameraAccessNothingIsLeftBehind() {
+        val started = askForTheCamera(android.content.pm.PackageManager.PERMISSION_DENIED)
+        assertNull(started.nextStartedActivityForResult)
+        assertTrue(File(app.cacheDir, "identify/camera").listFiles().orEmpty().isEmpty())
+    }
+
+    /** Taps Take a photo without camera access and answers Android's question about it. */
+    private fun askForTheCamera(answer: Int): org.robolectric.shadows.ShadowActivity {
         signIn()
         Restart(ui).show { IdentifyButton(id(1), SubjectType.Plant) {} }
         openSheet(scrolls = false)
         val access = android.Manifest.permission.CAMERA
         shadowOf(app).denyPermissions(access)
         val started = shadowOf(ui.activity)
-        fun askAndReply(result: Int) {
-            while (started.nextStartedActivityForResult != null) Unit
-            ui.onNodeWithText("Take a photo").performScrollTo().performClick()
-            ui.waitForIdle()
-            // The question itself is also started as an activity
-            while (started.nextStartedActivityForResult != null) Unit
-            ui.runOnUiThread {
-                ui.activity.onRequestPermissionsResult(
-                    started.lastRequestedPermission.requestCode, arrayOf(access), intArrayOf(result))
-            }
-            ui.waitForIdle()
+        ui.onNodeWithText("Take a photo").performScrollTo().performClick()
+        ui.waitForIdle()
+        // The question itself is also started as an activity
+        while (started.nextStartedActivityForResult != null) Unit
+        ui.runOnUiThread {
+            ui.activity.onRequestPermissionsResult(
+                started.lastRequestedPermission.requestCode, arrayOf(access), intArrayOf(answer))
         }
-        val shots = File(app.cacheDir, "identify/camera")
-        askAndReply(android.content.pm.PackageManager.PERMISSION_DENIED)
-        assertNull(started.nextStartedActivityForResult)
-        assertTrue(shots.listFiles().orEmpty().isEmpty())
-
-        askAndReply(android.content.pm.PackageManager.PERMISSION_GRANTED)
-        assertNotNull(started.nextStartedActivityForResult)
-        assertEquals(1, shots.listFiles()!!.size)
+        ui.waitForIdle()
+        return started
     }
 
     /** Taps Take a photo and writes the photo, as the camera app does. Gives what the answer is to and the file. */
