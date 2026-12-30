@@ -119,10 +119,12 @@ class GrowingSessionTest {
 
     @Test
     fun aPastFloweringKeepsWhatIsKnown() {
-        runBlocking { session().addPast(plant, null, "2024-05", "2024", "one") }
+        runBlocking { session().addPast(plant, null, "2024-05", "2024-06", "one") }
 
         val period = read().flowerings.single()
         assertEquals("2024-05", period.inFlower?.text)
+        assertEquals("2024-06", period.done?.text)
+        assertTrue(live("timeline").isEmpty())
     }
 
     @Test

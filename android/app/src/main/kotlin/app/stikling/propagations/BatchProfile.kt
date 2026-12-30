@@ -167,7 +167,7 @@ internal fun BatchProfile(
                 Text(value)
             }
         }
-        item(key = "leaves") { LeafCard(growing) }
+        if (growing.read?.leaves?.isNotEmpty() == true) item(key = "leaves") { LeafCard(growing) }
         item(key = "promises") { PromisesCard(promises) }
     }
     actions.doing?.let { BatchStatusLine(it) }
