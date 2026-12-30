@@ -213,6 +213,7 @@ internal class DictionaryViewModel(application: Application) : AndroidViewModel(
             names = null
             own = null
             regions = null
+            app.names.forgetRegions()
             suggester = null
             notes.clear()
         }

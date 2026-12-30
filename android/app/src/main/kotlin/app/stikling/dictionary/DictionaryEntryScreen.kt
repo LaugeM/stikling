@@ -220,7 +220,7 @@ private fun NamePage(
                 }
             }
         }
-        yours(note, noteName != null && model.failedNote == noteName, yours, model.ownFailed && own == null, yoursLinks)
+        yours(note, note == null && noteName != null && model.failedNote == noteName, yours, model.ownFailed && own == null, yoursLinks)
 
         if (all.isNotEmpty()) {
             item(key = "species") {

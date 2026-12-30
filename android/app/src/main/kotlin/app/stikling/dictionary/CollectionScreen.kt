@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -70,7 +71,7 @@ internal fun CollectionScreen(
     app: StiklingApplication, view: CollectionView, backLabel: String, back: () -> Unit, open: (String) -> Unit,
     /** Null for someone who can't add plants. */
     addPlant: (() -> Unit)?,
-) {
+) = key(view.space) {
     val language = stringResource(R.string.today_language)
     val read = rememberRead(view, language) {
         val zone = TimeZone.currentSystemDefault()

@@ -123,8 +123,9 @@ internal class BundledNames(private val scope: CoroutineScope, private val open:
     @Synchronized
     private fun readPages(language: String) = browsers[language] ?: browsers.values.firstOrNull() ?: readBrowser(language)
 
+    /** Only the pages of the dictionary use the areas, so they let go of them. */
     @Synchronized
-    private fun forgetRegions() {
+    fun forgetRegions() {
         regions = null
     }
 
