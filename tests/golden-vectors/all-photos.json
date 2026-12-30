@@ -2112,6 +2112,139 @@
       }
     },
     {
+      "name": "A null in the old tags does not hide the plant's pictures.",
+      "input": {
+        "collection": {
+          "places": [],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000080",
+              "nickname": "Fern",
+              "tags": [
+                null,
+                "indoors"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "nickname": "Mint",
+              "tags": null
+            }
+          ],
+          "propagations": [],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000082",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "takenAt": "2026-08-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000083",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000081",
+              "takenAt": "2026-08-02T12:00:00+00:00"
+            }
+          ]
+        },
+        "filter": {
+          "plantId": null,
+          "roomId": null,
+          "tag": null
+        },
+        "zoneHours": 0
+      },
+      "expected": {
+        "filterEmpty": true,
+        "tiles": [
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000082",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000080",
+            "name": "Fern"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000083",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000081",
+            "name": "Mint"
+          }
+        ],
+        "rooms": [],
+        "months": [
+          {
+            "year": 2026,
+            "month": 8,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000083",
+              "abcdef00-1234-4567-89ab-000000000082"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "The readable tag beside a null still finds the picture.",
+      "input": {
+        "collection": {
+          "places": [],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000080",
+              "nickname": "Fern",
+              "tags": [
+                null,
+                "indoors"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "nickname": "Mint",
+              "tags": null
+            }
+          ],
+          "propagations": [],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000082",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "takenAt": "2026-08-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000083",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000081",
+              "takenAt": "2026-08-02T12:00:00+00:00"
+            }
+          ]
+        },
+        "filter": {
+          "plantId": null,
+          "roomId": null,
+          "tag": "indoors"
+        },
+        "zoneHours": 0
+      },
+      "expected": {
+        "filterEmpty": false,
+        "tiles": [
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000082",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000080",
+            "name": "Fern"
+          }
+        ],
+        "rooms": [],
+        "months": [
+          {
+            "year": 2026,
+            "month": 8,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000082"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "name": "The month a photo falls in follows the zone, at UTC",
       "input": {
         "collection": {

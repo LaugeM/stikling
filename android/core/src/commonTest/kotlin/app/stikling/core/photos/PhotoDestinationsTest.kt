@@ -28,6 +28,15 @@ class PhotoDestinationsTest {
     }
 
     @Test
+    fun aPlantsPhotosAreNotLostFromThePickerWhenAnOldTagListContainsNull() = runTest {
+        val collection = wireJson.parseToJsonElement(
+            """{"plants":[{"id":"abcdef00-1234-4567-89ab-000000000001","nickname":"Fern","tags":[null,"indoors"]},
+                {"id":"abcdef00-1234-4567-89ab-000000000002","nickname":"Mint","tags":null}]}""",
+        ) as JsonObject
+        assertEquals(listOf("Fern", "Mint"), load(collection).all.map { it.subject.nickname })
+    }
+
+    @Test
     fun theLastSpellingDecidesWhatIsOffered() = runTest {
         val collection = wireJson.parseToJsonElement(
             """{"plants":[{"id":"abcdef00-1234-4567-89ab-000000000001","nickname":"Old","Nickname":"New",

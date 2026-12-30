@@ -148,6 +148,29 @@ class DictionaryScreenTest {
     }
 
     @Test
+    fun savingWhileANoteHasBeenDeletedForSyncLeavesTheChoiceToTheEditor() {
+        val id = NoteName(NoteLevel.Species, "monstera deliciosa").id
+        val old = RawRecord.read(MainSpaces.collection, "nameNotes",
+            """{"id":"$id","level":"Species","key":"monstera deliciosa","text":"Earlier note",$TIMES}""")
+        put(old)
+        openMore("Plant dictionary")
+        search("monstera deliciosa")
+        tap("dictionary", "Monstera deliciosa")
+        tap("dictionary-name", "Edit")
+        waitFor("Save")
+        ui.onNode(hasSetTextAction()).performTextReplacement("My revision")
+        val gone = RawRecord.read(MainSpaces.collection, "nameNotes", old.json.replace(
+            """"updatedAt":"2026-01-01T00:00:00.0000000+00:00","deletedAt":null""",
+            """"updatedAt":"2026-02-01T00:00:00Z","deletedAt":"2026-02-01T00:00:00Z","DeletedAt":null"""))
+        runBlocking { app.records.open().saveLocal(listOf(gone)) }
+        ui.onNodeWithText("Save").performScrollTo().performClick()
+        waitFor("This was deleted somewhere else")
+        assertEquals(gone, notes().single())
+        ui.onNodeWithText("Leave it deleted").performScrollTo().performClick()
+        assertEquals(gone, notes().single())
+    }
+
+    @Test
     fun aTripToTheBackgroundKeepsTheDraftAndReadsTheAreasAgain() {
         openMore("Plant dictionary")
         search("monstera deliciosa")

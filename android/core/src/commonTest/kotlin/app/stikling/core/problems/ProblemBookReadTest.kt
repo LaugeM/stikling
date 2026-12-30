@@ -4,6 +4,7 @@ import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.today.CaseWrites
 import app.stikling.core.today.TodayStore
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -13,6 +14,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -128,6 +130,71 @@ class ProblemBookReadTest {
         fun shown(id: String) = book.symptoms(id)!!.lines.map { it.kind }.filter { it in expected }
         assertEquals(expected, shown(named))
         assertEquals(expected, shown(numeric))
+    }
+
+    @Test
+    fun aRestoredCaseWithEmptyListSlotsStillOpensWithItsPlantsAndNextStep() = runTest {
+        val caseId = "abcdef00-1234-4567-89ab-000000000001"
+        val plant = "abcdef00-1234-4567-89ab-000000000002"
+        val step = "abcdef00-1234-4567-89ab-000000000003"
+        val data = Json.parseToJsonElement("""
+            {"plants":[{"id":"$plant","nickname":"Fig"}],
+             "pestCases":[{"id":"$caseId","pest":"Other","startedOn":"2026-12-01",
+               "scope":"PickedPlants","PlantIds":[null,"${plant.uppercase()}"],"FoundOnPlantIds":[null,"${plant.uppercase()}"],
+               "PlanStartedOn":"2026-12-19","PlanSteps":[null,{"Id":"${step.uppercase()}","What":"Check the leaves"}]}]}
+        """).jsonObject
+        val case = book(data).cases.single()
+        assertEquals(listOf(plant), case.view.plants.map { it.id })
+        assertEquals(step, case.view.step?.id)
+        assertEquals("Check the leaves", case.steps.single().what)
+        val form = CaseWrites.form(case.stored, TimeZone.UTC)
+        assertEquals(listOf(plant), form.plantIds)
+        assertEquals(listOf(plant), form.foundOnPlantIds)
+        val empty = JsonObject(case.stored + ("FoundOnPlantIds" to Json.parseToJsonElement("null")))
+        assertEquals(emptyList(), CaseWrites.form(empty, TimeZone.UTC).foundOnPlantIds)
+        val invalid = JsonObject(case.stored + ("PlanSteps" to Json.parseToJsonElement("[null,7]")))
+        assertFailsWith<IllegalArgumentException> { CaseWrites.form(invalid, TimeZone.UTC) }
+    }
+
+    @Test
+    fun aBrokenPlantIdIsNotAnEditableRestoredCase() = runTest {
+        checkBadCaseList("PlantIds", """[null,"broken-id"]""")
+    }
+
+    @Test
+    fun aBrokenSightingIdIsNotAnEditableRestoredCase() = runTest {
+        checkBadCaseList("FoundOnPlantIds", """[null,"broken-id"]""")
+    }
+
+    @Test
+    fun aRestoredStepWithAnInvalidExplicitIdDoesNotOpenForEditing() = runTest {
+        checkBadCaseList("PlanSteps", """[null,{"Id":"broken-id","What":"Check"}]""")
+    }
+
+    private suspend fun checkBadCaseList(field: String, value: String) {
+        val bad = "abcdef00-1234-4567-89ab-000000000001"
+        val good = "abcdef00-1234-4567-89ab-000000000002"
+        val row = Json.parseToJsonElement("""{"id":"$bad","scope":"PickedPlants","$field":$value}""").jsonObject
+        assertFailsWith<IllegalArgumentException> { CaseWrites.form(row, TimeZone.UTC) }
+        val book = book(Json.parseToJsonElement("""{"pestCases":[$row,{"id":"$good"}]}""").jsonObject)
+        assertEquals(listOf(good), book.cases.map { it.id })
+    }
+
+    @Test
+    fun aProblemWithEmptySlotsBetweenItsSignsStillShowsItsHistory() = runTest {
+        val plant = "abcdef00-1234-4567-89ab-000000000001"
+        val problem = "abcdef00-1234-4567-89ab-000000000002"
+        val update = "abcdef00-1234-4567-89ab-000000000003"
+        val rows = book(Json.parseToJsonElement("""
+            {"plants":[{"id":"$plant","nickname":"Fig"}],
+             "problems":[{"id":"$problem","subjectId":"$plant","startedOn":"2026-12-01",
+               "Signs":[null,"Spots","LaterSign"],"note":"Found on the lower leaf"}],
+             "problemUpdates":[{"id":"$update","problemId":"$problem","occurredOn":"2026-12-02","note":"Still visible"}]}
+        """).jsonObject).problems
+        val shown = rows.single()
+        assertEquals(listOf("Spots", "LaterSign"), shown.problem.signs)
+        assertEquals(listOf("Spots"), shown.problem.knownSigns.map { it.name })
+        assertEquals("Still visible", shown.updates.single().note)
     }
 
     private suspend fun book(data: JsonObject): ProblemBook {

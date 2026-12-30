@@ -114,6 +114,16 @@ class ReadingPagesTest {
 
     private val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
 
+    @Test fun helpExplainsThatLeavingClosesAccessRatherThanWipingThePhone() {
+        open(R.string.guides_help_help)
+        visible(word(R.string.guides_help_start_here))
+        ask("leave-collection")
+        val access = "you can’t open the collection here"
+        ui.waitUntil(20_000) { ui.onAllNodesWithText(access, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText(access, substring = true).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("A copy may still be on this phone", substring = true).assertExists()
+    }
+
     @Test fun aButtonInAnAnswerNamesThePageAsTheAppDoes() {
         open(R.string.guides_help_help)
         visible(word(R.string.guides_help_start_here))
@@ -180,6 +190,30 @@ class ReadingPagesTest {
         visible(word(R.string.guides_help_search_nothing, "xyzzy"))
         click(word(R.string.guides_help_search_clear))
         visible(word(R.string.guides_help_start_here))
+    }
+
+    @Test fun theCheckingGuideNamesThePestNextToItsSign() = readPestTable("en")
+
+    @Test
+    @Config(qualifiers = "da-rDK-w393dp-h852dp", fontScale = 2f)
+    fun theCheckingGuideNamesThePestNextToItsSignInDanish() = readPestTable("da")
+
+    private fun readPestTable(language: String) {
+        val shelf = runBlocking { checkNotNull(application.texts.get(AppText.Guides, language)) }
+        val guide = checkNotNull(shelf.guide("checking-for-pests"))
+        val table = guide.blocks.filterIsInstance<GuideBlock.Section>().flatMap { it.blocks }
+            .filterIsInstance<GuideBlock.Links>().first { it.rows.any { row -> row.text != null } }
+        open(R.string.guides_help_guides)
+        click(guide.title)
+        for (row in table.rows) {
+            val pest = checkNotNull(shelf.guide(row.guide))
+            val sign = checkNotNull(row.text)
+            ui.onNode(hasText(pest.title) and hasText(sign) and hasClickAction()).performScrollTo().assertHeightIsAtLeast(48.dp)
+        }
+        val first = table.rows.first()
+        val pest = checkNotNull(shelf.guide(first.guide))
+        ui.onNode(hasText(pest.title) and hasText(checkNotNull(first.text)) and hasClickAction()).performScrollTo().performClick()
+        visible(pest.lead)
     }
 
     @Test fun aGuideKeepsTheMethodThatWasPickedAndOpensAnotherGuide() {

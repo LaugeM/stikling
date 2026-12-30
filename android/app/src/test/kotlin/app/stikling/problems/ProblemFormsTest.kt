@@ -350,6 +350,31 @@ class ProblemFormsTest {
     )
 
     @Test
+    fun aFindingFromElsewhereStaysTickedAlongsideMyDraftAfterRotation() {
+        case("Scale")
+        tap("Found some")
+        aForm()
+        tick("Fig").performScrollTo().performClick()
+        val active = requireNotNull(app.sync.state.value.active)
+        runBlocking {
+            val session = ProblemsSession(app.records.open(), active, kotlin.time.Clock.System, kotlinx.datetime.TimeZone.UTC,
+                "en", saved = { app.sync.localWrite(active) })
+            session.seen(id(703), listOf(ProblemRecords.fern), emptyList())
+        }
+        await(hasText("Fern") and isToggleable())
+        ui.activityRule.scenario.recreate()
+        await(hasText("Fern") and isToggleable())
+        tick("Fern").assertIsOn()
+        tick("Fig").assertIsOff()
+        tap("Back to treating")
+        await("What you used")
+        runBlocking {
+            val session = ProblemsSession(app.records.open(), active, kotlin.time.Clock.System, kotlinx.datetime.TimeZone.UTC, "en")
+            org.junit.Assert.assertEquals(listOf(ProblemRecords.fern), session.load().cases.single { it.id == id(703) }.view.case.foundOnPlantIds)
+        }
+    }
+
+    @Test
     fun aCaseThatIsEdited() = asksOnlyAfterAChange(
         reach = { case("Thrips"); tap("Edit"); aForm() },
         change = { tap("Watching") },

@@ -28,6 +28,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.stikling.R
 import app.stikling.core.care.SubjectType
 import app.stikling.identify.IdentifyButton
@@ -195,13 +198,27 @@ internal fun NameBoxes(
     nowLabel: Int = R.string.plant_form_now,
     identify: @Composable (() -> Unit) -> Unit = {},
 ) {
-    var typing by remember { mutableStateOf<NameField?>(null) }
+    var typing by rememberSaveable { mutableStateOf<NameField?>(null) }
     val focus = remember { NameField.entries.associateWith { FocusRequester() } }
-    val found by produceState(emptyList<NameSuggestion>(), typing, genus, species, cultivar, suggester) {
-        val field = typing
-        val names = suggester
-        value = if (field == null || names == null) emptyList()
-            else withContext(Dispatchers.Default) { synchronized(names) { names.suggest(field, genus, species, cultivar) } }
+    // Read the saved field once, before the new text fields start reporting focus.
+    var restoreFocus by remember { mutableStateOf(typing) }
+    // A window that has just come up may put the cursor in its first field, so wait until it has.
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(windowFocused) {
+        if (!windowFocused) return@LaunchedEffect
+        val field = restoreFocus ?: return@LaunchedEffect
+        restoreFocus = null
+        if (field == NameField.Species && !showSpecies) typing = null else focus.getValue(field).requestFocus()
+    }
+    // Each box starts with no chips while its own words are looked up.
+    val found by key(typing, genus, species, cultivar, suggester) {
+        produceState(emptyList<NameSuggestion>()) {
+            val field = typing
+            val names = suggester
+            value = if (field == null || names == null) emptyList()
+                else withContext(Dispatchers.Default) { synchronized(names) { names.suggest(field, genus, species, cultivar) } }
+        }
     }
     fun pick(field: NameField, name: NameSuggestion) {
         change(buildMap {
@@ -245,7 +262,10 @@ internal fun NameBoxes(
                     },
                     { typed -> change(mapOf(key to typed)) },
                     Modifier.fillMaxWidth().focusRequester(focus.getValue(field)).onFocusChanged {
-                        if (it.isFocused) typing = field else if (typing == field) typing = null
+                        // A turned screen loses the cursor as it closes and is saved after that, and the new one starts
+                        // without it. Neither means that the person left the box.
+                        if (it.isFocused) typing = field
+                        else if (typing == field && restoreFocus == null && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) typing = null
                     }.semantics { if (boxError != null) error(boxError) },
                     label = { Text(stringResource(words.first)) }, placeholder = words.second?.let { { Text(stringResource(it)) } },
                     isError = boxError != null, singleLine = true, shape = ControlShape,

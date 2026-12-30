@@ -89,15 +89,17 @@ internal class GrowingSession(
     suspend fun read(type: SubjectType, subjectId: String): GrowingRead {
         val today = clock.now().toLocalDateTime(zone).date
         val subject = find(kind(type), subjectId)
-        val flowerings = if (type != SubjectType.Plant) emptyList() else {
-            val reader = RecordReader(zone)
-            Flowerings.of(store.listReadable(space, RecordKinds.floweringMarks.name).mapNotNull(reader::floweringMark), subjectId, today)
-        }
+        val flowerings = if (type == SubjectType.Plant) flowerings(subjectId, today) else emptyList()
         val rows = store.listReadable(space, RecordKinds.leaves.name)
         val all = rows.mapNotNull { Leaf.read(it, zone) }
         val leaves = if (type == SubjectType.Plant) subject?.let { LeafLog.ofPlant(it, all) }.orEmpty() else LeafLog.ofPropagation(subjectId, all)
         val shown = leaves.map { it.leaf.id }.toSet()
         return GrowingRead(today, flowerings, leaves, rows.filter { it.key.id in shown }.associate { it.key.id to it.json }, photos(leaves))
+    }
+
+    private suspend fun flowerings(plantId: String, today: LocalDate): List<FloweringPeriod> {
+        val reader = RecordReader(zone)
+        return Flowerings.of(store.listReadable(space, RecordKinds.floweringMarks.name).mapNotNull(reader::floweringMark), plantId, today)
     }
 
     private suspend fun photos(leaves: List<LoggedLeaf>): Map<String, String> {
@@ -116,14 +118,25 @@ internal class GrowingSession(
     }
 
     /** Confirms that the plant is still at [stage] today. */
-    suspend fun still(plantId: String, stage: FlowerStage) {
-        write { listOf(FloweringWrites(it, role).still(subject(SubjectType.Plant, plantId), stage)) }
+    suspend fun still(plantId: String, stage: FlowerStage, lastMark: String) {
+        write { context ->
+            val plant = subject(SubjectType.Plant, plantId)
+            val day = context.now.toLocalDateTime(zone).date
+            val current = FloweringNow.of(flowerings(plantId, day), day)
+            // A second tap, or an answer that arrived from another device, must not start a new flowering.
+            if (current?.stale != true || current.stage.name != stage.name || current.period.marks.last().id != lastMark) emptyList()
+            else listOf(FloweringWrites(context, role).still(plant, stage))
+        }
     }
 
     /** Adds a flowering that is over, or that began some time ago, with as much as is known of each date. */
     suspend fun addPast(plantId: String, buds: String?, flower: String, until: String?, token: String) {
-        once(RecordKinds.floweringMarks, token) {
-            FloweringWrites(it, role).addPast(subject(SubjectType.Plant, plantId), buds, flower, until)
+        once(RecordKinds.floweringMarks, token) { context ->
+            // The batch shares one creation stamp. For marks with the same loose date both stores return
+            // equal-time marks by id. Allocate the same receipt ids, in stage order, before making the marks.
+            val count = 1 + listOfNotNull(buds, until).size
+            val ids = List(count) { context.newId() }.sorted().iterator()
+            FloweringWrites(context.copy(newId = ids::next), role).addPast(subject(SubjectType.Plant, plantId), buds, flower, until)
         }
     }
 

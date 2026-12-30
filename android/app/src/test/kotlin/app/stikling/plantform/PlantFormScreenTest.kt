@@ -417,6 +417,25 @@ class PlantFormScreenTest {
     }
 
     @Test
+    fun aNewPlantKeepsTheTypedGenusAndFocusWhenThePhoneIsTurned() {
+        openNew()
+        val genus = box("Genus")
+        genus.performScrollTo().performClick().performTextInput("Testgenus")
+        genus.assertIsFocused()
+
+        for (turned in listOf("+w907dp-h412dp-land", "+w412dp-h907dp-port")) {
+            RuntimeEnvironment.setQualifiers(turned)
+            ui.activityRule.scenario.recreate()
+            await(hasSetTextAction() and hasText("Genus") and isFocused())
+            genus.assertTextContains("Testgenus").assertIsFocused().assertIsDisplayed()
+        }
+
+        tap("Add plant")
+        await("About this plant")
+        assertEquals("Testgenus", plants().single().text("genus"))
+    }
+
+    @Test
     fun whatIsTypedStaysWhenThePhoneIsTurned() {
         seed(fern)
         openEdit()

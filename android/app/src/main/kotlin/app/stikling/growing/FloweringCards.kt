@@ -78,7 +78,9 @@ internal fun StillFlowering(growing: Growing, modifier: Modifier = Modifier) {
         model.problem?.takeIf { it.first == GrowingAction.Still }?.let { ProblemLine(stringResource(it.second.inMenu)) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlineButton(stringResource(R.string.newer_yes), {
-                model.write(GrowingAction.Still) { still(growing.subjectId, if (buds) FlowerStage.Buds else FlowerStage.InFlower) }
+                model.write(GrowingAction.Still) {
+                    still(growing.subjectId, if (buds) FlowerStage.Buds else FlowerStage.InFlower, now.period.marks.last().id)
+                }
             }, enabled = !model.busy)
             OutlineButton(stringResource(R.string.growing_stage_done), growing::openMark, enabled = !model.busy)
         }

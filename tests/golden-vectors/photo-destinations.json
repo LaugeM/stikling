@@ -314,6 +314,104 @@
       ]
     },
     {
+      "name": "A botanical name pasted with a nonbreaking space has two search words.",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Zebra",
+            "collectionNumber": "12a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "fern",
+            "genus": "nephrolepis",
+            "tags": [
+              "shade"
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Café",
+            "genus": "coffea",
+            "species": "arabica"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Blåbær",
+            "collectionNumber": "#120"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "genus": "monstera",
+            "species": "deliciosa",
+            "cultivar": "Thai Constellation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Died",
+            "status": "Died"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Elsewhere",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Same pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Deleted",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Fern"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "genus": "monstera",
+            "type": "Cutting"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Rooted",
+            "stage": "Rooted"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Done",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Failed",
+            "stage": "Failed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "type": "Seed",
+            "source": "A friend"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "nickname": "Rød",
+            "nameNote": "from the red one",
+            "collectionNumber": "120-a"
+          }
+        ],
+        "search": "MONSTERA\u00A0deliciosa"
+      },
+      "expected": [
+        "abcdef00-1234-4567-89ab-000000000005"
+      ]
+    },
+    {
       "name": "A word that is nowhere leaves nothing.",
       "input": {
         "plants": [

@@ -252,6 +252,12 @@ private fun InviteForm(owner: Boolean, busy: Boolean, full: Boolean, make: (Coll
     var name by rememberSaveable { mutableStateOf("") }
     var role by rememberSaveable { mutableStateOf(CollectionRole.Viewer) }
     var manages by rememberSaveable { mutableStateOf(false) }
+    fun close() {
+        open = false
+        name = ""
+        role = CollectionRole.Viewer
+        manages = false
+    }
     if (full) Muted(stringResource(R.string.people_full))
     if (!open) PrimaryButton(stringResource(R.string.people_invite), !busy, { open = true })
     else Panel {
@@ -268,14 +274,9 @@ private fun InviteForm(owner: Boolean, busy: Boolean, full: Boolean, make: (Coll
         OutlinedTextField(name, { name = it }, enabled = !busy, singleLine = true,
             label = { androidx.compose.material3.Text(stringResource(R.string.people_for)) })
         PrimaryButton(stringResource(R.string.people_make), !busy && name.trim().length <= 60 && (!manages || owner), {
-            make(role, manages, name) {
-                name = ""
-                open = false
-                role = CollectionRole.Viewer
-                manages = false
-            }
+            make(role, manages, name, ::close)
         })
-        SecondaryButton(stringResource(R.string.cancel), !busy, { open = false })
+        SecondaryButton(stringResource(R.string.cancel), !busy, ::close)
     }
 }
 

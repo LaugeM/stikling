@@ -2013,8 +2013,8 @@
               "id": "leave-collection",
               "question": "What happens when I leave a collection, or someone removes me?",
               "answer": [
-                "When you leave, the collection goes from this phone, and what you logged stays in it for the others. You can join again with a new invite.",
-                "If someone removes you, the collection stays on this device to look at, but nothing in it is synced or changed, until you remove it yourself. The owner can't leave without handing the collection over first."
+                "When you leave, the entries you’ve synced stay in the collection for the others. If some changes are only on this phone, cancel and save a backup first to keep a copy.",
+                "Once you leave, or the app finds out you’ve been removed, you can’t open the collection here. A copy may still be on this phone. You need a new invitation to join again. The owner has to hand over the collection before leaving."
               ]
             },
             {

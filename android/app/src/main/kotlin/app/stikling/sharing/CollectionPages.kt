@@ -15,6 +15,7 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.today.SubjectNames
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.tags.TagPageRules
 import app.stikling.core.sync.PhotoSize
 import app.stikling.problems.*
 import kotlinx.coroutines.CancellationException
@@ -24,7 +25,7 @@ import kotlinx.coroutines.withContext
 internal fun PublicItem.matches(filter: PageFilter?) = !hidden && when (filter?.kind) {
     null -> true
     "Genus" -> genus != null && genus.equals(filter.value, true)
-    "Tag" -> !propagation && tags.any { it.equals(filter.value, true) }
+    "Tag" -> !propagation && tags.any { TagPageRules.same(it, filter.value) }
     "Swap" -> swap
     else -> false
 }
@@ -84,17 +85,20 @@ internal fun CollectionPages(
     val all = items ?: return
     Heading(stringResource(R.string.publish_new))
     Chips(options, { it == kind }, { chosen = it; value = ""; confirm = false })
+    val filterValue = if (kind == "Tag") TagPageRules.clean(value).orEmpty() else value.trim()
+    fun sameValue(a: String?, b: String?) = if (kind == "Tag") TagPageRules.same(a, b) else a.equals(b, true)
     if (kind == "Tag" || kind == "Genus") {
         val choices = remember(all, kind) {
-            (if (kind == "Tag") all.flatMap { it.tags } else all.mapNotNull { it.genus })
+            (if (kind == "Tag") all.flatMap { it.tags }.mapNotNull(TagPageRules::clean) else all.mapNotNull { it.genus })
                 .filter { it.isNotBlank() && it.length <= 100 }.distinctBy { it.lowercase() }.sorted()
         }
         Field(if (kind == "Tag") tag else genus, value, { value = it; confirm = false })
-        Chips(choices.filter { it.contains(value.trim(), true) }.take(12).map { it to it }, { it == value }, { value = it; confirm = false })
-        if (choices.none { it.equals(value.trim(), true) }) return
+        Chips(choices.filter { it.contains(filterValue, true) }.take(12).map { it to it },
+            { if (kind == "Tag") sameValue(it, filterValue) else it == value }, { value = it; confirm = false })
+        if (choices.none { sameValue(it, filterValue) }) return
     }
-    val filter = if (kind == "All") null else PageFilter(kind, value.trim().takeIf { kind != "Swap" })
-    val existing = pages.find { it.filter?.kind == filter?.kind && it.filter?.value.equals(filter?.value, true) }
+    val filter = if (kind == "All") null else PageFilter(kind, filterValue.takeIf { kind != "Swap" })
+    val existing = pages.find { it.filter?.kind == filter?.kind && sameValue(it.filter?.value, filter?.value) }
     if (existing != null) {
         SecondaryButton(label(filter), true, { open(existing.id) })
         return
