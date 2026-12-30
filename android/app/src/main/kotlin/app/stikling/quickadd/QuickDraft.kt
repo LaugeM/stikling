@@ -81,8 +81,8 @@ internal class QuickBatch(private val session: TransferSession, private val file
     }
 
     suspend fun save(draft: QuickDraft, rows: List<QuickPlant>) = saving.withLock {
-        session.write {
-            if (committed(draft)) emptyList() to Unit else {
+        session.write<Unit> {
+            if (committed(draft)) emptyList<app.stikling.core.today.RecordWrite>() to Unit else {
                 synchronized(ImportCheckpoint.lock) {
                     check(file.load() == Json.encodeToString(draft))
                 }
