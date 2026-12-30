@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -187,7 +188,9 @@ class SymptomPageTest {
         tap("What could it be?")
         waitFor("Likely causes")
 
-        app.onAllNodesWithText("UC IPM, Houseplant Problems (2020)")[0].performScrollTo().performClick()
+        val source = app.onAllNodesWithText("UC IPM, Houseplant Problems (2020)")[0].performScrollTo()
+        source.assertContentDescriptionEquals("UC IPM, Houseplant Problems (2020) (opens in the browser)")
+        source.performClick()
 
         val opened = shadowOf(app.activity.application as Application).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, opened.action)

@@ -95,4 +95,6 @@
     <string name="symptoms_fact_darker_half">Den mørke halvdel af året</string>
     <string name="symptoms_fact_heating_half">Den kolde halvdel af året, hvor varmen er tændt</string>
     <string name="symptoms_from_meter">Fra målingen den %1$s</string>
+    <!-- What a screen reader says for the title of a source -->
+    <string name="symptoms_opens_browser">%1$s (åbner i browseren)</string>
 </resources>

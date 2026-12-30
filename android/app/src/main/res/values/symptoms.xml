@@ -95,4 +95,6 @@
     <string name="symptoms_fact_darker_half">The darker half of the year</string>
     <string name="symptoms_fact_heating_half">The colder half of the year, with the heating on</string>
     <string name="symptoms_from_meter">From the meter reading on %1$s</string>
+    <!-- What a screen reader says for the title of a source -->
+    <string name="symptoms_opens_browser">%1$s (opens in the browser)</string>
 </resources>

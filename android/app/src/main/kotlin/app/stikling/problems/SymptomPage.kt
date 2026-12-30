@@ -1,9 +1,5 @@
 package app.stikling.problems
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
@@ -15,12 +11,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import app.stikling.R
 import app.stikling.core.model.ProblemSign
 import app.stikling.core.problems.HowFast
@@ -33,6 +29,7 @@ import app.stikling.core.problems.SymptomContext
 import app.stikling.core.problems.SymptomFactKind
 import app.stikling.core.problems.WhichLeaves
 import app.stikling.guides.GuideLink
+import app.stikling.guides.openInBrowser
 
 /**
  * SymptomCheckView.razor, "What could it be?": the few likely causes for the [signs] someone picked, and what to look at for
@@ -114,7 +111,12 @@ private fun CausePanel(nav: ProblemNav, cause: SymptomCause, known: SymptomConte
     if (cause.sources.isNotEmpty()) {
         Muted(words.text(R.string.symptoms_sources))
         for (source in cause.sources) {
-            QuietButton(words.text(SymptomWords.title(source)), true, { openSource(context, source.url) })
+            val title = words.text(SymptomWords.title(source))
+            // A screen reader hears that this leaves the app, as the web says that a link opens a new tab
+            val spoken = words.text(R.string.symptoms_opens_browser, title)
+            QuietButton(
+                title, true, { openInBrowser(context, source.url) }, modifier = Modifier.semantics { contentDescription = spoken },
+            )
         }
     }
 }
@@ -123,16 +125,4 @@ private fun CausePanel(nav: ProblemNav, cause: SymptomCause, known: SymptomConte
 private fun LookAt(text: String) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Body("•", Modifier.semantics { hideFromAccessibility() })
     Body(text, Modifier.weight(1f))
-}
-
-private fun openSource(context: Context, url: String) {
-    try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
-        return
-    } catch (_: ActivityNotFoundException) {
-        // No browser, so the address is shown instead
-    } catch (_: SecurityException) {
-        // The phone may block opening links
-    }
-    Toast.makeText(context, context.getString(R.string.more_no_browser, url), Toast.LENGTH_LONG).show()
 }
