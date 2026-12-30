@@ -1500,6 +1500,16 @@
               ]
             },
             {
+              "id": "lead-up-on-problem",
+              "question": "Hvad er \"De 30 dage før\" på et problem?",
+              "answer": [
+                "Mens et problem er åbent, viser siden hvad der skete med planten i de 30 dage før det begyndte: om den blev flyttet, ompottet eller gødet, fik nyt vækstmedie eller nyt lys, om der var skadedyr på planter i samme rum, og hvad der blev målt på dens plads. Listen viser kun det der er logget, og siger ikke hvad problemet skyldes."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
               "id": "look-again",
               "question": "Hvad gør \"Se igen\"?",
               "answer": [

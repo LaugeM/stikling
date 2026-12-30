@@ -1916,10 +1916,7 @@
       ]
     },
     "difference-between-a-problem-and-a-pest": "same",
-    "lead-up-on-problem": {
-      "web": "f6f77856d22d",
-      "leave": "A problem in the app doesn't list the 30 days before it yet."
-    },
+    "lead-up-on-problem": "same",
     "look-again": {
       "web": "7510bee832ac",
       "answer": [

@@ -78,6 +78,8 @@ data class ProblemRead(
     /** The ids of the photos on the lines for when it was opened and when it was over. */
     val openedPhotoIds: List<String>, val closedPhotoIds: List<String>,
     val stored: JsonObject,
+    /** What happened to the plant in the days before it started, the oldest first. Null once the problem is over. */
+    val leadUp: List<LeadUpItem>? = null,
 ) {
     val id get() = problem.id
     val isOpen get() = problem.closedOn == null
@@ -166,6 +168,10 @@ class ProblemReader(
             )
         }
 
+        val leadUp = ProblemLeadUp(
+            data, store.list(space, RecordKinds.timeline.name), store.list(space, RecordKinds.careLogs.name),
+            store.list(space, RecordKinds.ownCareKinds.name), store.list(space, RecordKinds.placeReadings.name), zone,
+        )
         val updates = data.problemUpdates.filterNot { it.isDeleted }.groupBy { it.problemId }
         val problems = data.problems.filterNot { it.isDeleted }
             .sortedWith(compareByDescending<Problem> { it.startedOn }.thenByDescending { it.createdAt })
@@ -186,6 +192,7 @@ class ProblemReader(
                         },
                     lookAgainGap(problem, updates[problem.id].orEmpty()),
                     photosOf(fields, "timelineEntryId"), photosOf(fields, "closedTimelineEntryId"), fields,
+                    plantsById[problem.subjectId]?.takeIf { problem.closedOn == null }?.let { leadUp.of(problem, it) },
                 )
             }
 

@@ -16,10 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -28,14 +30,18 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.stikling.R
+import app.stikling.core.lights.labels
 import app.stikling.core.model.Plant
 import app.stikling.core.model.ProblemSign
+import app.stikling.core.problems.LeadUpItem
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemRead
 import app.stikling.core.today.CloseOutcome
 import app.stikling.core.today.ProblemUpdateWrites
 import app.stikling.core.today.UpdateTrend
 import app.stikling.core.today.lookAgainChoices
+import app.stikling.plants.DiaryText
+import app.stikling.settings.LocalUnits
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 
@@ -119,7 +125,48 @@ internal fun ProblemPage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
             nav.photos?.OnLine(row.closedPhotoIds, name, book.today)
         }
     }
+    row.leadUp?.let { LeadUp(nav, it, ::day) }
     if (nav.canEdit) Foot(nav, row, plant)
+}
+
+/** What the history and the care log show from before the problem started. It says nothing about the cause. */
+@Composable
+private fun LeadUp(nav: ProblemNav, items: List<LeadUpItem>, day: (LocalDate) -> String) {
+    val words = nav.words
+    val resources = LocalResources.current
+    val language = words.text(R.string.today_language)
+    val units = LocalUnits.current.copy(danish = language == "da")
+    val text = remember(resources, language, units) { DiaryText(resources, language, units.inches) }
+    Heading(words.text(R.string.problems_lead_up_heading))
+    Muted(words.text(R.string.problems_lead_up_hint))
+    if (items.isEmpty()) {
+        Muted(words.text(R.string.problems_lead_up_none))
+        return
+    }
+    Panel {
+        for (item in items) {
+            val said = when (item) {
+                is LeadUpItem.History -> text.lines(item.text, item.lines, item.kind, item.event)
+                is LeadUpItem.Fed -> text.line(item.line)
+                is LeadUpItem.PestNearby -> words.text(R.string.problems_lead_up_pest, words.pest(item.pest), words.name(item.plant).text)
+                is LeadUpItem.Reading ->
+                    words.text(R.string.problems_lead_up_reading, item.placeName, item.values.labels(units).joinToString(" · "))
+            }
+            val case = (item as? LeadUpItem.PestNearby)?.caseId
+            Column(
+                if (case == null) Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+                else Modifier.fillMaxWidth().clickable(enabled = nav.enabled, role = Role.Button) { nav.open(Pages.case(case)) }
+                    .heightIn(min = 48.dp),
+            ) {
+                Label(day(item.day))
+                if (case == null) Body(said.orEmpty())
+                else Text(
+                    said.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary,
+                    textDecoration = TextDecoration.Underline,
+                )
+            }
+        }
+    }
 }
 
 /** Changing what was seen, and deleting the problem, which can be done also when the plant has left the collection. */

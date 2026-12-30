@@ -401,6 +401,7 @@ data class PestCase(
     val planName: String? = null,
     val planStartedOn: LocalDate? = null,
     val planStoppedOn: LocalDate? = null,
+    val resolvedOn: LocalDate? = null,
     val createdAt: Instant = MIN_INSTANT,
     val updatedAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,

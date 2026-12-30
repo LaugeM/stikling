@@ -1,0 +1,3229 @@
+{
+  "description": "What the page of an open problem lists from the 30 days before it started.",
+  "cases": [
+    {
+      "name": "nothing logged",
+      "input": {
+        "problemId": "abcdef00-1234-4567-89ab-000000000090",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 1",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 2",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 3",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 4",
+              "placeId": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 5",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Living room",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Window",
+              "roomId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "name": "Kitchen",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "name": "Lounge",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-10-20",
+              "signs": [
+                "YellowLeaves"
+              ],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [],
+          "careLogs": [],
+          "pestCases": [],
+          "placeReadings": [],
+          "ownCareKinds": []
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "the window's edges",
+      "input": {
+        "problemId": "abcdef00-1234-4567-89ab-000000000090",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 1",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 2",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 3",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 4",
+              "placeId": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 5",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Living room",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Window",
+              "roomId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "name": "Kitchen",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "name": "Lounge",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-10-20",
+              "signs": [
+                "YellowLeaves"
+              ],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": null,
+              "occurredAt": "2026-09-19T12:00:00+00:00",
+              "text": "Line 10",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": null,
+              "occurredAt": "2026-09-20T12:00:00+00:00",
+              "text": "Line 11",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": null,
+              "occurredAt": "2026-10-20T23:00:00+00:00",
+              "text": "Line 12",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": null,
+              "occurredAt": "2026-10-21T00:00:00+00:00",
+              "text": "Line 13",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-09-19",
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-09-20",
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-10-20",
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-10-21",
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "pestCases": [],
+          "placeReadings": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "day": "2026-09-19",
+              "lux": 1200,
+              "temperatureC": null,
+              "humidityPercent": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "day": "2026-09-20",
+              "lux": 1200,
+              "temperatureC": null,
+              "humidityPercent": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000042",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "day": "2026-10-20",
+              "lux": 1200,
+              "temperatureC": null,
+              "humidityPercent": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "day": "2026-10-21",
+              "lux": 1200,
+              "temperatureC": null,
+              "humidityPercent": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "ownCareKinds": []
+        }
+      },
+      "expected": [
+        {
+          "day": "2026-09-20",
+          "kind": "History",
+          "id": "abcdef00-1234-4567-89ab-000000000011",
+          "line": null,
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-09-20",
+          "kind": "Fed",
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "line": {
+            "key": "Care",
+            "args": [
+              {
+                "text": null,
+                "enum": "CareKind.Fertilised",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-09-20",
+          "kind": "Reading",
+          "id": "abcdef00-1234-4567-89ab-000000000041",
+          "line": null,
+          "plantId": null,
+          "place": "Living room"
+        },
+        {
+          "day": "2026-10-20",
+          "kind": "History",
+          "id": "abcdef00-1234-4567-89ab-000000000012",
+          "line": null,
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-10-20",
+          "kind": "Fed",
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "line": {
+            "key": "Care",
+            "args": [
+              {
+                "text": null,
+                "enum": "CareKind.Fertilised",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-10-20",
+          "kind": "Reading",
+          "id": "abcdef00-1234-4567-89ab-000000000042",
+          "line": null,
+          "plantId": null,
+          "place": "Living room"
+        }
+      ]
+    },
+    {
+      "name": "deleted records",
+      "input": {
+        "problemId": "abcdef00-1234-4567-89ab-000000000090",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 1",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 2",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 3",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 4",
+              "placeId": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 5",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Living room",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Window",
+              "roomId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "name": "Kitchen",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "name": "Lounge",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-10-20",
+              "signs": [
+                "YellowLeaves"
+              ],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": null,
+              "occurredAt": "2026-10-18T12:00:00+00:00",
+              "text": "Line 10",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-10-18",
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "pestCases": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Active",
+              "startedOn": "2026-10-18",
+              "resolvedOn": null,
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000002"
+              ],
+              "plantIds": [],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Active",
+              "startedOn": "2026-10-18",
+              "resolvedOn": null,
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000005"
+              ],
+              "plantIds": [],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "placeReadings": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "day": "2026-10-18",
+              "lux": 1200,
+              "temperatureC": null,
+              "humidityPercent": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "ownCareKinds": []
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "which history lines count",
+      "input": {
+        "problemId": "abcdef00-1234-4567-89ab-000000000090",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 1",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 2",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 3",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 4",
+              "placeId": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 5",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Living room",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Window",
+              "roomId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "name": "Kitchen",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "name": "Lounge",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-10-20",
+              "signs": [
+                "YellowLeaves"
+              ],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Created",
+              "event": null,
+              "occurredAt": "2026-10-11T12:00:00+00:00",
+              "text": "Line 10",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": null,
+              "occurredAt": "2026-10-12T12:00:00+00:00",
+              "text": "Line 11",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": "MovedHouse",
+              "occurredAt": "2026-10-13T12:00:00+00:00",
+              "text": "Line 12",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": "Pest",
+              "occurredAt": "2026-10-14T12:00:00+00:00",
+              "text": "Line 13",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": "Pest",
+              "occurredAt": "2026-10-14T12:00:00+00:00",
+              "text": "Line 14",
+              "pestTreatmentId": "abcdef00-1234-4567-89ab-000000000070",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": "Problem",
+              "occurredAt": "2026-10-15T12:00:00+00:00",
+              "text": "Line 15",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": "LookedOver",
+              "occurredAt": "2026-10-15T12:00:00+00:00",
+              "text": "Line 16",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": "Measured",
+              "occurredAt": "2026-10-15T12:00:00+00:00",
+              "text": "Line 17",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Note",
+              "event": null,
+              "occurredAt": "2026-10-15T12:00:00+00:00",
+              "text": "Line 18",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Photo",
+              "event": null,
+              "occurredAt": "2026-10-15T12:00:00+00:00",
+              "text": "Line 19",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": "Arrived",
+              "occurredAt": "2026-10-16T12:00:00+00:00",
+              "text": "Line 24",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000025",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Created",
+              "event": "Arrived",
+              "occurredAt": "2026-10-16T12:00:00+00:00",
+              "text": "Line 25",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000026",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Propagated",
+              "event": null,
+              "occurredAt": "2026-10-16T12:00:00+00:00",
+              "text": "Line 26",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000027",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Change",
+              "event": null,
+              "occurredAt": "2026-10-17T12:00:00+00:00",
+              "text": "Line 27",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000028",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": null,
+              "occurredAt": "2026-10-17T12:00:00+00:00",
+              "text": "Line 28",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "careLogs": [],
+          "pestCases": [],
+          "placeReadings": [],
+          "ownCareKinds": []
+        }
+      },
+      "expected": [
+        {
+          "day": "2026-10-11",
+          "kind": "History",
+          "id": "abcdef00-1234-4567-89ab-000000000010",
+          "line": null,
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-10-12",
+          "kind": "History",
+          "id": "abcdef00-1234-4567-89ab-000000000011",
+          "line": null,
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-10-13",
+          "kind": "History",
+          "id": "abcdef00-1234-4567-89ab-000000000012",
+          "line": null,
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-10-14",
+          "kind": "History",
+          "id": "abcdef00-1234-4567-89ab-000000000013",
+          "line": null,
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-10-16",
+          "kind": "History",
+          "id": "abcdef00-1234-4567-89ab-000000000025",
+          "line": null,
+          "plantId": null,
+          "place": null
+        }
+      ]
+    },
+    {
+      "name": "which care counts",
+      "input": {
+        "problemId": "abcdef00-1234-4567-89ab-000000000090",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 1",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 2",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 3",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 4",
+              "placeId": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 5",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Living room",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Window",
+              "roomId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "name": "Kitchen",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "name": "Lounge",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-10-20",
+              "signs": [
+                "YellowLeaves"
+              ],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-10-14",
+              "products": [
+                {
+                  "name": "Hydro feed",
+                  "amount": 2.5,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres"
+                },
+                {
+                  "name": "Silica",
+                  "amount": null,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres"
+                }
+              ],
+              "feedId": "abcdef00-1234-4567-89ab-000000000060",
+              "feedName": "Spring",
+              "waterLitres": 0.5,
+              "ec": 1.2,
+              "ph": 6,
+              "notes": " Weak ",
+              "ownKindId": null,
+              "ownKindName": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-10-15",
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "ToppedUp",
+              "occurredOn": "2026-10-16",
+              "products": [
+                {
+                  "name": "Hydro feed",
+                  "amount": null,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres"
+                }
+              ],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "ToppedUp",
+              "occurredOn": "2026-10-16",
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-10-17",
+              "products": [
+                {
+                  "name": "Hydro feed",
+                  "amount": null,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres"
+                }
+              ],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000025",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Repotted",
+              "occurredOn": "2026-10-17",
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000026",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Fertilised",
+              "occurredOn": "2026-10-18",
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "pestCases": [],
+          "placeReadings": [],
+          "ownCareKinds": []
+        }
+      },
+      "expected": [
+        {
+          "day": "2026-10-14",
+          "kind": "Fed",
+          "id": "abcdef00-1234-4567-89ab-000000000020",
+          "line": {
+            "key": "Care",
+            "args": [
+              {
+                "text": null,
+                "enum": "CareKind.Fertilised",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": "Spring",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 0.5,
+                "day": null
+              },
+              {
+                "text": "Hydro feed, 2.5 ml/L + Silica",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": "Weak",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1.2,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 6,
+                "day": null
+              }
+            ]
+          },
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-10-15",
+          "kind": "Fed",
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "line": {
+            "key": "Care",
+            "args": [
+              {
+                "text": null,
+                "enum": "CareKind.Fertilised",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-10-16",
+          "kind": "Fed",
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "line": {
+            "key": "Care",
+            "args": [
+              {
+                "text": null,
+                "enum": "CareKind.ToppedUp",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": "Hydro feed",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          "plantId": null,
+          "place": null
+        }
+      ]
+    },
+    {
+      "name": "own kinds that count as feeding",
+      "input": {
+        "problemId": "abcdef00-1234-4567-89ab-000000000090",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 1",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 2",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 3",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 4",
+              "placeId": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 5",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Living room",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Window",
+              "roomId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "name": "Kitchen",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "name": "Lounge",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-10-20",
+              "signs": [
+                "YellowLeaves"
+              ],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-10-14",
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000080",
+              "ownKindName": "Old name",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-10-15",
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000081",
+              "ownKindName": "Old name",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-10-16",
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000082",
+              "ownKindName": "Name on the entry",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "pestCases": [],
+          "placeReadings": [],
+          "ownCareKinds": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000080",
+              "name": "Foliar feed",
+              "countsAs": "Fertilised",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "name": "Removed feed",
+              "countsAs": "Fertilised",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "day": "2026-10-14",
+          "kind": "Fed",
+          "id": "abcdef00-1234-4567-89ab-000000000020",
+          "line": {
+            "key": "Care",
+            "args": [
+              {
+                "text": "Foliar feed",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-10-15",
+          "kind": "Fed",
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "line": {
+            "key": "Care",
+            "args": [
+              {
+                "text": "Removed feed",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-10-16",
+          "kind": "Fed",
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "line": {
+            "key": "Care",
+            "args": [
+              {
+                "text": "Name on the entry",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          "plantId": null,
+          "place": null
+        }
+      ]
+    },
+    {
+      "name": "pests on plants in the room",
+      "input": {
+        "problemId": "abcdef00-1234-4567-89ab-000000000090",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 1",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 2",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 3",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 4",
+              "placeId": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 5",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Living room",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Window",
+              "roomId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "name": "Kitchen",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "name": "Lounge",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-10-20",
+              "signs": [
+                "YellowLeaves"
+              ],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [],
+          "careLogs": [],
+          "pestCases": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Active",
+              "startedOn": "2026-10-14",
+              "resolvedOn": null,
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000002"
+              ],
+              "plantIds": [],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Active",
+              "startedOn": "2026-10-15",
+              "resolvedOn": null,
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000003"
+              ],
+              "plantIds": [],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000052",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Active",
+              "startedOn": "2026-10-16",
+              "resolvedOn": null,
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000004"
+              ],
+              "plantIds": [],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000053",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Active",
+              "startedOn": "2026-10-16",
+              "resolvedOn": null,
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000001"
+              ],
+              "plantIds": [],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000054",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Active",
+              "startedOn": "2026-10-17",
+              "resolvedOn": null,
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000004"
+              ],
+              "plantIds": [
+                "abcdef00-1234-4567-89ab-000000000001",
+                "abcdef00-1234-4567-89ab-000000000003",
+                "abcdef00-1234-4567-89ab-000000000002"
+              ],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000055",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Active",
+              "startedOn": "2026-10-18",
+              "resolvedOn": null,
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000002",
+                "abcdef00-1234-4567-89ab-000000000003"
+              ],
+              "plantIds": [],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "placeReadings": [],
+          "ownCareKinds": []
+        }
+      },
+      "expected": [
+        {
+          "day": "2026-10-14",
+          "kind": "PestNearby",
+          "id": "abcdef00-1234-4567-89ab-000000000050",
+          "line": null,
+          "plantId": "abcdef00-1234-4567-89ab-000000000002",
+          "place": null
+        },
+        {
+          "day": "2026-10-15",
+          "kind": "PestNearby",
+          "id": "abcdef00-1234-4567-89ab-000000000051",
+          "line": null,
+          "plantId": "abcdef00-1234-4567-89ab-000000000003",
+          "place": null
+        },
+        {
+          "day": "2026-10-17",
+          "kind": "PestNearby",
+          "id": "abcdef00-1234-4567-89ab-000000000054",
+          "line": null,
+          "plantId": "abcdef00-1234-4567-89ab-000000000003",
+          "place": null
+        },
+        {
+          "day": "2026-10-18",
+          "kind": "PestNearby",
+          "id": "abcdef00-1234-4567-89ab-000000000055",
+          "line": null,
+          "plantId": "abcdef00-1234-4567-89ab-000000000002",
+          "place": null
+        }
+      ]
+    },
+    {
+      "name": "when a case overlaps the window",
+      "input": {
+        "problemId": "abcdef00-1234-4567-89ab-000000000090",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 1",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 2",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 3",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 4",
+              "placeId": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 5",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Living room",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Window",
+              "roomId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "name": "Kitchen",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "name": "Lounge",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-10-20",
+              "signs": [
+                "YellowLeaves"
+              ],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [],
+          "careLogs": [],
+          "pestCases": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Resolved",
+              "startedOn": "2026-09-10",
+              "resolvedOn": "2026-09-19",
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000002"
+              ],
+              "plantIds": [],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Resolved",
+              "startedOn": "2026-09-10",
+              "resolvedOn": "2026-09-20",
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000002"
+              ],
+              "plantIds": [],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000052",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Resolved",
+              "startedOn": "2026-10-10",
+              "resolvedOn": "2026-10-15",
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000002"
+              ],
+              "plantIds": [],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000053",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Active",
+              "startedOn": "2026-10-21",
+              "resolvedOn": null,
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000002"
+              ],
+              "plantIds": [],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000054",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Active",
+              "startedOn": "2026-10-20",
+              "resolvedOn": null,
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000002"
+              ],
+              "plantIds": [],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "placeReadings": [],
+          "ownCareKinds": []
+        }
+      },
+      "expected": [
+        {
+          "day": "2026-09-10",
+          "kind": "PestNearby",
+          "id": "abcdef00-1234-4567-89ab-000000000051",
+          "line": null,
+          "plantId": "abcdef00-1234-4567-89ab-000000000002",
+          "place": null
+        },
+        {
+          "day": "2026-10-10",
+          "kind": "PestNearby",
+          "id": "abcdef00-1234-4567-89ab-000000000052",
+          "line": null,
+          "plantId": "abcdef00-1234-4567-89ab-000000000002",
+          "place": null
+        },
+        {
+          "day": "2026-10-20",
+          "kind": "PestNearby",
+          "id": "abcdef00-1234-4567-89ab-000000000054",
+          "line": null,
+          "plantId": "abcdef00-1234-4567-89ab-000000000002",
+          "place": null
+        }
+      ]
+    },
+    {
+      "name": "the spot's own readings",
+      "input": {
+        "problemId": "abcdef00-1234-4567-89ab-000000000090",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 1",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 2",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 3",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 4",
+              "placeId": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 5",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Living room",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Window",
+              "roomId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "name": "Kitchen",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "name": "Lounge",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-10-20",
+              "signs": [
+                "YellowLeaves"
+              ],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [],
+          "careLogs": [],
+          "pestCases": [],
+          "placeReadings": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "day": "2026-10-14",
+              "lux": 1200,
+              "temperatureC": null,
+              "humidityPercent": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "day": "2026-09-10",
+              "lux": 1200,
+              "temperatureC": null,
+              "humidityPercent": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000042",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "day": "2026-10-17",
+              "lux": 1200,
+              "temperatureC": null,
+              "humidityPercent": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "ownCareKinds": []
+        }
+      },
+      "expected": [
+        {
+          "day": "2026-10-14",
+          "kind": "Reading",
+          "id": "abcdef00-1234-4567-89ab-000000000040",
+          "line": null,
+          "plantId": null,
+          "place": "Living room / Window"
+        }
+      ]
+    },
+    {
+      "name": "a spot whose readings are older",
+      "input": {
+        "problemId": "abcdef00-1234-4567-89ab-000000000090",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 1",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 2",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 3",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 4",
+              "placeId": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 5",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Living room",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Window",
+              "roomId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "name": "Kitchen",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "name": "Lounge",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-10-20",
+              "signs": [
+                "YellowLeaves"
+              ],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [],
+          "careLogs": [],
+          "pestCases": [],
+          "placeReadings": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "day": "2026-09-10",
+              "lux": 1200,
+              "temperatureC": null,
+              "humidityPercent": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000042",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "day": "2026-10-17",
+              "lux": 1200,
+              "temperatureC": null,
+              "humidityPercent": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "ownCareKinds": []
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "a spot without readings",
+      "input": {
+        "problemId": "abcdef00-1234-4567-89ab-000000000090",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 1",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 2",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 3",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 4",
+              "placeId": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 5",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Living room",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Window",
+              "roomId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "name": "Kitchen",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "name": "Lounge",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-10-20",
+              "signs": [
+                "YellowLeaves"
+              ],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [],
+          "careLogs": [],
+          "pestCases": [],
+          "placeReadings": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000042",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "day": "2026-10-17",
+              "lux": null,
+              "temperatureC": 21.5,
+              "humidityPercent": 40,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "placeId": "abcdef00-1234-4567-89ab-000000000033",
+              "day": "2026-10-18",
+              "lux": 1200,
+              "temperatureC": null,
+              "humidityPercent": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000044",
+              "placeId": "abcdef00-1234-4567-89ab-000000000032",
+              "day": "2026-10-18",
+              "lux": 1200,
+              "temperatureC": null,
+              "humidityPercent": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "ownCareKinds": []
+        }
+      },
+      "expected": [
+        {
+          "day": "2026-10-17",
+          "kind": "Reading",
+          "id": "abcdef00-1234-4567-89ab-000000000042",
+          "line": null,
+          "plantId": null,
+          "place": "Living room"
+        },
+        {
+          "day": "2026-10-18",
+          "kind": "Reading",
+          "id": "abcdef00-1234-4567-89ab-000000000043",
+          "line": null,
+          "plantId": null,
+          "place": "Living room"
+        }
+      ]
+    },
+    {
+      "name": "a plant without a place",
+      "input": {
+        "problemId": "abcdef00-1234-4567-89ab-000000000090",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 1",
+              "placeId": null,
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 2",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 3",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 4",
+              "placeId": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 5",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Living room",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Window",
+              "roomId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "name": "Kitchen",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "name": "Lounge",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-10-20",
+              "signs": [
+                "YellowLeaves"
+              ],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [],
+          "careLogs": [],
+          "pestCases": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Active",
+              "startedOn": "2026-10-18",
+              "resolvedOn": null,
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000002"
+              ],
+              "plantIds": [],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "placeReadings": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "day": "2026-10-18",
+              "lux": 1200,
+              "temperatureC": null,
+              "humidityPercent": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "ownCareKinds": []
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "the order on a day",
+      "input": {
+        "problemId": "abcdef00-1234-4567-89ab-000000000090",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 1",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 2",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 3",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 4",
+              "placeId": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 5",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Living room",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Window",
+              "roomId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "name": "Kitchen",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "name": "Lounge",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-10-20",
+              "signs": [
+                "YellowLeaves"
+              ],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": null,
+              "occurredAt": "2026-10-15T12:00:00+00:00",
+              "text": "Line 10",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": null,
+              "occurredAt": "2026-10-18T15:00:00+00:00",
+              "text": "Line 11",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "event": null,
+              "occurredAt": "2026-10-18T09:00:00+00:00",
+              "text": "Line 12",
+              "pestTreatmentId": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-10-18",
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "createdAt": "2026-11-01T12:02:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-10-18",
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "notes": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "createdAt": "2026-11-01T12:01:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "pestCases": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Active",
+              "startedOn": "2026-10-18",
+              "resolvedOn": null,
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000002"
+              ],
+              "plantIds": [],
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "placeReadings": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "day": "2026-10-18",
+              "lux": 1200,
+              "temperatureC": null,
+              "humidityPercent": null,
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "ownCareKinds": []
+        }
+      },
+      "expected": [
+        {
+          "day": "2026-10-15",
+          "kind": "History",
+          "id": "abcdef00-1234-4567-89ab-000000000010",
+          "line": null,
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-10-18",
+          "kind": "History",
+          "id": "abcdef00-1234-4567-89ab-000000000012",
+          "line": null,
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-10-18",
+          "kind": "History",
+          "id": "abcdef00-1234-4567-89ab-000000000011",
+          "line": null,
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-10-18",
+          "kind": "Fed",
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "line": {
+            "key": "Care",
+            "args": [
+              {
+                "text": null,
+                "enum": "CareKind.Fertilised",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-10-18",
+          "kind": "Fed",
+          "id": "abcdef00-1234-4567-89ab-000000000020",
+          "line": {
+            "key": "Care",
+            "args": [
+              {
+                "text": null,
+                "enum": "CareKind.Fertilised",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          "plantId": null,
+          "place": null
+        },
+        {
+          "day": "2026-10-18",
+          "kind": "PestNearby",
+          "id": "abcdef00-1234-4567-89ab-000000000050",
+          "line": null,
+          "plantId": "abcdef00-1234-4567-89ab-000000000002",
+          "place": null
+        },
+        {
+          "day": "2026-10-18",
+          "kind": "Reading",
+          "id": "abcdef00-1234-4567-89ab-000000000040",
+          "line": null,
+          "plantId": null,
+          "place": "Living room"
+        }
+      ]
+    }
+  ]
+}

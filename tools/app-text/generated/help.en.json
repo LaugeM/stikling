@@ -1500,6 +1500,16 @@
               ]
             },
             {
+              "id": "lead-up-on-problem",
+              "question": "What is \"In the 30 days before\" on a problem?",
+              "answer": [
+                "While a problem is open, its page lists what happened to the plant in the 30 days before it started: moves, repots, a new medium or light, feeds, pests on plants in the same room, and the readings of its spot. It only shows what was logged, and doesn't say what caused the problem."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
               "id": "look-again",
               "question": "What does Look again do?",
               "answer": [

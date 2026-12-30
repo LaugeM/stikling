@@ -127,6 +127,40 @@ class ProblemsScreenTest {
     }
 
     @Test
+    fun anOpenProblemListsTheDaysBeforeItAndANearbyCaseOpens() {
+        val mealybugs = id(702)
+        runBlocking {
+            store.put("timeline", """{"id":"${id(850)}","subjectType":"Plant","subjectId":"${ProblemRecords.fern}","kind":"Change","text":"Moved to Kitchen","occurredAt":"${TodayRecords.day(-9)}T12:00:00+00:00"}""")
+            store.put("careLogs", """{"id":"${id(851)}","plantId":"${ProblemRecords.fern}","kind":"Fertilised","occurredOn":"${TodayRecords.day(-8)}","products":[{"name":"Hydro feed","amount":2}]}""")
+            store.put("placeReadings", """{"id":"${id(852)}","placeId":"${ProblemRecords.room}","day":"${TodayRecords.day(-6)}","lux":1200,"humidityPercent":40}""")
+            store.put("pestCases", """{"id":"$mealybugs","pest":"Mealybugs","startedOn":"${TodayRecords.day(-7)}","status":"Active","scope":"PickedPlants","plantIds":["${ProblemRecords.fig}"],"foundOnPlantIds":["${ProblemRecords.fig}"]}""")
+        }
+        show(model(), "problem:${ProblemRecords.yellow}")
+        waitFor("In the 30 days before")
+
+        app.onNodeWithText("Moved to Kitchen").assertExists()
+        app.onNodeWithText("Fertilised: Hydro feed, 2 ml/L").assertExists()
+        app.onNodeWithText("Reading at Living room: 1,200 lux · 40%").assertExists()
+        tap("Mealybugs on Fig nearby")
+
+        waitFor("Delete case")
+        app.onNodeWithText("Mealybugs").assertExists()
+    }
+
+    @Test
+    fun aProblemWithNothingLoggedBeforeItSaysSoAndOneThatIsOverHasNoList() {
+        show(model(), "problem:${ProblemRecords.yellow}")
+        waitFor("Nothing was logged in the 30 days before.")
+
+        tap("It's over")
+        waitFor("How did it end?")
+        tap("Got better")
+
+        waitFor("It came back")
+        app.onNodeWithText("In the 30 days before").assertDoesNotExist()
+    }
+
+    @Test
     fun aProblemIsClosedWithHowItEnded() {
         show(model(), "problem:${ProblemRecords.yellow}")
         waitFor("What happened")

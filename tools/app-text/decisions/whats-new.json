@@ -181,10 +181,7 @@
       "leave": "The app doesn't have this yet."
     },
     "Dec2026LeaveReasons": "same",
-    "Dec2026LeadUp": {
-      "web": "9f4360f700c0",
-      "leave": "The app doesn't have this yet."
-    },
+    "Dec2026LeadUp": "same",
     "Dec2026NotLogged": {
       "web": "4fd874456e18",
       "leave": "The app doesn't have this yet."
