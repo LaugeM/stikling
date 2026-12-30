@@ -104,8 +104,12 @@ class ReadingPagesTest {
     }
 
     private fun ask(id: String) {
-        ui.onNode(hasSetTextAction()).performTextInput(question(id))
-        click(question(id))
+        val question = question(id)
+        ui.onNode(hasSetTextAction()).performTextInput(question)
+        // The search box holds the same words, so the tap has to be on the answer that was found
+        val found = hasText(question) and hasClickAction() and !hasSetTextAction()
+        ui.waitUntil(20_000) { ui.onAllNodes(found).fetchSemanticsNodes().isNotEmpty() }
+        ui.onAllNodes(found).onFirst().performScrollTo().performClick()
     }
 
     private val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
