@@ -175,7 +175,13 @@ object ProblemUpdateWrites {
         history.firstOrNull { it.key.id.equals(id, ignoreCase = true) && !it.data.present("deletedAt") }
     }
 
-    private fun startedOn(problem: JsonObject) = ProblemWrites.run { problem.date("startedOn") } ?: LocalDate(1, 1, 1)
+    fun id(record: JsonObject) = ProblemWrites.run { record.string("id") }
+
+    /** The plant the stored [problem] is on. */
+    fun plantId(problem: JsonObject) = ProblemWrites.run { problem.string("subjectId") }
+
+    /** The day the stored [problem] began, which no update can be before. */
+    fun startedOn(problem: JsonObject) = ProblemWrites.run { problem.date("startedOn") } ?: LocalDate(1, 1, 1)
 
     private fun today(context: WriteContext) = context.now.toLocalDateTime(context.zone).date
 

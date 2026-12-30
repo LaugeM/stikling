@@ -36,41 +36,59 @@ import app.stikling.plants.OpenPages
 import app.stikling.core.problems.CaseRead
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemRead
+import app.stikling.core.care.SubjectType
+import kotlin.uuid.Uuid
 import kotlinx.datetime.daysUntil
 
-/** The pages of this part of the app, written as "kind:id". */
+/**
+ * The pages of this part of the app, written as "kind:id". A form that takes photos has an id of its own after that, a new
+ * one each time it is opened, since photos that were left with one form must not turn up in the next.
+ */
 internal object Pages {
     const val LIST = "list"
     const val NEW_CASE = "new"
 
     fun case(id: String) = "case:$id"
     fun problem(id: String) = "problem:$id"
-    fun report(plantId: String) = "report:$plantId"
+    fun report(plantId: String) = "report:$plantId:${Uuid.random()}"
+    fun update(problemId: String) = "update:$problemId:${Uuid.random()}"
+    fun editUpdate(updateId: String) = "editUpdate:$updateId"
+
+    fun id(page: String) = page.substringAfter(':', "").substringBefore(':')
+
+    /** The id of its own that the form on [page] has, for the photos that wait for it. */
+    fun form(page: String) = page.takeIf { it.substringBefore(':') in setOf("report", "update") }?.split(':')?.getOrNull(2)
     fun plant(id: String) = "plant:$id"
 }
 
 /** What the screen knows of the form on its page. Null on a page with no form, and while the form isn't drawn. */
 internal class OpenForm {
     var changed: Boolean? = null
+    var photos = false
 }
 
 /** The id the guard knows the form on [page] by. */
-internal fun problemFormId(page: String) = "problem|$page"
+internal fun problemFormId(page: String) = Pages.form(page) ?: "problem|$page"
 
 /**
  * Every form of pests and problems calls this with [values], what it would save. It is unsaved when they are no longer
  * what they were as the form opened, and while a save runs. Back and Cancel are [ProblemNav.back], which then asks.
+ * [photos] is whether some wait for its Save.
  */
 @Composable
-internal fun WatchForm(nav: ProblemNav, vararg values: Any?) {
+internal fun WatchForm(nav: ProblemNav, vararg values: Any?, photos: Boolean = false) {
     val now = values.joinToString("\u0000")
     val opened = rememberSaveable { now }
     // A good save is done with what was typed, though the form is still drawn for a moment
-    val changed = now != opened && !nav.saved
-    SideEffect { nav.form.changed = changed }
+    val changed = (now != opened || photos) && !nav.saved
+    SideEffect {
+        nav.form.changed = changed
+        nav.form.photos = photos
+    }
     DisposableEffect(nav.form) { onDispose { nav.form.changed = null } }
     GuardForm(
-        problemFormId(nav.page), nav.space, makes = null, unsaved = changed || !nav.enabled, photos = false, leave = nav.drop,
+        problemFormId(nav.page), nav.space, makes = SubjectType.Plant.takeIf { Pages.form(nav.page) != null },
+        unsaved = changed || !nav.enabled, photos = photos, leave = nav.drop,
         saving = !nav.enabled,
     )
 }
@@ -90,6 +108,8 @@ internal class ProblemNav(
     val space: String,
     val hasTreatmentPages: Boolean,
     val hasRecipePage: Boolean,
+    /** Null where photos can't be shown or added. */
+    val photos: ProblemPhotos?,
     /** Leaves the page without asking, once the person has said so. */
     val drop: () -> Unit,
     private val write: (After, suspend ProblemsSession.() -> Any?) -> Unit,
@@ -114,6 +134,7 @@ internal fun ProblemsRoute(target: String, active: ActiveRecords, collection: Co
     ProblemsScreen(target, model, onClose, space = active.space.id,
         recipePage = { close -> CatalogueDestination.Recipes.Open(collection, R.string.problems_case_log_treatment, null, close) },
         treatmentPage = { path, close -> TreatmentRoute(active, collection.revision, path, close) },
+        photos = remember(app, collection) { ProblemPhotos(app, collection) },
     ) { plantId, close ->
         // The plant's page and the pages it leads to, as the Plants tab shows them
         var pages by rememberSaveable { mutableStateOf(listOf("plant:$plantId")) }
@@ -128,6 +149,7 @@ internal fun ProblemsScreen(
     space: String = "",
     treatmentPage: (@Composable (page: String, close: () -> Unit) -> Unit)? = null,
     recipePage: (@Composable (close: () -> Unit) -> Unit)? = null,
+    photos: ProblemPhotos? = null,
     /** The plant's page, for the links to it. It has a scroll and a way back of its own. */
     plantPage: (@Composable (plantId: String, close: () -> Unit) -> Unit)? = null,
 ) {
@@ -142,17 +164,18 @@ internal fun ProblemsScreen(
     val form = remember(page) { OpenForm() }
     var asking by rememberSaveable(page) { mutableStateOf(false) }
 
-    /** Forgets what was typed on pages that are closed for good. */
-    fun forget(closed: List<String>) = closed.forEach {
+    /** Forgets what was typed on pages that are closed for good. A form that wasn't [saved] drops its photos too. */
+    fun forget(closed: List<String>, saved: Boolean) = closed.forEach {
         holder.removeState(it)
         guard?.forget(problemFormId(it))
+        if (!saved) photos?.drop(it)
     }
 
-    fun back() {
+    fun back(saved: Boolean = false) {
         model.clearFailure()
         model.question.clear()
         asking = false
-        forget(listOf(page))
+        forget(listOf(page), saved)
         if ('\n' in path) path = path.substringBeforeLast('\n') else onClose()
     }
     fun open(next: String) {
@@ -165,12 +188,13 @@ internal fun ProblemsScreen(
         if (from == page) {
             when (after) {
                 After.Stay -> Unit
-                After.Back -> back()
+                After.Back -> back(saved = true)
                 // The form gives way to the page of what it made
                 is After.Open -> {
                     // A form for a new problem that led here is done with too, so Back doesn't return to it
                     val (reports, under) = path.split('\n').dropLast(1).partition { it.startsWith("report:") }
-                    forget(reports + page)
+                    forget(reports, saved = false)
+                    forget(listOf(page), saved = true)
                     path = (under + after.page).joinToString("\n")
                 }
             }
@@ -185,10 +209,10 @@ internal fun ProblemsScreen(
         }
     }
     BackHandler { leave() }
-    if (asking) LeaveDialog(stay = { asking = false }) { back() }
+    if (asking) LeaveDialog(form.photos || guard?.hasPhotos(problemFormId(page)) == true, stay = { asking = false }) { back() }
 
     val openPlant: ((String) -> Unit)? = plantPage?.let { { id -> open(Pages.plant(id)) } }
-    val nav = ProblemNav(page, ui, words, ::open, leave, openPlant, form, model.question, space, hasTreatmentPages = treatmentPage != null, hasRecipePage = recipePage != null, drop = { back() }) { after, block ->
+    val nav = ProblemNav(page, ui, words, ::open, leave, openPlant, form, model.question, space, hasTreatmentPages = treatmentPage != null, hasRecipePage = recipePage != null, photos = photos, drop = { back() }) { after, block ->
         model.write(page, after, block)
     }
     holder.KeepPage(page) {
@@ -220,7 +244,7 @@ internal fun ProblemsScreen(
 @Composable
 private fun Content(nav: ProblemNav, book: ProblemBook) {
     val kind = nav.page.substringBefore(':')
-    val id = nav.page.substringAfter(':', "")
+    val id = Pages.id(nav.page)
     val case = book.cases.firstOrNull { it.id == id }
     val problem = book.problems.firstOrNull { it.id == id }
     when (kind) {
@@ -229,11 +253,9 @@ private fun Content(nav: ProblemNav, book: ProblemBook) {
         "edit" -> EditCasePage(nav, book, case)
         "report" -> ReportPage(nav, book, id)
         "problem" -> if (problem == null) Muted(stringResource(R.string.problems_problem_gone)) else ProblemPage(nav, book, problem)
-        "update", "close" -> when {
-            problem == null -> Muted(stringResource(R.string.problems_problem_gone))
-            kind == "update" -> UpdatePage(nav, book, problem)
-            else -> ClosePage(nav, book, problem)
-        }
+        "update" -> UpdatePage(nav, book, problem)
+        "editUpdate" -> EditUpdatePage(nav, book, id)
+        "close" -> if (problem == null) Muted(stringResource(R.string.problems_problem_gone)) else ClosePage(nav, book, problem)
         else -> if (case == null) {
             Muted(stringResource(R.string.problems_case_gone))
         } else when (kind) {

@@ -75,7 +75,8 @@ class ProblemEditsGoldenVectorsTest {
                     }
                     val want = expected.getValue("written").jsonArray.associate {
                         val row = it.jsonObject
-                        (row.text("kind") to row.getValue("record").jsonObject.text("id")) to row.getValue("record")
+                        val record = row.getValue("record").jsonObject
+                        (row.text("kind")!! to record.text("id")!!) to record
                     }
                     assertEquals(want, after.values.associate { (it.key.kind to it.key.id) to it.data }, name)
                 }

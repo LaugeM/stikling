@@ -98,6 +98,7 @@ import app.stikling.plantform.UnsavedFormsDialog
 import app.stikling.plantform.rememberUnsavedForms
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.problems.LocalReportProblem
+import app.stikling.problems.Pages as ProblemPages
 import app.stikling.problems.ProblemsRoute
 import app.stikling.propagations.ImportLink
 import app.stikling.propagations.PropagationRoute
@@ -640,7 +641,7 @@ internal fun StiklingApp(
                     problems = page
                 }
             }
-            val report: (String) -> Unit = { plantId -> openProblems("report:$plantId") }
+            val report: (String) -> Unit = { plantId -> openProblems(ProblemPages.report(plantId)) }
             CompositionLocalProvider(
                 LocalMapRound provides { request -> if (sync.active?.canRound == true) onStartRound(request) },
                 LocalUnsavedForms provides unsaved,

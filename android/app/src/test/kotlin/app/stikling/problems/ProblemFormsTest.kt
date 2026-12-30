@@ -261,6 +261,21 @@ class ProblemFormsTest {
     )
 
     @Test
+    fun anUpdateThatIsCorrected() {
+        runBlocking {
+            app.records.open().put("problemUpdates",
+                """{"id":"${id(810)}","problemId":"${ProblemRecords.yellow}","occurredOn":"${day(-1)}","trend":"Worse","note":"Spreading"}""")
+        }
+        ui.activityRule.scenario.recreate()
+        asksOnlyAfterAChange(
+            reach = { problem(); tap("Change this update"); await(button("Delete update")) },
+            change = { tap("Better") },
+            kept = { chip("Better").assertIsSelected() },
+            save = { tap("Save"); await("What happened") },
+        )
+    }
+
+    @Test
     fun howAProblemEnded() = asksOnlyAfterAChange(
         reach = { problem(); tap("It's over"); aForm() },
         change = { pickDay(LocalDate.now().minusDays(1)) },

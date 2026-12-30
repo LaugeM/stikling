@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -32,7 +33,6 @@ import app.stikling.core.model.ProblemSign
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemRead
 import app.stikling.core.today.CloseOutcome
-import app.stikling.core.today.UpdateAction
 import app.stikling.core.today.UpdateTrend
 import app.stikling.core.today.lookAgainChoices
 import kotlinx.datetime.DatePeriod
@@ -66,7 +66,7 @@ internal fun ProblemPage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
     if (nav.canEdit && plant.inCollection) {
         if (closed == null) {
             PrimaryButton(
-                words.text(R.string.problems_problem_how_does_it_look), nav.enabled, { nav.open("update:${row.id}") },
+                words.text(R.string.problems_problem_how_does_it_look), nav.enabled, { nav.open(Pages.update(row.id)) },
                 Modifier.fillMaxWidth(),
             )
             SecondaryButton(words.text(R.string.problems_problem_its_over), nav.enabled, { nav.open("close:${row.id}") })
@@ -77,6 +77,7 @@ internal fun ProblemPage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
         }
     }
 
+    val name = words.name(plant).text
     Heading(words.text(R.string.problems_problem_what_happened_heading))
     fun day(on: LocalDate) = when (on.daysUntil(book.today)) {
         0 -> words.text(R.string.problems_problem_day_today)
@@ -87,19 +88,30 @@ internal fun ProblemPage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
         Label(words.joined(day(problem.startedOn), words.text(R.string.problems_problem_log_started)))
         Body(words.signs(problem.knownSigns))
         row.note?.takeIf { it.isNotBlank() }?.let { Muted(it) }
+        nav.photos?.OnLine(row.openedPhotoIds, name, book.today)
     }
-    for (update in row.updates.reversed()) {
+    for (update in row.updates.reversed()) key(update.id) {
         Panel {
             Label(words.joined(day(update.occurredOn), words.text(R.string.problems_problem_log_how_it_looked)))
             words.trend(update.trend)?.let { Body(it) }
             words.actions(update.did).takeIf { it.isNotEmpty() }?.let { Body(it) }
             update.note?.takeIf { it.isNotBlank() }?.let { Muted(it) }
+            nav.photos?.OnLine(update.photoIds, name, book.today)
+            if (nav.canEdit && plant.inCollection) {
+                val change = words.text(R.string.problems_update_change)
+                // Every update has the same button, so a screen reader hears which day it is for
+                QuietButton(
+                    change, nav.enabled, { nav.open(Pages.editUpdate(update.id)) },
+                    modifier = Modifier.semantics { contentDescription = "$change, ${words.date(update.occurredOn)}" },
+                )
+            }
         }
     }
     if (closed != null) {
         Panel {
             Label(words.joined(day(closed), words.text(R.string.problems_problem_log_over)))
             CloseOutcome.entries.firstOrNull { it.name == row.outcome }?.let { Body(words.outcome(it)) }
+            nav.photos?.OnLine(row.closedPhotoIds, name, book.today)
         }
     }
 }
@@ -204,7 +216,7 @@ private fun PlantLink(nav: ProblemNav, book: ProblemBook, plant: Plant) {
 
 /** The "Look again" choices, with 0 for no. */
 @Composable
-private fun LookAgain(nav: ProblemNav, picked: Int, onPick: (Int) -> Unit) {
+internal fun LookAgain(nav: ProblemNav, picked: Int, onPick: (Int) -> Unit) {
     val words = nav.words
     Label(words.text(R.string.problems_sheet_look_again))
     val labels = listOf(
@@ -217,49 +229,6 @@ private fun LookAgain(nav: ProblemNav, picked: Int, onPick: (Int) -> Unit) {
 }
 
 private fun lookAgainOn(day: LocalDate, choice: Int) = if (choice == 0) null else day.plus(DatePeriod(days = choice))
-
-/** ProblemSheet.razor in update mode. */
-@Composable
-internal fun UpdatePage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
-    val words = nav.words
-    var trend by rememberSaveable { mutableStateOf("") }
-    var did by rememberSaveable { mutableStateOf("") }
-    var day by rememberSaveable { mutableStateOf(book.today.toString()) }
-    var note by rememberSaveable { mutableStateOf("") }
-    var again by rememberSaveable { mutableStateOf(row.lookAgainGap ?: 0) }
-    var empty by rememberSaveable { mutableStateOf(false) }
-    val on = LocalDate.parse(day)
-    val actions = did.split(',').filter { it.isNotEmpty() }.map(UpdateAction::valueOf)
-    WatchForm(nav, trend, actions.sorted(), day, note, again)
-
-    Title(words.text(R.string.problems_problem_how_does_it_look))
-    Muted(words.joined(row.plant?.let { words.name(it).text }, words.signs(row.problem.knownSigns)))
-    Chips(
-        UpdateTrend.entries.map { it.name to words.trend(it) }, { trend == it },
-        { trend = if (trend == it) "" else it },
-    )
-    Label(words.text(R.string.problems_sheet_what_did_you_do))
-    Chips(
-        UpdateAction.entries.map { it to words.action(it) }, { it in actions },
-        { picked -> did = (if (picked in actions) actions - picked else actions + picked).joinToString(",") { it.name } },
-    )
-    DateButton(
-        words.text(R.string.problems_problem_closed_on), on, words.date(on), { day = it.toString() },
-        min = row.problem.startedOn, max = book.today,
-    )
-    Field(words.text(R.string.problems_sheet_note), note, { note = it }, lines = 3)
-    LookAgain(nav, again) { again = it }
-    if (empty) ErrorLine(words.text(R.string.problems_app_update_empty))
-    PrimaryButton(words.text(R.string.problems_app_save), nav.enabled, {
-        empty = trend.isEmpty() && actions.isEmpty() && note.isBlank()
-        if (!empty) {
-            val picked = UpdateTrend.entries.firstOrNull { it.name == trend }
-            val look = lookAgainOn(on, again)
-            nav.save { addUpdate(row.id, on, picked, actions, note, look) }
-        }
-    }, Modifier.fillMaxWidth())
-    QuietButton(words.text(R.string.cancel), nav.enabled, nav.back)
-}
 
 /** The close sheet: the day it was over, and one button for each way it can end. */
 @Composable
@@ -299,7 +268,9 @@ internal fun ReportPage(nav: ProblemNav, book: ProblemBook, plantId: String) {
     var again by rememberSaveable { mutableStateOf(7) }
     val on = LocalDate.parse(day)
     val seen = signs.split(',').filter { it.isNotEmpty() }.map(ProblemSign::valueOf)
-    WatchForm(nav, seen.sorted(), day, note, again)
+    val target = nav.photos?.target(nav.page)
+    val hasPhotos = target != null && nav.photos.waitFor(target)
+    WatchForm(nav, seen.sorted(), day, note, again, photos = hasPhotos)
 
     Title(words.text(R.string.problems_problem_somethings_wrong))
     Muted(words.name(plant).text)
@@ -314,11 +285,12 @@ internal fun ReportPage(nav: ProblemNav, book: ProblemBook, plantId: String) {
     Muted(words.text(R.string.problems_sheet_bugs_question, "").trim())
     QuietButton(words.text(R.string.problems_sheet_open_pest_case), nav.enabled, { nav.open("new:${plant.id}") })
     DateButton(words.text(R.string.problems_sheet_since), on, words.date(on), { day = it.toString() }, max = book.today)
+    if (target != null) nav.photos.OnForm(nav, target)
     Field(words.text(R.string.problems_sheet_note), note, { note = it }, lines = 3)
     LookAgain(nav, again) { again = it }
     PrimaryButton(words.text(R.string.problems_app_save), nav.enabled && seen.isNotEmpty(), {
         val look = lookAgainOn(on, again)
-        nav.save(After.Open(Pages.problem(""))) { openProblem(plant.id, seen, on, note, look) }
+        nav.save(After.Open(Pages.problem(""))) { openProblem(plant.id, seen, on, note, look, target) }
     }, Modifier.fillMaxWidth())
     QuietButton(words.text(R.string.cancel), nav.enabled, nav.back)
 }

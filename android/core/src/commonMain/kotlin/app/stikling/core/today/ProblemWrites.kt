@@ -166,7 +166,7 @@ object ProblemWrites {
     /** A new problem on a plant, with its first line on the plant's history. */
     fun open(
         plant: RawRecord, context: WriteContext, role: CollectionRole, day: LocalDate, signs: List<ProblemSign>,
-        note: String? = null, lookAgainOn: LocalDate? = null,
+        note: String? = null, lookAgainOn: LocalDate? = null, photoIds: List<String> = emptyList(),
     ): List<RecordWrite> {
         require(plant.key.space == context.space && context.space.owner == RecordOwner.Collection)
         require(plant.key.kind == RecordKinds.plants.name)
@@ -179,7 +179,7 @@ object ProblemWrites {
         val words = clean(note)
         val lines = openedLines(seen, words)
         val subject = buildJsonObject { put("subjectId", plant.key.id); put("subjectType", "Plant") }
-        val entry = timeline(subject, context, day, lines, emptyList())
+        val entry = timeline(subject, context, day, lines, photoIds)
         val problem = newRecord(context, RecordKinds.problems.name) {
             put("subjectType", "Plant"); put("subjectId", plant.key.id); put("startedOn", day.toString())
             put("signs", strings(seen.map { it.name })); put("note", str(words))

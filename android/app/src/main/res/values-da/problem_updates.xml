@@ -1,0 +1,14 @@
+<resources>
+    <!-- The updates on a problem. The wording is the web app's, except for problems_update_gone, which only the app has. -->
+    <string name="problems_photo_to_add">Billede der skal tilføjes</string>
+    <string name="problems_update_change">Ret denne opdatering</string>
+    <string name="problems_update_delete">Slet opdatering</string>
+    <string name="problems_update_delete_ask">Vil du slette opdateringen?</string>
+    <string name="problems_update_delete_ask_photos">Vil du slette opdateringen? Billederne bliver i plantens historik.</string>
+    <string name="problems_update_gone">Opdateringen findes ikke eller er slettet.</string>
+    <string name="problems_update_before_problem">En opdatering kan ikke ligge før problemet begyndte.</string>
+    <string name="problems_update_in_future">Datoen ligger i fremtiden.</string>
+    <string name="problems_update_look_again_after">\"Se igen\" skal ligge efter opdateringen.</string>
+    <string name="newer_gone_problem">Problemet er også slettet. Det kommer tilbage sammen med opdateringen, men det gør de andre opdateringer ikke.</string>
+    <string name="newer_gone_updates">Opdateringerne blev slettet samtidig og kommer ikke med tilbage.</string>
+</resources>

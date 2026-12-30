@@ -22,6 +22,7 @@ import app.stikling.awaitNode
 import app.stikling.account.Login
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
@@ -29,11 +30,14 @@ import app.stikling.problems.ProblemRecords.collection
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.put
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -211,7 +215,7 @@ class ProblemsScreenTest {
 
         tap("Save")
 
-        waitFor("Say how it looks, what you did or write a note.")
+        waitFor("Say how it looks, what you did, or add a note or a photo.")
         assertEquals(0, all("problemUpdates").size)
     }
 
@@ -327,5 +331,86 @@ class ProblemsScreenTest {
 
         waitFor("Treat at least every day, so the interval has to be 1 or more.")
         app.onNodeWithText("There is a newer version").assertDoesNotExist()
+    }
+
+    private fun putUpdate(photos: String = "") = runBlocking {
+        store.put("timeline", """{"id":"${id(850)}","subjectType":"Plant","subjectId":"${ProblemRecords.fern}","occurredAt":"${TodayRecords.day(-2)}T12:00:00+00:00","kind":"Event","event":"Problem","text":"Worse","photoIds":[$photos]}""")
+        store.put("problemUpdates", """{"id":"${id(810)}","problemId":"${ProblemRecords.yellow}","occurredOn":"${TodayRecords.day(-2)}","trend":"MuchWorse","did":["Prayed","MovedIt"],"note":"Spreading","lookAgainOn":"${TodayRecords.day(3)}","timelineEntryId":"${id(850)}"}""")
+    }
+
+    private fun openUpdate() {
+        show(model(), "problem:${ProblemRecords.yellow}")
+        waitFor("Change this update")
+        tap("Change this update")
+        waitFor("Delete update")
+    }
+
+    @Test
+    fun anUpdateIsCorrectedAndWhatANewerVersionWroteStays() {
+        putUpdate()
+        openUpdate()
+        app.onNodeWithText("Spreading").performScrollTo().performTextReplacement("Only one leaf")
+
+        tap("Save")
+
+        waitFor("Only one leaf")
+        waitFor("What happened")
+        val saved = all("problemUpdates").single()
+        assertEquals("MuchWorse", saved["trend"]!!.jsonPrimitive.content)
+        assertEquals("[\"Prayed\",\"MovedIt\"]", saved["did"].toString())
+        assertEquals(TodayRecords.day(3).toString(), saved["lookAgainOn"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun anUpdateIsDeletedOnlyAfterAYes() {
+        putUpdate()
+        openUpdate()
+
+        tap("Delete update")
+        waitFor("Delete this update?")
+        app.onAllNodesWithText("Cancel")[1].performClick()
+        assertEquals(null, all("problemUpdates").single()["deletedAt"])
+        tap("Delete update")
+        waitFor("Delete this update?")
+        app.onAllNodesWithText("Delete update")[1].performClick()
+
+        waitFor("What happened")
+        app.onNodeWithText("Spreading").assertDoesNotExist()
+        assertEquals(1, all("problemUpdates").count { it["deletedAt"]?.jsonPrimitive?.isString == true })
+    }
+
+    @Test
+    fun theQuestionSaysThatPhotosStay() {
+        putUpdate(photos = "\"${id(77)}\"")
+        openUpdate()
+
+        tap("Delete update")
+
+        waitFor("Delete this update? Its photos stay on the plant's history.")
+    }
+
+    @Test
+    fun anUpdateDeletedMeanwhileKeepsItsFormAndCanComeBack() {
+        putUpdate()
+        val model = model()
+        show(model, "editUpdate:${id(810)}")
+        waitFor("Delete update")
+        app.onNodeWithText("Spreading").performScrollTo().performTextReplacement("Only one leaf")
+        runBlocking {
+            for ((kind, id) in listOf("problems" to ProblemRecords.yellow, "problemUpdates" to id(810))) {
+                val stored = store.find(RecordKey(space, kind, id))!!.data
+                store.put(kind, JsonObject(stored + ("deletedAt" to JsonPrimitive("2026-12-17T11:00:00+00:00"))).toString())
+            }
+        }
+        model.load()
+
+        tap("Save")
+
+        waitFor("This was deleted somewhere else")
+        app.onNodeWithText("The problem was deleted too.", substring = true).assertExists()
+        tap("Undo the deletion and save")
+        app.waitUntil(10_000) { all("problemUpdates").single()["note"]!!.jsonPrimitive.content == "Only one leaf" }
+        assertEquals("null", all("problemUpdates").single()["deletedAt"].toString())
+        assertEquals("null", all("problems").single()["deletedAt"].toString())
     }
 }
