@@ -416,6 +416,11 @@ private fun BatchList(
                         })) })
                 }
             }
+            if (search.isNotBlank() || progress != Progress.Active) {
+                TextButton(onClick = { onFilter("", Progress.Active) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.prop_list_clear_filters))
+                }
+            }
         }
         if (rows.isEmpty()) item {
             Text(stringResource(when {

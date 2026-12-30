@@ -3,14 +3,21 @@ package app.stikling.propagations
 import android.graphics.Bitmap
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
+import app.stikling.R
+import app.stikling.Restart
+import app.stikling.StiklingApp
+import app.stikling.today.TodayUi
 import app.stikling.CollectionView
 import app.stikling.assertKept
 import app.stikling.scrollFar
@@ -212,6 +219,62 @@ class PropagationRouteTest {
         ui.waitUntil(10_000) { ui.onAllNodesWithText("Basil cutting").fetchSemanticsNodes().isEmpty() }
         assertEquals(removed, runBlocking { records.find(removed.key) })
     }
+
+    /** Both a matching name and a finished batch: clearing only one of the two cannot pass. */
+    private fun clearFromTheTab() {
+        val application = app
+        val basil = batch("Basil")
+        val sage = RawRecord.read(main, "propagations",
+            """{"id":"$photo","nickname":"Garden sage","stage":"Done","startedOn":"2026-03-01","future":{"keep":true}}""")
+        val store = runBlocking { application.records.open() }
+        runBlocking { store.saveLocal(listOf(basil, sage)) }
+        val restart = Restart(ui)
+        restart.show {
+            val sync by application.sync.state.collectAsState()
+            val view by application.collectionView.collectAsState()
+            StiklingApp(application.account, TodayUi.Loading, sync, {}, view, plants = { _, _ -> },
+                onStartRound = {}, systemColours = false, systemColoursAvailable = false, onSystemColoursChanged = {})
+        }
+        fun tapText(res: Int) = hasText(application.getString(res)) and hasClickAction()
+        fun show(m: SemanticsMatcher): SemanticsNodeInteraction {
+            ui.waitUntil(20_000) { ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().size == 1 }
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(m)
+            return ui.onNode(m).performScrollTo()
+        }
+        val clear = tapText(R.string.prop_list_clear_filters)
+        val finished = tapText(R.string.prop_list_progress_finished)
+        val active = tapText(R.string.prop_list_progress_active)
+        ui.onNode(tapText(R.string.propagate)).performClick()
+        show(active)
+        ui.onNode(clear).assertDoesNotExist()
+        show(finished).performClick()
+        show(hasSetTextAction()).performTextReplacement("no match")
+        // The separate empty-state shortcut is deliberately search-only, as on the web.
+        show(tapText(R.string.prop_list_clear_search)).performClick()
+        show(hasText("Garden sage")).assertIsDisplayed()
+        show(hasSetTextAction()).performTextReplacement("sage")
+        restart.turn()
+        show(hasText("Garden sage")).assertIsDisplayed()
+        assertEquals("sage", show(hasSetTextAction()).fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+
+        // Two activations before the button leaves the composition must have the same effect as one.
+        val click = show(clear).assertHeightIsAtLeast(48.dp).fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        ui.runOnIdle { click(); click() }
+        show(hasText("Basil")).assertIsDisplayed()
+        restart.now() // Saved state only; no surviving view models.
+        show(hasText("Basil")).assertIsDisplayed()
+        assertEquals("", show(hasSetTextAction()).fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+        show(active).assertIsSelected()
+        ui.onNode(clear).assertDoesNotExist()
+        ui.onNodeWithText("Garden sage").assertDoesNotExist()
+        assertEquals(basil, runBlocking { store.find(basil.key) })
+        assertEquals(sage, runBlocking { store.find(sage.key) })
+    }
+
+    @Test fun clearFiltersRestoresTheWholeActiveList() = clearFromTheTab()
+
+    @Test @Config(qualifiers = "da-rDK-w320dp-h640dp", fontScale = 2.0f)
+    fun clearFiltersFromTheDanishTabAtDoubleTextSize() = clearFromTheTab()
 
     @Test
     fun emptySearchProfileAndBackKeepTheQueryAndNeverWrite() {

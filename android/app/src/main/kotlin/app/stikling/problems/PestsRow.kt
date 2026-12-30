@@ -7,18 +7,17 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
 import app.stikling.R
-import app.stikling.StiklingApplication
 import app.stikling.core.problems.openCount
+import app.stikling.core.storage.RecordStore
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -37,18 +36,21 @@ internal fun PestsRow(open: Int, onOpen: () -> Unit) {
 
 /** The row with the count of [collection], which is counted again when something in it changes. */
 @Composable
-internal fun PestsRow(collection: CollectionView, onOpen: () -> Unit) {
-    val app = LocalContext.current.applicationContext as StiklingApplication
-    val open by produceState(0, collection) {
-        value = try {
-            withContext(Dispatchers.Default) { openCount(app.records.open(), collection.space, TimeZone.currentSystemDefault()) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // The page itself says when the records can't be read. A message can quote a record, so only the type is logged.
-            Log.e("PestsRow", "Counting the open cases failed: ${e.javaClass.name}")
-            0
-        }
+internal fun PestsRow(collection: CollectionView?, records: suspend () -> RecordStore, onOpen: () -> Unit) {
+    // Keep the count during a refresh, never while a different collection is being read.
+    val open = key(collection?.space) {
+        if (collection == null) return@key 0
+        produceState(0, collection.revision) {
+            value = try {
+                withContext(Dispatchers.Default) { openCount(records(), collection.space, TimeZone.currentSystemDefault()) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A message can quote a record; the page itself reports a read failure.
+                Log.e("PestsRow", "Counting the open cases failed: ${e.javaClass.name}")
+                0
+            }
+        }.value
     }
     PestsRow(open, onOpen)
 }
