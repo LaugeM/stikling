@@ -1,6 +1,9 @@
 package app.stikling.sharing
 
 import app.stikling.ActiveRecords
+import app.stikling.core.model.Promise
+import app.stikling.core.model.PromiseOf
+import app.stikling.core.model.RecordReader
 import app.stikling.core.plantform.PlantActionWrites
 import app.stikling.core.plants.PlantReader
 import app.stikling.core.propagations.Progress
@@ -37,6 +40,9 @@ private val examples = setOf(
 internal suspend fun publicItems(store: RecordStore, active: ActiveRecords, language: String, names: SubjectNames): List<PublicItem> {
     val space = active.space
     val zone = TimeZone.currentSystemDefault()
+    val reader = RecordReader(zone)
+    val held = store.list(space, "promises").mapNotNull { reader.decode<Promise>(it.data) }
+        .filter { it.isReserved }.groupBy { it.of to it.subjectId }
     val plants = store.list(space, "plants").associateBy { it.key.id }
     val batches = store.list(space, "propagations").associateBy { it.key.id }
     val photos = store.list(space, "photos").associateBy { it.key.id }
@@ -47,14 +53,15 @@ internal suspend fun publicItems(store: RecordStore, active: ActiveRecords, lang
         if (!plant.active || p.id in examples) continue
         val row = plants.getValue(p.id)
         items += PublicItem(row, names.plant(p).text, false, p.genus?.trim(), p.tags,
-            row.data.webField("spare")?.let { it != JsonNull } == true,
+            (row.data.webField("spare") as? JsonPrimitive)?.contentOrNull?.isNotBlank() == true &&
+                held[PromiseOf.Plant to p.id].isNullOrEmpty(),
             pictures(plant.pictures.map { it.id }, plant.cover?.id))
     }
     val today = Clock.System.now().toLocalDateTime(zone).date
     for (batch in PropagationLoader(store, space, zone).load(today, language).filter(Progress.Active)) {
         if (batch.id in examples) continue
         items += PublicItem(batches.getValue(batch.id), batch.displayName, true, batch.propagation.genus?.trim(),
-            emptyList(), batch.spareAvailable > 0, pictures(batch.photos.map { it.id }, batch.cover?.id))
+            emptyList(), batch.spareAvailable > held[PromiseOf.Propagation to batch.id].orEmpty().sumOf { it.count ?: 1 }, pictures(batch.photos.map { it.id }, batch.cover?.id))
     }
     return items.sortedBy { it.name.lowercase() }
 }

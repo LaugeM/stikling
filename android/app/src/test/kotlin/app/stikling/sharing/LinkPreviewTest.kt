@@ -32,6 +32,18 @@ private suspend fun MemoryRecordStore.preview(
 class LinkPreviewTest {
     private val memory = MemoryRecordStore()
 
+    @Test fun rootingPhotosStopOnPottingDay() = runBlocking {
+        memory.saveLocal(listOf(
+            plant(1, """"fromPropagationId":"${id(2)}","acquiredOn":"2026-03-04""""),
+            propagation(2, """"nickname":"Cutting""""),
+            photo(3, 2, """"subjectType":"Propagation","takenAt":"2026-03-04T22:00:00Z""""),
+            photo(4, 2, """"subjectType":"Propagation","takenAt":"2026-03-05T00:00:00Z""""),
+        ))
+        val preview = memory.preview(1)!!
+        assertEquals(listOf(id(3)), preview.photos.map { it.id })
+        assertNull(preview.coverPhoto(setOf(id(3))))
+    }
+
     @Test
     fun ownPhotosOldestFirst() = runBlocking {
         memory.saveLocal(listOf(
