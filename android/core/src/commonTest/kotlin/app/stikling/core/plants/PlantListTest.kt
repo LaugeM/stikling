@@ -10,6 +10,8 @@ import app.stikling.core.today.GoodMonthKind
 import kotlin.test.*
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDate
+import app.stikling.core.model.FloweringStage
 import kotlinx.serialization.json.*
 
 open class PlantListTest {
@@ -72,6 +74,27 @@ open class PlantListTest {
 
         val rows = PlantReader(store, store.space, TimeZone.UTC).load("en").rows
         assertEquals(listOf(id(3)), rows.filter { it.problem }.map { it.plant.id })
+    }
+
+    @Test
+    fun onlyARecentOpenFloweringOnAPlantInTheCollectionGetsABadge() = runTest {
+        val store = TodayStore(spell(Json.parseToJsonElement("""
+            {"plants":[{"id":"${id(1)}"},{"id":"${id(2)}"},{"id":"${id(3)}"},{"id":"${id(4)}"},
+                {"id":"${id(5)}","status":"Sold"},{"id":"${id(6)}","pottedWithPlantId":"${id(1)}"},{"id":"${id(7)}"}],
+             "floweringMarks":[
+                {"id":"${id(11)}","plantId":"${id(1)}","stage":"Buds","on":"2026-03-01"},
+                {"id":"${id(12)}","plantId":"${id(2)}","stage":"InFlower","on":"2026-02"},
+                {"id":"${id(13)}","plantId":"${id(3)}","stage":"InFlower","on":"2025-03-01"},
+                {"id":"${id(14)}","plantId":"${id(4)}","stage":"InFlower","on":"2026-02-01"},
+                {"id":"${id(15)}","plantId":"${id(4)}","stage":"Done","on":"2026-02-14"},
+                {"id":"${id(16)}","plantId":"${id(5)}","stage":"InFlower","on":"2026-02-01"},
+                {"id":"${id(17)}","plantId":"${id(6)}","stage":"InFlower","on":"2026-02-01"},
+                {"id":"${id(18)}","plantId":"${id(7)}","stage":"InFlower","on":"2026-02-01","deletedAt":"2026-03-01T10:00:00Z"}]}
+        """).jsonObject))
+        val list = PlantReader(store, store.space, TimeZone.UTC).load("en", LocalDate(2026, 3, 10))
+        val badges = list.rows.mapNotNull { row -> list.floweringBadge(row)?.let { row.plant.id to it } }.toMap()
+        assertEquals(mapOf(id(1) to FloweringStage.Buds, id(2) to FloweringStage.InFlower), badges)
+        assertFalse("timeline" in store.reads)
     }
 
     @Test

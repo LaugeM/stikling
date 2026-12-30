@@ -1,6 +1,9 @@
 package app.stikling.core.plants
 
 import app.stikling.core.plantform.*
+import app.stikling.core.flowering.floweringMark
+import app.stikling.core.today.FloweringNow
+import app.stikling.core.today.Flowerings
 import app.stikling.core.fields.FieldValues
 import app.stikling.core.fields.OwnFieldsPageLoader
 import app.stikling.core.fields.OwnFieldsPageRow
@@ -20,6 +23,8 @@ import app.stikling.core.sync.*
 import app.stikling.core.today.Places
 import app.stikling.core.today.displayName
 import app.stikling.core.today.sortName
+import kotlin.time.Clock
+import kotlinx.datetime.todayIn
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -99,7 +104,10 @@ internal fun String?.sameValue(other: String?) =
 class PlantList internal constructor(
     val rows: List<PlantRow>, language: String, val places: Places,
     private val lit: Set<String>, val fields: List<OwnFieldsPageRow>, internal val parents: Map<String, String?>,
+    private val flowering: Map<String, FloweringStage> = emptyMap(),
 ) {
+    fun floweringBadge(row: PlantRow): FloweringStage? = if (row.active) flowering[row.plant.id] else null
+
     val tags = rows.flatMap { it.plant.tags }.mapNotNull(::cleanTag)
         .distinctBy(DotNetText::ignoreCaseKey).sortedBy { it.sortName(language) }
     val genera = rows.mapNotNull { it.plant.genus }.distinctBy(DotNetText::ignoreCaseKey).sortedBy { it.sortName(language) }
@@ -167,7 +175,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
         })
     }
 
-    suspend fun load(language: String): PlantList {
+    suspend fun load(language: String, today: LocalDate = Clock.System.todayIn(zone)): PlantList {
         val places = places()
         val lit = live(RecordKinds.growLights) { _, data -> places.find(guid(data.text("placeId")))?.id }.toSet()
         val fields = store.list(space, RecordKinds.ownFields.name).filterNot { it.data.isDeleted() }
@@ -178,7 +186,15 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
             if (!it.isDeleted()) guid(it.text("id"))?.let { id -> parents[id] = guid(it.text("parentPlantId")) }
             !it.isDeleted() && !it.flag("livesElsewhere")
         }
-        return PlantList(visible, language, places, lit, fields, parents)
+        val reader = RecordReader(zone)
+        val byPlant = store.list(space, RecordKinds.floweringMarks.name).mapNotNull(reader::floweringMark).groupBy { it.plantId }
+        val badges = visible.asSequence().filter { it.active }.mapNotNull { row ->
+            val id = row.plant.id
+            val marks = byPlant[id] ?: return@mapNotNull null
+            val now = FloweringNow.of(Flowerings.of(marks, id, today), today)
+            now?.takeUnless { it.stale }?.let { id to it.stage }
+        }.toMap()
+        return PlantList(visible, language, places, lit, fields, parents, badges)
     }
 
     /** The plants the search counts under [tag], for the tag's page, in the list's order. */

@@ -37,6 +37,12 @@ val PlantRow.listVersion get() = data.listVersion()
 val PlantRow.innerPot get() = guid(data.text("innerPotId")) != null
 val PlantRow.outerPot get() = guid(data.text("outerPotId")) != null
 
+/** Remember even an empty pot when its host is picked, not when a later sync redraws the action sheet. */
+fun PlantList.companionsWhenPicked(ids: Set<String>): Map<String, Map<String, String>> {
+    val byHost = rows.filter { it.plant.pottedWithPlantId in ids }.groupBy { it.plant.pottedWithPlantId }
+    return ids.associateWith { host -> byHost[host].orEmpty().associate { it.plant.id to it.listVersion } }
+}
+
 data class BatchResult(val writes: List<RecordWrite>, val changed: Int, val cameInside: Map<String, String> = emptyMap())
 
 /** Caller holds the pull lock through planning and saving. No writes escape when one plant fails. */
@@ -80,12 +86,22 @@ suspend fun RecordStore.planBatch(
                 put("status", action.status.name)
                 put("potsTaken", action.pots)
             }
-            // A selected companion gets its own change, otherwise it follows its host once.
-            val others = companions.groupBy { guid(it.data.text("pottedWithPlantId")) }
-            chosen.filterNot {
-                app.stikling.core.plantform.PlantRow(plantAsRead(it).data).statusNumber == action.status.ordinal
-            }.flatMap {
-                FullPlantFormWrites.setStatus(it, changes, others[it.key.id].orEmpty(), role, context)
+            // Match PlantService.SetStatusAsync: once a companion follows its host, it cannot
+            // take another pot or receive another history line just because it was also selected.
+            val others = (companions + chosen).groupBy { guid(it.data.text("pottedWithPlantId")) }
+            val done = mutableSetOf<String>()
+            // Which pot left must not depend on tap order or on which id sorts first in the local store.
+            val hostsFirst = chosen.sortedBy { guid(it.data.text("pottedWithPlantId")) in versions }
+            buildList {
+                for (plant in hostsFirst) {
+                    val id = plant.key.id
+                    if (!done.add(id) ||
+                        app.stikling.core.plantform.PlantRow(plantAsRead(plant).data).statusNumber == action.status.ordinal) continue
+                    val changesForPot = FullPlantFormWrites.setStatus(plant, changes,
+                        others[id].orEmpty().filter { it.key.id !in done }, role, context)
+                    addAll(changesForPot)
+                    changesForPot.filterIsInstance<RecordWrite.Edit>().forEach { done.add(it.key.id) }
+                }
             }
         }
         is PlantBatch.Move, PlantBatch.Quarantine -> {

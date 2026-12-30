@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import app.stikling.R
+import app.stikling.growing.floweringBadgeLabel
 import app.stikling.core.fields.FieldKind
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.plants.*
@@ -23,7 +24,7 @@ import kotlinx.datetime.LocalDate
 
 internal class TableCells(
     val order: PlantOrder, private val words: PlantFormText, private val diary: DiaryText,
-    private val today: LocalDate, list: PlantList, val settings: TableSettings,
+    private val today: LocalDate, private val list: PlantList, val settings: TableSettings,
 ) {
     private val fields = list.fields.associateBy { "field:" + it.id }
     val headers = linkedMapOf(
@@ -53,6 +54,13 @@ internal class TableCells(
         "Number" to words.text(R.string.list_col_number),
         "Generation" to words.text(R.string.list_col_generation),
     ) + fields.mapValues { it.value.name }
+
+    /** The badge is displayed with Status, not part of the stored value or the sorting key. */
+    fun displayed(row: PlantRow, column: String): String {
+        val value = show(row, column)
+        val badge = if (column == "Status") list.floweringBadge(row) else null
+        return if (badge == null) value else value + " · " + words.text(floweringBadgeLabel(badge))
+    }
 
     fun show(row: PlantRow, column: String): String {
         val raw = order.value(row, column, "Cultivar" in settings.columns) ?: return ""
@@ -94,7 +102,7 @@ internal fun TableLine(cells: TableCells, scroll: ScrollState, row: PlantRow? = 
                 Text(title + if (!sorted) "" else if (descending) " ↓" else " ↑")
             }
         } else {
-            val value = cells.show(row, column)
+            val value = cells.displayed(row, column)
             val spoken = stringResource(R.string.list_value, title, value.ifEmpty { stringResource(R.string.list_blank) })
             Text(value.ifEmpty { "—" }, width.padding(8.dp).clearAndSetSemantics { contentDescription = spoken })
         }

@@ -85,6 +85,48 @@ class PlantBatchTest {
     }
 
     @Test
+    fun aCompanionEditedAfterItsHostWasPickedRequiresANewDecision() = runTest {
+        val first = TodayStore(source)
+        val oldList = PlantReader(first, first.space, TimeZone.UTC).load("en")
+        val versions = oldList.rows.filter { it.plant.id in setOf(id(1), id(2)) }.associate { it.plant.id to it.listVersion }
+        val mates = oldList.companionsWhenPicked(versions.keys).getValue(id(1))
+        val action = PlantBatch.Status(PlantStatus.Sold, "All", mates)
+        fun pulled() = TodayStore(Json.parseToJsonElement(source.toString().replace(
+            "\"nickname\":\"Mint\"", "\"nickname\":\"Mint from device B\",\"unknownOnThisPhone\":3"
+        )).jsonObject)
+        val changed = assertFailsWith<SelectionChanged> {
+            pulled().planBatch(context, stored.person, CollectionRole.Editor, versions, action, false)
+        }
+        // No ids or writes were issued, including the unrelated second plant.
+        assertEquals(100, next)
+        val ok = pulled().planBatch(context, stored.person, CollectionRole.Editor, changed.current, changed.action, false)
+        val mint = PlantFormSave.records(ok.writes, pulled().list(stored.space, "plants")).single { it.key.id == id(3) }
+        assertEquals("Sold", mint.data.text("status"))
+        assertEquals("Mint from device B", mint.data.text("nickname"))
+        assertEquals(JsonPrimitive(3), mint.data["unknownOnThisPhone"])
+    }
+
+    @Test
+    fun aSelectedCompanionThatLeavesWithItsHostDoesNotTakeAnotherPot() = runTest {
+        for ((host, mate) in listOf(1 to 3, 3 to 1)) {
+            fun paired() = TodayStore(Json.parseToJsonElement("""
+                {"plants":[{"id":"${id(host)}","nickname":"Rose","innerPotId":"${id(6)}"},
+                           {"id":"${id(mate)}","nickname":"Mint","innerPotId":"${id(9)}","pottedWithPlantId":"${id(host)}"}]}
+            """).jsonObject)
+            val records = paired().list(stored.space, "plants")
+            // Select the companion first, including the case where its id also sorts first on disk.
+            val both = listOf(mate, host).associate { n -> id(n) to records.single { it.key.id == id(n) }.data.listVersion() }
+            val result = paired().planBatch(context, stored.person, CollectionRole.Editor, both,
+                PlantBatch.Status(PlantStatus.Sold, "All"), false)
+            val changed = PlantFormSave.records(result.writes, records).filter { it.key.kind == "plants" }
+            assertEquals(2, changed.size)
+            assertTrue(changed.all { it.data.text("status") == "Sold" })
+            assertEquals("Inner", changed.single { it.key.id == id(host) }.data.text("potsTaken"))
+            assertTrue(changed.single { it.key.id == id(mate) }.data.text("potsTaken") in listOf(null, "None"))
+        }
+    }
+
+    @Test
     fun sameColdNightGroupsAsTheWeb() = runTest {
         val case = Json.parseToJsonElement(goldenVectors("cold-night")).jsonObject.getValue("cases").jsonArray.single().jsonObject
         val store = TodayStore(case.getValue("input").jsonObject)

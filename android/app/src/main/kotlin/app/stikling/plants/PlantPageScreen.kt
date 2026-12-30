@@ -159,8 +159,6 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     }
 }
 
-private inline fun <reified T : Any> jsonSaver() = Saver<T, String>({ Json.encodeToString(it) }, { Json.decodeFromString(it) })
-
 @Composable
 internal fun PlantPageScreen(
     state: PlantPageState, canLog: Boolean, language: String, photos: PagePhotos, actions: PlantPageActions, links: PlantLinks,

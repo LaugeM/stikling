@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.stikling.Announced
 import app.stikling.R
 import app.stikling.core.plants.*
 import app.stikling.core.plantform.PlantFormUnits
@@ -26,14 +27,18 @@ internal fun ColdNightSheet(list: PlantList, names: SubjectNames, units: PlantFo
     fun number(celsius: Double) = units.boxed("lowestTemperature", JsonPrimitive(celsius))
     var typed by rememberSaveable(units) { mutableStateOf(number(5.0)) }
     var selected by rememberSaveable(stateSaver = jsonSaver<Map<String, String>>()) { mutableStateOf(emptyMap()) }
+    var pickLost by rememberSaveable { mutableStateOf(false) }
     val night = (units.read("lowestTemperature", typed) as? JsonPrimitive)?.doubleOrNull
     val result = remember(list, night, language) { night?.let { list.coldNight(it, language) } }
     ListSheet(stringResource(R.string.list_cold), close) {
-        OutlinedTextField(typed, { typed = it; selected = emptyMap() }, singleLine = true,
+        OutlinedTextField(typed, { typed = it; selected = emptyMap(); pickLost = false }, singleLine = true,
             isError = night == null, label = { Text(stringResource(R.string.list_night, symbol)) })
         if (result != null) {
             val shown = result.groups.flatMap { it.rows }.mapTo(mutableSetOf()) { it.plant.id }
-            val picked = selected.filterKeys { it in shown }
+            val missing = selected.keys.any { it !in shown }
+            LaunchedEffect(missing) {
+                if (missing) { selected = emptyMap(); pickLost = true }
+            }
             LazyColumn(Modifier.weight(1f, fill = false)) {
                 if (result.unknown > 0) item { Meta(stringResource(R.string.list_unknown_temp, result.unknown)) }
                 if (result.groups.isEmpty()) item { Text(stringResource(R.string.list_safe)) }
@@ -48,6 +53,7 @@ internal fun ColdNightSheet(list: PlantList, names: SubjectNames, units: PlantFo
                             number(requireNotNull(row.plant.lowestTemperature)) + symbol)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (canEdit) Checkbox(id in selected, {
+                                pickLost = false
                                 selected = if (it) selected + (id to row.listVersion) else selected - id
                             }, Modifier.semantics { contentDescription = label })
                             TextButton({ open(id) }, Modifier.weight(1f)) { Text(label) }
@@ -55,8 +61,9 @@ internal fun ColdNightSheet(list: PlantList, names: SubjectNames, units: PlantFo
                     }
                 }
             }
-            if (canEdit && picked.isNotEmpty()) Button({ move(PlantSelection(picked, move = true)) }) {
-                Text(stringResource(R.string.list_coldmove, picked.size))
+            if (pickLost && canEdit) Announced { Text(stringResource(R.string.list_selection_lost)) }
+            if (canEdit && !missing && selected.isNotEmpty()) Button({ move(PlantSelection(selected, move = true)) }) {
+                Text(stringResource(R.string.list_coldmove, selected.size))
             }
         }
     }

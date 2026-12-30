@@ -44,6 +44,8 @@ import app.stikling.StiklingApplication
 import app.stikling.largeText
 import app.stikling.labels.LabelSelectionBar
 import app.stikling.labels.labelsPage
+import app.stikling.core.model.FloweringStage
+import app.stikling.growing.FloweringBadge
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.names.EverydayNameBook
 import app.stikling.core.plants.*
@@ -103,6 +105,9 @@ internal fun PlantsScreen(
         // Picked for labels. The key above drops them with the collection, and they survive a turn of the phone
         var selecting by rememberSaveable { mutableStateOf(false) }
         var picked by rememberSaveable(stateSaver = jsonSaver<Map<String, String>>()) { mutableStateOf(emptyMap()) }
+        // A pot-mate can change on the other device before the status sheet opens.
+        var potsWhenPicked by rememberSaveable(stateSaver = jsonSaver<Map<String, Map<String, String>>>()) { mutableStateOf(emptyMap()) }
+        var pickLost by rememberSaveable { mutableStateOf(false) }
         var batch by rememberSaveable(stateSaver = jsonSaver<PlantSelection>()) { mutableStateOf(PlantSelection(emptyMap())) }
         var cold by rememberSaveable { mutableStateOf(false) }
         var updated by remember { mutableStateOf<Int?>(null) }
@@ -126,6 +131,8 @@ internal fun PlantsScreen(
             if (!canEdit && sync.value.active?.space == view.space) {
                 selecting = false
                 picked = emptyMap()
+                potsWhenPicked = emptyMap()
+                pickLost = false
             }
         }
         LaunchedEffect(view.revision, logs) {
@@ -148,9 +155,13 @@ internal fun PlantsScreen(
             else -> {
                 LaunchedEffect(list) {
                     query = list.available(query)
-                    // A picked plant that is gone is dropped, and an empty list leaves select mode
+                    // Never silently apply a change to only the survivors of a selection.
                     val live = list.rows.mapTo(mutableSetOf()) { it.plant.id }
-                    picked = picked.filterKeys { it in live }
+                    if (picked.keys.any { it !in live }) {
+                        picked = emptyMap()
+                        potsWhenPicked = emptyMap()
+                        pickLost = true
+                    }
                     if (list.rows.isEmpty()) selecting = false
                 }
                 val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
@@ -164,6 +175,15 @@ internal fun PlantsScreen(
                     val filtered = list.filter(query, month, loaded.order)
                     if (table) loaded.order.table(filtered, settings, cells::show)
                     else loaded.order.sorted(filtered, display.sort)
+                }
+                fun addPicks(rows: List<PlantRow>) {
+                    val added = rows.filter { it.plant.id !in picked }
+                    if (added.isNotEmpty()) {
+                        val ids = added.mapTo(mutableSetOf()) { it.plant.id }
+                        potsWhenPicked = potsWhenPicked + list.companionsWhenPicked(ids)
+                        picked = picked + added.associate { it.plant.id to it.listVersion }
+                        pickLost = false
+                    }
                 }
                 fun applyView(saved: SavedPlantView) {
                     query = list.available(saved.filters)
@@ -221,7 +241,11 @@ internal fun PlantsScreen(
                                     // Picking rows for labels is for someone who can change plants, as on the web
                                     if (canEdit && list.rows.isNotEmpty()) TextButton(onClick = {
                                         selecting = !selecting
-                                        if (!selecting) picked = emptyMap()
+                                        if (!selecting) {
+                                            picked = emptyMap()
+                                            potsWhenPicked = emptyMap()
+                                            pickLost = false
+                                        }
                                     }, Modifier.heightIn(min = 48.dp)) {
                                         Text(stringResource(if (selecting) R.string.label_selection_done else R.string.label_selection_select))
                                     }
@@ -322,7 +346,7 @@ internal fun PlantsScreen(
                                                 if (selecting) Checkbox(checked, null, Modifier.align(Alignment.TopEnd))
                                             }
                                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Identity(row, names, Modifier.weight(1f).padding(12.dp))
+                                                Identity(row, names, Modifier.weight(1f).padding(12.dp), list.floweringBadge(row))
                                                 quick()
                                             }
                                         }
@@ -332,7 +356,7 @@ internal fun PlantsScreen(
                                             if (selecting) Checkbox(checked, null)
                                             LocalPhoto(app.media, view.space, row.cover, name.text, Modifier.size(64.dp),
                                                 inRow = true)
-                                            Identity(row, names, Modifier.weight(1f))
+                                            Identity(row, names, Modifier.weight(1f), list.floweringBadge(row))
                                             quick()
                                         }
                                     }
@@ -342,7 +366,12 @@ internal fun PlantsScreen(
                                     Surface(
                                         modifier = Modifier.fillMaxWidth().toggleable(
                                             value = checked, role = Role.Checkbox,
-                                            onValueChange = { picked = if (it) picked + (id to row.listVersion) else picked - id },
+                                            onValueChange = {
+                                                if (it) addPicks(listOf(row)) else {
+                                                    picked = picked - id
+                                                    potsWhenPicked = potsWhenPicked - id
+                                                }
+                                            },
                                         ),
                                         shape = MaterialTheme.shapes.medium,
                                         color = if (checked) MaterialTheme.colorScheme.primaryContainer
@@ -361,12 +390,17 @@ internal fun PlantsScreen(
                         LaunchedEffect(count) { kotlinx.coroutines.delay(3500); updated = null }
                         Announced { Text(stringResource(R.string.list_savedcount, count), Modifier.padding(16.dp)) }
                     }
-                    if (selecting && picked.isNotEmpty()) Button({ batch = PlantSelection(picked) },
+                    if (pickLost && selecting) Announced { Text(stringResource(R.string.list_selection_lost)) }
+                    if (selecting && picked.isNotEmpty()) Button({
+                        val companions = picked.keys.flatMap { potsWhenPicked[it].orEmpty().entries }
+                            .filter { it.key !in picked }.associate { it.key to it.value }
+                        batch = PlantSelection(picked, companions = companions)
+                    },
                         Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.list_actions, picked.size)) }
                     if (selecting) LabelSelectionBar(
                         count = picked.size,
-                        selectAllShown = { picked = visible.associate { it.plant.id to it.listVersion } + picked },
-                        clear = { picked = emptyMap() },
+                        selectAllShown = { addPicks(visible) },
+                        clear = { picked = emptyMap(); potsWhenPicked = emptyMap(); pickLost = false },
                         labels = {
                             // Every picked plant in the order of the list, as the web app sends them
                             pages = listOf(labelsPage(plants = list.rows.filter { it.plant.id in picked }
@@ -378,6 +412,8 @@ internal fun PlantsScreen(
                     PlantBatchSheet(app, view, list, batch, { batch = PlantSelection(emptyMap()) }) { result ->
                         if (!batch.quick) {
                             picked = emptyMap()
+                            potsWhenPicked = emptyMap()
+                            pickLost = false
                             selecting = false
                         }
                         updated = result.changed
@@ -567,7 +603,7 @@ internal fun Choice(selected: Boolean, onClick: () -> Unit, label: String, modif
 }
 
 @Composable
-private fun Identity(row: PlantRow, names: SubjectNames, modifier: Modifier) {
+private fun Identity(row: PlantRow, names: SubjectNames, modifier: Modifier, flowering: FloweringStage? = null) {
     val name = names.plant(row.plant)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(name.text, style = MaterialTheme.typography.titleMedium,
@@ -589,6 +625,7 @@ private fun Identity(row: PlantRow, names: SubjectNames, modifier: Modifier) {
             if (row.plant.quarantinedSince != null) stringResource(R.string.plants_quarantine) else null,
             if (row.problem) stringResource(R.string.plants_problem) else null,
         ).joinToString(" · ")
+        flowering?.let { FloweringBadge(it) }
         if (state.isNotEmpty()) Text(state, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.primary)
     }

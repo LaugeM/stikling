@@ -80,6 +80,7 @@
     <string name="list_innerpots">Inner pots only</string>
     <string name="list_allpots">All pots</string>
     <string name="list_apply">Save</string>
+    <string name="list_selection_lost">One of the selected plants is no longer available. Select the plants again. Nothing was saved.</string>
     <string name="list_newer">A plant has changed since you selected it. Apply your change to the latest version?</string>
     <string name="list_confirm">Apply change</string>
     <string name="list_back">Go back</string>

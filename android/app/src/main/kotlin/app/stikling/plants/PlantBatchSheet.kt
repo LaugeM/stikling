@@ -34,9 +34,10 @@ import kotlinx.serialization.json.Json
 @Serializable
 internal data class PlantSelection(
     val versions: Map<String, String>, val quick: Boolean = false, val move: Boolean = false, val inside: Boolean = false,
+    val companions: Map<String, String> = emptyMap(),
 )
 
-internal inline fun <reified T> jsonSaver() = Saver<T, String>(
+internal inline fun <reified T : Any> jsonSaver() = Saver<T, String>(
     save = { Json.encodeToString(it) }, restore = { Json.decodeFromString<T>(it) },
 )
 
@@ -144,12 +145,13 @@ internal fun PlantBatchSheet(
             BatchCareSheet(form, watering, choices, today, DiaryText(app.resources, language), busy, problem,
                 { form = it }, close, { write(PlantBatch.Care(form.entry(today))) }, hold = true)
         }
-        else -> BatchFields(chosen, list, rows, busy, problem, close) { write(it) }
+        else -> BatchFields(chosen, list, rows, selection.companions, busy, problem, close) { write(it) }
     }
 }
 
 @Composable
-private fun BatchFields(action: Action, list: PlantList, rows: List<PlantRow>, busy: Boolean, problem: SaveProblem?,
+private fun BatchFields(action: Action, list: PlantList, rows: List<PlantRow>, companions: Map<String, String>,
+                        busy: Boolean, problem: SaveProblem?,
                         close: () -> Unit, save: (PlantBatch) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var newPlace by rememberSaveable { mutableStateOf("") }
@@ -162,17 +164,12 @@ private fun BatchFields(action: Action, list: PlantList, rows: List<PlantRow>, b
     val leaving = status in listOf(PlantStatus.Sold, PlantStatus.GivenAway)
     val askPots = leaving && rows.any { it.innerPot || it.outerPot }
     val tags = text.split(',', '\n').map { it.trim() }.filter { it.isNotBlank() }
-    val companions = rememberSaveable(stateSaver = jsonSaver<Map<String, String>>()) {
-        val ids = rows.mapTo(mutableSetOf()) { it.plant.id }
-        mutableStateOf(list.rows.filter { it.plant.pottedWithPlantId in ids && it.plant.id !in ids }
-            .associate { it.plant.id to it.listVersion })
-    }
     val batch = when (action) {
         Action.Note -> PlantBatch.Note(text).takeIf { text.isNotBlank() }
         Action.Tags -> PlantBatch.Tags(tags).takeIf { tags.isNotEmpty() }
         Action.Field -> PlantBatch.Field(fieldId, text.takeUnless { clear })
             .takeIf { (fieldId == null || field != null) && (clear || text.isNotBlank()) }
-        Action.Status -> status?.let { PlantBatch.Status(it, pots ?: "None", companions.value) }.takeIf { !askPots || pots != null }
+        Action.Status -> status?.let { PlantBatch.Status(it, pots ?: "None", companions) }.takeIf { !askPots || pots != null }
         Action.Move -> if (newPlace.isNotBlank()) PlantBatch.Move(newPlace, typed = true) else PlantBatch.Move(text).takeIf { list.places.find(text) != null }
         Action.Care -> error("care form")
     }

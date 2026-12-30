@@ -51,8 +51,6 @@ internal class FloweringWords(private val resources: Resources, language: String
         FlowerStage.Done -> R.string.growing_marked_done
     })
 
-    fun badge(stage: FloweringStage) = text(if (stage == FloweringStage.Buds) R.string.growing_badge_bud else R.string.growing_badge_flower)
-
     private fun since(period: FloweringPeriod, year: Int) = period.inFlower.let { flowers ->
         if (flowers != null) text(R.string.growing_since_flower, within(flowers, year))
         else text(R.string.growing_since_bud, within(checkNotNull(period.buds), year))

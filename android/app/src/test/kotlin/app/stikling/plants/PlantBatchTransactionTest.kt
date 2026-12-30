@@ -1,0 +1,113 @@
+package app.stikling.plants
+
+import app.stikling.core.model.PlantStatus
+import app.stikling.core.plants.*
+import app.stikling.core.storage.*
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.WriteContext
+import app.stikling.storage.contract.MemoryRecordStore
+import app.stikling.storage.saveWrites
+import java.io.IOException
+import kotlin.time.Instant
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import org.junit.Assert.*
+import org.junit.Test
+
+/** The same planner and locked single-transaction save invoked by the Plants action sheet. */
+class PlantBatchTransactionTest {
+    private val store = MemoryRecordStore()
+    private val space = MainSpaces.collection
+    private fun id(n: Int) = "aa000000-0000-4000-8000-" + n.toString().padStart(12, '0')
+    private fun plant(n: Int, extra: String) = RawRecord.read(space, "plants", """{"id":"${id(n)}",$extra}""")
+    private val host = plant(1, """"nickname":"Aloe","future":"keep"""")
+    private val mate = plant(2, """"nickname":"Mint","pottedWithPlantId":"${id(1)}"""")
+    private val fern = plant(3, """"nickname":"Fern"""")
+    private var next = 30
+    private val ctx = WriteContext(space, Instant.parse("2026-03-04T12:00:00Z"), TimeZone.UTC, id(10)) { id(next++) }
+    private var notifications = 0
+
+    private suspend fun pick(vararg ids: Int): Pair<Map<String, String>, Map<String, String>> {
+        val list = PlantReader(store, space, TimeZone.UTC).load("en")
+        val versions = list.rows.filter { row -> ids.any { row.plant.id == id(it) } }.associate { it.plant.id to it.listVersion }
+        val mates = list.companionsWhenPicked(versions.keys).values.flatMap { it.entries }.filter { it.key !in versions }
+        return versions to mates.associate { it.key to it.value }
+    }
+
+    private suspend fun RecordStore.write(versions: Map<String, String>, action: PlantBatch) =
+        saveWrites(isCurrent = { true }, saved = { notifications++ }) {
+            val result = planBatch(ctx, MainSpaces.person, CollectionRole.Editor, versions, action, false)
+            result.writes to result
+        }
+
+    @Test fun anEditedPotMateAsksAgainAndASeparatelyDeadPlantIsNotSold() = runBlocking {
+        store.saveLocal(listOf(host, mate, fern))
+        val (versions, companions) = pick(1, 3)
+        val remote = plant(2, """"nickname":"Mint now","future":42,"pottedWithPlantId":"${id(1)}"""")
+        store.saveLocal(listOf(remote))
+        suspend fun conflict(versions: Map<String, String>, action: PlantBatch): SelectionChanged {
+            try { store.write(versions, action) } catch (e: SelectionChanged) { return e }
+            throw AssertionError("Expected the newer pot mate to require a decision")
+        }
+        val first = conflict(versions, PlantBatch.Status(PlantStatus.Sold, "None", companions))
+        assertEquals(0, notifications)
+        assertTrue(store.list(space, "timeline").isEmpty())
+        val died = plant(2, """"nickname":"Mint now","future":42,"status":"Died","pottedWithPlantId":"${id(1)}"""")
+        store.saveLocal(listOf(died))
+        val second = conflict(first.current, first.action)
+        assertEquals(0, notifications)
+        val (_, result) = store.write(second.current, second.action)
+        assertEquals(2, result.changed)
+        assertEquals(1, notifications)
+        assertEquals(died, store.find(died.key))
+        assertEquals(host.data["future"], store.find(host.key)!!.data["future"])
+    }
+
+    @Test fun failureOfTheSingleStoreCommitDoesNotLeavePartialTagsOrHistory() = runBlocking {
+        store.saveLocal(listOf(host, fern))
+        val (versions, _) = pick(1, 3)
+        val action = PlantBatch.Tags(listOf("Kitchen"))
+        var attempts = 0
+        val failing = object : RecordStore by store {
+            override suspend fun saveLocal(records: List<RawRecord>) {
+                attempts++
+                assertEquals(setOf(host.key, fern.key), records.filter { it.key.kind == "plants" }.map { it.key }.toSet())
+                throw IOException("Synthetic store failure")
+            }
+        }
+        try { failing.write(versions, action); fail("The save should fail") } catch (_: IOException) {}
+        assertEquals(1, attempts)
+        assertEquals(0, notifications)
+        assertEquals(listOf(host, fern), store.list(space, "plants"))
+        assertTrue(store.list(space, "timeline").isEmpty())
+        assertEquals(2, store.write(versions, action).second.changed)
+        assertEquals(1, notifications)
+        assertTrue(store.list(space, "plants").all { "Kitchen" in it.data["tags"].toString() })
+    }
+
+    @Test fun aCollectionSwitchBetweenPlanningAndTheCommitDoesNotSaveAnything() = runBlocking {
+        store.saveLocal(listOf(host, fern))
+        val (versions, _) = pick(1, 3)
+        var checks = 0
+        try {
+            store.saveWrites(isCurrent = { ++checks == 1 }, saved = { notifications++ }) {
+                val plan = store.planBatch(ctx, MainSpaces.person, CollectionRole.Editor, versions, PlantBatch.Note("Fresh leaves"), false)
+                plan.writes to plan
+            }
+            fail("A write must not survive the change of collection")
+        } catch (_: IllegalStateException) {}
+        assertEquals(2, checks)
+        assertEquals(0, notifications)
+        assertTrue(store.list(space, "timeline").isEmpty())
+    }
+
+    @Test fun deletionOfOneSelectionNeverSavesTheNoteOnTheOtherPlantAlone() = runBlocking {
+        store.saveLocal(listOf(host, fern))
+        val (versions, _) = pick(1, 3)
+        store.saveLocal(listOf(plant(3, """"deletedAt":"2026-03-04T12:30:00Z"""")))
+        try { store.write(versions, PlantBatch.Note("Fresh leaves")); fail("Part of the selection disappeared") }
+        catch (_: SelectionGone) {}
+        assertEquals(0, notifications)
+        assertTrue(store.list(space, "timeline").isEmpty())
+    }
+}
