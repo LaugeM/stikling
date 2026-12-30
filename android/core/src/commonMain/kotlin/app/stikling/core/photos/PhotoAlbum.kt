@@ -72,7 +72,7 @@ sealed interface PhotoAction {
     data class Describe(val text: String) : PhotoAction
     data class Frame(val crop: Crop) : PhotoAction
     data object Cover : PhotoAction
-    data object Move : PhotoAction
+    data class Move(val toReferences: Boolean) : PhotoAction
     data object Delete : PhotoAction
     data class Draw(val shape: HistoryMarkupShape, val points: MarkPoints, val label: String? = null) : PhotoAction
     data class Adjust(val id: String, val points: MarkPoints?, val label: String?) : PhotoAction
@@ -178,8 +178,10 @@ class PhotoAlbum(
                     verify(cover.orEmpty())
                     choose(id)
                 }
-                PhotoAction.Move, PhotoAction.Delete -> {
+                is PhotoAction.Move, PhotoAction.Delete -> {
                     require(row.data.idAt("receivedHistoryId") == null)
+                    // A pull can have completed the requested move while the confirmation was open.
+                    if (action is PhotoAction.Move && action.toReferences == reference) return@withPullLock
                     verify(row.data.text("updatedAt").orEmpty())
                     val history = HistoryWrites(c, role, danish)
                     val entries = store.forSubject(owner.space, "timeline", owner.id)

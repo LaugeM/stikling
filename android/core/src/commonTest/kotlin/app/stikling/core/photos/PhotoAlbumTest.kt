@@ -66,13 +66,16 @@ class PhotoAlbumTest {
     @Test fun movingBackReusesTheEntryOrMakesOneWhenNeeded() = runTest {
         val store = Store(plant, photo(2), photo(3), entry)
         val album = store.album()
-        album.change(PhotoAction.Move)
+        album.change(PhotoAction.Move(true))
         assertEquals(id(3), album.details(id(2)).cover)
+        // The confirmation on another device still means move to references, not toggle back.
+        album.change(PhotoAction.Move(true))
+        assertEquals(1, store.commits)
         assertTrue(album.details(id(2)).reference)
-        album.change(PhotoAction.Move, album.details(id(2)).version)
+        album.change(PhotoAction.Move(false), album.details(id(2)).version)
         assertEquals(listOf(entry), store.list(space, "timeline"))
         val orphan = Store(plant, photo(2, ""","isReference":true"""))
-        orphan.album().change(PhotoAction.Move)
+        orphan.album().change(PhotoAction.Move(false))
         assertEquals(id(2), orphan.list(space, "timeline").single().data.getValue("photoIds").jsonArray.single().jsonPrimitive.content)
     }
 
@@ -92,7 +95,7 @@ class PhotoAlbumTest {
         val store = Store(plant, photo(2, ""","receivedHistoryId":"${id(6)}","frame":{"future":true}"""))
         val album = store.album()
         assertFalse(album.details(id(2)).canRemove)
-        assertFailsWith<IllegalArgumentException> { album.change(PhotoAction.Move) }
+        assertFailsWith<IllegalArgumentException> { album.change(PhotoAction.Move(true)) }
         assertFailsWith<IllegalArgumentException> { album.change(PhotoAction.Delete) }
         album.change(PhotoAction.Frame(Crop(.25, .75, 2.0)))
         assertFailsWith<PhotoChanged> { album.change(PhotoAction.Describe("fresh")) }
@@ -129,7 +132,7 @@ class PhotoAlbumTest {
 
     @Test fun aHelperReturningTheirOwnReferenceAddsASyncableNote() = runTest {
         val store = Store(plant, photo(2, ""","isReference":true"""))
-        store.album(CollectionRole.Helper).change(PhotoAction.Move)
+        store.album(CollectionRole.Helper).change(PhotoAction.Move(false))
         val note = store.list(space, "timeline").single()
         assertEquals("Note", note.data.str("kind"))
         assertEquals(id(8), note.data.str("createdBy"))

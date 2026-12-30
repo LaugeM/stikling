@@ -59,6 +59,7 @@ internal fun PhotoViewer(
     // A dialog has its own saved state registry. Keep drafts with the profile while its records reload.
     val tools = rememberSaveableStateHolder()
     var draft by rememberSaveable { mutableStateOf("") }
+    var toReferences by rememberSaveable { mutableStateOf(false) }
     var expected by rememberSaveable { mutableStateOf("") }
     var conflict by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -82,6 +83,7 @@ internal fun PhotoViewer(
         }
     }
     fun open(next: Tool, version: String = details?.version.orEmpty()) {
+        if (next == Tool.Move) toReferences = reference == null
         if (next == Tool.Caption) draft = details?.description.orEmpty()
         if (next == Tool.View) tools.removeState(tool.name)
         editing = id.takeUnless { next == Tool.View }
@@ -110,7 +112,7 @@ internal fun PhotoViewer(
                     }
                     app.sync.localWrite(active)
                 }
-                if (action == PhotoAction.Delete || action == PhotoAction.Move) close() else {
+                if (action == PhotoAction.Delete || action is PhotoAction.Move) close() else {
                     reload++
                     open(Tool.View)
                 }
@@ -204,12 +206,12 @@ internal fun PhotoViewer(
                                     }
                                     Tool.Delete -> PhotoAction.Delete
                                     Tool.Cover -> PhotoAction.Cover
-                                    else -> PhotoAction.Move
+                                    else -> PhotoAction.Move(toReferences)
                                 }
                                 val label = when (action) {
                                     PhotoAction.Delete -> R.string.viewer_delete
                                     PhotoAction.Cover -> R.string.viewer_choose
-                                    PhotoAction.Move -> if (own) R.string.viewer_reference else R.string.viewer_history
+                                    is PhotoAction.Move -> if (action.toReferences) R.string.viewer_reference else R.string.viewer_history
                                     else -> confirm
                                 }
                                 if (action == PhotoAction.Delete) Text(stringResource(R.string.viewer_confirm))
