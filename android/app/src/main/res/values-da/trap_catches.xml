@@ -10,4 +10,9 @@
     <string name="trap_catches_caption">Fanget pr. uge, regnet ud fra hver optælling.</string>
     <string name="trap_catches_chart">Fanget pr. uge: %1$s</string>
     <string name="trap_catches_point">%1$s frem til %2$s</string>
+    <!-- After a count that found new ones, on a case that is only watched -->
+    <string name="trap_catches_ask_one">Der sidder en ny på fælden. Vil du begynde at behandle igen?</string>
+    <string name="trap_catches_ask_many">Der sidder nye på fælden. Vil du begynde at behandle igen?</string>
+    <string name="trap_catches_treat_again">Behandl igen</string>
+    <string name="trap_catches_not_now">Ikke nu</string>
 </resources>

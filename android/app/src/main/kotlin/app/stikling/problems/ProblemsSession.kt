@@ -153,6 +153,11 @@ internal class ProblemsSession(
         )
     }
 
+    /** A case that is only watched goes back to treating, with nothing said about where the pest was seen. */
+    suspend fun treatAgain(caseId: String) = write {
+        listOf(CaseWrites.treatAgain(record(RecordKinds.pestCases, caseId), it, role, all(RecordKinds.pestTreatments)))
+    }
+
     suspend fun trapCount(caseId: String, day: LocalDate, onTrap: Int?, newTrap: Boolean, note: String) = write {
         listOf(CaseWrites.trapCount(record(RecordKinds.pestCases, caseId), it, role, day, onTrap, newTrap, note))
     }

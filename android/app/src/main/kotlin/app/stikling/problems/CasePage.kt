@@ -33,6 +33,8 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     val pest = view.case.pest
     val editor = nav.canEdit
     val open = view.case.isOpen
+    // How many catches there were when the count under way was started. A count that added one can lead to a question.
+    var countedFrom by rememberSaveable { mutableStateOf<Int?>(null) }
 
     Title(words.pest(pest))
     Muted(words.text(R.string.problems_case_scope_found, words.scope(view), words.date(view.case.startedOn)))
@@ -61,7 +63,10 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
         }
         Buttons {
             if (view.isCheck) {
-                SecondaryButton(words.text(R.string.problems_case_found_some), nav.enabled, { nav.open("found:${case.id}") })
+                SecondaryButton(words.text(R.string.problems_case_found_some), nav.enabled, {
+                    countedFrom = null
+                    nav.open("found:${case.id}")
+                })
             }
             if (view.case.status == PestCaseStatus.Active && !view.case.planRunning) {
                 if (nav.hasTreatmentPages) SecondaryButton(words.text(R.string.treatment_screen_make_plan), nav.enabled, { nav.open("makePlan:${case.id}") })
@@ -103,7 +108,7 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
             Body(notes)
         }
     }
-    TrapPanel(nav, case)
+    TrapPanel(nav, case, countedFrom) { countedFrom = it }
     History(nav, book, case)
     PlantsPanel(nav, book, case)
     if (editor) DeleteCase(nav, case)
@@ -246,27 +251,41 @@ private fun Detail(label: String, value: String, alert: Boolean = false) {
 
 /** The sticky trap: a pest that flies into traps has it from the start, any other once a trap is counted. */
 @Composable
-private fun TrapPanel(nav: ProblemNav, case: CaseRead) {
+private fun TrapPanel(nav: ProblemNav, case: CaseRead, countedFrom: Int?, onCount: (Int?) -> Unit) {
     val words = nav.words
     val view = case.view
     val counts = case.treatments.filter { it.treatment.kind == PestTreatmentKind.TrapCount }
     val shown = counts.isNotEmpty() || view.case.isOpen && caughtOnTrap(view.case.pest)
     val canCount = nav.canEdit && view.case.isOpen
+    val catches = remember(case) { case.trapCatches }
+    val count = {
+        onCount(catches.size)
+        nav.open("trap:${case.id}")
+    }
     if (!shown) {
-        if (canCount) QuietButton(words.text(R.string.problems_case_count_sticky_trap), nav.enabled, { nav.open("trap:${case.id}") })
+        if (canCount) QuietButton(words.text(R.string.problems_case_count_sticky_trap), nav.enabled, count)
         return
     }
     Panel {
         Heading(words.text(R.string.problems_case_sticky_trap))
-        val catches = remember(case) { case.trapCatches }
         when {
             counts.isEmpty() -> Muted(words.text(R.string.problems_case_trap_intro, words.pest(view.case.pest)))
             catches.isEmpty() -> Muted(words.text(R.string.problems_case_new_trap_up))
             else -> Body(words.caught(catches.last()))
         }
+        // New ones on the trap while the case is only watched. Only a count that added a catch can have found any.
+        if (canCount && view.isCheck && countedFrom != null && catches.size > countedFrom && catches.last().caught > 0) {
+            Body(words.text(if (catches.last().caught == 1) R.string.trap_catches_ask_one else R.string.trap_catches_ask_many))
+            Buttons {
+                PrimaryButton(words.text(R.string.trap_catches_treat_again), nav.enabled, {
+                    nav.save(After.Then(Pages.treat(case.id))) { treatAgain(case.id) }
+                })
+                QuietButton(words.text(R.string.trap_catches_not_now), nav.enabled, { onCount(null) })
+            }
+        }
         TrapChart(words, catches)
         if (canCount) {
-            SecondaryButton(words.text(R.string.problems_case_count_trap), nav.enabled, { nav.open("trap:${case.id}") })
+            SecondaryButton(words.text(R.string.problems_case_count_trap), nav.enabled, count)
         }
     }
 }

@@ -203,6 +203,7 @@ internal fun ProblemsScreen(
             when (after) {
                 After.Stay -> Unit
                 After.Back -> back(saved = true)
+                is After.Then -> open(after.page)
                 // The form gives way to the page of what it made
                 is After.Open -> {
                     // A form for a new problem that led here is done with too, so Back doesn't return to it

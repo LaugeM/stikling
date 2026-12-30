@@ -255,4 +255,65 @@ class SymptomPageTest {
         waitFor("A new trap is up. Count it next time you look.")
         app.onNode(chart).assertDoesNotExist()
     }
+
+    private fun watched(status: String = "Monitoring") = runBlocking {
+        store.put(
+            "pestCases",
+            """{"id":"${ProblemRecords.thrips}","pest":"Thrips","startedOn":"${day(-30)}","status":"$status","scope":"PickedPlants","plantIds":["${ProblemRecords.fern}"],"foundOnPlantIds":["${ProblemRecords.fern}"],"intervalDays":7}""",
+        )
+        count(910, on = -9, onTrap = 2)
+        show("case:${ProblemRecords.thrips}")
+        waitFor("Count trap")
+    }
+
+    private fun countNow(onTrap: Int) {
+        tap("Count trap")
+        waitFor("Log count")
+        app.onAllNodes(hasSetTextAction())[0].performTextInput(onTrap.toString())
+        tap("Log count")
+        app.waitUntil(10_000) { app.onAllNodesWithText("Log count").fetchSemanticsNodes().isEmpty() }
+    }
+
+    private val askOne = "There's a new one on the trap. Start treating again?"
+
+    @Test
+    fun aNewOneOnTheTrapOfAWatchedCaseAsksAboutTreatingAgain() {
+        watched()
+        app.onNodeWithText("Treat again").assertDoesNotExist()
+
+        countNow(3)
+        waitFor(askOne)
+        tap("Treat again")
+
+        // The case is treated again, and the form for the first treatment is open on top of it
+        waitFor("What you used")
+        val case = runBlocking { store.list(MainSpaces.collection, "pestCases") }.single { it.key.id == ProblemRecords.thrips }
+        assertEquals("\"Active\"", case.data["status"].toString())
+        tap("Back")
+        waitFor("Count trap")
+        app.onNodeWithText(askOne).assertDoesNotExist()
+    }
+
+    @Test
+    fun theQuestionGoesAwayWithNotNowAndWithACountThatFoundNone() {
+        watched()
+        countNow(5)
+        waitFor("There are new ones on the trap. Start treating again?")
+
+        tap("Not now")
+        app.waitForIdle()
+        app.onNodeWithText("Treat again").assertDoesNotExist()
+
+        countNow(5)
+        app.waitForIdle()
+        app.onNodeWithText("Treat again").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCaseThatIsTreatedIsNotAskedAbout() {
+        watched("Active")
+        countNow(5)
+        app.waitForIdle()
+        app.onNodeWithText("Treat again").assertDoesNotExist()
+    }
 }
