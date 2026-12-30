@@ -7,6 +7,7 @@ import app.stikling.core.plantform.PlantActionWrites
 import app.stikling.core.plantform.PlantFormSave
 import app.stikling.core.plantform.PlantLookups
 import app.stikling.core.plantform.PlaceFormWrites
+import app.stikling.core.plantform.plantAsRead
 import app.stikling.core.settings.SettingsReader
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -81,8 +82,9 @@ suspend fun RecordStore.planBatch(
             }
             // A selected companion gets its own change, otherwise it follows its host once.
             val others = companions.groupBy { guid(it.data.text("pottedWithPlantId")) }
-            chosen.filterNot { it.data.text("status")?.equals(action.status.name, true)
-                ?: (action.status == PlantStatus.Active) }.flatMap {
+            chosen.filterNot {
+                app.stikling.core.plantform.PlantRow(plantAsRead(it).data).statusNumber == action.status.ordinal
+            }.flatMap {
                 FullPlantFormWrites.setStatus(it, changes, others[it.key.id].orEmpty(), role, context)
             }
         }

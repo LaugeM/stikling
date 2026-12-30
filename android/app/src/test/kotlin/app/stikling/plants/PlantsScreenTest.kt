@@ -131,6 +131,42 @@ class PlantsScreenTest {
     }
 
     @Test
+    fun wateringFromACardOnlyLogsThatPlant() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithContentDescription("Log care or a note for Mint").performClick()
+        await("Water")
+        ui.onNodeWithText("Water").performClick()
+        await("Log it")
+        ui.onNodeWithText("Log it").performClick()
+        ui.waitUntil("Added one watering for Mint", 10_000) {
+            runBlocking {
+                val logs = app.records.open().list(MainSpaces.collection, "careLogs")
+                logs.size == 2 && logs.any { id(2) in it.json && "Watered" in it.json }
+            }
+        }
+    }
+
+    @Test
+    fun aColdNightOffersOnlyPlantsAboveTheThreshold() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("plants", """{"id":"${id(1)}","nickname":"Aloe","lowestTemperature":10}""", MainSpaces.collection),
+                record("plants", """{"id":"${id(2)}","nickname":"Mint","lowestTemperature":5}""", MainSpaces.collection),
+            ))
+        }
+        ui.onNodeWithText("Plants").performClick()
+        await("Cold night")
+        ui.onNodeWithText("Cold night").performClick()
+        await("Aloe, minimum 10°C")
+        ui.onNodeWithText("Mint, minimum 5°C").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Aloe, minimum 10°C").performClick()
+        ui.onNodeWithText("Move selected plants (1)").performClick()
+        await("New room or room / spot")
+    }
+
+    @Test
     fun aNoteForTheSelectionReachesBothPlants() {
         seed(MainSpaces.collection, "Aloe")
         ui.onNodeWithText("Plants").performClick()

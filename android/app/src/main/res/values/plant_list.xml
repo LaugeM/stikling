@@ -98,4 +98,5 @@
     <string name="list_coldmove">Move selected plants (%1$d)</string>
     <string name="list_limit">%1$s, minimum %2$s</string>
     <string name="list_newplace">New room or room / spot</string>
+    <string name="list_datevalue">Date (YYYY-MM-DD)</string>
 </resources>

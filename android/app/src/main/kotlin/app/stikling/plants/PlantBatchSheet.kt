@@ -15,11 +15,14 @@ import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.model.PlantStatus
+import app.stikling.core.fields.FieldKind
+import app.stikling.core.care.WateringForm
 import app.stikling.core.plants.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.WateringForms
 import app.stikling.core.today.WriteContext
 import app.stikling.storage.saveWrites
+import app.stikling.today.SubjectNames
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.*
@@ -101,7 +104,10 @@ internal fun PlantBatchSheet(
     val chosen = action
     when {
         chosen == null -> {
-            val title = stringResource(if (selection.inside) R.string.list_inside else R.string.list_actions, versions.size)
+            val title = if (selection.quick && rows.size == 1) {
+                val name = SubjectNames(app.resources).plant(rows.single().plant).text
+                stringResource(R.string.list_quick, name)
+            } else stringResource(if (selection.inside) R.string.list_inside else R.string.list_actions, versions.size)
             ListSheet(title, close, busy) {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     if (selection.inside) {
@@ -119,7 +125,7 @@ internal fun PlantBatchSheet(
         }
         chosen == Action.Care -> {
             var failed by remember { mutableStateOf(false) }
-            val options by produceState<Pair<app.stikling.core.care.WateringForm, CareChoices>?>(null, list) {
+            val options by produceState<Pair<WateringForm, CareChoices>?>(null, list) {
                 try {
                     value = PlantReader(app.records.open(), view.space, zone).batchCare(rows, list.places, language)
                 } catch (e: CancellationException) { throw e }
@@ -214,7 +220,9 @@ private fun BatchFields(action: Action, list: PlantList, rows: List<PlantRow>, b
                             { if (fieldId == null) words.choice("raisedAs", it) else it }, multiple = many) {
                             text = if (!many) it else (if (it in picked) picked - it else picked + it).joinToString("\n")
                         }
-                    } else OutlinedTextField(text, { text = it }, label = { Text(stringResource(R.string.list_valuebox)) })
+                    } else OutlinedTextField(text, { text = it }, label = {
+                        Text(stringResource(if (field?.kind == FieldKind.Date) R.string.list_datevalue else R.string.list_valuebox))
+                    })
                 }
             }
             else -> {
