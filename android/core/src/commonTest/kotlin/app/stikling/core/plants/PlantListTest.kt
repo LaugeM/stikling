@@ -13,6 +13,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 
 open class PlantListTest {
+    private fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
     protected open fun spell(rows: JsonObject) = rows
 
     @Test
@@ -62,7 +63,6 @@ open class PlantListTest {
 
     @Test
     fun aProblemIsReadInAnyLetterCase() = runTest {
-        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
         val store = TodayStore(Json.parseToJsonElement("""
             {"plants":[{"id":"${id(1)}"},{"id":"${id(2)}"},{"id":"${id(3)}"}],
              "problems":[{"id":"${id(4)}","subjectId":"${id(1)}","ClosedOn":"2026-12-10"},
@@ -76,7 +76,6 @@ open class PlantListTest {
 
     @Test
     fun photosBelongToThisPlantOnly() = runTest {
-        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
         val store = TodayStore(Json.parseToJsonElement("""
             {
               "plants": [
