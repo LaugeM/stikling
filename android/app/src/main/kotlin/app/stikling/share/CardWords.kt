@@ -2,6 +2,10 @@ package app.stikling.share
 
 import android.content.Context
 import app.stikling.R
+import app.stikling.core.model.GrowingMedium
+import app.stikling.core.model.PropagationStage
+import app.stikling.core.model.PropagationType
+import app.stikling.core.model.webChoice
 import app.stikling.core.storage.webField
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -27,6 +31,14 @@ private val JsonElement?.string: String?
     get() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
 
 private fun JsonObject.field(name: String): String? = webField(name)?.string
+
+internal fun JsonObject.cardPropagationType() =
+    webChoice("type", PropagationType.entries, PropagationType.Cutting) ?: PropagationType.Other
+
+internal fun JsonObject.cardMedium() =
+    webChoice("medium", GrowingMedium.entries, GrowingMedium.Water) ?: GrowingMedium.Other
+
+private fun JsonObject.cardStage() = webChoice("stage", PropagationStage.entries, PropagationStage.Started)
 
 private fun JsonObject.dateField(name: String): LocalDate? =
     field(name)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -58,9 +70,9 @@ internal fun daySuffix(data: JsonObject, propagation: Boolean, day: LocalDate, t
 
 /** Days from start to the first sign of life, falling back to the rooting date. */
 private fun daysToFirstSign(data: JsonObject): Int? {
-    val type = data.field("type")
+    val seed = data.cardPropagationType() == PropagationType.Seed
     val startedOn = data.dateField("startedOn") ?: return null
-    val firstSign = if (type == "Seed") data.dateField("firstGerminatedOn") else data.dateField("firstRootOn")
+    val firstSign = if (seed) data.dateField("firstGerminatedOn") else data.dateField("firstRootOn")
     val date = firstSign ?: data.dateField("rootedOn") ?: return null
     return startedOn.daysUntil(date).coerceAtLeast(0)
 }
@@ -108,8 +120,8 @@ private fun mediumPhrase(medium: String?, text: CardText): String = when (medium
 }
 
 private fun isActivePropagation(data: JsonObject): Boolean {
-    val stage = data.field("stage")
-    return stage != "Done" && stage != "Failed"
+    val stage = data.cardStage()
+    return stage != PropagationStage.Done && stage != PropagationStage.Failed
 }
 
 private fun capital(text: String?): String? =
@@ -124,17 +136,17 @@ private fun propagationCard(data: JsonObject, today: LocalDate, parentName: Stri
 }
 
 private fun propagationLine(data: JsonObject, today: LocalDate, parentName: String?, text: CardText): String? {
-    val typeName = data.field("type") ?: "Cutting"
-    val seed = typeName == "Seed"
+    val type = data.cardPropagationType()
+    val seed = type == PropagationType.Seed
     val startedOn = data.dateField("startedOn") ?: return null
-    val stage = data.field("stage")
+    val stage = data.cardStage()
     val active = isActivePropagation(data)
-    val medium = mediumPhrase(data.field("medium"), text)
+    val medium = mediumPhrase(data.cardMedium().name, text)
     val sign = daysToFirstSign(data)
     val finishedOn = data.dateField("finishedOn")
     val ran = finishedOn?.let { startedOn.daysUntil(it).coerceAtLeast(0) }
 
-    val origin = howStarted(typeName, parentName, text)
+    val origin = howStarted(type.name, parentName, text)
 
     val what = if (active) {
         val first = if (seed) data.dateField("firstGerminatedOn") else data.dateField("firstRootOn")
@@ -161,10 +173,10 @@ private fun propagationLine(data: JsonObject, today: LocalDate, parentName: Stri
         when {
             pottedUp > 0 && startedCount > 1 ->
                 base + text.fmt(R.string.card_words_some_potted_up, arrayOf(pottedUp, startedCount))
-            stage == "Failed" -> base + text.string(R.string.card_words_it_didnt_make_it)
+            stage == PropagationStage.Failed -> base + text.string(R.string.card_words_it_didnt_make_it)
             else -> base
         }
-    } else if (stage == "Failed") {
+    } else if (stage == PropagationStage.Failed) {
         if (ran != null) text.fmt(R.string.card_words_didnt_make_it_after, arrayOf(days(ran, text), medium))
         else text.fmt(R.string.card_words_didnt_make_it, arrayOf(medium))
     } else {
@@ -176,8 +188,7 @@ private fun propagationLine(data: JsonObject, today: LocalDate, parentName: Stri
 }
 
 private fun propagationFigure(data: JsonObject, today: LocalDate, text: CardText): Figure? {
-    val type = data.field("type")
-    val seed = type == "Seed"
+    val seed = data.cardPropagationType() == PropagationType.Seed
     val sign = daysToFirstSign(data)
     if (sign != null) {
         return counted(sign, if (seed) R.plurals.card_words_figure_to_come_up else R.plurals.card_words_figure_to_root, text)
@@ -186,7 +197,7 @@ private fun propagationFigure(data: JsonObject, today: LocalDate, text: CardText
         val startedOn = data.dateField("startedOn") ?: return null
         val finishedOn = data.dateField("finishedOn") ?: return null
         val ran = startedOn.daysUntil(finishedOn).coerceAtLeast(0)
-        return counted(ran, if (data.field("stage") == "Done") R.plurals.card_words_figure_to_pot_up else R.plurals.card_words_figure_it_ran, text)
+        return counted(ran, if (data.cardStage() == PropagationStage.Done) R.plurals.card_words_figure_to_pot_up else R.plurals.card_words_figure_it_ran, text)
     }
     val startedOn = data.dateField("startedOn") ?: return null
     val started = startedOn.daysUntil(today).coerceAtLeast(0)
@@ -234,10 +245,10 @@ private fun plantLine(
     val rooted = if (from != null) {
         val sign = daysToFirstSign(from)
         if (sign != null) {
-            val fromSeed = from.field("type") == "Seed"
+            val fromSeed = from.cardPropagationType() == PropagationType.Seed
             text.fmt(
                 if (fromSeed) R.string.card_words_came_up_in else R.string.card_words_rooted_in,
-                arrayOf(days(sign, text), mediumPhrase(from.field("medium"), text)),
+                arrayOf(days(sign, text), mediumPhrase(from.cardMedium().name, text)),
             )
         } else null
     } else null
@@ -274,7 +285,7 @@ private fun plantFigure(
     if (from != null) {
         val sign = daysToFirstSign(from)
         if (sign != null) {
-            val fromSeed = from.field("type") == "Seed"
+            val fromSeed = from.cardPropagationType() == PropagationType.Seed
             return counted(sign, if (fromSeed) R.plurals.card_words_figure_to_come_up else R.plurals.card_words_figure_to_root, text)
         }
     }

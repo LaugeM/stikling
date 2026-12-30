@@ -5,6 +5,7 @@ import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditChoice
 import app.stikling.core.edits.EditQuestion
 import app.stikling.core.photos.StoredPhoto
+import app.stikling.core.shelves.LeafWrites
 import app.stikling.core.shelves.Variegation
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
@@ -66,6 +67,27 @@ class LeafEditsTest {
         assertFailsWith<IllegalArgumentException> { edits(CollectionRole.Helper).add(live, form, emptyList()) }
         assertFailsWith<IllegalArgumentException> { edits().add(live, form.copy(rating = null), emptyList()) }
         assertFailsWith<IllegalArgumentException> { edits().add(live, form.copy(on = "2026-11-02"), emptyList()) }
+    }
+
+    @Test
+    fun aLeafWithEmptySlotsInItsLinkedPhotoListCanBeCorrected() {
+        val originally = line()
+        val photos = """[null,"${id(4)}",null]"""
+        for (stored in listOf(photos, "null", "[null]")) {
+            val history = row("timeline", originally.json.replace("""["${id(4)}"]""", stored))
+            val leaf = leaf()
+            val mine = LeafForm.of(leaf).copy(note = "A new edge")
+            val result = edits().edit(leaf, leaf, mine, listOf(history), EditAnswers()).on(leaf, history)
+            assertEquals("A new edge", result.getValue("leaves").getValue("note").string)
+            assertEquals(stored, result.getValue("timeline").getValue("photoIds").toString())
+            assertEquals(
+                stored != photos,
+                LeafWrites(context(), CollectionRole.Editor)
+                    .removeLeaf(leaf, listOf(history)).on(leaf, history).getValue("timeline").getValue("deletedAt") != JsonNull,
+            )
+        }
+        val invalid = row("timeline", originally.json.replace("""["${id(4)}"]""", """[null,"not-a-guid"]"""))
+        assertFailsWith<IllegalArgumentException> { LeafWrites(context(), CollectionRole.Editor).removeLeaf(leaf(), listOf(invalid)) }
     }
 
     @Test

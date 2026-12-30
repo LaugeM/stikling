@@ -3,6 +3,7 @@ package app.stikling.share
 import android.content.Context
 import app.stikling.R
 import app.stikling.core.model.GrowingMedium
+import app.stikling.core.model.PropagationType
 import app.stikling.propagations.PropagationText
 import app.stikling.core.stats.YearPhoto
 import app.stikling.core.storage.*
@@ -73,10 +74,10 @@ internal suspend fun readCard(
     }
     media.checkOwner()
     val method = if (!propagation) null else {
-        val kind = data.field("type")
-        val medium = GrowingMedium.entries.find { it.name == (data.field("medium") ?: "Water") && it != GrowingMedium.Other }
-        val first = data.field(if (kind == "Seed") "firstGerminatedOn" else "firstRootOn")
-        Method(howStarted(kind, parent, text), medium?.let { PropagationText(context.resources).medium(it) }.orEmpty(),
+        val kind = data.cardPropagationType()
+        val medium = data.cardMedium().takeUnless { it == GrowingMedium.Other }
+        val first = data.field(if (kind == PropagationType.Seed) "firstGerminatedOn" else "firstRootOn")
+        Method(howStarted(kind.name, parent, text), medium?.let { PropagationText(context.resources).medium(it) }.orEmpty(),
             first?.let { runCatching { LocalDate.parse(it) }.getOrNull() })
     }
     return CardSource(names.name, listOfNotNull(names.latin, names.cultivar?.let { "'$it'" }).joinToString(" ").ifBlank { null },

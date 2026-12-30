@@ -16,11 +16,13 @@ import app.stikling.core.sync.PhotoSize
 import app.stikling.applyFormats
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
+import app.stikling.core.storage.RawRecord
 import app.stikling.numbers.YearFiles
 import app.stikling.numbers.YearSaveController
 import app.stikling.numbers.rememberYearSaveController
 import app.stikling.numbers.YearMediaAccess
 import app.stikling.problems.Page
+import app.stikling.sharing.ShareSheet
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
@@ -58,6 +60,29 @@ class CardScreenTest {
         } finally {
             previous.applyFormats()
         }
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun aRestoredSeedKeepsItsHistoryOnTheDanishCard() {
+        val application = app.activity.application as StiklingApplication
+        app.waitUntil(10_000) { application.sync.state.value.active != null }
+        val active = checkNotNull(application.sync.state.value.active)
+        val id = "55000000-0000-4000-8000-000000000057"
+        runBlocking {
+            application.records.open().saveLocal(listOf(RawRecord.read(active.space, "propagations",
+                """{"id":"$id","nickname":"Basilikum","type":3,"stage":"failed","startedOn":"2026-03-01",
+                    "firstGerminatedOn":"2026-03-06","finishedOn":"2026-04-04"}""")))
+        }
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { ShareSheet(active, id, true) {} } }
+        }
+        val sentence = "Frø, spirede på 5 dage i vand. Den klarede den ikke."
+        app.waitUntil(10_000) { app.onAllNodesWithText(sentence).fetchSemanticsNodes().isNotEmpty() }
+        app.onNodeWithText(sentence).performScrollTo().assertIsDisplayed()
+        app.onNodeWithText("2:3").performScrollTo().performClick()
+        app.onNodeWithText("Frø").assertExists()
+        app.onNodeWithText("Vand").assertExists()
     }
 
     @Test fun pictureCanBeEditedWithoutPublishing() {
@@ -130,8 +155,12 @@ class CardScreenTest {
         app.runOnIdle {
             source.value = before.copy(photos = listOf(CardPhoto(YearPhoto("one"), "1 May 2026")), cover = "one")
         }
-        app.onNodeWithText("No photo").performScrollTo().assertIsNotSelected().performClick().assertIsSelected()
-        app.onNodeWithText("No photo").performClick().assertIsNotSelected()
+        val noPhoto = hasText("No photo")
+        app.waitUntilExactlyOneExists(noPhoto and isNotSelected() and isEnabled(), 10_000)
+        app.onNode(noPhoto).performScrollTo().performClick()
+        app.waitUntilExactlyOneExists(noPhoto and isSelected(), 10_000)
+        app.onNode(noPhoto).performClick()
+        app.waitUntilExactlyOneExists(noPhoto and isNotSelected(), 10_000)
     }
 
     @Test fun aPhotoThatComesAfterTheCardIsMadeDoesNotChangeIt() {

@@ -94,6 +94,26 @@ class SharingScreensTest {
     }
 
     @Test
+    fun tagPreviewAndPublishUseTheSameTidiedTagAsTheWeb() {
+        plant(1, "Mint", ""","tags":["For swap"]""")
+        plant(2, "Sage", ""","tags":[" for   SWAP "]""")
+        val published = mutableListOf<PageFilter?>()
+        show {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                CollectionPages(store, active, "en", emptyList(), {}, {}, { published += it })
+            }
+        }
+        waitFor("Preview on this phone (2)")
+        app.onNodeWithText("Tag").performScrollTo().performClick()
+        app.onNode(hasSetTextAction() and hasText("Tag")).performScrollTo().performTextReplacement("For   swap")
+        waitFor("Preview on this phone (2)")
+        app.onNodeWithText("Publish page").performScrollTo().performClick()
+        app.onNodeWithText("Tag · For swap", substring = true).assertIsDisplayed()
+        app.onAllNodesWithText("Publish page").let { it[it.fetchSemanticsNodes().lastIndex] }.performClick()
+        app.runOnIdle { assertEquals(listOf(PageFilter("Tag", "For swap")), published) }
+    }
+
+    @Test
     fun theVisibilityListFollowsASyncSoTheNextTickIsSaved() {
         plant(1, "Before")
         show { VisibilityScreen(store, active, { true }, {}, "en") {} }
