@@ -37,7 +37,7 @@ class ReceiveScreenTest {
 
     @Test fun pastingAndRetryingKeepsTheLinkAndOpensTheLocalCopy() {
         val active = runBlocking { app.sync.active() }
-        val link = "https://stikling.app/received/abcdef0123456789ABC-_Q"
+        val link = "https://stikling.app/received/$token"
         val payload = """{"version":1,"subjectType":"Plant","subjectId":"abcdef00-1234-4567-89ab-000000000050",
             "name":"Mona","items":[{"kind":"Milestone","text":"First root","day":"2025-01-01","photos":[]}]}"""
         var requests = 0
@@ -74,7 +74,7 @@ class ReceiveScreenTest {
         assertEquals(2, requests)
     }
 
-    private val token = "abcdef0123456789ABC-_Q"
+    private val token = "a".repeat(20) + "-_"
     private val photoId = "abcdef00-1234-4567-89ab-000000000051"
     private val withPhoto = """{"version":1,"subjectType":"Plant","subjectId":"abcdef00-1234-4567-89ab-000000000050",
         "name":"Mona","items":[{"kind":"Photos","day":"2025-01-01","photos":[

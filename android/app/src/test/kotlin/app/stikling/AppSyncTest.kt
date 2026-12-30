@@ -278,7 +278,7 @@ class AppSyncTest {
     fun receivingACopyWaitsForWhatWasSavedOnAnotherDevice() = exercise {
         shown()
         val active = checkNotNull(finished().active)
-        incoming = """{"kind":"plants","id":"${id(7)}","data":$raw}"""
+        incoming = """{"kind":"plants","data":$raw}"""
         assertTrue(pullNow(active))
         assertEquals(id(7), store.list(own, "plants").single().key.id)
         before = { throw IOException("offline") }

@@ -18,7 +18,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReceiveTest {
-    private val token = "abcdef0123456789ABC-_Q"
+    private val token = "a".repeat(20) + "-_"
     private val link = "https://stikling.app/received/$token"
     private val id = "abcdef00-1234-4567-89ab-000000000001"
     private val payload = """{"version":1,"subjectType":"Plant","subjectId":"$id","name":"Fern","notes":"private",
