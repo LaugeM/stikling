@@ -205,6 +205,7 @@ internal fun Outcome(outcome: BackupOutcome) {
             Text(pluralStringResource(R.plurals.backup_files_left_out, outcome.files, outcome.files))
         }
         if (outcome.unknown) Text(stringResource(R.string.backup_unknown))
+        if (outcome.unchecked) Text(stringResource(R.string.backup_export_unchecked))
     }
 }
 

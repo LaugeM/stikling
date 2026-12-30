@@ -53,7 +53,9 @@ internal data class BackupSummary(
 
 /** What a backup or restore ended with. A backup that was saved without everything lists what was left out. */
 internal data class BackupOutcome(val message: Int, val photos: Int = 0, val files: Int = 0, val unknown: Boolean = false,
-    val added: Int = 0, val skipped: Int = 0)
+    val added: Int = 0, val skipped: Int = 0,
+    /** Saved, but nobody could read it back. Said on its own, below what the message says. */
+    val unchecked: Boolean = false)
 
 /**
  * What to tell the person after the ZIPs are saved. Only a complete backup counts as the last one.
@@ -65,8 +67,9 @@ internal fun BackupWriteResult.outcome() = when {
     else -> BackupOutcome(R.string.backup_partial, missingPhotos + missingThumbnails, missingFiles)
 }
 
-// A list of what is missing says more than that the file could not be checked, so it stays.
-private fun BackupOutcome.uncheckedMessage() = if (photos == 0 && files == 0) R.string.backup_unchecked else message
+/** The same outcome when nobody could read the copy back. What is missing is still said. */
+internal fun BackupOutcome.notChecked() =
+    if (photos == 0 && files == 0) copy(message = R.string.backup_unchecked) else copy(unchecked = true)
 
 internal sealed interface BackupState {
     data class Idle(val outcome: BackupOutcome? = null) : BackupState
@@ -156,7 +159,7 @@ internal class BackupViewModel(
             app.backupDays.save(active.space, day)
             app.sync.backupSaved(active)
         }
-        result.outcome().let { if (checked) it else it.copy(message = it.uncheckedMessage()) }
+        result.outcome().let { if (checked) it else it.notChecked() }
     }
 
     fun read(uris: List<Uri>) {

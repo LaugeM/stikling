@@ -25,6 +25,8 @@ internal interface BackupDocuments<D : Any> {
 
 internal class UnsafeBackupDestination : IOException()
 
+private class ShortCopy : IOException("Incomplete export copy")
+
 /**
  * Copy each part to its destination. A copy keeps a provisional name until its bytes are verified. In
  * a place that can't rename it is written under its final name at once, and emptied if it can't be
@@ -103,13 +105,17 @@ private fun <D : Any> discard(documents: BackupDocuments<D>, document: D) {
 // little time. False when it still can't be read.
 private suspend fun <D : Any> writePart(documents: BackupDocuments<D>, document: D, part: File, checkActive: () -> Unit): Boolean {
     documents.open(document).use { output -> part.inputStream().use { it.copyPart(output, checkActive) } }
-    for (wait in listOf(0L, 300L, 1_000L)) {
+    val waits = listOf(0L, 300L, 1_000L)
+    for (wait in waits) {
         delay(wait)
         val stored = try { documents.read(document) }
             catch (e: CancellationException) { throw e }
             catch (_: Exception) { continue }
         try {
             if (verifyCopy(part, stored, checkActive)) return true
+        } catch (e: ShortCopy) {
+            // The place may still be taking the end of it in.
+            if (wait == waits.last()) throw e
         } finally {
             // The bytes are compared by now, so a close that fails says nothing about the copy.
             try { stored.close() } catch (_: Exception) { }
@@ -119,11 +125,13 @@ private suspend fun <D : Any> writePart(documents: BackupDocuments<D>, document:
 }
 
 // Whether a picked file has content, or can't be shown to be empty. It is never written into then.
-private fun <D : Any> mayHaveContent(documents: BackupDocuments<D>, document: D, info: BackupDocumentName?): Boolean {
+private suspend fun <D : Any> mayHaveContent(documents: BackupDocuments<D>, document: D, info: BackupDocumentName?): Boolean {
     val size = info?.size
     if (size != null && size > 0) return true
     return try {
-        documents.read(document).use { it.read() != -1 }
+        fun hasBytes() = documents.read(document).use { it.read() != -1 }
+        // Without a size, a file that isn't fetched yet can look empty, so look once more
+        hasBytes() || size == null && run { delay(1_000); hasBytes() }
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
@@ -174,11 +182,11 @@ private suspend fun verifyCopy(source: File, stored: InputStream, checkActive: (
             compared += got
             if (got < count) {
                 if (compared == 0L) return false
-                throw IOException("Incomplete export copy")
+                throw ShortCopy()
             }
         }
         // Every byte is there. More of them than were written is not the same file.
-        val extra = try { stored.read() } catch (_: IOException) { -1 }
+        val extra = try { stored.read() } catch (_: EOFException) { -1 } catch (_: IOException) { return false }
         if (extra != -1) throw IOException("Incomplete export copy")
     }
     return true

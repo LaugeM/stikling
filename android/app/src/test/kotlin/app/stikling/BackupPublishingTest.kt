@@ -25,6 +25,8 @@ class BackupPublishingTest {
         var corruptRead = false
         var stopsReading = false
         var closeFails = false
+        var endFails = false
+        var shortReads = 0
         var nameFailsWhenFinished = false
         var size: Long? = null
         var renameAnswer: ((String) -> String)? = null
@@ -54,9 +56,10 @@ class BackupPublishingTest {
             val bytes = files.getValue(document).copyOf()
             if (corruptRead && bytes.isNotEmpty()) bytes[0] = (bytes[0] + 1).toByte()
             if (emptyRead) return byteArrayOf().inputStream()
-            val stream = bytes.inputStream()
+            val short = bytes.isNotEmpty() && shortReads-- > 0
+            val stream = (if (short) bytes.copyOf(bytes.size - 2) else bytes).inputStream()
             return object : InputStream() {
-                override fun read() = stream.read()
+                override fun read(): Int = stream.read().also { if (it < 0 && endFails) throw IOException("synthetic connection lost") }
                 override fun read(b: ByteArray, off: Int, len: Int): Int {
                     if (!stopsReading) return stream.read(b, off, len)
                     val n = stream.read(b, off, minOf(3, len))
@@ -183,7 +186,7 @@ class BackupPublishingTest {
 
     @Test fun aProviderThatAnswersTheFinalRenameWithAnotherNameSucceeds() = withExport { file ->
         val docs = Documents().apply { renameAnswer = { name -> name.replace(".csv", " (1).csv") } }
-        publishBackupParts(docs, null, listOf(file)) {}
+        assertTrue(publishBackupParts(docs, null, listOf(file)) {})
         assertArrayEquals(file.readBytes(), docs.files["plants (1).csv"])
         assertTrue(docs.files.keys.none { it.endsWith(".partial") })
     }
@@ -247,6 +250,18 @@ class BackupPublishingTest {
         val right = Documents().apply { stopsReading = true }
         assertFalse(publishBackupParts(right, null, listOf(file)) {})
         assertArrayEquals(file.readBytes(), right.files[file.name])
+    }
+
+    @Test fun aCopyThatIsNotAllThereYetIsLookedAtAgain() = withExport { file ->
+        val docs = Documents().apply { shortReads = 1 }
+        assertTrue(publishBackupParts(docs, null, listOf(file)) {})
+        assertArrayEquals(file.readBytes(), docs.files[file.name])
+    }
+
+    @Test fun aCopyWhoseEndCannotBeReadIsNotCheckedButKept() = withExport { file ->
+        val docs = Documents().apply { endFails = true }
+        assertFalse(publishBackupParts(docs, null, listOf(file)) {})
+        assertArrayEquals(file.readBytes(), docs.files[file.name])
     }
 
     @Test fun aGoodCopyIsNotRemovedWhenClosingOrAskingForItsNameFails() = withExport { file ->
