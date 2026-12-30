@@ -131,6 +131,8 @@ class DictionaryScreenTest {
         openMore("Plant dictionary")
         search("monstera deliciosa")
         tap("dictionary", "Monstera deliciosa")
+        // The areas are read last and move the rest of the page, so a tap before that can miss
+        waitFor("Grows wild in")
         waitFor("Yours")
         writeNote()
         waitFor("Save")
