@@ -29,6 +29,7 @@
     <string name="prop_list_loading">Indlæser…</string>
     <string name="prop_list_search_label">Søg i stiklinger</string>
     <string name="prop_list_no_match">Ingen stiklinger passer.</string>
+    <string name="prop_list_clear_filters">Ryd filtre</string>
     <string name="prop_list_clear_search">Ryd søgning</string>
     <string name="prop_list_nothing_in_progress">Ingen er i gang. Dem der er pottet op eller mislykkedes, ligger under \"Færdige\".</string>
     <string name="prop_list_none_finished">Ingen er færdige endnu. En stikling er færdig når det hele er pottet op eller mislykkedes.</string>

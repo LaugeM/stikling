@@ -775,7 +775,10 @@ internal fun StiklingApp(
                                         onOpen = ::openMore,
                                         removal = removal,
                                         photos = photos,
-                                        pests = { PestsRow(collection) { problems = "" } },
+                                        pests = {
+                                            val app = LocalContext.current.applicationContext as StiklingApplication
+                                            PestsRow(collection.takeIf { it.space == sync.active?.space }, app.records::open) { problems = "" }
+                                        },
                                     )
                                 }
                                 MoreDestination.People -> app.stikling.account.PeoplePage(account, signIn, sync, peopleSync, refresh, ::closeMore)
