@@ -50,28 +50,28 @@
               "id": "search-everything-at-once",
               "question": "Kan jeg søge i det hele på én gang?",
               "answer": [
-                "Ja. Tryk på forstørrelsesglasset, og skriv. Søgningen går gennem dine planter, stiklinger, noter, ønsker, rum og pladser, tags, potter, jordblandinger, gødninger, produkter og behandlingsopskrifter, og et tryk åbner det du har fundet. Den virker uden forbindelse, for den søger kun i det der er gemt på telefonen."
+                "Ja. Tryk på forstørrelsesglasset, og skriv. Søgningen går gennem dine planter, stiklinger, noter, ønsker, rum og pladser, tags, potter, jordblandinger, gødninger, produkter og behandlingsopskrifter, og et tryk åbner det du har fundet. Den virker uden forbindelse, for den søger kun i det der er gemt på telefonen. Du kan også søge efter en side ved navn. Når søgefeltet er tomt, kan du trykke på en tidligere søgning for at bruge den igen eller på <b>Ryd</b> for at fjerne de seneste fem søgninger på telefonen."
               ]
             },
             {
               "id": "other-language",
               "question": "Kan jeg bruge Stikling på et andet sprog?",
               "answer": [
-                "Stikling findes på engelsk og dansk. Appen følger det sprog din telefon er sat til, og viser engelsk hvis det er et andet sprog."
+                "I Indstillinger kan du vælge dansk eller engelsk under <b>Sprog</b>. Under <b>Populærnavne</b> kan du vælge et andet sprog til plantenavnene."
               ]
             },
             {
               "id": "use-inches",
               "question": "Kan jeg bruge tommer eller fahrenheit?",
               "answer": [
-                "Ja. I Indstillinger kan du vise længder i centimeter eller tommer og temperaturer i celsius eller fahrenheit. Når du er logget ind, følger valgene med til dine andre enheder. Størrelser gemmes altid i centimeter, så du mister ikke noget ved at skifte tilbage. Doser beholder enhederne fra flasken, milliliter og liter."
+                "Ja. I Indstillinger kan du vise længder i centimeter eller tommer og temperaturer i celsius eller fahrenheit. Når du er logget ind, følger valgene med til dine andre enheder. Størrelser gemmes altid i centimeter, så du mister ikke noget ved at skifte tilbage. Doser beholder enhederne fra flasken, milliliter og liter. Du kan også vælge om datoer skal begynde med dag, måned eller år, og om uret skal vise 12 eller 24 timer."
               ]
             },
             {
               "id": "bigger-text",
               "question": "Kan teksten være større?",
               "answer": [
-                "Ja. Under <b>Udseende</b> i Indstillinger kan du vælge <b>Større</b> eller <b>Størst</b> tekst, som lægges oven i den tekststørrelse du har valgt i Androids indstillinger. Der kan du også vælge et lyst eller mørkt tema, eller lade det følge telefonen.",
+                "Ja. Under <b>Udseende</b> i Indstillinger kan du vælge <b>Større</b> eller <b>Størst</b> tekst, som lægges oven i den tekststørrelse du har valgt i Androids indstillinger. Der kan du også vælge et lyst eller mørkt tema, eller lade det følge telefonen. Slå <b>Højere kontrast</b> til for at få tydeligere kanter, <b>Mindre bevægelse</b> for at undgå glidende overgange eller <b>Store knapper</b> for at få mere plads at trykke på.",
                 "Valgene gemmes med dine indstillinger, så de følger med til alle de enheder du er logget ind på."
               ],
               "related": [
@@ -83,7 +83,7 @@
               "question": "Virker Stikling med en skærmlæser?",
               "answer": [
                 "Ja, med TalkBack. Alt du kan trykke på, har et navn, og du behøver aldrig at trække i noget: kortene og rækkefølgen på runden har knapper til det. Hvis noget bliver læst dårligt op, så fortæl mig det med <b>Meld en fejl</b> under Mere.",
-                "Tekststørrelsen står under <b>Udseende</b> i Indstillinger, se svaret ovenfor."
+                "Du kan ændre tekststørrelse, kontrast, bevægelse og knapstørrelse under <b>Udseende</b> i Indstillinger."
               ],
               "related": [
                 "bigger-text"
@@ -1198,6 +1198,13 @@
                 "Skriv et antal når du starter den, fx 3 knolde i LECA. Så følges de som én batch, og du kan potte op eller markere som mislykket én eller nogle få ad gangen, efterhånden som de går hver sin vej.",
                 "Når en kommer foran de andre, fx en knold der begynder at slå rødder, åbner du trinnene og trykker på <b>Del i to</b>. Den bliver til en stikling for sig med sit eget trin, knyttet til den batch den kom fra, og batchen beholder resten."
               ]
+            },
+            {
+              "id": "line-about-recent-changes-under",
+              "question": "Hvad er linjen om seneste ændringer under en plantes navn?",
+              "answer": [
+                "Datoerne viser hvornår planten kom hjem, blev ompottet eller blev flyttet. Under <b>Seneste ændringer på en plante</b> i Indstillinger kan du vælge en, to eller fire uger eller slå linjen fra. Hele historikken bliver i dagbogen."
+              ]
             }
           ]
         },
@@ -1712,6 +1719,9 @@
               "question": "Hvad er slægt, art og kultivar?",
               "answer": [
                 "Det er delene af en plantes botaniske navn. I <b>Monstera deliciosa</b> 'Thai Constellation' er Monstera slægten, deliciosa arten og Thai Constellation kultivaren, altså en navngiven sort. Kender du dem ikke, kan du skrive det du kalder planten, under <b>Hvilken plante er det?</b>, fx svigermors tunge, og vælge den på listen, så bliver de udfyldt. Der kommer forslag mens du skriver, men du kan skrive hvad som helst, og alle tre kan stå tomme hvis du giver planten et kælenavn."
+              ],
+              "related": [
+                "name-under-plants-botanical"
               ]
             },
             {
@@ -1719,6 +1729,16 @@
               "question": "Hvordan skriver jeg et navn jeg ikke er sikker på?",
               "answer": [
                 "Tryk på <b>Usikker på navnet?</b> under navnefelterne, vælg <b>cf.</b>, <b>aff.</b>, <b>sp.</b> eller <b>Navnet er gået tabt</b>, og tilføj en lokalitet eller samlerkode, fx Sumatra eller EPC 123. Så vises navnet sådan overalt, fx Hoya sp. Sumatra EPC 123, og søgningen finder koden. Når du finder ud af hvad det er, sætter du den til <b>Sikker</b>, og plantens historik noterer hvornår den blev bestemt."
+              ]
+            },
+            {
+              "id": "name-under-plants-botanical",
+              "question": "Hvad er navnet under min plantes botaniske navn?",
+              "answer": [
+                "Har planten ikke et kaldenavn, viser Stikling dens populærnavn hvis det findes. Vælg dansk eller engelsk under <b>Populærnavne</b> i Indstillinger."
+              ],
+              "related": [
+                "genus-species-cultivar"
               ]
             },
             {

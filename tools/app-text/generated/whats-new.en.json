@@ -38,6 +38,9 @@
           "page": "stocktake"
         },
         {
+          "text": "Search finds pages by name and remembers your last five searches on this phone."
+        },
+        {
           "text": "Type your frost dates in Settings, and Today lists the plants to bring in before the frost and the ones to put out again in spring.",
           "page": "settings?section=where"
         },
@@ -93,7 +96,7 @@
           "text": "A cross links to every other time the same two parents were crossed, with how each went."
         },
         {
-          "text": "Text size in Settings, and the screen stays on while you go round your plants.",
+          "text": "Text size, higher contrast, reduced motion and large buttons in Settings, and the screen stays on while you go round your plants.",
           "page": "settings?section=look"
         },
         {
@@ -254,7 +257,7 @@
           "page": "pots"
         },
         {
-          "text": "Settings can now show lengths in inches.",
+          "text": "Settings can now show lengths in inches, write dates month first or year first, and use a 12-hour clock.",
           "page": "settings?section=look"
         },
         {
@@ -296,7 +299,7 @@
       "month": "2026-10",
       "lines": [
         {
-          "text": "Stikling is now in Danish. The app follows the language of your phone."
+          "text": "Stikling is now in Danish. You can choose the language in Settings."
         }
       ]
     }
