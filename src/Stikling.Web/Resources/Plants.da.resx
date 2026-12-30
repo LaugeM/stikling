@@ -268,10 +268,10 @@
     <value>Fortryd</value>
   </data>
   <data name="ListShareSelected" xml:space="preserve">
-    <value>De {0} du har valgt. Kun navnene, aldrig rum, priser, hvor de kommer fra, eller tags.</value>
+    <value>{0} er valgt. Kun navnene bliver delt, aldrig rum, priser, hvor de kommer fra, eller tags.</value>
   </data>
   <data name="ListShareShown" xml:space="preserve">
-    <value>De {0} der vises nu med søgningen og filtrene. Kun navnene, aldrig rum, priser, hvor de kommer fra, eller tags.</value>
+    <value>{0} vises nu med søgningen og filtrene. Kun navnene bliver delt, aldrig rum, priser, hvor de kommer fra, eller tags.</value>
   </data>
   <data name="ListShareNicknames" xml:space="preserve">
     <value>Tag dine kælenavne med</value>

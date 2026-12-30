@@ -18,6 +18,20 @@ internal class CardExport : ViewModel() {
     var changed by mutableStateOf(false)
         private set
     private var building: CardPlan? = null
+    private var seen: CardPlan? = null
+
+    /** What the page last read, so turning the phone shows it at once and keeps the place on the page. */
+    var source: CardSource? = null
+
+    /** True when the page is opened or shows another card, but not when the phone is turned. */
+    fun isNew(plan: CardPlan?): Boolean = (seen == null || seen != plan).also { seen = plan }
+
+    /** The page is closed. */
+    fun leave() {
+        clear()
+        seen = null
+        source = null
+    }
     private var job: Job? = null
 
     fun follow(plan: CardPlan?) {
