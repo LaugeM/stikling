@@ -86,6 +86,8 @@ data class RoundCardUi(
     val description: String,
     /** The photo it is shown by, or null when it has none. */
     val photoId: String? = null,
+    val photoToday: Boolean = false,
+    val canLookOver: Boolean = true,
 )
 
 @Immutable

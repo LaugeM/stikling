@@ -1,0 +1,7 @@
+<resources>
+    <string name="note_mention_choices">Planter, stiklinger og potter at linke til</string>
+    <string name="note_mention_cutting">Stikling</string>
+    <string name="note_mention_pot">Potte</string>
+    <string name="note_mention_heading">Nævnt i</string>
+    <string name="note_mention_case">Sag: %1$s</string>
+</resources>

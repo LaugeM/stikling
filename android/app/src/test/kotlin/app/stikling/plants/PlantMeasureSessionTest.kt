@@ -8,6 +8,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.Mentions
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.day
@@ -160,6 +161,20 @@ class PlantMeasureSessionTest {
             assertEquals(live("timeline").single().text("id"), live("measurements").single().text("entryId"))
             assertEquals("13", live("measurements").single().text("value"))
         }
+    }
+
+    @Test
+    fun retryingIdenticalWordsKeepsDistinctTargetsAndNeverDuplicatesEitherWrite() = runBlocking {
+        store.put("plants", fern)
+        val entry = id(700)
+        fun picked(n: Int, extra: Int = 0) = listOf(buildJsonObject {
+            put("id", id(n)); put("kind", "Plant"); put("name", "Moss"); put("extra", extra)
+        })
+        // Re-opening the real note session simulates losing the first response before the sheet closes.
+        for (n in listOf(2, 3, 3, 4, 4)) assertTrue(page().addNote("@Moss", day(0), id = entry, picked = picked(n)))
+        assertTrue(page().addNote("@Moss", day(0), id = entry, picked = picked(3, extra = 1)))
+        assertEquals(listOf(id(2), id(3), id(4)),
+            rows("timeline").map { Mentions.stored(it).single().text("id") }.sortedBy { it })
     }
 
     @Test

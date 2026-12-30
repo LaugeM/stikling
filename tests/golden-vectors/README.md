@@ -38,6 +38,8 @@ In `replaces.json` and `problem.json` the record fields are **strings containing
 | `merge-targets.json` | Treat `records` as places and then as sellers. Look up `id` with each collection's `Find`. Compare the resolved ids or null, including chains and cycles. |
 | `record-kinds.json` | Compare every kind in sync order, with its name, owner and whether it is content, and the backup list each kind is in, in file order. The Kotlin test fails when a kind is added in C# only. |
 
+The same-angle camera is covered by `ghost-choices.json`: filter the input by subject type and id, then use `PhotoKinds.GhostChoices` to compare the ordered ids. The cases include references, deletion, equal times, another subject and an empty result.
+
 ## Restore and care
 
 | File | What to check |
@@ -46,6 +48,7 @@ In `replaces.json` and `problem.json` the record fields are **strings containing
 | `backup-zip.json` and `backup-web.zip` | `backup-web.zip` is a backup ZIP written through `BackupZip`, the code the web app writes its backups with. The case lists its entries in order, the exact data.json text, the bytes of each photo's two images and of the attached file (base64), and the photo that is deleted and has no images. Read and restore the ZIP and compare. The ZIP is checked fresh by its entries' names and contents, not its own bytes. |
 | `watering-guess.json` | Call `WateringGuess.Of` with the supplied plant, care logs, watering form, light, hemisphere, day, season factor and away stretches. The timeline is empty. Compare the whole guess. |
 | `growing-seasons.json` | Check `Seasons.DaysShortening`, `Seasons.InBrighterHalf` and `RestSeason.WindowStart` for the supplied day and hemisphere. Read dormancy periods from the plant and timeline with `DormantPeriods.Of`. |
+| `collection-number-plan.json` | Compare the ordered ids, names and codes for the whole collection with `CollectionNumbers.Plan`, including old labels, acquisition dates, written offsets, batch stages and letter collisions. `summary` gives the text in each language. |
 | `plant-list.json` | Apply each query to the same collection in name order. Compare the ordered ids from `PlantFilter.Apply`, with room membership from `Places.IdsIn` and open problems from `Problem.IsOpen`. |
 | `propagation-list.json` | Apply `PropagationFilter` to `batches` for each progress filter and the supplied search. Group active batches by stage. Compare days, counts after splitting off units, the cover and the order of photos and history entries. |
 | `search.json` | Load the collection for `language` with `SearchService` and run each query in `queries`. Compare the places, plants, propagations, wishes and notes found, in order, with the reason, the snippet and its marked ranges. Only the groups the Android app has a page for are in the result. |
@@ -57,6 +60,7 @@ In `replaces.json` and `problem.json` the record fields are **strings containing
 | `one-plant.json` | Check which plants Just one plant offers one after another: a flagged plant first, then the one longest since a look, with dormant, gone and already seen plants left out and nothing during away time. |
 | `round-writes.json` | Run `input.action` for the watering round (`water`, `reading`, `lookedOver`, `delete`, `putOff` or `notYet`) on `input.stored`, at `now` in `zone` for `personId`, with new ids from `newIds` in the order they are written. `expected` holds every record written, as stored, per kind in write order (an edit is the whole stored record after it), and for `notYet` the `result`. New records must have the same fields in the same order. Edits keep fields the app doesn't know. |
 | `plant-log-writes.json` | Run `input.action` (`note`, `createReading`, `correctReading`, `delete` or `photos`) for the plants in `input`. Compare the timeline and care log records written, or that the action was `rejected`. The photos are records only, with no images. |
+| `note-mentions.json` | Compare the caret query, six ranked matches, retained links and backlink snippet with C# `Mentions`. |
 | `timeline-corrections.json` | Run `correct` or `delete` on `entry`, which belongs to `plant`, at UTC+01:00, with the photos and measurements in the collection. Compare each record written per kind, as stored after the change, or that the action was `rejected`. A correction that changes nothing writes nothing. |
 | `all-photos.json` | Compare the visible tiles, rooms and months for each filter and UTC offset. |
 | `receiving.json` | Receive the copy at `now` in UTC with the supplied request. Compare the subject, arrival, received history and distinct photos in order, including their ids. Leave out `updatedAt`, which the store sets. |

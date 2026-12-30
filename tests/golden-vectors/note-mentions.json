@@ -1,0 +1,328 @@
+{
+  "description": "Typing, choosing and keeping links in a plant or propagation note, and its backlink snippet.",
+  "cases": [
+    {
+      "name": "email",
+      "input": {
+        "names": [
+          "Hoya",
+          "Big Hoya",
+          "Ahoya",
+          "Hoya red",
+          "Hoya 'Ruby'",
+          "Hoya yellow",
+          "Hoya green",
+          "Fern",
+          "Aalborg",
+          "Ålegræs",
+          "Gul åkande",
+          "Åse"
+        ],
+        "text": "x@Hoya",
+        "caret": 6,
+        "language": "en"
+      },
+      "expected": {
+        "start": null,
+        "query": null,
+        "choices": [],
+        "kept": [],
+        "snippet": "x@Hoya"
+      }
+    },
+    {
+      "name": "caret in the middle",
+      "input": {
+        "names": [
+          "Hoya",
+          "Big Hoya",
+          "Ahoya",
+          "Hoya red",
+          "Hoya 'Ruby'",
+          "Hoya yellow",
+          "Hoya green",
+          "Fern",
+          "Aalborg",
+          "Ålegræs",
+          "Gul åkande",
+          "Åse"
+        ],
+        "text": "Pot: @ho beside it",
+        "caret": 8,
+        "language": "en"
+      },
+      "expected": {
+        "start": 5,
+        "query": "ho",
+        "choices": [
+          "Hoya",
+          "Hoya 'Ruby'",
+          "Hoya green",
+          "Hoya red",
+          "Hoya yellow",
+          "Big Hoya"
+        ],
+        "kept": [],
+        "snippet": "Pot: @ho beside it"
+      }
+    },
+    {
+      "name": "empty query is limited",
+      "input": {
+        "names": [
+          "Hoya",
+          "Big Hoya",
+          "Ahoya",
+          "Hoya red",
+          "Hoya 'Ruby'",
+          "Hoya yellow",
+          "Hoya green",
+          "Fern",
+          "Aalborg",
+          "Ålegræs",
+          "Gul åkande",
+          "Åse"
+        ],
+        "text": "(@",
+        "caret": 2,
+        "language": "en"
+      },
+      "expected": {
+        "start": 1,
+        "query": "",
+        "choices": [
+          "Aalborg",
+          "Ahoya",
+          "Ålegræs",
+          "Åse",
+          "Big Hoya",
+          "Fern"
+        ],
+        "kept": [],
+        "snippet": "(@"
+      }
+    },
+    {
+      "name": "next line",
+      "input": {
+        "names": [
+          "Hoya",
+          "Big Hoya",
+          "Ahoya",
+          "Hoya red",
+          "Hoya 'Ruby'",
+          "Hoya yellow",
+          "Hoya green",
+          "Fern",
+          "Aalborg",
+          "Ålegræs",
+          "Gul åkande",
+          "Åse"
+        ],
+        "text": "@Fern\nand",
+        "caret": 9,
+        "language": "en"
+      },
+      "expected": {
+        "start": null,
+        "query": null,
+        "choices": [],
+        "kept": [
+          "Fern"
+        ],
+        "snippet": "@Fern"
+      }
+    },
+    {
+      "name": "Danish aa and the composed ring",
+      "input": {
+        "names": [
+          "Hoya",
+          "Big Hoya",
+          "Ahoya",
+          "Hoya red",
+          "Hoya 'Ruby'",
+          "Hoya yellow",
+          "Hoya green",
+          "Fern",
+          "Aalborg",
+          "Ålegræs",
+          "Gul åkande",
+          "Åse"
+        ],
+        "text": "@ål",
+        "caret": 3,
+        "language": "da"
+      },
+      "expected": {
+        "start": 0,
+        "query": "ål",
+        "choices": [
+          "Aalborg",
+          "Ålegræs"
+        ],
+        "kept": [],
+        "snippet": "@ål"
+      }
+    },
+    {
+      "name": "decomposed ring in English",
+      "input": {
+        "names": [
+          "Hoya",
+          "Big Hoya",
+          "Ahoya",
+          "Hoya red",
+          "Hoya 'Ruby'",
+          "Hoya yellow",
+          "Hoya green",
+          "Fern",
+          "Aalborg",
+          "Ålegræs",
+          "Gul åkande",
+          "Åse"
+        ],
+        "text": "@Å",
+        "caret": 3,
+        "language": "en"
+      },
+      "expected": {
+        "start": 0,
+        "query": "Å",
+        "choices": [
+          "Ålegræs",
+          "Åse",
+          "Gul åkande"
+        ],
+        "kept": [],
+        "snippet": "@Å"
+      }
+    },
+    {
+      "name": "over forty characters",
+      "input": {
+        "names": [
+          "Hoya",
+          "Big Hoya",
+          "Ahoya",
+          "Hoya red",
+          "Hoya 'Ruby'",
+          "Hoya yellow",
+          "Hoya green",
+          "Fern",
+          "Aalborg",
+          "Ålegræs",
+          "Gul åkande",
+          "Åse"
+        ],
+        "text": "@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "caret": 42,
+        "language": "en"
+      },
+      "expected": {
+        "start": null,
+        "query": null,
+        "choices": [],
+        "kept": [],
+        "snippet": "@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "multiple names and a longer match",
+      "input": {
+        "names": [
+          "Hoya",
+          "Big Hoya",
+          "Ahoya",
+          "Hoya red",
+          "Hoya 'Ruby'",
+          "Hoya yellow",
+          "Hoya green",
+          "Fern",
+          "Aalborg",
+          "Ålegræs",
+          "Gul åkande",
+          "Åse"
+        ],
+        "text": "@Hoya red / @Fern / @Hoya / @Fern.",
+        "caret": 10,
+        "language": "en"
+      },
+      "expected": {
+        "start": 0,
+        "query": "Hoya red ",
+        "choices": [
+          "Hoya red"
+        ],
+        "kept": [
+          "Hoya red",
+          "Fern",
+          "Hoya"
+        ],
+        "snippet": "@Hoya red / @Fern / @Hoya / @Fern."
+      }
+    },
+    {
+      "name": "not part of a word",
+      "input": {
+        "names": [
+          "Hoya",
+          "Big Hoya",
+          "Ahoya",
+          "Hoya red",
+          "Hoya 'Ruby'",
+          "Hoya yellow",
+          "Hoya green",
+          "Fern",
+          "Aalborg",
+          "Ålegræs",
+          "Gul åkande",
+          "Åse"
+        ],
+        "text": "me@Hoya or @Fernanda",
+        "caret": 7,
+        "language": "en"
+      },
+      "expected": {
+        "start": null,
+        "query": null,
+        "choices": [],
+        "kept": [],
+        "snippet": "me@Hoya or @Fernanda"
+      }
+    },
+    {
+      "name": "a long snippet",
+      "input": {
+        "names": [
+          "Hoya",
+          "Big Hoya",
+          "Ahoya",
+          "Hoya red",
+          "Hoya 'Ruby'",
+          "Hoya yellow",
+          "Hoya green",
+          "Fern",
+          "Aalborg",
+          "Ålegræs",
+          "Gul åkande",
+          "Åse"
+        ],
+        "text": "One @Fern grew grew grew grew grew grew grew grew grew grew grew grew grew grew grew grew grew grew grew grew grew grew grew grew grew\nSecond line",
+        "caret": 9,
+        "language": "en"
+      },
+      "expected": {
+        "start": 4,
+        "query": "Fern",
+        "choices": [
+          "Fern"
+        ],
+        "kept": [
+          "Fern"
+        ],
+        "snippet": "One @Fern grew grew grew grew grew grew grew grew grew grew grew grew grew grew grew grew…"
+      }
+    }
+  ]
+}

@@ -256,7 +256,7 @@
               "id": "limit-on-photos",
               "question": "Er der en grænse for billeder?",
               "answer": [
-                "Hver konto har 1 GB til billeder på serveren, hvilket er omkring 2.500 billeder. Er der ikke mere plads, bliver nye billeder på den telefon de blev tilføjet på, og Mere viser hvor mange der venter. Du kan få plads ved at slette billeder du ikke har brug for. Billederne på din telefon er ikke omfattet af grænsen. Filer du vedhæfter, bruger af den samme plads."
+                "Hver konto har 1 GB til billeder på serveren, hvilket er omkring 2.500 billeder. Er der ikke mere plads, bliver nye billeder på den telefon de blev tilføjet på, og Mere viser hvor mange der venter. Du kan få plads ved at slette billeder du ikke har brug for. Billederne på din telefon er ikke omfattet af grænsen. Filer du vedhæfter, bruger af den samme plads. Når samlingen har brugt mindst 80 % af pladsen, kan du se forbruget under din konto i Mere."
               ]
             },
             {
@@ -782,7 +782,7 @@
               "id": "collection-numbers",
               "question": "Hvad er et samlingsnummer?",
               "answer": [
-                "Det korte nummer som nogle skriver på hver potte, fx 117. Det er valgfrit. Du sætter det i feltet <b>Samlingsnummer</b> i plantens redigeringsformular, hvor det næste ledige nummer er et tryk væk. Feltet ligger under <b>Flere detaljer</b> indtil en af dine planter har et nummer, og derefter ved siden af navnet. En stikling af plante 117 får 117a og så 117b, så dens etiket viser hvor den kommer fra. Når en stikling bliver pottet op, beholder planten sit nummer. Bliver flere pottet op samtidig, får de 117c1, 117c2 og så videre. Har to planter samme nummer, bliver det vist, men Stikling ændrer aldrig et nummer for dig."
+                "Det korte nummer som nogle skriver på hver potte, fx 117. Det er valgfrit. Du sætter det i feltet <b>Samlingsnummer</b> i plantens redigeringsformular, hvor det næste ledige nummer er et tryk væk. Feltet ligger under <b>Flere detaljer</b> indtil en af dine planter har et nummer, og derefter ved siden af navnet. En stikling af plante 117 får 117a og så 117b, så dens etiket viser hvor den kommer fra. Når en stikling bliver pottet op, beholder planten sit nummer. Bliver flere pottet op samtidig, får de 117c1, 117c2 og så videre. Vil du nummerere de planter du allerede har, med de ældste først, åbner du <b>Samlingsnumre</b> i Indstillinger. Har to planter samme nummer, bliver det vist, men Stikling ændrer aldrig et nummer for dig."
               ]
             }
           ]
@@ -1071,6 +1071,13 @@
               "answer": [
                 "Ja, med mikrofonknappen på dit tastatur. Den sidder på selve tastaturet eller kommer frem med et langt tryk på kommaet eller mellemrumstasten. Den virker i alle felter i appen, og appen hører aldrig optagelsen."
               ]
+            },
+            {
+              "id": "link-to-another-plant-in-note",
+              "question": "Kan jeg linke til en anden plante i en note?",
+              "answer": [
+                "Skriv @ i en note på en plante eller stikling og vælg et navn. Du kan nævne flere i samme note. Tryk på et linket navn i historikken for at åbne siden. Hvis planten er slettet eller ikke er på telefonen, står navnet som almindelig tekst. Fjern navnet fra noten for at fjerne linket. Under <b>Nævnt i</b> på den nævnte plante eller stikling står de nyeste noter først. Hvis du kan redigere samlingen, kan du også åbne en potte fra et link."
+              ]
             }
           ]
         },
@@ -1112,6 +1119,15 @@
         {
           "title": "Sammenligning af billeder",
           "entries": [
+            {
+              "id": "same-angle",
+              "question": "Hvordan tager jeg et billede fra samme vinkel hver gang?",
+              "answer": [
+                "På den daglige runde kan du trykke på <b>Samme vinkel</b> ved siden af <b>Billede</b> på en plante eller stikling der allerede har et billede. Stil op efter det seneste billede, som du kan se svagt, og tag så det nye. Kun det nye billede bliver føjet til historikken.",
+                "<b>Spøgelse</b> skjuler eller viser den svage kopi, og skyderen ved siden af bestemmer hvor tydelig den er. Stikling husker styrken. Er der flere billeder, kan du trykke på et i rækken over for at stille op efter det til netop dette billede. Det ændrer ikke noget i historikken.",
+                "Kan kameraet ikke starte, kan du trykke på <b>Brug den almindelige billedvælger</b> og vælge et billede, eller lukke kameraet og fortsætte runden."
+              ]
+            },
             {
               "id": "growth",
               "question": "Hvordan følger jeg en plantes vækst?",
