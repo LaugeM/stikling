@@ -280,6 +280,43 @@ class AppSyncTest {
     }
 
     @Test
+    fun receivingACopyWaitsForWhatWasSavedOnAnotherDevice() = exercise {
+        shown()
+        val active = checkNotNull(finished().active)
+        incoming = """{"kind":"plants","data":$raw}"""
+        assertTrue(pullNow(active))
+        assertEquals(id(7), store.list(own, "plants").single().key.id)
+        before = { throw IOException("offline") }
+        assertFalse(pullNow(active))
+        session.signOut()
+        assertFalse(pullNow(active))
+        assertTrue(pullNow(active()))
+    }
+
+    @Test
+    fun theSyncBeforeSavingACopyCanBeCancelled() = exercise {
+        shown()
+        val active = checkNotNull(finished().active)
+        val syncing = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        before = {
+            syncing.complete(Unit)
+            resume.await()
+            null
+        }
+        kotlinx.coroutines.coroutineScope {
+            val pulled = async { pullNow(active) }
+            syncing.await()
+            pulled.cancel()
+            pulled.join()
+        }
+        // Only the wait ends. The sync itself goes on.
+        assertTrue(state.value.running)
+        resume.complete(Unit)
+        assertFalse(state.first { !it.running }.failed)
+    }
+
+    @Test
     fun switchingChangesTheViewAndRefreshKeepsTheChoiceForThisPersonOnly() = exercise {
         shown()
         val initial = checkNotNull(finished().active)

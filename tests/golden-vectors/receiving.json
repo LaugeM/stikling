@@ -1,0 +1,943 @@
+{
+  "description": "ReceivingService.AddAsync keeps a share link's copy as the friend's own plant or propagation, with the arrived entry, the received history and the photos. input holds the copy, the request and now. expected holds each record as the web stores it, with every field the model has, createdAt at now and updatedAt left out, which the device's own clock sets. No one is signed in, so createdBy is null. Every id is made from the copy's own, so the same copy gives the same records on every device. plant or propagation is null for the kind the copy isn't, and photos are oldest first.",
+  "cases": [
+    {
+      "name": "A plant keeps the copy's names and qualifier, and comes from the giver into the place picked.",
+      "input": {
+        "copy": {
+          "version": 1,
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "name": "Mona",
+          "genus": "Monstera",
+          "species": "deliciosa",
+          "cultivar": "Thai Constellation",
+          "propagation": null,
+          "coverPhotoId": null,
+          "items": [
+            {
+              "day": "2026-09-01",
+              "dayCount": "first day",
+              "kind": "Photos",
+              "text": null,
+              "photos": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000061",
+                  "width": 1600,
+                  "height": 1200,
+                  "frame": null,
+                  "takenAt": "2026-09-01T12:00:00+02:00",
+                  "description": null
+                }
+              ]
+            },
+            {
+              "day": "2026-09-05",
+              "dayCount": "day 4",
+              "kind": "Note",
+              "text": "New leaf on the left",
+              "photos": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000062",
+                  "width": 1200,
+                  "height": 1600,
+                  "frame": null,
+                  "takenAt": "2026-09-05T12:00:00+02:00",
+                  "description": null
+                }
+              ]
+            },
+            {
+              "day": "2026-09-08",
+              "dayCount": null,
+              "kind": "Milestone",
+              "text": "First root",
+              "photos": []
+            }
+          ],
+          "nameQualifier": "Cf",
+          "nameNote": "Sumatra EPC 123"
+        },
+        "request": {
+          "nickname": "  Mona Jr  ",
+          "givenBy": " Anna ",
+          "placeId": "abcdef00-1234-4567-89ab-000000000070",
+          "count": 1
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "plant": {
+          "nickname": "Mona Jr",
+          "collectionNumber": null,
+          "genus": "Monstera",
+          "species": "deliciosa",
+          "cultivar": "Thai Constellation",
+          "nameQualifier": "Cf",
+          "nameNote": "Sumatra EPC 123",
+          "placeId": "abcdef00-1234-4567-89ab-000000000070",
+          "light": null,
+          "likesLight": null,
+          "likesWater": null,
+          "likesHumidity": null,
+          "growingSeason": null,
+          "restHow": null,
+          "eatsIt": false,
+          "lowestTemperature": null,
+          "goodMonths": null,
+          "origin": "Gift",
+          "raisedAs": null,
+          "acquiredOn": "2026-11-01",
+          "source": "Anna",
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "pricePaid": null,
+          "status": "Active",
+          "count": null,
+          "pottedWithPlantId": null,
+          "pottedWithSince": null,
+          "livesElsewhere": false,
+          "livesWith": null,
+          "statusSince": null,
+          "causeOfDeath": null,
+          "leftBecause": null,
+          "getAgain": null,
+          "getAgainWhy": null,
+          "leftTo": null,
+          "leftFor": null,
+          "soldPrice": null,
+          "medium": "Soil",
+          "innerPotId": null,
+          "outerPotId": null,
+          "waterInOuterPot": false,
+          "outerPotWatering": null,
+          "reservoirFillCm": null,
+          "wateringReminder": true,
+          "waterAt": null,
+          "wateringSince": null,
+          "notLogged": [],
+          "potsTaken": "None",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "wateringFeedId": null,
+          "wateringFeedEvery": null,
+          "notes": null,
+          "ownFields": {},
+          "waterBy": null,
+          "waterType": null,
+          "dryWeightGrams": null,
+          "wateredWeightGrams": null,
+          "weighedOn": null,
+          "sitterNote": null,
+          "tags": [],
+          "needsAHand": [],
+          "traits": [],
+          "quarantinedSince": null,
+          "quarantineDays": null,
+          "dormantSince": null,
+          "transitionSince": null,
+          "transitionTo": null,
+          "rootsWashedOn": null,
+          "firstWaterRootOn": null,
+          "firstNewLeafOn": null,
+          "transitionCheckWeeks": null,
+          "spare": null,
+          "favourite": false,
+          "hiddenFromPublicPage": false,
+          "attention": null,
+          "attentionLater": null,
+          "coverPhotoId": null,
+          "parentPlantId": null,
+          "parentIsGuess": false,
+          "fromPropagationId": null,
+          "id": "85b62361-9b0a-5f6b-86d4-cd2a21cd4c22",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "propagation": null,
+        "timeline": {
+          "createdBy": null,
+          "subjectType": "Plant",
+          "subjectId": "85b62361-9b0a-5f6b-86d4-cd2a21cd4c22",
+          "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+          "kind": "Created",
+          "text": "From Anna",
+          "lines": [
+            {
+              "key": "ReceivedFrom",
+              "args": [
+                {
+                  "text": "Anna",
+                  "enum": null,
+                  "enums": null,
+                  "number": null,
+                  "day": null
+                }
+              ]
+            }
+          ],
+          "event": "Arrived",
+          "failReason": null,
+          "count": null,
+          "price": null,
+          "photoIds": [],
+          "relatedType": null,
+          "relatedId": null,
+          "pestCaseId": null,
+          "pestTreatmentId": null,
+          "comesBackOn": null,
+          "cameBackDoneOn": null,
+          "mentions": null,
+          "edits": [],
+          "id": "a94c0407-619d-5871-8fda-b1bcc8e98a57",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "history": {
+          "subjectType": "Plant",
+          "subjectId": "85b62361-9b0a-5f6b-86d4-cd2a21cd4c22",
+          "name": "Mona",
+          "arrivedOn": "2026-11-01",
+          "items": [
+            {
+              "day": "2026-09-01",
+              "dayCount": "first day",
+              "kind": "Photos",
+              "text": null,
+              "photoIds": [
+                "30c01731-dac9-5596-b7e7-3a7b13de12f0"
+              ]
+            },
+            {
+              "day": "2026-09-05",
+              "dayCount": "day 4",
+              "kind": "Note",
+              "text": "New leaf on the left",
+              "photoIds": [
+                "d2d42804-293a-5854-a35d-3e167d20e28f"
+              ]
+            },
+            {
+              "day": "2026-09-08",
+              "dayCount": null,
+              "kind": "Milestone",
+              "text": "First root",
+              "photoIds": []
+            }
+          ],
+          "id": "c9180da0-23a1-5a73-83da-1085e55466a2",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "85b62361-9b0a-5f6b-86d4-cd2a21cd4c22",
+            "takenAt": "2026-09-01T12:00:00+02:00",
+            "width": 1600,
+            "height": 1200,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": "c9180da0-23a1-5a73-83da-1085e55466a2",
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "30c01731-dac9-5596-b7e7-3a7b13de12f0",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "85b62361-9b0a-5f6b-86d4-cd2a21cd4c22",
+            "takenAt": "2026-09-05T12:00:00+02:00",
+            "width": 1200,
+            "height": 1600,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": "c9180da0-23a1-5a73-83da-1085e55466a2",
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "d2d42804-293a-5854-a35d-3e167d20e28f",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "The framed cover photo is stored once though the copy lists it twice, and becomes the cover.",
+      "input": {
+        "copy": {
+          "version": 1,
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000051",
+          "name": "Fern",
+          "genus": "Nephrolepis",
+          "species": "exaltata",
+          "cultivar": null,
+          "propagation": null,
+          "coverPhotoId": "abcdef00-1234-4567-89ab-000000000062",
+          "items": [
+            {
+              "day": "2026-09-01",
+              "dayCount": "first day",
+              "kind": "Photos",
+              "text": null,
+              "photos": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000061",
+                  "width": 1600,
+                  "height": 1200,
+                  "frame": null,
+                  "takenAt": "2026-09-01T12:00:00+02:00",
+                  "description": null
+                }
+              ]
+            },
+            {
+              "day": "2026-09-05",
+              "dayCount": "day 4",
+              "kind": "Photos",
+              "text": null,
+              "photos": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000062",
+                  "width": 1600,
+                  "height": 1200,
+                  "frame": {
+                    "x": 0.3,
+                    "y": 0.6,
+                    "zoom": 2.5
+                  },
+                  "takenAt": "2026-09-05T12:00:00+02:00",
+                  "description": "  A   leaf  "
+                }
+              ]
+            },
+            {
+              "day": "2026-09-08",
+              "dayCount": null,
+              "kind": "Note",
+              "text": "Growing",
+              "photos": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000062",
+                  "width": 1600,
+                  "height": 1200,
+                  "frame": {
+                    "x": 0.3,
+                    "y": 0.6,
+                    "zoom": 2.5
+                  },
+                  "takenAt": "2026-09-05T12:00:00+02:00",
+                  "description": "  A   leaf  "
+                }
+              ]
+            }
+          ],
+          "nameQualifier": null,
+          "nameNote": null
+        },
+        "request": {
+          "nickname": null,
+          "givenBy": null,
+          "placeId": null,
+          "count": 1
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "plant": {
+          "nickname": null,
+          "collectionNumber": null,
+          "genus": "Nephrolepis",
+          "species": "exaltata",
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "placeId": null,
+          "light": null,
+          "likesLight": null,
+          "likesWater": null,
+          "likesHumidity": null,
+          "growingSeason": null,
+          "restHow": null,
+          "eatsIt": false,
+          "lowestTemperature": null,
+          "goodMonths": null,
+          "origin": "Gift",
+          "raisedAs": null,
+          "acquiredOn": "2026-11-01",
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "pricePaid": null,
+          "status": "Active",
+          "count": null,
+          "pottedWithPlantId": null,
+          "pottedWithSince": null,
+          "livesElsewhere": false,
+          "livesWith": null,
+          "statusSince": null,
+          "causeOfDeath": null,
+          "leftBecause": null,
+          "getAgain": null,
+          "getAgainWhy": null,
+          "leftTo": null,
+          "leftFor": null,
+          "soldPrice": null,
+          "medium": "Soil",
+          "innerPotId": null,
+          "outerPotId": null,
+          "waterInOuterPot": false,
+          "outerPotWatering": null,
+          "reservoirFillCm": null,
+          "wateringReminder": true,
+          "waterAt": null,
+          "wateringSince": null,
+          "notLogged": [],
+          "potsTaken": "None",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "wateringFeedId": null,
+          "wateringFeedEvery": null,
+          "notes": null,
+          "ownFields": {},
+          "waterBy": null,
+          "waterType": null,
+          "dryWeightGrams": null,
+          "wateredWeightGrams": null,
+          "weighedOn": null,
+          "sitterNote": null,
+          "tags": [],
+          "needsAHand": [],
+          "traits": [],
+          "quarantinedSince": null,
+          "quarantineDays": null,
+          "dormantSince": null,
+          "transitionSince": null,
+          "transitionTo": null,
+          "rootsWashedOn": null,
+          "firstWaterRootOn": null,
+          "firstNewLeafOn": null,
+          "transitionCheckWeeks": null,
+          "spare": null,
+          "favourite": false,
+          "hiddenFromPublicPage": false,
+          "attention": null,
+          "attentionLater": null,
+          "coverPhotoId": "e298ff14-e0f4-5491-82fa-ec5c2d1051f3",
+          "parentPlantId": null,
+          "parentIsGuess": false,
+          "fromPropagationId": null,
+          "id": "b66abfe0-7a8e-5311-8292-daefcf673de4",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "propagation": null,
+        "timeline": {
+          "createdBy": null,
+          "subjectType": "Plant",
+          "subjectId": "b66abfe0-7a8e-5311-8292-daefcf673de4",
+          "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+          "kind": "Created",
+          "text": null,
+          "lines": null,
+          "event": "Arrived",
+          "failReason": null,
+          "count": null,
+          "price": null,
+          "photoIds": [],
+          "relatedType": null,
+          "relatedId": null,
+          "pestCaseId": null,
+          "pestTreatmentId": null,
+          "comesBackOn": null,
+          "cameBackDoneOn": null,
+          "mentions": null,
+          "edits": [],
+          "id": "95cf8adf-6fdb-5ff1-b5c5-9ed609a548aa",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "history": {
+          "subjectType": "Plant",
+          "subjectId": "b66abfe0-7a8e-5311-8292-daefcf673de4",
+          "name": "Fern",
+          "arrivedOn": "2026-11-01",
+          "items": [
+            {
+              "day": "2026-09-01",
+              "dayCount": "first day",
+              "kind": "Photos",
+              "text": null,
+              "photoIds": [
+                "0f4bff28-5a39-5234-9a66-778b48ee048d"
+              ]
+            },
+            {
+              "day": "2026-09-05",
+              "dayCount": "day 4",
+              "kind": "Photos",
+              "text": null,
+              "photoIds": [
+                "e298ff14-e0f4-5491-82fa-ec5c2d1051f3"
+              ]
+            },
+            {
+              "day": "2026-09-08",
+              "dayCount": null,
+              "kind": "Note",
+              "text": "Growing",
+              "photoIds": [
+                "e298ff14-e0f4-5491-82fa-ec5c2d1051f3"
+              ]
+            }
+          ],
+          "id": "5e3297a9-0272-5341-bdca-b23204736518",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "b66abfe0-7a8e-5311-8292-daefcf673de4",
+            "takenAt": "2026-09-01T12:00:00+02:00",
+            "width": 1600,
+            "height": 1200,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": "5e3297a9-0272-5341-bdca-b23204736518",
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "0f4bff28-5a39-5234-9a66-778b48ee048d",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "b66abfe0-7a8e-5311-8292-daefcf673de4",
+            "takenAt": "2026-09-05T12:00:00+02:00",
+            "width": 1600,
+            "height": 1200,
+            "frame": {
+              "x": 0.3,
+              "y": 0.6,
+              "zoom": 2.5
+            },
+            "description": "A leaf",
+            "receivedHistoryId": "5e3297a9-0272-5341-bdca-b23204736518",
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "e298ff14-e0f4-5491-82fa-ec5c2d1051f3",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "An empty nickname falls back to the copy's name when the copy has no genus.",
+      "input": {
+        "copy": {
+          "version": 1,
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000052",
+          "name": "Mona",
+          "genus": null,
+          "species": null,
+          "cultivar": null,
+          "propagation": null,
+          "coverPhotoId": null,
+          "items": [
+            {
+              "day": "2026-09-01",
+              "dayCount": null,
+              "kind": "Note",
+              "text": "Still small",
+              "photos": []
+            }
+          ],
+          "nameQualifier": null,
+          "nameNote": null
+        },
+        "request": {
+          "nickname": "  ",
+          "givenBy": null,
+          "placeId": null,
+          "count": 1
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "plant": {
+          "nickname": "Mona",
+          "collectionNumber": null,
+          "genus": null,
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "placeId": null,
+          "light": null,
+          "likesLight": null,
+          "likesWater": null,
+          "likesHumidity": null,
+          "growingSeason": null,
+          "restHow": null,
+          "eatsIt": false,
+          "lowestTemperature": null,
+          "goodMonths": null,
+          "origin": "Gift",
+          "raisedAs": null,
+          "acquiredOn": "2026-11-01",
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "pricePaid": null,
+          "status": "Active",
+          "count": null,
+          "pottedWithPlantId": null,
+          "pottedWithSince": null,
+          "livesElsewhere": false,
+          "livesWith": null,
+          "statusSince": null,
+          "causeOfDeath": null,
+          "leftBecause": null,
+          "getAgain": null,
+          "getAgainWhy": null,
+          "leftTo": null,
+          "leftFor": null,
+          "soldPrice": null,
+          "medium": "Soil",
+          "innerPotId": null,
+          "outerPotId": null,
+          "waterInOuterPot": false,
+          "outerPotWatering": null,
+          "reservoirFillCm": null,
+          "wateringReminder": true,
+          "waterAt": null,
+          "wateringSince": null,
+          "notLogged": [],
+          "potsTaken": "None",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "wateringFeedId": null,
+          "wateringFeedEvery": null,
+          "notes": null,
+          "ownFields": {},
+          "waterBy": null,
+          "waterType": null,
+          "dryWeightGrams": null,
+          "wateredWeightGrams": null,
+          "weighedOn": null,
+          "sitterNote": null,
+          "tags": [],
+          "needsAHand": [],
+          "traits": [],
+          "quarantinedSince": null,
+          "quarantineDays": null,
+          "dormantSince": null,
+          "transitionSince": null,
+          "transitionTo": null,
+          "rootsWashedOn": null,
+          "firstWaterRootOn": null,
+          "firstNewLeafOn": null,
+          "transitionCheckWeeks": null,
+          "spare": null,
+          "favourite": false,
+          "hiddenFromPublicPage": false,
+          "attention": null,
+          "attentionLater": null,
+          "coverPhotoId": null,
+          "parentPlantId": null,
+          "parentIsGuess": false,
+          "fromPropagationId": null,
+          "id": "52bd2bad-e859-5a5e-b67a-0db669a3d563",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "propagation": null,
+        "timeline": {
+          "createdBy": null,
+          "subjectType": "Plant",
+          "subjectId": "52bd2bad-e859-5a5e-b67a-0db669a3d563",
+          "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+          "kind": "Created",
+          "text": null,
+          "lines": null,
+          "event": "Arrived",
+          "failReason": null,
+          "count": null,
+          "price": null,
+          "photoIds": [],
+          "relatedType": null,
+          "relatedId": null,
+          "pestCaseId": null,
+          "pestTreatmentId": null,
+          "comesBackOn": null,
+          "cameBackDoneOn": null,
+          "mentions": null,
+          "edits": [],
+          "id": "c09ce829-d6a6-5b9d-9d88-4227b1888d86",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "history": {
+          "subjectType": "Plant",
+          "subjectId": "52bd2bad-e859-5a5e-b67a-0db669a3d563",
+          "name": "Mona",
+          "arrivedOn": "2026-11-01",
+          "items": [
+            {
+              "day": "2026-09-01",
+              "dayCount": null,
+              "kind": "Note",
+              "text": "Still small",
+              "photoIds": []
+            }
+          ],
+          "id": "c96125b3-0340-5a86-8db3-cba430777d67",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": []
+      }
+    },
+    {
+      "name": "A propagation caps its days ahead of today and keeps the rooted day, the count and the place.",
+      "input": {
+        "copy": {
+          "version": 1,
+          "subjectType": "Propagation",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000053",
+          "name": "Mona cutting",
+          "genus": "Monstera",
+          "species": "deliciosa",
+          "cultivar": null,
+          "propagation": {
+            "type": "Corm",
+            "medium": "Leca",
+            "startedOn": "2026-10-01",
+            "firstRootOn": "2026-11-05",
+            "firstLeafOn": "2026-11-20",
+            "firstGerminatedOn": null,
+            "rootedOn": "2026-10-20"
+          },
+          "coverPhotoId": null,
+          "items": [
+            {
+              "day": "2026-10-01",
+              "dayCount": "day 0",
+              "kind": "Milestone",
+              "text": "Started in LECA",
+              "photos": []
+            },
+            {
+              "day": "2026-10-10",
+              "dayCount": null,
+              "kind": "Photos",
+              "text": null,
+              "photos": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000063",
+                  "width": 900,
+                  "height": 1200,
+                  "frame": null,
+                  "takenAt": "2026-10-10T12:00:00+02:00",
+                  "description": null
+                }
+              ]
+            },
+            {
+              "day": "2026-10-20",
+              "dayCount": "day 19",
+              "kind": "Milestone",
+              "text": "First root",
+              "photos": []
+            }
+          ],
+          "nameQualifier": null,
+          "nameNote": null
+        },
+        "request": {
+          "nickname": "Cutting",
+          "givenBy": "Anna",
+          "placeId": "abcdef00-1234-4567-89ab-000000000070",
+          "count": 3
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "plant": null,
+        "propagation": {
+          "nickname": "Cutting",
+          "collectionNumber": null,
+          "genus": "Monstera",
+          "species": "deliciosa",
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": "Anna",
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Corm",
+          "medium": "Leca",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": "abcdef00-1234-4567-89ab-000000000070",
+          "experiment": null,
+          "startedOn": "2026-10-01",
+          "rootedOn": "2026-10-20",
+          "finishedOn": null,
+          "firstRootOn": "2026-11-01",
+          "firstLeafOn": "2026-11-01",
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 3,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Rooted",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": true,
+          "id": "5fe8e4b0-8e42-5ae9-8e08-c8e5d5f07fa4",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "timeline": {
+          "createdBy": null,
+          "subjectType": "Propagation",
+          "subjectId": "5fe8e4b0-8e42-5ae9-8e08-c8e5d5f07fa4",
+          "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+          "kind": "Created",
+          "text": "From Anna",
+          "lines": [
+            {
+              "key": "ReceivedFrom",
+              "args": [
+                {
+                  "text": "Anna",
+                  "enum": null,
+                  "enums": null,
+                  "number": null,
+                  "day": null
+                }
+              ]
+            }
+          ],
+          "event": "Arrived",
+          "failReason": null,
+          "count": null,
+          "price": null,
+          "photoIds": [],
+          "relatedType": null,
+          "relatedId": null,
+          "pestCaseId": null,
+          "pestTreatmentId": null,
+          "comesBackOn": null,
+          "cameBackDoneOn": null,
+          "mentions": null,
+          "edits": [],
+          "id": "a559c805-fcdd-5f51-b791-6f18aa43c72e",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "history": {
+          "subjectType": "Propagation",
+          "subjectId": "5fe8e4b0-8e42-5ae9-8e08-c8e5d5f07fa4",
+          "name": "Mona cutting",
+          "arrivedOn": "2026-11-01",
+          "items": [
+            {
+              "day": "2026-10-01",
+              "dayCount": "day 0",
+              "kind": "Milestone",
+              "text": "Started in LECA",
+              "photoIds": []
+            },
+            {
+              "day": "2026-10-10",
+              "dayCount": null,
+              "kind": "Photos",
+              "text": null,
+              "photoIds": [
+                "7c322762-ce8c-5f08-8383-2d5ada6f74a2"
+              ]
+            },
+            {
+              "day": "2026-10-20",
+              "dayCount": "day 19",
+              "kind": "Milestone",
+              "text": "First root",
+              "photoIds": []
+            }
+          ],
+          "id": "fe18c080-61a8-5fb7-bc20-cbbf80d7e0aa",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "createdBy": null,
+            "subjectType": "Propagation",
+            "subjectId": "5fe8e4b0-8e42-5ae9-8e08-c8e5d5f07fa4",
+            "takenAt": "2026-10-10T12:00:00+02:00",
+            "width": 900,
+            "height": 1200,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": "fe18c080-61a8-5fb7-bc20-cbbf80d7e0aa",
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "7c322762-ce8c-5f08-8383-2d5ada6f74a2",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,2297 @@
+{
+  "description": "AllPhotos tiles, rooms with photos and months for each filter, with the zone given in hours.",
+  "cases": [
+    {
+      "name": "Every photo of the plants and cuttings, newest first",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "Kitchen",
+              "createdAt": "2026-01-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-02T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "name": "Bathroom",
+              "createdAt": "2025-12-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "name": "Windowsill",
+              "roomId": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-01-03T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "name": "Old room",
+              "createdAt": "2025-11-01T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000025",
+              "name": "Gone spot",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-04T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000021"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Alice",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021",
+              "tags": [
+                "Red",
+                "for  swap"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "genus": "Monstera",
+              "species": "deliciosa",
+              "cultivar": "Thai Constellation",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "placeId": "abcdef00-1234-4567-89ab-000000000022"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nameQualifier": "Unknown",
+              "placeId": "abcdef00-1234-4567-89ab-000000000023"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Ghost",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "Nook",
+              "placeId": "abcdef00-1234-4567-89ab-000000000025"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "nickname": "Roam"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "nickname": "Cutty",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "nickname": "Gone cutting",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-02-28T23:30:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000052",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000053",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2025-12-31T23:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000054",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "takenAt": "2026-03-10T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000055",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+              "takenAt": "2026-01-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000056",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "takenAt": "2026-02-14T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000057",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000005",
+              "takenAt": "2026-03-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000058",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-02T12:00:00+00:00",
+              "isReference": true
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000059",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-03T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-04T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000999",
+              "takenAt": "2026-03-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000010",
+              "takenAt": "2026-03-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000063",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000011",
+              "takenAt": "2026-02-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000064",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "takenAt": "2026-03-06T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000065",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000006",
+              "takenAt": "2026-01-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000066",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "takenAt": "2026-01-21T12:00:00+00:00"
+            }
+          ]
+        },
+        "filter": {
+          "plantId": null,
+          "roomId": null,
+          "tag": null
+        },
+        "zoneHours": 0
+      },
+      "expected": {
+        "filterEmpty": true,
+        "tiles": [
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000050",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000051",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000052",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000053",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000054",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Monstera deliciosa 'Thai Constellation'"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000055",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Unnamed plant"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000056",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Name unknown"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000062",
+            "kind": "Propagation",
+            "subject": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Cutty"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000063",
+            "kind": "Propagation",
+            "subject": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Unnamed propagation"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000065",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Nook"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000066",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Roam"
+          }
+        ],
+        "rooms": [
+          "abcdef00-1234-4567-89ab-000000000022",
+          "abcdef00-1234-4567-89ab-000000000020"
+        ],
+        "months": [
+          {
+            "year": 2026,
+            "month": 3,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000062",
+              "abcdef00-1234-4567-89ab-000000000051",
+              "abcdef00-1234-4567-89ab-000000000052",
+              "abcdef00-1234-4567-89ab-000000000054"
+            ]
+          },
+          {
+            "year": 2026,
+            "month": 2,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000050",
+              "abcdef00-1234-4567-89ab-000000000056",
+              "abcdef00-1234-4567-89ab-000000000063"
+            ]
+          },
+          {
+            "year": 2026,
+            "month": 1,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000066",
+              "abcdef00-1234-4567-89ab-000000000065",
+              "abcdef00-1234-4567-89ab-000000000055"
+            ]
+          },
+          {
+            "year": 2025,
+            "month": 12,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000053"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "One plant shows its own photos, not its cuttings'",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "Kitchen",
+              "createdAt": "2026-01-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-02T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "name": "Bathroom",
+              "createdAt": "2025-12-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "name": "Windowsill",
+              "roomId": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-01-03T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "name": "Old room",
+              "createdAt": "2025-11-01T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000025",
+              "name": "Gone spot",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-04T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000021"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Alice",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021",
+              "tags": [
+                "Red",
+                "for  swap"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "genus": "Monstera",
+              "species": "deliciosa",
+              "cultivar": "Thai Constellation",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "placeId": "abcdef00-1234-4567-89ab-000000000022"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nameQualifier": "Unknown",
+              "placeId": "abcdef00-1234-4567-89ab-000000000023"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Ghost",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "Nook",
+              "placeId": "abcdef00-1234-4567-89ab-000000000025"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "nickname": "Roam"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "nickname": "Cutty",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "nickname": "Gone cutting",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-02-28T23:30:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000052",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000053",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2025-12-31T23:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000054",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "takenAt": "2026-03-10T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000055",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+              "takenAt": "2026-01-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000056",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "takenAt": "2026-02-14T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000057",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000005",
+              "takenAt": "2026-03-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000058",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-02T12:00:00+00:00",
+              "isReference": true
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000059",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-03T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-04T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000999",
+              "takenAt": "2026-03-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000010",
+              "takenAt": "2026-03-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000063",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000011",
+              "takenAt": "2026-02-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000064",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "takenAt": "2026-03-06T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000065",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000006",
+              "takenAt": "2026-01-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000066",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "takenAt": "2026-01-21T12:00:00+00:00"
+            }
+          ]
+        },
+        "filter": {
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "roomId": null,
+          "tag": null
+        },
+        "zoneHours": 0
+      },
+      "expected": {
+        "filterEmpty": false,
+        "tiles": [
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000050",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000051",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000052",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000053",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          }
+        ],
+        "rooms": [
+          "abcdef00-1234-4567-89ab-000000000020"
+        ],
+        "months": [
+          {
+            "year": 2026,
+            "month": 3,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000051",
+              "abcdef00-1234-4567-89ab-000000000052"
+            ]
+          },
+          {
+            "year": 2026,
+            "month": 2,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000050"
+            ]
+          },
+          {
+            "year": 2025,
+            "month": 12,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000053"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "A room includes its spots and what was merged into them",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "Kitchen",
+              "createdAt": "2026-01-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-02T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "name": "Bathroom",
+              "createdAt": "2025-12-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "name": "Windowsill",
+              "roomId": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-01-03T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "name": "Old room",
+              "createdAt": "2025-11-01T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000025",
+              "name": "Gone spot",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-04T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000021"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Alice",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021",
+              "tags": [
+                "Red",
+                "for  swap"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "genus": "Monstera",
+              "species": "deliciosa",
+              "cultivar": "Thai Constellation",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "placeId": "abcdef00-1234-4567-89ab-000000000022"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nameQualifier": "Unknown",
+              "placeId": "abcdef00-1234-4567-89ab-000000000023"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Ghost",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "Nook",
+              "placeId": "abcdef00-1234-4567-89ab-000000000025"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "nickname": "Roam"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "nickname": "Cutty",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "nickname": "Gone cutting",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-02-28T23:30:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000052",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000053",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2025-12-31T23:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000054",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "takenAt": "2026-03-10T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000055",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+              "takenAt": "2026-01-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000056",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "takenAt": "2026-02-14T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000057",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000005",
+              "takenAt": "2026-03-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000058",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-02T12:00:00+00:00",
+              "isReference": true
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000059",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-03T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-04T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000999",
+              "takenAt": "2026-03-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000010",
+              "takenAt": "2026-03-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000063",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000011",
+              "takenAt": "2026-02-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000064",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "takenAt": "2026-03-06T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000065",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000006",
+              "takenAt": "2026-01-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000066",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "takenAt": "2026-01-21T12:00:00+00:00"
+            }
+          ]
+        },
+        "filter": {
+          "plantId": null,
+          "roomId": "abcdef00-1234-4567-89ab-000000000020",
+          "tag": null
+        },
+        "zoneHours": 0
+      },
+      "expected": {
+        "filterEmpty": false,
+        "tiles": [
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000050",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000051",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000052",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000053",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000054",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Monstera deliciosa 'Thai Constellation'"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000062",
+            "kind": "Propagation",
+            "subject": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Cutty"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000063",
+            "kind": "Propagation",
+            "subject": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Unnamed propagation"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000065",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Nook"
+          }
+        ],
+        "rooms": [
+          "abcdef00-1234-4567-89ab-000000000020"
+        ],
+        "months": [
+          {
+            "year": 2026,
+            "month": 3,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000062",
+              "abcdef00-1234-4567-89ab-000000000051",
+              "abcdef00-1234-4567-89ab-000000000052",
+              "abcdef00-1234-4567-89ab-000000000054"
+            ]
+          },
+          {
+            "year": 2026,
+            "month": 2,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000050",
+              "abcdef00-1234-4567-89ab-000000000063"
+            ]
+          },
+          {
+            "year": 2026,
+            "month": 1,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000065"
+            ]
+          },
+          {
+            "year": 2025,
+            "month": 12,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000053"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "A tag matches however it is capitalised and leaves cuttings out",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "Kitchen",
+              "createdAt": "2026-01-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-02T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "name": "Bathroom",
+              "createdAt": "2025-12-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "name": "Windowsill",
+              "roomId": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-01-03T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "name": "Old room",
+              "createdAt": "2025-11-01T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000025",
+              "name": "Gone spot",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-04T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000021"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Alice",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021",
+              "tags": [
+                "Red",
+                "for  swap"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "genus": "Monstera",
+              "species": "deliciosa",
+              "cultivar": "Thai Constellation",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "placeId": "abcdef00-1234-4567-89ab-000000000022"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nameQualifier": "Unknown",
+              "placeId": "abcdef00-1234-4567-89ab-000000000023"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Ghost",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "Nook",
+              "placeId": "abcdef00-1234-4567-89ab-000000000025"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "nickname": "Roam"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "nickname": "Cutty",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "nickname": "Gone cutting",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-02-28T23:30:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000052",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000053",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2025-12-31T23:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000054",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "takenAt": "2026-03-10T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000055",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+              "takenAt": "2026-01-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000056",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "takenAt": "2026-02-14T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000057",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000005",
+              "takenAt": "2026-03-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000058",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-02T12:00:00+00:00",
+              "isReference": true
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000059",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-03T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-04T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000999",
+              "takenAt": "2026-03-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000010",
+              "takenAt": "2026-03-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000063",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000011",
+              "takenAt": "2026-02-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000064",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "takenAt": "2026-03-06T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000065",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000006",
+              "takenAt": "2026-01-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000066",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "takenAt": "2026-01-21T12:00:00+00:00"
+            }
+          ]
+        },
+        "filter": {
+          "plantId": null,
+          "roomId": null,
+          "tag": "red"
+        },
+        "zoneHours": 0
+      },
+      "expected": {
+        "filterEmpty": false,
+        "tiles": [
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000050",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000051",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000052",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000053",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          }
+        ],
+        "rooms": [
+          "abcdef00-1234-4567-89ab-000000000020"
+        ],
+        "months": [
+          {
+            "year": 2026,
+            "month": 3,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000051",
+              "abcdef00-1234-4567-89ab-000000000052"
+            ]
+          },
+          {
+            "year": 2026,
+            "month": 2,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000050"
+            ]
+          },
+          {
+            "year": 2025,
+            "month": 12,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000053"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "A tag with odd spacing is tidied before it is matched",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "Kitchen",
+              "createdAt": "2026-01-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-02T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "name": "Bathroom",
+              "createdAt": "2025-12-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "name": "Windowsill",
+              "roomId": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-01-03T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "name": "Old room",
+              "createdAt": "2025-11-01T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000025",
+              "name": "Gone spot",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-04T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000021"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Alice",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021",
+              "tags": [
+                "Red",
+                "for  swap"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "genus": "Monstera",
+              "species": "deliciosa",
+              "cultivar": "Thai Constellation",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "placeId": "abcdef00-1234-4567-89ab-000000000022"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nameQualifier": "Unknown",
+              "placeId": "abcdef00-1234-4567-89ab-000000000023"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Ghost",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "Nook",
+              "placeId": "abcdef00-1234-4567-89ab-000000000025"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "nickname": "Roam"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "nickname": "Cutty",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "nickname": "Gone cutting",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-02-28T23:30:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000052",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000053",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2025-12-31T23:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000054",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "takenAt": "2026-03-10T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000055",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+              "takenAt": "2026-01-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000056",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "takenAt": "2026-02-14T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000057",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000005",
+              "takenAt": "2026-03-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000058",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-02T12:00:00+00:00",
+              "isReference": true
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000059",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-03T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-04T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000999",
+              "takenAt": "2026-03-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000010",
+              "takenAt": "2026-03-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000063",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000011",
+              "takenAt": "2026-02-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000064",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "takenAt": "2026-03-06T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000065",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000006",
+              "takenAt": "2026-01-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000066",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "takenAt": "2026-01-21T12:00:00+00:00"
+            }
+          ]
+        },
+        "filter": {
+          "plantId": null,
+          "roomId": null,
+          "tag": "  FOR   swap "
+        },
+        "zoneHours": 0
+      },
+      "expected": {
+        "filterEmpty": false,
+        "tiles": [
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000050",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000051",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000052",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000053",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          }
+        ],
+        "rooms": [
+          "abcdef00-1234-4567-89ab-000000000020"
+        ],
+        "months": [
+          {
+            "year": 2026,
+            "month": 3,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000051",
+              "abcdef00-1234-4567-89ab-000000000052"
+            ]
+          },
+          {
+            "year": 2026,
+            "month": 2,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000050"
+            ]
+          },
+          {
+            "year": 2025,
+            "month": 12,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000053"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "A plant outside the picked room gives nothing",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "Kitchen",
+              "createdAt": "2026-01-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-02T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "name": "Bathroom",
+              "createdAt": "2025-12-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "name": "Windowsill",
+              "roomId": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-01-03T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "name": "Old room",
+              "createdAt": "2025-11-01T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000025",
+              "name": "Gone spot",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-04T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000021"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Alice",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021",
+              "tags": [
+                "Red",
+                "for  swap"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "genus": "Monstera",
+              "species": "deliciosa",
+              "cultivar": "Thai Constellation",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "placeId": "abcdef00-1234-4567-89ab-000000000022"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nameQualifier": "Unknown",
+              "placeId": "abcdef00-1234-4567-89ab-000000000023"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Ghost",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "Nook",
+              "placeId": "abcdef00-1234-4567-89ab-000000000025"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "nickname": "Roam"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "nickname": "Cutty",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "nickname": "Gone cutting",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-02-28T23:30:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000052",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000053",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2025-12-31T23:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000054",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "takenAt": "2026-03-10T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000055",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+              "takenAt": "2026-01-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000056",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "takenAt": "2026-02-14T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000057",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000005",
+              "takenAt": "2026-03-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000058",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-02T12:00:00+00:00",
+              "isReference": true
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000059",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-03T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-04T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000999",
+              "takenAt": "2026-03-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000010",
+              "takenAt": "2026-03-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000063",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000011",
+              "takenAt": "2026-02-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000064",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "takenAt": "2026-03-06T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000065",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000006",
+              "takenAt": "2026-01-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000066",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "takenAt": "2026-01-21T12:00:00+00:00"
+            }
+          ]
+        },
+        "filter": {
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "roomId": "abcdef00-1234-4567-89ab-000000000022",
+          "tag": null
+        },
+        "zoneHours": 0
+      },
+      "expected": {
+        "filterEmpty": false,
+        "tiles": [],
+        "rooms": [],
+        "months": []
+      }
+    },
+    {
+      "name": "A tag nobody has gives nothing",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "Kitchen",
+              "createdAt": "2026-01-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-02T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "name": "Bathroom",
+              "createdAt": "2025-12-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "name": "Windowsill",
+              "roomId": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-01-03T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "name": "Old room",
+              "createdAt": "2025-11-01T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000025",
+              "name": "Gone spot",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-04T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000021"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Alice",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021",
+              "tags": [
+                "Red",
+                "for  swap"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "genus": "Monstera",
+              "species": "deliciosa",
+              "cultivar": "Thai Constellation",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "placeId": "abcdef00-1234-4567-89ab-000000000022"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nameQualifier": "Unknown",
+              "placeId": "abcdef00-1234-4567-89ab-000000000023"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Ghost",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "Nook",
+              "placeId": "abcdef00-1234-4567-89ab-000000000025"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "nickname": "Roam"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "nickname": "Cutty",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "nickname": "Gone cutting",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-02-28T23:30:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000052",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000053",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2025-12-31T23:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000054",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "takenAt": "2026-03-10T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000055",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+              "takenAt": "2026-01-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000056",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "takenAt": "2026-02-14T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000057",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000005",
+              "takenAt": "2026-03-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000058",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-02T12:00:00+00:00",
+              "isReference": true
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000059",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-03T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-04T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000999",
+              "takenAt": "2026-03-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000010",
+              "takenAt": "2026-03-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000063",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000011",
+              "takenAt": "2026-02-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000064",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "takenAt": "2026-03-06T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000065",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000006",
+              "takenAt": "2026-01-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000066",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "takenAt": "2026-01-21T12:00:00+00:00"
+            }
+          ]
+        },
+        "filter": {
+          "plantId": null,
+          "roomId": null,
+          "tag": "blue"
+        },
+        "zoneHours": 0
+      },
+      "expected": {
+        "filterEmpty": false,
+        "tiles": [],
+        "rooms": [],
+        "months": []
+      }
+    },
+    {
+      "name": "A blank tag is no filter at all",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "Kitchen",
+              "createdAt": "2026-01-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-02T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "name": "Bathroom",
+              "createdAt": "2025-12-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "name": "Windowsill",
+              "roomId": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-01-03T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "name": "Old room",
+              "createdAt": "2025-11-01T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000025",
+              "name": "Gone spot",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020",
+              "createdAt": "2026-01-04T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000021"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Alice",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021",
+              "tags": [
+                "Red",
+                "for  swap"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "genus": "Monstera",
+              "species": "deliciosa",
+              "cultivar": "Thai Constellation",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "placeId": "abcdef00-1234-4567-89ab-000000000022"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nameQualifier": "Unknown",
+              "placeId": "abcdef00-1234-4567-89ab-000000000023"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Ghost",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "Nook",
+              "placeId": "abcdef00-1234-4567-89ab-000000000025"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "nickname": "Roam"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "nickname": "Cutty",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "nickname": "Gone cutting",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-02-28T23:30:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000052",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-15T09:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000053",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2025-12-31T23:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000054",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "takenAt": "2026-03-10T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000055",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+              "takenAt": "2026-01-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000056",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "takenAt": "2026-02-14T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000057",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000005",
+              "takenAt": "2026-03-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000058",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-02T12:00:00+00:00",
+              "isReference": true
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000059",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-03T12:00:00+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-03-04T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000999",
+              "takenAt": "2026-03-05T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000010",
+              "takenAt": "2026-03-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000063",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000011",
+              "takenAt": "2026-02-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000064",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "takenAt": "2026-03-06T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000065",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000006",
+              "takenAt": "2026-01-20T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000066",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "takenAt": "2026-01-21T12:00:00+00:00"
+            }
+          ]
+        },
+        "filter": {
+          "plantId": null,
+          "roomId": null,
+          "tag": "   "
+        },
+        "zoneHours": 0
+      },
+      "expected": {
+        "filterEmpty": true,
+        "tiles": [
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000050",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000051",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000052",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000053",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Alice"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000054",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Monstera deliciosa 'Thai Constellation'"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000055",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Unnamed plant"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000056",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Name unknown"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000062",
+            "kind": "Propagation",
+            "subject": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Cutty"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000063",
+            "kind": "Propagation",
+            "subject": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Unnamed propagation"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000065",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Nook"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000066",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Roam"
+          }
+        ],
+        "rooms": [
+          "abcdef00-1234-4567-89ab-000000000022",
+          "abcdef00-1234-4567-89ab-000000000020"
+        ],
+        "months": [
+          {
+            "year": 2026,
+            "month": 3,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000062",
+              "abcdef00-1234-4567-89ab-000000000051",
+              "abcdef00-1234-4567-89ab-000000000052",
+              "abcdef00-1234-4567-89ab-000000000054"
+            ]
+          },
+          {
+            "year": 2026,
+            "month": 2,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000050",
+              "abcdef00-1234-4567-89ab-000000000056",
+              "abcdef00-1234-4567-89ab-000000000063"
+            ]
+          },
+          {
+            "year": 2026,
+            "month": 1,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000066",
+              "abcdef00-1234-4567-89ab-000000000065",
+              "abcdef00-1234-4567-89ab-000000000055"
+            ]
+          },
+          {
+            "year": 2025,
+            "month": 12,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000053"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "The month a photo falls in follows the zone, at UTC",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Room",
+              "createdAt": "2026-01-01T12:00:00+00:00"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "nickname": "Zone",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030"
+            }
+          ],
+          "propagations": [],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000070",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+              "takenAt": "2026-02-28T23:30:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000071",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+              "takenAt": "2025-12-31T23:30:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000072",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+              "takenAt": "2026-01-01T00:30:00+00:00"
+            }
+          ]
+        },
+        "filter": {
+          "plantId": null,
+          "roomId": null,
+          "tag": null
+        },
+        "zoneHours": 0
+      },
+      "expected": {
+        "filterEmpty": true,
+        "tiles": [
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000070",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000031",
+            "name": "Zone"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000071",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000031",
+            "name": "Zone"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000072",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000031",
+            "name": "Zone"
+          }
+        ],
+        "rooms": [
+          "abcdef00-1234-4567-89ab-000000000030"
+        ],
+        "months": [
+          {
+            "year": 2026,
+            "month": 2,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000070"
+            ]
+          },
+          {
+            "year": 2026,
+            "month": 1,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000072"
+            ]
+          },
+          {
+            "year": 2025,
+            "month": 12,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000071"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "The month a photo falls in follows the zone, an hour ahead",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Room",
+              "createdAt": "2026-01-01T12:00:00+00:00"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "nickname": "Zone",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030"
+            }
+          ],
+          "propagations": [],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000070",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+              "takenAt": "2026-02-28T23:30:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000071",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+              "takenAt": "2025-12-31T23:30:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000072",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+              "takenAt": "2026-01-01T00:30:00+00:00"
+            }
+          ]
+        },
+        "filter": {
+          "plantId": null,
+          "roomId": null,
+          "tag": null
+        },
+        "zoneHours": 1
+      },
+      "expected": {
+        "filterEmpty": true,
+        "tiles": [
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000070",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000031",
+            "name": "Zone"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000071",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000031",
+            "name": "Zone"
+          },
+          {
+            "photo": "abcdef00-1234-4567-89ab-000000000072",
+            "kind": "Plant",
+            "subject": "abcdef00-1234-4567-89ab-000000000031",
+            "name": "Zone"
+          }
+        ],
+        "rooms": [
+          "abcdef00-1234-4567-89ab-000000000030"
+        ],
+        "months": [
+          {
+            "year": 2026,
+            "month": 3,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000070"
+            ]
+          },
+          {
+            "year": 2026,
+            "month": 1,
+            "photos": [
+              "abcdef00-1234-4567-89ab-000000000072",
+              "abcdef00-1234-4567-89ab-000000000071"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

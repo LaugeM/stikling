@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -104,13 +105,15 @@ class PlantPageScreenTest {
     fun closeStore() = runBlocking { app.records.close() }
 
     private fun page(role: CollectionRole = CollectionRole.Editor, plant: String = "", note: String = "New leaf", noted: Int = -1, care: String = "Rain",
-        noteDeleted: Boolean = false, ownMeasure: String? = null, comingBack: String = "", photo: String? = null): PlantPage {
+        noteDeleted: Boolean = false, ownMeasure: String? = null, comingBack: String = "", photo: String? = null,
+        morePhotos: List<String> = emptyList()): PlantPage {
         val store = MemoryRecordStore()
         return runBlocking {
             store.put("plants", """{"id":"${id(1)}","nickname":"Fern"$plant}""")
             store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$note","occurredAt":"${day(noted)}T10:00:00Z"${if (noteDeleted) ""","deletedAt":"${day(0)}T10:00:00Z"""" else ""}$comingBack}""")
             store.put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"$care"}""")
-            if (photo != null) store.put("photos", photo)
+            val pictures = listOfNotNull(photo) + morePhotos
+            if (pictures.isNotEmpty()) store.put("photos", *pictures.toTypedArray())
             if (ownMeasure != null) store.put("ownMeasureKinds", """{"id":"${id(60)}","name":"$ownMeasure","isLength":true}""")
             PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(1), "en", id(98), role, TodayRecords.today)!!
         }
@@ -161,6 +164,59 @@ class PlantPageScreenTest {
         ui.onNodeWithText("A grown one in a shop", substring = true).assertExists()
         ui.onNodeWithContentDescription("Close photo").performClick()
         ui.onNodeWithText("A grown one in a shop", substring = true).assertDoesNotExist()
+    }
+
+    // Set to take the page out of the composition and put it back, as a turn of the phone saves and restores it
+    private var pageShown by mutableStateOf(true)
+
+    /** The page with a photo asked for from All photos, inside a holder that keeps it across being taken away. */
+    private fun showHeld(openPhoto: String, vararg photoJson: String) {
+        state = PlantPageState(PlantPagePhase.Ready, page(morePhotos = photoJson.toList()), TodayRecords.today)
+        val photos = PagePhotos(app.media, MainSpaces.collection) { false }
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme { CompositionLocalProvider(LocalUnsavedForms provides forms, LocalFormPlace provides FormPlace.Plants) {
+                    val holder = rememberSaveableStateHolder()
+                    if (pageShown) holder.SaveableStateProvider("plant") {
+                        PlantPageScreen(state, true, "en", photos, actions,
+                            PlantLinks({ asked += "back" }, R.string.plants_back, {}, {}, {}), openPhoto = openPhoto)
+                    }
+                    UnsavedFormsDialog(forms)
+                } }
+            }
+        }
+    }
+
+    @Test
+    fun aPhotoAskedForFromAllPhotosOpensOnceAndStaysClosed() {
+        showHeld(id(71),
+            """{"id":"${id(70)}","subjectId":"${id(1)}","takenAt":"${day(-1)}T10:00:00Z","description":"Newest leaf"}""",
+            """{"id":"${id(71)}","subjectId":"${id(1)}","takenAt":"${day(-3)}T10:00:00Z","description":"Oldest leaf"}""")
+        // The viewer opens at the photo asked for, not at the cover
+        ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription("Close photo").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Oldest leaf", substring = true).assertExists()
+        ui.onNodeWithContentDescription("Close photo").performClick()
+        ui.onNodeWithContentDescription("Close photo").assertDoesNotExist()
+        ui.onNodeWithText("Oldest leaf", substring = true).assertDoesNotExist()
+        // Away and back again, as a turn of the phone would save and restore the page: it stays closed
+        pageShown = false
+        ui.waitForIdle()
+        pageShown = true
+        ui.waitForIdle()
+        ui.onNodeWithText("Fern").assertExists()
+        ui.onNodeWithContentDescription("Close photo").assertDoesNotExist()
+        ui.onNodeWithText("Oldest leaf", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPhotoAskedForThatIsNotOnThePageOpensNothing() {
+        showHeld(id(99),
+            """{"id":"${id(70)}","subjectId":"${id(1)}","takenAt":"${day(-1)}T10:00:00Z","description":"Newest leaf"}""")
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("Fern").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitForIdle()
+        // As on the web, nothing happens when the photo isn't on this page
+        ui.onNodeWithContentDescription("Close photo").assertDoesNotExist()
+        ui.onNodeWithText("Fern").assertExists()
     }
 
     @Test

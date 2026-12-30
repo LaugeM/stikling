@@ -116,6 +116,9 @@ internal interface SyncJobs {
 private class Run {
     val end = CompletableDeferred<RunEnd>()
 
+    /** The collections it pulled all of. Read after [end]. */
+    var pulled = emptySet<RecordSpace>()
+
     /** A job waits for this run and tries again itself if the run fails. */
     var job = false
 }
@@ -250,6 +253,7 @@ internal class AppSync(
         if (login === expected) {
             current = null
             settled = end == RunEnd.Done
+            run.pulled = pulled.toSet()
             // A run the app was too old for gets no job, since another try can't succeed.
             if (end == RunEnd.Failed && !run.job) queueJob()
         }
@@ -614,6 +618,25 @@ internal class AppSync(
             return action()
         } finally {
             operations.unlock()
+        }
+    }
+
+    /**
+     * Syncs, and says whether everything in [active]'s collection was fetched after this call. Without an
+     * account it is all here already.
+     */
+    suspend fun pullNow(active: ActiveRecords): Boolean {
+        val expected = active.login ?: return true
+        val run = request(expected) ?: return false
+        run.end.await()
+        return active.space in run.pulled
+    }
+
+    /** A received copy stages images and records under one receipt, like a backup restore. */
+    suspend fun commitReceived(active: ActiveRecords, action: suspend () -> Unit) = operations.withLock {
+        fetches.withLock {
+            check(active.canEdit && active == state.value.active)
+            action()
         }
     }
 

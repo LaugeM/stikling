@@ -110,7 +110,10 @@ internal class PlantLinks(
 }
 
 @Composable
-internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: ActiveRecords, revision: Long, links: PlantLinks) = key(plantId, active.copy(role = null).sheetOwner) {
+internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: ActiveRecords, revision: Long, links: PlantLinks,
+    /** A photo to open full screen once the page is read, from All photos. Nothing happens if it isn't on this page. */
+    openPhoto: String? = null,
+) = key(plantId, active.copy(role = null).sheetOwner) {
     val sheet = rememberSaveable { mutableStateOf<String?>(null) }
     var token by rememberSaveable { mutableStateOf(Uuid.random().toString()) }
     val language = stringResource(R.string.today_language)
@@ -136,7 +139,7 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     if (sheet.value == "share" && state.page != null) {
         ShareSheet(active, plantId, false) { sheet.value = null }
     }
-    PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet, growth = growth) {
+    PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet, growth = growth, openPhoto = openPhoto) {
         AddPhoto(PhotoTarget(active.space, SubjectType.Plant, plantId), it)
     }
 }
@@ -150,6 +153,8 @@ internal fun PlantPageScreen(
     canMeasure: Boolean = false, space: RecordSpace? = null,
     openSheet: MutableState<String?> = rememberSaveable { mutableStateOf<String?>(null) },
     growth: (@Composable ((String) -> Unit) -> Unit)? = null,
+    /** A photo to open full screen once the page is read, from All photos. Nothing happens if it isn't on this page. */
+    openPhoto: String? = null,
     addPhoto: @Composable (Modifier) -> Unit = {},
 ) {
     // A refresh can remove the plant or change our access. The draft belongs to this visit.
@@ -184,7 +189,7 @@ internal fun PlantPageScreen(
                 CopyDraft(drafts, sheet, SaveProblem.PlantGone, close)
             } else LaunchedEffect(forms) { forms?.run { close(top) } }
         }
-        else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, openSheet, drafts, opening, addPhoto, growth)
+        else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, openSheet, drafts, opening, addPhoto, growth, openPhoto)
     }
 }
 
@@ -259,6 +264,7 @@ private fun Ready(
     page: PlantPage, state: PlantPageState, canLog: Boolean, language: String, photos: PagePhotos, actions: PlantPageActions, leads: PlantLinks,
     canMeasure: Boolean, space: RecordSpace?, openSheet: MutableState<String?>, drafts: Drafts, opening: String, addPhoto: @Composable (Modifier) -> Unit,
     growth: (@Composable ((String) -> Unit) -> Unit)?,
+    openPhoto: String?,
 ) {
     val resources = LocalResources.current
     val inches = LocalUnits.current.inches
@@ -272,6 +278,16 @@ private fun Ready(
     // The open sheet: "note", "care", or "correct" and "delete" with the id of the entry
     var sheet by openSheet
     var viewer by rememberSaveable { mutableStateOf<String?>(null) }
+    // A photo asked for from All photos opens once the page is read, and not again once it is closed,
+    // so a closed viewer stays closed through a turn of the phone
+    var photoOpened by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(openPhoto) {
+        val wanted = openPhoto ?: return@LaunchedEffect
+        if (photoOpened == wanted) return@LaunchedEffect
+        photoOpened = wanted
+        // As on the web, nothing happens when the photo isn't on this page
+        if (page.row.pictures.any { it.id == wanted } || page.row.references.any { it.id == wanted }) viewer = wanted
+    }
     val acting = rememberActionDraft()
     val unsaved = rememberUnsaved()
     // A note and care stay when their sheet is closed, so it is the way back from the page that would lose them
