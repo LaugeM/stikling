@@ -1,0 +1,142 @@
+{
+  "description": "Compare photos, tidy a caption and frame a photo.",
+  "cases": [
+    {
+      "name": "The oldest starts with the newest.",
+      "input": {
+        "text": "  New\n leaf\t today ",
+        "x": 0.5001,
+        "y": 0.4999,
+        "zoom": 1,
+        "id": "00000002-0000-0000-0000-000000000000",
+        "photos": [
+          {
+            "id": "00000004-0000-0000-0000-000000000000",
+            "takenAt": "1970-01-04T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000003-0000-0000-0000-000000000000",
+            "takenAt": "1970-01-02T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000002-0000-0000-0000-000000000000",
+            "takenAt": "1970-01-02T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000001-0000-0000-0000-000000000000",
+            "takenAt": "1970-01-05T00:00:00+00:00",
+            "isReference": true
+          }
+        ]
+      },
+      "expected": {
+        "caption": "New leaf today",
+        "frame": null,
+        "ordered": [
+          "00000002-0000-0000-0000-000000000000",
+          "00000003-0000-0000-0000-000000000000",
+          "00000004-0000-0000-0000-000000000000"
+        ],
+        "first": "00000002-0000-0000-0000-000000000000",
+        "second": "00000004-0000-0000-0000-000000000000"
+      }
+    },
+    {
+      "name": "The viewed photo starts with the oldest.",
+      "input": {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "x": -0.1,
+        "y": 1.4,
+        "zoom": 5,
+        "id": "00000003-0000-0000-0000-000000000000",
+        "photos": [
+          {
+            "id": "00000004-0000-0000-0000-000000000000",
+            "takenAt": "1970-01-04T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000003-0000-0000-0000-000000000000",
+            "takenAt": "1970-01-02T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000002-0000-0000-0000-000000000000",
+            "takenAt": "1970-01-02T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000001-0000-0000-0000-000000000000",
+            "takenAt": "1970-01-05T00:00:00+00:00",
+            "isReference": true
+          }
+        ]
+      },
+      "expected": {
+        "caption": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "frame": {
+          "x": 0,
+          "y": 1,
+          "zoom": 4
+        },
+        "ordered": [
+          "00000002-0000-0000-0000-000000000000",
+          "00000003-0000-0000-0000-000000000000",
+          "00000004-0000-0000-0000-000000000000"
+        ],
+        "first": "00000002-0000-0000-0000-000000000000",
+        "second": "00000003-0000-0000-0000-000000000000"
+      }
+    },
+    {
+      "name": "A reference cannot start a comparison.",
+      "input": {
+        "text": "  ",
+        "x": 0.12345,
+        "y": 0.98765,
+        "zoom": 1.50004,
+        "id": "00000001-0000-0000-0000-000000000000",
+        "photos": [
+          {
+            "id": "00000004-0000-0000-0000-000000000000",
+            "takenAt": "1970-01-04T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000003-0000-0000-0000-000000000000",
+            "takenAt": "1970-01-02T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000002-0000-0000-0000-000000000000",
+            "takenAt": "1970-01-02T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000001-0000-0000-0000-000000000000",
+            "takenAt": "1970-01-05T00:00:00+00:00",
+            "isReference": true
+          }
+        ]
+      },
+      "expected": {
+        "caption": null,
+        "frame": {
+          "x": 0.123,
+          "y": 0.988,
+          "zoom": 1.5
+        },
+        "ordered": [
+          "00000002-0000-0000-0000-000000000000",
+          "00000003-0000-0000-0000-000000000000",
+          "00000004-0000-0000-0000-000000000000"
+        ],
+        "first": null,
+        "second": null
+      }
+    }
+  ]
+}

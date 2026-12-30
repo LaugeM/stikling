@@ -1,5 +1,7 @@
 package app.stikling.core.plants
 
+import app.stikling.core.photos.Crop
+import app.stikling.core.photos.photoCrop
 import app.stikling.core.plantform.PlantOriginName
 import app.stikling.core.plantform.SpareName
 import app.stikling.core.care.SubjectType
@@ -32,7 +34,7 @@ data class PlantQuery(
     val goneAs: PlantStatus? = null,
 )
 
-data class PlantPicture(val id: String, val takenAt: Instant?, val description: String?)
+data class PlantPicture(val id: String, val takenAt: Instant?, val description: String?, val crop: Crop? = null)
 
 class PlantRow internal constructor(
     val plant: Plant,
@@ -142,7 +144,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
         val problems = live(RecordKinds.problems) { _, data -> data.openProblemPlant() }.toSet()
         val photos = live(RecordKinds.photos) { id, data ->
             val owner = data.plantId() ?: return@live null
-            (owner to data.flag("isReference")) to PlantPicture(id, timestamp(data.text("takenAt"), zone), data.text("description"))
+            (owner to data.flag("isReference")) to PlantPicture(id, timestamp(data.text("takenAt"), zone), data.text("description"), data.photoCrop())
         }.groupBy({ it.first }, { it.second })
         val rows = store.select(space, RecordKinds.plants.name) { record ->
             val id = record.key.id
@@ -167,7 +169,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
         }.isNotEmpty()
         val pictures = live(RecordKinds.photos) { photoId, item ->
             if (item.plantId() != target) return@live null
-            item.flag("isReference") to PlantPicture(photoId, timestamp(item.text("takenAt"), zone), item.text("description"))
+            item.flag("isReference") to PlantPicture(photoId, timestamp(item.text("takenAt"), zone), item.text("description"), item.photoCrop())
         }.groupBy({ it.first }, { it.second })
         return row(target, data, places, hasProblem, pictures[false].orEmpty(), pictures[true].orEmpty())
     }

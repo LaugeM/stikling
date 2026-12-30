@@ -217,6 +217,7 @@ data class RowUi(
     /** An editor can make a cross with the pollen already selected, without changing the plant row's own action. */
     val recordCross: String? = null,
     val waterUndo: app.stikling.core.today.BoardAction.UndoWaterDelay? = null,
+    val photoCrop: app.stikling.core.photos.Crop? = null,
 )
 
 /** What the tile at the start of a row shows without a photo, and the days of a propagation that is going. */

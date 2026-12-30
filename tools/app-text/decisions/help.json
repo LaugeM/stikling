@@ -1435,14 +1435,19 @@
       "web": "bcfa15f83bbd",
       "answer": [
         {
-          "en": "A photo that isn't of your own plant, like the seller's listing or the plant fully grown. It stays out of the history and is never the cover, so it doesn't count as a photo of the plant. Photos on a wish move to the plant as reference photos when you get it, and they show in a row under the plant's history. Adding one straight to a plant is only on stikling.app for now, and it shows here after a sync.",
-          "da": "Et billede der ikke er af din egen plante, fx sælgerens annonce eller planten fuldt udvokset. Det holdes uden for historikken og er aldrig profilbillede, så det tæller ikke som et billede af planten. Billeder på et ønske flytter over på planten som referencebilleder når du får den, og de vises i en række under plantens historik. Du kan indtil videre kun tilføje et direkte på en plante på stikling.app, og så vises det her efter en synkronisering."
+          "en": "A reference photo shows something other than your own plant, like the seller's photo. Photos from a wish become references when you get the plant. Open a photo and tap <em>Move to references</em> to keep it out of the history and off the cover. <em>Move to history</em> puts it back.",
+          "da": "Et referencebillede viser noget andet end din egen plante, fx sælgerens billede. Billeder fra et ønske bliver til referencebilleder når du får planten. Åbn et billede og tryk på <em>Flyt til referencebilleder</em> for at holde det ude af historikken og undgå at det bliver profilbillede. <em>Flyt til historikken</em> sætter det tilbage."
         }
       ]
     },
     "describe-photo": {
       "web": "8808f870dcc6",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Open the photo and tap <em>Describe photo</em>. Write a line about what you see, like a new leaf with a brown tip. The description appears under the photo and a screen reader reads it aloud.",
+          "da": "Åbn billedet og tryk på <em>Beskriv billedet</em>. Skriv en linje om det du ser, fx et nyt blad med brun spids. Beskrivelsen står under billedet, og en skærmlæser læser den op."
+        }
+      ]
     },
     "photos-from-computer": {
       "web": "b9d683cdadfc",
@@ -1507,11 +1512,21 @@
     },
     "compare-photos": {
       "web": "56c842fdf6ee",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Open a photo on a plant or propagation and tap <em>Compare photos</em>. You get the oldest photo and the one you opened, or the newest if you opened the oldest. Tap a date and pick another photo in the row. Tap <em>Slide between photos</em> and move the slider to see what changed.",
+          "da": "Åbn et billede på en plante eller stikling og tryk på <em>Sammenlign billeder</em>. Du ser det ældste billede og det du åbnede, eller det nyeste hvis du åbnede det ældste. Tryk på en dato og vælg et andet billede i rækken. Tryk på <em>Skub mellem billederne</em> og flyt skyderen for at se hvad der har ændret sig."
+        }
+      ]
     },
     "mark-up-photos": {
       "web": "fb24a837c19a",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Open the photo and tap <em>Mark up photo</em>. Choose a circle or arrow and drag on the photo. You can add a short label. Tap <em>Save</em>. To change a mark or remove it, open the same tool and choose the mark. The original photo stays as it was.",
+          "da": "Åbn billedet og tryk på <em>Tegn på billedet</em>. Vælg en cirkel eller pil og træk på billedet. Du kan skrive en kort tekst. Tryk på <em>Gem</em>. Vil du ændre eller fjerne en markering, åbner du samme værktøj og vælger markeringen. Selve billedet bliver ikke ændret."
+        }
+      ]
     },
     "growth": {
       "web": "67bc194114ed",
@@ -1555,7 +1570,12 @@
     },
     "change-photo-at-top-or": {
       "web": "919328afd80f",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Open a photo and choose <em>Set as cover</em> to show it at the top. With <em>Frame photo</em> you can drag and zoom to choose the part that shows when the photo is cropped. Open it full screen to see the whole photo. To remove just one photo, tap <em>Delete photo</em> and confirm.",
+          "da": "Åbn et billede og vælg <em>Brug som profilbillede</em> for at vise det øverst. Med <em>Tilpas udsnittet</em> kan du trække og zoome for at vælge den del der vises når billedet bliver beskåret. Åbn billedet i fuld skærm for at se det hele. Vil du kun slette ét billede, trykker du på <em>Slet billede</em> og bekræfter."
+        }
+      ]
     },
     "shelf-photos": {
       "web": "c73f92b88129",

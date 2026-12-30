@@ -1135,7 +1135,20 @@
               "id": "reference-photos",
               "question": "Hvad er et referencebillede?",
               "answer": [
-                "Et billede der ikke er af din egen plante, fx sælgerens annonce eller planten fuldt udvokset. Det holdes uden for historikken og er aldrig profilbillede, så det tæller ikke som et billede af planten. Billeder på et ønske flytter over på planten som referencebilleder når du får den, og de vises i en række under plantens historik. Du kan indtil videre kun tilføje et direkte på en plante på stikling.app, og så vises det her efter en synkronisering."
+                "Et referencebillede viser noget andet end din egen plante, fx sælgerens billede. Billeder fra et ønske bliver til referencebilleder når du får planten. Åbn et billede og tryk på <b>Flyt til referencebilleder</b> for at holde det ude af historikken og undgå at det bliver profilbillede. <b>Flyt til historikken</b> sætter det tilbage."
+              ],
+              "related": [
+                "describe-photo"
+              ]
+            },
+            {
+              "id": "describe-photo",
+              "question": "Kan jeg skrive hvad et billede viser?",
+              "answer": [
+                "Åbn billedet og tryk på <b>Beskriv billedet</b>. Skriv en linje om det du ser, fx et nyt blad med brun spids. Beskrivelsen står under billedet, og en skærmlæser læser den op."
+              ],
+              "related": [
+                "reference-photos"
               ]
             },
             {
@@ -1173,6 +1186,26 @@
                 "På den daglige runde kan du trykke på <b>Samme vinkel</b> ved siden af <b>Billede</b> på en plante eller stikling der allerede har et billede. Stil op efter det seneste billede, som du kan se svagt, og tag så det nye. Kun det nye billede bliver føjet til historikken.",
                 "<b>Spøgelse</b> skjuler eller viser den svage kopi, og skyderen ved siden af bestemmer hvor tydelig den er. Stikling husker styrken. Er der flere billeder, kan du trykke på et i rækken over for at stille op efter det til netop dette billede. Det ændrer ikke noget i historikken.",
                 "Kan kameraet ikke starte, kan du trykke på <b>Brug den almindelige billedvælger</b> og vælge et billede, eller lukke kameraet og fortsætte runden."
+              ],
+              "related": [
+                "compare-photos"
+              ]
+            },
+            {
+              "id": "compare-photos",
+              "question": "Hvordan sammenligner jeg to billeder?",
+              "answer": [
+                "Åbn et billede på en plante eller stikling og tryk på <b>Sammenlign billeder</b>. Du ser det ældste billede og det du åbnede, eller det nyeste hvis du åbnede det ældste. Tryk på en dato og vælg et andet billede i rækken. Tryk på <b>Skub mellem billederne</b> og flyt skyderen for at se hvad der har ændret sig."
+              ],
+              "related": [
+                "same-angle"
+              ]
+            },
+            {
+              "id": "mark-up-photos",
+              "question": "Kan jeg markere noget på et billede?",
+              "answer": [
+                "Åbn billedet og tryk på <b>Tegn på billedet</b>. Vælg en cirkel eller pil og træk på billedet. Du kan skrive en kort tekst. Tryk på <b>Gem</b>. Vil du ændre eller fjerne en markering, åbner du samme værktøj og vælger markeringen. Selve billedet bliver ikke ændret."
               ]
             },
             {
@@ -1181,6 +1214,13 @@
               "answer": [
                 "Tryk på <b>Note</b> på siden for en plante eller stikling og så på <b>Mål</b>. Skriv det du har målt: højde, bredde, blade og rodlængde. Det du ikke har målt, lader du bare stå tomt, og du kan godt gemme målinger uden en note. Vil du måle noget andet, fx knuder, tilføjer du en type under <b>Målinger</b> i Mere.",
                 "Når der er tre målinger af en type, kommer dens vækstkurve frem. Længder står i cm eller tommer, alt efter hvad du har valgt i Indstillinger. Er en måling forkert, retter du den post den blev skrevet sammen med."
+              ]
+            },
+            {
+              "id": "change-photo-at-top-or",
+              "question": "Hvordan skifter jeg billedet øverst, eller får planten pænt med i billedet?",
+              "answer": [
+                "Åbn et billede og vælg <b>Brug som profilbillede</b> for at vise det øverst. Med <b>Tilpas udsnittet</b> kan du trække og zoome for at vælge den del der vises når billedet bliver beskåret. Åbn billedet i fuld skærm for at se det hele. Vil du kun slette ét billede, trykker du på <b>Slet billede</b> og bekræfter."
               ]
             }
           ]
