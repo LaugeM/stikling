@@ -288,6 +288,48 @@ class AddPhotosScreenTest {
     }
 
     @Test
+    fun cameraAccessIsAskedForAndThePhotoStillGoesToItsPlant() {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(1))
+        val access = android.Manifest.permission.CAMERA
+        shadowOf(app).denyPermissions(access)
+        var asked: Int? = null
+        fun ask() = scenario.onActivity {
+            while (shadowOf(it).nextStartedActivityForResult != null) Unit
+            if (File.separatorChar == '\\') it.photoLaunchers.addressOf = { file -> Uri.parse("content://camera.test/${file.name}") }
+            it.photoLaunchers.takePhoto(target)
+            val request = shadowOf(it).lastRequestedPermission
+            assertEquals(listOf(access), request.requestedPermissions.toList())
+            asked = request.requestCode
+        }
+        forgetFileProviderFolders()
+        ask()
+        scenario.onActivity {
+            it.onRequestPermissionsResult(
+                checkNotNull(asked), arrayOf(access), intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED))
+        }
+        assertEquals(app.getString(app.stikling.R.string.camera_denied), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        scenario.onActivity { assertEquals(null, shadowOf(it).nextStartedActivityForResult) }
+
+        ask()
+        // The question can outlive the activity that asked
+        scenario.recreate()
+        shadowOf(app).grantPermissions(access)
+        lateinit var camera: org.robolectric.shadows.ShadowActivity.IntentForResult
+        scenario.onActivity {
+            if (File.separatorChar == '\\') it.photoLaunchers.addressOf = { file -> Uri.parse("content://camera.test/${file.name}") }
+            it.onRequestPermissionsResult(
+                checkNotNull(asked), arrayOf(access), intArrayOf(android.content.pm.PackageManager.PERMISSION_GRANTED))
+            camera = checkNotNull(shadowOf(it).nextStartedActivityForResult)
+        }
+        assertEquals(MediaStore.ACTION_IMAGE_CAPTURE, camera.intent.action)
+        File(app.filesDir, "photo-camera").listFiles()!!.single().writeBytes(TestPhotos.jpeg())
+        scenario.onActivity { it.activityResultRegistry.dispatchResult(camera.requestCode, Activity.RESULT_OK, null) }
+        waitUntil { app.photos.state.value.button?.added == 1 }
+        assertEquals("\"${id(1)}\"", all("photos").single().data["subjectId"].toString())
+    }
+
+    @Test
     fun aCameraClosedWithoutAPhotoLeavesNothing() {
         takePhoto(null)
         lateinit var camera: org.robolectric.shadows.ShadowActivity.IntentForResult

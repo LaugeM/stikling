@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.stikling.Announced
 import app.stikling.CollectionView
 import app.stikling.R
@@ -38,6 +39,12 @@ internal fun ScanLabel(app: StiklingApplication, view: CollectionView, back: () 
         running = allowed
     }
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> photo = uri?.toString() }
+
+    // Coming back from Settings with access given
+    LifecycleResumeEffect(Unit) {
+        if (app.cameraAllowed()) denied = false
+        onPauseOrDispose { }
+    }
 
     fun accept(text: String?) {
         val path = text?.let(::labelPath)

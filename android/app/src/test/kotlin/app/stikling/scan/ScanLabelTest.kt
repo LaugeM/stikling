@@ -75,6 +75,12 @@ class ScanLabelTest {
         ui.onNodeWithText("Choose a photo of the label").assertIsEnabled()
         ui.onNodeWithText("Open app settings").assertExists()
         assertEquals(1, requests)
+
+        shadowOf(application).grantPermissions(android.Manifest.permission.CAMERA)
+        ui.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
+        ui.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        ui.onNodeWithText("Open app settings").assertDoesNotExist()
+        ui.onNodeWithText("Use camera").assertIsEnabled()
     }
 
     @Test

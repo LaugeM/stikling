@@ -39,6 +39,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -227,6 +229,34 @@ class IdentifySheetPlaceTest {
         ui.waitForIdle()
         assertTrue(shot.exists())
         ActivityScenario.launch(MainActivity::class.java).use { ui.waitUntil(5_000) { !shot.exists() } }
+    }
+
+    @Test
+    fun aPhotoIsTakenOnceCameraAccessIsGiven() {
+        signIn()
+        Restart(ui).show { IdentifyButton(id(1), SubjectType.Plant) {} }
+        openSheet(scrolls = false)
+        val access = android.Manifest.permission.CAMERA
+        shadowOf(app).denyPermissions(access)
+        val started = shadowOf(ui.activity)
+        fun askAndReply(result: Int) {
+            while (started.nextStartedActivityForResult != null) Unit
+            ui.onNodeWithText("Take a photo").performScrollTo().performClick()
+            ui.waitForIdle()
+            ui.runOnUiThread {
+                ui.activity.onRequestPermissionsResult(
+                    started.lastRequestedPermission.requestCode, arrayOf(access), intArrayOf(result))
+            }
+            ui.waitForIdle()
+        }
+        val shots = File(app.cacheDir, "identify/camera")
+        askAndReply(android.content.pm.PackageManager.PERMISSION_DENIED)
+        assertNull(started.nextStartedActivityForResult)
+        assertTrue(shots.listFiles().orEmpty().isEmpty())
+
+        askAndReply(android.content.pm.PackageManager.PERMISSION_GRANTED)
+        assertNotNull(started.nextStartedActivityForResult)
+        assertEquals(1, shots.listFiles()!!.size)
     }
 
     /** Taps Take a photo and writes the photo, as the camera app does. Gives what the answer is to and the file. */
