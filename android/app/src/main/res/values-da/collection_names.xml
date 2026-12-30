@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collection_yours">Dine planter</string>
+    <string name="collection_owners">%1$s planter</string>
+    <string name="collection_copy_default">Mine planter</string>
+</resources>

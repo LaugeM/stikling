@@ -4,7 +4,7 @@
     <string name="identify_take">Tag et billede</string>
     <string name="identify_choose">Vælg fra galleri</string>
     <string name="identify_existing">Eller brug et billede, du allerede har her</string>
-    <string name="identify_alt">Billede der skal genkendes</string>
+    <string name="identify_alt">Billede</string>
     <string name="identify_busy">Kigger på dit billede</string>
     <string name="identify_results">Kan det være en af disse?</string>
     <string name="identify_good">Godt match</string>

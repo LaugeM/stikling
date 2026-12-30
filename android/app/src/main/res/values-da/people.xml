@@ -7,6 +7,7 @@
     <string name="people_limit">Der kan være ti åbne invitationer, og du kan lave tyve om dagen. Træk en invitation tilbage, eller prøv igen senere.</string>
     <string name="people_update">Opdater Stikling for at fortsætte.</string>
     <string name="people_offline">Der kom ikke svar. Tjek din internetforbindelse, og opdater, før du prøver igen.</string>
+    <string name="people_no_answer_yet">Der er ikke kommet svar endnu. Tjek din internetforbindelse. Vi venter stadig.</string>
     <string name="people_wait">Venter på svar…</string>
     <string name="people_refresh">Opdater</string>
     <string name="people_rename">Omdøb samling</string>

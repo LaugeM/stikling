@@ -2,7 +2,9 @@ package app.stikling.account
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
 import android.os.PersistableBundle
 import android.widget.Toast
 import androidx.compose.material3.OutlinedTextField
@@ -18,6 +20,7 @@ import app.stikling.AppSync
 import app.stikling.R
 import app.stikling.SyncStatus
 import app.stikling.Waiting
+import app.stikling.collectionName
 import app.stikling.core.sync.CollectionMember
 import app.stikling.core.sync.CollectionPeople
 import app.stikling.core.sync.CollectionRole
@@ -25,14 +28,24 @@ import app.stikling.core.sync.OpenInvite
 import app.stikling.core.sync.PeopleApi
 import app.stikling.core.sync.SyncHttpException
 import app.stikling.problems.*
+import java.io.IOException
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 internal typealias PersonRow = CollectionMember
+
+/** How long the people are waited for before the page says there is no answer yet. It goes on waiting. */
+internal const val PEOPLE_PATIENCE_MS = 8_000L
+
+/** False only when the phone knows it has no network at all. */
+internal fun hasNetwork(context: Context) =
+    context.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null
 
 /** [tooMany] is what a 429 means for this request. */
 internal fun failure(e: Exception, tooMany: Int = R.string.people_busy) = when ((e as? SyncHttpException)?.status) {
@@ -87,6 +100,8 @@ internal fun PeoplePanel(
     var invites by remember(api) { mutableStateOf(emptyList<OpenInvite>()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableIntStateOf(0) }
+    var late by remember(api) { mutableStateOf(false) }
+    val context = LocalContext.current
     var leaving by remember { mutableStateOf<Waiting?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -127,6 +142,24 @@ internal fun PeoplePanel(
         }
     }
 
+    // Only for reading who is there. The client's own limits are long, and a slow answer is still wanted,
+    // so the page says that none has come and goes on waiting. Changes are never hurried.
+    suspend fun read() {
+        if (!hasNetwork(context)) throw IOException("No network.")
+        coroutineScope {
+            val patience = launch {
+                delay(PEOPLE_PATIENCE_MS)
+                late = true
+            }
+            try {
+                load()
+            } finally {
+                patience.cancel()
+                late = false
+            }
+        }
+    }
+
     fun save(action: suspend () -> Unit) = runAction {
         try {
             action()
@@ -138,13 +171,16 @@ internal fun PeoplePanel(
         load()
     }
 
-    LaunchedEffect(api) { runAction { load() } }
-    if (busy) Muted(stringResource(R.string.people_wait))
+    LaunchedEffect(api) { runAction { read() } }
+    if (late) ErrorLine(stringResource(R.string.people_no_answer_yet))
+    else if (busy) Muted(stringResource(R.string.people_wait))
     if (error != 0) ErrorLine(stringResource(error))
-    SecondaryButton(stringResource(R.string.people_refresh), !busy, { runAction { refresh(); load() } })
+    SecondaryButton(stringResource(R.string.people_refresh), !busy, { runAction { refresh(); read() } })
     val current = people ?: return
     val me = current.members.single { it.id == person }
-    Heading(current.name)
+    val owner = current.members.firstOrNull { it.owner }?.name
+    val shownName = collectionName(current.name, me.owner, owner)
+    Heading(shownName)
     if (me.role == CollectionRole.Editor) {
         NameEditor(R.string.people_rename, current.name, 100, busy) { name -> save { api.rename(id, name) } }
     }
@@ -177,7 +213,7 @@ internal fun PeoplePanel(
         if (warning == null) {
             SecondaryButton(stringResource(R.string.people_leave), !busy, { runAction { leaving = checkLeave() } })
         } else Panel {
-            Body(stringResource(R.string.people_leave_question, current.name))
+            Body(stringResource(R.string.people_leave_question, shownName))
             if (!warning.nothing) {
                 Reasons(warning.copy(canSend = false))
                 Alert(stringResource(R.string.people_backup))
