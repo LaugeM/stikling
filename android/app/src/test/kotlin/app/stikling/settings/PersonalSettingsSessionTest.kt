@@ -99,7 +99,9 @@ class PersonalSettingsSessionTest {
 
     @Test
     fun aHelperCanChooseDisplayOptionsOffline() = runBlocking {
-        val session = session(signedIn(CollectionRole.Helper))
+        val active = signedIn(CollectionRole.Helper)
+        pulled(active, null)
+        val session = session(active)
         session.choose(PersonalSetting.HighContrast) { setHighContrast(true) }
         session.choose(PersonalSetting.ReduceMotion) { setReduceMotion(true) }
         session.choose(PersonalSetting.LargeButtons) { setLargeButtons(true) }
