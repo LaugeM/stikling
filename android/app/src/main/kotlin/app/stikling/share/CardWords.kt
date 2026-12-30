@@ -13,7 +13,7 @@ import kotlinx.datetime.number
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import java.time.format.DateTimeFormatter
+import app.stikling.displayFormats
 import kotlinx.datetime.toJavaLocalDate
 
 internal data class CardWords(val line: String?, val number: Int?, val caption: String?)
@@ -386,7 +386,7 @@ internal fun Context.cardText(): CardText {
         pluralFmt = { id, count, arg -> res.getQuantityString(id, count, arg) },
         dateFmt = { patternId, text ->
             val pattern = res.getString(patternId)
-            checkNotNull(parseLooseStart(text)).toJavaLocalDate().format(DateTimeFormatter.ofPattern(pattern, locale))
+            checkNotNull(parseLooseStart(text)).toJavaLocalDate().format(displayFormats.date(pattern, locale))
         },
     )
 }

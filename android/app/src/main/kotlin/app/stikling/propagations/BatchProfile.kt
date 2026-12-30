@@ -115,7 +115,7 @@ internal fun BatchProfile(
         // It closes itself when the photo is gone, unless something was being written about it
         val others = references.any { it.id == id }
         val row = if (others) references else pictures
-        PhotoViewer(row, id, batch.displayName, text.diary, batch.today, photos.pages, reference.takeIf { others },
+        PhotoViewer(row, id, batch.displayName, text.diary, photos.pages, reference.takeIf { others },
             owner = app.stikling.core.storage.RecordKey(photos.pages.space, "propagations", batch.id), onPage = { viewer = it }) { viewer = null }
     }
     @Composable fun historyEntry(entry: BatchEntry, modifier: Modifier) {
@@ -314,7 +314,7 @@ private fun Section(label: Int) {
 @Composable
 private fun Entry(entry: BatchEntry, text: PropagationText, actions: ProfileActions, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        val title = listOfNotNull(entry.day?.let(text::date), text.title(entry)).joinToString(" · ")
+        val title = listOfNotNull(entry.day?.let(text::date), text.diary.entryTime(entry.occurred, entry.kind), text.title(entry)).joinToString(" · ")
         Row(verticalAlignment = Alignment.Top) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onPrimaryContainer)

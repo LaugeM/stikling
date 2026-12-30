@@ -41,6 +41,9 @@ class SettingsReader(stored: JsonObject?) {
     /** In the order they are stored. A day without a name here is left out. */
     fun days(name: String): List<Weekday>? = value(name)?.jsonArray?.mapNotNull { Weekday.entries.getOrNull(it.jsonPrimitive.int) }
 
+    /** Same offered language codes and matching rules as AppLanguages.Resolve. */
+    val language: String? get() = text("language")?.trim()?.lowercase()?.takeIf { it == "en" || it == "da" }
+
     val latitude: Double? get() = value("latitude")?.jsonPrimitive?.double?.takeIf { it.isFinite() }
 
     /** How many centimetres wider a new pot can be before the form says so, as an exact decimal: `PotSizeChange.WarnLimit`. */
@@ -72,6 +75,7 @@ class SettingsReader(stored: JsonObject?) {
         notifyAt = text("notifyAt")?.let { DailyReminder.stored(LocalTime.parse(it)) },
         notifyOn = choice("notifyOn", NotifyDays.entries) ?: NotifyDays.EveryDay,
         notifyWeekdays = days("notifyWeekdays"),
+        language = language,
         yearHiddenFor = number("yearHiddenFor"),
         dateStyle = choice("dates", DateStyle.entries) ?: DateStyle.DayFirst,
     )

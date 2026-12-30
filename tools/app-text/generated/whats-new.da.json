@@ -60,6 +60,9 @@
           "page": "stocktake"
         },
         {
+          "text": "Søgningen finder sider på navnet eller på danske og engelske søgeord og husker dine seneste fem søgninger på telefonen."
+        },
+        {
           "text": "Skriv dine frostdatoer i Indstillinger, så viser \"I dag\" hvilke planter der skal ind før frosten og hvilke der kan komme ud igen til foråret.",
           "page": "settings?section=where"
         },
@@ -130,7 +133,7 @@
           "text": "Fra en krydsning kan du se alle de andre gange du har krydset de samme to forældre, og hvordan det gik."
         },
         {
-          "text": "Tekststørrelse i Indstillinger, og skærmen slukker ikke længere mens du går runden.",
+          "text": "Tekststørrelse, højere kontrast, mindre bevægelse og store knapper i Indstillinger, og skærmen slukker ikke længere mens du går runden.",
           "page": "settings?section=look"
         },
         {
@@ -306,7 +309,7 @@
           "page": "pots"
         },
         {
-          "text": "Indstillinger kan nu vise længder i tommer.",
+          "text": "Indstillinger kan nu vise længder i tommer, skrive datoer med måneden eller året først og bruge et 12-timers ur.",
           "page": "settings?section=look"
         },
         {
@@ -357,7 +360,7 @@
       "month": "2026-10",
       "lines": [
         {
-          "text": "Stikling er nu på dansk. Appen følger sproget på din telefon."
+          "text": "Stikling er nu på dansk. Du kan vælge sprog i Indstillinger."
         }
       ]
     }

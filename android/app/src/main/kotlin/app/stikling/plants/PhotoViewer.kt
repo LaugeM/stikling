@@ -37,14 +37,13 @@ import app.stikling.core.today.WriteContext
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.*
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 private enum class Tool { View, Compare, Caption, Frame, Marks, Delete, Move, Cover }
 
 @Composable
 internal fun PhotoViewer(
-    row: List<PlantPicture>, start: String, name: String, text: DiaryText, today: LocalDate, photos: PagePhotos,
+    row: List<PlantPicture>, start: String, name: String, text: DiaryText, photos: PagePhotos,
     reference: String? = null, owner: RecordKey? = null, onPage: (String) -> Unit = {}, close: () -> Unit,
 ) {
     if (row.isEmpty() && owner == null) return
@@ -167,7 +166,7 @@ internal fun PhotoViewer(
                 val confirm = if (conflict == null) R.string.viewer_save else R.string.viewer_overwrite
                 when (tool) {
                     Tool.Compare -> tools.SaveableStateProvider(tool.name) {
-                        ComparePhotos(row, id, photos, name, text, today)
+                        ComparePhotos(row, id, photos, name, text)
                     }
                     Tool.Frame -> if (info != null) tools.SaveableStateProvider(tool.name) {
                         FramePhoto(picture, name, photos, info.frame, !busy && info.canChange, confirm) {
@@ -194,7 +193,7 @@ internal fun PhotoViewer(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     fun turn(by: Int) = scope.launch { pager.animateScrollToPage((pager.currentPage + by).coerceIn(row.indices)) }
                                     if (row.size > 1) StepButton(false, pager.currentPage > 0) { turn(-1) }
-                                    Text(photos.caption(picture, text, today), Modifier.weight(1f).padding(horizontal = 8.dp))
+                                    Text(photos.caption(picture, text), Modifier.weight(1f).padding(horizontal = 8.dp))
                                     if (row.size > 1) StepButton(true, pager.currentPage < row.lastIndex) { turn(1) }
                                 }
                                 FlowRow {

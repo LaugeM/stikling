@@ -165,7 +165,8 @@ data class DiaryCare(
 }
 
 /** [saved] is the English text. [lines] are the same as templates for other languages. */
-data class DiaryLine(val id: String, val at: Instant, val event: TimelineEvent?, val saved: String?, val lines: List<JsonObject>)
+data class DiaryLine(val id: String, val at: Instant, val event: TimelineEvent?, val saved: String?, val lines: List<JsonObject>,
+    val kind: TimelineKind? = null)
 
 /** Null when the plant is no longer in the collection. [person] and [role] decide which entries can be changed. */
 suspend fun PlantReader.page(id: String, language: String, person: String?, role: CollectionRole, today: LocalDate): PlantPage? {
@@ -381,7 +382,7 @@ private fun readEntry(
     val lines = historyLines(data)
     val ids = (data["photoIds"] as? JsonArray).orEmpty().mapNotNull { guid(it.string) }
     val names = (data["mentions"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.text("name") }
-    if (writtenByApp(data, kind, event)) return DiaryLine(id, at, event, text, lines)
+    if (writtenByApp(data, kind, event)) return DiaryLine(id, at, event, text, lines, kind)
 
     val photos = ids.distinct().mapNotNull(pictures::get)
     // Its photos are gone or are references, which have their own place

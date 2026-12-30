@@ -3,6 +3,8 @@ package app.stikling
 import android.app.Application
 import android.content.ComponentCallbacks2
 import android.content.res.Configuration
+import android.content.res.Resources
+import java.util.Locale
 import androidx.core.content.edit
 import app.stikling.account.Accounts
 import app.stikling.account.RemoveFromPhone
@@ -61,7 +63,15 @@ open class StiklingApplication : Application() {
             active = { sync.state.value.active }, saved = { sync.localWrite(it) }, signInRead = { sync.cachedActive() },
         )
     }
-    internal val names by lazy { BundledNames(appScope, assets::open) }
+    internal val names by lazy { BundledNames(appScope, assets::open).apply {
+        preferredLanguage = {
+            when (look.state.value.everydayNames) {
+                app.stikling.core.settings.EverydayNameLanguage.English -> "en"
+                app.stikling.core.settings.EverydayNameLanguage.Danish -> "da"
+                null -> null
+            }
+        }
+    } }
     internal val texts by lazy { app.stikling.guides.AppTexts(assets::open) }
     internal val look by lazy { PersonalLook(this) }
     internal val pickedCopies by lazy { PickedCopies(noBackupFilesDir) }
@@ -121,6 +131,7 @@ open class StiklingApplication : Application() {
         if (space.owner == RecordOwner.Person) {
             hiddenYears.forget(space)
             look.forget(space)
+            app.stikling.search.RecentSearchPreferences(this).clear(space.id)
             check(SheetCopy.folder(noBackupFilesDir, space).deleteRecursively())
             times.edit(commit = true) { remove(space.id) }
             choices.edit(commit = true) { remove(space.id) }
@@ -137,8 +148,29 @@ open class StiklingApplication : Application() {
 
     private var fontScale = 0f
 
+    // Background work and view models read the application's strings, outside an activity.
+    @Volatile private var translated: android.content.Context? = null
+
+    /** The person's chosen language, or null when the app follows the phone. */
+    @Volatile internal var language: String? = null
+        private set
+
+    override fun getResources(): Resources = translated?.resources ?: super.getResources()
+
+    /** A receiver may run before any screen has seen a change synced on another device. */
+    internal fun displayContext(language: String?): android.content.Context = language?.let {
+        baseContext.createConfigurationContext(Configuration().apply { setLocale(Locale.forLanguageTag(it)) })
+    } ?: baseContext
+
+    internal fun useLanguage(code: String?) {
+        translated = code?.let(::displayContext)
+        language = code
+    }
+
     override fun onCreate() {
         super.onCreate()
+        useLanguage(look.state.value.language)
+        look.state.value.applyFormats()
         fontScale = resources.configuration.fontScale
         ReminderNotification.createChannel(this)
         sync

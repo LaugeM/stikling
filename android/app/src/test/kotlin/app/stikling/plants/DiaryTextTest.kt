@@ -1,5 +1,8 @@
 package app.stikling.plants
 
+import app.stikling.Look
+import app.stikling.applyFormats
+import app.stikling.core.settings.DateStyle
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.care.WateringForm
@@ -129,12 +132,54 @@ class DiaryTextTest {
     }
 
     @Test
+    fun diaryTimesUseTheLocalClockAndSkipEntriesWithoutARealTime() {
+        val at = kotlin.time.Instant.fromEpochMilliseconds(
+            java.time.LocalDateTime.of(2026, 11, 6, 14, 5).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        )
+        try {
+            for (language in listOf("da", "en")) {
+                RuntimeEnvironment.setQualifiers(if (language == "da") "da-rDK" else "en-rGB")
+                Look(clock = app.stikling.core.settings.ClockStyle.TwelveHour).applyFormats()
+                assertEquals("2:05 PM", text(language).entryTime(at, TimelineKind.Note))
+                assertNull(text(language).entryTime(at, TimelineKind.Created))
+                assertNull(text(language).entryTime(null, TimelineKind.Note))
+                Look().applyFormats()
+                val propagation = PropagationText(RuntimeEnvironment.getApplication().resources)
+                assertEquals("14:05", propagation.diary.entryTime(at, TimelineKind.Photo))
+            }
+        } finally {
+            Look().applyFormats()
+        }
+    }
+
+    @Test
+    fun fullDatesKeepThisYearAndPartialDatesKeepTheirPrecision() {
+        val date = LocalDate(2026, 11, 6)
+        try {
+            for ((language, month) in listOf("da" to "november", "en" to "November")) {
+                RuntimeEnvironment.setQualifiers(if (language == "da") "da-rDK" else "en-rUS")
+                Look(dates = DateStyle.YearFirst).applyFormats()
+                val iso = text(language)
+                assertEquals("2026-11-06", iso.acquired("2026-11-06"))
+                assertEquals("2026-11-06", iso.fullDate(date))
+                assertEquals("11-06", iso.shortDay(date))
+                assertEquals("$month 2026", iso.acquired("2026-11"))
+                assertEquals("2026", iso.acquired("2026"))
+                Look(dates = DateStyle.MonthFirst).applyFormats()
+                assertEquals("$month 6, 2026", text(language).fullDate(date))
+            }
+        } finally {
+            Look().applyFormats()
+        }
+    }
+
+    @Test
     fun aDateHasItsYearOnlyWhenItIsAnother() {
         assertEquals("16. juni", text().date(LocalDate(2026, 6, 16), day(0)))
         assertEquals("16. juni 2024", text().date(LocalDate(2024, 6, 16), day(0)))
         assertEquals(listOf("I dag", "I går", "14. december"), listOf(0, -1, -3).map { text().picked(day(it), day(0)) })
-        assertEquals(listOf("2024", "maj 2024", "3. maj 2024"), listOf("2024", "2024-05", "2024-05-03").map { text().acquired(it, day(0)) })
-        assertNull(text().acquired("some day", day(0)))
+        assertEquals(listOf("2024", "maj 2024", "3. maj 2024"), listOf("2024", "2024-05", "2024-05-03").map { text().acquired(it) })
+        assertNull(text().acquired("some day"))
     }
 
     @Test

@@ -23,11 +23,10 @@ import app.stikling.R
 import app.stikling.core.photos.comparison
 import app.stikling.core.photos.firstPair
 import app.stikling.core.plants.PlantPicture
-import kotlinx.datetime.LocalDate
 
 @Composable
 internal fun ColumnScope.ComparePhotos(
-    row: List<PlantPicture>, viewed: String, photos: PagePhotos, name: String, text: DiaryText, today: LocalDate,
+    row: List<PlantPicture>, viewed: String, photos: PagePhotos, name: String, text: DiaryText,
 ) {
     val ordered = remember(row) { comparison(row) }
     val start = firstPair(ordered, viewed)
@@ -96,7 +95,7 @@ internal fun ColumnScope.ComparePhotos(
         if (sliding) Slider(split, { split = it }, Modifier.semantics { contentDescription = slider })
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             sides.forEachIndexed { place, (side, photo) ->
-                val label = photos.caption(photo, text, today)
+                val label = photos.caption(photo, text)
                 FilterChip(first == side, { first = side }, label = {
                     Text(stringResource(if (place == 0) R.string.viewer_first else R.string.viewer_second, label))
                 })
@@ -107,7 +106,7 @@ internal fun ColumnScope.ComparePhotos(
             StepButton(false, index > 0) { choose(ordered[index - 1].id) }
             LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(ordered, key = { it.id }) { item ->
-                    val caption = photos.caption(item, text, today)
+                    val caption = photos.caption(item, text)
                     photos.Show(item, name, Modifier.size(52.dp).semantics {
                         this.selected = item == selected
                         contentDescription = caption

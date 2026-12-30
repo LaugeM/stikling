@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.stikling.R
@@ -31,7 +32,11 @@ import app.stikling.rooms.LinkButton
 internal fun GuideLink(guide: String, text: String) {
     // The guides opened from each other, with the one that is shown last. Empty while the sheet is closed.
     var guides by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    LinkButton(text, onClick = { guides = listOf(guide) })
+    val focus = LocalFocusManager.current
+    LinkButton(text, onClick = {
+        focus.clearFocus(force = true)
+        guides = listOf(guide)
+    })
     if (guides.isNotEmpty()) GuideSheet(guides, { guides = it })
 }
 

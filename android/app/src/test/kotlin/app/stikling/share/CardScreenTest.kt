@@ -17,6 +17,9 @@ import app.stikling.today.TodayRecords.record
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.stats.YearPhoto
+import app.stikling.core.settings.DateStyle
+import app.stikling.core.sync.PhotoSize
+import app.stikling.applyFormats
 import app.stikling.core.storage.RawRecord
 import app.stikling.numbers.YearFiles
 import app.stikling.numbers.YearSaveController
@@ -42,6 +45,26 @@ class CardScreenTest {
     @get:Rule val app = createAndroidComposeRule<MainActivity>()
     private val owner = ActiveRecords()
     private val media get() = YearMediaAccess(app.activity.application as StiklingApplication, owner) { owner }
+
+    @Test fun aShareCardReadsItsPhotosWithThePersonsSelectedDateOrder(): Unit = runBlocking {
+        val access = media
+        val plant = id(537)
+        val photo = id(538)
+        access.app.records.open().saveLocal(listOf(
+            record("plants", """{"id":"$plant","genus":"Mentha"}""", owner.space),
+            record("photos", """{"id":"$photo","subjectType":"Plant","subjectId":"$plant","takenAt":"2026-12-09T12:00:00Z"}""", owner.space),
+        ))
+        // readCard checks the available local photo, not bitmap decoding.
+        access.app.media.putFetchedPhoto(owner.space, photo, PhotoSize.Thumbnail, byteArrayOf(1, 2, 3))
+        val previous = access.app.look.state.value
+        try {
+            previous.copy(dates = DateStyle.YearFirst).applyFormats()
+            val source = readCard(app.activity, access, owner.space, plant, propagation = false)
+            assertEquals("2026-12-09", source.photos.single().date)
+        } finally {
+            previous.applyFormats()
+        }
+    }
 
     @Test @Config(qualifiers = "da-rDK-w360dp-h800dp", fontScale = 2.0f)
     fun noPhotoPreviewAndJpegKeepZeroNextToDaysWithMe() {

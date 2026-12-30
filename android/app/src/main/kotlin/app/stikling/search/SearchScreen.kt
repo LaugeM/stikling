@@ -1,5 +1,6 @@
 package app.stikling.search
 
+import app.stikling.displayFormats
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -63,7 +65,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.stikling.ActiveRecords
+import app.stikling.core.search.matchPages
+import app.stikling.core.search.RecentSearches
 import app.stikling.CollectionView
+import app.stikling.MoreDestination
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -87,7 +93,6 @@ import app.stikling.propagations.PropagationText
 import app.stikling.rememberKeptListState
 import app.stikling.settings.LocalUnits
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.uuid.Uuid
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toJavaLocalDate
@@ -104,16 +109,22 @@ internal fun SearchScreen(
     collection: CollectionView,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    onPage: ((MoreDestination) -> Unit)? = null,
+    onPhotos: (() -> Unit)? = null,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
+    val active = sync.active?.takeIf { it.space == collection.space }
     SearchScreen(
         collection = collection,
-        canEdit = sync.active?.takeIf { it.space == collection.space }?.canEdit == true,
+        canEdit = active?.canEdit == true,
+        active = active,
         openStore = { app.records.open() },
         media = app.media,
         onClose = onClose,
         modifier = modifier,
+        onPage = onPage,
+        onPhotos = onPhotos,
     ) { pages, show -> OpenPages(app, collection, pages, R.string.search_back, show = show) }
 }
 
@@ -125,6 +136,10 @@ internal fun SearchScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     canEdit: Boolean = true,
+    /** The account the collection belongs to, for the pages it may open and the past searches it keeps. */
+    active: ActiveRecords? = null,
+    onPage: ((MoreDestination) -> Unit)? = null,
+    onPhotos: (() -> Unit)? = null,
     /** Shows the pages opened from a hit, the last one on top, and is called with none when they are closed. */
     openPages: @Composable (List<String>, (List<String>) -> Unit) -> Unit,
 ) {
@@ -146,6 +161,45 @@ internal fun SearchScreen(
         // Out here, so the list is also where it was after an opened hit. A loaded search stays loaded while typing.
         val list = rememberKeptListState(collection.space.id, ready = state.load is SearchLoadState.Ready)
 
+        // The account behind the open collection. Past searches and the pages it may open belong to it,
+        // and stay untouched while some other collection is the open one.
+        val account = active?.takeIf { it.space == collection.space }
+        val recentPreferences = remember { RecentSearchPreferences(app) }
+        var recent by remember(account?.person?.id) {
+            mutableStateOf(account?.let { recentPreferences.read(it.person.id) } ?: emptyList())
+        }
+        val keepQuery: (String) -> Unit = { text ->
+            val who = account
+            if (who != null) {
+                val next = RecentSearches.add(recent, text)
+                if (next != recent) {
+                    recent = next
+                    recentPreferences.write(who.person.id, next)
+                }
+            }
+        }
+        val openProblem = LocalOpenProblem.current
+        val photos by app.photos.state.collectAsStateWithLifecycle()
+        LaunchedEffect(onPhotos != null) { if (onPhotos != null) app.photos.load() }
+        val showPhotos = account?.canLog == true || !photos.waiting.isNullOrEmpty() || photos.missing.isNotEmpty()
+        val searchablePages = remember(account, onPage, onPhotos, showPhotos, openProblem) {
+            if (onPage == null) emptyList() else searchPages(account, onPage, onPhotos.takeIf { showPhotos },
+                openProblem?.let { open -> { open("") } })
+        }
+        val locale = LocalConfiguration.current.locales[0]
+        val pageNames = remember(searchablePages, locale) { searchablePages.map { resources.getString(it.title) } }
+        val pageWords = remember(searchablePages) {
+            searchablePages.map { page -> page.words().takeUnless { it == 0 }?.let { resources.getString(it) }.orEmpty() }
+        }
+        val pageMatches = remember(searchablePages, pageNames, pageWords, query) {
+            matchPages(query, pageNames) { pageWords[it] }.map { searchablePages[it] }
+        }
+        val changeQuery: (String) -> Unit = { next ->
+            query = next
+            expandedKinds = emptyList()
+            session.search(next)
+        }
+
         val inches = LocalUnits.current.inches
         LaunchedEffect(collection, language, inches, retry) {
             session.load(collection.space, query) {
@@ -159,7 +213,6 @@ internal fun SearchScreen(
             }
         }
 
-        val openProblem = LocalOpenProblem.current
         openPages(pages) { pages = it }
         if (pages.isEmpty()) {
             BackHandler(onBack = onClose)
@@ -169,11 +222,7 @@ internal fun SearchScreen(
                 // Not again after a hit was opened, when the keyboard would cover the results
                 focusField = !focused,
                 onFocused = { focused = true },
-                onQueryChange = { next ->
-                    query = next
-                    expandedKinds = emptyList()
-                    session.search(next)
-                },
+                onQueryChange = changeQuery,
                 state = state,
                 canEdit = canEdit,
                 expandedKinds = expandedKinds,
@@ -183,12 +232,34 @@ internal fun SearchScreen(
                 onRetry = { retry++ },
                 onOpen = { item ->
                     val problem = problemPage(item)
-                    if (problem != null) openProblem?.invoke(problem) else pages = listOfNotNull(targetFor(item, canEdit))
+                    if (problem != null) {
+                        openProblem?.invoke(problem)
+                        if (openProblem != null) keepQuery(query)
+                    } else {
+                        val target = targetFor(item, canEdit)
+                        pages = listOfNotNull(target)
+                        if (target != null) keepQuery(query)
+                    }
                 },
                 onClose = onClose,
                 media = media,
                 space = collection.space,
                 zone = zone,
+                recent = recent,
+                onUseRecent = changeQuery,
+                onClearRecent = {
+                    val who = account
+                    if (who != null) {
+                        recent = emptyList()
+                        recentPreferences.clear(who.person.id)
+                    }
+                },
+                pageMatches = pageMatches,
+                onOpenPage = { page ->
+                    keepQuery(query)
+                    page.open()
+                },
+                onSubmit = { keepQuery(query) },
                 modifier = modifier,
             )
         }
@@ -212,11 +283,17 @@ private fun SearchBody(
     media: MediaStore,
     space: RecordSpace,
     zone: TimeZone,
+    recent: List<String>,
+    onUseRecent: (String) -> Unit,
+    onClearRecent: () -> Unit,
+    pageMatches: List<SearchPage>,
+    onOpenPage: (SearchPage) -> Unit,
+    onSubmit: () -> Unit,
     modifier: Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+        displayFormats.fullDate(locale)
     }
     val covers = (state.load as? SearchLoadState.Ready)?.catalog?.covers.orEmpty()
     val clearAction = query.takeIf { it.isNotEmpty() }?.let {
@@ -258,6 +335,7 @@ private fun SearchBody(
                     singleLine = true,
                     label = { Text(stringResource(R.string.search_placeholder)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
                     trailingIcon = clearAction,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -266,6 +344,19 @@ private fun SearchBody(
                 )
             }
 
+            if (pageMatches.isNotEmpty()) {
+                item(key = "heading:pages") {
+                    PagesHeading(pageMatches.size)
+                }
+                items(pageMatches, key = { "page:${it.title}" }) { page ->
+                    PageRow(page, onOpenPage)
+                }
+            }
+            if (query.isBlank() && recent.isNotEmpty()) {
+                item(key = "recent") {
+                    RecentSearchesSection(recent, onUseRecent, onClearRecent)
+                }
+            }
             when {
                 state.load is SearchLoadState.Failed -> {
                     item(key = "failed") {
@@ -287,7 +378,7 @@ private fun SearchBody(
                         CircularProgressIndicator(Modifier.padding(top = 16.dp))
                     }
                 }
-                state.results.isEmpty && !state.searching -> {
+                state.results.isEmpty && pageMatches.isEmpty() && !state.searching -> {
                     item(key = "empty") {
                         EmptyBox(query.trim())
                     }

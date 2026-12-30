@@ -71,7 +71,7 @@ class PhotoViewerTest {
         val text = DiaryText(app.resources, "en")
         val restart = Restart(ui)
         restart.show {
-            PhotoViewer(row, id(2), "Fern", text, TodayRecords.today, photos,
+            PhotoViewer(row, id(2), "Fern", text, photos,
                 owner = RecordKey(space, "plants", id(1))) {}
         }
         waitFor("Describe photo")
@@ -235,7 +235,7 @@ class PhotoViewerTest {
         val text = DiaryText(app.resources, "en")
         var closed = false
         Restart(ui).show {
-            PhotoViewer(row.value, id(2), "Fern", text, TodayRecords.today, photos,
+            PhotoViewer(row.value, id(2), "Fern", text, photos,
                 owner = RecordKey(space, "plants", id(1))) { closed = true }
         }
         waitFor("Describe photo")

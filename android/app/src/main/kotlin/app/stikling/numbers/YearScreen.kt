@@ -1,5 +1,6 @@
 package app.stikling.numbers
 
+import app.stikling.displayFormats
 import android.content.res.Resources
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
@@ -20,7 +21,6 @@ import app.stikling.plants.DiaryText
 import app.stikling.problems.Muted
 import app.stikling.problems.Panel
 import app.stikling.problems.PrimaryButton
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
@@ -31,7 +31,7 @@ internal class AndroidYearWords(private val resources: Resources, private val la
         resources.getQuantityString(yearPlurals.getValue(resource), count, *args)
     override fun medium(code: Int) = GrowingMedium.entries.getOrNull(code)?.let(dates::medium) ?: code.toString()
     override fun date(day: LocalDate, pattern: String): String =
-        day.toJavaLocalDate().format(DateTimeFormatter.ofPattern(pattern, Locale.forLanguageTag(language)))
+        day.toJavaLocalDate().format(displayFormats.date(pattern, Locale.forLanguageTag(language)))
 }
 
 /** These native cards show words and figures, not the web photo/collage export. Don’t announce a picture that isn’t here. */

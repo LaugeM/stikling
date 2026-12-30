@@ -203,6 +203,21 @@ class DailyReminderTest {
     }
 
     @Test
+    fun aSyncedDanishLanguageReachesTheAlarmWithoutOpeningSettings() {
+        aQuarantinedPlant()
+        turnOnAndWaitForTheAlarm()
+        runBlocking {
+            val store = app.records.open()
+            store.saveLocal(listOf(TodayRecords.record("settings",
+                """{"id":"$SETTINGS_ID","notifyAt":"08:00:00","language":"da"}""", MainSpaces.person)))
+            handleReminderAlarm(app, clock)
+        }
+        val notice = shown().single()
+        assertEquals("I dag i Stikling", notice.extras.getString(Notification.EXTRA_TITLE))
+        assertEquals("Daglig notifikation", manager.getNotificationChannel("daily")!!.name)
+    }
+
+    @Test
     fun aPlantDueForWateringGetsACheckNotAWateringReminder() {
         runBlocking {
             val store = app.records.open()

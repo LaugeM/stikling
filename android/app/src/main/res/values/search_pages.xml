@@ -1,0 +1,6 @@
+<resources>
+    <!-- The pages a search finds by name, and the past searches kept on this device. -->
+    <string name="search_pages">Pages</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_recent_clear">Clear</string>
+</resources>

@@ -1,5 +1,6 @@
 package app.stikling.plants
 
+import app.stikling.displayFormats
 import android.content.res.Resources
 import app.stikling.R
 import app.stikling.core.care.CareKind
@@ -40,7 +41,18 @@ internal class DiaryText(private val resources: Resources, private val language:
     private fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
 
     private fun format(day: LocalDate, pattern: Int): String = day.toJavaLocalDate()
-        .format(formats.getOrPut(pattern) { DateTimeFormatter.ofPattern(resources.getString(pattern), locale) })
+        .format(formats.getOrPut(pattern) { displayFormats.date(resources.getString(pattern), locale) })
+
+    private val zone = java.time.ZoneId.systemDefault()
+
+    fun entryTime(at: kotlin.time.Instant?, kind: TimelineKind?): String? {
+        if (at == null || kind == TimelineKind.Created) return null
+        return displayFormats.time.format(java.time.Instant.ofEpochMilli(at.toEpochMilliseconds()).atZone(zone))
+    }
+
+    fun fullDate(day: LocalDate) = format(day, R.string.plant_page_format_day_year)
+
+    fun shortDay(day: LocalDate) = format(day, R.string.week_screen_short_day)
 
     fun month(day: LocalDate) = format(day, R.string.plant_page_format_month)
 
@@ -296,11 +308,11 @@ internal class DiaryText(private val resources: Resources, private val language:
         ProblemText.signs(problem.knownSigns, language).ifEmpty { text(R.string.plant_page_problem) }
 
     /** The day a plant came, which can be a year or a month. Null when it is something else. */
-    fun acquired(day: String, today: LocalDate): String? = try {
+    fun acquired(day: String): String? = try {
         when (day.length) {
             4 -> java.time.Year.parse(day).toString()
             7 -> java.time.YearMonth.parse(day).format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
-            else -> date(LocalDate.parse(day), today)
+            else -> fullDate(LocalDate.parse(day))
         }
     } catch (_: java.time.format.DateTimeParseException) {
         null

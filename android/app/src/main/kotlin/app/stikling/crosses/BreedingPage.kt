@@ -1,5 +1,6 @@
 package app.stikling.crosses
 
+import app.stikling.displayFormats
 import androidx.compose.material3.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -25,13 +26,11 @@ import app.stikling.core.edits.AskFirst
 import app.stikling.edits.FormQuestion
 import app.stikling.problems.Page
 import app.stikling.problems.Title
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 import kotlinx.coroutines.*
 
 internal class BreedingWords(private val context: android.content.Context, val language: String) : ComparePhrase {
-    private val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(language))
+    private val dateFormat = displayFormats.fullDate(Locale.forLanguageTag(language))
     fun parentElsewhere(name: String, owner: String?): String =
         if (owner == null) context.getString(R.string.plant_form_parent_not_yours, name)
         else context.getString(R.string.plant_form_parent_lives_with, name, owner)

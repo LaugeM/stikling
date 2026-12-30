@@ -9,12 +9,20 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.MainActivity
+import app.stikling.Look
+import app.stikling.applyFormats
+import app.stikling.core.plants.PlantPicture
+import app.stikling.core.settings.DateStyle
+import app.stikling.plants.DiaryText
+import app.stikling.today.TodayRecords.put
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
-import app.stikling.plants.DiaryText
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -100,6 +108,29 @@ class ProblemPhotosTest {
     }
 
     @Test
+    fun problemAndCasePicturesKeepTheirDatesAndCaseCaptions() = runBlocking {
+        val first = "00000000-0000-4000-8000-000000000abc"
+        val second = "00000000-0000-4000-8000-000000000def"
+        app.records.open().put("photos",
+            """{"id":"$first","TakenAt":"2026-04-15T12:00:00Z"}""",
+            """{"id":"$second","takenAt":"2026-05-01T01:00:00+02:00"}""",
+        )
+        val photos = ProblemPhotos(app, CollectionView())
+        val line = photos.dated(listOf(PlantPicture(first.uppercase(), null, null))).single()
+        assertEquals(Instant.parse("2026-04-15T12:00:00Z"), line.takenAt)
+        val case = photos.dated(listOf(PlantPicture(second, null, "Fern"), PlantPicture(first, null, "Fig")))
+        assertEquals(PlantPicture(second, Instant.parse("2026-04-30T23:00:00Z"), "Fern"), case.first())
+        assertEquals(line.takenAt, case.last().takenAt)
+        try {
+            Look(dates = DateStyle.YearFirst).applyFormats()
+            val day = line.takenAt!!.toLocalDateTime(TimeZone.currentSystemDefault()).date
+            assertEquals(day.toString(), DiaryText(app.resources, "en").fullDate(day))
+        } finally {
+            app.look.state.value.applyFormats()
+        }
+    }
+
+    @Test
     fun aPhotoAloneIsAnUpdate() {
         show("update:${ProblemRecords.yellow}:$OPENING")
         addPhoto()
@@ -173,9 +204,8 @@ class ProblemPhotosTest {
         await(thumbnail)
         ui.onAllNodes(thumbnail).onFirst().performScrollTo().performClick()
         await(hasText(caption, substring = true))
-        // The date depends on the device's year; the view and the test both use its rules.
-        val today = LocalDate.parse(java.time.LocalDate.now().toString())
-        val day = DiaryText(app.resources, "en").date(LocalDate(2026, 3, 16), today)
+        // Always with the year, as on the web.
+        val day = DiaryText(app.resources, "en").fullDate(LocalDate(2026, 3, 16))
         ui.onNodeWithText("$day · $caption").assertExists()
     }
 

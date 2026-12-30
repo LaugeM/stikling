@@ -1,5 +1,6 @@
 package app.stikling.photos
 
+import app.stikling.displayFormats
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -119,7 +120,7 @@ internal fun AllPhotosScreen(
         DateTimeFormatter.ofPattern(resources.getString(R.string.all_photos_format_month), locale)
     }
     val dayFormat = remember(locale, resources) {
-        DateTimeFormatter.ofPattern(resources.getString(R.string.all_photos_format_day), locale)
+        displayFormats.date(resources.getString(R.string.all_photos_format_day), locale)
     }
 
     // A changed space discards the old load and its images; a revision reloads in place without flashing Loading.

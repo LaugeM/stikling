@@ -1,6 +1,5 @@
 package app.stikling
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,8 +9,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Date
 
 internal val SyncStatus.failureMessage: Int
     get() = when {
@@ -51,18 +50,21 @@ internal fun SyncSection(status: SyncStatus, refresh: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.sync_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         val time = status.lastSuccess
-        val context = LocalContext.current
+        val locale = LocalConfiguration.current.locales[0]
+        val formats = displayFormats
+        val clock = formats.time
+        val dates = remember(locale, formats.dates) { formats.fullDate(locale) }
         val zone = ZoneId.systemDefault()
+        val lastSync = time?.let { Instant.ofEpochMilli(it).atZone(zone) }
         // One block that stays on screen, so a finished or failed sync is read out
         Column(
             Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(when {
-                time == null -> stringResource(R.string.sync_never)
-                Instant.ofEpochMilli(time).atZone(zone).toLocalDate() == LocalDate.now(zone) ->
-                    stringResource(R.string.sync_at, DateFormat.getTimeFormat(context).format(Date(time)))
-                else -> stringResource(R.string.sync_on, DateFormat.getMediumDateFormat(context).format(Date(time)))
+                lastSync == null -> stringResource(R.string.sync_never)
+                lastSync.toLocalDate() == LocalDate.now(zone) -> stringResource(R.string.sync_at, clock.format(lastSync))
+                else -> stringResource(R.string.sync_on, dates.format(lastSync))
             })
             status.pending?.let { Text(stringResource(R.string.sync_pending, it)) }
             if (status.failed) {

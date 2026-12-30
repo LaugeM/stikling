@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,6 +26,13 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.model.Plant
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.problems.CasePhoto
+import app.stikling.core.storage.isDeleted
+import app.stikling.core.storage.webField
+import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.guid
+import app.stikling.core.sync.timestamp
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonPrimitive
 import app.stikling.photos.AddPhotoButton
 import app.stikling.photos.PhotoTarget
 import app.stikling.plantform.LocalUnsavedForms
@@ -34,7 +42,6 @@ import app.stikling.plantform.WaitingPhotoTile
 import app.stikling.plants.DiaryText
 import app.stikling.plants.PagePhotos
 import app.stikling.plants.PhotoViewer
-import kotlinx.datetime.LocalDate
 
 /** The photos on the lines of a problem or a case, and the ones that wait on their forms until Save. */
 internal class ProblemPhotos(private val app: StiklingApplication, private val collection: CollectionView) {
@@ -123,22 +130,32 @@ internal class ProblemPhotos(private val app: StiklingApplication, private val c
         return plant.id
     }
 
+    /** Read the dates together only when the viewer opens. Keep the line order and case captions. */
+    internal suspend fun dated(row: List<PlantPicture>): List<PlantPicture> {
+        val zone = TimeZone.currentSystemDefault()
+        val records = app.records.open().findReadable(collection.space, RecordKinds.photos.name, row.mapNotNull { guid(it.id) })
+        val dates = records.filterNot { it.isDeleted() }.associate {
+            it.key.id to timestamp((it.data.webField("takenAt") as? JsonPrimitive)?.content, zone)
+        }
+        return row.map { it.copy(takenAt = dates[guid(it.id)] ?: it.takenAt) }
+    }
+
     /** The photos with [ids] on a line of the plant called [name], small. A tap shows them over the whole screen. */
     @Composable
-    fun OnLine(ids: List<String>, name: String, today: LocalDate) =
-        Small(ids, remember(ids) { ids.map { PlantPicture(it, null, null) } }, { name }, today)
+    fun OnLine(ids: List<String>, name: String) =
+        Small(ids, remember(ids) { ids.map { PlantPicture(it, null, null) } }, { name })
 
     /** Some of the photos of a case. A tap shows [all] of them over the whole screen, each with the plant it is of. */
     @Composable
-    fun OfCase(nav: ProblemNav, some: List<CasePhoto>, all: List<CasePhoto>, today: LocalDate) {
+    fun OfCase(nav: ProblemNav, some: List<CasePhoto>, all: List<CasePhoto>) {
         val names = remember(all, nav.words) { all.associate { it.id to nav.words.name(it.plant).text } }
         val row = remember(all, names) { all.map { it.picture(names.getValue(it.id)) } }
-        Small(some.map { it.id }, row, { names[it].orEmpty() }, today)
+        Small(some.map { it.id }, row, { names[it].orEmpty() })
     }
 
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
-    private fun Small(ids: List<String>, row: List<PlantPicture>, name: (String) -> String, today: LocalDate) {
+    private fun Small(ids: List<String>, row: List<PlantPicture>, name: (String) -> String) {
         if (ids.isEmpty()) return
         val resources = LocalResources.current
         val text = remember(resources) { DiaryText(resources, resources.getString(R.string.today_language)) }
@@ -149,6 +166,11 @@ internal class ProblemPhotos(private val app: StiklingApplication, private val c
                 pages.Show(byId.getValue(id), name(id), Modifier.size(88.dp)) { open = id }
             }
         }
-        open?.takeIf { id -> row.any { it.id == id } }?.let { PhotoViewer(row, it, name(it), text, today, pages) { open = null } }
+        open?.takeIf { id -> row.any { it.id == id } }?.let { id ->
+            key(collection, row) {
+                val pictures by produceState(row) { value = dated(row) }
+                PhotoViewer(pictures, id, name(id), text, pages) { open = null }
+            }
+        }
     }
 }

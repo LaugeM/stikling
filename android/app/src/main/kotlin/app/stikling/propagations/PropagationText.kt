@@ -1,13 +1,12 @@
 package app.stikling.propagations
 
+import app.stikling.displayFormats
 import android.content.res.Resources
 import app.stikling.R
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.*
 import app.stikling.core.propagations.*
 import app.stikling.plants.DiaryText
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.serialization.json.*
@@ -15,8 +14,7 @@ import kotlinx.serialization.json.*
 internal class PropagationText(private val resources: Resources, inches: Boolean = false) {
     // The history also has lines that plants and propagations share
     val diary = DiaryText(resources, resources.getString(R.string.today_language), inches)
-    private val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-        .withLocale(resources.configuration.locales[0])
+    private val format = displayFormats.fullDate(resources.configuration.locales[0])
     fun date(day: LocalDate): String = day.toJavaLocalDate().format(format)
     private fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
 

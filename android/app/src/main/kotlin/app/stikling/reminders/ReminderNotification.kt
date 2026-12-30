@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import app.stikling.StiklingApplication
 import app.stikling.MainActivity
 import app.stikling.R
 
@@ -41,12 +42,13 @@ internal object ReminderNotification {
 
     /** The caller has checked that notifications are allowed. */
     @android.annotation.SuppressLint("MissingPermission")
-    fun show(context: Context, text: String, test: Boolean = false) {
+    fun show(context: Context, text: String, test: Boolean = false, language: String? = null) {
         val app = context.applicationContext
-        createChannel(app)
+        val words = if (language != null && app is StiklingApplication) app.displayContext(language) else app
+        createChannel(words)
         val notification = NotificationCompat.Builder(app, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(app.getString(R.string.reminder_title))
+            .setContentTitle(words.getString(R.string.reminder_title))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)

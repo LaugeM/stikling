@@ -487,7 +487,7 @@ private fun Ready(
         val others = page.row.references.any { it.id == id }
         val row = if (others) page.row.references else page.row.pictures
         // It closes itself when the photo is gone, unless something was being written about it
-        PhotoViewer(row, id, name, text, today, photos,
+        PhotoViewer(row, id, name, text, photos,
             reference.takeIf { others }, owner = RecordKey(photos.space, "plants", page.row.plant.id), onPage = { viewer = it }) { viewer = null }
     }
     // A write can't be sent twice, and one that is on its way keeps the form until it is known how it went
@@ -920,6 +920,8 @@ private fun LazyListScope.profile(
         Column(Modifier.padding(bottom = 14.dp)) {
             BackRow(row, links, bar.menu)
             Name(row, names, doing)
+            EverydayName(row.plant)
+            RecentChanges(page, today)
             if (row.plant.inCollection) FloweringBadge(growing, Modifier.padding(top = 8.dp))
             identify?.invoke()
             links.names?.let { NameNoteLines(row.plant, it) }
@@ -930,12 +932,12 @@ private fun LazyListScope.profile(
     }
     if (row.plant.inCollection) item(key = "still-flowering") { StillFlowering(growing, Modifier.padding(bottom = 14.dp)) }
     if (checks != null) item(key = "name-check") {
-        NameCheckPanel(checks, row.pictures, names.plant(row.plant).text, photos, text, today,
+        NameCheckPanel(checks, row.pictures, names.plant(row.plant).text, photos, text,
             canEdit = links.edit != null, open = openCheck, openPhoto = openPhoto, modifier = Modifier.padding(top = 8.dp))
     }
     item(key = "photo") {
         val cover = row.cover
-        if (cover != null) Hero(row.pictures, cover, names.plant(row.plant).text, text, today, photos, openPhoto) else NoPhoto()
+        if (cover != null) Hero(row.pictures, cover, names.plant(row.plant).text, text, photos, openPhoto) else NoPhoto()
     }
     if (bar.canLog) item(key = "add-photo") { addPhoto(Modifier.padding(top = 10.dp).fillMaxWidth()) }
     if (row.active) item(key = "water") { WaterLine(page, today, text, Modifier.padding(top = 10.dp)) }
@@ -1044,18 +1046,18 @@ private fun Status(page: PlantPage, today: LocalDate, text: DiaryText, doing: Pl
         }
         for (problem in page.problems) add {
             val again = problem.lookAgainOn?.let {
-                if (it <= today) stringResource(R.string.plant_page_look_again_today) else stringResource(R.string.plant_page_look_again, text.date(it, today))
+                if (it <= today) stringResource(R.string.plant_page_look_again_today) else stringResource(R.string.plant_page_look_again, text.shortDay(it))
             }
             // A problem is watched and not an alarm, so it isn't red. Red is for pests.
-            StatusRow(R.drawable.ic_wilting_leaf, text.problem(problem), listOfNotNull(since(problem.startedOn, today, text), again).joinToString(between), colors.onSurface,
+            StatusRow(R.drawable.ic_wilting_leaf, text.problem(problem), listOfNotNull(stringResource(R.string.plant_page_since, text.shortDay(problem.startedOn)), again).joinToString(between), colors.onSurface,
                 openProblem?.let { open -> { open(Pages.problem(problem.id)) } })
         }
         for (case in page.pests) add {
-            StatusRow(R.drawable.ic_pest, pestName(case.pest, text), since(case.startedOn, today, text), colors.error,
+            StatusRow(R.drawable.ic_pest, pestName(case.pest, text), since(case.startedOn, text), colors.error,
                 openProblem?.let { open -> { open(Pages.case(case.id)) } })
         }
         page.row.plant.quarantinedSince?.let { add { StatusRow(R.drawable.ic_quarantine, stringResource(R.string.plants_quarantine),
-            standing?.let { now -> quarantineLine(now, today, text) } ?: since(it, today, text)) } }
+            standing?.let { now -> quarantineLine(now, today, text) } ?: since(it, text)) } }
         page.row.plant.dormantSince?.let {
             add { StatusRow(R.drawable.ic_moon, stringResource(R.string.plants_dormant), dormantLine(it, today, text)) }
         }
@@ -1071,7 +1073,7 @@ private fun pestName(pest: Pest, text: DiaryText) =
     if (pest == Pest.Other) stringResource(R.string.prop_tl_kind_pest) else text.pest(pest)
 
 @Composable
-private fun since(day: LocalDate, today: LocalDate, text: DiaryText) = stringResource(R.string.plant_page_since, text.date(day, today))
+private fun since(day: LocalDate, text: DiaryText) = stringResource(R.string.plant_page_since, text.fullDate(day))
 
 @Composable
 private fun StatusRow(icon: Int, title: String, detail: String?, tint: Color = MaterialTheme.colorScheme.primary, open: (() -> Unit)? = null) {
@@ -1099,7 +1101,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
     var unfolded by rememberSaveable { mutableStateOf(false) }
     val open = wide || unfolded
     val row = page.row
-    val acquired = row.acquired?.let { text.acquired(it, today) }
+    val acquired = row.acquired?.let { text.acquired(it) }
     Column {
         val short = listOfNotNull(row.medium?.let(text::medium), acquired, page.propagations.size.takeIf { it > 0 }?.let {
             pluralStringResource(R.plurals.plant_page_propagation_count, it, it.toString())
@@ -1130,9 +1132,9 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     row.medium?.let { Fact(R.string.plants_medium, text.medium(it)) }
                     page.lastChecked?.let { day ->
                         Fact(R.string.problems_last_checked, if (day.daysUntil(today) <= 1) text.ago(minOf(day, today), today).replaceFirstChar(Char::uppercase)
-                            else "${text.date(day, today)} · ${text.ago(day, today)}")
+                            else "${text.fullDate(day)} · ${text.ago(day, today)}")
                     }
-                    doing.standing?.let { movedLine(it, today, text) }?.let { Fact(R.string.plant_actions_moved, it) }
+                    doing.standing?.let { movedLine(it, text) }?.let { Fact(R.string.plant_actions_moved, it) }
                     if (row.plant.tags.isNotEmpty()) Fact(R.string.plants_tags, row.plant.tags.joinToString(", "))
                 }
                 if (page.hasFamily) links.family?.let {

@@ -1,0 +1,26 @@
+<resources>
+    <string name="display_arrived">Arrived %1$s</string>
+    <string name="display_repotted">Repotted %1$s</string>
+    <string name="display_moved">Moved %1$s</string>
+    <string name="display_moved_to">Moved to %1$s %2$s</string>
+    <string name="display_contrast">Higher contrast</string>
+    <string name="display_contrast_hint">Make text and edges easier to see.</string>
+    <string name="display_motion">Reduce motion</string>
+    <string name="display_motion_hint">Skip sliding and fading effects.</string>
+    <string name="display_buttons">Large buttons</string>
+    <string name="display_buttons_hint">Make buttons and other controls easier to tap.</string>
+    <string name="display_language">Language</string>
+    <string name="display_english">English</string>
+    <string name="display_danish">Dansk</string>
+    <string name="display_names">Everyday names</string>
+    <string name="display_dates">Dates</string>
+    <string name="display_clock">Clock</string>
+    <string name="display_clock24">24-hour</string>
+    <string name="display_clock12">12-hour</string>
+    <string name="display_changes">Recent changes on a plant</string>
+    <string name="display_off">Off</string>
+    <plurals name="display_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+</resources>

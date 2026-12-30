@@ -137,7 +137,8 @@
     },
     "Dec2026Search": {
       "web": "c3aeab5600b1",
-      "leave": "Only about the web app."
+      "en": "Search finds pages by name or by everyday words in English and Danish, and remembers your last five searches on this phone.",
+      "da": "Søgningen finder sider på navnet eller på danske og engelske søgeord og husker dine seneste fem søgninger på telefonen."
     },
     "Dec2026PlantPage": {
       "web": "9ac1b1a0c524",
@@ -230,11 +231,7 @@
       "web": "9b2e0adace4c",
       "leave": "The app doesn't have this yet."
     },
-    "Nov2026EasierToUse": {
-      "web": "104d90af8827",
-      "en": "Text size in Settings, and the screen stays on while you go round your plants.",
-      "da": "Tekststørrelse i Indstillinger, og skærmen slukker ikke længere mens du går runden."
-    },
+    "Nov2026EasierToUse": "same",
     "Nov2026NeedsAHand": "same",
     "Nov2026LostTrack": "same",
     "Nov2026OnePlant": "same",
@@ -514,11 +511,7 @@
       "web": "0c84a856976c",
       "leave": "The app doesn't have this yet."
     },
-    "Nov2026Units": {
-      "web": "6c070669aedc",
-      "en": "Settings can now show lengths in inches.",
-      "da": "Indstillinger kan nu vise længder i tommer."
-    },
+    "Nov2026Units": "same",
     "Nov2026DropAndShiftClick": {
       "web": "7e5c65e3b200",
       "leave": "Only about the web app."
@@ -595,8 +588,8 @@
     },
     "Oct2026Danish": {
       "web": "c31d19c1bfb7",
-      "en": "Stikling is now in Danish. The app follows the language of your phone.",
-      "da": "Stikling er nu på dansk. Appen følger sproget på din telefon."
+      "en": "Stikling is now in Danish. You can choose the language in Settings.",
+      "da": "Stikling er nu på dansk. Du kan vælge sprog i Indstillinger."
     }
   },
   "only in the app": {

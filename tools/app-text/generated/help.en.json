@@ -50,28 +50,28 @@
               "id": "search-everything-at-once",
               "question": "Can I search everything at once?",
               "answer": [
-                "Yes. Tap the magnifying glass and type. It looks through your plants, propagations, notes, wishes, rooms and spots, tags, pots, soil mixes, feeds, products and treatment recipes, and tapping something opens it. It works without a connection, since it only searches what is saved on this phone."
+                "Yes. Tap the magnifying glass and type. It looks through your plants, propagations, notes, wishes, rooms and spots, tags, pots, soil mixes, feeds, products and treatment recipes, and tapping something opens it. It works without a connection, since it only searches what is saved on this phone. A page can be found by its name or by everyday words in Danish or English, such as “language” for Settings. With the search box empty, tap a recent search to use it again or <b>Clear</b> to forget the last five searches on this phone."
               ]
             },
             {
               "id": "other-language",
               "question": "Can I use Stikling in another language?",
               "answer": [
-                "Stikling is in English and Danish. The app follows the language your phone is set to, and shows English when that is another language."
+                "In Settings, choose English or Danish under <b>Language</b>. Under <b>Everyday names</b> you can choose a different language for plant names."
               ]
             },
             {
               "id": "use-inches",
               "question": "Can I use inches or Fahrenheit?",
               "answer": [
-                "Yes. In Settings you can show lengths in centimetres or inches, and temperatures in Celsius or Fahrenheit. When you're signed in, the choices follow you to your other devices. Sizes are always kept in centimetres, so switching back loses nothing. Doses keep the units from the bottle, millilitres and litres."
+                "Yes. In Settings you can show lengths in centimetres or inches, and temperatures in Celsius or Fahrenheit. When you're signed in, the choices follow you to your other devices. Sizes are always kept in centimetres, so switching back loses nothing. Doses keep the units from the bottle, millilitres and litres. You can also put the day, month or year first in dates and choose a 12-hour or 24-hour clock."
               ]
             },
             {
               "id": "bigger-text",
               "question": "Can the text be bigger?",
               "answer": [
-                "Yes. Under <b>Appearance</b> in Settings you can pick <b>Larger</b> or <b>Largest</b> text, which is added on top of the text size you have set in Android's settings. There you can also pick a light or dark theme, or let it follow the phone.",
+                "Yes. Under <b>Appearance</b> in Settings you can pick <b>Larger</b> or <b>Largest</b> text, which is added on top of the text size you have set in Android's settings. There you can also pick a light or dark theme, or let it follow the phone. Turn on <b>Higher contrast</b> for clearer edges, <b>Reduce motion</b> to skip transitions or <b>Large buttons</b> for more room to tap.",
                 "The choices are kept with your settings, so every device you sign in on follows them."
               ],
               "related": [
@@ -83,7 +83,7 @@
               "question": "Does Stikling work with a screen reader?",
               "answer": [
                 "Yes, with TalkBack. Everything you can tap has a name, and nothing has to be done by dragging: the maps and the order for going round have buttons for it. If something reads badly, tell me with <b>Report a problem</b> under More.",
-                "The text size is under <b>Appearance</b> in Settings, see the answer above."
+                "Text size, contrast, motion and button size are under <b>Appearance</b> in Settings."
               ],
               "related": [
                 "bigger-text"
@@ -1329,6 +1329,13 @@
                 "Give the propagation a count, like 3 corms in LECA. They are tracked as one batch, and you can pot up or mark failed one or a few at a time as each goes its own way.",
                 "When one gets ahead of the rest, like a corm that starts rooting, open the stages and tap <b>Move some to a new batch</b>. It becomes a propagation of its own with its own stage, linked to the batch it came from, and the batch keeps the rest."
               ]
+            },
+            {
+              "id": "line-about-recent-changes-under",
+              "question": "What is the line about recent changes under a plant's name?",
+              "answer": [
+                "The dates show when the plant arrived, was repotted or moved. Under <b>Recent changes on a plant</b> in Settings, choose one, two or four weeks, or turn the line off. The diary keeps the full history."
+              ]
             }
           ]
         },
@@ -1870,6 +1877,9 @@
               "question": "What are genus, species and cultivar?",
               "answer": [
                 "The parts of a plant's botanical name. In <b>Monstera deliciosa</b> 'Thai Constellation', Monstera is the genus, deliciosa the species, and Thai Constellation the cultivar, a named variety. If you don't know them, type what you call the plant under <b>What plant is it?</b>, like snake plant, and pick it from the list to fill them in. Suggestions come up as you type, but anything can be typed, and all three can be left empty if you give the plant a nickname."
+              ],
+              "related": [
+                "name-under-plants-botanical"
               ]
             },
             {
@@ -1877,6 +1887,16 @@
               "question": "How do I write down a name I'm not sure of?",
               "answer": [
                 "Tap <b>Not sure of the name?</b> under the name fields, then pick <b>cf.</b>, <b>aff.</b>, <b>sp.</b> or <b>Name lost</b> and add a locality or collector code, like Sumatra or EPC 123. The name then shows that way everywhere, like Hoya sp. Sumatra EPC 123, and search finds the code. When you find out what it is, set it to <b>Sure</b> and the plant's history notes when it was identified."
+              ]
+            },
+            {
+              "id": "name-under-plants-botanical",
+              "question": "What is the name under my plant's botanical name?",
+              "answer": [
+                "On a plant without a nickname, Stikling shows its everyday name if it knows one. Choose English or Danish under <b>Everyday names</b> in Settings."
+              ],
+              "related": [
+                "genus-species-cultivar"
               ]
             },
             {

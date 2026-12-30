@@ -1,5 +1,6 @@
 package app.stikling.receiving
 
+import app.stikling.displayFormats
 import app.stikling.LocalMenuLabel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -172,7 +173,7 @@ private fun Preview(copy: ShareCopy, token: String, api: SharedCopies) {
             repeat((6 - copy.photos.size).coerceIn(0, 5)) { Spacer(Modifier.weight(1f)) }
         }
         if (copy.photos.size > 6) Muted(stringResource(R.string.receive_more, copy.photos.size - 6))
-        val date = java.time.format.DateTimeFormatter.ofPattern(stringResource(R.string.all_photos_format_day),
+        val date = displayFormats.date(stringResource(R.string.all_photos_format_day),
             LocalResources.current.configuration.locales[0])
         for (item in remember(copy) { copy.items.filter { it.kind == "Milestone" } }) {
             Body(item.text.orEmpty())

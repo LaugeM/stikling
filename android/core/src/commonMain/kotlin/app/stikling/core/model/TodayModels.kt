@@ -187,6 +187,8 @@ data class UserSettings(
     val notifyOn: NotifyDays = NotifyDays.EveryDay,
     /** The weekdays picked when [notifyOn] is [NotifyDays.Picked]. Null or empty means none. */
     val notifyWeekdays: List<Weekday>? = null,
+    /** A supported language selected for this person; null follows the phone's language. */
+    val language: String? = null,
     val yearHiddenFor: Int? = null,
     val dateStyle: DateStyle = DateStyle.DayFirst,
 )

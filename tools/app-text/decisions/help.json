@@ -36,8 +36,8 @@
       "web": "e570de9bacf4",
       "answer": [
         {
-          "en": "Yes. Tap the magnifying glass and type. It looks through your plants, propagations, notes, wishes, rooms and spots, tags, pots, soil mixes, feeds, products and treatment recipes, and tapping something opens it. It works without a connection, since it only searches what is saved on this phone.",
-          "da": "Ja. Tryk på forstørrelsesglasset, og skriv. Søgningen går gennem dine planter, stiklinger, noter, ønsker, rum og pladser, tags, potter, jordblandinger, gødninger, produkter og behandlingsopskrifter, og et tryk åbner det du har fundet. Den virker uden forbindelse, for den søger kun i det der er gemt på telefonen."
+          "en": "Yes. Tap the magnifying glass and type. It looks through your plants, propagations, notes, wishes, rooms and spots, tags, pots, soil mixes, feeds, products and treatment recipes, and tapping something opens it. It works without a connection, since it only searches what is saved on this phone. A page can be found by its name or by everyday words in Danish or English, such as “language” for Settings. With the search box empty, tap a recent search to use it again or <em>Clear</em> to forget the last five searches on this phone.",
+          "da": "Ja. Tryk på forstørrelsesglasset, og skriv. Søgningen går gennem dine planter, stiklinger, noter, ønsker, rum og pladser, tags, potter, jordblandinger, gødninger, produkter og behandlingsopskrifter, og et tryk åbner det du har fundet. Den virker uden forbindelse, for den søger kun i det der er gemt på telefonen. Du kan finde en side på navnet eller på danske og engelske søgeord, for eksempel »sprog« for Indstillinger. Når søgefeltet er tomt, kan du trykke på en tidligere søgning for at bruge den igen eller på <em>Ryd</em> for at fjerne de seneste fem søgninger på telefonen."
         }
       ]
     },
@@ -45,8 +45,8 @@
       "web": "3f22e3b5a8be",
       "answer": [
         {
-          "en": "Stikling is in English and Danish. The app follows the language your phone is set to, and shows English when that is another language.",
-          "da": "Stikling findes på engelsk og dansk. Appen følger det sprog din telefon er sat til, og viser engelsk hvis det er et andet sprog."
+          "en": "In Settings, choose English or Danish under <em>Language</em>. Under <em>Everyday names</em> you can choose a different language for plant names.",
+          "da": "I Indstillinger kan du vælge dansk eller engelsk under <em>Sprog</em>. Under <em>Populærnavne</em> kan du vælge et andet sprog til plantenavnene."
         }
       ]
     },
@@ -58,8 +58,8 @@
       },
       "answer": [
         {
-          "en": "Yes. In Settings you can show lengths in centimetres or inches, and temperatures in Celsius or Fahrenheit. When you're signed in, the choices follow you to your other devices. Sizes are always kept in centimetres, so switching back loses nothing. Doses keep the units from the bottle, millilitres and litres.",
-          "da": "Ja. I Indstillinger kan du vise længder i centimeter eller tommer og temperaturer i celsius eller fahrenheit. Når du er logget ind, følger valgene med til dine andre enheder. Størrelser gemmes altid i centimeter, så du mister ikke noget ved at skifte tilbage. Doser beholder enhederne fra flasken, milliliter og liter."
+          "en": "Yes. In Settings you can show lengths in centimetres or inches, and temperatures in Celsius or Fahrenheit. When you're signed in, the choices follow you to your other devices. Sizes are always kept in centimetres, so switching back loses nothing. Doses keep the units from the bottle, millilitres and litres. You can also put the day, month or year first in dates and choose a 12-hour or 24-hour clock.",
+          "da": "Ja. I Indstillinger kan du vise længder i centimeter eller tommer og temperaturer i celsius eller fahrenheit. Når du er logget ind, følger valgene med til dine andre enheder. Størrelser gemmes altid i centimeter, så du mister ikke noget ved at skifte tilbage. Doser beholder enhederne fra flasken, milliliter og liter. Du kan også vælge om datoer skal begynde med dag, måned eller år, og om uret skal vise 12 eller 24 timer."
         }
       ]
     },
@@ -71,8 +71,8 @@
       },
       "answer": [
         {
-          "en": "Yes. Under <em>Appearance</em> in Settings you can pick <em>Larger</em> or <em>Largest</em> text, which is added on top of the text size you have set in Android's settings. There you can also pick a light or dark theme, or let it follow the phone.",
-          "da": "Ja. Under <em>Udseende</em> i Indstillinger kan du vælge <em>Større</em> eller <em>Størst</em> tekst, som lægges oven i den tekststørrelse du har valgt i Androids indstillinger. Der kan du også vælge et lyst eller mørkt tema, eller lade det følge telefonen."
+          "en": "Yes. Under <em>Appearance</em> in Settings you can pick <em>Larger</em> or <em>Largest</em> text, which is added on top of the text size you have set in Android's settings. There you can also pick a light or dark theme, or let it follow the phone. Turn on <em>Higher contrast</em> for clearer edges, <em>Reduce motion</em> to skip transitions or <em>Large buttons</em> for more room to tap.",
+          "da": "Ja. Under <em>Udseende</em> i Indstillinger kan du vælge <em>Større</em> eller <em>Størst</em> tekst, som lægges oven i den tekststørrelse du har valgt i Androids indstillinger. Der kan du også vælge et lyst eller mørkt tema, eller lade det følge telefonen. Slå <em>Højere kontrast</em> til for at få tydeligere kanter, <em>Mindre bevægelse</em> for at undgå glidende overgange eller <em>Store knapper</em> for at få mere plads at trykke på."
         },
         "A2"
       ]
@@ -85,8 +85,8 @@
           "da": "Ja, med TalkBack. Alt du kan trykke på, har et navn, og du behøver aldrig at trække i noget: kortene og rækkefølgen på runden har knapper til det. Hvis noget bliver læst dårligt op, så fortæl mig det med <em>Meld en fejl</em> under Mere."
         },
         {
-          "en": "The text size is under <em>Appearance</em> in Settings, see the answer above.",
-          "da": "Tekststørrelsen står under <em>Udseende</em> i Indstillinger, se svaret ovenfor."
+          "en": "Text size, contrast, motion and button size are under <em>Appearance</em> in Settings.",
+          "da": "Du kan ændre tekststørrelse, kontrast, bevægelse og knapstørrelse under <em>Udseende</em> i Indstillinger."
         }
       ]
     },
@@ -1662,7 +1662,12 @@
     },
     "line-about-recent-changes-under": {
       "web": "b80a86a0ce44",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "The dates show when the plant arrived, was repotted or moved. Under <em>Recent changes on a plant</em> in Settings, choose one, two or four weeks, or turn the line off. The diary keeps the full history.",
+          "da": "Datoerne viser hvornår planten kom hjem, blev ompottet eller blev flyttet. Under <em>Seneste ændringer på en plante</em> i Indstillinger kan du vælge en, to eller fire uger eller slå linjen fra. Hele historikken bliver i dagbogen."
+        }
+      ]
     },
     "leca-pon-sphagnum-corm-riser": "same",
     "compare-mediums-like-water-perlite": {
@@ -2140,7 +2145,12 @@
     "name-not-in-the-list": "same",
     "name-under-plants-botanical": {
       "web": "566af93d424e",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "On a plant without a nickname, Stikling shows its everyday name if it knows one. Choose English or Danish under <em>Everyday names</em> in Settings.",
+          "da": "Har planten ikke et kaldenavn, viser Stikling dens populærnavn hvis det findes. Vælg dansk eller engelsk under <em>Populærnavne</em> i Indstillinger."
+        }
+      ]
     },
     "where-family-and-native-come-from": {
       "web": "fff8f7354c19",

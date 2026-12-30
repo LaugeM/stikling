@@ -156,6 +156,8 @@ data class ReminderDue(
     val day: LocalDate,
     /** The text to show, or null when there is nothing to say or the day isn't one of the person's days. */
     val text: String?,
+    /** The language of [text], so the platform title and channel can use it too. */
+    val language: String? = null,
 )
 
 /**
@@ -192,8 +194,9 @@ class DailyReminders(
         if (!DailyReminder.wanted(day, data.settings)) return ReminderDue(day, null)
         // After midnight the text is still the one for the day that was due
         val on = if (day == now.toLocalDateTime(zone).date) now else DailyReminder.at(day, loadedTime, zone)
-        val text = TodayNotice.days(data, on, zone, 1, language).firstOrNull()?.text
-        return ReminderDue(day, text?.let(DailyReminder::fit))
+        val chosen = data.settings.language ?: language
+        val text = TodayNotice.days(data, on, zone, 1, chosen).firstOrNull()?.text
+        return if (text == null) ReminderDue(day, null) else ReminderDue(day, DailyReminder.fit(text), chosen)
     }
 
     suspend fun nextAt(now: Instant, zone: TimeZone, handledOn: LocalDate?): Instant =

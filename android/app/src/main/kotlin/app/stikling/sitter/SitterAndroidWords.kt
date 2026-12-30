@@ -1,10 +1,10 @@
 package app.stikling.sitter
 
+import app.stikling.displayFormats
 import android.content.Context
 import app.stikling.R
 import app.stikling.core.care.SitterWords
 import app.stikling.core.plantform.PlantFormUnits
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.datetime.LocalDate
 
@@ -148,7 +148,7 @@ internal class SitterAndroidWords(
                 .replace("dddd", "EEEE")
                 .replace("ddd", "EEE")
         return java.time.LocalDate.parse(date.toString())
-            .format(DateTimeFormatter.ofPattern(pattern, locale))
+            .format(displayFormats.date(pattern, locale))
     }
 
     private fun number(v: Double, pattern: String) =

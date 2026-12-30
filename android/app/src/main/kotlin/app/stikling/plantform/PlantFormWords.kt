@@ -81,7 +81,7 @@ internal class PlantFormWords(private val text: PlantFormText, private val ui: F
             "origin" -> text.origin(form.origin)
             "parentPlantId" -> parent(form)
             "livesElsewhere" -> joined(yes(form.flag(field)), form.choice("livesWith").takeIf { form.flag(field) })
-            "acquiredOn" -> form.choice(field)?.let { ui.days.acquired(it, ui.today) ?: it }
+            "acquiredOn" -> form.choice(field)?.let { ui.days.acquired(it) ?: it }
             "growingSeason" -> joined(form.choice(field)?.let { text.choice(field, it) }, form.choice("restHow")?.let { text.choice("restHow", it) })
             "lowestTemperature" -> number(form, field)?.let { "$it ${text.degrees}" }
             "medium" -> medium(form)

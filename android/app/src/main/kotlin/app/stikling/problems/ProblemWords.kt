@@ -1,5 +1,6 @@
 package app.stikling.problems
 
+import app.stikling.displayFormats
 import android.content.res.Resources
 import app.stikling.R
 import app.stikling.core.model.Pest
@@ -20,8 +21,8 @@ import app.stikling.core.today.ProblemText
 import app.stikling.core.today.UpdateAction
 import app.stikling.core.today.UpdateTrend
 import app.stikling.today.SubjectNames
-import java.math.RoundingMode
 import java.time.format.DateTimeFormatter
+import java.math.RoundingMode
 import java.util.Locale
 import kotlin.math.abs
 import kotlinx.datetime.LocalDate
@@ -31,7 +32,7 @@ import kotlinx.datetime.daysUntil
 internal class ProblemWords(private val resources: Resources) {
     private val language = resources.getString(R.string.today_language)
     private val locale: Locale = Locale.forLanguageTag(language)
-    private val dates = DateTimeFormatter.ofPattern(resources.getString(R.string.today_format_date), locale)
+    private val dates = displayFormats.date(resources.getString(R.string.today_format_date), locale)
     private val months = DateTimeFormatter.ofPattern(resources.getString(R.string.problems_short_month_year), locale)
     private val names = SubjectNames(resources)
 

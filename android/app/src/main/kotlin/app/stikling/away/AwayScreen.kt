@@ -1,5 +1,6 @@
 package app.stikling.away
 
+import app.stikling.displayFormats
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -74,7 +75,6 @@ import app.stikling.rooms.LinkButton
 import app.stikling.rooms.Message
 import app.stikling.rooms.PickChip
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 
@@ -134,9 +134,9 @@ internal fun AwayScreen(
     val today = model.today()
     val resources = LocalResources.current
     val locale = resources.configuration.locales[0]
-    val dateFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
+    val dateFormat = remember(locale) { displayFormats.fullDate(locale) }
     val longDayPattern = stringResource(R.string.today_format_long_day)
-    val longDay = remember(locale, longDayPattern) { DateTimeFormatter.ofPattern(longDayPattern, locale) }
+    val longDay = remember(locale, longDayPattern) { displayFormats.date(longDayPattern, locale) }
     var asking by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
 

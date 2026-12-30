@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
-import android.text.format.DateFormat
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -48,7 +47,6 @@ import app.stikling.settings.SettingSwitch
 import app.stikling.settings.SettingsHeading
 import app.stikling.settings.WeekdayChips
 import app.stikling.settings.shortName
-import java.util.Calendar
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -239,20 +237,12 @@ private fun Hint(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** The quarter hours, as the web's select offers them, in the phone's 12 or 24 hour style. */
+/** The quarter hours, as the web's select offers them, in the chosen 12 or 24 hour style. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimeMenu(time: LocalTime, onTime: (LocalTime) -> Unit) {
-    val context = LocalContext.current
-    val format = remember(context) { DateFormat.getTimeFormat(context) }
-    fun label(value: LocalTime): String {
-        val calendar = Calendar.getInstance().apply {
-            clear()
-            set(Calendar.HOUR_OF_DAY, value.hour)
-            set(Calendar.MINUTE, value.minute)
-        }
-        return format.format(calendar.time)
-    }
+    val format = displayFormats.time
+    fun label(value: LocalTime) = format.format(java.time.LocalTime.of(value.hour, value.minute))
     var open by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
     val row = with(LocalDensity.current) { 48.dp.roundToPx() }

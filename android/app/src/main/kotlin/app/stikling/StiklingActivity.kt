@@ -4,6 +4,9 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.platform.compositionContext
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -28,6 +31,12 @@ abstract class StiklingActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Dialogs and sheets inherit the parent composition. Otherwise keep Android’s own animator scale. An activity
+        // that is made again can get the same window, so what the last one left on it always has to go.
+        val root = window.decorView
+        root.compositionContext = if (!shown.reduceMotion) null else root.createLifecycleAwareWindowRecomposer(
+            coroutineContext = object : MotionDurationScale { override val scaleFactor = 0f }, lifecycle = lifecycle,
+        )
         val look = (application as StiklingApplication).look
         // Made again as when the phone is turned, so the open page and what was typed stay
         lifecycleScope.launch {
@@ -49,6 +58,7 @@ private fun Look.over(phone: Configuration): Configuration? {
             TextSize.Larger -> phone.fontScale * 1.15f
             TextSize.Largest -> phone.fontScale * 1.30f
         }
+        language?.let { code -> it.setLocale(java.util.Locale.forLanguageTag(code)) }
         it.uiMode = when (theme) {
             ThemeMode.System -> Configuration.UI_MODE_NIGHT_UNDEFINED
             ThemeMode.Light -> Configuration.UI_MODE_NIGHT_NO

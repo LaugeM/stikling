@@ -18,7 +18,6 @@ import app.stikling.largeText
 import app.stikling.core.media.MediaStore
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.storage.RecordSpace
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -41,14 +40,14 @@ internal class PagePhotos(private val media: MediaStore, val space: RecordSpace,
 
     /** "16 June · The whole plant by the window". */
     @Composable
-    fun caption(photo: PlantPicture, text: DiaryText, today: LocalDate) = listOfNotNull(
-        photo.takenAt?.toLocalDateTime(zone)?.date?.let { text.date(it, today) }, photo.description,
+    fun caption(photo: PlantPicture, text: DiaryText) = listOfNotNull(
+        photo.takenAt?.toLocalDateTime(zone)?.date?.let { text.fullDate(it) }, photo.description,
     ).joinToString(" · ")
 }
 
 /** The plant's photos, one at a time and as large as the page allows, starting with the cover. */
 @Composable
-internal fun Hero(row: List<PlantPicture>, cover: PlantPicture, name: String, text: DiaryText, today: LocalDate, photos: PagePhotos, open: (String) -> Unit) {
+internal fun Hero(row: List<PlantPicture>, cover: PlantPicture, name: String, text: DiaryText, photos: PagePhotos, open: (String) -> Unit) {
     val pager = rememberPagerState(row.indexOf(cover).coerceAtLeast(0)) { row.size }
     var previousCover by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(cover.id) }
     LaunchedEffect(cover.id) {
@@ -63,7 +62,7 @@ internal fun Hero(row: List<PlantPicture>, cover: PlantPicture, name: String, te
                 shape = RoundedCornerShape(14.dp)) { open(row[it].id) }
         }
         // The list can be shorter for a moment after a photo is deleted
-        val caption = row.getOrNull(pager.currentPage)?.let { photos.caption(it, text, today) }.orEmpty()
+        val caption = row.getOrNull(pager.currentPage)?.let { photos.caption(it, text) }.orEmpty()
         val count = if (row.size > 1) stringResource(R.string.plant_page_photo_count, (pager.currentPage + 1).toString(), row.size.toString()) else null
         if (largeText()) Column {
             Meta(caption)

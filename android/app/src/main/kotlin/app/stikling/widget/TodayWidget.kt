@@ -12,6 +12,11 @@ import android.widget.LinearLayout
 import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.core.view.isGone
+import app.stikling.DisplayFormats
+import app.stikling.core.settings.SettingsReader
+import app.stikling.core.settings.DateStyle
+import app.stikling.core.settings.ClockStyle
+import app.stikling.core.sync.latestSettings
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -36,26 +41,37 @@ internal data class WidgetState(
     val counts: String?,
     val action: String?,
     val shortHeading: String = heading,
+    /** Explicit preference, or null when the user follows the phone's language. */
+    val language: String? = null,
 )
 
 internal fun Context.emptyWidget() = WidgetState(getString(R.string.app_name), null, getString(R.string.widget_open))
 
+/** In the app's own language, which can differ from the phone's. */
+internal fun StiklingApplication.emptyWidget() = (this as Context).emptyWidget().copy(language = language)
+
 private suspend fun StiklingApplication.readToday(owner: ActiveRecords, now: Instant, zone: TimeZone): WidgetState {
-    val builder = TodayUiBuilder(resources, getString(R.string.today_language))
+    val store = records.open()
+    // A broadcast can be the first entry after a pull; no activity has to update PersonalLook first.
+    val choices = SettingsReader(store.latestSettings(owner.person, zone)?.data)
+    val wording = displayContext(choices.language)
+    val formats = DisplayFormats(choices.choice("dates", DateStyle.entries) ?: DateStyle.DayFirst,
+        choices.choice("clock", ClockStyle.entries) ?: ClockStyle.TwentyFourHour)
+    val builder = TodayUiBuilder(wording.resources, wording.getString(R.string.today_language), formats)
     val short = builder.shortDate(now.toLocalDateTime(zone).date)
-    return when (val today = builder.load(records.open(), owner, zone, now, backupDays.read(owner.space), readRecords, includeLookBack = false)) {
+    return when (val today = builder.load(store, owner, zone, now, backupDays.read(owner.space), readRecords, includeLookBack = false)) {
         is TodayUi.Ready -> {
             val due = today.todo.firstOrNull { it.action?.round == RoundRequest.Due }
             val action = if (owner.canLog && due != null) {
                 val count = due.rows.size
-                resources.getQuantityString(R.plurals.widget_check, count, count)
+                wording.resources.getQuantityString(R.plurals.widget_check, count, count)
             } else null
             WidgetState(today.date, today.counts, action, short)
         }
         is TodayUi.FirstRun ->
-            WidgetState(today.date, getString(R.string.today_title), getString(R.string.widget_open), short)
-        else -> emptyWidget()
-    }
+            WidgetState(today.date, wording.getString(R.string.today_title), wording.getString(R.string.widget_open), short)
+        else -> wording.emptyWidget()
+    }.copy(language = choices.language)
 }
 
 // Read once for all copies. A slower read must never replace a newer one.
@@ -117,7 +133,8 @@ internal fun WidgetState.views(context: Context, fit: WidgetFit? = null) =
             fit.dateSize?.let { setTextViewTextSize(R.id.widget_date, TypedValue.COMPLEX_UNIT_PX, it) }
             fit.actionSize?.let { setTextViewTextSize(R.id.widget_action, TypedValue.COMPLEX_UNIT_PX, it) }
         }
-        val description = listOfNotNull(context.getString(R.string.today), heading, counts, action).joinToString(". ")
+        val wording = (context.applicationContext as? StiklingApplication)?.displayContext(language) ?: context
+        val description = listOfNotNull(wording.getString(R.string.today), heading, counts, action).joinToString(". ")
         setContentDescription(R.id.widget_card, description)
         setOnClickPendingIntent(R.id.widget_card, ReminderNotification.openToday(context))
     }

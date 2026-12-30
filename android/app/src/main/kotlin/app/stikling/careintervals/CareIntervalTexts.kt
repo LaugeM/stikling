@@ -1,5 +1,6 @@
 package app.stikling.careintervals
 
+import app.stikling.displayFormats
 import android.content.res.Resources
 import app.stikling.R
 import app.stikling.core.care.CareIntervalProblem
@@ -14,7 +15,6 @@ import app.stikling.core.today.CareIntervals
 import app.stikling.core.today.Places
 import kotlinx.datetime.LocalDate
 import java.time.Month
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -146,7 +146,7 @@ internal object CareIntervalTexts {
             val pattern = resources.getString(
                 if (day.year != today.year) R.string.ci_day_month_year_long else R.string.ci_day_month_long,
             )
-            return DateTimeFormatter.ofPattern(pattern, locale)
+            return displayFormats.date(pattern, locale)
                 .format(java.time.LocalDate.of(day.year, day.month.ordinal + 1, day.day))
         }
         return when {

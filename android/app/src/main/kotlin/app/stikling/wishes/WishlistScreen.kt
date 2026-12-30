@@ -1,5 +1,6 @@
 package app.stikling.wishes
 
+import app.stikling.displayFormats
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,7 +69,6 @@ import app.stikling.rooms.LinkButton
 import app.stikling.rooms.Message
 import app.stikling.rooms.PickChip
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
@@ -136,8 +136,7 @@ internal fun WishlistScreen(
     }
     val scroll = rememberKeptGridState(collection.space.id, ready = listing != null && !model.failed)
     val dateFormat = remember(resources) {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-            .withLocale(resources.configuration.locales[0])
+        displayFormats.fullDate(resources.configuration.locales[0])
     }
 
     // The list stays read behind an open page, so it is there on the way back

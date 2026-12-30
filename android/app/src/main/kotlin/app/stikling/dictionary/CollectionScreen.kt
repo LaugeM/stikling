@@ -1,5 +1,6 @@
 package app.stikling.dictionary
 
+import app.stikling.displayFormats
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,7 +50,6 @@ import app.stikling.problems.Panel
 import app.stikling.problems.PrimaryButton
 import app.stikling.problems.QuietButton
 import app.stikling.rememberKeptListState
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
@@ -204,7 +204,7 @@ private fun CountBar(name: String, italic: Boolean, count: String, share: Float,
 private fun since(longest: LongestHeld, today: LocalDate): String {
     val locale = Locale.forLanguageTag(if (stringResource(R.string.today_language) == "da") "da-DK" else "en-GB")
     val pattern = if (longest.yearOnly) "yyyy" else if (longest.monthOnly) "MMMM yyyy" else stringResource(R.string.plant_page_format_day_year)
-    val date = longest.since.toJavaLocalDate().format(DateTimeFormatter.ofPattern(pattern, locale))
+    val date = longest.since.toJavaLocalDate().format(displayFormats.date(pattern, locale))
     val months = longest.months(today)
     val length = when {
         months >= 12 -> pluralStringResource(R.plurals.collection_years, months / 12, months / 12)

@@ -1,7 +1,6 @@
 package app.stikling
 
 import android.os.Looper
-import android.text.format.DateFormat
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
@@ -11,11 +10,11 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.stikling.core.settings.ClockStyle
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.Weekday
 import app.stikling.reminders.ReminderController
 import app.stikling.reminders.ReminderPreferences
-import java.util.Calendar
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
@@ -91,15 +90,28 @@ class NotificationSettingsChangesTest {
 
     @Test
     fun theTimeMenuOpensAtTheChosenTime() {
-        val chosen = Calendar.getInstance().run {
-            clear()
-            set(Calendar.HOUR_OF_DAY, 18)
-            DateFormat.getTimeFormat(app.activity).format(time)
-        }
+        val chosen = "18:00"
         show(NotificationSettingsUi(on = true, time = LocalTime(18, 0)))
 
         app.onNodeWithText(chosen).performClick()
 
         app.onNode(hasText(chosen) and isSelected()).assertIsDisplayed()
+    }
+
+    @Test
+    fun reminderAndSyncUseTheChosenClock() {
+        val today = java.time.LocalDate.now().atTime(14, 5).atZone(java.time.ZoneId.systemDefault())
+        try {
+            Look(clock = ClockStyle.TwelveHour).applyFormats()
+            app.activityRule.scenario.onActivity {
+                it.setContent { StiklingTheme { SyncSection(SyncStatus(lastSuccess = today.toInstant().toEpochMilli())) {} } }
+            }
+            app.onNodeWithText("2:05 PM", substring = true).assertIsDisplayed()
+            show(NotificationSettingsUi(on = true, time = LocalTime(8, 15)))
+            app.onNodeWithText("8:15 AM").performClick()
+            app.onNode(hasText("8:15 AM") and isSelected()).assertIsDisplayed()
+        } finally {
+            Look().applyFormats()
+        }
     }
 }

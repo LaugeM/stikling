@@ -44,13 +44,12 @@ internal fun FavouriteStar(doing: PlantDoing) {
 @Composable
 internal fun StandingLines(doing: PlantDoing) {
     val standing = doing.standing ?: return
-    val today = doing.today
     @Composable
     fun line(text: String) = Text(text, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     if (standing.status == PlantStatus.Active && standing.pottedWith != null) {
         val with = doing.page.pottedWith
-        val since = standing.pottedSince?.let { doing.text.date(it, today) }
+        val since = standing.pottedSince?.let { doing.text.fullDate(it) }
         val name = with?.let { doing.names.plant(it.plant).text }
         val text = when {
             name == null -> stringResource(R.string.plant_actions_potted_with_deleted)
@@ -106,13 +105,13 @@ internal fun quarantineLine(standing: PlantStanding, today: LocalDate, text: Dia
     val day = standing.quarantineDay(today).toString()
     val days = (standing.quarantineDays ?: 14).toString()
     return if (since == today) stringResource(R.string.plant_actions_quarantine_since_today, day, days)
-        else stringResource(R.string.plant_actions_quarantine_since, text.date(since, today), day, days)
+        else stringResource(R.string.plant_actions_quarantine_since, text.fullDate(since), day, days)
 }
 
 @Composable
 internal fun dormantLine(since: LocalDate, today: LocalDate, text: DiaryText): String =
     if (since == today) stringResource(R.string.plant_actions_since_today)
-    else stringResource(R.string.plant_page_since, text.date(since, today)) + (if (largeText()) "\n" else " · ") + text.days(maxOf(0, since.daysUntil(today)))
+    else stringResource(R.string.plant_page_since, text.fullDate(since)) + (if (largeText()) "\n" else " · ") + text.days(maxOf(0, since.daysUntil(today)))
 
 /** A month or a day a flag waits for, as it is written after "from". */
 @Composable
@@ -179,8 +178,8 @@ internal fun MoveCard(doing: PlantDoing, modifier: Modifier = Modifier) {
             Text(stringResource(if (settledOn != null) R.string.plant_actions_move_settled else R.string.plant_actions_move_going, medium),
                 Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             val weeks = move.weeksToSettle
-            Meta(if (settledOn != null && weeks != null) pluralStringResource(R.plurals.plant_actions_move_after, weeks, weeks.toString()) + " · " + text.date(settledOn, today)
-                else stringResource(R.string.plant_actions_move_week, text.date(move.since, today), move.week(today).toString()))
+            Meta(if (settledOn != null && weeks != null) pluralStringResource(R.plurals.plant_actions_move_after, weeks, weeks.toString()) + " · " + text.fullDate(settledOn)
+                else stringResource(R.string.plant_actions_move_week, text.shortDay(move.since), move.week(today).toString()))
             for (step in MoveStep.entries) Step(doing, move, step)
             if (settledOn == null && doing.canEdit) {
                 if (!asking) LinkButton(stringResource(R.string.plant_actions_stop), { asking = true }, Modifier.offset(x = (-12).dp), enabled = !doing.busy)
@@ -202,7 +201,7 @@ private fun Step(doing: PlantDoing, move: MoveOver, step: MoveStep) {
     val on = move.steps[step]
     val name = stringResource(step.label)
     val change = stringResource(R.string.plant_actions_step_day, name)
-    val day = on?.let { doing.text.date(it, doing.today) }
+    val day = on?.let { doing.text.fullDate(it) }
     val box: @Composable (Modifier) -> Unit = { modifier ->
         Row(modifier.toggleable(on != null, doing.canEdit && !doing.busy, Role.Checkbox) {
             if (on == null) doing.now(PlantAction.SetStep(move.since, step, null, doing.today)) else doing.openStep(step, on)
@@ -229,10 +228,10 @@ private fun Step(doing: PlantDoing, move: MoveOver, step: MoveStep) {
 
 /** How the move to semi-hydro went, for the plant's facts once it has settled. */
 @Composable
-internal fun movedLine(standing: PlantStanding, today: LocalDate, text: DiaryText): String? {
+internal fun movedLine(standing: PlantStanding, text: DiaryText): String? {
     val move = standing.move ?: return null
     val settledOn = move.settledOn ?: return null
     val weeks = move.weeksToSettle ?: return null
     return pluralStringResource(R.plurals.plant_actions_moved_after, weeks, move.to?.let(text::medium) ?: stringResource(R.string.plant_actions_semihydro),
-        weeks.toString(), text.date(settledOn, today))
+        weeks.toString(), text.fullDate(settledOn))
 }

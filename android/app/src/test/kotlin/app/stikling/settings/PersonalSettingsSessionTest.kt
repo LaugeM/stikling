@@ -98,6 +98,29 @@ class PersonalSettingsSessionTest {
     }
 
     @Test
+    fun aHelperCanChooseDisplayOptionsOffline() = runBlocking {
+        val active = signedIn(CollectionRole.Helper)
+        pulled(active, null)
+        val session = session(active)
+        session.choose(PersonalSetting.HighContrast) { setHighContrast(true) }
+        session.choose(PersonalSetting.ReduceMotion) { setReduceMotion(true) }
+        session.choose(PersonalSetting.LargeButtons) { setLargeButtons(true) }
+        session.choose(PersonalSetting.Language) { setLanguage("da") }
+        session.choose(PersonalSetting.EverydayNames) { setEverydayNames(app.stikling.core.settings.EverydayNameLanguage.English) }
+        session.choose(PersonalSetting.Dates) { setDates(app.stikling.core.settings.DateStyle.YearFirst) }
+        session.choose(PersonalSetting.Clock) { setClock(app.stikling.core.settings.ClockStyle.TwelveHour) }
+        session.choose(PersonalSetting.RecentChangesDays) { setRecentChangesDays(0) }
+        session.load()
+        val page = checkNotNull(session.state.value.page)
+        assertTrue(page.highContrast && page.reduceMotion && page.largeButtons)
+        assertEquals("da", page.language)
+        assertEquals("English", page.everydayNames?.name)
+        assertEquals("YearFirst", page.dates.name)
+        assertEquals("TwelveHour", page.clock.name)
+        assertEquals(0, page.recentChangesDays)
+    }
+
+    @Test
     fun pickingTheSameAgainWritesNothing() = runBlocking {
         val session = session()
         session.choose(PersonalSetting.DailyRound) { setDailyRound(false) }

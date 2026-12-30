@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.compositionContext
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -39,6 +40,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -62,11 +64,11 @@ class PersonalLookTest {
     @After
     fun closeTheStore() = runBlocking { app.records.close() }
 
-    private fun page(theme: ThemeMode, size: TextSize) = PersonalSettingsUi(SyncedSettingsPage(
+    private fun page(theme: ThemeMode, size: TextSize, reduceMotion: Boolean = false) = PersonalSettingsUi(SyncedSettingsPage(
         LengthUnit.Centimetres, TemperatureUnit.Celsius, photoReminder = false, goodMonthsLine = false,
         stocktakeReminder = false, promisesOnToday = null, wateringReminder = false, outerPotMinutes = 0, dailyRound = false,
         roundDays = emptyList(), latitude = null, firstFrost = null, lastFrost = null, potWarningCm = "5", cleanWeeks = 4,
-        quarantineDays = 14, quarantineNewPlants = false, theme = theme, textSize = size,
+        quarantineDays = 14, quarantineNewPlants = false, theme = theme, textSize = size, reduceMotion = reduceMotion,
     ))
 
     private fun choose(theme: ThemeMode, size: TextSize = TextSize.Normal, active: ActiveRecords = ActiveRecords()) =
@@ -109,6 +111,34 @@ class PersonalLookTest {
         val before = heights()
         choose(ThemeMode.System, TextSize.Largest)
         heights().zip(before).forEach { (large, normal) -> assertTrue("$large, $normal", large > normal) }
+    }
+
+    @Test
+    fun danishAndLargeTargetsReachDialogsWithoutScalingText() {
+        val ui = page(ThemeMode.Dark, TextSize.Normal)
+        app.look.follow(ActiveRecords(), ui.copy(page = checkNotNull(ui.page).copy(
+            largeButtons = true, highContrast = true, language = "da", reduceMotion = true,
+        )))
+        val controller = Robolectric.buildActivity(JoinActivity::class.java).setup()
+        val activity = controller.get()
+        assertEquals("da", activity.getString(R.string.today_language))
+        assertEquals("da", app.getString(R.string.today_language))
+        val values = mutableMapOf<String, Float>()
+        @Composable fun Sample(key: String) {
+            values[key] = androidx.compose.material3.LocalMinimumInteractiveComponentSize.current.value
+            assertEquals(androidx.compose.ui.graphics.Color.White, androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
+            Text(key)
+        }
+        activity.setContent {
+            StiklingTheme {
+                Sample("page")
+                AlertDialog({}, {}, text = { Sample("dialog") })
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(mapOf("page" to 56f, "dialog" to 56f), values)
+        assertEquals(app.resources.configuration.fontScale, activity.resources.configuration.fontScale, 0.001f)
+        controller.pause().stop().destroy()
     }
 
     @Test
@@ -161,6 +191,32 @@ class PersonalLookTest {
         compose.waitForIdle()
         assertTrue(controller.get().night)
         assertTrue("$background", background < 0.1f)
+    }
+
+    @Test
+    fun turningLessMotionOffRecreatesTheActivityWithAWorkingWindow() {
+        app.look.follow(ActiveRecords(), page(ThemeMode.System, TextSize.Normal, reduceMotion = true))
+        val controller = Robolectric.buildActivity(JoinActivity::class.java).setup()
+        val first = controller.get()
+        val previous = checkNotNull(first.window.decorView.compositionContext)
+        choose(ThemeMode.System)
+        compose.waitUntil(10_000) {
+            compose.waitForIdle()
+            controller.get() !== first
+        }
+        val next = controller.get()
+        assertNotSame(previous, next.window.decorView.compositionContext)
+        next.setContent { Text("Motion restored") }
+        compose.onNodeWithText("Motion restored").assertExists()
+        controller.pause().stop().destroy()
+
+        // Robolectric can give the new activity a fresh window. Also check Android's reused window case.
+        val reused = Robolectric.buildActivity(JoinActivity::class.java)
+        val window = reused.get().window.decorView
+        window.compositionContext = previous
+        reused.setup()
+        assertNull(window.compositionContext)
+        reused.pause().stop().destroy()
     }
 
     @Test

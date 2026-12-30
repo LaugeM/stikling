@@ -3,6 +3,14 @@ package app.stikling
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -129,7 +137,18 @@ fun StiklingTheme(
     content: @Composable () -> Unit,
 ) {
     val palette = if (dark) Dark else Light
-    val colors = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val look = (LocalContext.current.applicationContext as? StiklingApplication)?.look?.state?.collectAsStateWithLifecycle()?.value
+    val colors = if (look?.highContrast == true) {
+        val ink = if (dark) Color.White else Color.Black
+        val paper = if (dark) Color.Black else Color.White
+        val action = if (dark) Color(0xFFA3F5BB) else Color(0xFF004621)
+        palette.copy(
+            primary = action, onPrimary = paper, secondary = action, onSecondary = paper,
+            onBackground = ink, onSurface = ink, onSurfaceVariant = ink, outline = ink, outlineVariant = ink,
+            onPrimaryContainer = ink, onSecondaryContainer = ink, onTertiaryContainer = ink,
+            onErrorContainer = ink, background = paper, surface = paper,
+        )
+    } else if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val context = LocalContext.current
         val system = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         system.copy(
@@ -141,5 +160,17 @@ fun StiklingTheme(
     } else {
         palette
     }
-    MaterialTheme(colorScheme = colors, typography = PottingBenchTypography, content = content)
+    val view = LocalViewConfiguration.current
+    val large = look?.largeButtons == true
+    val targets = remember(view, large) {
+        if (!large) view else object : ViewConfiguration by view {
+            override val minimumTouchTargetSize = DpSize(56.dp, 56.dp)
+        }
+    }
+    CompositionLocalProvider(
+        LocalViewConfiguration provides targets,
+        LocalMinimumInteractiveComponentSize provides if (large) 56.dp else LocalMinimumInteractiveComponentSize.current,
+    ) {
+        MaterialTheme(colorScheme = colors, typography = PottingBenchTypography, content = content)
+    }
 }

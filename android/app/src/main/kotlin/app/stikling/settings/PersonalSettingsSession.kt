@@ -24,6 +24,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 internal enum class PersonalSetting {
+    HighContrast, ReduceMotion, LargeButtons, Language, EverydayNames, Dates, Clock, RecentChangesDays,
     ThemeMode, TextSize, Lengths, Temperatures, PhotoReminder, GoodMonthsLine, StocktakeReminder, PromisesOnToday, WateringReminder, OuterPot,
     KeepScreenOn, DailyRound, RoundDays, Latitude, FirstFrost, LastFrost, PotWarning, CleanWeeks, QuarantineLength, QuarantineNewPlants, EasyDay,
 }
