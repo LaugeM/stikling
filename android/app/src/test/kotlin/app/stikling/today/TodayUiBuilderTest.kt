@@ -228,6 +228,7 @@ class TodayUiBuilderTest {
         assertTrue(back.lead.startsWith("7 days away. "))
         assertEquals("Flagged: Brown tips · 5 days ago", back.rows.single().meta)
         assertNotNull(ui.section("attention"))
+        assertEquals("plant:${id(1)}", ui.section("attention").rows.single().open)
         assertNull(ui.worthALook)
     }
 
