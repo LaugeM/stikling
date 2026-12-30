@@ -36,7 +36,7 @@
     <string name="offer_text_swapplantcount">%1$s ×%2$s</string>
     <string name="offer_text_swaptilecuttings_one">%1$s cutting, %2$s</string>
     <string name="offer_text_swaptilecuttings_other">%1$s cuttings, %2$s</string>
-    <string name="offer_text_swaptileplants">%1$s plants</string>
+    <string name="offer_text_swaptileplants">%1$d plants</string>
     <string name="offer_text_swaptileplant">Plant</string>
     <string name="offer_text_swapreservedfor">, reserved for %1$s</string>
     <string name="offer_text_swapreservednameprice">%1$s (%2$s)</string>
