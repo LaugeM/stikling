@@ -36,6 +36,68 @@ open class PropagationListTest {
     }
 
     @Test
+    fun aSharedResultIncludesFilteredOutBatchesAndOnlyChosenOwnPhotos() = runTest {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+        val (store, space) = listStore(Json.parseToJsonElement("""{
+            "propagations":[
+                {"id":"${id(1)}","experiment":"Tray","medium":"Water","initialCount":5,"splitOffCount":1,"failedCount":1,
+                 "startedOn":"2026-03-01","rootedOn":"2026-03-05","coverPhotoId":"${id(4)}"},
+                {"id":"${id(2)}","experiment":"tray","medium":"Water","stage":"Done","initialCount":2,
+                 "startedOn":"2026-03-01","rootedOn":"2026-03-06","coverPhotoId":"${id(5)}"},
+                {"id":"${id(3)}","experiment":"TRAY","medium":"Soil","initialCount":3,"startedOn":"2026-03-01"}],
+            "photos":[
+                {"id":"${id(4)}","subjectType":"Propagation","subjectId":"${id(1)}","isReference":true},
+                {"id":"${id(5)}","subjectType":"Propagation","subjectId":"${id(2)}","frame":{"x":0.2}}]
+        }""").jsonObject)
+        val list = PropagationLoader(store, space, TimeZone.UTC).load(LocalDate(2026, 4, 6), "en")
+        val result = assertNotNull(list.experimentResult("tray", "en"))
+        assertTrue(result.running)
+        assertFalse(result.seeds)
+        val water = result.rows.first()
+        assertEquals(GrowingMedium.Water, water.medium)
+        assertEquals(5, water.rooted)
+        assertEquals(6, water.total)
+        assertEquals(5, water.averageDays)
+        assertEquals(id(5), water.photo?.id)
+        assertEquals(0.2, water.photo?.frame?.x)
+        assertEquals(MediumResult(GrowingMedium.Soil, 0, 3, null, null), result.rows.last())
+        assertNull(list.experimentResult("gone", "en"))
+    }
+
+    @Test
+    fun manyCrossesReadTheParentListOnlyALinearNumberOfTimes() = runTest {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+        val size = 40
+        val rows = (1..size)
+        val props = rows.joinToString { """{"id":"${id(it)}","seedLotId":"${id(100 + it)}","type":"Seed"}""" }
+        val lots = rows.joinToString { """{"id":"${id(100 + it)}","crossId":"${id(200 + it)}"}""" }
+        val crosses = rows.joinToString {
+            """{"id":"${id(200 + it)}","podParentPlantId":"${id(300 + it)}","pollenParentName":"Beta","pollinatedOn":"2026-01-03"}"""
+        }
+        val plants = rows.joinToString { """{"id":"${id(300 + it)}","nickname":"Plant $it"}""" }
+        val (base, space) = listStore(Json.parseToJsonElement("""{
+            "propagations":[$props],"seedLots":[$lots],"crosses":[$crosses],"plants":[$plants]
+        }""").jsonObject)
+        var reads = 0
+        val store = object : RecordStore by base {
+            override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord> {
+                val found = base.findMany(space, kind, ids)
+                if (kind != "plants") return found
+                return object : AbstractList<RawRecord>() {
+                    override val size get() = found.size
+                    override fun get(index: Int): RawRecord {
+                        reads++
+                        return found[index]
+                    }
+                }
+            }
+        }
+        val batches = PropagationLoader(store, space, TimeZone.UTC).load(LocalDate(2026, 4, 6), "en").filter(Progress.All)
+        assertEquals(size, batches.count { it.parentIsCross })
+        assertTrue(reads <= size * 3, "Read $reads parent rows for $size crosses")
+    }
+
+    @Test
     fun namedExperimentsOrderAndCompareTheVisibleBatchesLikeTheWeb() = runTest {
         fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
         fun row(n: Int, x: String) = """{"id":"${id(n)}",$x}"""

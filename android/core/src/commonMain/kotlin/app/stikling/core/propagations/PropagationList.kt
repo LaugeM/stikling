@@ -7,6 +7,8 @@ import app.stikling.core.model.*
 import app.stikling.core.names.EverydayNameBook
 import app.stikling.core.names.PlantNames
 import app.stikling.core.stock.storedDecimal
+import app.stikling.core.stats.YearPhoto
+import app.stikling.core.stats.yearPhotoFrame
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
@@ -24,7 +26,7 @@ import kotlinx.serialization.json.*
 
 enum class Progress { Active, Finished, All }
 
-data class BatchPhoto(val id: String, val takenAt: Instant?, val description: String?)
+data class BatchPhoto(val id: String, val takenAt: Instant?, val description: String?, val frame: YearPhoto? = null)
 
 /** Only the record store holds a complete record. These values are for display. */
 class Batch internal constructor(
@@ -80,7 +82,8 @@ class Batch internal constructor(
     val dryingHours = fields.int("driedForHours")
     val container = fields.text("container")
     val notes = fields.text("notes")
-    val cover = photos.find { it.id == fields.id("coverPhotoId") } ?: photos.firstOrNull()
+    internal val chosenCover = fields.id("coverPhotoId")?.let { id -> photos.find { it.id == id } }
+    val cover = chosenCover ?: photos.firstOrNull()
 
     private val searchable = with(propagation) {
         listOfNotNull(nickname, genus, species, cultivar, nameNote, botanical, source, everyday).joinToString(" ").searchText()
@@ -158,10 +161,11 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
         val nameRows = if (parents.isEmpty()) emptyList() else store.findMany(space, RecordKinds.plants.name, parents)
         val names = nameRows.mapNotNull { reader.read<Plant>(it.data) }.associate { it.id to it.displayName(language) }
         // The full name is computed as on the breeding pages, one cross at a time, so an unreadable one only loses its own.
+        val parentsById = nameRows.associateBy { it.key.id }
         val crossNames = crosses.mapNotNull { cross ->
             val its = listOfNotNull(cross.data.id("podParentPlantId"), cross.data.id("pollenParentPlantId"))
             try {
-                BreedingPages(space, nameRows.filter { it.key.id in its } + cross, zone, language, CollectionRole.Viewer)
+                BreedingPages(space, its.distinct().mapNotNull(parentsById::get) + cross, zone, language, CollectionRole.Viewer)
                     .crosses.singleOrNull()?.let { cross.key.id to it.fullName }
             } catch (_: IllegalArgumentException) {
                 null
@@ -173,7 +177,8 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
             val data = raw.data
             val subject = data.id("subjectId") ?: return@select null
             if (subject !in ids || !data.ownEntry()) return@select null
-            (subject to data.flag("isReference")) to BatchPhoto(raw.key.id, timestamp(data.text("takenAt"), zone), data.text("description"))
+            (subject to data.flag("isReference")) to BatchPhoto(raw.key.id, timestamp(data.text("takenAt"), zone), data.text("description"),
+                (data.webField("frame") as? JsonObject)?.let { yearPhotoFrame(raw.key.id, it) })
         }.groupBy({ it.first }, { it.second })
         return PropagationList(batches.map { (p, fields) ->
             val plant = names[fields.id("parentPlantId")]

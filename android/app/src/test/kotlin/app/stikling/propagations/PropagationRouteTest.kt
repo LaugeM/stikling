@@ -114,6 +114,53 @@ class PropagationRouteTest {
     }
 
     @Test
+    fun sharingAnExperimentOffersTheWholeResultAndFinishedBatchesKeepTheirAge() {
+        val first = RawRecord.read(main, "propagations",
+            """{"id":"$id","nickname":"Fern","experiment":"Tray","startedOn":"2026-03-01","medium":"Water","stage":"Failed"}""")
+        val second = RawRecord.read(main, "propagations",
+            """{"id":"$photo","nickname":"Mint","experiment":"tray","startedOn":"2026-03-02","medium":"Soil"}""")
+        runBlocking { app.records.open().saveLocal(listOf(first, second)) }
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Search propagations")
+        val list = ui.onNode(hasScrollToIndexAction())
+        list.performScrollToKey("experiment:tray")
+        ui.onNodeWithContentDescription("Share tray as a picture").assertDoesNotExist()
+        list.performScrollToIndex(0)
+        ui.onNodeWithText("All").performClick()
+        waitFor("Tray (2 batches)")
+        list.performScrollToKey(id)
+        val days = ChronoUnit.DAYS.between(LocalDate.parse("2026-03-01"), LocalDate.now())
+        ui.onNodeWithText("$days days").assertExists()
+        list.performScrollToKey("experiment:Tray")
+        ui.onNodeWithContentDescription("Share Tray as a picture").performClick()
+        waitFor("Save")
+        ui.waitUntil(10_000) {
+            ui.onAllNodesWithContentDescription("How many rooted so far", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNodeWithContentDescription("Water, 0 of 1", substring = true).assertExists()
+        ui.onNodeWithContentDescription("Soil, 0 of 1", substring = true).assertExists()
+    }
+
+    @Test
+    fun onlyTheLatestSearchCanPublishItsExperimentRows() {
+        val rows = (1..1000).map { n ->
+            val key = "fe200000-0000-4000-8000-" + n.toString().padStart(12, '0')
+            val name = if (n == 1000) "Fern" else "Mint"
+            RawRecord.read(main, "propagations",
+                """{"id":"$key","nickname":"$name","experiment":"Tray","startedOn":"2026-03-01"}""")
+        }
+        runBlocking { app.records.open().saveLocal(rows) }
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Search propagations")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Mint")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Fern")
+        waitFor("Tray (1 batch)")
+        ui.onNode(hasScrollToIndexAction()).performScrollToKey("experiment:Tray")
+        waitFor("Fern")
+        ui.onNodeWithText("Mint").assertDoesNotExist()
+    }
+
+    @Test
     fun theExperimentComparesFilteredBatchesButSelectStillPicksIndividualLabels() {
         val otherId = "fe200000-0000-4000-8000-000000000002"
         val first = RawRecord.read(main, "propagations", """{"id":"$id","nickname":"First cutting","experiment":"Tray","startedOn":"2026-03-01","medium":"Water"}""")
@@ -365,7 +412,7 @@ class PropagationRouteTest {
         val days = ChronoUnit.DAYS.between(LocalDate.parse("2026-03-01"), LocalDate.now())
         ui.onNodeWithText("$days days").assertExists()
         ui.onNode(hasSetTextAction()).performTextInput("Mint")
-        ui.onNodeWithText("No propagations match.").assertExists()
+        waitFor("No propagations match.")
         ui.onNodeWithText("Clear search").performClick()
         ui.onNode(hasSetTextAction()).performTextInput("Bas")
         ui.onNodeWithText("Basil").performClick()

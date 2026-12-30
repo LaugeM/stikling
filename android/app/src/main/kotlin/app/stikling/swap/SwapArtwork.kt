@@ -34,7 +34,7 @@ import kotlin.math.min
 /** One tile of the swap list picture: a photo with a name and a count under it.
  * [propagation] is true for cuttings, false for plants, as the tone on the share card. */
 internal data class SwapTile(val name: String, val detail: String, val propagation: Boolean, val photoId: String?,
-    val frame: app.stikling.core.stats.YearPhoto? = null)
+    val frame: app.stikling.core.stats.YearPhoto? = null, val days: Int? = null)
 
 /** The size of a swap list picture. [maxTiles] is how many tiles fit on one picture. */
 internal enum class SwapPictureFormat(val width: Int, val height: Int, val maxTiles: Int, val label: String) {
@@ -44,7 +44,10 @@ internal enum class SwapPictureFormat(val width: Int, val height: Int, val maxTi
 }
 
 /** One picture of the swap list. [line] is "1 of 3" when the list is split over several pictures, else null. */
-internal data class SwapArtwork(val format: SwapPictureFormat, val title: String, val line: String?, val tiles: List<SwapTile>)
+internal data class SwapArtwork(val format: SwapPictureFormat, val title: String, val line: String?, val tiles: List<SwapTile>,
+    val experiment: Boolean = false, val more: String? = null) {
+    fun fileName(index: Int, count: Int) = if (experiment) "stikling-experiment-result.jpg" else swapFileName(index, count)
+}
 
 internal data class DrawnSwapArtwork(val bitmap: Bitmap, val missing: Int)
 
@@ -134,6 +137,11 @@ internal suspend fun drawSwapArtwork(spec: SwapArtwork, width: Int,
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         canvas.drawColor(SWAP_PAPER)
 
+        if (spec.experiment) {
+            canvas.scale(scale, scale)
+            return DrawnSwapArtwork(image, drawExperiment(canvas, spec, readPhoto))
+        }
+
         // The title band at the bottom, as paintPhotoCard lays it out on the web.
         val bandPadTop = 60 * scale
         val bandPadBottom = 52 * scale
@@ -192,17 +200,7 @@ internal suspend fun drawSwapArtwork(spec: SwapArtwork, width: Int,
                         drawPlantIcon(canvas, rect.left + (cw - extent) / 2, rect.top + (photoHeight - extent) / 2,
                             extent, if (tile.propagation) SWAP_POTTING_GREEN else SWAP_CLAY)
                     } else {
-                        // Cover-crop: scale to fill the cell, using the focus and zoom chosen for the cover.
-                        val ratio = max(rect.width() / bitmap.width, rect.height() / bitmap.height) * (tile.frame?.zoom?.toFloat() ?: 1f)
-                        val sw = bitmap.width * ratio
-                        val sh = bitmap.height * ratio
-                        val dx = (rect.width() / 2 - sw * (tile.frame?.x?.toFloat() ?: .5f)).coerceIn(min(0f, rect.width() - sw), 0f)
-                        val dy = (rect.height() / 2 - sh * (tile.frame?.y?.toFloat() ?: .5f)).coerceIn(min(0f, rect.height() - sh), 0f)
-                        canvas.save()
-                        canvas.clipRect(rect)
-                        canvas.drawBitmap(bitmap, null,
-                            RectF(rect.left + dx, rect.top + dy, rect.left + dx + sw, rect.top + dy + sh), paint)
-                        canvas.restore()
+                        drawCover(canvas, rect, bitmap, tile, paint)
                     }
 
                     // The text strip under the photo.
@@ -293,7 +291,7 @@ internal class SwapFiles(private val media: SwapMediaAccess) {
         try {
             specs.mapIndexed { index, spec ->
                 media.checkOwner()
-                val output = File(folder, swapFileName(index, specs.size))
+                val output = File(folder, spec.fileName(index, specs.size))
                 val picture = drawSwapArtwork(spec, spec.format.width, media::photo).bitmap
                 try { output.outputStream().use { check(picture.compress(Bitmap.CompressFormat.JPEG, 94, it)) } }
                 finally { picture.recycle() }
@@ -326,4 +324,59 @@ internal class SwapFiles(private val media: SwapMediaAccess) {
         cleanYearCopies(media.app.cacheDir)
         return File(root, UUID.randomUUID().toString()).apply { check(mkdir()) }
     }
+}
+
+private fun drawCover(canvas: Canvas, rect: RectF, bitmap: Bitmap, tile: SwapTile, paint: Paint) {
+    // Cover-crop: scale to fill the cell, using the focus and zoom chosen for the cover.
+    val ratio = max(rect.width() / bitmap.width, rect.height() / bitmap.height) * (tile.frame?.zoom?.toFloat() ?: 1f)
+    val sw = bitmap.width * ratio
+    val sh = bitmap.height * ratio
+    val dx = (rect.width() / 2 - sw * (tile.frame?.x?.toFloat() ?: .5f)).coerceIn(min(0f, rect.width() - sw), 0f)
+    val dy = (rect.height() / 2 - sh * (tile.frame?.y?.toFloat() ?: .5f)).coerceIn(min(0f, rect.height() - sh), 0f)
+    canvas.save()
+    canvas.clipRect(rect)
+    canvas.drawBitmap(bitmap, null,
+        RectF(rect.left + dx, rect.top + dy, rect.left + dx + sw, rect.top + dy + sh), paint)
+    canvas.restore()
+}
+
+/** One row per medium. The bar compares average days to root, separately from the success rate. */
+private suspend fun drawExperiment(canvas: Canvas, spec: SwapArtwork, readPhoto: suspend (String) -> Bitmap?): Int {
+    val ink = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    fun line(value: String, x: Float, y: Float, width: Float, size: Float, color: Int, bold: Boolean = false) {
+        ink.color = color
+        ink.textSize = size
+        ink.typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+        val fitted = android.text.TextUtils.ellipsize(value.replace('\n', ' '), ink, width, android.text.TextUtils.TruncateAt.END)
+        canvas.drawText(fitted.toString(), x, y, ink)
+    }
+    line(spec.line.orEmpty(), 60f, 84f, 960f, 36f, SWAP_POTTING_GREEN, true)
+    line(spec.title, 60f, 165f, 960f, 60f, SWAP_INK, true)
+    val height = spec.format.height.toFloat()
+    val step = min(220f, (height - 320f) / spec.tiles.size)
+    val longest = max(1, spec.tiles.maxOf { it.days ?: 0 })
+    var missing = 0
+    for ((i, tile) in spec.tiles.withIndex()) {
+        currentCoroutineContext().ensureActive()
+        val top = 210f + i * step
+        val edge = step - 20f
+        val rect = RectF(60f, top, 60f + edge, top + edge)
+        val photo = tile.photoId?.let { readPhoto(it) }
+        if (photo == null) {
+            if (tile.photoId != null) missing++
+            ink.color = SWAP_LEAF_TINT
+            canvas.drawRect(rect, ink)
+            drawPlantIcon(canvas, rect.left + edge * .25f, top + edge * .25f, edge * .5f, SWAP_POTTING_GREEN)
+        } else drawCover(canvas, rect, photo, tile, ink)
+        val x = rect.right + 30f
+        line(tile.name, x, top + 39f, 1020f - x, 38f, SWAP_INK, true)
+        line(tile.detail, x, top + 82f, 1020f - x, 32f, SWAP_MUTED)
+        tile.days?.let {
+            ink.color = SWAP_POTTING_GREEN
+            canvas.drawRoundRect(x, top + 96f, x + (1020f - x) * it / longest, top + 108f, 6f, 6f, ink)
+        }
+    }
+    spec.more?.let { line(it, 60f, height - 60f, 700f, 32f, SWAP_MUTED) }
+    line("Stikling", 880f, height - 60f, 180f, 34f, SWAP_POTTING_GREEN, true)
+    return missing
 }

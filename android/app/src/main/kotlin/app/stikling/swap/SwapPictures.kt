@@ -36,7 +36,8 @@ import kotlinx.coroutines.withContext
  * [collection] is the collection the tiles were read from; its photos are only read from that space.
  * [tiles] are the filtered, localized tiles the caller built; no subject records are queried here. */
 @Composable
-internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, owner: String) {
+internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, owner: String,
+    experimentName: String? = null, kicker: String? = null) {
     val context = LocalContext.current
     val app = context.applicationContext as StiklingApplication
     val media = remember(collection) {
@@ -53,12 +54,20 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, own
         mutableStateOf(prefs.getString("swap-format", SwapPictureFormat.Square.name) ?: SwapPictureFormat.Square.name)
     }
     val format = SwapPictureFormat.entries.firstOrNull { it.name == formatName } ?: SwapPictureFormat.Square
-    val title = stringResource(R.string.swap_pictures_title)
+    val title = experimentName ?: stringResource(R.string.swap_pictures_title)
     val res = context.resources
 
     val pages = remember(tiles, format) { splitSwapTiles(tiles, format) }
-    val specs = remember(pages, format, title) {
-        pages.mapIndexed { index, page ->
+    val specs = remember(pages, format, title, kicker, experimentName) {
+        if (experimentName != null) {
+            val limit = when (format) {
+                SwapPictureFormat.Square -> 5
+                SwapPictureFormat.Portrait -> 7
+                SwapPictureFormat.Story -> 8
+            }
+            val more = if (tiles.size > limit) res.getString(R.string.prop_result_more, tiles.size - limit) else null
+            listOf(SwapArtwork(format, title, kicker, tiles.take(limit), experiment = true, more = more))
+        } else pages.mapIndexed { index, page ->
             SwapArtwork(format, title,
                 if (pages.size > 1) res.getString(R.string.swap_pictures_page, index + 1, pages.size) else null,
                 page)
@@ -72,12 +81,13 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, own
     var missing by remember { mutableStateOf(0) }
     var pendingFolder by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingIdentity by rememberSaveable { mutableStateOf<String?>(null) }
+    val shown = remember(specs) { specs.flatMap { it.tiles } }
     val identity = remember(specs, collection, owner) {
-        yearFingerprint(listOf(collection.space.id, owner, format.name, title) +
-            tiles.flatMap { listOf(it.name, it.detail, it.photoId, it.frame.toString(), it.propagation.toString()) })
+        yearFingerprint(listOf(collection.space.id, owner, format.name, title, kicker, specs.firstOrNull()?.more) +
+            shown.flatMap { listOf(it.days?.toString(), it.name, it.detail, it.photoId, it.frame.toString(), it.propagation.toString()) })
     }
     suspend fun fingerprint() = withContext(Dispatchers.IO) {
-        yearFingerprint(listOf(identity, media.photoIdentity(tiles.mapNotNull { it.photoId }.distinct())))
+        yearFingerprint(listOf(identity, media.photoIdentity(shown.mapNotNull { it.photoId }.distinct())))
     }
     var previewIdentity by remember(specs, media) { mutableStateOf<String?>(null) }
     val busy = working != null || pendingFolder != null
@@ -126,7 +136,7 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, own
                 withContext(Dispatchers.IO) {
                     media.checkOwner()
                     check(approved == fingerprint())
-                    val files = specs.indices.map { File(requireNotNull(folder), swapFileName(it, specs.size)) }
+                    val files = specs.indices.map { File(requireNotNull(folder), specs[it].fileName(it, specs.size)) }
                     check(files.all { it.isFile })
                     if (files.isEmpty()) throw IllegalStateException("No file to save.")
                     val file = if (files.size == 1) files.single() else exporter.archive(files)
@@ -177,7 +187,9 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, own
         val place = Modifier.fillMaxWidth().aspectRatio(format.width.toFloat() / format.height)
         if (drawing) Spacer(place)
         drawn?.forEachIndexed { index, picture ->
-            val description = stringResource(R.string.swap_pictures_alt, index + 1, drawn!!.size)
+            val description = if (experimentName != null) listOfNotNull(title, kicker,
+                shown.joinToString(". ") { "${it.name}, ${it.detail}" }, specs.single().more).joinToString(". ")
+            else stringResource(R.string.swap_pictures_alt, index + 1, drawn!!.size)
             Image(picture.bitmap.asImageBitmap(), contentDescription = description,
                 modifier = place.semantics { contentDescription = description })
         }

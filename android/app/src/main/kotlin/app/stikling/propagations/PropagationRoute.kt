@@ -5,6 +5,12 @@ import app.stikling.mentions.*
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.contentDescription
+import app.stikling.FormSheet
+import app.stikling.numbers.yearOwnerIdentity
+import app.stikling.swap.SwapPictures
+import app.stikling.swap.SwapTile
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.rememberScrollState
@@ -195,8 +201,8 @@ internal fun PropagationRoute(
                 val loader = PropagationLoader(store, view.space, zone)
                 // The everyday names follow the language chosen in the settings, not the app's.
                 val named = if (active != null) store.everydayLanguage(active, language, zone) else language
-                loader to loader.load(Clock.System.now().toLocalDateTime(zone).date, language, app.names.everyday(named))
-            }) { (loader, list) ->
+                Triple(loader, loader.load(Clock.System.now().toLocalDateTime(zone).date, language, app.names.everyday(named)), view)
+            }) { (loader, list, loadedView) ->
                 // A picked propagation that is gone is dropped, and an empty list leaves select mode
                 LaunchedEffect(list) {
                     val available = list.filter(Progress.All).map { it.id }.toSet()
@@ -259,7 +265,6 @@ internal fun PropagationRoute(
                     }
                     return@Load
                 }
-                val rows = remember(list, progress, search) { list.filter(progress, search) }
                 val batch = remember(list, selected) { list.filter(Progress.All).find { it.id == selected } }
                 val photos = remember { LocalPhotos(app.media, view.space, zone) { app.sync.fetchFullPhoto(view.space, it) } }
                 BoxWithConstraints(Modifier.widthIn(max = 1200.dp).fillMaxSize().imePadding()) {
@@ -267,38 +272,54 @@ internal fun PropagationRoute(
                     Row(Modifier.align(Alignment.TopCenter).widthIn(max = if (split) 1200.dp else 660.dp).fillMaxSize()) {
                         if (selected == null || split) {
                             Column(Modifier.weight(1f)) {
-                                BatchList(rows, list::slowerThanUsual, search, progress, selected, state, text, photos,
-                                    Modifier.fillMaxWidth().weight(1f), add,
-                                    onImport = openImport,
-                                    breeding = swapAndBook,
-                                    selecting = selecting, picked = picked,
-                                    onSelecting = {
-                                        selecting = !selecting
-                                        if (!selecting) picked = emptyList()
-                                    },
-                                    onPicked = { id -> picked = if (id in picked) picked - id else picked + id },
-                                    onFilter = { query, filter ->
-                                        search = query
-                                        progress = filter
-                                        scope.launch { state.scrollToItem(0) }
-                                    },
-                                    onOpen = { next ->
-                                        if (next != selected) {
-                                            selected?.let(profiles::removeState)
-                                            forgetSplitOrigins()
-                                            selected = next
+                                var shareName by rememberSaveable(view.space.id) { mutableStateOf<String?>(null) }
+                                val name = shareName
+                                if (name != null && active != null) {
+                                    FormSheet(close = { shareName = null }) {
+                                        key(loadedView.revision, name) {
+                                            Load(name, { list.experimentResult(name, language) ?: error("Missing experiment") }) {
+                                                ExperimentPicture(loadedView, it, text, yearOwnerIdentity(active))
+                                            }
                                         }
-                                    })
-                                if (selecting) LabelSelectionBar(
-                                    count = picked.size,
-                                    selectAllShown = { picked = (picked + rows.map { it.id }).distinct() },
-                                    clear = { picked = emptyList() },
-                                    labels = {
-                                        // The picked ones in the order of the list, as the web app sends them
-                                        pages = listOf(labelsPage(cuttings = list.filter(Progress.All).filter { it.id in picked }
-                                            .map { it.id }.joinToString(",")))
-                                    },
-                                )
+                                    }
+                                }
+                                // Keep the previous rows while the next search is being grouped on Dispatchers.Default.
+                                val request = Triple(list, progress, search)
+                                Load(request, { BatchRows(list.filter(request.second, request.third), language) }) { shown ->
+                                    BatchList(shown, list::slowerThanUsual, search, progress, selected, state, text, photos,
+                                        Modifier.fillMaxWidth().weight(1f), add,
+                                        onShare = { shareName = it },
+                                        onImport = openImport,
+                                        breeding = swapAndBook,
+                                        selecting = selecting, picked = picked,
+                                        onSelecting = {
+                                            selecting = !selecting
+                                            if (!selecting) picked = emptyList()
+                                        },
+                                        onPicked = { id -> picked = if (id in picked) picked - id else picked + id },
+                                        onFilter = { query, filter ->
+                                            search = query
+                                            progress = filter
+                                            scope.launch { state.scrollToItem(0) }
+                                        },
+                                        onOpen = { next ->
+                                            if (next != selected) {
+                                                selected?.let(profiles::removeState)
+                                                forgetSplitOrigins()
+                                                selected = next
+                                            }
+                                        })
+                                    if (selecting) LabelSelectionBar(
+                                        count = picked.size,
+                                        selectAllShown = { picked = (picked + shown.rows.map { it.id }).distinct() },
+                                        clear = { picked = emptyList() },
+                                        labels = {
+                                            // The picked ones in the order of the list, as the web app sends them
+                                            pages = listOf(labelsPage(cuttings = list.filter(Progress.All).filter { it.id in picked }
+                                                .map { it.id }.joinToString(",")))
+                                        },
+                                    )
+                                }
                             }
                         }
                         if (selected != null) {
@@ -409,17 +430,42 @@ internal fun EmptySharedPropagations(owner: String?) {
     }
 }
 
+private class BatchRows(val rows: List<Batch>, language: String) {
+    val experiments = rows.experiments(language)
+    val ordinary = rows.filter { it.experiment == null }
+}
+
+@Composable
+private fun ExperimentPicture(view: CollectionView, result: ExperimentResult, text: PropagationText, owner: String) {
+    val kicker = stringResource(when {
+        result.seeds && result.running -> R.string.prop_result_sprouted_so_far
+        result.seeds -> R.string.prop_result_sprouted
+        result.running -> R.string.prop_result_rooted_so_far
+        else -> R.string.prop_result_rooted
+    })
+    val tiles = result.rows.map { row ->
+        val count = stringResource(R.string.prop_result_count, row.rooted, row.total)
+        val detail = row.averageDays?.let { "$count, ${text.diary.days(it)}" } ?: count
+        SwapTile(text.medium(row.medium), detail, true, row.photo?.id, row.photo?.frame, row.averageDays)
+    }
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(result.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        SwapPictures(view, tiles, owner, result.name, kicker)
+    }
+}
+
 @Composable
 private fun BatchList(
-    rows: List<Batch>, slow: (Batch) -> Boolean, search: String, progress: Progress, selected: String?,
+    shown: BatchRows, slow: (Batch) -> Boolean, search: String, progress: Progress, selected: String?,
     state: LazyListState, text: PropagationText, photos: LocalPhotos, modifier: Modifier, add: (() -> Unit)?,
     onImport: (() -> Unit)?, breeding: @Composable () -> Unit, selecting: Boolean, picked: List<String>,
     onSelecting: () -> Unit, onPicked: (String) -> Unit,
-    onFilter: (String, Progress) -> Unit, onOpen: (String) -> Unit,
+    onFilter: (String, Progress) -> Unit, onOpen: (String) -> Unit, onShare: (String) -> Unit,
 ) {
-    val language = stringResource(R.string.today_language)
-    val experiments = remember(rows, selecting, language) { if (selecting) emptyList() else rows.experiments(language) }
-    val ordinary = remember(rows, selecting) { if (selecting) rows else rows.filter { it.experiment == null } }
+    val rows = shown.rows
+    val experiments = if (selecting) emptyList() else shown.experiments
+    val ordinary = if (selecting) rows else shown.ordinary
     LazyColumn(modifier, state = state, contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -477,6 +523,12 @@ private fun BatchList(
                     val count = group.batches.size
                     Text("${group.name} (${pluralStringResource(R.plurals.prop_experiment_batches, count, count)})",
                         style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                    if (!group.oneMedium) {
+                        val label = stringResource(R.string.prop_result_share, group.name)
+                        TextButton(onClick = { onShare(group.name) }, modifier = Modifier.semantics { contentDescription = label }) {
+                            Text(stringResource(R.string.swap_pictures_share))
+                        }
+                    }
                     if (group.differences.size > 1) Text(text.comparisonCaution(group.differences))
                 }
             }
@@ -505,7 +557,7 @@ private fun ExperimentOrBatchRow(
                 if (experiment != null) {
                     Text(text.experimentLabel(experiment, row), style = MaterialTheme.typography.titleMedium)
                 }
-                Identity(row, text, Modifier.fillMaxWidth(), compact = true)
+                Identity(row, text, Modifier.fillMaxWidth(), compact = true, experiment = experiment != null)
                 if (slow) Text(stringResource(R.string.prop_experiment_slow), style = MaterialTheme.typography.bodyMedium)
                 if (experiment != null) {
                     // The span is decorative; TalkBack already reads the real count and outcome.
@@ -535,7 +587,7 @@ private fun ExperimentOrBatchRow(
 }
 
 @Composable
-internal fun Identity(batch: Batch, text: PropagationText, modifier: Modifier, compact: Boolean) {
+internal fun Identity(batch: Batch, text: PropagationText, modifier: Modifier, compact: Boolean, experiment: Boolean = false) {
     val p = batch.propagation
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val style = MaterialTheme.typography
@@ -564,7 +616,7 @@ internal fun Identity(batch: Batch, text: PropagationText, modifier: Modifier, c
                 style = style.bodyMedium)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            if (p.isActive) batch.days?.let { days ->
+            if (p.isActive || (experiment && batch.daysToRoot == null)) batch.days?.let { days ->
                 val word = stringResource(if (days == 1) R.string.prop_thumb_day_one else R.string.prop_thumb_day_other)
                 // Read out as one, or the word can be said without the number
                 Row(Modifier.clearAndSetSemantics { this.text = AnnotatedString("$days $word") },

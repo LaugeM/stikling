@@ -1,6 +1,9 @@
 package app.stikling.core.propagations
 
 import app.stikling.core.model.DotNetText
+import app.stikling.core.model.GrowingMedium
+import app.stikling.core.model.PropagationType
+import kotlin.math.roundToInt
 import app.stikling.core.names.PlantNames
 import app.stikling.core.today.sortName
 import kotlinx.datetime.LocalDate
@@ -73,3 +76,30 @@ fun List<Batch>.experiments(language: String): List<BatchExperiment> =
             compareBy<Batch> { it.daysToRoot == null }.thenBy { it.daysToRoot ?: 0 }
                 .thenBy { it.propagation.startedOn }.thenBy { it.displayName.sortName(language) }))
     }.sortedWith(compareByDescending<BatchExperiment> { it.started }.thenBy { it.name.sortName(language) })
+
+data class MediumResult(
+    val medium: GrowingMedium, val rooted: Int, val total: Int, val averageDays: Int?, val photo: BatchPhoto?,
+)
+
+data class ExperimentResult(
+    val name: String, val seeds: Boolean, val running: Boolean, val rows: List<MediumResult>,
+)
+
+/** The share picture includes finished batches and batches hidden by search. */
+fun PropagationList.experimentResult(name: String, language: String): ExperimentResult? {
+    val key = DotNetText.ignoreCaseKey(name)
+    val group = all.filter { it.experiment?.let(DotNetText::ignoreCaseKey) == key }
+        .experiments(language).singleOrNull() ?: return null
+    val rows = group.batches.groupBy { it.propagation.medium }.map { (medium, batches) ->
+        val days = batches.mapNotNull { it.daysToRoot }
+        val rooted = batches.sumOf {
+            if (it.daysToRoot == null) 0 else (it.propagation.startedCount - it.propagation.failedCount).coerceAtLeast(0)
+        }
+        // The group is already sorted with the quickest rooted batches first.
+        MediumResult(medium, rooted, batches.sumOf { it.propagation.startedCount },
+            days.takeIf { it.isNotEmpty() }?.average()?.roundToInt(), batches.firstNotNullOfOrNull { it.chosenCover })
+    }.sortedWith(compareByDescending<MediumResult> { if (it.total > 0) it.rooted.toDouble() / it.total else 0.0 }
+        .thenBy { it.averageDays ?: Int.MAX_VALUE }.thenBy { it.medium.name.sortName(language) })
+    return ExperimentResult(group.name, group.batches.all { it.propagation.type == PropagationType.Seed },
+        group.batches.any { it.propagation.isActive }, rows)
+}

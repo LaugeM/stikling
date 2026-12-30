@@ -154,4 +154,11 @@
     <string name="prop_experiment_first_root">first root day %1$d</string>
     <string name="prop_experiment_first_leaf">first leaf day %1$d</string>
     <string name="prop_experiment_slow">slow</string>
+    <string name="prop_result_share">Share %1$s as a picture</string>
+    <string name="prop_result_rooted">How many rooted</string>
+    <string name="prop_result_rooted_so_far">How many rooted so far</string>
+    <string name="prop_result_sprouted">How many sprouted</string>
+    <string name="prop_result_sprouted_so_far">How many sprouted so far</string>
+    <string name="prop_result_more">and %1$d more</string>
+    <string name="prop_result_count">%1$d of %2$d</string>
 </resources>
