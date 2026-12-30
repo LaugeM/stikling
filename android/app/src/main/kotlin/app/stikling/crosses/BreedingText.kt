@@ -117,6 +117,7 @@ internal val breedingTextIds = mapOf(
     "NotInApp" to R.string.r7_cross_not_in_app,
     "NotSaid" to R.string.r7_cross_not_said,
     "Note" to R.string.r7_cross_note,
+    "NumberGrouped" to R.string.r7_numbergrouped,
     "Outcome" to R.string.r7_cross_outcome,
     "OutcomeDidNotTake" to R.string.r7_cross_outcome_did_not_take,
     "OutcomeEmpty" to R.string.r7_cross_outcome_empty,

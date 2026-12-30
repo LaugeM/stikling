@@ -25,7 +25,9 @@ internal open class PlantFormText(protected val resources: Resources, val danish
     /** The units as the person types them, with the language's marks for a price. */
     val units = units.copy(danish = danish)
     private val locale = resources.configuration.locales[0]
-    private val numbers = DecimalFormat("0.##", DecimalFormatSymbols.getInstance(locale)).apply { roundingMode = RoundingMode.HALF_UP }
+    private val numbers = DecimalFormat("0.##", DecimalFormatSymbols.getInstance(
+        // The language of the texts, which is not the phone's when the app has no texts in that
+        java.util.Locale.forLanguageTag(resources.getString(R.string.today_language)))).apply { roundingMode = RoundingMode.HALF_UP }
     protected val propagations = PropagationText(resources)
     fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
 

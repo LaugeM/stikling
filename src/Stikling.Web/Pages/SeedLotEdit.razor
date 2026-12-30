@@ -142,6 +142,8 @@ else
     public bool Another { get; set; }
 
     private string? amountText;
+    // As the form opened it. The lot itself can hold what an earlier try to save read
+    private string? openedAmount;
     private SeedLot? lot;
     private RecordEdit<SeedLot>? edit; // null for a new one
     private DateTimeOffset? deletedBefore; // of a lot from this cross that was deleted before the form was opened
@@ -191,7 +193,7 @@ else
         notFound = false;
         errors = [];
         confirmDelete = false;
-        amountText = null;
+        amountText = openedAmount = null;
         lot = null;
         edit = null;
         deletedBefore = null;
@@ -226,7 +228,7 @@ else
                 lot = new SeedLot { CollectedOn = Time.Today() };
             }
 
-            amountText = TypedNumber.Show(lot.Amount);
+            amountText = openedAmount = TypedNumber.Show(lot.Amount);
             sourceText = lot.Source;
             typedSeller = new(Sellers, sourceText, lot.SellerId, lot.Source, SellerKind.Shop);
             return;
@@ -238,7 +240,7 @@ else
         if (lot is null)
             return;
         edit = new(lot, Tidy);
-        amountText = TypedNumber.Show(lot.Amount);
+        amountText = openedAmount = TypedNumber.Show(lot.Amount);
         sourceText = sellerList.For(lot.SellerId, lot.Source)?.Name ?? lot.Source;
         typedSeller = new(Sellers, sourceText, lot.SellerId, lot.Source, SellerKind.Shop);
     }
@@ -277,8 +279,8 @@ else
         if (lot is null || typedSeller is null)
             return;
 
-        // A count of seeds is often in the thousands, a weight has decimals
-        if (lot.AmountUnit is null or SeedUnit.Seeds && TypedNumber.LooksGrouped(amountText))
+        // A count of seeds is often in the thousands, a weight has decimals. An amount left as it was is no guess
+        if (lot.AmountUnit is null or SeedUnit.Seeds && amountText != openedAmount && TypedNumber.LooksGrouped(amountText))
         {
             errors = [Strings.Shared.NumberGrouped];
             focusErrors = true;

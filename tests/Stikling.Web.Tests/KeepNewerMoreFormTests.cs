@@ -63,6 +63,47 @@ public class KeepNewerCareIntervalTests : KeepNewerFormTests<CareInterval>
 
 public class KeepNewerCrossTests : KeepNewerFormTests<Cross>
 {
+    [Fact]
+    public async Task An_amount_with_three_decimals_does_not_stop_a_save_when_it_is_left_as_it_was()
+    {
+        var (id, page) = await OpenFormAsync();
+        page.Find("#cross-amount").Change("1.1250");
+        Save(page);
+        page.WaitForAssertion(() => Assert.Equal(1.125m, Stored.Record(Kind, id)["seedAmount"]?.GetValue<decimal>()));
+
+        page = Reopen(id);
+        page.WaitForAssertion(() => Assert.Equal("1.125", page.Find("#cross-amount").GetAttribute("value")));
+        Type(page, "Updated");
+        Save(page);
+        page.WaitForAssertion(() => Assert.Equal("Updated", Stored.Text(Kind, id, Mine)));
+
+        page = Reopen(id);
+        page.WaitForAssertion(() => page.Find("#cross-amount"));
+        page.Find("#cross-amount").Change("2.125");
+        Save(page);
+        Assert.NotEmpty(page.FindAll("[role=alert]"));
+    }
+
+    [Fact]
+    public async Task A_weight_changed_to_seeds_after_a_failed_save_is_still_asked_about()
+    {
+        var (id, page) = await OpenFormAsync();
+        page.Find("#cross-amount").Change("1.125");
+        page.Find("#cross-amount ~ select").Change("Grams");
+        page.Find("#cross-ripe").Change("2000-01-01");
+        Save(page);
+        Assert.NotEmpty(page.FindAll("[role=alert]"));
+
+        page.Find("#cross-ripe").Change("");
+        page.Find("#cross-amount ~ select").Change("Seeds");
+        Save(page);
+        page.WaitForAssertion(() => Assert.Contains("for thousands", page.Find("[role=alert]").TextContent));
+        Assert.Null(Stored.Record(Kind, id)["seedAmount"]?.GetValue<decimal?>());
+    }
+
+    private IRenderedComponent<IComponent> Reopen(Guid id) =>
+        Render<CrossEditPage>(p => p.Add(x => x.Id, id));
+
     [Theory]
     [InlineData("7,5", true)]
     [InlineData("7,5,,", false)]
@@ -119,6 +160,47 @@ public class KeepNewerCrossTests : KeepNewerFormTests<Cross>
 
 public class KeepNewerSeedLotTests : KeepNewerFormTests<SeedLot>
 {
+    [Fact]
+    public async Task An_amount_with_three_decimals_does_not_stop_a_save_when_it_is_left_as_it_was()
+    {
+        var (id, page) = await OpenFormAsync();
+        page.Find("#lot-amount").Change("1.1250");
+        Save(page);
+        page.WaitForAssertion(() => Assert.Equal(1.125m, Stored.Record(Kind, id)["amount"]?.GetValue<decimal>()));
+
+        page = Reopen(id);
+        page.WaitForAssertion(() => Assert.Equal("1.125", page.Find("#lot-amount").GetAttribute("value")));
+        Type(page, "Updated");
+        Save(page);
+        page.WaitForAssertion(() => Assert.Equal("Updated", Stored.Text(Kind, id, Mine)));
+
+        page = Reopen(id);
+        page.WaitForAssertion(() => page.Find("#lot-amount"));
+        page.Find("#lot-amount").Change("2.125");
+        Save(page);
+        Assert.NotEmpty(page.FindAll("[role=alert]"));
+    }
+
+    [Fact]
+    public async Task A_weight_changed_to_seeds_after_a_failed_save_is_still_asked_about()
+    {
+        var (id, page) = await OpenFormAsync();
+        page.Find("#lot-amount").Change("1.125");
+        page.Find("#lot-amount ~ select").Change("Grams");
+        page.Find("#lot-collected").Change("2099-01-01");
+        Save(page);
+        Assert.NotEmpty(page.FindAll("[role=alert]"));
+
+        page.Find("#lot-collected").Change("2026-06-01");
+        page.Find("#lot-amount ~ select").Change("Seeds");
+        Save(page);
+        page.WaitForAssertion(() => Assert.Contains("for thousands", page.Find("[role=alert]").TextContent));
+        Assert.Null(Stored.Record(Kind, id)["amount"]?.GetValue<decimal?>());
+    }
+
+    private IRenderedComponent<IComponent> Reopen(Guid id) =>
+        Render<SeedLotEditPage>(p => p.Add(x => x.Id, id));
+
     [Theory]
     [InlineData("7,5", true)]
     [InlineData("7,5,,", false)]
