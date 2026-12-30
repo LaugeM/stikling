@@ -35,6 +35,13 @@ public class ShownNumberTests
     }
 
     [Fact]
+    public void Only_the_amounts_of_saved_doses_change()
+    {
+        const string saved = "Silica, 0.5 ml/L + Bloom 7.5, 2.5 drops per 1.5 L + Mix 1.5 ml · gave 0.5 L";
+        Shows("Silica, 0,5 ml/L + Bloom 7.5, 2,5 drops per 1,5 L + Mix 1.5 ml · gave 0.5 L", saved, () => ShownNumber.InSavedDoses(saved));
+    }
+
+    [Fact]
     public void An_amount_has_a_comma_in_danish_and_a_point_in_english()
     {
         Shows("7,5", "7.5", () => ShownNumber.Of(7.5m));
@@ -80,6 +87,7 @@ public class ShownNumberTests
     {
         Shows("12,3456", "12.3456", () => OwnFieldValues.Display(OwnFieldKind.Number, "12.3456"));
         Shows("v1.2", "v1.2", () => OwnFieldValues.Display(OwnFieldKind.Text, "v1.2"));
+        Shows("1,000", "1,000", () => OwnFieldValues.Display(OwnFieldKind.Number, "1,000"));
         Shows("about 1.2", "about 1.2", () => OwnFieldValues.Display(OwnFieldKind.Number, "about 1.2"));
         Assert.Equal("12.3456", In("da", () => OwnFieldValues.Normalize(OwnFieldKind.Number, "12,3456", out _)));
     }
@@ -107,7 +115,7 @@ public class ShownNumberTests
         {
             Assert.EndsWith("(7,5 L): Silica, 0,5 ml/L · EC 1,25 · pH 6,0", shown);
             // The doses are text in the saved line, so they stay as they were saved
-            Assert.EndsWith("(7,5 L): Silica, 0.5 ml/L · EC 1,25 · pH 6,0",
+            Assert.EndsWith("(7,5 L): Silica, 0,5 ml/L · EC 1,25 · pH 6,0",
                 HistoryText.Show(saved, Label, Label, CultureInfo.GetCultureInfo("da")));
         }
         else

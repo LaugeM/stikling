@@ -8,6 +8,7 @@ import app.stikling.core.model.*
 import app.stikling.core.plants.*
 import app.stikling.core.today.HarvestUnit
 import app.stikling.core.timeline.HistoryText
+import app.stikling.core.text.shownDoses
 import app.stikling.core.today.ProblemText
 import app.stikling.core.care.WateringForm
 import java.math.BigDecimal
@@ -241,7 +242,7 @@ internal class DiaryText(private val resources: Resources, private val language:
         args[1].number()?.let { what = text(R.string.history_care_moisture, what, numbers.format(it)) }
         args[2].string("text")?.let { what = text(R.string.history_care_with, what, it) }
         args[3].number()?.let { what = text(R.string.history_care_water, what, water(it)) }
-        val products = args[4].string("text")
+        val products = args[4].string("text")?.let { shownDoses(it, language) }
         val note = args[5].string("text")
         if (products != null && note != null) what = text(R.string.history_care_tail_notes, what, products, note)
         else (products ?: note)?.let { what = text(R.string.history_care_tail, what, it) }

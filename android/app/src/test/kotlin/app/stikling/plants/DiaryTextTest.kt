@@ -36,8 +36,8 @@ class DiaryTextTest {
             line("Status: Died (was In collection)", """{"key":"StatusChanged","args":[{"enum":"PlantStatus.Died"},{"enum":"PlantStatus.Active"}]}""")))
         assertEquals("Gødet med Mix (500 ml): Silica · EC 1,2", text().body(line("Fertilised", """{"key":"Care","args":[
             {"enum":"CareKind.Fertilised"},{},{"text":"Mix"},{"number":0.5},{"text":"Silica"},{},{"number":1.2},{}]}""")))
-        // A reading keeps a decimal, and the doses are text in the saved line, so they stay as they were saved
-        assertEquals("Gødet med Mix (1,5 L): Silica, 0.5 ml/L · EC 1,25 · pH 6,0", text().body(line("Fertilised", """{"key":"Care","args":[
+        // A reading keeps a decimal, and the doses are text in the saved line
+        assertEquals("Gødet med Mix (1,5 L): Silica, 0,5 ml/L · EC 1,25 · pH 6,0", text().body(line("Fertilised", """{"key":"Care","args":[
             {"enum":"CareKind.Fertilised"},{},{"text":"Mix"},{"number":1.5},{"text":"Silica, 0.5 ml/L"},{},{"number":1.25},{"number":6}]}""")))
         val english = "Fertilised with Mix (1.5 L): Silica, 0.5 ml/L · EC 1.25 · pH 6.0"
         assertEquals(english, text("en").body(line(english, """{"key":"Care","args":[

@@ -322,8 +322,11 @@ public static partial class HistoryText
             what = F("CareWith", what, feed);
         if (a[3].Number is { } litres)
             what = F("CareWater", what, Doses.Water(litres));
-        if (a[4].Text is { } products)
+        if (a[4].Text is { } saved)
+        {
+            var products = ShownNumber.InSavedDoses(saved);
             what = a[5].Text is { } withNote ? F("CareTailNotes", what, products, withNote) : F("CareTail", what, products);
+        }
         else if (a[5].Text is { } note)
             what = F("CareTail", what, note);
 
