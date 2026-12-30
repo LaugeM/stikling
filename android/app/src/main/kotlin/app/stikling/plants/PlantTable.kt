@@ -57,7 +57,9 @@ internal class TableCells(
     fun show(row: PlantRow, column: String): String {
         val raw = order.value(row, column, "Cultivar" in settings.columns) ?: return ""
         return when (column) {
-            "Watered", "Fed", "Repotted", "Got", "Added" -> diary.acquired(raw, today) ?: raw
+            "Watered", "Fed", "Repotted" -> diary.ago(LocalDate.parse(raw), today)
+            "Moisture" -> order.measuredOn(row)?.let { "$raw (${diary.ago(it, today)})" } ?: raw
+            "Got", "Added" -> diary.acquired(raw, today) ?: raw
             "Price" -> diary.number(raw)
             "Origin" -> words.origin(raw)
             "Medium" -> row.medium?.let { words.medium(it) }.orEmpty()
@@ -70,7 +72,7 @@ internal class TableCells(
             else -> when (fields[column]?.kind) {
                 FieldKind.Date -> diary.acquired(raw, today) ?: raw
                 FieldKind.Number -> diary.number(raw)
-                FieldKind.Choice -> raw.lines().joinToString(", ")
+                FieldKind.Choice -> raw.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
                 else -> raw
             }
         }
@@ -81,24 +83,27 @@ internal class TableCells(
 internal fun TableLine(cells: TableCells, scroll: ScrollState, row: PlantRow? = null,
                        checked: Boolean? = null, sort: (String) -> Unit = {}) {
     val scale = LocalDensity.current.fontScale.coerceIn(1f, 2f)
-    Row(Modifier.fillMaxWidth().horizontalScroll(scroll).heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        if (checked != null) Box(Modifier.width(40.dp)) { if (row != null) Checkbox(checked, null) }
-        for (column in cells.settings.columns) {
-            val width = Modifier.width((if (column == "Name") 160.dp else 132.dp) * scale)
-            val title = cells.headers.getValue(column)
-            if (row == null) {
-                val sorted = cells.settings.sort.substringBefore(' ') == column
-                val descending = cells.settings.sort.endsWith(" desc")
-                val spoken = if (sorted) stringResource(if (descending) R.string.list_descending else R.string.list_ascending, title) else title
-                TextButton({ sort(column) }, width.semantics { heading(); contentDescription = spoken }) {
-                    Text(title + if (!sorted) "" else if (descending) " ↓" else " ↑")
-                }
-            } else {
-                val value = cells.show(row, column)
-                val spoken = stringResource(R.string.list_value, title, value.ifEmpty { stringResource(R.string.list_blank) })
-                Text(value.ifEmpty { "—" }, width.padding(8.dp).clearAndSetSemantics { contentDescription = spoken })
+    @Composable
+    fun cell(column: String, width: Modifier) {
+        val title = cells.headers.getValue(column)
+        if (row == null) {
+            val sorted = cells.settings.sort.substringBefore(' ') == column
+            val descending = cells.settings.sort.endsWith(" desc")
+            val spoken = if (sorted) stringResource(if (descending) R.string.list_descending else R.string.list_ascending, title) else title
+            TextButton({ sort(column) }, width.semantics { heading(); contentDescription = spoken }) {
+                Text(title + if (!sorted) "" else if (descending) " ↓" else " ↑")
             }
+        } else {
+            val value = cells.show(row, column)
+            val spoken = stringResource(R.string.list_value, title, value.ifEmpty { stringResource(R.string.list_blank) })
+            Text(value.ifEmpty { "—" }, width.padding(8.dp).clearAndSetSemantics { contentDescription = spoken })
+        }
+    }
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (checked != null) Box(Modifier.width(48.dp)) { if (row != null) Checkbox(checked, null) }
+        cell("Name", Modifier.fillMaxWidth(0.42f))
+        Row(Modifier.weight(1f).horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
+            for (column in cells.settings.columns.drop(1)) cell(column, Modifier.width(132.dp * scale))
         }
     }
 }

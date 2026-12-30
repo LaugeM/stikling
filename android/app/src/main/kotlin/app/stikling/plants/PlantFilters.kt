@@ -56,15 +56,15 @@ internal fun MoreFilters(list: PlantList, q: PlantQuery, month: Int, expanded: B
             listOfNotNull(q.goodFor), { words.months(it) }) { change(q.copy(goodFor = it.takeUnless { it == q.goodFor })) }
     val spots = q.room?.let(list.places::spotsIn).orEmpty()
     if (expanded && spots.isNotEmpty() || q.spot != null)
-        FilterChoices(stringResource(R.string.list_spot), spots.map { it.id }, listOfNotNull(q.spot),
+        FilterChoices(stringResource(R.string.list_spot), (spots.map { it.id } + listOfNotNull(q.spot)).distinct(), listOfNotNull(q.spot),
             { list.places.nameOf(it).orEmpty() }) { change(q.copy(spot = it.takeUnless { it == q.spot })) }
     val noGenus = stringResource(R.string.collection_no_genus)
     if (expanded || q.genus != null || q.noGenus)
-        FilterChoices(stringResource(R.string.plant_form_genus), listOf("") + list.genera,
+        FilterChoices(stringResource(R.string.plant_form_genus), (listOf("") + list.genera + listOfNotNull(q.genus)).distinct(),
             if (q.noGenus) listOf("") else listOfNotNull(q.genus), { it.ifEmpty { noGenus } }) {
             change(q.copy(genus = it.takeUnless { it.isEmpty() || it == q.genus }, noGenus = it.isEmpty() && !q.noGenus))
         }
-    if (expanded || q.likes != null) {
+    if (expanded && list.rows.any { row -> ViewLikes.entries.any(row::likes) } || q.likes != null) {
         val labels = listOf(R.string.list_humidity, R.string.list_moist, R.string.list_dry,
             R.string.list_winter, R.string.list_summer, R.string.list_darker)
         FilterChoices(stringResource(R.string.list_likes), ViewLikes.entries, listOfNotNull(q.likes),
@@ -78,11 +78,11 @@ internal fun MoreFilters(list: PlantList, q: PlantQuery, month: Int, expanded: B
             for (field in list.fields.filter { it.kind == FieldKind.Choice }) {
                 add(ViewPick(field.id, null))
                 (field.choices + list.rows.flatMap { it.fields[field.id]?.lines().orEmpty() })
-                    .distinct().forEach { add(ViewPick(field.id, it)) }
+                    .map { it.trim() }.filter { it.isNotEmpty() }.distinct().forEach { add(ViewPick(field.id, it)) }
             }
         }
     }
-    if (expanded || q.picks.isNotEmpty()) FilterChoices(stringResource(R.string.list_fields),
+    if (expanded && picks.size > 1 || q.picks.isNotEmpty()) FilterChoices(stringResource(R.string.list_fields),
         (picks + q.picks).distinct(), q.picks, { pick ->
             val field = list.fields.find { it.id == pick.fieldId }
             val value = pick.value?.let { if (field == null) words.choice("raisedAs", it) else it } ?: unset
