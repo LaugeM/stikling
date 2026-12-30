@@ -182,14 +182,12 @@ internal class ProblemsSession(
     }
 
     /** The plant was looked over and nothing was found. */
-    suspend fun checkPlant(plantId: String, day: LocalDate, note: String, opening: String? = null) = write { context ->
+    suspend fun checkPlant(plantId: String, day: LocalDate, note: String, opening: String? = null, answers: EditAnswers = EditAnswers()) = write { context ->
         // The form's opening is also the check's id. A retry after a committed save adds no second one, and keeps what was changed since.
         val id = opening?.let { requireNotNull(guid(it)) }
         val previous = id?.let { store.find(RecordKey(space, RecordKinds.pestTreatments.name, it)) }
         if (previous != null) {
-            val check = RecordReader(zone).decode<PestTreatment>(previous.data) ?: throw ProblemGoneException()
-            require(check.isCheckOf(plantId))
-            CaseWrites.correctCheck(previous, context, role, day, note)
+            CaseWrites.correctCheck(previous, record(RecordKinds.plants, plantId), context, role, day, note, answers)
         } else {
             val saving = if (id == null) context else context.copy(newId = { id })
             listOf(CaseWrites.checkPlant(record(RecordKinds.plants, plantId), saving, role, day, note))

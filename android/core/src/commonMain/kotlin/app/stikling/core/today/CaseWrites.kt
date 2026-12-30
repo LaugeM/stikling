@@ -1,7 +1,10 @@
 package app.stikling.core.today
 
+import app.stikling.core.edits.AskFirst
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
+import app.stikling.core.edits.EditShape
 import app.stikling.core.edits.EditUnit
 import app.stikling.core.edits.FormEdits
 import app.stikling.core.feeds.storedObjectList
@@ -210,17 +213,33 @@ object CaseWrites {
         return PlantFormSave.plantCheck(plant.key.id, day, context, ProblemWrites.clean(note))
     }
 
-    /** The same form saved again after its check was already stored: only what was changed since is written. */
+    /**
+     * The same form saved again after its check was already stored: only what was changed since is written. A check that
+     * somebody corrected or deleted since is asked about first.
+     */
     fun correctCheck(
-        check: RawRecord, context: WriteContext, role: CollectionRole, day: LocalDate, note: String?,
+        check: RawRecord, plant: RawRecord, context: WriteContext, role: CollectionRole, day: LocalDate, note: String?,
+        answers: EditAnswers = EditAnswers(),
     ): List<RecordWrite> {
+        requireCheckablePlant(plant, context, role)
         require(check.key.space == context.space && check.key.kind == RecordKinds.pestTreatments.name)
-        require(role == CollectionRole.Editor)
-        val text = ProblemWrites.clean(note)
-        // One that was deleted since stays deleted
-        if (check.data.present("deletedAt") || check.data.string("occurredOn") == day.toString() && check.data.string("notes") == text) return emptyList()
         require(day <= today(context))
-        return listOf(edit(check, context, listOf("occurredOn" to JsonPrimitive(day.toString()), "notes" to ProblemWrites.str(text))))
+        val text = ProblemWrites.clean(note)
+        if (check.data.present("deletedAt")) {
+            if (!answers.bringBack) throw AskFirst(EditQuestion.Deleted)
+            // Sync can have stripped it down to its dates, so all of it is written
+            val whole = PlantFormSave.plantCheck(plant.key.id, day, context.copy(newId = { check.key.id }), text).record.data
+            return listOf(edit(check, context, whole.filterKeys { it !in listOf("id", "createdAt", "updatedAt") }.toList()))
+        }
+        require(RecordReader(context.zone).decode<PestTreatment>(check.data)?.isCheckOf(plant.key.id) == true) { "Another record has this id." }
+        val mine = buildJsonObject { put("occurredOn", day.toString()); put("notes", ProblemWrites.str(text)) }
+        val stored = JsonObject(mine.keys.associateWith { check.data.webField(it) ?: JsonNull })
+        if (stored == mine) return emptyList()
+        // Nobody knows what the form saved the first time once it was corrected, so every difference is asked about
+        val untouched = check.data.string("updatedAt") == check.data.string("createdAt")
+        val opened = if (untouched) stored else JsonObject(mine.keys.associateWith { JsonPrimitive("\u0000") })
+        val values = EditShape().merge(opened, mine, stored, answers)
+        return if (values == stored) emptyList() else listOf(edit(check, context, values.toList()))
     }
 
     /** Both answers on Check for pests apply only while the plant is still in the collection. */

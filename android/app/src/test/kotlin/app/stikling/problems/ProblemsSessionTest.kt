@@ -383,6 +383,29 @@ class ProblemsSessionTest {
         val changed = all("pestTreatments").single()
         assertEquals("One web", changed.text("notes"))
         assertEquals(day(-1).toString(), changed.text("occurredOn"))
+        // Corrected on another device since, so the person is asked before it is replaced
+        session().checkPlant(ProblemRecords.fig, day(-1), "One web", opening)
+        val asked = assertThrows(AskFirst::class.java) {
+            runBlocking { session().checkPlant(ProblemRecords.fig, day(-1), "Two webs", opening) }
+        }.question as EditQuestion.Newer
+        assertEquals(changed, all("pestTreatments").single())
+        val conflict = asked.conflicts.single()
+        assertEquals(listOf("notes"), conflict.fields)
+        session().checkPlant(ProblemRecords.fig, day(-1), "Two webs", opening, EditAnswers().pick(conflict, EditChoice.Newer))
+        assertEquals(changed, all("pestTreatments").single())
+        session().checkPlant(ProblemRecords.fig, day(-1), "Two webs", opening, EditAnswers().pick(conflict, EditChoice.Mine))
+        assertEquals("Two webs", all("pestTreatments").single().text("notes"))
+        // Deleted on another device, and stripped down to its dates by sync
+        val stripped = """{"id":"$opening","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2027-01-01T00:00:00Z","deletedAt":"2027-01-01T00:00:00Z"}"""
+        store.put("pestTreatments", stripped)
+        assertEquals(EditQuestion.Deleted, assertThrows(AskFirst::class.java) {
+            runBlocking { session().checkPlant(ProblemRecords.fig, day(-1), "Two webs", opening) }
+        }.question)
+        session().checkPlant(ProblemRecords.fig, day(-1), "Two webs", opening, EditAnswers(bringBack = true))
+        val back = all("pestTreatments").single()
+        assertEquals("Two webs", back.text("notes"))
+        assertEquals("Checked", back.text("kind"))
+        assertEquals(ProblemRecords.fig, back.text("plantId"))
         // A separate inspection can still be recorded on the same day.
         session().checkPlant(ProblemRecords.fig, day(0), "Checked again", id(81))
         assertEquals(2, all("pestTreatments").size)
