@@ -4,6 +4,7 @@ import app.stikling.core.edits.AskFirst
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditBase
 import app.stikling.core.goldenVectors
+import app.stikling.core.model.ProblemSign
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
@@ -35,9 +36,9 @@ class ProblemEditsGoldenVectorsTest {
     private fun JsonObject.texts(key: String) = getValue(key).jsonArray.map { it.jsonPrimitive.content }
 
     @Test
-    fun updatesAreCorrectedAddedAndRemovedAsOnTheWeb() {
+    fun problemsAndUpdatesAreCorrectedAndRemovedAsOnTheWeb() {
         val cases = wireJson.parseToJsonElement(goldenVectors("problem-edits")).jsonObject.getValue("cases").jsonArray
-        assertTrue(cases.size >= 20)
+        assertTrue(cases.size >= 40)
         for (case in cases.map { it.jsonObject }) {
             val name = case.text("name")!!
             val input = case.getValue("input").jsonObject
@@ -52,10 +53,19 @@ class ProblemEditsGoldenVectorsTest {
             val form = input.getValue("form").jsonObject.let {
                 UpdateForm(it.day("occurredOn")!!, it.text("trend"), it.texts("did"), it.text("note"), it.day("lookAgainOn"))
             }
+            val problemForm = input.getValue("problemForm").jsonObject.let {
+                ProblemForm(it.day("startedOn")!!, it.texts("signs"), it.text("note"), it.day("lookAgainOn"))
+            }
             fun save(answers: EditAnswers): List<RecordWrite> {
+                if (input.text("action") == "removeProblem")
+                    return ProblemUpdateWrites.removeProblem(stored.getValue(opened.key), stored.values.filter { it.key.kind == "problemUpdates" },
+                        context, CollectionRole.Editor, history)
                 if (input.text("action") == "remove")
                     return ProblemUpdateWrites.remove(stored.getValue(was.key), context, CollectionRole.Editor, history)
                 val problem = EditBase.of(stored[opened.key], opened, answers, context)
+                if (input.text("action") == "editProblem")
+                    return ProblemUpdateWrites.editProblem(problem, context, CollectionRole.Editor, ProblemUpdateWrites.problemForm(opened.data),
+                        problemForm, answers, history)
                 if (input.text("action") == "add")
                     return ProblemUpdateWrites.add(problem, context, CollectionRole.Editor, form, input.texts("photos"), history)
                 return ProblemUpdateWrites.edit(problem, EditBase.of(stored[was.key], was, answers, context), context, CollectionRole.Editor,
@@ -90,6 +100,33 @@ class ProblemEditsGoldenVectorsTest {
         assertEquals(emptyList(), ProblemUpdateWrites.errors(form, LocalDate(2026, 11, 1), 0, LocalDate(2026, 12, 18)))
         assertEquals(listOf("Prayed", "WateredLess"), ProblemUpdateWrites.names(form.did, listOf(UpdateAction.WateredLess)))
         assertEquals(3, ProblemUpdateWrites.lookAgainChoice(form))
+    }
+
+    @Test
+    fun aSignFromANewerVersionStaysAndIsEnough() {
+        val form = ProblemForm(LocalDate(2026, 12, 1), listOf("FutureSign"), null, LocalDate(2026, 12, 9))
+        assertEquals(emptyList(), ProblemUpdateWrites.errors(form, null, LocalDate(2026, 12, 18)))
+        assertEquals(listOf("FutureSign", "YellowLeaves", "Spots"),
+            ProblemUpdateWrites.signNames(form.signs, listOf(ProblemSign.Spots, ProblemSign.YellowLeaves)))
+        assertEquals(7, ProblemUpdateWrites.lookAgainChoice(form.startedOn, form.lookAgainOn))
+        assertEquals(0, ProblemUpdateWrites.lookAgainChoice(form.startedOn, null))
+    }
+
+    @Test
+    fun aProblemThatWasNotChangedIsNotWritten() {
+        val row = RawRecord.read(space, "problems", """{"id":"abcdef00-1234-4567-89ab-000000000022","startedOn":"2026-12-01","signs":["Spots"],"updatedAt":"2026-12-01T09:00:00+00:00"}""")
+        val context = WriteContext(space, Instant.parse("2026-12-18T08:00:00Z"), zone, null) { error("Nothing new is made.") }
+        val form = ProblemUpdateWrites.problemForm(row.data)
+        assertEquals(emptyList(), ProblemUpdateWrites.editProblem(
+            EditBase.of(row, row, EditAnswers(), context), context, CollectionRole.Editor, form, form, EditAnswers(), emptyList()))
+    }
+
+    @Test
+    fun onlyAnEditorRemovesAProblem() {
+        val row = RawRecord.read(space, "problems", """{"id":"abcdef00-1234-4567-89ab-000000000022","updatedAt":"2026-12-01T09:00:00+00:00"}""")
+        val context = WriteContext(space, Instant.parse("2026-12-18T08:00:00Z"), zone, null) { error("Nothing new is made.") }
+        for (role in listOf(CollectionRole.Viewer, CollectionRole.Helper))
+            assertFailsWith<IllegalArgumentException> { ProblemUpdateWrites.removeProblem(row, emptyList(), context, role, emptyList()) }
     }
 
     @Test

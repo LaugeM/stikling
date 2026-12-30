@@ -10,6 +10,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.timestamp
 import app.stikling.core.today.PestCaseView
 import app.stikling.core.today.PestService
 import app.stikling.core.today.Places
@@ -46,11 +47,14 @@ data class TreatmentRead(
     val treatedPlantIds: List<String>? = null,
 )
 
+/** A photo taken for a case, and the treatment or check it was taken with, if any. */
+data class CasePhoto(val id: String, val plant: Plant, val treatmentId: String?)
+
 data class CaseRead(
     val view: PestCaseView, val notes: String?, val resolvedOn: LocalDate?, val planId: String?,
     val steps: List<PlanStepRead>, val treatments: List<TreatmentRead>,
-    /** The photos on the plants' histories that were taken for this case. */
-    val photos: Int,
+    /** The photos on the plants' histories that were taken for this case, the newest line first. */
+    val photos: List<CasePhoto>,
     /** The case as it is stored, which its form keeps to know what is changed somewhere else meanwhile. */
     val stored: JsonObject,
 ) {
@@ -74,6 +78,8 @@ data class ProblemRead(
     /** The ids of the photos on the lines for when it was opened and when it was over. */
     val openedPhotoIds: List<String>, val closedPhotoIds: List<String>,
     val stored: JsonObject,
+    /** What happened to the plant in the days before it started, the oldest first. Null once the problem is over. */
+    val leadUp: List<LeadUpItem>? = null,
 ) {
     val id get() = problem.id
     val isOpen get() = problem.closedOn == null
@@ -117,15 +123,18 @@ class ProblemReader(
         val rawUpdates = raw(RecordKinds.problemUpdates.name)
         val linePhotos = mutableMapOf<String, MutableSet<String>>()
         val entryPhotos = mutableMapOf<String, List<String>>()
-        val casePhotos = mutableMapOf<String, MutableSet<String>>()
+        val caseLines = mutableMapOf<String, MutableList<JsonObject>>()
         for (entry in store.list(space, RecordKinds.timeline.name)) {
             val fields = entry.data
             if (fields.string("deletedAt") != null) continue
             val photos = fields.strings("photoIds")
             if (photos.isNotEmpty()) entryPhotos[entry.key.id.lowercase()] = photos
             fields.string("pestTreatmentId")?.let { linePhotos.getOrPut(it.lowercase()) { mutableSetOf() } += photos }
-            fields.string("pestCaseId")?.let { casePhotos.getOrPut(it.lowercase()) { mutableSetOf() } += photos }
+            if (photos.isNotEmpty()) fields.string("pestCaseId")?.let { caseLines.getOrPut(it.lowercase()) { mutableListOf() } += fields }
         }
+        val stored = if (caseLines.isEmpty()) emptySet() else live(RecordKinds.photos.name).map { it.key.id.lowercase() }.toSet()
+        val plants = data.plants.filterNot { it.isDeleted }.sortedBy { it.sortName(language) }
+        val plantsById = plants.associateBy { it.id }
 
         fun photosOf(record: JsonObject, line: String) = record.string(line)?.let { entryPhotos[it.lowercase()] }.orEmpty()
 
@@ -154,13 +163,15 @@ class ProblemReader(
                         (row.webField("treatedPlantIds") as? JsonArray)?.map { it.jsonPrimitive.content.lowercase() },
                     )
                 },
-                casePhotos[view.case.id]?.size ?: 0,
+                photos(caseLines[view.case.id].orEmpty(), plantsById, stored),
                 fields,
             )
         }
 
-        val plants = data.plants.filterNot { it.isDeleted }.sortedBy { it.sortName(language) }
-        val plantsById = plants.associateBy { it.id }
+        val leadUp = ProblemLeadUp(
+            data, store.list(space, RecordKinds.timeline.name), store.list(space, RecordKinds.careLogs.name),
+            store.list(space, RecordKinds.ownCareKinds.name), store.list(space, RecordKinds.placeReadings.name), zone,
+        )
         val updates = data.problemUpdates.filterNot { it.isDeleted }.groupBy { it.problemId }
         val problems = data.problems.filterNot { it.isDeleted }
             .sortedWith(compareByDescending<Problem> { it.startedOn }.thenByDescending { it.createdAt })
@@ -181,6 +192,7 @@ class ProblemReader(
                         },
                     lookAgainGap(problem, updates[problem.id].orEmpty()),
                     photosOf(fields, "timelineEntryId"), photosOf(fields, "closedTimelineEntryId"), fields,
+                    plantsById[problem.subjectId]?.takeIf { problem.closedOn == null }?.let { leadUp.of(problem, it) },
                 )
             }
 
@@ -201,6 +213,16 @@ class ProblemReader(
 
     private suspend fun live(kind: String): List<RawRecord> =
         store.list(space, kind).filter { it.data.string("deletedAt") == null }
+
+    /** The photos on the [lines] of a case, each once. Those of a plant that is gone, and photos that are gone, are left out. */
+    private fun photos(lines: List<JsonObject>, plants: Map<String, Plant>, stored: Set<String>): List<CasePhoto> {
+        fun at(line: JsonObject, name: String) = timestamp(line.string(name), zone) ?: Instant.DISTANT_PAST
+        return lines.sortedWith(compareByDescending<JsonObject> { at(it, "occurredAt") }.thenByDescending { at(it, "createdAt") })
+            .flatMap { line ->
+                val plant = plants[line.string("subjectId")?.lowercase()] ?: return@flatMap emptyList()
+                line.strings("photoIds").map { CasePhoto(it.lowercase(), plant, line.string("pestTreatmentId")?.lowercase()) }
+            }.filter { it.id in stored }.distinctBy { it.id }
+    }
 
     /** A step with no name of its own goes by its recipe's, which is what the web writes there when one is picked. */
     private fun named(step: PlanStepRead, recipeNames: Map<String, String>) =

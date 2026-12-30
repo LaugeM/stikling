@@ -946,7 +946,12 @@
     },
     "add-lot-plants-at-once": {
       "web": "4afcd5784d04",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Yes. Open <em>Quick add</em> under More. Type or paste one name per line, or separate names with commas. Anything after a known name goes in the notes. You can choose a room for all the plants. Check the list and remove any plants you don’t want before adding the rest.",
+          "da": "Ja. Åbn <em>Hurtig tilføjelse</em> under Mere. Skriv eller indsæt ét navn pr. linje, eller adskil navnene med komma. Det, du skriver efter et kendt navn, kommer i noterne. Du kan vælge et rum til alle planterne. Se listen igennem, og fjern dem, du ikke vil have med, før du tilføjer resten."
+        }
+      ]
     },
     "identify-from-photo": {
       "web": "d2ce0b7f0edc",
@@ -1184,7 +1189,12 @@
     },
     "catalogue": {
       "web": "9c04b3da1759",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Open <em>Print a catalogue</em> under More. Pick the whole collection or one room, group the plants by room or genus and choose what to include. Tap <em>Print or save as PDF</em>.",
+          "da": "Åbn <em>Print et katalog</em> under Mere. Vælg hele samlingen eller et enkelt rum, gruppér planterne efter rum eller slægt, og vælg, hvad der skal med. Tryk på <em>Print eller gem som PDF</em>."
+        }
+      ]
     },
     "labels": {
       "web": "8d74ad548f39",
@@ -1881,10 +1891,7 @@
         }
       ]
     },
-    "pest-case-photos": {
-      "web": "186397644043",
-      "leave": "The app can't add photos to a pest case yet, only to a problem."
-    },
+    "pest-case-photos": "same",
     "where-pests-when-have-nothing": {
       "web": "b24dc7dcba72",
       "question": {
@@ -1937,15 +1944,17 @@
         {
           "from": "A1",
           "en": [],
-          "da": [["<em>Noget er galt</em>", "<em>Der er noget galt</em>"]]
+          "da": [
+            [
+              "<em>Noget er galt</em>",
+              "<em>Der er noget galt</em>"
+            ]
+          ]
         }
       ]
     },
     "difference-between-a-problem-and-a-pest": "same",
-    "lead-up-on-problem": {
-      "web": "f6f77856d22d",
-      "leave": "A problem in the app doesn't list the 30 days before it yet."
-    },
+    "lead-up-on-problem": "same",
     "look-again": {
       "web": "7510bee832ac",
       "answer": [
@@ -1964,7 +1973,23 @@
     "will-app-tell-me": "same",
     "check-plant-without-opening-case": {
       "web": "8b7e4ec591af",
-      "leave": "A plant's page in the app has no Check for pests yet."
+      "answer": [
+        {
+          "from": "A1",
+          "en": [
+            [
+              "then <em>Check for pests</em>",
+              "then <em>Health</em> and <em>Check for pests</em>"
+            ]
+          ],
+          "da": [
+            [
+              "og så på <em>Tjek for skadedyr</em>",
+              "og så på <em>Sundhed</em> og <em>Tjek for skadedyr</em>"
+            ]
+          ]
+        }
+      ]
     },
     "check-neighbours-mean": {
       "web": "71046344a5bd",
@@ -2324,14 +2349,19 @@
       "web": "0729dfac3f2e",
       "answer": [
         {
-          "en": "Open the menu on the plant's page, tap Crossing and swapping and <em>For swap</em>, then pick cuttings if you can spare cuttings from it or the plant if the plant itself is up for swap. For a propagation, open its menu, tap <em>For swap</em> and say how many of its cuttings you can spare. That is never more than what is left, and when you record cuttings as given away they come off the number first. The list of what you can swap is on stikling.app for now.",
-          "da": "Åbn menuen på plantens side, tryk på Krydsning og bytte og så <em>Til bytte</em>, og vælg stiklinger hvis du kan undvære stiklinger af den, eller planten hvis selve planten er til bytte. For en stikling åbner du dens menu, trykker på <em>Til bytte</em> og skriver hvor mange af stiklingerne du kan undvære. Det kan aldrig være flere end dem der er tilbage, og når du noterer stiklinger som givet væk, bliver de trukket fra det tal først. Listen over det du kan bytte, ligger på stikling.app indtil videre."
+          "en": "Open the menu on the plant's page, tap Crossing and swapping and <em>For swap</em>, then pick cuttings if you can spare cuttings from it or the plant if the plant itself is up for swap. For a propagation, open its menu, tap <em>For swap</em> and say how many of its cuttings you can spare. That is never more than what is left, and when you record cuttings as given away they come off the number first. Find the list under <em>Available for swap</em> in More.",
+          "da": "Åbn menuen på plantens side, tryk på Krydsning og bytte og så <em>Til bytte</em>, og vælg stiklinger hvis du kan undvære stiklinger af den, eller planten hvis selve planten er til bytte. For en stikling åbner du dens menu, trykker på <em>Til bytte</em> og skriver hvor mange af stiklingerne du kan undvære. Det kan aldrig være flere end dem der er tilbage, og når du noterer stiklinger som givet væk, bliver de trukket fra det tal først. Du finder listen under <em>Tilgængelig til bytte</em> i Mere."
         }
       ]
     },
     "swap-list": {
       "web": "d0eee67049a5",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Open <em>Available for swap</em> under More. You can copy the list or share it as text or pictures. Check the preview first. A plant without a botanical name always appears under its nickname if it has one.",
+          "da": "Åbn <em>Tilgængelig til bytte</em> under Mere. Du kan kopiere listen eller dele den som tekst eller billeder. Se listen igennem først. Hvis en plante kun har et kælenavn, kommer det altid med."
+        }
+      ]
     },
     "promises": {
       "web": "f6dc17102152",
@@ -2505,7 +2535,6 @@
   "lines": {},
   "only in the app": {},
   "pages the app doesn't have": {
-    "swap": "The app has no swap list yet.",
     "labels": "Labels are made for the plants or cuttings that were picked, so the page can't be opened without them."
   }
 }

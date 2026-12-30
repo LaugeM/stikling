@@ -93,7 +93,7 @@
     <string name="plant_actions_some_given">Gave some away</string>
     <string name="plant_actions_some_split">Potted some up on their own</string>
     <string name="plant_actions_swap_hint">Offer cuttings or the plant itself</string>
-    <string name="plant_actions_swap_note">Shows on the Available for swap page on stikling.app. A plant that has left isn\'t listed there, and its mark is kept in case it comes back.</string>
+    <string name="plant_actions_swap_note">Shows on the Available for swap page. A plant that has left isn\'t listed there, and its mark is kept in case it comes back.</string>
     <string name="plant_actions_marks">Tags and marks</string>
     <string name="plant_actions_marks_hint">Tags, needs a hand</string>
     <string name="plant_actions_add_note">Add %1$s to its name</string>

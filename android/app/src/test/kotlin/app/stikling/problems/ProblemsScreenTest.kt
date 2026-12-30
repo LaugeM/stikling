@@ -1,8 +1,11 @@
 package app.stikling.problems
 
 import android.app.Application
+import android.os.Looper
 import androidx.activity.compose.setContent
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -38,6 +41,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -46,8 +50,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowToast
 
 /** The pest and problem screens over the in-memory store. Today is Thursday 17 December 2026. */
 @RunWith(RobolectricTestRunner::class)
@@ -86,6 +92,12 @@ class ProblemsScreenTest {
         app.waitUntil(10_000) { app.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /** The save ends on the main thread, which only runs here when it is let to. */
+    private fun waitForClose() = app.waitUntil(10_000) {
+        shadowOf(Looper.getMainLooper()).idle()
+        closed
+    }
+
     private fun tap(text: String) = app.onNodeWithText(text).performScrollTo().performClick()
 
     private fun all(kind: String) = runBlocking { store.list(space, kind).map { it.data } }
@@ -122,6 +134,95 @@ class ProblemsScreenTest {
         assertEquals("2026-12-17", saved["occurredOn"]!!.jsonPrimitive.content)
         // Nothing else was picked, so the next one follows the case's interval
         assertEquals("null", saved["nextDueOn"].toString())
+    }
+
+    @Test
+    fun noSignsOnAPlantIsSavedAndSaid() {
+        show(model(), Pages.checkPlant(ProblemRecords.fig))
+        waitFor("Check for pests")
+        app.onNodeWithText("Fig").assertExists()
+        app.onNodeWithText("Notes (optional)").performScrollTo().performTextInput("Under the leaves")
+        tap("No signs")
+
+        waitForClose()
+        val saved = all("pestTreatments").single()
+        assertEquals(ProblemRecords.fig, saved["plantId"]!!.jsonPrimitive.content)
+        assertEquals("Under the leaves", saved["notes"]!!.jsonPrimitive.content)
+        assertEquals("2026-12-17", saved["occurredOn"]!!.jsonPrimitive.content)
+        assertEquals("Checked for pests, no signs.", ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun foundPestsGoOnAnOpenCaseAndBackDoesNotReturnToTheCheck() {
+        show(model(), Pages.checkPlant(ProblemRecords.fig))
+        waitFor("Found some")
+        tap("Found some")
+        waitFor("Found pests")
+        // The resolved case isn't one to add it to
+        app.onNodeWithText("Spider mites").assertDoesNotExist()
+        tap("Thrips")
+
+        waitFor("Delete case")
+        val case = all("pestCases").single { it["id"]!!.jsonPrimitive.content == ProblemRecords.thrips }
+        assertEquals(
+            listOf(ProblemRecords.fern, ProblemRecords.fig), case["foundOnPlantIds"]!!.jsonArray.map { it.jsonPrimitive.content },
+        )
+        assertEquals(0, all("pestTreatments").size)
+        app.onNodeWithText("Back").performClick()
+        waitForClose()
+    }
+
+    @Test
+    fun foundPestsWithNoOpenCaseStartANewOneOnThePlant() {
+        runBlocking {
+            store.put("pestCases", """{"id":"${ProblemRecords.thrips}","pest":"Thrips","startedOn":"${TodayRecords.day(-10)}","status":"Resolved","resolvedOn":"${TodayRecords.day(-1)}","scope":"PickedPlants","plantIds":["${ProblemRecords.fern}"]}""")
+        }
+        show(model(), Pages.checkPlant(ProblemRecords.fig))
+        waitFor("Found some")
+        tap("Found some")
+        app.waitForIdle()
+        app.onNodeWithText("Found pests").assertDoesNotExist()
+        tap("Open case")
+
+        waitFor("Delete case")
+        val made = all("pestCases").single { it["status"]!!.jsonPrimitive.content == "Active" }
+        assertEquals(listOf(ProblemRecords.fig), made["foundOnPlantIds"]!!.jsonArray.map { it.jsonPrimitive.content })
+        app.onNodeWithText("Back").performClick()
+        waitForClose()
+    }
+
+    @Test
+    fun anOpenProblemListsTheDaysBeforeItAndANearbyCaseOpens() {
+        val mealybugs = id(702)
+        runBlocking {
+            store.put("timeline", """{"id":"${id(850)}","subjectType":"Plant","subjectId":"${ProblemRecords.fern}","kind":"Change","text":"Moved to Kitchen","occurredAt":"${TodayRecords.day(-9)}T12:00:00+00:00"}""")
+            store.put("careLogs", """{"id":"${id(851)}","plantId":"${ProblemRecords.fern}","kind":"Fertilised","occurredOn":"${TodayRecords.day(-8)}","products":[{"name":"Hydro feed","amount":2}]}""")
+            store.put("placeReadings", """{"id":"${id(852)}","placeId":"${ProblemRecords.room}","day":"${TodayRecords.day(-6)}","lux":1200,"humidityPercent":40}""")
+            store.put("pestCases", """{"id":"$mealybugs","pest":"Mealybugs","startedOn":"${TodayRecords.day(-7)}","status":"Active","scope":"PickedPlants","plantIds":["${ProblemRecords.fig}"],"foundOnPlantIds":["${ProblemRecords.fig}"]}""")
+        }
+        show(model(), "problem:${ProblemRecords.yellow}")
+        waitFor("In the 30 days before")
+
+        app.onNodeWithText("Moved to Kitchen").assertExists()
+        app.onNodeWithText("Fertilised: Hydro feed, 2 ml/L").assertExists()
+        app.onNodeWithText("Reading at Living room: 1,200 lux · 40%").assertExists()
+        tap("Mealybugs on Fig nearby")
+
+        waitFor("Delete case")
+        app.onNodeWithText("Mealybugs").assertExists()
+    }
+
+    @Test
+    fun aProblemWithNothingLoggedBeforeItSaysSoAndOneThatIsOverHasNoList() {
+        show(model(), "problem:${ProblemRecords.yellow}")
+        waitFor("Nothing was logged in the 30 days before.")
+
+        tap("It's over")
+        waitFor("How did it end?")
+        tap("Got better")
+
+        waitFor("It came back")
+        app.onNodeWithText("In the 30 days before").assertDoesNotExist()
     }
 
     @Test
@@ -359,6 +460,98 @@ class ProblemsScreenTest {
         assertEquals("MuchWorse", saved["trend"]!!.jsonPrimitive.content)
         assertEquals("[\"Prayed\",\"MovedIt\"]", saved["did"].toString())
         assertEquals(TodayRecords.day(3).toString(), saved["lookAgainOn"]!!.jsonPrimitive.content)
+    }
+
+    private fun openProblem() {
+        show(model(), "problem:${ProblemRecords.yellow}")
+        waitFor("Change what you saw")
+        tap("Change what you saw")
+        waitFor("What do you see?")
+    }
+
+    @Test
+    fun whatWasSeenIsChangedAndWhatANewerVersionWroteStays() {
+        runBlocking {
+            store.put("problems", """{"id":"${ProblemRecords.yellow}","subjectId":"${ProblemRecords.fern}","startedOn":"${TodayRecords.day(-5)}","signs":["Blushing","YellowLeaves"],"lookAgainOn":"${TodayRecords.day(1)}"}""")
+        }
+        openProblem()
+        app.onNodeWithText("Yellow leaves").performScrollTo().assertIsSelected()
+        // Nothing known is picked for a moment, and the one from the newer version is still enough to save
+        tap("Yellow leaves")
+        app.onNodeWithText("Save").performScrollTo().assertIsEnabled()
+        tap("Spots on leaves")
+
+        tap("Save")
+
+        waitFor("What happened")
+        val saved = all("problems").single()
+        assertEquals("[\"Blushing\",\"Spots\"]", saved["signs"].toString())
+        // Six days is shown as a week, and it is kept as it was
+        assertEquals(TodayRecords.day(1).toString(), saved["lookAgainOn"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun aProblemWithNoSignsCanNotBeSaved() {
+        openProblem()
+
+        tap("Yellow leaves")
+
+        app.onNodeWithText("Save").performScrollTo().assertIsNotEnabled()
+        app.onNodeWithText("What could it be?").assertDoesNotExist()
+    }
+
+    @Test
+    fun aProblemIsDeletedOnlyAfterAYes() {
+        putUpdate(photos = "\"${id(77)}\"")
+        show(model())
+        waitFor("Yellow leaves · 5 days")
+        tap("Yellow leaves · 5 days")
+        waitFor("Delete problem")
+
+        tap("Delete problem")
+        waitFor("Delete this problem and its updates? The lines on the plant's history go too, and any photos stay on it.")
+        app.onNodeWithText("Cancel").performClick()
+        assertEquals(null, all("problems").single()["deletedAt"])
+        tap("Delete problem")
+        waitFor("Delete this problem and its updates? The lines on the plant's history go too, and any photos stay on it.")
+        app.onAllNodesWithText("Delete problem")[1].performClick()
+
+        waitFor("Pests and problems")
+        app.onNodeWithText("Yellow leaves · 5 days").assertDoesNotExist()
+        assertEquals(true, all("problems").single()["deletedAt"]?.jsonPrimitive?.isString)
+        assertEquals("Photo", all("timeline").single()["kind"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun aClosedProblemOnAPlantThatIsGoneFromTheCollectionCanOnlyBeDeleted() {
+        runBlocking {
+            store.put("plants", """{"id":"${ProblemRecords.fern}","nickname":"Fern","status":"Died"}""")
+        }
+        show(model(), "problem:${ProblemRecords.yellow}")
+
+        waitFor("Delete problem")
+        app.onNodeWithText("Change what you saw").assertDoesNotExist()
+    }
+
+    @Test
+    fun aProblemDeletedMeanwhileKeepsItsFormAndCanComeBack() {
+        val model = model()
+        show(model, "editProblem:${ProblemRecords.yellow}")
+        waitFor("What do you see?")
+        app.onNodeWithText("Two old leaves").performScrollTo().performTextReplacement("Three old leaves")
+        runBlocking {
+            val stored = store.find(RecordKey(space, "problems", ProblemRecords.yellow))!!.data
+            store.put("problems", JsonObject(stored + ("deletedAt" to JsonPrimitive("2026-12-17T11:00:00+00:00"))).toString())
+        }
+        model.load()
+
+        tap("Save")
+
+        waitFor("This was deleted somewhere else")
+        app.onNodeWithText("Its updates were deleted with it", substring = true).assertExists()
+        tap("Undo the deletion and save")
+        app.waitUntil(10_000) { all("problems").single()["note"]!!.jsonPrimitive.content == "Three old leaves" }
+        assertEquals("null", all("problems").single()["deletedAt"].toString())
     }
 
     @Test

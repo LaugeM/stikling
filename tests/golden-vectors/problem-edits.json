@@ -1,5 +1,5 @@
 {
-  "description": "Correcting, adding and removing updates on a problem, also when the records were changed or deleted somewhere else while the form was open.",
+  "description": "Changing and deleting a problem, and correcting, adding and removing its updates, also when the records were changed or deleted somewhere else while the form was open.",
   "cases": [
     {
       "name": "changing everything in an update",
@@ -24,6 +24,15 @@
           ],
           "note": "  A new leaf  ",
           "lookAgainOn": "2026-12-23"
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
         },
         "openedProblem": {
           "subjectType": "Plant",
@@ -358,6 +367,15 @@
             "MovedIt"
           ],
           "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
           "lookAgainOn": null
         },
         "openedProblem": {
@@ -698,6 +716,15 @@
           "note": "Two leaves",
           "lookAgainOn": null
         },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
         "openedProblem": {
           "subjectType": "Plant",
           "subjectId": "abcdef00-1234-4567-89ab-000000000001",
@@ -1034,6 +1061,15 @@
           "note": "Two leaves",
           "lookAgainOn": null
         },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
         "openedProblem": {
           "subjectType": "Plant",
           "subjectId": "abcdef00-1234-4567-89ab-000000000001",
@@ -1365,6 +1401,15 @@
           "note": " ",
           "lookAgainOn": null
         },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
         "openedProblem": {
           "subjectType": "Plant",
           "subjectId": "abcdef00-1234-4567-89ab-000000000001",
@@ -1669,6 +1714,15 @@
           "note": " ",
           "lookAgainOn": null
         },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
         "openedProblem": {
           "subjectType": "Plant",
           "subjectId": "abcdef00-1234-4567-89ab-000000000001",
@@ -1902,6 +1956,15 @@
             "MovedIt"
           ],
           "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
           "lookAgainOn": null
         },
         "openedProblem": {
@@ -2139,6 +2202,15 @@
           "note": "Two leaves",
           "lookAgainOn": null
         },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
         "openedProblem": {
           "subjectType": "Plant",
           "subjectId": "abcdef00-1234-4567-89ab-000000000001",
@@ -2373,6 +2445,15 @@
           ],
           "note": "Two leaves",
           "lookAgainOn": "2026-12-14"
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
         },
         "openedProblem": {
           "subjectType": "Plant",
@@ -2609,6 +2690,15 @@
           "note": "Three leaves",
           "lookAgainOn": null
         },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
         "openedProblem": {
           "subjectType": "Plant",
           "subjectId": "abcdef00-1234-4567-89ab-000000000001",
@@ -2822,6 +2912,15 @@
             "MovedIt"
           ],
           "note": "Three leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
           "lookAgainOn": null
         },
         "openedProblem": {
@@ -3157,6 +3256,15 @@
           "note": "Three leaves",
           "lookAgainOn": null
         },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
         "openedProblem": {
           "subjectType": "Plant",
           "subjectId": "abcdef00-1234-4567-89ab-000000000001",
@@ -3490,6 +3598,15 @@
           "note": "Three leaves",
           "lookAgainOn": null
         },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
         "openedProblem": {
           "subjectType": "Plant",
           "subjectId": "abcdef00-1234-4567-89ab-000000000001",
@@ -3725,6 +3842,15 @@
           "note": "Three leaves",
           "lookAgainOn": null
         },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
         "openedProblem": {
           "subjectType": "Plant",
           "subjectId": "abcdef00-1234-4567-89ab-000000000001",
@@ -3911,6 +4037,15 @@
             "MovedIt"
           ],
           "note": "Three leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
           "lookAgainOn": null
         },
         "openedProblem": {
@@ -4189,6 +4324,15 @@
             "MovedIt"
           ],
           "note": "Three leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
           "lookAgainOn": null
         },
         "openedProblem": {
@@ -4508,6 +4652,15 @@
             "MovedIt"
           ],
           "note": "Three leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
           "lookAgainOn": null
         },
         "openedProblem": {
@@ -4869,6 +5022,15 @@
             "MovedIt"
           ],
           "note": "Three leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
           "lookAgainOn": null
         },
         "openedProblem": {
@@ -5290,6 +5452,15 @@
           "note": null,
           "lookAgainOn": null
         },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
         "openedProblem": {
           "subjectType": "Plant",
           "subjectId": "abcdef00-1234-4567-89ab-000000000001",
@@ -5560,6 +5731,15 @@
           "note": null,
           "lookAgainOn": null
         },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
         "openedProblem": {
           "subjectType": "Plant",
           "subjectId": "abcdef00-1234-4567-89ab-000000000001",
@@ -5822,6 +6002,15 @@
           "note": null,
           "lookAgainOn": null
         },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
         "openedProblem": {
           "subjectType": "Plant",
           "subjectId": "abcdef00-1234-4567-89ab-000000000001",
@@ -5936,6 +6125,15 @@
           "trend": "Better",
           "did": [],
           "note": null,
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
           "lookAgainOn": null
         },
         "openedProblem": {
@@ -6200,6 +6398,15 @@
           "trend": "Better",
           "did": [],
           "note": null,
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
           "lookAgainOn": null
         },
         "openedProblem": {
@@ -6526,6 +6733,15 @@
           "note": "Two leaves",
           "lookAgainOn": null
         },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
         "openedProblem": {
           "subjectType": "Plant",
           "subjectId": "abcdef00-1234-4567-89ab-000000000001",
@@ -6838,6 +7054,15 @@
           "note": "Two leaves",
           "lookAgainOn": null
         },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
         "openedProblem": {
           "subjectType": "Plant",
           "subjectId": "abcdef00-1234-4567-89ab-000000000001",
@@ -7141,6 +7366,15 @@
           "note": "Two leaves",
           "lookAgainOn": null
         },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
         "openedProblem": {
           "subjectType": "Plant",
           "subjectId": "abcdef00-1234-4567-89ab-000000000001",
@@ -7317,6 +7551,5638 @@
               "lookAgainOn": null,
               "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
               "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "changing everything that was seen",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-12",
+          "signs": [
+            "Spots",
+            "BrownTips",
+            "Spots"
+          ],
+          "note": "  Also the new ones  ",
+          "lookAgainOn": "2026-12-26"
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000090"
+              ],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "saved",
+        "written": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-12T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Something's wrong: spots on leaves, brown or crispy tips\nAlso the new ones",
+              "lines": [
+                {
+                  "key": "ProblemOpened",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": [
+                        "ProblemSign.Spots",
+                        "ProblemSign.BrownTips"
+                      ],
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                },
+                {
+                  "key": "TextLine",
+                  "args": [
+                    {
+                      "text": "Also the new ones",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000090"
+              ],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-12",
+              "signs": [
+                "Spots",
+                "BrownTips"
+              ],
+              "note": "Also the new ones",
+              "lookAgainOn": "2026-12-26",
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a problem that began today",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-18",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": " ",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "saved",
+        "written": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Change",
+              "text": "Something's wrong: yellow leaves, brown or crispy tips",
+              "lines": [
+                {
+                  "key": "ProblemOpened",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": [
+                        "ProblemSign.YellowLeaves",
+                        "ProblemSign.BrownTips"
+                      ],
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-18",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": null,
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a sign from a newer version stays",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "FutureSign",
+            "BrownTips"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "FutureSign",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "FutureSign",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "saved",
+        "written": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-08T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Something's wrong: brown or crispy tips\nTwo leaves",
+              "lines": [
+                {
+                  "key": "ProblemOpened",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": [
+                        "ProblemSign.BrownTips"
+                      ],
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                },
+                {
+                  "key": "TextLine",
+                  "args": [
+                    {
+                      "text": "Two leaves",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "FutureSign",
+                "BrownTips"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "clearing the day to look at a problem again",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": "2026-12-18",
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": "2026-12-18",
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "saved",
+        "written": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-08T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Something's wrong: yellow leaves, brown or crispy tips\nLower leaves",
+              "lines": [
+                {
+                  "key": "ProblemOpened",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": [
+                        "ProblemSign.YellowLeaves",
+                        "ProblemSign.BrownTips"
+                      ],
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                },
+                {
+                  "key": "TextLine",
+                  "args": [
+                    {
+                      "text": "Lower leaves",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "changing a problem whose line is gone",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "saved",
+        "written": [
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "no signs are left",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "written": []
+      }
+    },
+    {
+      "name": "a problem that begins on a day to come",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-19",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "written": []
+      }
+    },
+    {
+      "name": "looking again before the problem began",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": "2026-12-07"
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "written": []
+      }
+    },
+    {
+      "name": "a closed problem is changed",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": "2026-12-17",
+          "outcome": "GotBetter",
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000061",
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": "2026-12-17",
+              "outcome": "GotBetter",
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000061",
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "saved",
+        "written": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-08T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Something's wrong: yellow leaves, brown or crispy tips\nTwo leaves",
+              "lines": [
+                {
+                  "key": "ProblemOpened",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": [
+                        "ProblemSign.YellowLeaves",
+                        "ProblemSign.BrownTips"
+                      ],
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                },
+                {
+                  "key": "TextLine",
+                  "args": [
+                    {
+                      "text": "Two leaves",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "closedOn": "2026-12-17",
+              "outcome": "GotBetter",
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000061",
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a closed problem that begins after it ended",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-18",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": "2026-12-17",
+          "outcome": "GotBetter",
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000061",
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": "2026-12-17",
+              "outcome": "GotBetter",
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000061",
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "written": []
+      }
+    },
+    {
+      "name": "another field of the problem was changed somewhere else",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-09",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T08:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "saved",
+        "written": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-09T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Something's wrong: yellow leaves, brown or crispy tips\nTwo leaves",
+              "lines": [
+                {
+                  "key": "ProblemOpened",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": [
+                        "ProblemSign.YellowLeaves",
+                        "ProblemSign.BrownTips"
+                      ],
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                },
+                {
+                  "key": "TextLine",
+                  "args": [
+                    {
+                      "text": "Two leaves",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-09",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "signs were added both here and somewhere else",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips",
+            "Spots"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips",
+                "Drooping"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T08:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "saved",
+        "written": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-08T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Something's wrong: yellow leaves, brown or crispy tips, drooping, spots on leaves\nLower leaves",
+              "lines": [
+                {
+                  "key": "ProblemOpened",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": [
+                        "ProblemSign.YellowLeaves",
+                        "ProblemSign.BrownTips",
+                        "ProblemSign.Drooping",
+                        "ProblemSign.Spots"
+                      ],
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                },
+                {
+                  "key": "TextLine",
+                  "args": [
+                    {
+                      "text": "Lower leaves",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips",
+                "Drooping",
+                "Spots"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "the same field of the problem was changed somewhere else",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Three leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Four leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T08:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "asked",
+        "written": []
+      }
+    },
+    {
+      "name": "a problem deleted somewhere else while it was changed",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Three leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": []
+        }
+      },
+      "expected": {
+        "result": "asked",
+        "written": []
+      }
+    },
+    {
+      "name": "a deleted problem comes back with what was changed",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": true,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-09",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Three leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": "2026-12-17",
+          "outcome": "GotBetter",
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000061",
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": "2026-12-17",
+              "outcome": "GotBetter",
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000061",
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": []
+        }
+      },
+      "expected": {
+        "result": "saved",
+        "written": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-09T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Something's wrong: yellow leaves, brown or crispy tips\nThree leaves",
+              "lines": [
+                {
+                  "key": "ProblemOpened",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": [
+                        "ProblemSign.YellowLeaves",
+                        "ProblemSign.BrownTips"
+                      ],
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                },
+                {
+                  "key": "TextLine",
+                  "args": [
+                    {
+                      "text": "Three leaves",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-17T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Problem over: got better",
+              "lines": [
+                {
+                  "key": "ProblemClosed",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemOutcome.GotBetter",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-09",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Three leaves",
+              "lookAgainOn": null,
+              "closedOn": "2026-12-17",
+              "outcome": "GotBetter",
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000110",
+              "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000111",
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a deleted problem comes back changed on the line that kept its photos",
+      "input": {
+        "action": "editProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": true,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "Spots"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000090"
+              ],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "saved",
+        "written": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-08T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Something's wrong: spots on leaves\nLower leaves",
+              "lines": [
+                {
+                  "key": "ProblemOpened",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": [
+                        "ProblemSign.Spots"
+                      ],
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                },
+                {
+                  "key": "TextLine",
+                  "args": [
+                    {
+                      "text": "Lower leaves",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000090"
+              ],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "Spots"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "deleting a problem with its update and lines",
+      "input": {
+        "action": "removeProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "saved",
+        "written": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "problemUpdates",
+            "record": {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "deleting a closed problem keeps the photos on the history",
+      "input": {
+        "action": "removeProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": "2026-12-17",
+          "outcome": "GotBetter",
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000061",
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": "2026-12-17",
+              "outcome": "GotBetter",
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000061",
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000090"
+              ],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000090"
+              ],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "saved",
+        "written": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Photo",
+              "text": null,
+              "lines": null,
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000090"
+              ],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Photo",
+              "text": null,
+              "lines": null,
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000090"
+              ],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": null,
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-14T07:15:42.1234567+00:00",
+              "kind": "Change",
+              "text": "About the same",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": "2026-12-17",
+              "outcome": "GotBetter",
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000061",
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "problemUpdates",
+            "record": {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "deleting a problem whose update and lines are gone",
+      "input": {
+        "action": "removeProblem",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113"
+        ],
+        "bringBack": false,
+        "photos": [],
+        "form": {
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null
+        },
+        "problemForm": {
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null
+        },
+        "openedProblem": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-08",
+          "signs": [
+            "YellowLeaves",
+            "BrownTips"
+          ],
+          "note": "Lower leaves",
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "openedUpdate": {
+          "problemId": "abcdef00-1234-4567-89ab-000000000022",
+          "occurredOn": "2026-12-15",
+          "trend": "Same",
+          "did": [
+            "MovedIt"
+          ],
+          "note": "Two leaves",
+          "lookAgainOn": null,
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "stored": {
+          "problems": [
+            {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "problemUpdates": [
+            {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-15",
+              "trend": "Same",
+              "did": [
+                "MovedIt"
+              ],
+              "note": "Two leaves",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000062",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ],
+          "timeline": []
+        }
+      },
+      "expected": {
+        "result": "saved",
+        "written": [
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-08",
+              "signs": [
+                "YellowLeaves",
+                "BrownTips"
+              ],
+              "note": "Lower leaves",
+              "lookAgainOn": null,
+              "closedOn": null,
+              "outcome": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000060",
+              "closedTimelineEntryId": null,
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
               "createdAt": "2026-12-14T07:15:42.1234567+00:00",
               "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
               "deletedAt": "2026-12-18T07:15:42.1234567+00:00",

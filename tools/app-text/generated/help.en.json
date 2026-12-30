@@ -704,6 +704,13 @@
           "title": "Adding plants and importing",
           "entries": [
             {
+              "id": "add-lot-plants-at-once",
+              "question": "Can I add a lot of plants at once?",
+              "answer": [
+                "Yes. Open <b>Quick add</b> under More. Type or paste one name per line, or separate names with commas. Anything after a known name goes in the notes. You can choose a room for all the plants. Check the list and remove any plants you don’t want before adding the rest."
+              ]
+            },
+            {
               "id": "identify-from-photo",
               "question": "Can Stikling tell me what plant it is?",
               "answer": [
@@ -879,6 +886,13 @@
               "answer": [
                 "Yes, for giving a plant away with its story or for keeping. Open the menu on the plant's page, tap Share and print and pick <b>Print its story</b>. You get one page with its photos by date, its notes, where it came from and what has come from it, and you choose what goes on it.",
                 "Android's print dialog opens, where you can also save it as a PDF. What the plant cost and who you gave plants to stay off the page."
+              ]
+            },
+            {
+              "id": "catalogue",
+              "question": "Can I print a list of my plants?",
+              "answer": [
+                "Open <b>Print a catalogue</b> under More. Pick the whole collection or one room, group the plants by room or genus and choose what to include. Tap <b>Print or save as PDF</b>."
               ]
             },
             {
@@ -1470,6 +1484,13 @@
               ]
             },
             {
+              "id": "pest-case-photos",
+              "question": "Can I add photos to a pest case?",
+              "answer": [
+                "Yes. When you open a case, or log a treatment or a check, add photos and pick which plant they show. They go on that plant's history and show on the case page. A treatment logged by mistake can be removed from its row on the case. Removing a treatment or deleting the case keeps the photos on the plant."
+              ]
+            },
+            {
               "id": "where-pests-when-have-nothing",
               "question": "Where do I find pests?",
               "answer": [
@@ -1516,6 +1537,16 @@
               ]
             },
             {
+              "id": "lead-up-on-problem",
+              "question": "What is \"In the 30 days before\" on a problem?",
+              "answer": [
+                "While a problem is open, its page lists what happened to the plant in the 30 days before it started: moves, repots, a new medium or light, feeds, pests on plants in the same room, and the readings of its spot. It only shows what was logged, and doesn't say what caused the problem."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
               "id": "look-again",
               "question": "What does Look again do?",
               "answer": [
@@ -1537,6 +1568,16 @@
         {
           "title": "Treatment",
           "entries": [
+            {
+              "id": "check-plant-without-opening-case",
+              "question": "Can I check a plant without opening a case?",
+              "answer": [
+                "Yes. Tap the three dots on the plant's page, then <b>Health</b> and <b>Check for pests</b>. <b>No signs</b> logs that you looked it over, and the plant's page then shows when it was last checked. <b>Found some</b> opens a case instead. A check on a case counts too."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
             {
               "id": "difference-between-treating-watching",
               "question": "What is the difference between treating and watching?",
@@ -1976,10 +2017,24 @@
               "id": "swap",
               "question": "How do I mark what I can swap?",
               "answer": [
-                "Open the menu on the plant's page, tap Crossing and swapping and <b>For swap</b>, then pick cuttings if you can spare cuttings from it or the plant if the plant itself is up for swap. For a propagation, open its menu, tap <b>For swap</b> and say how many of its cuttings you can spare. That is never more than what is left, and when you record cuttings as given away they come off the number first. The list of what you can swap is on stikling.app for now."
+                "Open the menu on the plant's page, tap Crossing and swapping and <b>For swap</b>, then pick cuttings if you can spare cuttings from it or the plant if the plant itself is up for swap. For a propagation, open its menu, tap <b>For swap</b> and say how many of its cuttings you can spare. That is never more than what is left, and when you record cuttings as given away they come off the number first. Find the list under <b>Available for swap</b> in More."
+              ],
+              "opens": [
+                "swap"
               ],
               "related": [
+                "swap-list",
                 "promises"
+              ]
+            },
+            {
+              "id": "swap-list",
+              "question": "What is the Available for swap page?",
+              "answer": [
+                "Open <b>Available for swap</b> under More. You can copy the list or share it as text or pictures. Check the preview first. A plant without a botanical name always appears under its nickname if it has one."
+              ],
+              "related": [
+                "swap"
               ]
             },
             {

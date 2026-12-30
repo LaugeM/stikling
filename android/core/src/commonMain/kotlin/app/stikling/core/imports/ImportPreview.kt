@@ -90,7 +90,7 @@ class ImportRow internal constructor(val line:Int,val id:String,val name:String,
 
 object ImportPreview {
     /** The dictionary and everyday names stay in memory; no lookup or file transfer is necessary. */
-    private fun readName(input:String?,dict:PlantDictionary,everyday:Map<String,List<NameSuggestion>>): Pair<MutableMap<String,JsonElement>,String?> {
+    internal fun readName(input:String?,dict:PlantDictionary,everyday:Map<String,List<NameSuggestion>>): Pair<MutableMap<String,JsonElement>,String?> {
         val fields=mutableMapOf<String,JsonElement>()
         val words=input.orEmpty().split(' ').filter(String::isNotEmpty)
         if(words.isEmpty()) return fields to null

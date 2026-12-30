@@ -73,8 +73,8 @@ class ProblemPhotosTest {
         ui.onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
     }
 
-    private fun addPhoto() {
-        await(hasText("Save") and hasClickAction())
+    private fun addPhoto(button: String = "Save") {
+        await(hasText(button) and hasClickAction())
         shadowOf(app.contentResolver).registerInputStreamSupplier(address) { ByteArrayInputStream(TestPhotos.jpeg()) }
         app.photos.add(listOf(address), target)
         await(hasContentDescription("Photo to add"))
@@ -83,8 +83,8 @@ class ProblemPhotosTest {
 
     private fun all(kind: String) = runBlocking { app.records.open().list(MainSpaces.collection, kind) }.map { it.data }
 
-    private fun save() {
-        val button = hasText("Save") and hasClickAction() and isEnabled()
+    private fun save(label: String = "Save") {
+        val button = hasText(label) and hasClickAction() and isEnabled()
         await(button)
         ui.onNode(button).performScrollTo().performClick()
     }
@@ -121,6 +121,52 @@ class ProblemPhotosTest {
         await(hasContentDescription("Fig", substring = true))
         val photo = all("photos").single()
         assertEquals(ProblemRecords.fig, photo["subjectId"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun aPhotoOnATreatmentGoesOnThePlantAndShowsOnTheCase() {
+        show("treat:${ProblemRecords.thrips}:$OPENING")
+        addPhoto("Log treatment")
+        ui.onNodeWithContentDescription("Photos of: Fern").assertExists()
+
+        save("Log treatment")
+
+        awaitClosed()
+        val photo = all("photos").single()
+        assertEquals(ProblemRecords.fern, photo["subjectId"]!!.jsonPrimitive.content)
+        val line = all("timeline").single()
+        assertEquals(all("pestTreatments").single()["id"], line["pestTreatmentId"])
+        assertEquals(listOf(photo["id"]), line["photoIds"]!!.jsonArray.toList())
+
+        show("case:${ProblemRecords.thrips}")
+        // Under Photos and on the row of the treatment. The chip that says it was seen on the plant names it too.
+        ui.waitUntil(20_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            ui.onAllNodes(hasContentDescription("Fern", substring = true) and hasClickAction() and !hasText("Seen here")).fetchSemanticsNodes().size == 2
+        }
+    }
+
+    @Test
+    fun aPhotoOnANewCaseMarksThePlantThatWasPicked() {
+        show("new::$OPENING")
+        await(hasText("One room"))
+        ui.onNodeWithText("All plants").performScrollTo().performClick()
+        addPhoto("Open case")
+        ui.onNodeWithContentDescription("Photos of: Fern").performScrollTo().performClick()
+        ui.onNode(hasText("Fig") and isSelectable()).performClick()
+        ui.onNodeWithText("Saving marks it as seen here.").assertExists()
+
+        save("Open case")
+
+        ui.waitUntil(20_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            all("pestCases").size == 3
+        }
+        val case = all("pestCases").single { it["pest"]!!.jsonPrimitive.content == "SpiderMites" && it["status"]!!.jsonPrimitive.content == "Active" }
+        assertEquals(listOf(ProblemRecords.fig), case["foundOnPlantIds"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(ProblemRecords.fig, all("photos").single()["subjectId"]!!.jsonPrimitive.content)
+        assertEquals(listOf(all("photos").single()["id"]), all("timeline").single()["photoIds"]!!.jsonArray.toList())
+        assertTrue(app.photos.state.value.waiting.orEmpty().isEmpty())
     }
 
     @Test
