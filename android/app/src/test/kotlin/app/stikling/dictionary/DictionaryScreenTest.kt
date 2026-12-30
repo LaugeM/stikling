@@ -235,10 +235,18 @@ class DictionaryScreenTest {
         waitFor("Window one", substring = true)
         ui.onNodeWithText("Hanging", substring = true).assertExists()
         for (figure in listOf("rooting now", "rooted this year")) {
-            openMore("Your collection")
+            // Back leads to the figures again
+            ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+            waitFor("genera")
             tap("collection-page", figure)
             waitFor("Jar cutting", substring = true)
         }
+        // A list picked in the menu goes back to Today
+        ui.onNodeWithText("Plants").performClick()
+        waitFor("Window one", substring = true)
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.waitUntil(30_000) { pump(); ui.onAllNodesWithText("Window one", substring = true).fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("genera").assertDoesNotExist()
     }
 
     @Test
