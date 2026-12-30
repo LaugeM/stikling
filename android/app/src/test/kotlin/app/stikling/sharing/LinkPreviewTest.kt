@@ -183,7 +183,7 @@ class LinkPreviewTest {
     @Test
     fun toggleLeftOutAddsAndRemoves() {
         assertEquals(listOf(id(1)), toggleLeftOut(emptyList(), id(1)))
-        assertEquals(emptyList(), toggleLeftOut(listOf(id(1)), id(1)))
+        assertEquals(emptyList<String>(), toggleLeftOut(listOf(id(1)), id(1)))
         assertEquals(listOf(id(1), id(2)), toggleLeftOut(listOf(id(1)), id(2)))
     }
 }
