@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.Announced
 import app.stikling.CollectionView
 import app.stikling.StiklingApplication
@@ -53,7 +54,8 @@ internal fun ViewsDialog(app: StiklingApplication, view: CollectionView, views: 
     var message by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var removed by rememberSaveable(view.space.id) { mutableStateOf<List<String>>(emptyList()) }
-    val active = app.sync.state.value.active
+    val sync by app.sync.state.collectAsStateWithLifecycle()
+    val active = sync.active
     val existing = views.named(name)
     fun write(deleting: RawRecord? = null, undo: Boolean = false) {
         if (busy || active == null || !active.canEdit || active.space != view.space) return
