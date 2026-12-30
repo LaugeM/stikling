@@ -17,6 +17,18 @@ class PlantViewsTest {
     private fun view(tag: String) = RawRecord.read(context.space, "savedViews",
         """{"id":"$id","Name":"Kitchen","filters":"tag=$tag","future":42}""")
 
+    @Test fun onlySavedDisplayChoicesHaveToMatch() {
+        val display = PlantDisplay(PlantLayout.Grid, PlantSort.Newest)
+        val query = PlantQuery(tags = listOf("red"))
+        fun saved(extra: String) = SavedPlantView(RawRecord.read(context.space, "savedViews",
+            """{"id":"$id","filters":"tag=red"$extra}"""))
+        assertTrue(saved("").matches(query, display))
+        assertTrue(saved(""","sort":"Newest","layout":null""").matches(query, display))
+        assertFalse(saved(""","layout":"Table"""").matches(query, display))
+        assertFalse(saved(""","sort":"Name"""").matches(query, display))
+        assertFalse(saved("").matches(PlantQuery(), display))
+    }
+
     @Test fun replacingKeepsUnknownFieldsAndChecksWhoCanEdit() {
         val old = view("red")
         val views = PlantViews(listOf(old), false)

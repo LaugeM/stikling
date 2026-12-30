@@ -1,5 +1,6 @@
 package app.stikling.core.plants
 
+import app.stikling.core.model.PlantStatus
 import app.stikling.core.today.TodayStore
 import kotlin.test.*
 import kotlinx.coroutines.test.runTest
@@ -8,6 +9,26 @@ import kotlinx.serialization.json.*
 
 class PlantOrderTest {
     private fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+
+    @Test fun onlyTheDiedFilterGroupsByReasonBeforeSorting() = runTest {
+        val store = TodayStore(Json.parseToJsonElement("""
+            {"plants":[{"id":"${id(1)}","nickname":"A","status":"Died","leftBecause":"Pests","favourite":true},
+                       {"id":"${id(2)}","nickname":"B","status":"Died","leftBecause":"Culled"},
+                       {"id":"${id(3)}","nickname":"C","status":"Died","leftBecause":"LostTrack"},
+                       {"id":"${id(4)}","nickname":"D","status":"Died"},
+                       {"id":"${id(5)}","nickname":"E","status":"Died","favourite":true}]}
+        """).jsonObject)
+        val plants = PlantReader(store, store.space, TimeZone.UTC).load("en")
+        val order = PlantOrder(plants, "en", TimeZone.UTC, emptyMap()) { _, _, _ -> null }
+        val query = PlantQuery(status = PlantGroup.Gone, goneAs = PlantStatus.Died)
+        val rows = plants.filter(query)
+        for (sort in listOf(PlantSort.Name, PlantSort.Newest, PlantSort.LastActivity))
+            assertEquals(listOf("D", "E", "C", "B", "A"), order.sorted(rows, sort, query).map { it.plant.nickname })
+        assertEquals(listOf("A", "E", "B", "C", "D"),
+            order.sorted(rows, PlantSort.Name, query.copy(goneAs = null)).map { it.plant.nickname })
+        assertEquals(listOf("A", "B", "C", "D", "E"),
+            order.table(rows, TableSettings(sort = "Name")) { _, _ -> "" }.map { it.plant.nickname })
+    }
 
     @Test fun careIsReadOnceAndAnOlderReadingIsLeftOutAfterWatering() = runTest {
         val store = TodayStore(Json.parseToJsonElement("""

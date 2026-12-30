@@ -5,6 +5,7 @@ import app.stikling.core.care.CareLog
 import app.stikling.core.fields.FieldKind
 import app.stikling.core.fields.FieldValues
 import app.stikling.core.model.NameQualifier
+import app.stikling.core.model.PlantStatus
 import app.stikling.core.model.RecordReader
 import app.stikling.core.names.PlantNames
 import app.stikling.core.storage.webField
@@ -72,18 +73,30 @@ class PlantOrder(
     }
 
     private fun added(row: PlantRow) = timestamp(row.data.text("createdAt"), zone)
-    fun sorted(rows: List<PlantRow>, sort: PlantSort): List<PlantRow> {
+    fun sorted(rows: List<PlantRow>, sort: PlantSort, query: PlantQuery = PlantQuery()): List<PlantRow> {
+        val byReason = query.status == PlantGroup.Gone && query.goneAs == PlantStatus.Died
+        if (!byReason && sort == PlantSort.Name) return rows
         fun group(row: PlantRow) = if (sort == PlantSort.Room) row.room?.name else row.plant.genus
-        return when (sort) {
-            PlantSort.Name -> rows
-            PlantSort.Room, PlantSort.Genus -> rows.sortedWith(compareBy({ group(it) == null },
-                { group(it)?.sortName(language) }, { !it.favourite },
-                { if (sort == PlantSort.Room) it.location?.sortName(language) else null }))
-            else -> rows.sortedWith(compareBy<PlantRow> { !it.favourite }.thenByDescending {
+        val first = compareBy<PlantRow> {
+            if (!byReason) 0 else when (it.data.text("leftBecause")) {
+                "LostTrack" -> 1
+                "Culled" -> 2
+                "Pests" -> 3
+                else -> 0
+            }
+        }
+        val order = when (sort) {
+            PlantSort.Room, PlantSort.Genus -> first.thenBy { group(it) == null }
+                .thenBy { group(it)?.sortName(language) }.thenBy { !it.favourite }
+                .thenBy { if (sort == PlantSort.Room) it.location?.sortName(language) else null }
+            PlantSort.Name -> first
+            else -> first.thenBy { !byReason && !it.favourite }.thenByDescending {
                 if (sort == PlantSort.Newest) added(it)
                 else listOfNotNull(added(it), activity[it.plant.id]?.last).maxOrNull()
-            })
+            }
         }
+        // The input is already favourites first, so restore name order for ties within a reason.
+        return rows.sortedWith(if (byReason) order.thenBy { it.plant.sortName(language) } else order)
     }
 
     /** Raw values stay independent of the phone's language and date and decimal settings. */

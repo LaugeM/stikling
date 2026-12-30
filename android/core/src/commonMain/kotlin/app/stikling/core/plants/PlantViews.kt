@@ -28,7 +28,8 @@ class SavedPlantView(val record: RawRecord) {
     val name = data.text("name").orEmpty()
     val filters = parseViewFilters(data.text("filters"))
     fun matches(query: PlantQuery, display: PlantDisplay) = data.text("filters").orEmpty() == query.encode() &&
-        data.text("layout") == display.layout.name && data.text("sort") == display.sort.name
+        (data.text("layout") ?: display.layout.name) == display.layout.name &&
+        (data.text("sort") ?: display.sort.name) == display.sort.name
 
     fun apply(current: PlantDisplay) = PlantDisplay(
         PlantLayout.entries.find { it.name == data.text("layout") } ?: current.layout,

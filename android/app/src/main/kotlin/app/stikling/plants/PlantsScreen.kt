@@ -174,7 +174,7 @@ internal fun PlantsScreen(
                 val visible = remember(loaded, query, month, display) {
                     val filtered = list.filter(query, month, loaded.order)
                     if (table) loaded.order.table(filtered, settings, cells::show)
-                    else loaded.order.sorted(filtered, display.sort)
+                    else loaded.order.sorted(filtered, display.sort, query)
                 }
                 fun addPicks(rows: List<PlantRow>) {
                     val added = rows.filter { it.plant.id !in picked }
