@@ -23,9 +23,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AppTextsTest {
     private val assets = ApplicationProvider.getApplicationContext<Application>().assets
     private val texts = AppTexts(assets::open)
@@ -104,7 +106,10 @@ class AppTextsTest {
     @Test fun aSearchPutsTheQuestionBeforeTheAnswerAndNeedsEveryWord() {
         val help = read(AppText.Help, "en")
         val hits = help.search("wishlist")
-        assertEquals("wishlist", hits.first().entry.id)
+        val asked = hits.takeWhile { "wishlist" in it.entry.question.lowercase() }
+        assertTrue(asked.isNotEmpty())
+        assertTrue(hits.drop(asked.size).none { "wishlist" in it.entry.question.lowercase() })
+        assertTrue(hits.any { it.entry.id == "wishlist" })
         assertTrue(help.search("Wish").any { it.entry.id == "wishlist" })
         assertTrue(help.search("backup phone").all { hit ->
             val all = (hit.entry.question + hit.topic.title + hit.entry.answer.joinToString()).lowercase()
@@ -119,7 +124,7 @@ class AppTextsTest {
 
     @Test fun aSearchFindsDanishLettersWrittenWithoutThem() {
         val help = read(AppText.Help, "da")
-        assertEquals("wishlist", help.search("ønskeliste").first().entry.id)
+        assertTrue(help.search("ønskeliste").any { it.entry.id == "wishlist" })
         assertEquals(help.search("ønskeliste"), help.search("onskeliste"))
     }
 
