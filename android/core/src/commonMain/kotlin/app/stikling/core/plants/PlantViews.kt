@@ -7,6 +7,7 @@ import app.stikling.core.names.SavedViewWrites
 import app.stikling.core.names.parseViewFilters
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.timestamp
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.serialization.Serializable
@@ -26,6 +27,9 @@ class SavedPlantView(val record: RawRecord) {
     private val data = record.data
     val name = data.text("name").orEmpty()
     val filters = parseViewFilters(data.text("filters"))
+    fun matches(query: PlantQuery, display: PlantDisplay) = data.text("filters").orEmpty() == query.encode() &&
+        data.text("layout") == display.layout.name && data.text("sort") == display.sort.name
+
     fun apply(current: PlantDisplay) = PlantDisplay(
         PlantLayout.entries.find { it.name == data.text("layout") } ?: current.layout,
         PlantSort.entries.find { it.name == data.text("sort") } ?: current.sort,
@@ -45,21 +49,25 @@ class PlantViews(private val rows: List<RawRecord>, private val danish: Boolean)
 
     fun save(opened: RawRecord?, name: String, query: PlantQuery, display: PlantDisplay,
              context: WriteContext, role: CollectionRole): List<RecordWrite> {
-        if (named(name)?.record != opened) throw ViewChanged()
+        val matches = views.filter { names.equal(it.name, name.trim()) }
+        if (matches.size > 1 || matches.singleOrNull()?.record != opened) throw ViewChanged()
         val table = display.layout == PlantLayout.Table
         return listOf(SavedViewWrites.save(rows, name, query, display.sort.name, display.layout.name,
             display.columns.takeIf { table }, display.tableSort.takeIf { table }, danish, context, role))
     }
 
     fun delete(opened: RawRecord, context: WriteContext, role: CollectionRole): List<RecordWrite> {
-        if (opened !in rows) throw ViewChanged()
+        if (opened.data.isDeleted() || opened !in rows) throw ViewChanged()
         return SavedViewWrites.delete(rows, opened.key.id, context, role)
     }
 
     /** Undo on the original id, even after sync stripped the deleted record down to its dates. */
     fun undo(opened: RawRecord, deleted: RawRecord, context: WriteContext, role: CollectionRole): List<RecordWrite> {
         require(role == CollectionRole.Editor && opened.key.space == context.space && opened.key.kind == "savedViews")
-        if (deleted !in rows || !deleted.data.isDeleted() || named(SavedPlantView(opened).name) != null) throw ViewChanged()
-        return EditBase.of(deleted, opened, EditAnswers(bringBack = true), context).writes(emptyList(), context)
+        val stored = rows.singleOrNull { it.key == opened.key } ?: throw ViewChanged()
+        val whenDeleted = timestamp(deleted.data.text("deletedAt"), context.zone) ?: throw ViewChanged()
+        if (deleted.key != opened.key || timestamp(stored.data.text("deletedAt"), context.zone) != whenDeleted ||
+            named(SavedPlantView(opened).name) != null) throw ViewChanged()
+        return EditBase.of(stored, opened, EditAnswers(bringBack = true), context).writes(emptyList(), context)
     }
 }

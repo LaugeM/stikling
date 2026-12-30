@@ -42,4 +42,27 @@ class PlantViewsTest {
         assertFailsWith<ViewChanged> { current.delete(old, context, editor) }
         assertFailsWith<ViewChanged> { current.undo(old, old, context, editor) }
     }
+
+    @Test fun undoUsesTheCurrentStrippedDeletionAndRejectsALaterOne() {
+        val old = view("red")
+        val deletion = PlantViews(listOf(old), false).delete(old, context, editor).single() as RecordWrite.Edit
+        val removed = old.editToSave(deletion.edits)
+        fun stripped(day: String) = RawRecord.read(context.space, "savedViews",
+            """{"id":"$id","deletedAt":"$day","updatedAt":"2027-01-03T00:00:00Z"}""")
+        val current = stripped(requireNotNull(removed.data.text("deletedAt")))
+        val restored = PlantViews(listOf(current), false).undo(old, removed, context, editor).single() as RecordWrite.New
+        assertEquals("42", restored.record.data["future"].toString())
+        assertFalse(restored.record.data.isDeleted())
+        assertFailsWith<ViewChanged> {
+            PlantViews(listOf(stripped("2027-01-02T00:00:00Z")), false).undo(old, removed, context, editor)
+        }
+    }
+
+    @Test fun twoViewsWithTheSameNameCannotBeOverwrittenByAccident() {
+        val old = view("red")
+        val second = RawRecord.read(context.space, "savedViews", old.json.replace(id, id.dropLast(1) + "2"))
+        assertFailsWith<ViewChanged> {
+            PlantViews(listOf(old, second), false).save(old, "Kitchen", PlantQuery(), PlantDisplay(), context, editor)
+        }
+    }
 }

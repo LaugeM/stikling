@@ -262,8 +262,7 @@ internal fun PlantsScreen(
                                             TextButton({ viewsOpen = true }) {
                                                 Text(stringResource(if (loaded.views.views.isEmpty()) R.string.list_savethisview else R.string.list_views))
                                             }
-                                        for (saved in loaded.views.views) Choice(saved.filters.encode() == query.encode() &&
-                                            saved.apply(display).let { it.layout == display.layout && it.sort == display.sort },
+                                        for (saved in loaded.views.views) Choice(saved.matches(query, display),
                                             { applyView(saved) }, saved.name)
                                     }
                                 }
@@ -288,7 +287,7 @@ internal fun PlantsScreen(
                                     }
                                 }
                             }
-                            if (table) item(span = { GridItemSpan(maxLineSpan) }) {
+                            if (table && visible.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                                 TableLine(cells, horizontal, checked = false.takeIf { selecting }) {
                                     display = display.with(settings.tap(it))
                                 }

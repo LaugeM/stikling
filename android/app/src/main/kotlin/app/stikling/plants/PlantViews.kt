@@ -56,7 +56,9 @@ internal fun ViewsDialog(app: StiklingApplication, view: CollectionView, views: 
     var removed by rememberSaveable(view.space.id) { mutableStateOf<List<String>>(emptyList()) }
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active = sync.active
-    val existing = views.named(name)
+    // Hold the version seen when the name was typed, even across a pull or rotation.
+    val opened = rememberSaveable(name) { views.named(name)?.record?.json.orEmpty() }
+    val existing = opened.takeIf { it.isNotEmpty() }?.let { SavedPlantView(RawRecord.read(view.space, "savedViews", it)) }
     fun write(deleting: RawRecord? = null, undo: Boolean = false) {
         if (busy || active == null || !active.canEdit || active.space != view.space) return
         busy = true
@@ -101,10 +103,13 @@ internal fun ViewsDialog(app: StiklingApplication, view: CollectionView, views: 
     ListSheet(stringResource(R.string.list_savedviews), close, busy) {
         LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (canEdit) item {
-                OutlinedTextField(name, { name = it }, enabled = !busy, singleLine = true,
-                    label = { Text(stringResource(R.string.list_savewhatshown)) })
-                existing?.let { Meta(stringResource(R.string.list_replaces, it.name)) }
-                Button({ write() }, enabled = !busy && name.isNotBlank()) { Text(stringResource(R.string.plant_form_save)) }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.list_savewhatshown))
+                    OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), enabled = !busy, singleLine = true,
+                        label = { Text(stringResource(R.string.list_col_name)) })
+                    existing?.let { Meta(stringResource(R.string.list_replaces, it.name)) }
+                    Button({ write() }, enabled = !busy && name.isNotBlank()) { Text(stringResource(R.string.plant_form_save)) }
+                }
             }
             if (message != 0) item { Announced { Text(stringResource(message)) } }
             if (canEdit && removed.isNotEmpty()) item {
