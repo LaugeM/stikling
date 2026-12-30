@@ -189,6 +189,7 @@
               "essential": true,
               "answer": [
                 "Open Settings under More, then <b>Backup</b>, and tap <b>Make a backup</b>. You get a ZIP file with everything in it, photos included. Keep it somewhere other than the phone, like cloud storage or your computer. A very large collection is saved as several ZIP files, so keep all of them.",
+                "You can choose a folder for this collection and include a page you can read by opening index.html. A small backup keeps only thumbnails. Leave that option off to keep full-size photos.",
                 "To put it back, tap <b>Restore a backup</b> on the same page and pick all the files. A restore adds to what is already there instead of replacing it.",
                 "Without an account, Today reminds you when it is time to make one."
               ],
@@ -197,6 +198,26 @@
               ],
               "related": [
                 "move-new-phone"
+              ]
+            },
+            {
+              "id": "get-photos-out-app",
+              "question": "Can I get my photos out of the app?",
+              "answer": [
+                "Under <b>Backup</b> in Settings, tap <b>Download photos</b>. You get a ZIP file with a folder for each plant, propagation and pot, and a Shelf photos folder with one for each place, and every photo is named by the date it was taken. Reference photos go in a Reference folder inside their plant's, or can be left out. The backup has the photos too, but it is made for Stikling to read back, so use this one to keep them or look through them on a computer."
+              ],
+              "related": [
+                "get-plants-into-spreadsheet"
+              ]
+            },
+            {
+              "id": "get-plants-into-spreadsheet",
+              "question": "Can I get my plants into a spreadsheet?",
+              "answer": [
+                "Under <b>Backup</b> in Settings, tap <b>Plants as CSV</b> or <b>Propagations as CSV</b>. You get a file that Excel and Google Sheets can open. It's a copy to read and sort, not a backup: importing the plants file again brings back the plants and their details, but not their photos, history or care."
+              ],
+              "related": [
+                "get-photos-out-app"
               ]
             },
             {

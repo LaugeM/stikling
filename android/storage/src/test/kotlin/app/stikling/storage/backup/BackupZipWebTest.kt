@@ -40,6 +40,31 @@ class BackupZipWebTest : TempFolders() {
     }
 
     @Test
+    fun aMixedCaseExtensionPropertyKeepsItsSpellingThroughFullAndSmallBackups() = runTest {
+        val added = Json.parseToJsonElement("""{"Count":9007199254740993,"units":["ø",null]}""")
+        val data = expectedData.jsonObject
+        val plants = data.getValue("plants").jsonArray.map { JsonObject(it.jsonObject + ("VendorID" to added)) }
+        val extended = JsonObject(data + ("plants" to JsonArray(plants))).toString().encodeToByteArray()
+        val source = File(folder(), "from-web.zip")
+        writeZip(source, entryNames(webZip).map { it to if (it == "data.json") extended else entryBytes(webZip, it) })
+        val device = Device()
+        restore(source, device)
+        for (small in listOf(false, true)) {
+            val into = folder()
+            val result = BackupZipWriter(device.store, device.media).export(
+                collection, person, exportedAt, day, { File(into, it).outputStream() }, small = small,
+            )
+            val written = File(into, result.fileNames.single())
+            val stored = Json.parseToJsonElement(entryBytes(written, "data.json").decodeToString())
+                .jsonObject.getValue("plants").jsonArray.single().jsonObject
+            assertEquals(added, stored["VendorID"])
+            assertNull(stored["vendorID"])
+            val sample = File("build/interop", if (small) "extensions-small.zip" else "extensions-full.zip")
+            written.copyTo(sample, overwrite = true)
+        }
+    }
+
+    @Test
     fun restoresWhatTheWebWrote() = runTest {
         val device = Device()
 
@@ -71,6 +96,36 @@ class BackupZipWebTest : TempFolders() {
     }
 
     @Test
+    fun smallKeepsTheWebRecordsAndAttachmentsAndOnlyTheThumbnails() = runTest {
+        val device = Device()
+        restore(webZip, device)
+        val into = folder()
+        val exported = Instant.parse(expectedData.jsonObject.getValue("exportedAt").jsonPrimitive.content)
+        val result = BackupZipWriter(device.store, device.media).export(
+            collection, person, exported, day, { File(into, it).outputStream() }, small = true,
+            fetchFullPhoto = { error("A small backup never fetches full images") },
+        )
+        assertEquals(false, result.complete)
+        assertEquals(0, result.missingThumbnails)
+        val written = File(into, result.fileNames.single())
+        // Keep the synthetic round trip available to the web reader after this test.
+        val sample = File("build/interop", if (result.small) "small.zip" else "full.zip")
+        written.copyTo(sample, overwrite = true)
+        assertEquals(JsonObject(expectedData.jsonObject - "counts"),
+            Json.parseToJsonElement(entryBytes(written, "data.json").decodeToString()))
+        val names = entryNames(webZip).filter { !it.startsWith("photos/") || "-small." in it }
+        assertEquals(names, entryNames(written))
+        for (name in names.drop(1)) assertContentEquals(entryBytes(webZip, name), entryBytes(written, name))
+        val next = Device()
+        restore(written, next)
+        for (id in expected.getValue("photos").jsonObject.keys) {
+            assertNull(next.media.photo(collection, id, PhotoSize.Full))
+            assertContentEquals(device.media.photo(collection, id, PhotoSize.Thumbnail),
+                next.media.photo(collection, id, PhotoSize.Thumbnail))
+        }
+    }
+
+    @Test
     fun writesWhatTheWebWrites() = runTest {
         val device = Device()
         restore(webZip, device)
@@ -80,6 +135,9 @@ class BackupZipWebTest : TempFolders() {
         val result = export(device, into, exported = exported)
 
         val written = File(into, result.fileNames.single())
+        // Keep the synthetic round trip available to the web reader after this test.
+        val sample = File("build/interop", if (result.small) "small.zip" else "full.zip")
+        written.copyTo(sample, overwrite = true)
         val names = expected.getValue("entries").jsonArray.map { it.jsonPrimitive.content }
         assertEquals(names, entryNames(written))
         assertEquals(ZipEntry.DEFLATED, entryMethod(written, "data.json"))

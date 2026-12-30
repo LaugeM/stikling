@@ -32,8 +32,8 @@ class BackupFormatException(message: String) : Exception(message)
  * data.json inside a backup ZIP: every record as the app stores it, plus the fields that say what
  * the file is.
  *
- * Records keep their fields as they were read, except that a name written with a first capital gets
- * the small one the app looks up, and the id and the dates are read in any casing. Nothing is
+ * Records keep their fields as they were read. For older PascalCase records the first capital is
+ * adapted to the app's model spelling. The id and the dates are read in any casing. Nothing is
  * decoded into a typed model, so a field this version doesn't know survives a read and a write, and
  * a file written here holds what a newer version wrote. A top level property the format doesn't
  * name is kept in [unknown] for the same reason.
@@ -142,7 +142,11 @@ class BackupFile(
                 lists[list.property] = array.map { entry ->
                     val record = entry as? JsonObject
                         ?: throw BackupFormatException("A record in the backup is not an object.")
-                    record.withStorageStampNames().withSmallFirstLetters().also { backupStamp(it, zone) }
+                    val stored = record.withStorageStampNames()
+                    // Both real writers use "id". Their other keys, including extension-data names
+                    // with a capital first letter, must go back byte-for-byte as names. Older .NET
+                    // exports with PascalCase model properties are still read by the compatibility path.
+                    (if ("id" in record) stored else stored.withSmallFirstLetters()).also { backupStamp(it, zone) }
                 }
             }
 

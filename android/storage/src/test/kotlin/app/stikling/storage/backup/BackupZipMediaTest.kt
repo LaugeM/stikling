@@ -209,10 +209,10 @@ class BackupZipMediaTest : TempFolders() {
 
         val result = restore(zip, target)
 
-        assertEquals(listOf(1, 1), listOf(result.photos, result.files))
+        assertEquals(listOf(2, 1), listOf(result.photos, result.files))
         for (n in listOf(2, 4)) assertSameImages(source.media, target.media, uuid(n))
         assertContentEquals(pdf("whole"), target.media.file(collection, uuid(3)))
-        assertEquals(listOf(uuid(2)), target.uploadedPhotos())
+        assertEquals(listOf(uuid(2), uuid(4)), target.uploadedPhotos().sorted())
         assertEquals(listOf(uuid(3)), target.uploadedFiles())
     }
 

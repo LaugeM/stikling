@@ -595,6 +595,10 @@
   "only in the app": {
     "2026-12": [
       {
+        "en": "Choose a backup folder, include a page you can read without Stikling or make a smaller copy with thumbnails. You can also save photos in folders and export spreadsheets.",
+        "da": "Vælg en mappe til sikkerhedskopier, tag en side med som du kan læse uden Stikling, eller lav en mindre kopi med miniaturebilleder. Du kan også gemme billeder i mapper og hente regneark."
+      },
+      {
         "en": "Today shows a plant's old photo beside its newest one and marks plant anniversaries. In December you can open your year with your plants or hide it for the season.",
         "da": "I dag viser et gammelt billede af en plante ved siden af det nyeste og markerer planternes årsdage. I december kan du åbne dit år med dine planter eller skjule det for denne sæson."
       },

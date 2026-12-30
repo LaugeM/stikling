@@ -395,6 +395,33 @@ class BackupZipRoundTripTest : TempFolders() {
     }
 
     @Test
+    fun twoPartsThatRestoreBothSizesOfOnePhotoCountThePhotoOnceInEitherOrder() = runTest {
+        val source = Device()
+        source.plant(1)
+        source.photo(2, plant = 1)
+        source.images(2)
+        val into = folder()
+        val written = export(source, into)
+        val original = File(into, written.fileNames.single())
+        val data = "data.json" to entryBytes(original, "data.json")
+        val fullName = "photos/${uuid(2)}.webp"
+        val smallName = "photos/${uuid(2)}-small.webp"
+        val full = File(into, "test-part-1-of-2.zip").also {
+            writeZip(it, listOf(data, fullName to entryBytes(original, fullName)))
+        }
+        val thumbnail = File(into, "test-part-2-of-2.zip").also {
+            writeZip(it, listOf(data, smallName to entryBytes(original, smallName)))
+        }
+        for (order in listOf(listOf(thumbnail, full), listOf(full, thumbnail))) {
+            val target = Device()
+            val result = BackupZipReader.restore(order, target.store, target.media, collection, person, restoredAt, zone)
+            assertEquals(1, result.photos)
+            assertSameImages(source.media, target.media, uuid(2))
+            assertEquals(listOf(uuid(2)), target.uploadedPhotos())
+        }
+    }
+
+    @Test
     fun aMissingThumbnailComesBackBesideAFullImageHere() = runTest {
         val source = Device()
         source.plant(1)
@@ -409,10 +436,13 @@ class BackupZipRoundTripTest : TempFolders() {
 
         val result = restore(File(into, "stikling-backup-2026-12-01.zip"), device)
 
-        assertEquals(0, result.photos)
+        // The web counts the newly restored thumbnail, and the next sync must see it even
+        // when an earlier restore or an offline copy had already put the full image here.
+        assertEquals(1, result.photos)
         assertContentEquals(webp("full here"), device.media.photo(collection, uuid(2), PhotoSize.Full))
         assertContentEquals(webp("small 2"), device.media.photo(collection, uuid(2), PhotoSize.Thumbnail))
-        assertEquals(emptyList(), device.uploadedPhotos())
+        assertEquals(listOf(uuid(2)), device.uploadedPhotos())
+        assertEquals(0, restore(File(into, "stikling-backup-2026-12-01.zip"), device).photos)
     }
 
     @Test

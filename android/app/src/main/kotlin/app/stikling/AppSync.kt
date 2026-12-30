@@ -573,7 +573,7 @@ internal class AppSync(
         publish(status.value.copy(active = active.copy(collectionId = member.id, role = member.role)))
     }
 
-    suspend fun export(active: ActiveRecords, folder: File) = operations.withLock {
+    suspend fun export(active: ActiveRecords, folder: File, small: Boolean = false, pages: BackupPages? = null) = operations.withLock {
         check(active == state.value.active)
         val store = open()
         val zone = TimeZone.currentSystemDefault()
@@ -590,7 +590,7 @@ internal class AppSync(
             check(active == state.value.active)
         }
         val result = BackupZipWriter(store, files).export(
-            active.space, active.person, now, day,
+            active.space, active.person, now, day, small = small, readable = pages,
             open = { checkCurrent(); File(folder, it).outputStream().buffered() },
             fetchFullPhoto = {
                 checkCurrent()
