@@ -96,36 +96,31 @@ internal fun ViewsDialog(app: StiklingApplication, view: CollectionView, views: 
             } finally { busy = false }
         }
     }
-    AlertDialog(
-        onDismissRequest = { if (!busy) close() },
-        title = { Text(stringResource(R.string.list_savedviews)) },
-        text = {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (canEdit) item {
-                    OutlinedTextField(name, { name = it }, enabled = !busy, singleLine = true,
-                        label = { Text(stringResource(R.string.list_savewhatshown)) })
-                    existing?.let { Meta(stringResource(R.string.list_replaces, it.name)) }
-                    Button({ write() }, enabled = !busy && name.isNotBlank()) { Text(stringResource(R.string.plant_form_save)) }
-                }
-                if (message != 0) item { Announced { Text(stringResource(message)) } }
-                if (canEdit && removed.isNotEmpty()) item {
-                    val old = SavedPlantView(RawRecord.read(view.space, "savedViews", removed.first()))
-                    Announced { Text(stringResource(R.string.list_deleted, old.name)) }
-                    TextButton({ write(undo = true) }, enabled = !busy) { Text(stringResource(R.string.list_viewundo)) }
-                }
-                if (views.views.isEmpty()) item { Meta(stringResource(R.string.list_viewsempty)) }
-                items(views.views, key = { it.record.key.id }) { saved ->
-                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton({ apply(saved) }, enabled = !busy) { Text(saved.name) }
-                        if (canEdit) TextButton({ write(deleting = saved.record) }, enabled = !busy) {
-                            Text(stringResource(R.string.list_delete, saved.name))
-                        }
+    ListSheet(stringResource(R.string.list_savedviews), close, busy) {
+        LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (canEdit) item {
+                OutlinedTextField(name, { name = it }, enabled = !busy, singleLine = true,
+                    label = { Text(stringResource(R.string.list_savewhatshown)) })
+                existing?.let { Meta(stringResource(R.string.list_replaces, it.name)) }
+                Button({ write() }, enabled = !busy && name.isNotBlank()) { Text(stringResource(R.string.plant_form_save)) }
+            }
+            if (message != 0) item { Announced { Text(stringResource(message)) } }
+            if (canEdit && removed.isNotEmpty()) item {
+                val old = SavedPlantView(RawRecord.read(view.space, "savedViews", removed.first()))
+                Announced { Text(stringResource(R.string.list_deleted, old.name)) }
+                TextButton({ write(undo = true) }, enabled = !busy) { Text(stringResource(R.string.list_viewundo)) }
+            }
+            if (views.views.isEmpty()) item { Meta(stringResource(R.string.list_viewsempty)) }
+            items(views.views, key = { it.record.key.id }) { saved ->
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton({ apply(saved) }, enabled = !busy) { Text(saved.name) }
+                    if (canEdit) TextButton({ write(deleting = saved.record) }, enabled = !busy) {
+                        Text(stringResource(R.string.list_delete, saved.name))
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(close, enabled = !busy) { Text(stringResource(R.string.label_selection_done)) } },
-    )
+        }
+    }
 }
 
 internal data class ListSnapshot(val plants: PlantList, val order: PlantOrder, val views: PlantViews)

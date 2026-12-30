@@ -14,6 +14,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.stikling.R
+import app.stikling.FormSheet
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import app.stikling.core.fields.FieldKind
 import app.stikling.core.model.LightLevel
 import app.stikling.core.names.ViewLikes
@@ -95,22 +98,30 @@ internal fun <T> FilterChoices(title: String, choices: List<T>, selected: List<T
     var open by rememberSaveable { mutableStateOf(false) }
     Choice(selected.isNotEmpty(), { open = true }, if (selected.isEmpty()) title else
         stringResource(R.string.list_value, title, selected.joinToString(", ", transform = label)))
-    if (open) AlertDialog(
-        onDismissRequest = { open = false }, title = { Text(title) },
-        text = {
-            LazyColumn {
-                items(choices) { option ->
-                    val checked = option in selected
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Checkbox) {
-                        change(option)
-                        if (!multiple) open = false
-                    }, verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked, null)
-                        Text(label(option), Modifier.padding(start = 12.dp))
-                    }
+    if (open) ListSheet(title, { open = false }) {
+        LazyColumn(Modifier.weight(1f, fill = false)) {
+            items(choices) { option ->
+                val checked = option in selected
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Checkbox) {
+                    change(option)
+                    if (!multiple) open = false
+                }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked, null)
+                    Text(label(option), Modifier.padding(start = 12.dp))
                 }
             }
-        },
-        confirmButton = { TextButton({ open = false }) { Text(stringResource(R.string.label_selection_done)) } },
-    )
+        }
+    }
+}
+
+@Composable
+internal fun ListSheet(title: String, close: () -> Unit, busy: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    FormSheet(close, saving = busy) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            content()
+            TextButton(close, enabled = !busy) { Text(stringResource(R.string.label_selection_done)) }
+        }
+    }
 }

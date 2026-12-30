@@ -107,29 +107,28 @@ internal fun TableLine(cells: TableCells, scroll: ScrollState, row: PlantRow? = 
 internal fun ColumnDialog(cells: TableCells, close: () -> Unit, update: (TableSettings) -> Unit) {
     val settings = cells.settings
     val choices = (settings.columns + cells.headers.keys).distinct().drop(1)
-    AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.list_columns)) },
-        text = {
-            LazyColumn {
-                items(choices, key = { it }) { column ->
-                    val index = settings.columns.indexOf(column)
-                    val title = cells.headers.getValue(column)
-                    FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
-                        Row(Modifier.heightIn(min = 48.dp).toggleable(index >= 0, role = Role.Checkbox) {
-                            update(settings.toggle(column))
-                        }, verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(index >= 0, null)
-                            Text(title, Modifier.padding(horizontal = 8.dp))
-                        }
-                        if (index >= 1) {
-                            val up = stringResource(R.string.list_up, title)
-                            val down = stringResource(R.string.list_down, title)
-                            TextButton({ update(settings.move(index, index - 1)) }, enabled = index > 1,
-                                modifier = Modifier.semantics { contentDescription = up }) { Text("↑") }
-                            TextButton({ update(settings.move(index, index + 1)) }, enabled = index < settings.columns.lastIndex,
-                                modifier = Modifier.semantics { contentDescription = down }) { Text("↓") }
-                        }
+    ListSheet(stringResource(R.string.list_columns), close) {
+        LazyColumn(Modifier.weight(1f, fill = false)) {
+            items(choices, key = { it }) { column ->
+                val index = settings.columns.indexOf(column)
+                val title = cells.headers.getValue(column)
+                FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.heightIn(min = 48.dp).toggleable(index >= 0, role = Role.Checkbox) {
+                        update(settings.toggle(column))
+                    }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(index >= 0, null)
+                        Text(title, Modifier.padding(horizontal = 8.dp))
+                    }
+                    if (index >= 1) {
+                        val up = stringResource(R.string.list_up, title)
+                        val down = stringResource(R.string.list_down, title)
+                        TextButton({ update(settings.move(index, index - 1)) }, enabled = index > 1,
+                            modifier = Modifier.semantics { contentDescription = up }) { Text("↑") }
+                        TextButton({ update(settings.move(index, index + 1)) }, enabled = index < settings.columns.lastIndex,
+                            modifier = Modifier.semantics { contentDescription = down }) { Text("↓") }
                     }
                 }
             }
-        }, confirmButton = { TextButton(close) { Text(stringResource(R.string.label_selection_done)) } })
+        }
+    }
 }
