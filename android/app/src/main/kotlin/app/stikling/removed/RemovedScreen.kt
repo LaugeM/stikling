@@ -1,5 +1,6 @@
 package app.stikling.removed
 
+import app.stikling.LocalMenuLabel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,7 +37,7 @@ import app.stikling.problems.Title
 /** Like the web, this page restores with one explicit tap. There is no editable draft to discard. */
 @Composable
 internal fun RemovedScreen(view: CollectionView, back: () -> Unit) =
-    RemovedScreen(view, R.string.more, back)
+    RemovedScreen(view, LocalMenuLabel.current, back)
 
 @Composable
 internal fun RemovedScreen(view: CollectionView, parentTitle: Int, back: () -> Unit) {
@@ -86,7 +87,7 @@ internal fun RemovedScreen(view: CollectionView, parentTitle: Int, back: () -> U
 internal fun RemovedContent(
     allowed: Boolean, page: RemovedPage?, readError: Boolean, notice: RemovedNotice?, busy: Boolean,
     back: () -> Unit, retry: () -> Unit, restore: (RemovedPageRow) -> Unit, open: (RemovedPageRow) -> Unit,
-    thumbnail: @Composable (RemovedPageRow) -> Unit = {}, denied: String? = null, parentTitle: Int = R.string.more,
+    thumbnail: @Composable (RemovedPageRow) -> Unit = {}, denied: String? = null, parentTitle: Int = LocalMenuLabel.current,
     list: LazyListState = rememberLazyListState(),
 ) {
     val heading = Modifier.semantics { heading() }

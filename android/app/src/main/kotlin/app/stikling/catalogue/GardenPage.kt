@@ -1,5 +1,7 @@
 package app.stikling.catalogue
 
+import app.stikling.KeepScreenOn
+import app.stikling.LocalMenuLabel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -100,7 +102,7 @@ internal class GardenUi(
 
 @Composable
 internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: () -> Unit,
-                          list: @Composable (GardenUi) -> Unit, sheet: @Composable (GardenUi) -> Unit, backLabel: Int = R.string.more, shownId: String? = null) {
+                          list: @Composable (GardenUi) -> Unit, sheet: @Composable (GardenUi) -> Unit, backLabel: Int = LocalMenuLabel.current, shownId: String? = null) {
     val pageTitle = when (page) {
         FeedCatalogue.Feed -> R.string.feeds_feeds_title
         FeedCatalogue.Product -> R.string.feeds_products_title
@@ -331,9 +333,5 @@ private val LocalSheetCancel = staticCompositionLocalOf<@Composable () -> Unit> 
 
 /** The reference keeps its mixing view awake. Restore the previous value when this view leaves. */
 @Composable internal fun AwakeWhileMixing() {
-    val view=androidx.compose.ui.platform.LocalView.current
-    DisposableEffect(view) {
-        val before=view.keepScreenOn;view.keepScreenOn=true
-        onDispose { view.keepScreenOn=before }
-    }
+    KeepScreenOn()
 }

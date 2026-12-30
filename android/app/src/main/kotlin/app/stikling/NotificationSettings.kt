@@ -196,6 +196,21 @@ internal fun NotificationSettings(
     }
     if (!state.on) return
 
+    if (allowed) {
+        val sample = stringResource(R.string.notify_sample)
+        OutlineButton(
+            onClick = {
+                if (notificationsAllowed(context)) {
+                    try {
+                        app.stikling.reminders.ReminderNotification.show(context, sample, test = true)
+                    } catch (_: SecurityException) {
+                        onAllowedChanged()
+                    }
+                } else onAllowedChanged()
+            },
+            shape = ButtonDefaults.outlinedShape,
+        ) { Text(stringResource(R.string.notify_test)) }
+    }
     TimeMenu(state.time, onTime)
 
     val options = buildList {

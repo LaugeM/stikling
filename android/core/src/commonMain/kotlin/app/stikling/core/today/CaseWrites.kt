@@ -383,15 +383,15 @@ object CaseWrites {
     }
 
     /** The line becomes a plain photo entry: its kind is Photo and the other named fields are emptied. */
-    private fun plainPhoto(line: RawRecord, context: WriteContext, vararg fields: String): RecordWrite =
+    internal fun plainPhoto(line: RawRecord, context: WriteContext, vararg fields: String): RecordWrite =
         edit(line, context, fields.map { it to if (it == "kind") JsonPrimitive("Photo") else JsonNull })
 
-    private fun delete(record: RawRecord, context: WriteContext): RecordWrite {
+    internal fun delete(record: RawRecord, context: WriteContext): RecordWrite {
         val stamp = JsonPrimitive(touched(record.data, context))
         return RecordWrite.Edit(record.key, record.data.setEdits("deletedAt", stamp) + record.data.setEdits("updatedAt", stamp))
     }
 
-    private fun edit(record: RawRecord, context: WriteContext, fields: List<Pair<String, JsonElement>>): RecordWrite =
+    internal fun edit(record: RawRecord, context: WriteContext, fields: List<Pair<String, JsonElement>>): RecordWrite =
         RecordWrite.Edit(record.key, fields.flatMap { record.data.setEdits(it.first, it.second) } +
             record.data.setEdits("updatedAt", JsonPrimitive(touched(record.data, context))))
 

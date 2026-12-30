@@ -1,0 +1,253 @@
+package app.stikling.guides
+
+import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
+import app.stikling.MainActivity
+import app.stikling.R
+import app.stikling.StiklingApplication
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ReadingPagesTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private val application get() = ui.activity.application as StiklingApplication
+    private fun word(id: Int, vararg with: Any) = ui.activity.getString(id, *with)
+
+    @After fun close() = runBlocking { application.records.close() }
+
+    private fun visible(text: String) = ui.waitUntil(20_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun gone(text: String) = ui.waitUntil(20_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
+    private fun click(text: String) {
+        visible(text)
+        ui.onAllNodes(hasText(text) and hasClickAction()).onFirst().performScrollTo().performClick()
+    }
+    private fun open(row: Int) {
+        ui.onNodeWithText(word(R.string.more)).performClick()
+        click(word(row))
+    }
+    private fun systemBack() = ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+    private fun help(language: String) = runBlocking { checkNotNull(application.texts.get(AppText.Help, language)) }
+    private fun question(id: String) = checkNotNull(help(word(R.string.today_language)).entry(id)).question
+
+    private fun isOpen(question: String) = ui.onAllNodes(hasText(question) and hasClickAction()).onFirst()
+        .fetchSemanticsNode().config.getOrNull(SemanticsActions.Collapse) != null
+
+    @Test fun aSearchLeadsToTheOpenAnswerAndIsStillThereOnTheWayBack() {
+        open(R.string.guides_help_help)
+        visible(word(R.string.guides_help_start_here))
+        ui.onNode(hasSetTextAction()).performTextInput("wishlist")
+        val question = question("wishlist")
+        click(question)
+        visible(checkNotNull(help("en").topicOf("wishlist")).title)
+        assertTrue(isOpen(question))
+
+        ui.activityRule.scenario.recreate()
+        visible(question)
+        assertTrue(isOpen(question))
+
+        systemBack()
+        visible(word(R.string.guides_help_search_clear))
+        ui.onNodeWithText("wishlist").assertExists()
+        systemBack()
+        visible(word(R.string.people_title))
+
+        // A page that was closed starts over
+        click(word(R.string.guides_help_help))
+        visible(word(R.string.guides_help_start_here))
+        ui.onNodeWithText(word(R.string.guides_help_search_clear)).assertDoesNotExist()
+    }
+
+    @Test fun anAnswerOpensThePageItIsAboutAndComesBackOpen() {
+        open(R.string.guides_help_help)
+        visible(word(R.string.guides_help_start_here))
+        ui.onNode(hasSetTextAction()).performTextInput("wishlist")
+        val question = question("wishlist")
+        click(question)
+        visible(question)
+        val label = word(R.string.guides_help_open_page, word(R.string.wishes_wishlist_title))
+        click(label)
+        visible(word(R.string.wishes_wishlist_add))
+        systemBack()
+        visible(question)
+        assertTrue(isOpen(question))
+        click(question)
+        assertEquals(false, isOpen(question))
+    }
+
+    private fun ask(id: String) {
+        val question = question(id)
+        ui.onNode(hasSetTextAction()).performTextInput(question)
+        // The search box holds the same words, so the tap has to be on the answer that was found
+        val found = hasText(question) and hasClickAction() and !hasSetTextAction()
+        ui.waitUntil(20_000) { ui.onAllNodes(found).fetchSemanticsNodes().isNotEmpty() }
+        ui.onAllNodes(found).onFirst().performScrollTo().performClick()
+    }
+
+    private val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+
+    @Test fun aButtonInAnAnswerNamesThePageAsTheAppDoes() {
+        open(R.string.guides_help_help)
+        visible(word(R.string.guides_help_start_here))
+        ask(help("en").topics.flatMap { it.entries }.first { it.opens == listOf("backup") }.id)
+        click(word(R.string.guides_help_open_page, word(R.string.backup_title)))
+    }
+
+    @Test fun aPageOpenedFromHelpSaysBackRatherThanMore() {
+        val entries = help("en").topics.flatMap { it.entries }
+        open(R.string.guides_help_help)
+        for ((address, title) in listOf("orders" to R.string.orders_list_title, "pots" to R.string.pots_title)) {
+            visible(word(R.string.guides_help_start_here))
+            ask(entries.first { address in it.opens }.id)
+            click(word(R.string.guides_help_open_page, word(title)))
+            visible(word(R.string.back))
+            systemBack()
+            gone(word(R.string.back))
+            systemBack()
+            click(word(R.string.guides_help_search_clear))
+            systemBack()
+            click(word(R.string.guides_help_help))
+        }
+    }
+
+    @Test fun theStocktakeOpenedFromWhatsNewSaysBack() {
+        open(R.string.guides_help_whats_new)
+        visible("December 2026")
+        click(word(R.string.guides_help_open_page, word(R.string.today_stocktake)))
+        visible(word(R.string.back))
+        systemBack()
+        visible("December 2026")
+    }
+
+    @Test fun aRelatedQuestionThePageWasOpenedAtOpensAgain() {
+        val topic = help("en").topics.first { topic -> topic.entries.any { from -> topic.entries.any { it.id in from.related } } }
+        val from = topic.entries.first { entry -> topic.entries.any { it.id in entry.related } }
+        val to = topic.entries.first { it.id in from.related }
+        open(R.string.guides_help_help)
+        visible(word(R.string.guides_help_start_here))
+        ask(to.id)
+        visible(topic.title)
+        click(to.question)
+        assertEquals(false, isOpen(to.question))
+        ui.onNode(hasText(from.question) and heading and hasClickAction()).performScrollTo().performClick()
+        ui.onNode(hasText(to.question) and hasClickAction() and !heading).performScrollTo().performClick()
+        ui.waitForIdle()
+        // The link is still there with the same words, so the question itself is the one that is a heading
+        val row = ui.onNode(hasText(to.question) and heading)
+        assertTrue(row.fetchSemanticsNode().config.getOrNull(SemanticsActions.Collapse) != null)
+        row.assertIsDisplayed()
+    }
+
+    @Test fun theGroupsOfPagesOnOtherSitesAreHeadings() {
+        open(R.string.guides_help_guides)
+        val group = runBlocking { checkNotNull(application.texts.get(AppText.Guides, "en")) }.outside.first().title
+        visible(group)
+        assertTrue(ui.onAllNodes(hasText(group) and heading).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test fun nothingFoundSaysSoAndCanBeCleared() {
+        open(R.string.guides_help_help)
+        visible(word(R.string.guides_help_start_here))
+        ui.onNode(hasSetTextAction()).performTextInput("xyzzy")
+        visible(word(R.string.guides_help_search_nothing, "xyzzy"))
+        click(word(R.string.guides_help_search_clear))
+        visible(word(R.string.guides_help_start_here))
+    }
+
+    @Test fun aGuideKeepsTheMethodThatWasPickedAndOpensAnotherGuide() {
+        open(R.string.guides_help_guides)
+        click("Taking a cutting")
+        visible("Root it in")
+        click("Sphagnum moss")
+        ui.activityRule.scenario.recreate()
+        visible("Root it in")
+        ui.onAllNodes(hasText("Sphagnum moss") and hasClickAction()).onFirst().assertIsSelected()
+        click(word(R.string.guides_help_guides))
+        visible(word(R.string.guides_help_other_sites))
+        click("Thrips")
+        visible(word(R.string.guides_help_written_from))
+    }
+
+    @Test fun aSourceOpensInTheBrowser() {
+        open(R.string.guides_help_guides)
+        click("Taking a cutting")
+        visible(word(R.string.guides_help_written_from))
+        val source = runBlocking { checkNotNull(application.texts.get(AppText.Guides, "en")) }.guide("taking-a-cutting")!!.sources.first()
+        click(source.title)
+        val sent = shadowOf(ui.activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, sent.action)
+        assertEquals(source.url, sent.dataString)
+    }
+
+    @Test fun whatsNewOpensThePagesItNames() {
+        open(R.string.guides_help_whats_new)
+        visible("December 2026")
+        click(word(R.string.guides_help_open_page, word(R.string.breeding_nav_book)))
+        visible(word(R.string.r7_cross_log_title))
+        systemBack()
+        visible("December 2026")
+    }
+
+    @Test fun problemsOpensOverWhatsNewAndGoesBackToIt() {
+        open(R.string.guides_help_whats_new)
+        visible("December 2026")
+        click(word(R.string.guides_help_open_page, word(R.string.problems_pests_title)))
+        visible(word(R.string.problems_open_acase))
+        visible(word(R.string.back))
+        systemBack()
+        visible("December 2026")
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w360dp-h640dp-night", fontScale = 2f)
+    fun largeDanishTextCanBeReadAndTapped() {
+        open(R.string.guides_help_help)
+        visible("Start her")
+        val essential = help("da").topics.flatMap { it.entries }.first { it.essential }
+        ui.onNode(hasText(essential.question) and hasClickAction()).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+        assertTrue(isOpen(essential.question))
+        systemBack()
+        click("Guider")
+        click("Trips")
+        visible("Skrevet ud fra")
+        ui.onNodeWithText("Skrevet ud fra").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun aQuestionIsAHeadingThatSaysWhatItDoes() {
+        open(R.string.guides_help_help)
+        visible(word(R.string.guides_help_start_here))
+        val essential = help("en").topics.flatMap { it.entries }.first { it.essential }
+        val row = ui.onNode(hasText(essential.question) and heading and hasClickAction())
+        assertTrue(row.fetchSemanticsNode().config.getOrNull(SemanticsActions.Expand) != null)
+        row.performScrollTo().performClick()
+        assertTrue(isOpen(essential.question))
+    }
+}

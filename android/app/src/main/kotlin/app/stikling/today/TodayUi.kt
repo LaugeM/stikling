@@ -43,6 +43,7 @@ sealed interface TodayUi {
         /** The notes whose day has come round. Empty on an easy day. */
         val comingBack: List<ComingBackUi> = emptyList(),
         val stillToPlace: Int = 0,
+        val showWeek: Boolean = false,
     ) : TodayUi
 }
 
@@ -92,6 +93,7 @@ internal interface TodayAwayActions {
     val canEdit: Boolean
     val state: TodayAwayState
     fun imBack()
+    val sitter: (() -> Unit)? get() = null
     fun change(stretchId: String?)
 }
 
@@ -207,7 +209,7 @@ data class RowUi(
     val description: String,
     /** Set when tapping the row starts a round, like a room's daily round. */
     val round: RoundRequest? = null,
-    /** Set when tapping the row opens a pest case, a problem or an order, as "case:id", "problem:id" or "order:id". */
+    /** The route for a plant, propagation, pest case, problem or order opened from Today. */
     val open: String? = null,
     /** An editor can make a cross with the pollen already selected, without changing the plant row's own action. */
     val recordCross: String? = null,

@@ -144,6 +144,8 @@ internal fun TodayScreen(
     comingBack: TodayComingBackActions? = null,
     onStocktake: (() -> Unit)? = null,
     onPlaceAfterMove: (() -> Unit)? = null,
+    onWeek: (() -> Unit)? = null,
+    onYear: (() -> Unit)? = null,
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
@@ -223,7 +225,7 @@ internal fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove, onWeek, onYear)
             }
         }
     }
@@ -251,9 +253,27 @@ private fun LazyListScope.ready(
     comingBack: TodayComingBackActions?,
     canEdit: Boolean, onStocktake: (() -> Unit)?,
     onPlaceAfterMove: (() -> Unit)?,
+    onWeek: (() -> Unit)?,
+    onYear: (() -> Unit)?,
 ) {
     item(key = "heading") { Heading(state.date) }
     notice(signInEnded, tooOld, missingPhotos)
+    if (state.away == null) {
+        item(key = "planning") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.showWeek && onWeek != null) {
+                    TextButton(onClick = onWeek, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.week_flowering_week_title))
+                    }
+                }
+                if (canEdit && awayActions?.canEdit == true) {
+                    TextButton(onClick = { awayActions.change(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.away_title))
+                    }
+                }
+            }
+        }
+    }
     item(key = "counts") {
         Text(state.counts, Modifier.padding(top = 4.dp, bottom = 20.dp), style = metaStyle())
     }
@@ -275,7 +295,14 @@ private fun LazyListScope.ready(
             }
         }
     }
-    state.upcoming?.let { item(key = "upcoming") { Reminder(it) } }
+    state.upcoming?.let { message ->
+        item(key = "upcoming") {
+            Column {
+                Reminder(message)
+                if (canEdit && awayActions?.canEdit == true) awayActions.sitter?.let { SitterButton(it) }
+            }
+        }
+    }
     state.away?.let { away -> item(key = "away") { AwayBlock(away, awayActions) } }
     state.back?.let { back -> item(key = "back") { BackPanel(back, onStartRound) } }
     for (section in state.todo) {
@@ -292,6 +319,13 @@ private fun LazyListScope.ready(
     }
     // An easy day has no such section, also not for what was said about an answer before it was chosen
     if (state.easyEnd == null) comingBack(state.comingBack, comingBack)
+    if (state.easyEnd == null && state.away == null && onYear != null) {
+        item(key = "year") {
+            TextButton(onClick = onYear, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.more_year))
+            }
+        }
+    }
     state.easyEnd?.let { line ->
         item(key = "easy-end") {
             Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -439,6 +473,13 @@ private fun EasyDayAnnouncer(state: TodayUi.Ready?) {
 }
 
 @Composable
+private fun SitterButton(open: () -> Unit) {
+    TextButton(onClick = open, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(R.string.sitter_sheet_away_sitter_sheet))
+    }
+}
+
+@Composable
 private fun Reminder(message: String) {
     Text(
         message,
@@ -578,7 +619,7 @@ private fun RowCard(row: RowUi, onStartRound: ((RoundRequest) -> Unit)?, modifie
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
     val openProblem = LocalOpenProblem.current
-    // A row starts a round, opens its case, problem or order, or does nothing.
+    // A round takes precedence over opening the subject on its own.
     val tap: (() -> Unit)? = row.round?.let { round -> onStartRound?.let { start -> { start(round) } } }
         ?: row.open?.let { page -> openProblem?.let { open -> { open(page) } } }
         ?: onStocktake?.takeIf { row.key == "stocktake" }
@@ -807,6 +848,7 @@ private fun AwayBlock(away: AwayUi, actions: TodayAwayActions?) {
                 ) {
                     Text(stringResource(R.string.away_today_change))
                 }
+                actions.sitter?.let { SitterButton(it) }
             }
             if (actions.state.failed) {
                 Message(

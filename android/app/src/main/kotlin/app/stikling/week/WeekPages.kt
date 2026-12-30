@@ -1,5 +1,6 @@
 package app.stikling.week
 
+import app.stikling.LocalMenuLabel
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -17,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -68,7 +68,7 @@ private val draftSaver = Saver<WeekDraft?, String>(
 /** A collection-scoped route. Plant links return to the same calendar and scroll position. */
 @Composable
 internal fun WeekRoute(view: CollectionView, active: ActiveRecords, flowers: Boolean, visit: String,
-    back: () -> Unit, away: () -> Unit = {}, intervals: () -> Unit = {}) = RecordsPage(active) {
+    back: () -> Unit, away: () -> Unit = {}, intervals: () -> Unit = {}, help: () -> Unit = {}, fromToday: Boolean = false) = RecordsPage(active) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val lang = stringResource(R.string.today_language)
     val ownerKey = listOf(active.login != null, active.personId, active.collectionId, active.role?.name, flowers).joinToString("|")
@@ -97,7 +97,7 @@ internal fun WeekRoute(view: CollectionView, active: ActiveRecords, flowers: Boo
                 else LocalPhoto(app.media, active.space, PlantPicture(id, null, null), name, Modifier.size(40.dp), inRow = true, revision = view.revision)
             },
             clear = model::clearError, mark = { form -> model.save(active, lang, form, visit) },
-            undo = { model.undo(active, lang, visit) }, reviewToken = model.reviewToken)
+            undo = { model.undo(active, lang, visit) }, reviewToken = model.reviewToken, help = help, fromToday = fromToday)
     }
 }
 
@@ -106,7 +106,7 @@ internal fun WeekBody(read: WeekRead?, flowers: Boolean, lang: String, editor: B
     readError: Boolean, writeError: Boolean, busy: Boolean, finished: String?,
     retry: () -> Unit, back: () -> Unit, plant: (String) -> Unit, away: () -> Unit, intervals: () -> Unit,
     thumbnail: @Composable (String?, String) -> Unit = { _, _ -> },
-    clear: () -> Unit, mark: (WeekDraft) -> Unit, undo: () -> Unit, reviewToken: String? = null) {
+    clear: () -> Unit, mark: (WeekDraft) -> Unit, undo: () -> Unit, reviewToken: String? = null, help: () -> Unit = {}, fromToday: Boolean = false) {
     val res = LocalResources.current
     val text = remember(res, lang) { TodayUiBuilder(res, lang) }
     val names = remember(res, lang) { SubjectNames(res) }
@@ -189,14 +189,14 @@ internal fun WeekBody(read: WeekRead?, flowers: Boolean, lang: String, editor: B
         if (cancelAsk && dirty && !busy) LeaveDialog(stay = { cancelAsk = false }, leave = close)
     }
     SettingsPage {
-        BackButton(stringResource(R.string.more), back, enabled = !busy)
+        BackButton(stringResource(if (fromToday) R.string.back else LocalMenuLabel.current), back, enabled = !busy)
         Title(stringResource(if (flowers) R.string.prop_tl_kind_flowering else R.string.week_flowering_week_title))
         Announced { if (readError) Text(stringResource(R.string.problems_app_read_failed)) }
         if (readError) {
             OutlineButton(stringResource(R.string.ci_try_again), retry)
         }
         if (read == null) { if (!readError) Loading(); return@SettingsPage }
-        if (flowers) { read.flowers?.let { FlowerRows(it, read.today, lang, read.dateStyle, names, plant) }; return@SettingsPage }
+        if (flowers) { read.flowers?.let { FlowerRows(it, read.today, lang, read.dateStyle, names, plant, help) }; return@SettingsPage }
         val week = read.week ?: return@SettingsPage
         if (editor && week.offersGoingAway) OutlineButton(stringResource(R.string.week_flowering_going_away), away, enabled = !busy)
         val count = read.receipt.count
@@ -291,7 +291,7 @@ private fun PlantLine(name: String, meta: String, click: () -> Unit, desc: Strin
 }
 
 @Composable
-private fun FlowerRows(rows: FloweringCalendarRows, today: LocalDate, lang: String, style: DateStyle, names: SubjectNames, open: (String) -> Unit) {
+private fun FlowerRows(rows: FloweringCalendarRows, today: LocalDate, lang: String, style: DateStyle, names: SubjectNames, open: (String) -> Unit, help: () -> Unit) {
     val locale = CareIntervalTexts.locale(lang)
     val res = LocalResources.current
     fun month(n: Int) = CareIntervalTexts.monthName(n, locale)
@@ -313,11 +313,7 @@ private fun FlowerRows(rows: FloweringCalendarRows, today: LocalDate, lang: Stri
     if (rows.showsEmpty) {
         Heading(stringResource(R.string.week_flowering_flowering_empty_title))
         Muted(stringResource(R.string.week_flowering_flowering_empty_body))
-        var fail by rememberSaveable { mutableStateOf(false) }
-        val uri = LocalUriHandler.current
-        val url = "https://stikling.app/help#flowering"
-        OutlineButton(stringResource(R.string.week_flowering_flowering_help_link), { fail = runCatching { uri.openUri(url) }.isFailure })
-        Announced { if (fail) Text(stringResource(R.string.more_no_browser, url)) }
+        OutlineButton(stringResource(R.string.week_flowering_flowering_help_link), help)
         return
     }
     if (rows.showsCurrent) {

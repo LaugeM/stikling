@@ -136,10 +136,37 @@ object ProblemWrites {
         }
     }
 
+    private fun withNote(first: Line, words: String?) = listOfNotNull(first, words?.let { Line("TextLine", it, listOf(arg(text = it))) })
+
+    internal fun openedLines(signs: List<ProblemSign>, words: String?): List<Line> {
+        // "Yellow leaves, brown tips": the first as it stands, the rest in lower case
+        val listed = signs.mapIndexed { i, sign -> signEnglish(sign).let { if (i == 0) it else it.replaceFirstChar(Char::lowercaseChar) } }
+            .joinToString(", ")
+        return withNote(Line("ProblemOpened", "Something's wrong: " + listed.replaceFirstChar(Char::lowercaseChar),
+            listOf(arg(enums = signs.map { "ProblemSign." + it.name }))), words)
+    }
+
+    internal fun updateLines(trend: UpdateTrend?, actions: List<UpdateAction>, words: String?): List<Line> {
+        val actionsText = actions.mapIndexed { i, a -> if (i == 0) a.english else a.english.replaceFirstChar { it.lowercaseChar() } }.joinToString(", ")
+        val args = listOfNotNull(trend?.let { arg(enum = "ProblemTrend." + it.name) },
+            actions.takeIf { it.isNotEmpty() }?.let { list -> arg(enums = list.map { "ProblemAction." + it.name }) })
+        return withNote(when {
+            trend != null && actions.isNotEmpty() -> Line("ProblemUpdateTrendActions", trend.english + " · " + actionsText, args)
+            trend != null -> Line("ProblemUpdateTrend", trend.english, args)
+            actions.isNotEmpty() -> Line("ProblemUpdateActions", actionsText, args)
+            else -> Line("ProblemUpdateEmpty", "Update on the problem")
+        }, words)
+    }
+
+    internal fun closedLines(outcome: CloseOutcome) = listOf(
+        Line("ProblemClosed", "Problem over: " + outcome.english.replaceFirstChar { it.lowercaseChar() },
+            listOf(arg(enum = "ProblemOutcome." + outcome.name))),
+    )
+
     /** A new problem on a plant, with its first line on the plant's history. */
     fun open(
         plant: RawRecord, context: WriteContext, role: CollectionRole, day: LocalDate, signs: List<ProblemSign>,
-        note: String? = null, lookAgainOn: LocalDate? = null,
+        note: String? = null, lookAgainOn: LocalDate? = null, photoIds: List<String> = emptyList(),
     ): List<RecordWrite> {
         require(plant.key.space == context.space && context.space.owner == RecordOwner.Collection)
         require(plant.key.kind == RecordKinds.plants.name)
@@ -150,14 +177,9 @@ object ProblemWrites {
         require(day <= context.now.toLocalDateTime(context.zone).date)
         require(lookAgainOn == null || lookAgainOn >= day)
         val words = clean(note)
-        // "Yellow leaves, brown tips": the first as it stands, the rest in lower case
-        val listed = seen.mapIndexed { i, sign -> signEnglish(sign).let { if (i == 0) it else it.replaceFirstChar(Char::lowercaseChar) } }
-            .joinToString(", ")
-        val first = Line("ProblemOpened", "Something's wrong: " + listed.replaceFirstChar(Char::lowercaseChar),
-            listOf(arg(enums = seen.map { "ProblemSign." + it.name })))
-        val lines = listOfNotNull(first, words?.let { Line("TextLine", it, listOf(arg(text = it))) })
+        val lines = openedLines(seen, words)
         val subject = buildJsonObject { put("subjectId", plant.key.id); put("subjectType", "Plant") }
-        val entry = timeline(subject, context, day, lines, emptyList())
+        val entry = timeline(subject, context, day, lines, photoIds)
         val problem = newRecord(context, RecordKinds.problems.name) {
             put("subjectType", "Plant"); put("subjectId", plant.key.id); put("startedOn", day.toString())
             put("signs", strings(seen.map { it.name })); put("note", str(words))
@@ -210,29 +232,8 @@ object ProblemWrites {
         did: List<UpdateAction> = emptyList(), note: String? = null, lookAgainOn: LocalDate? = null, photoIds: List<String> = emptyList(),
     ): List<RecordWrite> {
         val parent = open(source, context, role, RecordKinds.problems.name, RecordKinds.problemUpdates.name)
-        val actions = did.distinct()
-        val words = clean(note)
-        require(trend != null || actions.isNotEmpty() || words != null || photoIds.isNotEmpty())
-        val start = parent.date("startedOn") ?: LocalDate(1, 1, 1)
-        require(day >= start && day <= context.now.toLocalDateTime(context.zone).date)
-        require(lookAgainOn == null || lookAgainOn >= day)
-        val actionsText = actions.mapIndexed { i, a -> if (i == 0) a.english else a.english.replaceFirstChar { it.lowercaseChar() } }.joinToString(", ")
-        val args = listOfNotNull(trend?.let { arg(enum = "ProblemTrend." + it.name) },
-            actions.takeIf { it.isNotEmpty() }?.let { list -> arg(enums = list.map { "ProblemAction." + it.name }) })
-        val first = when {
-            trend != null && actions.isNotEmpty() -> Line("ProblemUpdateTrendActions", trend.english + " · " + actionsText, args)
-            trend != null -> Line("ProblemUpdateTrend", trend.english, args)
-            actions.isNotEmpty() -> Line("ProblemUpdateActions", actionsText, args)
-            else -> Line("ProblemUpdateEmpty", "Update on the problem")
-        }
-        val lines = listOfNotNull(first, words?.let { Line("TextLine", it, listOf(arg(text = it))) })
-        val entry = timeline(parent, context, day, lines, photoIds)
-        val update = newRecord(context, RecordKinds.problemUpdates.name) {
-            put("problemId", source.key.id); put("occurredOn", day.toString()); put("trend", str(trend?.name))
-            put("did", strings(actions.map { it.name })); put("note", str(words)); put("lookAgainOn", str(lookAgainOn?.toString()))
-            put("timelineEntryId", entry.record.key.id)
-        }
-        return listOf(entry, update)
+        val form = UpdateForm(day, trend?.name, did.map { it.name }, note, lookAgainOn)
+        return ProblemUpdateWrites.newUpdate(source.key.id, parent, context, form, photoIds)
     }
 
     fun close(source: RawRecord, context: WriteContext, role: CollectionRole, day: LocalDate, outcome: CloseOutcome): List<RecordWrite> {
@@ -242,9 +243,7 @@ object ProblemWrites {
         require((parent.webField("signs") as? JsonArray)?.isNotEmpty() == true)
         require(parent.date("lookAgainOn")?.let { it >= start } != false)
         val updated = stamp(nextUpdatedPast(parent, context.now, context.zone))
-        val line = Line("ProblemClosed", "Problem over: " + outcome.english.replaceFirstChar { it.lowercaseChar() },
-            listOf(arg(enum = "ProblemOutcome." + outcome.name)))
-        val entry = timeline(parent, context, day, listOf(line), emptyList())
+        val entry = timeline(parent, context, day, closedLines(outcome), emptyList())
         fun change(field: String, value: String) = parent.setEdits(field, JsonPrimitive(value))
         return listOf(entry, RecordWrite.Edit(source.key, listOf(change("closedOn", day.toString()), change("outcome", outcome.name),
             change("closedTimelineEntryId", entry.record.key.id), change("updatedAt", updated)).flatten()))

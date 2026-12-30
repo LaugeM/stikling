@@ -41,7 +41,7 @@ internal object ReminderNotification {
 
     /** The caller has checked that notifications are allowed. */
     @android.annotation.SuppressLint("MissingPermission")
-    fun show(context: Context, text: String) {
+    fun show(context: Context, text: String, test: Boolean = false) {
         val app = context.applicationContext
         createChannel(app)
         val notification = NotificationCompat.Builder(app, CHANNEL_ID)
@@ -53,6 +53,6 @@ internal object ReminderNotification {
             .setAutoCancel(true)
             .setContentIntent(openToday(app))
             .build()
-        NotificationManagerCompat.from(app).notify(NOTIFICATION_ID, notification)
+        NotificationManagerCompat.from(app).notify(if (test) "test" else null, NOTIFICATION_ID, notification)
     }
 }

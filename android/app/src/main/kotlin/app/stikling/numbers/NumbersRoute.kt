@@ -1,5 +1,6 @@
 package app.stikling.numbers
 
+import app.stikling.LocalMenuLabel
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -119,7 +120,7 @@ internal fun NumbersForOwner(view: CollectionView, app: StiklingApplication, own
         val systemBack = { if (page != first) page = first else more() }
         val named = namedParent(page)
         val fromResults = page != first
-        val backLabel = if (fromResults) R.string.plant_stats_stats_title else named ?: R.string.more
+        val backLabel = if (fromResults) R.string.plant_stats_stats_title else named ?: LocalMenuLabel.current
         val up: () -> Unit = if (!fromResults && named != null) { { exit(page) } } else systemBack
         BackHandler(onBack = systemBack)
         if (page != NumbersPage.Year || detail.isNotEmpty() || supply!=null)

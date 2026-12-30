@@ -38,6 +38,8 @@ import app.stikling.core.settings.Frost
 import app.stikling.core.settings.LengthUnit
 import app.stikling.core.settings.SettingsWrites
 import app.stikling.core.settings.SyncedSettingsPage
+import app.stikling.core.settings.ThemeMode
+import app.stikling.core.settings.TextSize
 import app.stikling.core.settings.TemperatureUnit
 import app.stikling.core.settings.cities
 import app.stikling.core.settings.cmFromPotInput
@@ -72,6 +74,28 @@ internal class PersonalSettings(
 @Composable
 internal fun UnitSettings(settings: PersonalSettings, page: SyncedSettingsPage) {
     val focus = LocalFocusManager.current
+    settings.Control(PersonalSetting.ThemeMode) {
+        OneOf(
+            stringResource(R.string.appearance_theme0),
+            listOf(
+                ThemeMode.System to stringResource(R.string.appearance_theme1),
+                ThemeMode.Light to stringResource(R.string.appearance_theme2),
+                ThemeMode.Dark to stringResource(R.string.appearance_theme3),
+            ),
+            page.theme,
+        ) { choice -> settings.choose(PersonalSetting.ThemeMode) { setTheme(choice) } }
+    }
+    settings.Control(PersonalSetting.TextSize) {
+        OneOf(
+            stringResource(R.string.appearance_textsize0),
+            listOf(
+                TextSize.Normal to stringResource(R.string.appearance_textsize1),
+                TextSize.Larger to stringResource(R.string.appearance_textsize2),
+                TextSize.Largest to stringResource(R.string.appearance_textsize3),
+            ),
+            page.textSize,
+        ) { choice -> settings.choose(PersonalSetting.TextSize) { setTextSize(choice) } }
+    }
     settings.Control(PersonalSetting.Lengths) {
         OneOf(
             stringResource(R.string.synced_settings_lengths),
@@ -131,6 +155,8 @@ internal fun TodaySettings(settings: PersonalSettings, page: SyncedSettingsPage)
     }
     settings.Flag(PersonalSetting.DailyRound, R.string.synced_settings_daily_round,
         R.string.synced_settings_daily_round_hint, page.dailyRound) { setDailyRound(it) }
+    settings.Flag(PersonalSetting.KeepScreenOn, R.string.screen_awake,
+        R.string.screen_awake_hint, page.keepScreenOn) { setKeepScreenOn(it) }
     settings.Control(PersonalSetting.RoundDays) {
         Text(stringResource(R.string.notify_round_days), style = MaterialTheme.typography.labelLarge)
         WeekdayChips(page.roundDays) { day, picked ->

@@ -1,0 +1,2684 @@
+{
+  "description": "What the symptom check gathers about a plant, with the lines that show it in English.",
+  "cases": [
+    {
+      "name": "nothing known in the darker half",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "nothing known in the brighter half",
+      "input": {
+        "now": "2026-06-15T12:00:00+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "NotRepotted"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "never repotted and got lately",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2025-03",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "no day it was got",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": null,
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "got exactly two years ago",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2024-11-01",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "got two years and a day ago",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2024-10-31",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "arrived, repotted and moved",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2026-10-20",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Repotted",
+              "occurredOn": "2026-10-24",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Repotted",
+              "occurredOn": "2026-04-15",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Repotted",
+              "occurredOn": "2026-10-31",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "occurredAt": "2026-10-27T12:00:00.1234567+00:00",
+              "text": "Moved from Kitchen to Hall",
+              "createdAt": "2026-10-27T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-27T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "occurredAt": "2026-10-23T12:00:00.1234567+00:00",
+              "text": "Light: Low light\nMoved to Kitchen",
+              "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "occurredAt": "2026-10-31T12:00:00.1234567+00:00",
+              "text": "Moved to Bath",
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Hall",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [
+          "Arrived 2026-10-20",
+          "Repotted 2026-10-24",
+          "Moved 2026-10-27"
+        ],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "Arrived",
+          "Repotted",
+          "Moved",
+          "NotFed",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "Arrived",
+            "text": "Arrived 12 days ago"
+          },
+          {
+            "kind": "Repotted",
+            "text": "Repotted 8 days ago"
+          },
+          {
+            "kind": "Moved",
+            "text": "Moved 5 days ago"
+          },
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "a move with no place any more",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Change",
+              "occurredAt": "2026-10-27T12:00:00.1234567+00:00",
+              "text": "Moved to Kitchen",
+              "createdAt": "2026-10-27T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-27T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "changes on the edge of four weeks",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2026-10-03",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Repotted",
+              "occurredOn": "2026-10-04",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [
+          "Repotted 2026-10-04"
+        ],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "Repotted",
+          "NotFed",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "Repotted",
+            "text": "Repotted 4 weeks ago"
+          },
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "a repot dated to come",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Repotted",
+              "occurredOn": "2026-11-03",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "arrived in a month that is known",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2026-10",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "stands darker than it likes",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00",
+              "light": "Low",
+              "likesLight": "BrightIndirect"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "DarkerThanItLikes",
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "DarkerThanItLikes",
+            "text": "Stands darker than it likes"
+          },
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "stands brighter than it likes",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00",
+              "light": "DirectSun",
+              "likesLight": "Medium"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "BrighterThanItLikes",
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "BrighterThanItLikes",
+            "text": "Stands brighter than it likes"
+          },
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "stands as it likes",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00",
+              "light": "Medium",
+              "likesLight": "Medium",
+              "likesWater": "EvenlyMoist",
+              "likesHumidity": "Medium"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "likes to dry out and high humidity",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00",
+              "light": "Low",
+              "likesWater": "DryOut",
+              "likesHumidity": "High"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "LikesDryOut",
+          "LikesHumidity",
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "LikesDryOut",
+            "text": "Likes to dry out between waterings"
+          },
+          {
+            "kind": "LikesHumidity",
+            "text": "Likes high humidity"
+          },
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "a reading fills in the soil",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "MoistureReading",
+              "occurredOn": "2026-10-30",
+              "moisture": 8,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "MoistureReading",
+              "occurredOn": "2026-10-27",
+              "moisture": 1,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": "8 2026-10-30 2",
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "MeterReading",
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "MeterReading",
+            "text": "Last meter reading 8, 2 days ago"
+          },
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": "Wet",
+        "meterDay": "2026-10-30"
+      }
+    },
+    {
+      "name": "two readings on a day",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "MoistureReading",
+              "occurredOn": "2026-10-31",
+              "moisture": 8,
+              "createdAt": "2026-10-31T12:01:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "MoistureReading",
+              "occurredOn": "2026-10-31",
+              "moisture": 4,
+              "createdAt": "2026-10-31T12:02:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": "4 2026-10-31 1",
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "MeterReading",
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "MeterReading",
+            "text": "Last meter reading 4, 1 day ago"
+          },
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": "Damp",
+        "meterDay": "2026-10-31"
+      }
+    },
+    {
+      "name": "a reading that is too old for the soil",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "MoistureReading",
+              "occurredOn": "2026-10-29",
+              "moisture": 2,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": "2 2026-10-29 3",
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "MeterReading",
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "MeterReading",
+            "text": "Last meter reading 2, 3 days ago"
+          },
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "a reading that is a week old",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "MoistureReading",
+              "occurredOn": "2026-10-25",
+              "moisture": 2,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": "2 2026-10-25 7",
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "MeterReading",
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "MeterReading",
+            "text": "Last meter reading 2, 7 days ago"
+          },
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "a reading that is too old",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "MoistureReading",
+              "occurredOn": "2026-10-24",
+              "moisture": 2,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "a reading at its own watering level",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00",
+              "waterAt": 5
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "MoistureReading",
+              "occurredOn": "2026-11-01",
+              "moisture": 5,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": "5 2026-11-01 0",
+        "dryAt": 5,
+        "feedings": 0,
+        "facts": [
+          "MeterReading",
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "MeterReading",
+            "text": "Last meter reading 5, today"
+          },
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": "Dry",
+        "meterDay": "2026-11-01"
+      }
+    },
+    {
+      "name": "a reading before it was last watered",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "MoistureReading",
+              "occurredOn": "2026-10-30",
+              "moisture": 1,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-10-30",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "WateredRecently",
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "WateredRecently",
+            "text": "Watered 2 days ago"
+          },
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "a reading after it was last watered",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "MoistureReading",
+              "occurredOn": "2026-10-31",
+              "moisture": 6,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-10-29",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": "6 2026-10-31 1",
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "MeterReading",
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "MeterReading",
+            "text": "Last meter reading 6, 1 day ago"
+          },
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": "Damp",
+        "meterDay": "2026-10-31"
+      }
+    },
+    {
+      "name": "a reading before the count began",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00",
+              "wateringSince": "2026-10-31"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "MoistureReading",
+              "occurredOn": "2026-10-30",
+              "moisture": 6,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "watered today",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-11-01",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "WateredRecently",
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "WateredRecently",
+            "text": "Watered today"
+          },
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "longer than its usual gap",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-10-20",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-10-13",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-10-06",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-09-29",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-09-22",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-09-15",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "LongerThanUsual",
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "LongerThanUsual",
+            "text": "12 days since it was watered, longer than its usual 7 days"
+          },
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "within its usual gap",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-10-27",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-10-20",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-10-13",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-10-06",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-09-29",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-09-22",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "fed often",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-10-02",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-09-22",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-09-12",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-08-03",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-09-22",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 4,
+        "facts": [
+          "FedLastMonth",
+          "FedOften",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "FedLastMonth",
+            "text": "Fed in the last month"
+          },
+          {
+            "kind": "FedOften",
+            "text": "Fed on 4 days in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "fed on the edges",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-10-01",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-08-02",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-11-02",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 1,
+        "facts": [
+          "WateredRecently",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "WateredRecently",
+            "text": "Watered today"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "in its rest time",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00",
+              "growingSeason": "Summer"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": null,
+        "facts": [
+          "NotRepotted",
+          "Resting",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "Resting",
+            "text": "Rests at this time of year"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "outside its rest time",
+      "input": {
+        "now": "2026-06-15T12:00:00+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00",
+              "growingSeason": "Summer"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "NotRepotted"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "marked as dormant",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00",
+              "dormantSince": "2026-10-29"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Fertilised",
+              "occurredOn": "2026-09-02",
+              "moisture": null,
+              "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 1,
+        "facts": [
+          "NotRepotted",
+          "Resting",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "Resting",
+            "text": "Marked as dormant"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "in water",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00",
+              "medium": "Water"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "NotRepotted",
+          "WaterCulture",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "WaterCulture",
+            "text": "Gets its water from a reservoir or sits in water"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "in a self-watering pot",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00",
+              "innerPotId": "abcdef00-1234-4567-89ab-000000000040"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "name": "Wick",
+              "selfWatering": "Wick",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "NotRepotted",
+          "WaterCulture",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "WaterCulture",
+            "text": "Gets its water from a reservoir or sits in water"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "an open case everywhere",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "pest": "Thrips",
+              "scope": "Everywhere",
+              "status": "Active",
+              "placeId": null,
+              "plantIds": [],
+              "startedOn": "2026-10-27",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "NotRepotted",
+          "PestCase",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "PestCase",
+            "text": "There is an open pest case on it"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "an open case in its room",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00",
+              "placeId": "abcdef00-1234-4567-89ab-000000000031"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": "Hall",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "pots": [],
+          "pestCases": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "pest": "Thrips",
+              "scope": "Room",
+              "status": "Monitoring",
+              "placeId": "abcdef00-1234-4567-89ab-000000000030",
+              "plantIds": [],
+              "startedOn": "2026-10-27",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "NotRepotted",
+          "PestCase",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "PestCase",
+            "text": "There is an open pest case on it"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
+      "name": "cases that aren't on it",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "pest": "Thrips",
+              "scope": "PickedPlants",
+              "status": "Active",
+              "placeId": null,
+              "plantIds": [
+                "abcdef00-1234-4567-89ab-000000000002"
+              ],
+              "startedOn": "2026-10-27",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "pest": "Thrips",
+              "scope": "Everywhere",
+              "status": "Resolved",
+              "placeId": null,
+              "plantIds": [],
+              "startedOn": "2026-10-27",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000052",
+              "pest": "Thrips",
+              "scope": "Everywhere",
+              "status": "Active",
+              "placeId": null,
+              "plantIds": [],
+              "startedOn": "2026-10-27",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    }
+  ]
+}

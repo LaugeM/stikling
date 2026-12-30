@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guides_help_guides">Guider</string>
+    <string name="guides_help_guides_intro">Korte vejledninger der viser hvor de kommer fra. De virker uden forbindelse.</string>
+    <string name="guides_help_all_guides">Alle guider</string>
+    <string name="guides_help_the_guide">guiden</string>
+    <string name="guides_help_other_sites">På andre sider</string>
+    <string name="guides_help_other_sites_intro">En kort liste med sider fra andre websteder om det guiderne ikke dækker. De åbner i din browser og kræver forbindelse.</string>
+    <string name="guides_help_where_from">Hvor det kommer fra</string>
+    <string name="guides_help_written_from">Skrevet ud fra</string>
+    <string name="guides_help_photo_by">Foto: %1$s</string>
+    <string name="guides_help_licence">Licens: %1$s</string>
+    <string name="guides_help_help">Hjælp</string>
+    <string name="guides_help_help_intro">Korte svar på det man oftest spørger om, ordnet efter emne.</string>
+    <string name="guides_help_start_here">Start her</string>
+    <string name="guides_help_band_start">Kom i gang og dine data</string>
+    <string name="guides_help_band_everyday">Til hverdag</string>
+    <string name="guides_help_band_propagation">Stiklinger, skadedyr og udstyr</string>
+    <string name="guides_help_band_more">Navne, køb og deling</string>
+    <string name="guides_help_search">Søg i svarene</string>
+    <string name="guides_help_search_nothing">Ingen svar passer til \"%1$s\".</string>
+    <plurals name="guides_help_search_found">
+        <item quantity="one">%1$d svar</item>
+        <item quantity="other">%1$d svar</item>
+    </plurals>
+    <string name="guides_help_search_more">Vis flere svar</string>
+    <string name="guides_help_search_clear">Ryd søgning</string>
+    <string name="guides_help_related">Læs også</string>
+    <string name="guides_help_not_answered">Kan du ikke finde svaret?</string>
+    <string name="guides_help_whats_new">Nyheder</string>
+    <string name="guides_help_whats_new_intro">Det der er ændret i appen, med det nyeste først.</string>
+    <string name="guides_help_version">Du bruger version %1$s.</string>
+    <string name="guides_help_open_page">Åbn %1$s</string>
+    <string name="guides_help_failed">Teksten kunne ikke læses. Luk Stikling, og åbn den igen.</string>
+    <string name="guides_help_gone">Siden findes ikke i denne version af Stikling.</string>
+</resources>

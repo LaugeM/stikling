@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import app.stikling.dictionary.CollectionLists
 import app.stikling.dictionary.dictionaryPath
 import app.stikling.plants.OpenPages
+import app.stikling.plants.allPhotosPage
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -36,10 +37,16 @@ internal data object SwapPage : MoreDestination.CollectionPage {
     @Composable override fun Content(context: MorePageContext) = PagesFrom("swap:", context)
 }
 
+/** All photos is opened from Plants. This is for the links to it in What's new. */
+@Serializable
+internal data object AllPhotosPage : MoreDestination.CollectionPage {
+    @Composable override fun Content(context: MorePageContext) = PagesFrom(allPhotosPage(), context)
+}
+
 /** A page opened from More, with what is opened from it on top. */
 @Composable
 private fun PagesFrom(first: String, context: MorePageContext) = with(context) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     var pages by rememberSaveable(active.space.id, active.personId) { mutableStateOf(listOf(first)) }
-    OpenPages(app, collection, pages, R.string.more, CollectionLists(showPlants, showPropagations)) { next -> if (next.isEmpty()) back() else pages = next }
+    OpenPages(app, collection, pages, LocalMenuLabel.current, CollectionLists(showPlants, showPropagations)) { next -> if (next.isEmpty()) back() else pages = next }
 }

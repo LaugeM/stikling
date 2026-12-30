@@ -106,6 +106,36 @@ val copyPlantNames = tasks.register<CopyPlantNames>("copyPlantNames") {
 }
 androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(copyPlantNames, CopyPlantNames::assets) }
 
+// The guides, Help and What's new are the web app's text, made ready for the app by tools/app-text. The guides' photos
+// are the web app's own files.
+abstract class CopyAppTexts : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val texts: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val photos: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val assets: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val root = assets.get().asFile
+        root.deleteRecursively()
+        for (file in texts) root.resolve("app-text/${file.name}").apply { parentFile.mkdirs() }
+            .writeText(file.readText().replace("\r\n", "\n"))
+        for (file in photos) file.copyTo(root.resolve("guide-photos/${file.name}"))
+    }
+}
+
+val copyAppTexts = tasks.register<CopyAppTexts>("copyAppTexts") {
+    texts.from(fileTree("../../tools/app-text/generated") { include("*.json") })
+    photos.from(fileTree("../../src/Stikling.Web/wwwroot/img/guides") { include("*.webp") })
+}
+androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(copyAppTexts, CopyAppTexts::assets) }
+
 // The history tests read the web's examples, as the tests of :core do.
 val goldenVectors = providers.environmentVariable("STIKLING_GOLDEN_VECTORS")
     .orElse(rootDir.resolve("../tests/golden-vectors").canonicalPath)
@@ -125,6 +155,10 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":storage"))
     implementation(libs.kotlinx.coroutines)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
+    implementation(libs.zxing)
     implementation(libs.appauth)
     implementation(libs.ktor.client.android)
     implementation(libs.sqldelight.android.driver)

@@ -74,23 +74,49 @@ class PhotoWrites(private val context: WriteContext, private val role: Collectio
         require(HelperSync.maySend(RecordKinds.photos.name, mine.toString(), person.orEmpty(), role)) { "This role can't add photos." }
         if (photos.isEmpty()) return emptyList()
 
-        val dated = photos.map { photo ->
-            PlantLogPhoto(photo.id, if (day == null) photo.taken(context.now, context.zone).first
-                                    else PhotoDates.momentOn(day, context.now, context.zone))
-        }
+        val dated = dated(photos, day)
+        val records = records(owner.key.id, ownerType, photos, dated, isReference = became != null)
+        // A wish gets only the photo records, as Photos.RecordSavedAsync does on the web
+        if (type == SubjectType.Wish || type == SubjectType.Pot) return records
+        val entries = PlantLogWrites(context, role).addPhotos(subject.key.id, dated, note, subjectType = type)
+        return records + entries + listOfNotNull(cover(subject, dated))
+    }
+
+    /**
+     * Photos on a plant that belong to a history line something else writes, like an update on a problem. They get no
+     * history entry of their own. The newest becomes the plant's cover when it has none. Only an editor writes them.
+     */
+    fun onLine(plant: RawRecord, photos: List<StoredPhoto>): List<RecordWrite> {
+        require(plant.key.space == context.space && plant.key.kind == RecordKinds.plants.name)
+        require(plant.data.webField("deletedAt").let { it == null || it == JsonNull }) { "The plant is deleted." }
+        require(role == CollectionRole.Editor) { "This role can't add photos here." }
+        if (photos.isEmpty()) return emptyList()
+        val dated = dated(photos, null)
+        return records(plant.key.id, SubjectType.Plant, photos, dated, isReference = false) + listOfNotNull(cover(plant, dated))
+    }
+
+    private fun dated(photos: List<StoredPhoto>, day: LocalDate?) = photos.map { photo ->
+        PlantLogPhoto(photo.id, if (day == null) photo.taken(context.now, context.zone).first
+                                else PhotoDates.momentOn(day, context.now, context.zone))
+    }
+
+    private fun records(
+        ownerId: String, ownerType: SubjectType, photos: List<StoredPhoto>, dated: List<PlantLogPhoto>, isReference: Boolean,
+    ): List<RecordWrite> {
+        val person = context.createdBy?.let { requireNotNull(guid(it)) }
         val stamp = formStamp(context.now)
-        val records = photos.zip(dated) { photo, entry ->
+        return photos.zip(dated) { photo, entry ->
             val body = buildJsonObject {
                 put("createdBy", person)
                 put("subjectType", ownerType.name)
-                put("subjectId", owner.key.id)
+                put("subjectId", ownerId)
                 put("takenAt", formStamp(entry.takenAt.instant, entry.takenAt.offset))
                 put("width", photo.width)
                 put("height", photo.height)
                 put("frame", JsonNull)
                 put("description", JsonNull)
                 put("receivedHistoryId", JsonNull)
-                put("isReference", became != null)
+                put("isReference", isReference)
                 put("hiddenFromPublicPage", false)
                 put("id", requireNotNull(guid(photo.id)))
                 put("createdAt", stamp)
@@ -99,14 +125,12 @@ class PhotoWrites(private val context: WriteContext, private val role: Collectio
             }
             RecordWrite.New(RawRecord.read(context.space, RecordKinds.photos.name, body.toString()))
         }
-        // A wish gets only the photo records, as Photos.RecordSavedAsync does on the web
-        if (type == SubjectType.Wish || type == SubjectType.Pot) return records
-        val entries = PlantLogWrites(context, role).addPhotos(subject.key.id, dated, note, subjectType = type)
-        val chosen = data.webField("coverPhotoId")
-        val cover = if (role != CollectionRole.Editor || (chosen != null && chosen != JsonNull)) null else {
-            // The newest photo shows the plant as it is now.
-            edit(subject, buildJsonObject { put("coverPhotoId", guid(dated.maxBy { it.takenAt.instant }.id)) }, context)
-        }
-        return records + entries + listOfNotNull(cover)
+    }
+
+    private fun cover(subject: RawRecord, dated: List<PlantLogPhoto>): RecordWrite? {
+        val chosen = subject.data.webField("coverPhotoId")
+        if (role != CollectionRole.Editor || (chosen != null && chosen != JsonNull)) return null
+        // The newest photo shows the plant as it is now.
+        return edit(subject, buildJsonObject { put("coverPhotoId", guid(dated.maxBy { it.takenAt.instant }.id)) }, context)
     }
 }

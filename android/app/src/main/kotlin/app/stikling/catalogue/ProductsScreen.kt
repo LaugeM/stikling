@@ -1,5 +1,6 @@
 package app.stikling.catalogue
 
+import app.stikling.LocalMenuLabel
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
@@ -9,7 +10,7 @@ import app.stikling.core.feeds.*
 import app.stikling.core.stock.StockWrites
 import kotlinx.serialization.json.*
 
-@Composable internal fun ProductsScreen(view: CollectionView, backLabel: Int = R.string.more, shownId: String? = null, back: () -> Unit) =
+@Composable internal fun ProductsScreen(view: CollectionView, backLabel: Int = LocalMenuLabel.current, shownId: String? = null, back: () -> Unit) =
     CataloguePage(view,FeedCatalogue.Product,back,{ui ->
 
         CataloguePrimary(R.string.feeds_product_add_button, !ui.saving){ui.edit()}

@@ -13,7 +13,7 @@ internal data class ReceivePage(val token: String? = null, val unreadLink: Strin
         val app = LocalContext.current.applicationContext as StiklingApplication
         var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
         if (pages.isEmpty()) ReceiveScreen(app, context.active, token, context.back, unreadLink = unreadLink) { pages = listOf(it) }
-        else OpenPages(app, context.collection, pages, R.string.more) {
+        else OpenPages(app, context.collection, pages, LocalMenuLabel.current) {
             if (it.isEmpty()) context.back() else pages = it
         }
     }

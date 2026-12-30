@@ -52,7 +52,7 @@ internal fun MorePage(
     account: AccountSession, signIn: SignIn, sync: SyncStatus, refresh: () -> Unit,
     onOpen: (MoreDestination) -> Unit,
     photos: @Composable () -> Unit = {},
-    onOpenProblems: () -> Unit = {},
+    pests: @Composable () -> Unit = {},
     removal: RemoveFromPhone? = null,
 ) {
     SettingsPage {
@@ -61,9 +61,7 @@ internal fun MorePage(
         if (sync.signedIn) SyncSection(sync, refresh)
         HelpRow(R.string.people_title, { onOpen(MoreDestination.People) })
         HelpRow(R.string.settings, { onOpen(MoreDestination.Settings) })
-        val groups = moreEntries.filter {
-            (!it.editorOnly || sync.active?.canEdit == true) && (!it.logOnly || sync.active?.canLog == true)
-        }.groupBy { it.group }
+        val groups = moreEntries.filter { it.isFor(sync.active) }.groupBy { it.group }
         for (group in MoreGroup.entries) {
             val rows = groups[group].orEmpty()
             if (rows.isEmpty()) continue
@@ -74,7 +72,7 @@ internal fun MorePage(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             for (row in rows) when (row.title) {
-                R.string.problems_pests_title -> HelpRow(row.title, onOpenProblems)
+                R.string.problems_pests_title -> pests()
                 R.string.photos_title -> photos()
                 else -> HelpRow(row.title, { onOpen(checkNotNull(row.page)()) })
             }

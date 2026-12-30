@@ -3,7 +3,6 @@ package app.stikling.photos
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +23,7 @@ import androidx.lifecycle.withResumed
 import app.stikling.DeviceAppearancePreferences
 import app.stikling.MainActivity
 import app.stikling.R
+import app.stikling.StiklingActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import java.util.UUID
@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
  * Takes photos from Android's share menu. The right to read them ends with this activity, so it stays until they are
  * copied and then opens Add photos.
  */
-class ShareActivity : ComponentActivity() {
+class ShareActivity : StiklingActivity() {
     private lateinit var token: String
 
     override fun onCreate(savedInstanceState: Bundle?) {

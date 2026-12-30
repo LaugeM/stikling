@@ -2,6 +2,7 @@ package app.stikling.problems
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.care.SubjectType
 import app.stikling.core.edits.AskFirst
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditChoice
@@ -11,6 +12,7 @@ import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.PestScope
 import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.model.ProblemSign
+import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.MainSpaces
@@ -22,8 +24,8 @@ import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.CaseForm
 import app.stikling.core.today.CaseWrites
 import app.stikling.core.today.CloseOutcome
-import app.stikling.core.today.UpdateAction
-import app.stikling.core.today.UpdateTrend
+import app.stikling.core.today.UpdateForm
+import app.stikling.photos.PhotoTarget
 import app.stikling.problems.ProblemRecords.collection
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
@@ -125,7 +127,7 @@ class ProblemsSessionTest {
             TreatInput(PestTreatmentKind.Treated, day(0), what = "Soap spray", note = "Both sides", nextDue = day(4)),
         )
         session.addUpdate(
-            ProblemRecords.yellow, day(0), UpdateTrend.Worse, listOf(UpdateAction.MovedIt), "Spreading", day(3),
+            data("problems", ProblemRecords.yellow).toString(), UpdateForm(day(0), "Worse", listOf("MovedIt"), "Spreading", day(3)),
         )
         session.close(ProblemRecords.yellow, day(0), CloseOutcome.GotBetter)
         session.resolve(ProblemRecords.thrips)
@@ -343,5 +345,120 @@ class ProblemsSessionTest {
         assertEquals(null, after.text("deletedAt"))
         assertEquals("9", after.text("intervalDays"))
         assertEquals("true", after.text("fromNewerVersion"))
+    }
+
+    private suspend fun addedUpdate(note: String? = "Spreading"): JsonObject {
+        session().addUpdate(data("problems", ProblemRecords.yellow).toString(), UpdateForm(day(-1), "Worse", emptyList(), note, day(3)))
+        return all("problemUpdates").single()
+    }
+
+    @Test
+    fun anUpdateIsCorrectedWithItsLineAndUnknownFieldsStay() = runBlocking {
+        val id = addedUpdate().text("id")!!
+        store.saveLocal(listOf(RawRecord.read(space, "problemUpdates",
+            JsonObject(data("problemUpdates", id) + ("fromNewerVersion" to JsonPrimitive(true))).toString())))
+        val opened = data("problemUpdates", id).toString()
+
+        session().editUpdate(data("problems", ProblemRecords.yellow).toString(), opened,
+            UpdateForm(day(-2), "Better", listOf("MoreLight"), null, null))
+
+        val saved = data("problemUpdates", id)
+        assertEquals("Better", saved.text("trend"))
+        assertEquals(day(-2).toString(), saved.text("occurredOn"))
+        assertEquals(null, saved.text("lookAgainOn"))
+        assertEquals("true", saved.text("fromNewerVersion"))
+        val line = all("timeline").single()
+        assertTrue("Spreading" !in line.text("text")!!)
+        assertTrue("timeline" to line.text("id") in queued())
+    }
+
+    @Test
+    fun anUpdateChangedInBothPlacesIsAskedAbout() = runBlocking {
+        val opened = addedUpdate()
+        val id = opened.text("id")!!
+        val problem = data("problems", ProblemRecords.yellow).toString()
+        session().editUpdate(problem, opened.toString(), UpdateForm(day(-1), "Worse", emptyList(), "From elsewhere", day(3)))
+
+        val mine = UpdateForm(day(-1), "Worse", emptyList(), "From here", day(3))
+        val asked = assertThrows(AskFirst::class.java) { runBlocking { session().editUpdate(problem, opened.toString(), mine) } }
+        assertEquals("From elsewhere", data("problemUpdates", id).text("note"))
+
+        val conflict = (asked.question as EditQuestion.Newer).conflicts.single()
+        session().editUpdate(problem, opened.toString(), mine, EditAnswers().pick(conflict, EditChoice.Mine))
+        assertEquals("From here", data("problemUpdates", id).text("note"))
+    }
+
+    @Test
+    fun aNewUpdateBringsBackAProblemThatWasDeletedMeanwhileOnlyWhenAskedFor() = runBlocking {
+        val opened = data("problems", ProblemRecords.yellow)
+        store.saveLocal(listOf(RawRecord.read(space, "problems",
+            JsonObject(opened + ("deletedAt" to JsonPrimitive("2026-12-17T10:00:00+00:00"))).toString())))
+        val form = UpdateForm(day(0), "Same", emptyList(), null, null)
+
+        val asked = assertThrows(AskFirst::class.java) { runBlocking { session().addUpdate(opened.toString(), form) } }
+        assertEquals(EditQuestion.Deleted, asked.question)
+        assertEquals(0, all("problemUpdates").size)
+
+        session().addUpdate(opened.toString(), form, answers = EditAnswers(bringBack = true))
+        assertEquals(null, data("problems", ProblemRecords.yellow).text("deletedAt"))
+        assertEquals("true", data("problems", ProblemRecords.yellow).text("fromNewerVersion"))
+        assertEquals(1, all("problemUpdates").size)
+    }
+
+    @Test
+    fun photosOnAnUpdateGoOnItsLineAndStayOnTheHistoryWhenItIsRemoved() = runBlocking {
+        val photo = StoredPhoto(id(77), 400, 300, null, null, TodayRecords.now)
+        val target = PhotoTarget(space, SubjectType.Plant, id(950), draft = true)
+        var goesTo = ""
+        val session = ProblemsSession(store, ActiveRecords(), clock, TimeZone.UTC, "en", saved = { saves++ }, newId = { id(9000 + ++made) },
+            saveWithPhotos = { _, plantId, plan ->
+                goesTo = plantId
+                store.saveLocal(plan(store, listOf(photo)))
+            })
+
+        session.addUpdate(data("problems", ProblemRecords.yellow).toString(), UpdateForm(day(0), null, emptyList(), null, null), target)
+
+        // Sync and the other screens are told, as after every other write
+        assertEquals(1, saves)
+        assertEquals(ProblemRecords.fern, goesTo)
+        assertEquals(ProblemRecords.fern, all("photos").single().text("subjectId"))
+        assertEquals(id(77), data("plants", ProblemRecords.fern).text("coverPhotoId"))
+        assertEquals(listOf(id(77)), all("timeline").single().list("photoIds"))
+        val update = session.load().problems.single().updates.single()
+        assertEquals(listOf(id(77)), update.photoIds)
+
+        session.removeUpdate(update.id)
+        val line = all("timeline").single()
+        assertEquals(null, line.text("deletedAt"))
+        assertEquals("Photo", line.text("kind"))
+        assertEquals(listOf(id(77)), line.list("photoIds"))
+        assertEquals(emptyList<Any>(), session.load().problems.single().updates)
+    }
+
+    @Test
+    fun nothingNewGoesOnAPlantThatWasDeletedMeanwhile() = runBlocking {
+        val opened = data("problems", ProblemRecords.yellow).toString()
+        store.saveLocal(listOf(RawRecord.read(space, "plants",
+            JsonObject(data("plants", ProblemRecords.fern) + ("deletedAt" to JsonPrimitive("2026-12-17T10:00:00+00:00"))).toString())))
+
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { session().addUpdate(opened, UpdateForm(day(0), "Same", emptyList(), null, null)) }
+        }
+        assertEquals(0, all("problemUpdates").size)
+        assertEquals(0, saves)
+    }
+
+    @Test
+    fun onlyAnEditorChangesAnUpdate() = runBlocking {
+        val update = addedUpdate()
+        val problem = data("problems", ProblemRecords.yellow).toString()
+        for (role in listOf(CollectionRole.Viewer, CollectionRole.Helper)) {
+            val other = session(active = ActiveRecords(Login(null), id(98), id(97), role))
+            val form = UpdateForm(day(0), "Better", emptyList(), null, null)
+            assertThrows(NotAllowedException::class.java) { runBlocking { other.addUpdate(problem, form) } }
+            assertThrows(NotAllowedException::class.java) { runBlocking { other.editUpdate(problem, update.toString(), form) } }
+            assertThrows(NotAllowedException::class.java) { runBlocking { other.removeUpdate(update.text("id")!!) } }
+        }
+        assertEquals(update, all("problemUpdates").single())
     }
 }

@@ -1,0 +1,304 @@
+{
+  "months": [
+    {
+      "month": "2026-12",
+      "lines": [
+        {
+          "text": "The guides, Help and this page are now in the app, so you can read them without a connection. You find them under More."
+        },
+        {
+          "text": "In Danish, doses, water, soil mixes and prices are now shown with a decimal comma. You can type a comma or a point."
+        },
+        {
+          "text": "The Android app now adds the containers you wrote on older cuttings to your list of containers, as the web app does."
+        },
+        {
+          "text": "In the Android app, a note can now be set to come back, and notes that are due show on Today under Notes coming back."
+        },
+        {
+          "text": "The guide to taking a cutting now says why a cutting may not root, and which plants can grow from a leaf without a node.",
+          "page": "guides/taking-a-cutting"
+        },
+        {
+          "text": "For names marked cf., aff. or sp., you can now record when and how you checked the name and add a photo. Every check stays on the plant's page."
+        },
+        {
+          "text": "Promise a cutting, a plant, a seed lot or some pollen to someone, with how many and an asking price if you want. A reserved cutting that has roots shows up on Today, so it doesn't get forgotten."
+        },
+        {
+          "text": "Test a seed lot: sow a few seeds on damp paper and note how many came up. The lot keeps every test with its day, so you can see how the seed keeps from year to year, and the newest result shows in the list of seed lots.",
+          "page": "seedlots"
+        },
+        {
+          "text": "A public page for part of your collection: one genus, one tag or what is up for swap, each at an address of its own. You find them under Public page in More, also while the page for your whole collection is off.",
+          "page": "settings/public-page"
+        },
+        {
+          "text": "A new Stocktake page walks your rooms once or twice a year and marks each plant Here, Can't find it or Label lost. An answer only confirms the plant is still there, and the results gather the plants to look at afterwards, with a way to mark them as gone.",
+          "page": "stocktake"
+        },
+        {
+          "text": "Type your frost dates in Settings, and Today lists the plants to bring in before the frost and the ones to put out again in spring.",
+          "page": "settings?section=where"
+        },
+        {
+          "text": "Pick the good months for cuttings, repotting, pruning and dividing a plant, and Today says what this month is good for.",
+          "page": "settings?section=today"
+        },
+        {
+          "text": "See your whole home on one map, with every room and what stands in it. Tap a room to open it.",
+          "page": "map"
+        },
+        {
+          "text": "The map of a room now shows your cuttings, and you can move a plant by tapping its new spot. Colour it by when you last watered, by the light you measured, or by pests.",
+          "page": "rooms"
+        },
+        {
+          "text": "Each room has a map, with the plants drawn where they stand. Open it from a room's page, or with Show on map on a plant.",
+          "page": "rooms"
+        },
+        {
+          "text": "Set where you are in Settings to see today's daylight hours in the short days note.",
+          "page": "settings?section=where"
+        },
+        {
+          "text": "Keep or pass on each seedling or cutting, with a reason and a rating from 1 to 5, and see how many of a cross were kept."
+        },
+        {
+          "text": "A plant can now leave as lost track of, culled or thrown out for pests, and you can say if you would get it again."
+        },
+        {
+          "text": "Your own fields can hold a link, and a choice field can take several picks, like the months a plant blooms."
+        },
+        {
+          "text": "Supplies can have the day they were opened and how many months they keep, and a feed or treatment recipe can have a throw-away-after. Supplies lists what to use up soon."
+        },
+        {
+          "text": "A treatment and a treatment recipe can carry the days the label says to wait before eating from the plant, and the case, Today and the harvest form say the day to wait until. Mark a plant with \"I eat this\" on its form to see it on the case and Today."
+        }
+      ]
+    },
+    {
+      "month": "2026-11",
+      "lines": [
+        {
+          "text": "Wishes can be marked Must have, Want or Maybe, and the wishlist puts the must-haves first.",
+          "page": "wishlist"
+        },
+        {
+          "text": "All photos, from the Plants page, shows every photo of your plants and cuttings by month.",
+          "page": "photos"
+        },
+        {
+          "text": "A cross links to every other time the same two parents were crossed, with how each went."
+        },
+        {
+          "text": "Text size in Settings, and the screen stays on while you go round your plants.",
+          "page": "settings?section=look"
+        },
+        {
+          "text": "Mark plants that need a hand, like high up or heavy."
+        },
+        {
+          "text": "Just one plant picks one plant to look at."
+        },
+        {
+          "text": "Easy day on Today shows only what can't wait."
+        },
+        {
+          "text": "Put back plants, cuttings, photos and notes you removed, from Recently removed under Tidy up.",
+          "page": "settings/tidy-up/removed"
+        },
+        {
+          "text": "Mix a dated batch of soil from a mix and top it up as it runs low, and pick the batch a plant was potted in. Mixing a batch of soil or a can of feed can take what went into it off your stock, once you have checked the amounts.",
+          "page": "soil-mixes"
+        },
+        {
+          "text": "Crossbreeding is complete. Keep pollen with where it came from, when you collected it and where it is kept. Today shows a plant coming into flower with the pollen you have stored from other plants of its genus, add traits to plants and seedlings, and compare the seedlings from one cross side by side.",
+          "page": "pollen"
+        },
+        {
+          "text": "You can record crosses. Write down the pod parent, the pollen parent, the day and how you did it, then what came of it. Seed goes into seed lots you can sow from, a seedling keeps both parents in the family tree, and the cross log shows what came of every cross.",
+          "page": "crosses"
+        },
+        {
+          "text": "Guides now end with a short list of pages from other sites. They open in the browser and need a connection."
+        },
+        {
+          "text": "Share your collection: invite people to view, log care or edit, and open collections others share with you."
+        },
+        {
+          "text": "Every genus, species and cultivar in the plant dictionary has a part called Yours: your own note on the name, the plants you have and had of it, and how its cuttings went in each medium. Your notes show under the name on your plants.",
+          "page": "dictionary"
+        },
+        {
+          "text": "A new Tidy up page lists gaps and doubles, you can mark a parent as a guess, and you can import plants from a spreadsheet.",
+          "page": "settings/tidy-up"
+        },
+        {
+          "text": "Each room and spot has grow lights with their watts and hours, the direction its windows face, and a light check of three questions that gives a rough guess of the light.",
+          "page": "rooms"
+        },
+        {
+          "text": "Labels can carry a QR code that opens the plant or cutting."
+        },
+        {
+          "text": "When you move house, say where each room went and keep the old ones, and place the plants still to settle. You can also set your own walking order for going round a room.",
+          "page": "moving-house"
+        },
+        {
+          "text": "Start today's treatment on a pest case opens a checklist of the plants, with what you're using at the top and a button to tick a whole room.",
+          "page": "pests"
+        },
+        {
+          "text": "Money: under Supplies, see what your plants and supplies have cost per year, and what you brought in from plants and cuttings you sold. Type the price when you sell a plant or give cuttings away.",
+          "page": "money"
+        },
+        {
+          "text": "Log a release of predatory mites or other natural enemies on a pest case, with the date, apart from sprays."
+        },
+        {
+          "text": "Say what water a plant gets: tap, demineralised or rain. It shows on the plant-sitter sheet."
+        },
+        {
+          "text": "Weigh a pot when it is dry and just after watering, so you or a plant-sitter can check it by lifting it."
+        },
+        {
+          "text": "Note how much you harvested, in grams or pieces."
+        },
+        {
+          "text": "A cutting in water can remind you to change the water every few days, and the results page compares how often you changed it."
+        },
+        {
+          "text": "Ready by a date?: pick the day you want a cutting rooted and see when to start it, from your own batches. It is on the results page and on the form for a new cutting."
+        },
+        {
+          "text": "A watering or a water change on a cutting can carry one of your saved feeds, like rooting water."
+        },
+        {
+          "text": "Light, temperature and humidity readings for a room or spot.",
+          "page": "rooms"
+        },
+        {
+          "text": "Measure a plant or cutting when you write a note, and see a growth curve once there are a few."
+        },
+        {
+          "text": "Compare your lists with a list a friend sent, to see what you could swap.",
+          "page": "compare"
+        },
+        {
+          "text": "Guides for nine plant groups, from aroids to prayer plants.",
+          "page": "guides"
+        },
+        {
+          "text": "Tick off plants as you spray them, so you can see which ones a pest treatment has reached.",
+          "page": "pests"
+        },
+        {
+          "text": "Treatment plans can start over after the last step, for pests that take several rounds.",
+          "page": "treatment-plans"
+        },
+        {
+          "text": "Split a cutting or corm off from its batch when it gets ahead of the rest."
+        },
+        {
+          "text": "Stock and a shopping list under Supplies: mark what's running low and tick it off in the shop.",
+          "page": "stock"
+        },
+        {
+          "text": "Show your whole collection on a public page, with your own address, layout and what it shows. You find it under More.",
+          "page": "settings/public-page"
+        },
+        {
+          "text": "Guides for the common pests: how to tell them apart, with photos, and the ways people treat them.",
+          "page": "guides"
+        },
+        {
+          "text": "Guides: short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil. They work offline and say where they come from.",
+          "page": "guides"
+        },
+        {
+          "text": "A plant or propagation whose name is missing or unsure has Find the name from a photo under its name."
+        },
+        {
+          "text": "Something's wrong has What could it be?: the likely causes for what you see, with what to check and where each comes from. There are six new signs too, like sticky or curled leaves."
+        },
+        {
+          "text": "Stikling can now name a plant from a photo. Take or pick one while you add or edit a plant, and tap a suggestion to fill in the name."
+        },
+        {
+          "text": "Pest cases can mark the plants the pest was seen on, while the rest are still treated."
+        },
+        {
+          "text": "A new pest case now suggests how often to treat for the pest you pick and says why, the plant list on it can be searched, and the sticky trap is an offer rather than assumed."
+        },
+        {
+          "text": "Each room and spot shows the plants that have stood there, for how long, and whether they are still there, moved on or died there.",
+          "page": "rooms-and-tags"
+        },
+        {
+          "text": "Your year can be made into a video: the cards play one after another as an MP4 for Reels or TikTok."
+        },
+        {
+          "text": "The week ahead, under More, shows what comes up over the next seven days, day by day, with a way to mark a whole day as done.",
+          "page": "week"
+        },
+        {
+          "text": "Print a plant's story: one page with the photos, notes, where it came from and what has come from it, to give away with the plant or to keep. It's on the More menu on the plant's page, and you choose what goes on it."
+        },
+        {
+          "text": "Plants in LECA or PON can have a fill line, and a note of how full the reservoir is when you check."
+        },
+        {
+          "text": "Does it fit? on the Pots page shows which of your free outer pots a nursery pot goes in.",
+          "page": "pots"
+        },
+        {
+          "text": "Settings can now show lengths in inches.",
+          "page": "settings?section=look"
+        },
+        {
+          "text": "A pot is now measured on the outside, the same way pots are sold, outer pots too. Add how wide the rim or wall is, and the Pots page shows how wide the pot is inside.",
+          "page": "pots"
+        },
+        {
+          "text": "Shelf photos: take a photo of a shelf or a room and put a dot on each plant. Tap a dot to see which plant it is.",
+          "page": "shelf"
+        },
+        {
+          "text": "A homemade self-watering setup can stand in the water or use a wick. Pick which on the plant, next to Keep water in the outer pot."
+        },
+        {
+          "text": "Pots no longer need a name, and can have a colour. An unnamed pot is called after its colour and material, like White ceramic outer pot.",
+          "page": "pots"
+        },
+        {
+          "text": "Photos from your gallery can be added to a plant in one go from the new Add photos page, and from the share menu."
+        },
+        {
+          "text": "A plant dictionary to browse: groups like aroids and cacti, families, every genus and species with where it grows wild, and what you have of each.",
+          "page": "dictionary"
+        },
+        {
+          "text": "The plant dictionary has every cactus and succulent from Kew's checklist, and more cultivars.",
+          "page": "dictionary"
+        },
+        {
+          "text": "Orders: keep track of plants you've bought until they arrive, then unpack the box and each plant is added with its seller and price.",
+          "page": "orders"
+        },
+        {
+          "text": "The family tree says which generation each plant and cutting is, and a plant's printed story says it too, like 3rd generation from the kitchen Monstera."
+        }
+      ]
+    },
+    {
+      "month": "2026-10",
+      "lines": [
+        {
+          "text": "Stikling is now in Danish. The app follows the language of your phone."
+        }
+      ]
+    }
+  ]
+}

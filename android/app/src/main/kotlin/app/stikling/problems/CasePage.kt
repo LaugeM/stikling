@@ -8,6 +8,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -20,6 +21,7 @@ import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.model.Plant
 import app.stikling.core.problems.CaseRead
 import app.stikling.core.problems.ProblemBook
+import app.stikling.core.problems.trapCatches
 import app.stikling.core.today.caughtOnTrap
 import kotlinx.datetime.daysUntil
 
@@ -249,12 +251,13 @@ private fun TrapPanel(nav: ProblemNav, case: CaseRead) {
     }
     Panel {
         Heading(words.text(R.string.problems_case_sticky_trap))
-        val latest = counts.firstOrNull()
+        val catches = remember(case) { case.trapCatches }
         when {
-            latest == null -> Muted(words.text(R.string.problems_case_trap_intro, words.pest(view.case.pest)))
-            latest.treatment.onTrap == null -> Muted(words.text(R.string.problems_case_new_trap_up))
-            else -> Body(words.joined(words.done(case, latest), words.date(latest.treatment.occurredOn)))
+            counts.isEmpty() -> Muted(words.text(R.string.problems_case_trap_intro, words.pest(view.case.pest)))
+            catches.isEmpty() -> Muted(words.text(R.string.problems_case_new_trap_up))
+            else -> Body(words.caught(catches.last()))
         }
+        TrapChart(words, catches)
         if (canCount) {
             SecondaryButton(words.text(R.string.problems_case_count_trap), nav.enabled, { nav.open("trap:${case.id}") })
         }

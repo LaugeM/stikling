@@ -1,0 +1,18 @@
+<resources>
+    <string name="camera_denied">Allow the camera in Settings.</string>
+    <string name="scan_title">Scan a label</string>
+    <string name="scan_intro">Point the camera at the QR code on a Stikling label to open the plant or cutting. You can also choose a photo of the label.</string>
+    <string name="scan_start">Use camera</string>
+    <string name="scan_stop">Stop camera</string>
+    <string name="scan_photo">Choose a photo of the label</string>
+    <string name="scan_missing_camera">No camera found on this device. Choose a photo instead.</string>
+    <string name="scan_camera_failed">Could not start the camera. Try again or choose a photo.</string>
+    <string name="scan_denied">Camera access is off. Try again, allow access in Settings or choose a photo.</string>
+    <string name="scan_settings">Open app settings</string>
+    <string name="scan_foreign">This QR code is not a Stikling label.</string>
+    <string name="scan_unreadable">Could not read a QR code. Try a clearer photo with the whole code in view.</string>
+    <string name="scan_removed">The plant or cutting on this label has been removed.</string>
+    <string name="scan_missing">This plant or cutting is missing from this collection on your phone. It may belong to another collection or still be waiting to sync.</string>
+    <string name="scan_failed">Could not look up the label. Please try again.</string>
+    <string name="scan_reading">Reading the label…</string>
+</resources>
