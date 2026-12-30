@@ -274,4 +274,15 @@
         <item quantity="one">Every day by default. Change it to leave a longer gap.</item>
         <item quantity="other">Every %1$s days by default. Change it to leave a longer gap.</item>
     </plurals>
+    <string name="problems_guide_thrips">About thrips</string>
+    <string name="problems_guide_spider_mites">About spider mites</string>
+    <string name="problems_guide_fungus_gnats">About fungus gnats</string>
+    <string name="problems_guide_mealybugs">About mealybugs</string>
+    <string name="problems_guide_scale">About scale</string>
+    <string name="problems_guide_aphids">About aphids</string>
+    <string name="problems_guide_whitefly">About whitefly</string>
+    <string name="problems_guide_checking_for_pests">How to check for pests</string>
+    <string name="problems_short_month_year">MMM yyyy</string>
+    <string name="problems_before">Before, with %1$s</string>
+    <string name="problems_before_hint">What you did then, and how it ended.</string>
 </resources>
