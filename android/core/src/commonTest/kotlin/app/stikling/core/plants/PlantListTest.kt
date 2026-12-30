@@ -3,6 +3,10 @@ package app.stikling.core.plants
 import app.stikling.core.respelledRows
 import app.stikling.core.goldenVectors
 import app.stikling.core.today.TodayStore
+import app.stikling.core.model.LightLevel
+import app.stikling.core.names.ViewLikes
+import app.stikling.core.names.ViewPick
+import app.stikling.core.today.GoodMonthKind
 import kotlin.test.*
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -10,6 +14,27 @@ import kotlinx.serialization.json.*
 
 open class PlantListTest {
     protected open fun spell(rows: JsonObject) = rows
+
+    @Test
+    fun tagsLightAndGoodMonthsNarrowTheSameList() = runTest {
+        val store = TodayStore(Json.parseToJsonElement("""
+            {"places":[{"id":"${id(4)}","name":"Hall"},{"id":"${id(5)}","name":"Shelf","roomId":"${id(4)}"}],
+             "growLights":[{"id":"${id(6)}","placeId":"${id(4)}"}],
+             "plants":[{"id":"${id(1)}","tags":["Red","Big"],"placeId":"${id(5)}","Light":"Low",
+               "likesLight":"Medium","GoodMonths":{"Cuttings":[2,7]},"origin":"Propagated"},
+               {"id":"${id(2)}","tags":["Red"],"light":"Medium","goodMonths":{"Pruning":[2]}}]}
+        """).jsonObject)
+        val list = PlantReader(store, store.space, TimeZone.UTC).load("en")
+        val query = PlantQuery(tags = listOf("red", "big"), lightAt = LightLevel.Low,
+            underGrowLight = true, goodFor = GoodMonthKind.Cuttings, likes = ViewLikes.DarkerThanItLikes,
+            spot = id(5), picks = listOf(ViewPick(null, "Cutting")))
+        assertEquals(id(1), list.filter(query, 2).single().plant.id)
+        assertTrue(list.filter(query, 3).isEmpty())
+        assertEquals(id(2), list.filter(PlantQuery(goodFor = GoodMonthKind.Pruning), 2).single().plant.id)
+        assertEquals(1, list.filter(PlantQuery(tags = listOf("red", "BIG"))).size)
+        assertEquals(1, list.filter(PlantQuery(underGrowLight = true)).size)
+        assertEquals(query, Json.decodeFromString<PlantQuery>(Json.encodeToString(query)))
+    }
 
     @Test
     fun theListReadsNumberedOrigins() = runTest {

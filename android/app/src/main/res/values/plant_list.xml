@@ -1,0 +1,16 @@
+<resources>
+    <string name="list_tags">Tags</string>
+    <string name="list_lit">Under a grow light</string>
+    <string name="list_month">Good this month</string>
+    <string name="list_spot">Spot</string>
+    <string name="list_humidity">Likes high humidity</string>
+    <string name="list_moist">Likes to stay moist</string>
+    <string name="list_dry">Likes to dry out</string>
+    <string name="list_winter">Rests in winter</string>
+    <string name="list_summer">Rests in summer</string>
+    <string name="list_darker">Darker than it likes</string>
+    <string name="list_likes">What it likes</string>
+    <string name="list_fields">Fields</string>
+    <string name="list_raised">How it was raised</string>
+    <string name="list_value">%1$s: %2$s</string>
+</resources>

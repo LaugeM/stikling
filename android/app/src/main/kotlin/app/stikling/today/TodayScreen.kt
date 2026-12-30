@@ -1,5 +1,6 @@
 package app.stikling.today
 
+import app.stikling.core.today.GoodMonthKind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -146,6 +147,7 @@ internal fun TodayScreen(
     onPlaceAfterMove: (() -> Unit)? = null,
     onWeek: (() -> Unit)? = null,
     onYear: (() -> Unit)? = null,
+    onGoodMonth: ((GoodMonthKind) -> Unit)? = null,
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
@@ -225,7 +227,7 @@ internal fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove, onWeek, onYear)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove, onWeek, onYear, onGoodMonth)
             }
         }
     }
@@ -255,6 +257,7 @@ private fun LazyListScope.ready(
     onPlaceAfterMove: (() -> Unit)?,
     onWeek: (() -> Unit)?,
     onYear: (() -> Unit)?,
+    onGoodMonth: ((GoodMonthKind) -> Unit)?,
 ) {
     item(key = "heading") { Heading(state.date) }
     notice(signInEnded, tooOld, missingPhotos)
@@ -309,7 +312,7 @@ private fun LazyListScope.ready(
         // A role can change before the board is rebuilt.
         if (section.key != "stocktake" || canEdit) {
             section(section, onStartRound, expanded, careActions,
-                onStocktake = onStocktake.takeIf { section.key == "stocktake" && canEdit })
+                onGoodMonth = onGoodMonth, onStocktake = onStocktake.takeIf { section.key == "stocktake" && canEdit })
         }
     }
     state.worthALook?.let {
@@ -521,6 +524,7 @@ private fun LazyListScope.section(
     expanded: MutableMap<String, Boolean>,
     careActions: TodayCareActions?,
     onStocktake: (() -> Unit)? = null,
+    onGoodMonth: ((GoodMonthKind) -> Unit)? = null,
     firstRow: (@Composable () -> Unit)? = null,
 ) {
     fun careGroups(prefix: String, groups: List<CareGroupUi>) {
@@ -551,6 +555,12 @@ private fun LazyListScope.section(
                     Modifier.semantics { heading() },
                     style = labelStyle(),
                 )
+            }
+            if (section.goodMonths.isNotEmpty()) FlowRow {
+                for ((kind, label) in section.goodMonths) {
+                    if (onGoodMonth == null) Text(label, style = metaStyle())
+                    else TextButton({ onGoodMonth(kind) }, Modifier.heightIn(min = 48.dp)) { Text(label) }
+                }
             }
             section.lead?.let { Text(it, Modifier.padding(top = 4.dp), style = metaStyle()) }
             if (onStartRound != null) section.action?.let { RoundButton(it, onStartRound, Modifier.padding(top = 10.dp)) }

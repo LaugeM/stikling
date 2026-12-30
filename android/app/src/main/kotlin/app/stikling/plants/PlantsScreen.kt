@@ -61,7 +61,8 @@ internal fun PlantsScreen(
     addPlant: Boolean = false,
     onAdded: () -> Unit = {},
 ) {
-    var query by rememberSaveable(stateSaver = querySaver) { mutableStateOf(PlantQuery()) }
+    val initial = InitialGoodMonth.current
+    var query by rememberSaveable(view.space.id, stateSaver = querySaver) { mutableStateOf(PlantQuery(goodFor = initial)) }
     var grid by rememberSaveable { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     // A plant, and the rooms, propagations and plants its page led to
@@ -115,12 +116,13 @@ internal fun PlantsScreen(
             list == null -> Loading(Modifier.padding(32.dp))
             else -> {
                 LaunchedEffect(list) {
-                    if (query.room != null && list.rooms.none { it.id == query.room }) query = query.copy(room = null)
+                    query = list.available(query)
                     // A picked plant that is gone is dropped, and an empty list leaves select mode
                     picked = picked.filter { pick -> list.rows.any { it.plant.id == pick } }
                     if (list.rows.isEmpty()) selecting = false
                 }
-                val visible = remember(list, query) { list.filter(query) }
+                val month = java.time.LocalDate.now().monthValue
+                val visible = remember(list, query, month) { list.filter(query, month) }
                 // Wider tiles for larger text, so a name in the grid has room
                 val tile = 144.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)
                 Column(Modifier.widthIn(max = 1240.dp).fillMaxSize().imePadding()) {
@@ -188,7 +190,7 @@ internal fun PlantsScreen(
                             }
                         } else {
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                Filters(list, query, expanded, { expanded = !expanded }) { query = it }
+                                Filters(list, query, month, expanded, { expanded = !expanded }) { query = it }
                             }
                             // What else there is about the picked room, as on the web
                             val room = list.rooms.find { it.id == query.room }
@@ -345,7 +347,7 @@ internal fun SomePlants(
 
 @Composable
 private fun Filters(
-    plants: PlantList, query: PlantQuery, expanded: Boolean, toggle: () -> Unit, update: (PlantQuery) -> Unit,
+    plants: PlantList, query: PlantQuery, month: Int, expanded: Boolean, toggle: () -> Unit, update: (PlantQuery) -> Unit,
 ) {
     var roomsOpen by remember { mutableStateOf(false) }
     Column {
@@ -399,18 +401,19 @@ private fun Filters(
                     Choice(query.room != null, { roomsOpen = true }, picked?.name ?: stringResource(R.string.plants_rooms))
                     DropdownMenu(roomsOpen, { roomsOpen = false }) {
                         PickedItem(stringResource(R.string.plants_rooms), query.room == null) {
-                            update(query.copy(room = null))
+                            update(query.copy(room = null, spot = null))
                             roomsOpen = false
                         }
                         for (room in plants.rooms) {
                             PickedItem(room.name, query.room == room.id) {
-                                update(query.copy(room = room.id))
+                                update(query.copy(room = room.id, spot = null))
                                 roomsOpen = false
                             }
                         }
                     }
                 }
             }
+            MoreFilters(plants, query, month, expanded, update)
             if (expanded || query.quarantine) Choice(query.quarantine,
                 { update(query.copy(quarantine = !query.quarantine)) }, stringResource(R.string.plants_quarantine))
             if (expanded || query.dormant) Choice(query.dormant,
@@ -423,7 +426,7 @@ private fun Filters(
 
 /** A filter chip with a tick when it is on, since its tint alone is hard to see. */
 @Composable
-private fun Choice(selected: Boolean, onClick: () -> Unit, label: String, modifier: Modifier = Modifier) {
+internal fun Choice(selected: Boolean, onClick: () -> Unit, label: String, modifier: Modifier = Modifier) {
     FilterChip(
         selected, onClick, { Text(label) }, modifier,
         leadingIcon = if (selected) {

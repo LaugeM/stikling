@@ -406,8 +406,8 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         if (sections.goodMonthsNow.isNotEmpty()) {
             result += SectionUi(
                 "goodMonths", text(R.string.today_good_month_for),
-                lead = sections.goodMonthsNow.joinToString(SEPARATOR) {
-                    text(R.string.today_good_month_for_kind, goodMonth(it.kind), plantCount(it.plants))
+                goodMonths = sections.goodMonthsNow.associate {
+                    it.kind to text(R.string.today_good_month_for_kind, goodMonth(it.kind), plantCount(it.plants))
                 },
             )
         }

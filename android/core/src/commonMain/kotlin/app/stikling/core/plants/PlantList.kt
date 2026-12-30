@@ -1,6 +1,14 @@
 package app.stikling.core.plants
 
-import app.stikling.core.plantform.PlantOriginName
+import app.stikling.core.plantform.*
+import app.stikling.core.fields.FieldValues
+import app.stikling.core.fields.OwnFieldsPageLoader
+import app.stikling.core.fields.OwnFieldsPageRow
+import app.stikling.core.names.ViewFilters
+import app.stikling.core.names.ViewLikes
+import app.stikling.core.names.ViewStatus
+import app.stikling.core.names.cleanTag
+import app.stikling.core.today.GoodMonthKind
 import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.webField
 import app.stikling.core.model.*
@@ -15,21 +23,10 @@ import app.stikling.core.today.sortName
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 
-enum class PlantGroup { Active, Gone, All }
-
-@Serializable
-data class PlantQuery(
-    val status: PlantGroup = PlantGroup.Active,
-    val search: String? = null,
-    val room: String? = null,
-    val dormant: Boolean = false,
-    val quarantine: Boolean = false,
-    val problem: Boolean = false,
-    val goneAs: PlantStatus? = null,
-)
+typealias PlantGroup = ViewStatus
+typealias PlantQuery = ViewFilters
 
 data class PlantPicture(val id: String, val takenAt: Instant?, val description: String?)
 
@@ -52,6 +49,13 @@ class PlantRow internal constructor(
     val livesWith: String?,
     /** What a plant like it looks like, newest first. They are never photos of this one. */
     val references: List<PlantPicture>,
+    internal val data: JsonObject,
+    val light: LightLevel?,
+    val raised: String?,
+    val water: String?,
+    val humidity: String?,
+    val season: String?,
+    val fields: Map<String, String>,
 ) {
     // Don't infer that a plant with an unfamiliar status has left the collection.
     val active = status != null && plant.inCollection
@@ -65,6 +69,18 @@ class PlantRow internal constructor(
             .plus(tags).joinToString(" ").searchText()
     }
 
+    fun suits(kind: GoodMonthKind, month: Int) = month in plant.goodMonths?.get(kind.name).orEmpty()
+
+    internal fun likes(need: ViewLikes?) = when (need) {
+        null -> true
+        ViewLikes.HighHumidity -> humidity == "High"
+        ViewLikes.StaysMoist -> water == "EvenlyMoist"
+        ViewLikes.DriesOut -> water == "DryOut"
+        ViewLikes.RestsInWinter -> season == "Summer"
+        ViewLikes.RestsInSummer -> season == "Winter"
+        ViewLikes.DarkerThanItLikes -> light != null && plant.likesLight?.let { light < it } == true
+    }
+
     internal fun matches(word: String): Boolean {
         if (word in words) return true
         val prefix = word.normalizedCode()
@@ -75,10 +91,26 @@ class PlantRow internal constructor(
 
 private fun String.normalizedCode() = trim().removePrefix("#").trim().lowercase()
 
-class PlantList internal constructor(val rows: List<PlantRow>, language: String) {
+class PlantList internal constructor(
+    val rows: List<PlantRow>, language: String, val places: Places,
+    private val lit: Set<String>, val fields: List<OwnFieldsPageRow>,
+) {
+    val tags = rows.flatMap { it.plant.tags }.mapNotNull(::cleanTag)
+        .distinctBy(DotNetText::ignoreCaseKey).sortedBy { it.sortName(language) }
+    val genera = rows.mapNotNull { it.plant.genus }.distinctBy(DotNetText::ignoreCaseKey).sortedBy { it.sortName(language) }
+    val underLight = rows.filter { row ->
+        places.find(row.plant.placeId)?.id in lit || row.room?.id in lit
+    }.mapTo(mutableSetOf()) { it.plant.id }
+    private val searchable = fields.filter { it.kind.name in setOf("Text", "Choice") }.map { it.id }
+
+    fun available(query: PlantQuery) = query.copy(
+        room = places.find(query.room)?.id, spot = places.find(query.spot)?.id,
+        tags = query.tags.filter { tag -> tags.any { it.equals(tag, true) } },
+        picks = query.picks.filter { pick -> pick.fieldId == null || fields.any { it.id == pick.fieldId } },
+    )
     val rooms = rows.mapNotNull { it.room }.distinctBy { it.id }.sortedBy { it.name.sortName(language) }
 
-    fun filter(query: PlantQuery): List<PlantRow> {
+    fun filter(query: PlantQuery, month: Int = 0): List<PlantRow> {
         val words = query.search.orEmpty().searchText().split(' ').filter { it.isNotBlank() }
         return rows.filter { row ->
             val statusMatches = when (query.status) {
@@ -87,15 +119,28 @@ class PlantList internal constructor(val rows: List<PlantRow>, language: String)
                     (query.goneAs == null || query.goneAs == row.status)
                 PlantGroup.All -> true
             }
-            statusMatches && (query.room == null || query.room == row.room?.id) &&
+            statusMatches && (query.spot ?: query.room)?.let { places.isIn(row.plant.placeId, it) } != false &&
+                (!query.underGrowLight || row.plant.id in underLight) &&
+                (query.lightAt == null || row.light == query.lightAt) &&
+                (query.goodFor == null || row.suits(query.goodFor, month)) &&
+                (if (query.noGenus) row.plant.genus == null else query.genus == null || row.plant.genus.equals(query.genus, true)) &&
+                row.likes(query.likes) &&
+                query.tags.all { tag -> row.plant.tags.any { cleanTag(it).equals(tag, true) } } &&
+                query.picks.all { pick ->
+                    val value = if (pick.fieldId == null) row.raised else row.fields[pick.fieldId]
+                    if (pick.value == null) value == null
+                    else value != null && FieldValues.picks(value).any { it.equals(pick.value, true) }
+                } &&
                 (!query.dormant || row.plant.dormantSince != null) &&
                 (!query.quarantine || row.plant.quarantinedSince != null) &&
-                (!query.problem || row.problem) && words.all(row::matches)
+                (!query.problem || row.problem) && words.all { word ->
+                    row.matches(word) || searchable.any { row.fields[it]?.searchText()?.contains(word) == true }
+                }
         }
     }
 }
 
-/** Read the four lists once. The longer timeline and care logs wait until a plant page opens. */
+/** Read each list once. The longer timeline and care logs wait until a plant page opens. */
 class PlantReader(internal val store: RecordStore, internal val space: RecordSpace, internal val zone: TimeZone) {
     init { require(space.owner == RecordOwner.Collection) }
 
@@ -116,9 +161,14 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
         })
     }
 
-    suspend fun load(language: String): PlantList = PlantList(
-        rows(language) { !it.isDeleted() && !it.flag("livesElsewhere") }, language,
-    )
+    suspend fun load(language: String): PlantList {
+        val places = places()
+        val lit = live(RecordKinds.growLights) { _, data -> places.find(guid(data.text("placeId")))?.id }.toSet()
+        val fields = store.list(space, RecordKinds.ownFields.name).filterNot { it.data.isDeleted() }
+            .map { OwnFieldsPageLoader.definition(it) }.sortedBy { it.name.sortName(language) }
+        return PlantList(rows(language, places) { !it.isDeleted() && !it.flag("livesElsewhere") },
+            language, places, lit, fields)
+    }
 
     /** The plants the search counts under [tag], for the tag's page, in the list's order. */
     suspend fun loadTagged(tag: String, language: String): List<PlantRow> =
@@ -134,8 +184,8 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
     private suspend fun counted(language: String, keep: (PlantRow) -> Boolean) =
         rows(language) { !it.isDeleted() && !it.flag("livesElsewhere") }.filter { it.active && keep(it) }
 
-    private suspend fun rows(language: String, keep: (JsonObject) -> Boolean): List<PlantRow> {
-        val places = places()
+    private suspend fun rows(language: String, directory: Places? = null, keep: (JsonObject) -> Boolean): List<PlantRow> {
+        val places = directory ?: places()
         val problems = live(RecordKinds.problems) { _, data -> data.openProblemPlant() }.toSet()
         val photos = live(RecordKinds.photos) { id, data ->
             val owner = data.plantId() ?: return@live null
@@ -174,8 +224,19 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
         references: List<PlantPicture>,
     ): PlantRow {
         val status = data.enumOrDefault("status", PlantStatus.Active)
+        val origin = data.enumOrDefault("origin", PlantOriginName.Purchased)?.name
+        val raised = when (origin) {
+            "GrownFromSeed" -> "Seed"
+            "Propagated" -> "Cutting"
+            else -> data.choice<RaisedName>("raisedAs")?.name
+        }
+        val months = data.webField("goodMonths") as? JsonObject
         val plant = Plant(
-            id, nickname = data.text("nickname"), genus = data.text("genus"), species = data.text("species"),
+            id, likesLight = data.choice<LightLevel>("likesLight"),
+            goodMonths = months?.let { map -> GoodMonthKind.entries.associate { kind ->
+                kind.name to (map[kind.name] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.intOrNull }
+            } },
+            nickname = data.text("nickname"), genus = data.text("genus"), species = data.text("species"),
             cultivar = data.text("cultivar"), nameNote = data.text("nameNote"),
             nameQualifier = NameQualifier.entries.firstOrNull { it.name.equals(data.text("nameQualifier"), true) },
             placeId = guid(data.text("placeId")), status = status ?: PlantStatus.Active,
@@ -189,9 +250,15 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
         return PlantRow(
             plant, places.roomOf(plant.placeId), places.nameOf(plant.placeId), data.flag("favourite"),
             problem, data.text("collectionNumber"), data.text("notes"), data.text("source"),
-            data.text("acquiredOn"), data.enumOrDefault("origin", PlantOriginName.Purchased)?.name, data.enumOrDefault("medium", GrowingMedium.Soil),
+            data.text("acquiredOn"), origin, data.enumOrDefault("medium", GrowingMedium.Soil),
             status, pictures, pictures.firstOrNull { it.id == chosen } ?: pictures.firstOrNull(),
             data.text("livesWith"), references.sortedByDescending { it.takenAt },
+            data, data.choice<LightLevel>("light"), raised, data.choice<WaterNeedName>("likesWater")?.name,
+            data.choice<HumidityName>("likesHumidity")?.name, data.choice<SeasonName>("growingSeason")?.name,
+            (data.webField("ownFields") as? JsonObject).orEmpty().mapNotNull { (key, value) ->
+                val field = guid(key) ?: return@mapNotNull null
+                value.string?.trim()?.takeIf { it.isNotEmpty() }?.let { field to it }
+            }.toMap(),
         )
     }
 }
@@ -214,3 +281,7 @@ private inline fun <reified T : Enum<T>> JsonObject.enumOrDefault(name: String, 
     val value = webField(name) ?: return default
     return (value as? JsonPrimitive)?.contentOrNull?.let { DotNetEnum.parse(it, enumValues<T>().asList(), ignoreCase = true) }
 }
+
+
+private inline fun <reified T : Enum<T>> JsonObject.choice(key: String) =
+    (webField(key) as? JsonPrimitive)?.contentOrNull?.let { DotNetEnum.parse(it, enumValues<T>().asList(), ignoreCase = true) }

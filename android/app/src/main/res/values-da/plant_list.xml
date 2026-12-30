@@ -1,0 +1,16 @@
+<resources>
+    <string name="list_tags">Tags</string>
+    <string name="list_lit">Under vækstlys</string>
+    <string name="list_month">Godt i denne måned</string>
+    <string name="list_spot">Plads</string>
+    <string name="list_humidity">Kan lide høj luftfugtighed</string>
+    <string name="list_moist">Kan lide at stå fugtigt</string>
+    <string name="list_dry">Kan lide at tørre ud</string>
+    <string name="list_winter">Hviler om vinteren</string>
+    <string name="list_summer">Hviler om sommeren</string>
+    <string name="list_darker">Mørkere end den bryder sig om</string>
+    <string name="list_likes">Hvad den kan lide</string>
+    <string name="list_fields">Felter</string>
+    <string name="list_raised">Hvordan den er dyrket</string>
+    <string name="list_value">%1$s: %2$s</string>
+</resources>

@@ -1,5 +1,6 @@
 package app.stikling.today
 
+import app.stikling.core.today.GoodMonthKind
 import androidx.compose.runtime.Immutable
 import app.stikling.core.care.CareKind
 import app.stikling.round.RoundRequest
@@ -148,6 +149,7 @@ data class SectionUi(
     val empty: String? = null,
     /** A button under the heading that starts a round, like "Start the round". */
     val action: SectionAction? = null,
+    val goodMonths: Map<GoodMonthKind, String> = emptyMap(),
 )
 
 /** One plant due inside a care interval group on Today. */

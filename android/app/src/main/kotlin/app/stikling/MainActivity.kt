@@ -1,5 +1,6 @@
 package app.stikling
 
+import app.stikling.core.today.GoodMonthKind
 import android.content.Intent
 import app.stikling.receiving.ReceiveActivity
 import app.stikling.receiving.receivedToken
@@ -88,6 +89,7 @@ import app.stikling.photos.PhotoLaunchers
 import app.stikling.photos.ShareActivity
 import app.stikling.plants.ControlShape
 import app.stikling.plants.OpenPages
+import app.stikling.plants.InitialGoodMonth
 import app.stikling.plants.PlantsScreen
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.KeepPage
@@ -462,6 +464,7 @@ internal fun StiklingApp(
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
     // Set when Today asks for a new plant, so Plants opens its form once and then forgets it
+    var goodMonth by rememberSaveable(collection.space.id) { mutableStateOf<GoodMonthKind?>(null) }
     var addPlant by rememberSaveable { mutableStateOf(false) }
     var startPropagation by rememberSaveable { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
@@ -523,8 +526,8 @@ internal fun StiklingApp(
             current = Tab.Today
         }
     }
-    fun selectTab(tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false, figure: Boolean = false, page: MoreDestination? = null) {
-        val allPlants = figure && tab == Tab.Plants
+    fun selectTab(tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false, figure: Boolean = false, page: MoreDestination? = null, month: GoodMonthKind? = null) {
+        val allPlants = (figure || month != null) && tab == Tab.Plants
         // Picked in the menu, a tab starts over. One that is on screen keeps its page.
         // The person may visit other tabs before returning to a saved propagation sheet.
         val resume = tab == Tab.Propagate && !newPropagation &&
@@ -541,7 +544,10 @@ internal fun StiklingApp(
             }
         }) {
             if (startsOver && !resume) covered.removeState(tab.name)
-            if (allPlants) forgetPlants()
+            if (allPlants) {
+                forgetPlants()
+                goodMonth = month
+            }
             if (newPlant) addPlant = true
             if (newPropagation) startPropagation = true
             searchOpen = false
@@ -747,7 +753,7 @@ internal fun StiklingApp(
                                             canEdit = canEdit, careActions = careActions, awayActions = awayActions, tooOld = sync.tooOld,
                                             missingPhotos = photosLine, easyDay = easyDay, collection = sync.active?.space?.id,
                                             comingBack = comingBackActions, onStocktake = openStocktake,
-                                            onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = { openMore(YearDestination) })
+                                            onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onGoodMonth = { selectTab(Tab.Plants, month = it) }, onYear = { openMore(YearDestination) })
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                     canEdit = canEdit, onBackup = {
@@ -756,11 +762,14 @@ internal fun StiklingApp(
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay,
                                     collection = sync.active?.space?.id, comingBack = comingBackActions, onStocktake = openStocktake,
-                                    onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = { openMore(YearDestination) })
+                                    onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onGoodMonth = { selectTab(Tab.Plants, month = it) }, onYear = { openMore(YearDestination) })
                             }
                             sync.active == null && (current != Tab.More || more.current is MoreDestination.CollectionPage) ->
                                 CollectionUnavailable(sync)
-                            current == Tab.Plants -> plants(addPlant) { addPlant = false }
+                            current == Tab.Plants -> CompositionLocalProvider(InitialGoodMonth provides goodMonth) {
+                                plants(addPlant) { addPlant = false }
+                                if (goodMonth != null) LaunchedEffect(goodMonth) { goodMonth = null }
+                            }
                             current == Tab.Propagate -> PropagationRoute(collection, startNew = startPropagation, onStarted = { startPropagation = false }) { add, openImport ->
                                 EmptyPage(Tab.Propagate, add, openImport)
                             }
