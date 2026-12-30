@@ -17,7 +17,7 @@
     <string name="problems_app_save">Save</string>
     <string name="problems_app_save_failed">That wasn\'t saved. Try again.</string>
     <string name="problems_app_seen_on">Seen on %1$s</string>
-    <string name="problems_app_update_empty">Say how it looks, what you did or write a note.</string>
+    <string name="problems_app_update_empty">Say how it looks, what you did, or add a note or a photo.</string>
     <string name="problems_case_back_to_treating">Back to treating</string>
     <string name="problems_case_checking">Checking</string>
     <string name="problems_case_clean_days">Clean %1$s of %2$s days</string>

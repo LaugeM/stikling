@@ -142,6 +142,7 @@ internal class ProblemsViewModel(
                         app.resources.getString(R.string.today_language),
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
+                        saveWithPhotos = { target, plantId, plan -> app.photos.saveWith(target, active, savedAs = plantId, plan = plan) },
                     )
                 }
             }

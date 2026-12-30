@@ -1476,6 +1476,16 @@
               ]
             },
             {
+              "id": "what-could-it-be",
+              "question": "Hvad gør Hvad kan det være?",
+              "answer": [
+                "Vælg hvad du ser under <b>Der er noget galt</b>, eller åbn et problem, og tryk på <b>Hvad kan det være?</b>. Du får op til tre sandsynlige årsager ud fra det du valgte, tre hurtige spørgsmål og det appen ved om planten, fx en nylig flytning eller en måling med fugtmåleren. Hver årsag siger hvad du kan se efter og hvor den kommer fra, og du kan fjerne flueben ved det appen har forkert. Den siger aldrig at du skal vande, gøde, ompotte eller behandle, og den gemmer ingenting."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
               "id": "difference-between-a-problem-and-a-pest",
               "question": "Hvad er forskellen på et problem og en skadedyrssag?",
               "answer": [
@@ -1522,7 +1532,7 @@
               "id": "sticky-trap-counts",
               "question": "Hvad er optællinger på limfælder?",
               "answer": [
-                "Tæl en gang imellem hvad der sidder på en gul eller blå limfælde, og skriv hvor mange det er. Sagen gemmer hver optælling med dagen, så du kan se om behandlingen virker. Trips, sørgemyg og hvide fluer flyver ind i fælder, så deres sager tilbyder fælden med det samme, og en sag virker på samme måde uden en. Andre skadedyr ender sjældent på en, men har du alligevel en fælde oppe, kan du trykke på <b>Tæl en limfælde</b> i sagen."
+                "Tæl en gang imellem hvad der sidder på en gul eller blå limfælde, så regner appen ud hvor mange der er fanget siden sidst. Grafen over fangsten pr. uge viser om behandlingen virker. Trips, sørgemyg og hvide fluer flyver ind i fælder, så deres sager tilbyder fælden med det samme, og en sag virker på samme måde uden en. Andre skadedyr ender sjældent på en, men har du alligevel en fælde oppe, kan du trykke på <b>Tæl en limfælde</b> i sagen."
               ],
               "guides": [
                 "checking-for-pests"

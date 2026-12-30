@@ -1,6 +1,6 @@
 # The symptom check
 
-What could it be? on Something's wrong lists the few likely causes for what someone sees on a plant, with what to check for each and where the cause comes from. This file is the list of causes and the rules that rank them. The code in `Core/Problems/SymptomCheck.cs` follows it, and a change to one is a change to the other.
+What could it be? on Something's wrong lists the few likely causes for what someone sees on a plant, with what to check for each and where the cause comes from. This file is the list of causes and the rules that rank them. The code in `Core/Problems/SymptomCheck.cs` follows it, and a change to one is a change to the other. The Android app has the same rules in `SymptomCheck.kt` in `:core`, checked by the golden vectors `symptom-check.json` and `symptom-facts.json`.
 
 ## What it may say
 

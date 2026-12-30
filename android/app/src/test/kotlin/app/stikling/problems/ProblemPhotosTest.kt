@@ -1,0 +1,140 @@
+package app.stikling.problems
+
+import android.net.Uri
+import android.os.Looper
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.ActiveRecords
+import app.stikling.CollectionView
+import app.stikling.MainActivity
+import app.stikling.StiklingApplication
+import app.stikling.StiklingTheme
+import app.stikling.core.care.SubjectType
+import app.stikling.core.storage.MainSpaces
+import app.stikling.photos.PhotoTarget
+import app.stikling.photos.TestPhotos
+import app.stikling.plantform.FormPlace
+import app.stikling.plantform.LocalFormPlace
+import app.stikling.plantform.LocalUnsavedForms
+import app.stikling.plantform.UnsavedFormsDialog
+import app.stikling.plantform.rememberUnsavedForms
+import app.stikling.problems.ProblemRecords.collection
+import java.io.ByteArrayInputStream
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+private const val OPENING = "00000000-0000-4000-8000-000000000950"
+
+/** Photos on the forms of a problem, with the app's own store and photo parts. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ProblemPhotosTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private val app get() = ui.activity.application as StiklingApplication
+    private val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, OPENING, draft = true)
+    private val address = Uri.parse("content://gallery.test/leaf")
+    private var closed = false
+
+    @Before
+    fun seed() = runBlocking { app.records.open().collection() }
+
+    @After
+    fun closeStore() = runBlocking { app.records.close() }
+
+    private fun show(page: String) = ui.activityRule.scenario.onActivity {
+        it.setContent {
+            StiklingTheme {
+                val forms = rememberUnsavedForms()
+                UnsavedFormsDialog(forms)
+                CompositionLocalProvider(LocalUnsavedForms provides forms, LocalFormPlace provides FormPlace.Problems) {
+                    ProblemsRoute(page, ActiveRecords(), CollectionView()) { closed = true }
+                }
+            }
+        }
+    }
+
+    private fun await(what: SemanticsMatcher) = ui.waitUntil("Shows ${what.description}", 20_000) {
+        shadowOf(Looper.getMainLooper()).idle()
+        ui.onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun addPhoto() {
+        await(hasText("Save") and hasClickAction())
+        shadowOf(app.contentResolver).registerInputStreamSupplier(address) { ByteArrayInputStream(TestPhotos.jpeg()) }
+        app.photos.add(listOf(address), target)
+        await(hasContentDescription("Photo to add"))
+        ui.waitForIdle()
+    }
+
+    private fun all(kind: String) = runBlocking { app.records.open().list(MainSpaces.collection, kind) }.map { it.data }
+
+    private fun save() {
+        val button = hasText("Save") and hasClickAction() and isEnabled()
+        await(button)
+        ui.onNode(button).performScrollTo().performClick()
+    }
+
+    private fun awaitClosed() = ui.waitUntil(20_000) {
+        shadowOf(Looper.getMainLooper()).idle()
+        closed
+    }
+
+    @Test
+    fun aPhotoAloneIsAnUpdate() {
+        show("update:${ProblemRecords.yellow}:$OPENING")
+        addPhoto()
+
+        save()
+
+        awaitClosed()
+        val photo = all("photos").single()
+        assertEquals(ProblemRecords.fern, photo["subjectId"]!!.jsonPrimitive.content)
+        val line = all("timeline").single { it["id"] == all("problemUpdates").single()["timelineEntryId"] }
+        assertEquals(listOf(photo["id"]), line["photoIds"]!!.jsonArray.toList())
+        assertTrue(app.photos.state.value.waiting.orEmpty().isEmpty())
+    }
+
+    @Test
+    fun aPhotoOnANewProblemIsOnItsFirstLine() {
+        show("report:${ProblemRecords.fig}:$OPENING")
+        addPhoto()
+        ui.onNodeWithText("Spots on leaves").performScrollTo().performClick()
+
+        save()
+
+        await(hasText("What happened"))
+        await(hasContentDescription("Fig", substring = true))
+        val photo = all("photos").single()
+        assertEquals(ProblemRecords.fig, photo["subjectId"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun leavingAFormAsksAboutItsPhotoAndThenDropsIt() {
+        show("update:${ProblemRecords.yellow}:$OPENING")
+        addPhoto()
+
+        ui.onNode(hasText("Cancel") and hasClickAction()).performScrollTo().performClick()
+        ui.onNodeWithText("The photos you added here are removed too.", substring = true).assertExists()
+        ui.onNodeWithText("Leave").performClick()
+
+        awaitClosed()
+        ui.waitUntil(20_000) { app.photos.state.value.waiting.orEmpty().isEmpty() }
+        assertEquals(0, all("photos").size)
+        assertEquals(0, all("problemUpdates").size)
+    }
+}

@@ -52,7 +52,7 @@ internal fun MorePage(
     account: AccountSession, signIn: SignIn, sync: SyncStatus, refresh: () -> Unit,
     onOpen: (MoreDestination) -> Unit,
     photos: @Composable () -> Unit = {},
-    onOpenProblems: () -> Unit = {},
+    pests: @Composable () -> Unit = {},
     removal: RemoveFromPhone? = null,
 ) {
     SettingsPage {
@@ -72,7 +72,7 @@ internal fun MorePage(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             for (row in rows) when (row.title) {
-                R.string.problems_pests_title -> HelpRow(row.title, onOpenProblems)
+                R.string.problems_pests_title -> pests()
                 R.string.photos_title -> photos()
                 else -> HelpRow(row.title, { onOpen(checkNotNull(row.page)()) })
             }

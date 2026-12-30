@@ -252,6 +252,24 @@ class ProblemFormsTest {
         },
     )
 
+    /** The two cases from here, the one that waits and the problem. The resolved case doesn't count. */
+    @Test
+    fun theRowUnderMoreSaysHowManyAreOpen() {
+        tapTab("More")
+        await("4 open")
+        tap("Pests and problems")
+        await("Thrips")
+        ui.onNodeWithText("Yellow leaves", substring = true).performScrollTo().performClick()
+        await("What happened")
+        tap("It's over")
+        aForm()
+        tap("Got better")
+        await("It came back")
+        back()
+        back()
+        await("3 open")
+    }
+
     @Test
     fun howAProblemLooks() = asksOnlyAfterAChange(
         reach = { problem(); tap("How does it look?"); aForm() },
@@ -259,6 +277,21 @@ class ProblemFormsTest {
         kept = { typed("Note", "New spots") },
         save = { tap("Save"); await("What happened") },
     )
+
+    @Test
+    fun anUpdateThatIsCorrected() {
+        runBlocking {
+            app.records.open().put("problemUpdates",
+                """{"id":"${id(810)}","problemId":"${ProblemRecords.yellow}","occurredOn":"${day(-1)}","trend":"Worse","note":"Spreading"}""")
+        }
+        ui.activityRule.scenario.recreate()
+        asksOnlyAfterAChange(
+            reach = { problem(); tap("Change this update"); await(button("Delete update")) },
+            change = { tap("Better") },
+            kept = { chip("Better").assertIsSelected() },
+            save = { tap("Save"); await("What happened") },
+        )
+    }
 
     @Test
     fun howAProblemEnded() = asksOnlyAfterAChange(
@@ -279,6 +312,26 @@ class ProblemFormsTest {
             await("What happened")
         },
     )
+
+    @Test
+    fun theSymptomCheckKeepsItsAnswersAndTheFormBelowItWhenThePhoneIsTurned() {
+        report()
+        tap("Yellow leaves")
+        type("Note", "Since Monday")
+        tap("What could it be?")
+        await("Likely causes")
+        tap("Wet")
+
+        ui.activityRule.scenario.recreate()
+        await("Likely causes")
+        chip("Wet").assertIsSelected()
+
+        back()
+        aForm()
+        typed("Note", "Since Monday")
+        back()
+        await(question)
+    }
 
     @Test
     fun aStatusChangedOnACaseFromTodayIsNotDroppedByTheTodayTab() {
