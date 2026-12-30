@@ -142,6 +142,29 @@ class RemoveFromPhoneTest {
         app.onNodeWithText(text(R.string.remove_from_phone)).assertDoesNotExist()
     }
 
+    @Test
+    fun aCollectionThatIsGoneIsCalledAfterWhoseItIs() {
+        val gone = Waiting(gone = listOf(
+            Gone("My plants", isOwner = true), Gone("My plants", ownerName = "Anna"), Gone("My plants"),
+        ))
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    SettingsPage {
+                        Reasons(gone)
+                        Reasons(gone, yours = false, personName = "Sam")
+                    }
+                }
+            }
+        }
+        fun says(name: String, times: Int) =
+            app.onAllNodesWithText("The account can't open $name any more.").assertCountEquals(times)
+        says("Your plants", 1)
+        says("Sam's plants", 1)
+        says("Anna's plants", 2)
+        says("My plants", 2)
+    }
+
     private val everyReason = Waiting(
         changes = 2, unreadable = 1, media = 1, turnedAway = 1,
         gone = listOf(Gone("Work", plants = 1, propagations = 2, photos = 3), Gone(null)),

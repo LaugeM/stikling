@@ -46,6 +46,7 @@ import app.stikling.FormSheet
 import app.stikling.LeaveDialog
 import app.stikling.OutlineButton
 import app.stikling.R
+import app.stikling.collectionName
 import app.stikling.core.tags.TagMessage
 import app.stikling.core.tags.TagPageRules
 import app.stikling.plantform.GuardForm
@@ -103,8 +104,9 @@ internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBac
                 Text(stringResource(R.string.tags_cant_change_title))
                 val sync by model.syncState.collectAsStateWithLifecycle()
                 sync.memberships.firstOrNull { it.id == active.collectionId && !it.gone }?.let {
-                    Text(if (it.ownerName.isNullOrBlank()) stringResource(R.string.tags_cant_change_here_no_owner, it.name)
-                        else stringResource(R.string.tags_cant_change_here, it.name, it.ownerName.orEmpty()))
+                    val name = collectionName(it)
+                    Text(if (it.ownerName.isNullOrBlank()) stringResource(R.string.tags_cant_change_here_no_owner, name)
+                        else stringResource(R.string.tags_cant_change_here, name, it.ownerName.orEmpty()))
                 }
             }
         } else {

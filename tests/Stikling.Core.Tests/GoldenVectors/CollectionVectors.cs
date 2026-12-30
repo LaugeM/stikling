@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Stikling.Core.Backup;
 using Stikling.Core.Models;
@@ -5,6 +6,7 @@ using Stikling.Core.People;
 using Stikling.Core.Rooms;
 using Stikling.Core.Sellers;
 using Stikling.Core.Sync;
+using Stikling.Core.Text;
 
 namespace Stikling.Core.Tests.GoldenVectors;
 
@@ -31,6 +33,45 @@ public partial class GoldenVectors
         Add("still in the stored collection", shared.Id, home, shared);
         Add("stored collection gone", Id(4), shared, home);
         Check("main-collection.json", "The main collection chosen by CollectionRegistry.Merge.", cases);
+    }
+
+    [Fact]
+    public void CollectionNaming()
+    {
+        var cases = new List<Case>();
+
+        void Add(string name, string collection, bool yours, bool isOwner, string? ownerName, string? personName, string language)
+        {
+            object Written(CollectionLabel? label) => new
+            {
+                label?.Kind,
+                label?.Text,
+                possessive = label?.Kind == CollectionLabelKind.Owners
+                    ? Possessive.Of(label.Value.Text, CultureInfo.GetCultureInfo(language))
+                    : null,
+            };
+
+            var listed = CollectionNames.Label(collection, isOwner, ownerName);
+            var copy = new DeviceCopy(Id(1), CollectionId: Id(2), Subject: "person", IsOwner: isOwner,
+                Name: collection, OwnerName: ownerName, PersonName: personName);
+            cases.Add(new(name, new { name = collection, yours, isOwner, ownerName, personName, language },
+                new { listed = Written(listed), copy = Written(copy.LabelFor(yours ? "person" : "someone else")) }));
+        }
+
+        Add("a name someone chose", "Greenhouse", false, false, "Anna", null, "en");
+        Add("own default", "My plants", true, true, "Sam", "Sam", "en");
+        Add("own default in another case", " my PLANTS ", true, true, null, null, "da");
+        Add("another's default", "My plants", false, false, "Anna", "Sam", "en");
+        Add("another's default in Danish", "My plants", false, false, " Anna ", "Sam", "da");
+        Add("Danish name ending in s", "My plants", false, false, "Jens", null, "da");
+        Add("Danish name ending in x", "My plants", false, false, "Alex", null, "da");
+        Add("Danish name ending in capital Z", "My plants", false, false, "LIZ", null, "da");
+        Add("English name ending in s", "My plants", false, false, "Jens", null, "en");
+        Add("owner without a name", "My plants", false, false, null, "Sam", "en");
+        Add("owner with a blank name", "My plants", false, false, "  ", "Sam", "da");
+        Add("copy of another person's own collection", "My plants", false, true, null, "Sam", "en");
+        Add("copy of another person's own collection without a name", "My plants", false, true, "Anna", null, "da");
+        Check("collection-names.json", "What CollectionNames.Label and DeviceCopy.LabelFor call a collection, with Possessive.Of.", cases);
     }
 
     [Fact]

@@ -36,6 +36,10 @@ import app.stikling.OnPhone
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.Waiting
+import app.stikling.collectionName
+import app.stikling.core.sync.CollectionLabelKind
+import app.stikling.core.sync.copyLabel
+import app.stikling.core.sync.isServerDefaultName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -212,7 +216,7 @@ internal fun HiddenOnPhone(people: List<OnPhone>, state: PhoneState, onRemove: (
                 if (!person.waiting.nothing) {
                     val text = if (person.waiting.canSend) R.string.on_phone_waiting else R.string.on_phone_only_here
                     Text(stringResource(text))
-                    Reasons(person.waiting)
+                    Reasons(person.waiting, yours = false, personName = person.name)
                 }
                 // What can still be sent is never offered for removal.
                 if (person.waiting.canSend) Text(stringResource(R.string.on_phone_send))
@@ -249,7 +253,7 @@ internal fun HiddenOnPhone(people: List<OnPhone>, state: PhoneState, onRemove: (
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (anyway) {
                     Text(stringResource(R.string.remove_anyway_only_copy))
-                    Reasons(shown)
+                    Reasons(shown, yours = false, personName = person.name)
                     Text(stringResource(R.string.remove_anyway_text))
                 } else Text(stringResource(R.string.remove_text))
             }
@@ -271,8 +275,9 @@ private fun RemoveButton(text: Int, onClick: () -> Unit) {
     }
 }
 
+/** [yours] is whether this is the signed-in person's data. Otherwise [personName] is whose it is. */
 @Composable
-internal fun Reasons(waiting: Waiting) {
+internal fun Reasons(waiting: Waiting, yours: Boolean = true, personName: String? = null) {
     val counted = listOf(
         (if (waiting.canSend) R.plurals.waiting_changes else R.plurals.lost_changes) to waiting.changes,
         (if (waiting.canSend) R.plurals.waiting_media else R.plurals.lost_media) to waiting.media,
@@ -281,7 +286,13 @@ internal fun Reasons(waiting: Waiting) {
         R.plurals.waiting_deleted_on_server to waiting.deletedOnServer,
     ).filter { it.second > 0 }.map { (text, count) -> pluralStringResource(text, count, count) }
     val gone = waiting.gone.map { collection ->
-        val text = collection.name?.let { stringResource(R.string.waiting_gone_name, it) } ?: stringResource(R.string.waiting_gone)
+        val name = collection.name?.let {
+            val label = copyLabel(it, yours, collection.isOwner, collection.ownerName, personName)
+            // As the web names a copy on the device when there is nobody to name it after.
+            if (label.kind == CollectionLabelKind.Named && isServerDefaultName(label.text)) stringResource(R.string.collection_copy_default)
+            else collectionName(label)
+        }
+        val text = name?.let { stringResource(R.string.waiting_gone_name, it) } ?: stringResource(R.string.waiting_gone)
         val has = listOf(
             R.plurals.gone_plants to collection.plants,
             R.plurals.gone_propagations to collection.propagations,
