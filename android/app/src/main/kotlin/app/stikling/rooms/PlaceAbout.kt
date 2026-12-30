@@ -182,6 +182,7 @@ private fun ToolRows(view: RoomPageView, openPage: (String) -> Unit) {
     Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ToolRow(stringResource(R.string.room_tools_readings)) { openPage("readings:$id") }
         ToolRow(stringResource(R.string.r7_lampsheading)) { openPage("lights:$id") }
+        ToolRow(stringResource(R.string.catalogueprint_heading)) { openPage("catalogue:$id") }
         ToolRow(stringResource(R.string.shelf_photos_list_title)) { openPage("shelf:$id") }
     }
 }

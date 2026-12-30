@@ -16,6 +16,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.core.care.SubjectType
 import app.stikling.core.model.PromiseOf
+import app.stikling.problems.LocalOpenProblem
+import app.stikling.problems.Pages
 import app.stikling.growing.FloweringMenuRow
 import app.stikling.growing.LeafMenuRow
 import app.stikling.promises.PromiseMenuRow
@@ -147,6 +149,12 @@ private fun Health(doing: PlantDoing, standing: PlantStanding) {
         standing.flag?.reason ?: stringResource(R.string.plant_actions_flag_hint)) { doing.openFlag() }
     if (standing.asksVerdict) Item(R.drawable.ic_checklist, R.string.plant_actions_verdict,
         verdictLine(standing.verdict) ?: stringResource(R.string.plant_actions_verdict_hint)) { doing.openVerdict() }
+    LocalOpenProblem.current?.let { open ->
+        Item(R.drawable.ic_pest, R.string.problems_check_title, stringResource(R.string.problems_check_menu_hint)) {
+            doing.close()
+            open(Pages.checkPlant(doing.page.row.plant.id))
+        }
+    }
     val day = standing.quarantineDay(doing.today)
     if (day == null) Item(R.drawable.ic_quarantine, R.string.plants_quarantine, stringResource(R.string.plant_actions_quarantine_hint)) { doing.open("act:quarantine") }
     else Item(R.drawable.ic_check, R.string.plant_actions_quarantine_end, stringResource(R.string.plant_actions_quarantine_for, doing.text.days(day)), !doing.busy) {

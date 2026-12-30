@@ -22,17 +22,21 @@ import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
+import app.stikling.core.model.Plant
 import app.stikling.core.plants.PlantPicture
+import app.stikling.core.problems.CasePhoto
 import app.stikling.photos.AddPhotoButton
 import app.stikling.photos.PhotoTarget
 import app.stikling.plantform.LocalUnsavedForms
+import app.stikling.plantform.PickField
+import app.stikling.plantform.PickSheet
 import app.stikling.plantform.WaitingPhotoTile
 import app.stikling.plants.DiaryText
 import app.stikling.plants.PagePhotos
 import app.stikling.plants.PhotoViewer
 import kotlinx.datetime.LocalDate
 
-/** The photos on the lines of a problem, and the ones that wait on its forms until Save. */
+/** The photos on the lines of a problem or a case, and the ones that wait on their forms until Save. */
 internal class ProblemPhotos(private val app: StiklingApplication, private val collection: CollectionView) {
     private val pages = PagePhotos(app.media, collection.space) { app.sync.fetchFullPhoto(collection.space, it) }
 
@@ -77,18 +81,66 @@ internal class ProblemPhotos(private val app: StiklingApplication, private val c
         )
     }
 
-    /** The photos with [ids] on a line, small. A tap shows them over the whole screen. */
+    /**
+     * PestPhotoPick.razor: the photos on a form of a case, and which of the [plants] they are of, the ones in [seen] first.
+     * The first is picked until another one is. Returns the id of the picked plant, or null with no plants to pick from.
+     * [marksSeen] is whether saving marks that plant as one the pest was seen on.
+     */
+    @Composable
+    fun onCaseForm(
+        nav: ProblemNav, target: PhotoTarget, waiting: Boolean, plants: List<Plant>, seen: List<String>, marksSeen: Boolean,
+    ): String? {
+        var picked by rememberSaveable { mutableStateOf<String?>(null) }
+        var open by rememberSaveable { mutableStateOf(false) }
+        val order = remember(plants, seen) { plants.sortedBy { if (it.id in seen) 0 else 1 } }
+        val plant = order.firstOrNull { it.id == picked } ?: order.firstOrNull()
+        if (plant == null && !waiting) return null
+        OnForm(nav, target)
+        if (plant == null || !waiting) return plant?.id
+        val words = nav.words
+        val label = words.text(R.string.problems_photo_plant)
+        val here = words.text(R.string.problems_case_seen_here)
+        PickField(
+            label, words.name(plant).text,
+            help = if (marksSeen && plant.id !in seen) words.text(R.string.problems_photo_marks_seen) else null,
+        ) { if (nav.enabled) open = true }
+        if (open) {
+            PickSheet(
+                label, null, order.map { it.id to words.joined(words.name(it).text, here.takeIf { _ -> it.id in seen }) },
+                plant.id, { open = false },
+            ) {
+                picked = it
+                open = false
+            }
+        }
+        return plant.id
+    }
+
+    /** The photos with [ids] on a line of the plant called [name], small. A tap shows them over the whole screen. */
+    @Composable
+    fun OnLine(ids: List<String>, name: String, today: LocalDate) =
+        Small(ids, remember(ids) { ids.map { PlantPicture(it, null, null) } }, { name }, today)
+
+    /** Some of the photos of a case. A tap shows [all] of them over the whole screen, each with the plant it is of. */
+    @Composable
+    fun OfCase(nav: ProblemNav, some: List<CasePhoto>, all: List<CasePhoto>, today: LocalDate) {
+        val names = remember(all, nav.words) { all.associate { it.id to nav.words.name(it.plant).text } }
+        val row = remember(names) { names.map { (id, name) -> PlantPicture(id, null, name) } }
+        Small(some.map { it.id }, row, { names[it].orEmpty() }, today)
+    }
+
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
-    fun OnLine(ids: List<String>, name: String, today: LocalDate) {
+    private fun Small(ids: List<String>, row: List<PlantPicture>, name: (String) -> String, today: LocalDate) {
         if (ids.isEmpty()) return
         val resources = LocalResources.current
         val text = remember(resources) { DiaryText(resources, resources.getString(R.string.today_language)) }
-        val row = remember(ids) { ids.map { PlantPicture(it, null, null) } }
         var open by rememberSaveable { mutableStateOf<String?>(null) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (photo in row) key(photo.id) { pages.Show(photo, name, Modifier.size(88.dp)) { open = photo.id } }
+            for (id in ids) key(id) {
+                pages.Show(PlantPicture(id, null, null), name(id), Modifier.size(88.dp)) { open = id }
+            }
         }
-        open?.takeIf { it in ids }?.let { PhotoViewer(row, it, name, text, today, pages) { open = null } }
+        open?.takeIf { id -> row.any { it.id == id } }?.let { PhotoViewer(row, it, name(it), text, today, pages) { open = null } }
     }
 }

@@ -279,6 +279,14 @@ class ProblemFormsTest {
     )
 
     @Test
+    fun whatWasSeenOnAProblem() = asksOnlyAfterAChange(
+        reach = { problem(); tap("Change what you saw"); aForm() },
+        change = { tap("Spots on leaves") },
+        kept = { chip("Spots on leaves").assertIsSelected() },
+        save = { tap("Save"); await("What happened") },
+    )
+
+    @Test
     fun anUpdateThatIsCorrected() {
         runBlocking {
             app.records.open().put("problemUpdates",

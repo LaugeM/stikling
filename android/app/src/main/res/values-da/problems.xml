@@ -145,6 +145,11 @@
     <string name="problems_pests_title">Skadedyr og problemer</string>
     <string name="problems_plan_summary">%1$s over %2$s</string>
     <string name="problems_plan_summary_repeats">%1$s, starter forfra efter %2$s</string>
+    <string name="problems_lead_up_heading">De 30 dage før</string>
+    <string name="problems_lead_up_hint">Fra historikken og plejeloggen, ældste først. Listen siger ikke hvad problemet skyldes.</string>
+    <string name="problems_lead_up_none">Der blev ikke logget noget i de 30 dage før.</string>
+    <string name="problems_lead_up_pest">%1$s på %2$s i nærheden</string>
+    <string name="problems_lead_up_reading">Måling fra %1$s: %2$s</string>
     <string name="problems_problem_closed_on">Den</string>
     <string name="problems_problem_day_today">I dag</string>
     <string name="problems_problem_day_yesterday">I går</string>
