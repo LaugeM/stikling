@@ -298,6 +298,7 @@
     </plurals>
     <string name="round_go_through_skipped">Gå tilbage til dem du sprang over (%1$s)</string>
     <string name="round_save_failed">Kunne ikke gemme det. Prøv igen.</string>
+    <string name="round_someone_elses">En anden har noteret den vanding, så kun en redaktør kan fjerne den igen.</string>
     <string name="round_dormant">Hviler</string>
     <string name="round_last_watered">vandet %1$s</string>
     <string name="round_last_refilled">fyldt på %1$s</string>

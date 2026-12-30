@@ -6,12 +6,14 @@ import app.stikling.core.model.Plant
 import app.stikling.core.model.Subject
 import app.stikling.ActiveRecords
 import app.stikling.core.photos.covers
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.ReadRecords
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.isDeleted
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.today.GoingRound
@@ -249,13 +251,13 @@ internal class RoundSession(
         act {
             if (day.reading?.value == value) return@act emptyList()
             val replacing = day.reading?.let { store.find(RecordKey(space, RecordKinds.careLogs.name, it.id)) }
-            if (replacing != null && !active.canEdit) {
-                check(app.stikling.core.sync.HelperSync.maySend(replacing.key.kind, replacing.json,
-                    checkNotNull(active.personId), CollectionRole.Helper))
-            }
-            listOf(RoundWrites.reading(plant.id, value, replacing, today(), context()))
+            // A helper may only change their own, so theirs is logged beside the one somebody else took
+            listOf(RoundWrites.reading(plant.id, value, replacing?.takeIf(::mayChange), today(), context()))
         }
     }
+
+    private fun mayChange(log: RawRecord) = active.canEdit ||
+        HelperSync.maySend(log.key.kind, log.json, active.personId.orEmpty(), CollectionRole.Helper)
 
     /** Watered, Topped up or Refilled, and on to the next card. Tapped again, it is taken back. */
     suspend fun water() {
@@ -267,6 +269,7 @@ internal class RoundSession(
             act {
                 // The feed logged with the watering is taken back with it, as CareService.UndoWateringAsync does
                 val logs = store.list(space, RecordKinds.careLogs.name)
+                if (logs.any { it.key.id == watered && !mayChange(it) }) throw SomeoneElsesException()
                 PlantCareWrites(context(), active.role ?: CollectionRole.Editor, logs).undoWatering(watered)
             }
             return
@@ -416,7 +419,7 @@ internal class RoundSession(
             throw e
         } catch (e: Exception) {
             failed(e)
-            update { it.copy(failure = e.javaClass.simpleName) }
+            update { it.copy(failure = if (e is SomeoneElsesException) SOMEONE_ELSES else e.javaClass.simpleName) }
         }
         update { it.copy(busy = false) }
     }
@@ -513,3 +516,9 @@ internal class RoundSession(
         return loader.timeline(space, zone).filter { it.subjectId in ids && it.occurredAt >= start }
     }
 }
+
+/** A helper tapped a watering somebody else logged. Only an editor can take that back. */
+private class SomeoneElsesException : IllegalStateException()
+
+/** The [RoundSnapshot.failure] of it. */
+internal const val SOMEONE_ELSES = "someone-elses"

@@ -96,7 +96,9 @@ internal class RoundUiBuilder(
                 .copy(photoId = snapshot.covers[card.subject.id], photoToday = snapshot.days[index].photo,
                     canLookOver = snapshot.canLookOver),
             busy = snapshot.busy,
-            status = snapshot.failure?.let { text(R.string.round_save_failed) },
+            status = snapshot.failure?.let {
+                text(if (it == SOMEONE_ELSES) R.string.round_someone_elses else R.string.round_save_failed)
+            },
         )
     }
 

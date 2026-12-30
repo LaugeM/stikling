@@ -27,6 +27,7 @@ import app.stikling.edits.sheetOwner
 import app.stikling.problems.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -45,7 +46,8 @@ internal fun CollectionNumberSetting(owner: ActiveRecords?) {
     key(owner.sheetOwner) {
         NumberSettingControl(owner.sheetOwner, language,
             read = { withContext(Dispatchers.Default) { session().open(language) } },
-            apply = { stamp -> withContext(Dispatchers.Default) { session().apply(stamp, language) } })
+            // Turning the phone while it saves must not stop between the numbers and the sync that follows them
+            apply = { stamp -> withContext(NonCancellable + Dispatchers.Default) { session().apply(stamp, language) } })
     }
 }
 

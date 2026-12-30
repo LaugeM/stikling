@@ -88,7 +88,9 @@ internal fun GhostCamera(
             })
         }
     }
-    Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    // Closing lets go of the camera, and the photo on its way would be lost
+    val leave = { if (!taking) close() }
+    Dialog(leave, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         StiklingTheme(dark = true) {
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 val cameraLabel = stringResource(R.string.round_camera_title)
@@ -104,7 +106,7 @@ internal fun GhostCamera(
                             if (!denied && !unavailable && lens == null) Announced {
                                 Text(stringResource(R.string.round_camera_starting), color = MaterialTheme.colorScheme.onBackground)
                             }
-                            IconButton(close, Modifier.align(Alignment.TopStart).padding(4.dp)
+                            IconButton(leave, Modifier.align(Alignment.TopStart).padding(4.dp)
                                 .background(MaterialTheme.colorScheme.background.copy(alpha = 0.8f), CircleShape)) {
                                 Icon(painterResource(R.drawable.ic_close), stringResource(R.string.round_camera_close),
                                     tint = MaterialTheme.colorScheme.onBackground)
