@@ -636,7 +636,8 @@ internal class Photos(
         }
         if (photo.camera) return inTurn {
             val file = inbox.roundShot(photo.id)
-            val problem = takeIn(file, photo.id, round.target?.draftId, round.target?.type)
+            // The app was stopped before the camera wrote the photo. It never comes, so there is nothing to try again.
+            val problem = if (!file.exists()) PhotoProblem.Unreadable else takeIn(file, photo.id, round.target?.draftId, round.target?.type)
             if (problem == PhotoProblem.Full) later += photo.id
             if (problem == null) rounds.readDone(round, photo)
             problem

@@ -104,6 +104,21 @@ class PhotosTest {
     }
 
     @Test
+    fun aRoundShotTheCameraNeverWroteEndsAtTheNextStart() = runBlocking {
+        plant()
+        val (receipt, file) = photos().prepareRoundShot(target)
+        assertFalse(file.exists())
+        val next = photos()
+        next.recoverCamera().join()
+        next.load().join()
+        assertTrue(all("photos").isEmpty())
+        assertTrue(next.state.value.waiting.isEmpty())
+        assertTrue("Nothing is left to try again", next.state.value.later.isEmpty())
+        assertTrue(next.state.value.missing.none { it.again })
+        assertEquals("The lost photo is told once", 1, next.state.value.missing.single { it.round == receipt.id }.count)
+    }
+
+    @Test
     fun helperCanPhotographACuttingButAChangedCollectionAndAViewerCannotReceiveTheShot() = runBlocking {
         val helper = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Helper)
         active = helper
