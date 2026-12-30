@@ -33,8 +33,7 @@ import kotlinx.serialization.json.booleanOrNull
  * PhotoFolders plans it. Meant for looking through outside the app, unlike the backup, which is
  * made for the app to read back.
  *
- * The names are English, since the export has no language of its own; the web uses the language
- * of the device that made it.
+ * Folder roots match the web. Subject names follow the app language.
  */
 object PhotoFolders {
     private const val maxNameLength = 80
