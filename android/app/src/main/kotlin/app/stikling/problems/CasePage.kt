@@ -82,7 +82,7 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     if (nav.photos != null && case.photos.isNotEmpty()) {
         Panel {
             Heading(words.text(R.string.plant_form_photos))
-            nav.photos.OfCase(nav, case.photos, case.photos, book.today)
+            nav.photos.OfCase(nav, case.photos, case.photos)
         }
     }
 
@@ -317,7 +317,7 @@ private fun History(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
                 row.notes?.takeIf { it.isNotBlank() }?.let { Muted(it) }
                 // The recipe as it was that day, not as it is now
                 if (row.ingredients.isNotEmpty()) Muted(row.ingredients.joinToString(" · ") { words.ingredient(it) })
-                nav.photos?.OfCase(nav, case.photos.filter { it.treatmentId == row.treatment.id.lowercase() }, case.photos, book.today)
+                nav.photos?.OfCase(nav, case.photos.filter { it.treatmentId == row.treatment.id.lowercase() }, case.photos)
                 val ids = row.treatedPlantIds
                 if (nav.hasTreatmentPages && ids != null && row.treatment.kind == PestTreatmentKind.Treated) {
                     val count = view.plants.count { it.id.lowercase() in ids }

@@ -114,7 +114,7 @@ internal fun BatchProfile(
         // A photo removed while its viewer was open closes with it
         val others = references.any { it.id == id }
         val row = if (others) references else pictures
-        if (row.any { it.id == id }) PhotoViewer(row, id, batch.displayName, text.diary, batch.today, photos.pages, reference.takeIf { others }) { viewer = null }
+        if (row.any { it.id == id }) PhotoViewer(row, id, batch.displayName, text.diary, photos.pages, reference.takeIf { others }) { viewer = null }
     }
     LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {

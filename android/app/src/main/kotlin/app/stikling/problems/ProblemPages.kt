@@ -99,7 +99,7 @@ internal fun ProblemPage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
         Label(words.joined(day(problem.startedOn), words.text(R.string.problems_problem_log_started)))
         Body(words.signs(problem.knownSigns))
         row.note?.takeIf { it.isNotBlank() }?.let { Muted(it) }
-        nav.photos?.OnLine(row.openedPhotoIds, name, book.today)
+        nav.photos?.OnLine(row.openedPhotoIds, name)
     }
     for (update in row.updates.reversed()) key(update.id) {
         Panel {
@@ -107,7 +107,7 @@ internal fun ProblemPage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
             words.trend(update.trend)?.let { Body(it) }
             words.actions(update.did).takeIf { it.isNotEmpty() }?.let { Body(it) }
             update.note?.takeIf { it.isNotBlank() }?.let { Muted(it) }
-            nav.photos?.OnLine(update.photoIds, name, book.today)
+            nav.photos?.OnLine(update.photoIds, name)
             if (nav.canEdit && plant.inCollection) {
                 val change = words.text(R.string.problems_update_change)
                 // Every update has the same button, so a screen reader hears which day it is for
@@ -122,7 +122,7 @@ internal fun ProblemPage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
         Panel {
             Label(words.joined(day(closed), words.text(R.string.problems_problem_log_over)))
             CloseOutcome.entries.firstOrNull { it.name == row.outcome }?.let { Body(words.outcome(it)) }
-            nav.photos?.OnLine(row.closedPhotoIds, name, book.today)
+            nav.photos?.OnLine(row.closedPhotoIds, name)
         }
     }
     row.leadUp?.let { LeadUp(nav, it, ::day) }
