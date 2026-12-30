@@ -133,8 +133,8 @@ class PlantFormScreenTest {
 
     private var formPhotos: PhotoTarget? = null
 
-    private fun openStoredForm(openings: Int = 1): () -> Int {
-        var opening by mutableIntStateOf(openings)
+    private fun openStoredForm(): () -> Int {
+        var opening by mutableIntStateOf(1)
         var closed = 0
         val active = checkNotNull(app.sync.state.value.active)
         ui.activityRule.scenario.onActivity { activity ->
@@ -142,8 +142,8 @@ class PlantFormScreenTest {
                 StiklingTheme {
                     key(opening) {
                         // The model's own target is what the form hands to the sheet
-                        formPhotos = PhotoTarget(active.space, SubjectType.Plant, "form-$opening", draft = true)
-                        PlantFormRoute(app, PlantFormSubject(id(1), isNew = false), "form-$opening", active, 0, R.string.plants_back,
+                        formPhotos = PhotoTarget(active.space, SubjectType.Plant, id(70 + opening), draft = true)
+                        PlantFormRoute(app, PlantFormSubject(id(1), isNew = false), id(70 + opening), active, 0, R.string.plants_back,
                             leave = { closed++; opening++ }, saved = { closed++; opening++ })
                     }
                 }
@@ -264,7 +264,7 @@ class PlantFormScreenTest {
     fun largeTextIsNeitherSqueezedNorOnTopOfAnotherField() {
         seed(fern.replace("}", ""","lowestTemperature":12,"acquiredOn":"2024-05-03"}"""))
         ui.activityRule.scenario.onActivity {
-            it.setContent { StiklingTheme { OpenPages(app, CollectionView(), listOf("edit:${id(1)}|f"), R.string.plants_back) {} } }
+            it.setContent { StiklingTheme { OpenPages(app, CollectionView(), listOf("edit:${id(1)}|${id(70)}"), R.string.plants_back) {} } }
         }
         await(hasSetTextAction() and hasText("Slægt"))
         val day = ui.onNode(hasText("2024", substring = true) and hasClickAction()).performScrollTo()
@@ -412,7 +412,7 @@ class PlantFormScreenTest {
     fun whatIsTypedComesBackWhenAndroidEndedTheAppAndIsHeldAgainstTheFormAsItOpened() {
         seed(fern)
         val restart = Restart(ui)
-        restart.show(app, listOf("plant:${id(1)}", "edit:${id(1)}|form"))
+        restart.show(app, listOf("plant:${id(1)}", "edit:${id(1)}|${id(70)}"))
         await(hasSetTextAction() and hasText("Genus"))
         type("Nickname", "Fred")
 
