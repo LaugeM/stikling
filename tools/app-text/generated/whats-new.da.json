@@ -4,6 +4,9 @@
       "month": "2026-12",
       "lines": [
         {
+          "text": "Under Samlingsnumre i Indstillinger kan du se hvilke planter der får et nummer, og hvilke stiklinger der får et bogstav. Intet ændres før du siger ja."
+        },
+        {
           "text": "Du kan nu i appen markere når en plante har knopper, blomstrer eller er færdig, tilføje tidligere blomstringer og skrive nye blade ned med billeder. Åbn menuen på plantens eller stiklingens side."
         },
         {
@@ -148,7 +151,7 @@
           "page": "dictionary"
         },
         {
-          "text": "En ny side, Ryd op, viser huller og dubletter, du kan markere en moderplante som et gæt, og du kan importere planter fra et regneark.",
+          "text": "Skriv @ i en note for at linke til en anden plante, en stikling eller en potte. På planten kan du se hvor den er nævnt. En ny side, Ryd op, viser huller og dubletter, du kan markere en moderplante som et gæt, og du kan importere planter fra et regneark.",
           "page": "settings/tidy-up"
         },
         {
@@ -293,6 +296,9 @@
         },
         {
           "text": "Billeder fra dit galleri kan tilføjes til en plante på én gang fra den nye side Tilføj billeder og fra delingsmenuen."
+        },
+        {
+          "text": "På den daglige runde åbner Samme vinkel kameraet med en svag kopi af et tidligere billede, så du kan stille planten op på samme måde."
         },
         {
           "text": "En planteordbog at gennemse: grupper som aroider og kaktus, familier, alle slægter og arter med hvor de vokser vildt, og hvad du har af hver.",

@@ -1,5 +1,6 @@
 package app.stikling.storage
 
+import app.stikling.core.storage.KindSnapshot
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
@@ -20,6 +21,14 @@ internal suspend fun <T> RecordStore.saveWrites(
     )
     if (result.first.isNotEmpty()) saved()
     return result
+}
+
+/**
+ * Bulk edit under the caller's pull lock. Materialise on the exact input rows rather than opening one
+ * SQLite transaction per record. The store compares the entire inventory again inside the single commit.
+ */
+internal suspend fun RecordStore.saveWrites(source: KindSnapshot, edits: List<RecordWrite.Edit>, checkActive: () -> Unit): Boolean {
+    return saveCheckedEdits(source, source.materialize(edits), checkActive)
 }
 
 /** Photos place their images before the same transaction and notify sync after releasing the media lock. */

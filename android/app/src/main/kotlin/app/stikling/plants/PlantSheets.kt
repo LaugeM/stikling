@@ -1,5 +1,8 @@
 package app.stikling.plants
 
+import app.stikling.mentions.MentionField
+import kotlinx.serialization.json.JsonObject
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
@@ -104,7 +107,9 @@ internal fun NoteSheet(
     change: (String, LocalDate?) -> Unit, close: () -> Unit,
     /** The measurement boxes, or null for someone who can't measure. */
     measures: MeasureBoxes? = null, space: RecordSpace? = null,
-    bringBack: BringBackChoice, changeBringBack: (BringBackChoice) -> Unit, submit: () -> Unit,
+    bringBack: BringBackChoice, changeBringBack: (BringBackChoice) -> Unit,
+    picked: List<JsonObject> = emptyList(), pick: (String, List<JsonObject>) -> Unit = { value, _ -> change(value, day) },
+    submit: () -> Unit,
 ) {
     val measured = measures?.draft?.hasInput == true
     val alone = measured && text.isBlank()
@@ -114,8 +119,8 @@ internal fun NoteSheet(
         stringResource(if (alone) R.string.measure_add_entry else R.string.plant_page_note_save), ready,
         busy, problem, close, { if (measures?.check() != false) submit() }) {
         // The keyboard only comes up by itself for a note that is being started
-        WordsField(text, { change(it, day) }, R.string.plant_page_note_text, R.string.plant_page_note_hint,
-            focused = measures == null || measures.tries == 0)
+        MentionField(text, picked, R.string.plant_page_note_text, R.string.plant_page_note_hint, !busy,
+            focused = measures == null || measures.tries == 0, change = pick)
         DayField(R.string.plant_page_when, day ?: today, today, words) { change(text, it.takeIf { it != today }) }
         measures?.let { MeasureFields(it, space, !busy) }
         if (text.isNotBlank()) BringItBack(bringBack, day ?: today, null, today, words, !busy, changeBringBack)
@@ -135,7 +140,8 @@ internal fun CorrectNoteSheet(
     /** The question about a newer version, which goes right above the button. */
     newer: @Composable () -> Unit = {},
     /** That question is there, and its answer can put back what the entry needs. */
-    asks: Boolean = false, submit: () -> Unit,
+    asks: Boolean = false, picked: List<JsonObject> = emptyList(),
+    pick: (String, List<JsonObject>) -> Unit = { value, _ -> change(value, day) }, submit: () -> Unit,
 ) {
     // An entry of measurements keeps at least one
     val ready = when {
@@ -147,8 +153,8 @@ internal fun CorrectNoteSheet(
     Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save),
         ready, busy, problem, close, { if (measures?.check() != false) submit() }, changed) {
         // The line of an entry of measurements is written from them
-        if (!isMeasured) WordsField(text, { change(it, day) }, R.string.plant_page_corrected_note, null,
-            focused = measures == null || measures.tries == 0)
+        if (!isMeasured) MentionField(text, picked, R.string.plant_page_corrected_note, null, !busy,
+            focused = measures == null || measures.tries == 0, change = pick)
         else if (measures == null) line?.let { Text(it) }
         measures?.let { MeasureFields(it, space, !busy) }
         DayField(R.string.plant_page_happened_on, day, today, words) { change(text, it) }

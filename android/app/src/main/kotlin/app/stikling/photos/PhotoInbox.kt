@@ -77,6 +77,12 @@ internal class PhotoInbox(
     /** Where the camera app writes. FileProvider grants write access to individual camera files. */
     val camera = File(context.filesDir, "photo-camera")
 
+    /** Owned by a round note, never swept up as a loose photo from the phone's camera. */
+    fun roundShot(id: String): File {
+        require(UUID.fromString(id).toString() == id)
+        return File(folder(File(root, "camera")), "$id.jpg")
+    }
+
     fun list(): List<WaitingPhoto> = waiting.listFiles().orEmpty().mapNotNull(::read)
         .sortedWith(compareBy({ it.addedAt }, { it.id }))
 

@@ -6,12 +6,14 @@ import app.stikling.core.model.Plant
 import app.stikling.core.model.Subject
 import app.stikling.ActiveRecords
 import app.stikling.core.photos.covers
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.ReadRecords
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.isDeleted
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.today.GoingRound
@@ -77,6 +79,7 @@ internal data class RoundSnapshot(
     val today: LocalDate = LocalDate(1, 1, 1),
     /** The id of the photo each plant or cutting is shown by, for those that have one. */
     val covers: Map<String, String> = emptyMap(),
+    val canLookOver: Boolean = true,
 ) {
     val hasHand get() = cards.any(GoingRound::needsHand)
 
@@ -217,6 +220,7 @@ internal class RoundSession(
                         careLogs = loaded.careLogs,
                         today = day,
                         covers = covers,
+                        canLookOver = active.canEdit,
                     ).restart(cards.any(GoingRound::needsHand) && handDay() == day.toString())
                         .let { round -> if (reviewing) round.skipped() else round }
                         .stayOn(keep)
@@ -247,9 +251,13 @@ internal class RoundSession(
         act {
             if (day.reading?.value == value) return@act emptyList()
             val replacing = day.reading?.let { store.find(RecordKey(space, RecordKinds.careLogs.name, it.id)) }
-            listOf(RoundWrites.reading(plant.id, value, replacing, today(), context()))
+            // A helper may only change their own, so theirs is logged beside the one somebody else took
+            listOf(RoundWrites.reading(plant.id, value, replacing?.takeIf(::mayChange), today(), context()))
         }
     }
+
+    private fun mayChange(log: RawRecord) = active.canEdit ||
+        HelperSync.maySend(log.key.kind, log.json, active.personId.orEmpty(), CollectionRole.Helper)
 
     /** Watered, Topped up or Refilled, and on to the next card. Tapped again, it is taken back. */
     suspend fun water() {
@@ -261,6 +269,7 @@ internal class RoundSession(
             act {
                 // The feed logged with the watering is taken back with it, as CareService.UndoWateringAsync does
                 val logs = store.list(space, RecordKinds.careLogs.name)
+                if (logs.any { it.key.id == watered && !mayChange(it) }) throw SomeoneElsesException()
                 PlantCareWrites(context(), active.role ?: CollectionRole.Editor, logs).undoWatering(watered)
             }
             return
@@ -280,6 +289,7 @@ internal class RoundSession(
      */
     suspend fun lookedOver() {
         val (card, day) = current() ?: return
+        if (!active.canEdit) return alone { error("Editor access required") }
         val looked = day.lookedOverId
         if (looked != null) {
             act(committed = { lookedOverWaits.remove(looked) }) {
@@ -313,6 +323,17 @@ internal class RoundSession(
         act(step = 1) { emptyList() }
     }
 
+    /** Photos has committed the picture already. Never log or advance a second time here. */
+    suspend fun photosAdded(id: String) {
+        val subject = snapshot.index?.let { snapshot.cards[it].subject }?.takeIf { it.id == id } ?: return
+        alone {
+            check(canWrite())
+            val cover = store.covers(space, listOf(subject), zone, failed)
+            refreshDays()
+            update { it.copy(covers = it.covers - id + cover) }
+        }
+    }
+
     suspend fun back() {
         if (current() == null || snapshot.pos == 0) return
         alone { move(-1) }
@@ -325,7 +346,7 @@ internal class RoundSession(
             val (writes, next) = store.saveWrites(::canWrite, saved, ::RecordGoneException) {
                 refreshDays()
                 val restarted = snapshot.restart(on)
-                val reopen = endHandled && (request as? RoundRequest.Room)?.daily == true && restarted.queue.isNotEmpty()
+                val reopen = active.canEdit && endHandled && (request as? RoundRequest.Room)?.daily == true && restarted.queue.isNotEmpty()
                 val writes = if (reopen) listOf(putOff(PutOffs.DAILY_ROUND, today())) else emptyList()
                 writes to restarted
             }
@@ -398,7 +419,7 @@ internal class RoundSession(
             throw e
         } catch (e: Exception) {
             failed(e)
-            update { it.copy(failure = e.javaClass.simpleName) }
+            update { it.copy(failure = if (e is SomeoneElsesException) SOMEONE_ELSES else e.javaClass.simpleName) }
         }
         update { it.copy(busy = false) }
     }
@@ -457,7 +478,7 @@ internal class RoundSession(
         endHandled = true
     }
 
-    private fun dailyRoundOpen() = !endHandled && (request as? RoundRequest.Room)?.daily == true
+    private fun dailyRoundOpen() = active.canEdit && !endHandled && (request as? RoundRequest.Room)?.daily == true
 
     private suspend fun finishDailyRound() = putOff(PutOffs.DAILY_ROUND, today().plus(1, DateTimeUnit.DAY))
 
@@ -484,7 +505,7 @@ internal class RoundSession(
     private suspend fun existingPutOff(key: String) =
         store.find(RecordKey(space, RecordKinds.putOffs.name, PutOffs.id(key)))
 
-    private fun canWrite() = active.canRound && isCurrent()
+    private fun canWrite() = active.canLog && isCurrent()
 
     private fun context() = WriteContext(space, clock.now(), zone, createdBy = active.personId, newId = newId)
 
@@ -495,3 +516,9 @@ internal class RoundSession(
         return loader.timeline(space, zone).filter { it.subjectId in ids && it.occurredAt >= start }
     }
 }
+
+/** A helper tapped a watering somebody else logged. Only an editor can take that back. */
+private class SomeoneElsesException : IllegalStateException()
+
+/** The [RoundSnapshot.failure] of it. */
+internal const val SOMEONE_ELSES = "someone-elses"

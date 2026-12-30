@@ -1,5 +1,6 @@
 package app.stikling.storage.contract
 
+import app.stikling.core.storage.KindSnapshot
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.OnlyHere
 import app.stikling.core.storage.PendingChange
@@ -138,6 +139,20 @@ class MemoryRecordStore : SignInStore {
         if (batch != null) restoreIds[batch.space] = batch.id
         this.records = next
         marks = pending
+    }
+
+    override suspend fun saveCheckedEdits(
+        source: KindSnapshot, records: List<RawRecord>, checkActive: () -> Unit,
+    ): Boolean = mutex.withLock {
+        source.checkEdits(records)
+        if (this.records.filterKeys { it.space == source.space && it.kind in source.kinds } != source.byKey)
+            return@withLock false
+        val next = this.records + records.associateBy { it.key }
+        val pending = marks + records.associate { it.key to newMark() }
+        checkActive()
+        this.records = next
+        marks = pending
+        true
     }
 
     override suspend fun saveLocal(records: List<RawRecord>) = mutex.withLock {

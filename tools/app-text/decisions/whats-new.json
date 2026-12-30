@@ -292,8 +292,8 @@
     },
     "Nov2026NotesAndTidying": {
       "web": "fdf6b6879c6a",
-      "en": "A new Tidy up page lists gaps and doubles, you can mark a parent as a guess, and you can import plants from a spreadsheet.",
-      "da": "En ny side, Ryd op, viser huller og dubletter, du kan markere en moderplante som et gæt, og du kan importere planter fra et regneark."
+      "en": "Type @ in a note to link to another plant, propagation or pot, and the plant gets a Mentioned in card. A new Tidy up page lists gaps and doubles, you can mark a parent as a guess, and you can import plants from a spreadsheet.",
+      "da": "Skriv @ i en note for at linke til en anden plante, en stikling eller en potte. På planten kan du se hvor den er nævnt. En ny side, Ryd op, viser huller og dubletter, du kan markere en moderplante som et gæt, og du kan importere planter fra et regneark."
     },
     "Nov2026Light": {
       "web": "bad9fdeeee30",
@@ -565,7 +565,8 @@
     },
     "Nov2026SameAngle": {
       "web": "89f1cdfbe67b",
-      "leave": "The app doesn't have this yet."
+      "en": "In the daily round, Same angle opens the camera with a faint copy of an earlier photo, so you can line the plant up the same way.",
+      "da": "På den daglige runde åbner Samme vinkel kameraet med en svag kopi af et tidligere billede, så du kan stille planten op på samme måde."
     },
     "Nov2026BrowseDictionary": "same",
     "Nov2026UpdatesStuck": {
@@ -604,6 +605,10 @@
   },
   "only in the app": {
     "2026-12": [
+      {
+        "en": "In Settings, open Collection numbers to see which plants will get a number and which cuttings will get a letter. Nothing changes until you confirm.",
+        "da": "Under Samlingsnumre i Indstillinger kan du se hvilke planter der får et nummer, og hvilke stiklinger der får et bogstav. Intet ændres før du siger ja."
+      },
       {
         "en": "You can now mark in the app when a plant has buds, is in flower or is done, add past flowerings and log new leaves with photos. Open the menu on the page of a plant or cutting.",
         "da": "Du kan nu i appen markere når en plante har knopper, blomstrer eller er færdig, tilføje tidligere blomstringer og skrive nye blade ned med billeder. Åbn menuen på plantens eller stiklingens side."

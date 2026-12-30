@@ -1,5 +1,6 @@
 package app.stikling.propagations
 import app.stikling.sharing.ShareSheet
+import app.stikling.mentions.*
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -85,6 +86,8 @@ internal fun PropagationRoute(
     edit: ((String) -> Unit)? = null,
     /** Opens the form for a new one, once. [onStarted] is told when that is done. */
     startNew: Boolean = false, onStarted: () -> Unit = {},
+    /** Follow a diary link on the same navigation stack. */
+    openMention: ((String) -> Unit)? = null,
     /** Shown while there are none. It gets what starts one, or null for someone who can't. */
     empty: @Composable (add: (() -> Unit)?, openImport: (() -> Unit)?) -> Unit,
 ) {
@@ -125,6 +128,7 @@ internal fun PropagationRoute(
         var refresh by remember { mutableIntStateOf(0) }
         LifecycleEventEffect(Lifecycle.Event.ON_START) { refresh++ }
         val language = stringResource(R.string.today_language)
+        val mentionSource = selected?.let { rememberMentionSource(app, view, it) }
         val resources = LocalResources.current
         val inches = LocalUnits.current.inches
         val text = remember(resources, language, inches) { PropagationText(resources, inches) }
@@ -175,7 +179,7 @@ internal fun PropagationRoute(
                 onDispose { if (activity?.isChangingConfigurations != true) actions.createdBatchOpened() }
             }
             if (active != null && actions.visit == visit && actions.sheet?.owner == active && actions.sheet?.batchId == selected) {
-                PropagationSheets(actions, view, text, formId)
+                CompositionLocalProvider(LocalMentionSource provides mentionSource) { PropagationSheets(actions, view, text, formId) }
             }
             doing?.let { d -> BatchMenuSheets(d) { id -> pages = listOf(labelsPage(cuttings = id)) } }
             val zone = remember { TimeZone.currentSystemDefault() }
@@ -307,27 +311,31 @@ internal fun PropagationRoute(
                                             { loader.history(batch, language == "da", active?.personId, role) }) { history ->
                                             val diaryEntries = remember(history) { history.entries.map { it.id }.toSet() }
                                             val growth = rememberGrowthRow(view, batch.id, SubjectType.Propagation, diaryEntries)
-                                            BatchProfile(batch, history, text, photos, ProfileActions(
-                                                canLog = active?.canLog == true,
-                                                canEdit = active?.canEdit == true,
-                                                breeding = {
-                                                    Column {
-                                                        DictionaryLink(batch.propagation) { pages = listOf(it) }
-                                                        BatchCrossLinks(view, batch.id) { openBook(it, batch.displayName) }
-                                                    }
-                                                },
-                                                notice = notice,
-                                                open = { actions.open(it, batch.id, view.space) },
-                                                openPlant = openPlant ?: { pages = listOf("plant:$it") },
-                                                dismissNotice = actions::dismissNotice,
-                                                onMap = { place -> pages = listOf(MapPageRoute.forSubject(place, batch.id)) },
-                                                addPhoto = {
-                                                    AddPhoto(PhotoTarget(view.space, SubjectType.Propagation, batch.id))
-                                                },
-                                                doing = doing,
-                                                correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
-                                                delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
-                                            ), growth = growth, openPhoto = startPhoto)
+                                            val outgoing = remember(history) { history.entries.flatMap { it.mentions } }
+                                            WithNoteLinks(checkNotNull(mentionSource), outgoing, active?.canEdit == true,
+                                                openMention ?: { pages = listOf(it) }) {
+                                                BatchProfile(batch, history, text, photos, ProfileActions(
+                                                    canLog = active?.canLog == true,
+                                                    canEdit = active?.canEdit == true,
+                                                    breeding = {
+                                                        Column {
+                                                            DictionaryLink(batch.propagation) { pages = listOf(it) }
+                                                            BatchCrossLinks(view, batch.id) { openBook(it, batch.displayName) }
+                                                        }
+                                                    },
+                                                    notice = notice,
+                                                    open = { actions.open(it, batch.id, view.space) },
+                                                    openPlant = openPlant ?: { pages = listOf("plant:$it") },
+                                                    dismissNotice = actions::dismissNotice,
+                                                    onMap = { place -> pages = listOf(MapPageRoute.forSubject(place, batch.id)) },
+                                                    addPhoto = {
+                                                        AddPhoto(PhotoTarget(view.space, SubjectType.Propagation, batch.id))
+                                                    },
+                                                    doing = doing,
+                                                    correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
+                                                    delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
+                                                ), growth = growth, openPhoto = startPhoto)
+                                            }
                                         }
                                     }
                                 }

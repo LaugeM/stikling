@@ -49,6 +49,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 /** Correct and Delete are for one entry of the history. */
 internal enum class SheetKind { Stage, Note, Care, Correct, Delete }
@@ -76,6 +77,7 @@ internal data class Notice(
 )
 
 internal class NoteInput {
+    var picked by mutableStateOf(emptyList<JsonObject>())
     var text by mutableStateOf("")
     var earlier by mutableStateOf(false)
     var day by mutableStateOf<LocalDate?>(null)
@@ -87,6 +89,7 @@ internal class NoteInput {
 
 /** What was changed in an entry that is being corrected. A field that is null is as it is stored. */
 internal class CorrectInput {
+    var picked by mutableStateOf<List<JsonObject>?>(null)
     var text by mutableStateOf<String?>(null)
     var day by mutableStateOf<LocalDate?>(null)
     var measure by mutableStateOf(MeasureDraft())
@@ -98,22 +101,27 @@ internal class CorrectInput {
     /** The sheet shows [entry] with these changes in it now. */
     fun change(
         entry: BatchEntry, text: String? = this.text, day: LocalDate? = this.day, bringBack: BringBackChoice? = this.bringBack,
-        measure: MeasureDraft = this.measure,
+        measure: MeasureDraft = this.measure, picked: List<JsonObject>? = this.picked,
     ) {
-        this.text = text
         this.day = day
         this.bringBack = bringBack
         this.measure = measure
         // The line of an entry of measurements is written by the app
         val stored = entry.text.takeUnless { entry.isMeasured }.orEmpty()
         // A text that is changed only now was the one that is stored until now
-        val isKnown = (text == null) == (shown.text == null)
+        val words = text ?: stored
+        val names = picked ?: entry.mentions
+        val editingText = words != stored || names != entry.mentions
+        val isKnown = editingText == (this.text != null)
+        // The text and its targets form one edit, even when two plants have the same display name.
+        this.text = words.takeIf { editingText }
+        this.picked = names.takeIf { editingText }
         // A note without text doesn't come back, so changing the text can take that day away
         shown = NoteShown(
-            text?.let { shown.text ?: stored }, day?.let { shown.day ?: entry.day },
-            if (text == null && bringBack == null) null else shown.bringBack ?: BringBackChoice.of(entry.comesBackOn),
+            this.text?.let { shown.text ?: stored }, day?.let { shown.day ?: entry.day },
+            if (!editingText && bringBack == null) null else shown.bringBack ?: BringBackChoice.of(entry.comesBackOn),
             // An entry needs a text or a measurement, so another change can need what the sheet shows of them
-            if (text != null || !isChanged) null else shown.untouchedText ?: stored,
+            if (editingText || !isChanged) null else shown.untouchedText ?: stored,
             if (!isChanged) null else shown.mentions.takeIf { isKnown } ?: entry.mentions,
             if (!isChanged) null else shown.measures ?: entry.measures.associate { it.key to it.value.content },
         )
@@ -131,7 +139,7 @@ private data class SavedInput(
     /** The entry being corrected, or null for a new note. */
     val entryId: String? = null,
     val bringBack: BringBackChoice? = null,
-    val shown: NoteShown = NoteShown(),
+    val shown: NoteShown = NoteShown(), val picked: List<JsonObject>? = null,
     val copyToken: String? = null, val owner: String? = null, val copyOnly: Boolean = false,
 )
 
@@ -335,9 +343,9 @@ internal class PropagationActionsViewModel(
         val person = it.owner.personId
         when (it.kind) {
             SheetKind.Note -> SavedInput(it.batchId, space, person, it.note.text, it.note.earlier, it.note.day, it.note.measure, it.note.id,
-                bringBack = it.note.bringBack)
+                bringBack = it.note.bringBack, picked = it.note.picked)
             SheetKind.Correct -> SavedInput(it.batchId, space, person, it.correct.text, day = it.correct.day,
-                measure = it.correct.measure, entryId = it.entryId, bringBack = it.correct.bringBack, shown = it.correct.shown,
+                measure = it.correct.measure, entryId = it.entryId, bringBack = it.correct.bringBack, shown = it.correct.shown, picked = it.correct.picked,
                 copyToken = it.copy?.token, owner = it.owner.sheetOwner, copyOnly = it.readOnly)
             else -> null
         }
@@ -391,6 +399,7 @@ internal class PropagationActionsViewModel(
                 begin(SheetKind.Note, saved.batchId, space, null, null, saved)
                 sheet?.note?.let {
                     it.text = saved.text.orEmpty()
+                    it.picked = saved.picked.orEmpty()
                     it.earlier = saved.earlier
                     it.day = saved.day
                     it.measure = saved.measure
@@ -449,6 +458,7 @@ internal class PropagationActionsViewModel(
                 opened.correct.measure = saved.measure
                 opened.correct.bringBack = saved.bringBack
                 opened.correct.shown = saved.shown
+                opened.correct.picked = saved.picked
             }
         }
         sheet = opened
@@ -609,7 +619,8 @@ internal class PropagationActionsViewModel(
         val day = input.day.takeIf { input.earlier }
         val id = input.id
         val bringBack = input.bringBack
-        act({ addNote(it, text, day, measure, id, bringBack) }) { _, _ -> sheet = null }
+        val picked = input.picked
+        act({ addNote(it, text, day, measure, id, bringBack, picked) }) { _, _ -> sheet = null }
     }
 
     fun logCare(kind: PropagationCareKind, moisture: Int? = null) {
@@ -633,10 +644,11 @@ internal class PropagationActionsViewModel(
             BringBackChoice.of((day ?: open.entry?.day)?.let { choice.resolve(it, today()) })
         }
         val shown = open.correct.shown
+        val picked = open.correct.picked
         val opened = open.openedEntry
         val answers = open.question.answers
         act({
-            correctEntry(it, entryId, measure, { now -> bringBack ?: BringBackChoice.of(now.comesBackOn) }, shown, opened, answers) { now ->
+            correctEntry(it, entryId, measure, { now -> bringBack ?: BringBackChoice.of(now.comesBackOn) }, shown, opened, answers, picked) { now ->
                 (text ?: now.text) to (day ?: checkNotNull(now.day))
             }
         }) { _, _ -> sheet = null }

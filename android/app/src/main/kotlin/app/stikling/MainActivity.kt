@@ -109,6 +109,7 @@ import app.stikling.round.RoundRequest
 import app.stikling.round.RoundRoute
 import app.stikling.round.RoundVisit
 import app.stikling.search.SearchScreen
+import app.stikling.settings.CollectionNumberSetting
 import app.stikling.settings.LocalUnits
 import app.stikling.settings.PersonalSetting
 import app.stikling.settings.PersonalSettings
@@ -659,7 +660,7 @@ internal fun StiklingApp(
             }
             val report: (String) -> Unit = { plantId -> openProblems(ProblemPages.report(plantId)) }
             CompositionLocalProvider(
-                LocalMapRound provides { request -> if (sync.active?.canRound == true) onStartRound(request) },
+                LocalMapRound provides { request -> if (sync.active?.canLog == true) onStartRound(request) },
                 LocalUnsavedForms provides unsaved,
                 app.stikling.identify.LocalIdentificationSignIn provides signIn,
                 LocalOpenProblem provides ::openProblems,
@@ -699,7 +700,7 @@ internal fun StiklingApp(
                                         todayPages = listOf(it)
                                     }
                                 }
-                                val start = onStartRound.takeIf { sync.active?.canRound == true }
+                                val start = onStartRound.takeIf { sync.active?.canLog == true }
                                 val one = onOnePlant.takeIf { sync.active?.canLog == true }
                                 val placeAfterMove: (() -> Unit)? = if (sync.active?.canEdit == true) ({
                                     todayPagesIn = collection.space.id
@@ -797,6 +798,7 @@ internal fun StiklingApp(
                                                 SettingsHeading(R.string.tidy_screen_your_data)
                                                 HelpRow(R.string.tidy_up_title, { openMore(MoreDestination.Tidy) }, R.string.tidy_screen_settings_detail)
                                                 HelpRow(R.string.recently_removed_removed_title, { openMore(RecentlyRemovedPage) })
+                                                CollectionNumberSetting(sync.active)
                                             }
                                         },
                                         personal = personalSettings,

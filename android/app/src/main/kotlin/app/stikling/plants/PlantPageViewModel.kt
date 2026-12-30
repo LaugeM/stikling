@@ -95,8 +95,8 @@ internal class PlantPageViewModel(
     override fun messageSeen() { session?.messageSeen() }
     override fun water(kind: CareKind) = write { water(kind) }
     override fun undoWatering(logId: String) = write { undoWatering(logId) }
-    override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice) =
-        write { addNote(text, day, measures, id, bringBack) }
+    override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice, picked: List<JsonObject>) =
+        write { addNote(text, day, measures, id, bringBack, picked) }
     override fun checkName(day: LocalDate, how: String?, photoId: String?) = write { checkName(day, how, photoId) }
     override fun logCare(entry: PlantCareEntry) = write { logCare(entry) }
     override fun logReservoir(level: Int, day: LocalDate, notes: String?) = write { logReservoir(level, day, notes) }
@@ -104,9 +104,9 @@ internal class PlantPageViewModel(
     override fun correctCare(logId: String, was: (DiaryCare) -> PlantCareEntry, correct: (DiaryCare) -> PlantCareEntry) =
         write { correctCare(logId, was, correct) }
     override fun correctNote(
-        entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown,
+        entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown, picked: List<JsonObject>?,
         correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
-    ) = write { correctNote(entryId, measures, bringBack, was, correct) }
+    ) = write { correctNote(entryId, measures, bringBack, was, picked, correct) }
     override fun delete(entry: DiaryEntry) = write { delete(entry) }
     override fun setStatus(changes: JsonObject) = write { setStatus(changes) }
     override fun leaving(open: Boolean) = write { leaving(open) }
@@ -121,7 +121,7 @@ internal interface PlantPageActions {
     fun messageSeen()
     fun water(kind: CareKind)
     fun undoWatering(logId: String)
-    fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice)
+    fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice, picked: List<JsonObject> = emptyList())
     /** A check of an unsure name, kept as a new row. The name itself is not changed. */
     fun checkName(day: LocalDate, how: String?, photoId: String?) {}
     fun logCare(entry: PlantCareEntry)
@@ -137,7 +137,7 @@ internal interface PlantPageActions {
     fun correctCare(logId: String, was: (DiaryCare) -> PlantCareEntry, correct: (DiaryCare) -> PlantCareEntry)
     /** The same for a note, which comes with its day. [bringBack] is null to leave the day it comes back. */
     fun correctNote(
-        entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown,
+        entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown, picked: List<JsonObject>?,
         correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
     )
     fun delete(entry: DiaryEntry)

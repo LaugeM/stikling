@@ -42,6 +42,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
 
     fun addNote(
         plantIds: List<String>, text: String, occurredAt: PlantLogMoment? = null, comesBackOn: LocalDate? = null,
+        picked: List<JsonObject> = emptyList(),
     ): List<RecordWrite> {
         val trimmed = DotNetText.trim(text)
         require(trimmed.isNotEmpty())
@@ -49,7 +50,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         permitNew("timeline", "Note")
         val ids = plantIds.map(::validId)
         return ids.map {
-            timeline(it, "Note", trimmed, occurredAt ?: PlantLogMoment(context.now), emptyList(), comesBackOn = comesBackOn)
+            timeline(it, "Note", trimmed, occurredAt ?: PlantLogMoment(context.now), emptyList(), comesBackOn = comesBackOn, picked = picked)
         }
     }
 
@@ -153,7 +154,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         // The same day keeps the time it was recorded at
         val sameDay = happened.toLocalDateTime(context.zone).date == day
         val at = JsonPrimitive(momentOn(day, today).wire())
-        val before = (data["mentions"] as? JsonArray).orEmpty().map { it.jsonObject }
+        val before = Mentions.stored(entry.data)
         val kept = if (measured) emptyList() else Mentions.keep(clean, mentions ?: before)
         val corrected = clean != old || !sameDay || kept != before
         // As TimelineService.SetComesBackAsync: only a note keeps a day, and only a new day must lie ahead
@@ -293,7 +294,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
 
     private fun timeline(
         subjectId: String, kind: String, text: String?, at: PlantLogMoment, photos: List<String>,
-        subjectType: SubjectType = SubjectType.Plant, comesBackOn: LocalDate? = null,
+        subjectType: SubjectType = SubjectType.Plant, comesBackOn: LocalDate? = null, picked: List<JsonObject> = emptyList(),
     ): RecordWrite.New {
         val stamp = PlantLogMoment(context.now).wire()
         val body = buildJsonObject {
@@ -301,8 +302,9 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
             put("occurredAt", at.wire()); put("kind", kind); put("text", JsonPrimitive(text))
             for (key in listOf("lines", "event", "failReason", "count", "price")) put(key, JsonNull)
             put("photoIds", JsonArray(photos.map(::JsonPrimitive)))
-            for (key in listOf("relatedType","relatedId","pestCaseId","pestTreatmentId","comesBackOn","cameBackDoneOn","mentions"))
+            for (key in listOf("relatedType","relatedId","pestCaseId","pestTreatmentId","comesBackOn","cameBackDoneOn"))
                 put(key, JsonNull)
+            put("mentions", Mentions.wire(text, picked))
             if (comesBackOn != null) put("comesBackOn", comesBackOn.toString())
             put("edits", JsonArray(emptyList())); put("id", validId(context.newId()))
             put("createdAt", stamp); put("updatedAt", stamp); put("deletedAt", JsonNull)

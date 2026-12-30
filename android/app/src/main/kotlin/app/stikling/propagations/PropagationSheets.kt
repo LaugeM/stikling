@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
+import app.stikling.mentions.MentionField
 import app.stikling.FormSheet
 import androidx.compose.foundation.text.selection.SelectionContainer
 import app.stikling.LeaveDialog
@@ -251,7 +252,8 @@ private fun CorrectEntry(model: PropagationActionsViewModel, open: SheetState, e
                 open.data?.ownMeasureKinds.orEmpty(), entry.measures), !model.busy, model::correctEntry, model::close,
                 goneNote = stringResource(R.string.newer_gone_photos).takeIf { entry.hasPhotos })
         },
-        asks = open.question.question != null,
+        asks = open.question.question != null, picked = input.picked ?: entry.mentions,
+        pick = { words, picked -> input.change(entry, text = words, picked = picked) },
         submit = model::correctEntry)
 }
 
@@ -297,11 +299,10 @@ private fun NoteSheet(model: PropagationActionsViewModel, open: SheetState, text
     val input = open.note
     Title(stringResource(R.string.act_note_title))
     Problem(model, open)
-    OutlinedTextField(
-        input.text, { if (!model.busy) input.text = it }, Modifier.fillMaxWidth(), minLines = 3, enabled = !model.busy,
-        label = { Text(stringResource(R.string.prop_tl_kind_note)) },
-        placeholder = { Text(stringResource(R.string.act_note_hint)) },
-    )
+    MentionField(input.text, input.picked, R.string.prop_tl_kind_note, R.string.act_note_hint, !model.busy) { words, picked ->
+        input.text = words
+        input.picked = picked
+    }
     if (input.earlier) {
         val today = model.today()
         DateField(stringResource(R.string.act_note_happened_on), input.day ?: today, null, today, text, enabled = !model.busy) {
