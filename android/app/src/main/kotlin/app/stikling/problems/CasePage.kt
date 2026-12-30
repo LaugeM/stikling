@@ -52,11 +52,11 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
                 nav.enabled, { nav.open("round:${case.id}") }, Modifier.fillMaxWidth())
             Muted(if (started) androidx.compose.ui.res.pluralStringResource(R.plurals.treatment_screen_today,
                 view.plants.size, count, view.plants.size) else words.text(R.string.treatment_screen_hint))
-            SecondaryButton(words.text(R.string.treatment_screen_other), nav.enabled, { nav.open("treat:${case.id}") })
+            SecondaryButton(words.text(R.string.treatment_screen_other), nav.enabled, { nav.open(Pages.treat(case.id)) })
         } else if (open) {
             PrimaryButton(
                 words.text(if (view.isCheck) R.string.problems_case_log_check else R.string.problems_case_log_treatment),
-                nav.enabled, { nav.open("treat:${case.id}") }, Modifier.fillMaxWidth(),
+                nav.enabled, { nav.open(Pages.treat(case.id)) }, Modifier.fillMaxWidth(),
             )
         }
         Buttons {
@@ -68,6 +68,13 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
                 if (book.plans.isNotEmpty()) SecondaryButton(words.text(R.string.problems_case_follow_plan), nav.enabled, { nav.open("follow:${case.id}") })
             }
             QuietButton(words.text(R.string.problems_app_edit), nav.enabled, { nav.open("edit:${case.id}") })
+        }
+    }
+
+    if (nav.photos != null && case.photos.isNotEmpty()) {
+        Panel {
+            Heading(words.text(R.string.plant_form_photos))
+            nav.photos.OfCase(nav, case.photos, case.photos, book.today)
         }
     }
 
@@ -133,7 +140,7 @@ private fun PlanPanel(nav: ProblemNav, case: CaseRead) {
             }
             if (current && nav.canEdit) {
                 Buttons {
-                    PrimaryButton(words.text(R.string.problems_case_log_step), nav.enabled, { nav.open("step:${case.id}") })
+                    PrimaryButton(words.text(R.string.problems_case_log_step), nav.enabled, { nav.open(Pages.step(case.id)) })
                     SecondaryButton(words.text(R.string.problems_case_skip), nav.enabled, {
                         nav.save(After.Stay) { skip(case.id, step.id, view.round) }
                     })
@@ -288,6 +295,7 @@ private fun History(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
                 row.notes?.takeIf { it.isNotBlank() }?.let { Muted(it) }
                 // The recipe as it was that day, not as it is now
                 if (row.ingredients.isNotEmpty()) Muted(row.ingredients.joinToString(" · ") { words.ingredient(it) })
+                nav.photos?.OfCase(nav, case.photos.filter { it.treatmentId == row.treatment.id.lowercase() }, case.photos, book.today)
                 val ids = row.treatedPlantIds
                 if (nav.hasTreatmentPages && ids != null && row.treatment.kind == PestTreatmentKind.Treated) {
                     val count = view.plants.count { it.id.lowercase() in ids }

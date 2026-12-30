@@ -1447,6 +1447,13 @@
               ]
             },
             {
+              "id": "pest-case-photos",
+              "question": "Kan jeg tilføje billeder til en skadedyrssag?",
+              "answer": [
+                "Ja. Når du opretter en sag, eller logger en behandling eller et tjek, kan du tilføje billeder og vælge hvilken plante de viser. De kommer på plantens historik og vises på sagen. En behandling du har logget ved en fejl, kan du fjerne fra dens række i sagen. Fjerner du en behandling eller sletter sagen, bliver billederne på planten."
+              ]
+            },
+            {
               "id": "where-pests-when-have-nothing",
               "question": "Hvor finder jeg skadedyr?",
               "answer": [

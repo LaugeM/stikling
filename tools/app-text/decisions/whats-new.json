@@ -460,10 +460,7 @@
       "en": "Stikling can now name a plant from a photo. Take or pick one while you add or edit a plant, and tap a suggestion to fill in the name.",
       "da": "Stikling kan nu genkende en plante ud fra et billede. Tag eller vælg et mens du tilføjer eller retter en plante, og tryk på et forslag for at udfylde navnet."
     },
-    "Nov2026PestPhotos": {
-      "web": "7a6679d301e5",
-      "leave": "The app can't add photos to a pest case yet, only to a problem."
-    },
+    "Nov2026PestPhotos": "same",
     "Nov2026PestFoundOn": "same",
     "Nov2026PestHints": "same",
     "Nov2026FirstSignDates": {

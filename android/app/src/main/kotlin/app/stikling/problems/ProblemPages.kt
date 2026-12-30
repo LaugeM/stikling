@@ -292,7 +292,7 @@ internal fun ReportPage(nav: ProblemNav, book: ProblemBook, plantId: String) {
         SecondaryButton(words.text(R.string.symptoms_check_button), nav.enabled, { nav.open(Pages.symptoms(plant.id, seen)) })
     }
     Muted(words.text(R.string.problems_sheet_bugs_question, "").trim())
-    QuietButton(words.text(R.string.problems_sheet_open_pest_case), nav.enabled, { nav.open("new:${plant.id}") })
+    QuietButton(words.text(R.string.problems_sheet_open_pest_case), nav.enabled, { nav.open(Pages.newCase(plant.id)) })
     DateButton(words.text(R.string.problems_sheet_since), on, words.date(on), { day = it.toString() }, max = book.today)
     if (target != null) nav.photos.OnForm(nav, target)
     Field(words.text(R.string.problems_sheet_note), note, { note = it }, lines = 3)

@@ -131,6 +131,7 @@ class CaseWritesGoldenVectorsTest {
                     args.strings("found"), args.getValue("intervalDays").jsonPrimitive.int, args.value("notes"),
                 ),
                 knownPlants, args.value("plan")?.let { world.find("treatmentPlans", it) },
+                args.value("photoPlant"), args.strings("photos"),
             )
             "edit" -> CaseWrites.editCase(
                 world.case, context, role, form(args, stored(world.case)), knownPlants, lines, world.treatments,

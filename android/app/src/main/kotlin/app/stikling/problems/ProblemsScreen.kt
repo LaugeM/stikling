@@ -49,7 +49,13 @@ internal object Pages {
     const val LIST = "list"
     const val NEW_CASE = "new"
 
+    /** The form for a new case, which can start from a plant. */
+    fun newCase(plantId: String = "") = "$NEW_CASE:$plantId:${Uuid.random()}"
     fun case(id: String) = "case:$id"
+    fun treat(caseId: String) = "treat:$caseId:${Uuid.random()}"
+
+    /** The same form as [treat], for the step the plan is at. */
+    fun step(caseId: String) = "step:$caseId:${Uuid.random()}"
     fun problem(id: String) = "problem:$id"
     fun report(plantId: String) = "report:$plantId:${Uuid.random()}"
     fun update(problemId: String) = "update:$problemId:${Uuid.random()}"
@@ -63,8 +69,10 @@ internal object Pages {
     fun id(page: String) = page.substringAfter(':', "").substringBefore(':')
 
     /** The id of its own that the form on [page] has, for the photos that wait for it. */
-    fun form(page: String) = page.takeIf { it.substringBefore(':') in setOf("report", "update") }?.split(':')?.getOrNull(2)
+    fun form(page: String) = page.takeIf { it.substringBefore(':') in WITH_PHOTOS }?.split(':')?.getOrNull(2)
     fun plant(id: String) = "plant:$id"
+
+    private val WITH_PHOTOS = setOf("report", "update", NEW_CASE, "treat", "step")
 }
 
 /** What the screen knows of the form on its page. Null on a page with no form, and while the form isn't drawn. */
@@ -298,12 +306,12 @@ private fun ListPage(nav: ProblemNav, book: ProblemBook) {
     if (book.cases.isEmpty() && problems.isEmpty()) {
         Muted(words.text(R.string.problems_pests_empty))
         if (nav.canEdit) {
-            PrimaryButton(words.text(R.string.problems_open_acase), nav.enabled, { nav.open(Pages.NEW_CASE) })
+            PrimaryButton(words.text(R.string.problems_open_acase), nav.enabled, { nav.open(Pages.newCase()) })
         }
         return
     }
     if (nav.canEdit) {
-        PrimaryButton(words.text(R.string.problems_open_pest_case), nav.enabled, { nav.open(Pages.NEW_CASE) })
+        PrimaryButton(words.text(R.string.problems_open_pest_case), nav.enabled, { nav.open(Pages.newCase()) })
     }
     if (due.isNotEmpty()) {
         Heading("${words.text(R.string.problems_pests_due_now)} (${due.size})")

@@ -1,6 +1,9 @@
 <resources>
     <!-- The updates on a problem. The wording is the web app's, except for problems_update_gone, which only the app has. -->
     <string name="problems_photo_to_add">Photo to add</string>
+    <!-- Which plant the photos on a pest case are of -->
+    <string name="problems_photo_plant">Photos of</string>
+    <string name="problems_photo_marks_seen">Saving marks it as seen here.</string>
     <string name="problems_update_change">Change this update</string>
     <string name="problems_update_delete">Delete update</string>
     <string name="problems_update_delete_ask">Delete this update?</string>

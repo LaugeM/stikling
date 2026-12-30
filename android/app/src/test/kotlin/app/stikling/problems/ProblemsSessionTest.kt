@@ -435,6 +435,47 @@ class ProblemsSessionTest {
         assertEquals(emptyList<Any>(), session.load().problems.single().updates)
     }
 
+    private fun withPhoto(photoId: String) = ProblemsSession(
+        store, ActiveRecords(), clock, TimeZone.UTC, "en", saved = { saves++ }, newId = { id(9000 + ++made) },
+        saveWithPhotos = { _, _, plan ->
+            store.saveLocal(plan(store, listOf(StoredPhoto(photoId, 400, 300, null, null, TodayRecords.now))))
+        },
+    )
+
+    private val onForm = PhotoTarget(space, SubjectType.Plant, id(950), draft = true)
+
+    @Test
+    fun aTreatmentsPhotosGoOnThePlantTheyAreOf() = runBlocking {
+        withPhoto(id(77)).treat(ProblemRecords.thrips, TreatInput(PestTreatmentKind.Treated, day(-1), "Soap"), onForm, ProblemRecords.fern)
+
+        assertEquals(1, saves)
+        val treatment = all("pestTreatments").single()
+        val line = all("timeline").single()
+        assertEquals(treatment.text("id"), line.text("pestTreatmentId"))
+        assertEquals("Treated for thrips: Soap", line.text("text"))
+        assertEquals(listOf(id(77)), line.list("photoIds"))
+        val photo = session().load().cases.single { it.id == ProblemRecords.thrips }.photos.single()
+        assertEquals(id(77) to ProblemRecords.fern, photo.id to photo.plant.id)
+        assertEquals(treatment.text("id"), photo.treatmentId)
+    }
+
+    @Test
+    fun aNewCasesPhotosGoOnTheLineForWhereItWasFound() = runBlocking {
+        val form = CaseForm(
+            pest = Pest.Mealybugs, startedOn = day(-1), status = PestCaseStatus.Active, resolvedOn = null,
+            scope = PestScope.Everywhere, placeId = null, plantIds = emptyList(), foundOnPlantIds = emptyList(),
+            intervalDays = 7, notes = null,
+        )
+
+        val made = withPhoto(id(77)).openCase(form, null, onForm, ProblemRecords.fig)
+
+        assertEquals(1, saves)
+        assertEquals(listOf(ProblemRecords.fig), data("pestCases", made).list("foundOnPlantIds"))
+        assertEquals(listOf(id(77)), all("timeline").single().list("photoIds"))
+        val photo = session().load().cases.single { it.id == made }.photos.single()
+        assertEquals(ProblemRecords.fig to null, photo.plant.id to photo.treatmentId)
+    }
+
     @Test
     fun nothingNewGoesOnAPlantThatWasDeletedMeanwhile() = runBlocking {
         val opened = data("problems", ProblemRecords.yellow).toString()

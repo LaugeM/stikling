@@ -311,14 +311,18 @@ public partial class GoldenVectors
                 w.Wrote("pestCases", CaseId);
             }, item: Case(), treatments: [Treatment(50)], lines: [Line(60, plantA, Id(50), photo: true), Line(61, plantA)]);
 
-            async Task Open(string name, PestCase draft, bool follow) => await Example(name, "open", new
+            async Task Open(string name, PestCase draft, bool follow, Guid? photoPlant = null) => await Example(name, "open", new
             {
                 pest = draft.Pest, startedOn = draft.StartedOn, scope = draft.Scope, placeId = draft.PlaceId,
                 plantIds = draft.PlantIds.ToArray(), found = draft.FoundOnPlantIds.ToArray(), intervalDays = draft.IntervalDays,
-                notes = draft.Notes, plan = follow ? (Guid?)Id(40) : null
+                notes = draft.Notes, plan = follow ? (Guid?)Id(40) : null,
+                photoPlant, photos = photoPlant is null ? Array.Empty<Guid>() : [Id(33), Id(34)]
             }, async w =>
             {
                 draft.Id = w.Round.NextId();
+                // The form marks the plant on the photos as seen
+                if (photoPlant is { } shown && !draft.FoundOnPlantIds.Contains(shown))
+                    draft.FoundOnPlantIds.Add(shown);
                 if (follow)
                 {
                     draft.StartPlan(plan, draft.StartedOn);
@@ -328,6 +332,13 @@ public partial class GoldenVectors
                 var service = new PestFoundService(w.Cases, w.Lines, w.Round.Time);
                 w.Wrote("pestCases", draft.Id);
                 await service.SaveAsync(draft, [], [new Plant { Id = plantA }, new Plant { Id = plantB }], EnglishPest);
+                if (photoPlant is not { } plant)
+                    return;
+                await new PestPhotoService(w.Lines, w.Treatments, w.Cases, w.Round.Time)
+                    .AddToFoundLineAsync(draft, plant, [Id(33), Id(34)], EnglishPest);
+                // The app writes the line once, together with its photos
+                foreach (var line in w.Lines.Stored.Values)
+                    line.UpdatedAt = line.CreatedAt;
             });
             await Open("a new case on picked plants with a plan", new PestCase
             {
@@ -339,6 +350,16 @@ public partial class GoldenVectors
                 Id = Guid.Empty, Pest = Pest.FungusGnats, StartedOn = RoundDay, Scope = PestScope.Room, PlaceId = Id(70),
                 FoundOnPlantIds = [plantA], IntervalDays = 7
             }, follow: false);
+            await Open("a new case with photos of a plant that wasn't marked", new PestCase
+            {
+                Id = Guid.Empty, Pest = Pest.SpiderMites, StartedOn = RoundDay.AddDays(-1), Scope = PestScope.PickedPlants,
+                PlantIds = [plantA, plantB], FoundOnPlantIds = [plantA], IntervalDays = 4
+            }, follow: false, photoPlant: plantB);
+            await Open("a new case with photos of a plant that was marked", new PestCase
+            {
+                Id = Guid.Empty, Pest = Pest.Mealybugs, StartedOn = RoundDay, Scope = PestScope.Everywhere,
+                FoundOnPlantIds = [plantA, plantB], IntervalDays = 7
+            }, follow: false, photoPlant: plantA);
 
             async Task Edit(string name, PestCase item, Action<PestCase> change, object args, PestTreatment[]? done = null) =>
                 await Example(name, "edit", args, async w =>

@@ -1858,10 +1858,7 @@
         }
       ]
     },
-    "pest-case-photos": {
-      "web": "186397644043",
-      "leave": "The app can't add photos to a pest case yet, only to a problem."
-    },
+    "pest-case-photos": "same",
     "where-pests-when-have-nothing": {
       "web": "b24dc7dcba72",
       "question": {

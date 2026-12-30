@@ -1447,6 +1447,13 @@
               ]
             },
             {
+              "id": "pest-case-photos",
+              "question": "Can I add photos to a pest case?",
+              "answer": [
+                "Yes. When you open a case, or log a treatment or a check, add photos and pick which plant they show. They go on that plant's history and show on the case page. A treatment logged by mistake can be removed from its row on the case. Removing a treatment or deleting the case keeps the photos on the plant."
+              ]
+            },
+            {
               "id": "where-pests-when-have-nothing",
               "question": "Where do I find pests?",
               "answer": [

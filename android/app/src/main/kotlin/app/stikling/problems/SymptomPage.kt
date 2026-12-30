@@ -104,7 +104,7 @@ private fun CausePanel(nav: ProblemNav, cause: SymptomCause, known: SymptomConte
     Label(words.text(R.string.symptoms_look_at))
     SymptomWords.checks(cause.kind).forEach { LookAt(words.text(it)) }
     if (cause.kind == SymptomCauseKind.Pests && canOpenCase) {
-        SecondaryButton(words.text(R.string.symptoms_open_pest_case), nav.enabled, { nav.open("new:$plantId") })
+        SecondaryButton(words.text(R.string.symptoms_open_pest_case), nav.enabled, { nav.open(Pages.newCase(plantId)) })
     }
     // The facts that moved it up, in the words of their lines
     val why = cause.because.mapNotNull { fact -> known.lines.firstOrNull { it.kind == fact } }.map { SymptomWords.fact(words, it) }

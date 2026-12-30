@@ -3299,7 +3299,9 @@
           ],
           "intervalDays": 5,
           "notes": "On the new leaves",
-          "plan": "abcdef00-1234-4567-89ab-000000000040"
+          "plan": "abcdef00-1234-4567-89ab-000000000040",
+          "photoPlant": null,
+          "photos": []
         }
       },
       "expected": {
@@ -3475,7 +3477,9 @@
           ],
           "intervalDays": 7,
           "notes": null,
-          "plan": null
+          "plan": null,
+          "photoPlant": null,
+          "photos": []
         }
       },
       "expected": {
@@ -3545,6 +3549,431 @@
               "mentions": null,
               "edits": [],
               "id": "abcdef00-1234-4567-89ab-000000000111",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a new case with photos of a plant that wasn't marked",
+      "input": {
+        "action": "open",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "day": "2026-12-18",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113",
+          "abcdef00-1234-4567-89ab-000000000114",
+          "abcdef00-1234-4567-89ab-000000000115"
+        ],
+        "stored": {
+          "pestCases": [],
+          "pestTreatments": [],
+          "timeline": [],
+          "problems": [],
+          "treatmentRecipes": [
+            {
+              "name": "  Soap spray ",
+              "ingredients": [
+                {
+                  "name": "Soft soap",
+                  "amount": 10,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres"
+                }
+              ],
+              "method": "Shake well",
+              "keepsMonths": null,
+              "daysBeforeEating": 3,
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-28T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-28T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "treatmentPlans": [
+            {
+              "name": " Mite plan ",
+              "notes": null,
+              "steps": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000041",
+                  "daysAfter": 0,
+                  "what": "Shower",
+                  "recipeId": "abcdef00-1234-4567-89ab-000000000030",
+                  "notes": null
+                },
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000042",
+                  "daysAfter": 4,
+                  "what": "Spray",
+                  "recipeId": null,
+                  "notes": "Undersides"
+                }
+              ],
+              "repeatAfterDays": 14,
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "createdAt": "2026-11-28T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-28T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "args": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-17",
+          "scope": "PickedPlants",
+          "placeId": null,
+          "plantIds": [
+            "abcdef00-1234-4567-89ab-000000000001",
+            "abcdef00-1234-4567-89ab-000000000002"
+          ],
+          "found": [
+            "abcdef00-1234-4567-89ab-000000000001"
+          ],
+          "intervalDays": 4,
+          "notes": null,
+          "plan": null,
+          "photoPlant": "abcdef00-1234-4567-89ab-000000000002",
+          "photos": [
+            "abcdef00-1234-4567-89ab-000000000033",
+            "abcdef00-1234-4567-89ab-000000000034"
+          ]
+        }
+      },
+      "expected": {
+        "written": [
+          {
+            "kind": "pestCases",
+            "record": {
+              "pest": "SpiderMites",
+              "startedOn": "2026-12-17",
+              "status": "Active",
+              "resolvedOn": null,
+              "treatingAgainOn": null,
+              "scope": "PickedPlants",
+              "placeId": null,
+              "plantIds": [
+                "abcdef00-1234-4567-89ab-000000000001",
+                "abcdef00-1234-4567-89ab-000000000002"
+              ],
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000001",
+                "abcdef00-1234-4567-89ab-000000000002"
+              ],
+              "intervalDays": 4,
+              "notes": null,
+              "planId": null,
+              "planName": null,
+              "planSteps": [],
+              "planRepeatAfterDays": null,
+              "planStartedOn": null,
+              "planStoppedOn": null,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-17T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Spider mites found",
+              "lines": [
+                {
+                  "key": "PestFound",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "Pest.SpiderMites",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Pest",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": "abcdef00-1234-4567-89ab-000000000110",
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "occurredAt": "2026-12-17T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Spider mites found",
+              "lines": [
+                {
+                  "key": "PestFound",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "Pest.SpiderMites",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Pest",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000033",
+                "abcdef00-1234-4567-89ab-000000000034"
+              ],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": "abcdef00-1234-4567-89ab-000000000110",
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000112",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a new case with photos of a plant that was marked",
+      "input": {
+        "action": "open",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "day": "2026-12-18",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113",
+          "abcdef00-1234-4567-89ab-000000000114",
+          "abcdef00-1234-4567-89ab-000000000115"
+        ],
+        "stored": {
+          "pestCases": [],
+          "pestTreatments": [],
+          "timeline": [],
+          "problems": [],
+          "treatmentRecipes": [
+            {
+              "name": "  Soap spray ",
+              "ingredients": [
+                {
+                  "name": "Soft soap",
+                  "amount": 10,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres"
+                }
+              ],
+              "method": "Shake well",
+              "keepsMonths": null,
+              "daysBeforeEating": 3,
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-28T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-28T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "treatmentPlans": [
+            {
+              "name": " Mite plan ",
+              "notes": null,
+              "steps": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000041",
+                  "daysAfter": 0,
+                  "what": "Shower",
+                  "recipeId": "abcdef00-1234-4567-89ab-000000000030",
+                  "notes": null
+                },
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000042",
+                  "daysAfter": 4,
+                  "what": "Spray",
+                  "recipeId": null,
+                  "notes": "Undersides"
+                }
+              ],
+              "repeatAfterDays": 14,
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "createdAt": "2026-11-28T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-28T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "args": {
+          "pest": "Mealybugs",
+          "startedOn": "2026-12-18",
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "found": [
+            "abcdef00-1234-4567-89ab-000000000001",
+            "abcdef00-1234-4567-89ab-000000000002"
+          ],
+          "intervalDays": 7,
+          "notes": null,
+          "plan": null,
+          "photoPlant": "abcdef00-1234-4567-89ab-000000000001",
+          "photos": [
+            "abcdef00-1234-4567-89ab-000000000033",
+            "abcdef00-1234-4567-89ab-000000000034"
+          ]
+        }
+      },
+      "expected": {
+        "written": [
+          {
+            "kind": "pestCases",
+            "record": {
+              "pest": "Mealybugs",
+              "startedOn": "2026-12-18",
+              "status": "Active",
+              "resolvedOn": null,
+              "treatingAgainOn": null,
+              "scope": "Everywhere",
+              "placeId": null,
+              "plantIds": [],
+              "foundOnPlantIds": [
+                "abcdef00-1234-4567-89ab-000000000001",
+                "abcdef00-1234-4567-89ab-000000000002"
+              ],
+              "intervalDays": 7,
+              "notes": null,
+              "planId": null,
+              "planName": null,
+              "planSteps": [],
+              "planRepeatAfterDays": null,
+              "planStartedOn": null,
+              "planStoppedOn": null,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Change",
+              "text": "Mealybugs found",
+              "lines": [
+                {
+                  "key": "PestFound",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "Pest.Mealybugs",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Pest",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000033",
+                "abcdef00-1234-4567-89ab-000000000034"
+              ],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": "abcdef00-1234-4567-89ab-000000000110",
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Change",
+              "text": "Mealybugs found",
+              "lines": [
+                {
+                  "key": "PestFound",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "Pest.Mealybugs",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Pest",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": "abcdef00-1234-4567-89ab-000000000110",
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000112",
               "createdAt": "2026-12-18T07:15:42.1234567+00:00",
               "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
               "deletedAt": null
