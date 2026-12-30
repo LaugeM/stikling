@@ -81,7 +81,7 @@ class OrderSessionTest {
         val deleted = rows("files").single()
         assertTrue(deleted.data.containsKey("future"))
         assertTrue(app.stikling.core.sync.RecordStamp.read(deleted.json, TimeZone.UTC)?.deletedAt != null)
-        assertEquals(2, sent)
+        assertEquals(4, sent)
     }
 
     @Test
@@ -97,6 +97,7 @@ class OrderSessionTest {
         }
         assertTrue(fetched!!.contentEquals(pdf))
         assertTrue(media.fileUploads(space, null, 10).isEmpty())
+        assertTrue(runCatching { reader.rename(id(1), receipt.id, receipt.name, "Other.pdf") }.isFailure)
         assertTrue(runCatching { reader.delete(id(1), receipt.id) }.isFailure)
         assertTrue(media.hasFile(space, receipt.id))
         assertEquals(receipt, reader.list(id(1)).single())
