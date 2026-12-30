@@ -43,7 +43,8 @@ class TodayMemoriesScreenTest {
         fun photo(n: Int, date: String) = record("photos",
             """{"id":"${id(n)}","subjectId":"${id(1)}","takenAt":"${date}T12:00:00Z","description":"Photo $n","frame":{"x":0.2,"zoom":2}}""")
         val settings = record("settings", """{"id":"$SETTINGS_ID","dates":"YearFirst","future":7}""", owner.person)
-        store.saveLocal(plants + listOf(added, settings, photo(10, "2026-01-02"), photo(11, "2026-11-18")))
+        store.saveLocal(plants + listOf(added, photo(10, "2026-01-02"), photo(11, "2026-11-18")))
+        store.saveLocal(listOf(settings))
     }
 
     private fun read() = runBlocking {

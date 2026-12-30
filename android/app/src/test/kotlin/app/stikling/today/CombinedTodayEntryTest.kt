@@ -84,7 +84,7 @@ internal open class CombinedTodayApp(
                 media.putFetchedPhoto(space, photo, PhotoSize.Full, TestPhotos.jpeg())
             }
             rows += record("plants", """{"id":"${id(1)}","nickname":"Different fern"}""", collectionSpace(person.id, other))
-            store.saveFromServer(rows.map { ServerCopy(it, null) })
+            for (one in rows.groupBy { it.key.space }.values) store.saveFromServer(one.map { ServerCopy(it, null) })
         }
         super.onCreate()
     }

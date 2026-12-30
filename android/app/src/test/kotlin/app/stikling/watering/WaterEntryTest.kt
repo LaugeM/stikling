@@ -72,7 +72,7 @@ class WaterEntryTest {
         app.collectionView.value = CollectionView(revision = app.collectionView.value.revision + 1)
         val start = app.getString(R.string.round_start)
         ui.waitUntil("Start the watering round from Today", 15_000) {
-            runCatching { ui.onNode(hasScrollAction()).performScrollToNode(hasText(start)) }.isSuccess
+            runCatching { ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(start)) }.isSuccess
         }
         ui.onNodeWithText(start).performClick(); await("Which plants")
         ui.onNodeWithText("Start").performScrollTo().performClick(); await("How you check")

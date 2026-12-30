@@ -78,8 +78,10 @@ class MemoryEntryTest {
     }
 
     private fun bring(text: String) {
-        ui.waitUntil(20_000) { ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().size == 1 }
-        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text))
+        // The list is there before its rows are read
+        ui.waitUntil("Today shows $text", 20_000) {
+            runCatching { ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text)) }.isSuccess
+        }
     }
     private fun row(id: Int) = app.getString(id).also(::bring)
 

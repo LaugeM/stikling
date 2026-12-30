@@ -64,7 +64,7 @@ class TodayButtonLaunchTest {
                     for (week in 1..9) rows += RawRecord.read(MainSpaces.collection, "careLogs",
                         """{"id":"${TodayRecords.id(400+i*10+week)}","plantId":"$plant","kind":"Watered","occurredOn":"${offset(i - 7*week)}"}""")
                 }
-                db.saveLocal(rows)
+                for (one in rows.groupBy { it.key.space }.values) db.saveLocal(one)
                 app.sync.localWrite(app.sync.active())
             }
         }
@@ -124,8 +124,8 @@ class TodayButtonLaunchTest {
         val plant = TodayRecords.id(377)
         val store = runBlocking {
             app.records.open().also {
+                it.saveLocal(listOf(RawRecord.read(MainSpaces.person, "settings", """{"id":"$SETTINGS_ID","photoReminder":true}""")))
                 it.saveLocal(listOf(
-                    RawRecord.read(MainSpaces.person, "settings", """{"id":"$SETTINGS_ID","photoReminder":true}"""),
                     RawRecord.read(MainSpaces.collection, "plants", """{"id":"$plant","nickname":"Paper"}"""),
                     RawRecord.read(MainSpaces.collection, "propagations", """{"id":"${TodayRecords.id(378)}","nickname":"Glass"}"""),
                 ))
