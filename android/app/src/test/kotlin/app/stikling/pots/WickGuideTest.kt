@@ -1,6 +1,10 @@
 package app.stikling.pots
 
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.TextField
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
@@ -31,7 +35,12 @@ class WickGuideTest {
     private fun show() {
         app.activityRule.scenario.onActivity { activity ->
             activity.setContent {
-                StiklingTheme { WickGuideLink() }
+                StiklingTheme {
+                    Column {
+                        TextField("Pot name", {})
+                        WickGuideLink()
+                    }
+                }
             }
         }
     }
@@ -79,11 +88,13 @@ class WickGuideTest {
     @Test
     fun dismissingTheSheetClosesIt() {
         show()
+        app.onNodeWithText("Pot name").performClick().assertIsFocused()
         app.onNodeWithText("How wick watering works").performClick()
         waitFor("Watering through a wick")
 
         app.onNodeWithText("Back").performClick()
         waitForGone("Watering through a wick")
+        app.onNodeWithText("Pot name").assertIsNotFocused()
         app.onNodeWithText("How wick watering works").assertIsDisplayed()
     }
 

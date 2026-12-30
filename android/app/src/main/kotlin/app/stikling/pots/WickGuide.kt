@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.stikling.R
@@ -36,7 +37,11 @@ private const val WICK = "wick-watering"
 internal fun WickGuideLink() {
     // The guides opened from each other, with the one that is shown last. Empty while the sheet is closed.
     var guides by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    LinkButton(stringResource(R.string.wick_guide_link), onClick = { guides = listOf(WICK) })
+    val focus = LocalFocusManager.current
+    LinkButton(stringResource(R.string.wick_guide_link), onClick = {
+        focus.clearFocus(force = true)
+        guides = listOf(WICK)
+    })
     if (guides.isNotEmpty()) GuideSheet(guides, { guides = it })
 }
 
