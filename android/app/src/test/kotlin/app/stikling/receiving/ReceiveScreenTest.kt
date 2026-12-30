@@ -94,16 +94,16 @@ class ReceiveScreenTest {
     @Volatile private var hold: CountDownLatch? = null
     private val api = SharedCopies { url ->
         object : HttpURLConnection(url) {
-            @Volatile private var waiting: CountDownLatch? = null
-            private var closed = false
+            @Volatile private var closed = false
             override fun connect() {}
-            override fun disconnect() { if (waiting != null) { closed = true; waiting?.countDown() } }
+            override fun disconnect() { closed = true }
             override fun usingProxy() = false
             override fun getResponseCode(): Int {
                 if (url.path.endsWith("/copy")) return 200
+                // Closing one connection must not let the others go on. A preview image can wait here beside the save.
                 hold?.let {
-                    waiting = it
-                    it.await(20, TimeUnit.SECONDS)
+                    val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+                    while (!closed && System.nanoTime() < end && !it.await(20, TimeUnit.MILLISECONDS)) Unit
                     if (closed) throw IOException("closed")
                 }
                 return 503
