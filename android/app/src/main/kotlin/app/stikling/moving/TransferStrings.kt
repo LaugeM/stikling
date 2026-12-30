@@ -4,6 +4,7 @@ import app.stikling.R
 
 /** Copy from matching .resx files; Gate and Changed are the two local access/concurrency messages. */
 internal val transferStrings:Map<String,Int> = mapOf(
+    "QuickAdd" to R.string.quick_title,
     "Account.CantAddNoName" to R.string.r7_transfer_account_cantaddnoname,
     "Account.FieldAboutIt" to R.string.r7_transfer_account_fieldaboutit,
     "Account.FieldAboutLine" to R.string.r7_transfer_account_fieldaboutline,

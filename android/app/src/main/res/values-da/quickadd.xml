@@ -1,0 +1,14 @@
+<resources>
+    <string name="quick_title">Hurtig tilføjelse</string>
+    <string name="quick_names">Navne</string>
+    <string name="quick_placeholder">Alocasia zebrina, svigermors tunge, Monstera deliciosa \'Thai Constellation\'</string>
+    <string name="quick_hint">Én plante pr. linje, eller med komma imellem. Det der står efter et kendt navn, kommer med i noterne.</string>
+    <string name="quick_roomhint">Rummet gælder for alle de planter du tilføjer her.</string>
+    <string name="quick_havethis">Den har du allerede</string>
+    <string name="quick_remove">Fjern %1$s</string>
+    <string name="quick_add_one">Tilføj %1$s plante</string>
+    <string name="quick_add_other">Tilføj %1$s planter</string>
+    <string name="quick_add">Tilføj planter</string>
+    <string name="quick_pick">Vælg et rum eller en plads</string>
+    <string name="quick_failed">Listen kunne ikke læses eller gemmes. Prøv igen.</string>
+</resources>

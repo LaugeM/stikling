@@ -25,6 +25,7 @@ import app.stikling.crosses.pagesOfRemoved
 import app.stikling.sellers.SellersScreen
 import app.stikling.CollectionView
 import app.stikling.LeaveDialog
+import app.stikling.quickadd.QuickAddScreen
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.TransferPage
@@ -122,6 +123,7 @@ internal fun OpenPages(
     backLabel: Int,
     /** Where the figures on Your collection lead. */
     lists: CollectionLists? = null,
+    quickAdded: (() -> Unit)? = null,
     show: (List<String>) -> Unit,
 ) {
     // A page keeps where it was read to and what was typed on it while another one is on top
@@ -178,6 +180,8 @@ internal fun OpenPages(
                     R.string.round_back_today_button -> R.string.today
                     else -> label
                 }, back, open)
+            "quick-add" -> QuickAddScreen(view,
+                if (previousKind == "new") R.string.plant_form_add else R.string.plants, back, quickAdded ?: back)
             "room-list" -> RoomsScreen(view, onBack = back, backLabel = label, openPage = open)
             "stocktake" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
@@ -233,7 +237,9 @@ internal fun OpenPages(
                 val subject = if (isNew) nameOfPage(about).let { PlantFormSubject(formId, true, about.ifEmpty { null }.takeIf { _ -> it == null }, name = it) }
                     else PlantFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
-                else PlantFormRoute(app, subject, formId, active, view.revision, label, openFeeds = { open("feeds:") }, leave = back, saved = {
+                else PlantFormRoute(app, subject, formId, active, view.revision, label, openFeeds = { open("feeds:") },
+                    quickAdd = if (isNew && about.isEmpty() && pages.size == 1 && quickAdded != null) ({ open("quick-add:") }) else null,
+                    leave = back, saved = {
                     // A new plant is shown where its form was
                     close(if (isNew) "plant:$formId" else null)
                 })

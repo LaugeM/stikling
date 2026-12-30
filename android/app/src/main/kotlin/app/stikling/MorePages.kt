@@ -52,6 +52,7 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Collection, R.string.receive_title, ReceivePage()),
     MoreEntry(MoreGroup.Collection, R.string.prop_tl_kind_flowering, FloweringPage),
     MoreEntry(MoreGroup.Collection, R.string.collection_title, YourCollectionPage),
+    MoreEntry(MoreGroup.Collection, R.string.quick_title, QuickAddPage, editorOnly = true),
     MoreEntry(MoreGroup.Collection, R.string.today_stocktake, MoreDestination.Stocktake, editorOnly = true),
     MoreEntry(MoreGroup.Collection, R.string.more_year, YearDestination),
     MoreEntry(MoreGroup.Collection, R.string.plant_form_tags, TagsPage, editorOnly = true),
