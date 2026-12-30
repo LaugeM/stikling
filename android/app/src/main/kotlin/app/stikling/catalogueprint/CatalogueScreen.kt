@@ -460,7 +460,8 @@ internal fun paperLines(
                     PlantStatus.Sold -> resources.getString(R.string.plants_status_sold)
                     PlantStatus.Active -> null
                 }
-                if (label != null && row.leftOn != null) "$label · ${dates.day(row.leftOn)}"
+                val leftOn = row.leftOn
+                if (label != null && leftOn != null) "$label · ${dates.day(leftOn)}"
                 else label
             }
             lines.add(CataloguePaperLine.Row(
@@ -475,8 +476,9 @@ internal fun paperLines(
                 left = left,
             ))
         }
-        if (choices.showPrice && group.priceTotal != null) {
-            val total = showMoney(group.priceTotal, language)
+        val groupTotal = group.priceTotal
+        if (choices.showPrice && groupTotal != null) {
+            val total = showMoney(groupTotal, language)
             val text = if (group.pricedCount < group.rows.size) {
                 resources.getString(R.string.catalogueprint_total, total) + " " +
                     resources.getString(R.string.catalogueprint_priced_of, group.pricedCount, group.rows.size)
@@ -487,8 +489,9 @@ internal fun paperLines(
         }
     }
 
-    if (choices.showPrice && view.priceTotal != null) {
-        val total = showMoney(view.priceTotal, language)
+    val viewTotal = view.priceTotal
+    if (choices.showPrice && viewTotal != null) {
+        val total = showMoney(viewTotal, language)
         val plantCount = view.count - view.goneListed
         val text = if (view.pricedCount < plantCount) {
             resources.getString(R.string.catalogueprint_total, total) + " " +
