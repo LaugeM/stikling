@@ -1,5 +1,6 @@
 package app.stikling.photos
 
+import app.stikling.R
 import app.stikling.Restart
 import app.stikling.scrollFar
 import app.stikling.assertKept
@@ -308,7 +309,7 @@ class AddPhotosScreenTest {
             it.onRequestPermissionsResult(
                 checkNotNull(asked), arrayOf(access), intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED))
         }
-        assertEquals(app.getString(app.stikling.R.string.camera_denied), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        assertEquals(app.getString(R.string.camera_denied), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
         scenario.onActivity { assertEquals(null, shadowOf(it).nextStartedActivityForResult) }
 
         ask()
