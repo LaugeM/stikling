@@ -39,8 +39,8 @@ internal class PlantPageViewModel(
     val copy: SheetCopy, private val restoredSheet: String?,
     private val clock: Clock = Clock.System,
 ) : ViewModel(), PlantPageActions {
-    private val zone = TimeZone.currentSystemDefault()
-    private val mutableState = MutableStateFlow(PlantPageState(today = clock.now().toLocalDateTime(zone).date))
+    private var observedZone = TimeZone.currentSystemDefault()
+    private val mutableState = MutableStateFlow(PlantPageState(today = clock.now().toLocalDateTime(observedZone).date))
     val state: StateFlow<PlantPageState> = mutableState.asStateFlow()
 
     private var session: PlantPageSession? = null
@@ -48,6 +48,7 @@ internal class PlantPageViewModel(
 
     /** Reads the page again, for a new revision of the collection or after an error. */
     fun refresh() {
+        observedZone = TimeZone.currentSystemDefault()
         loading?.cancel()
         loading = viewModelScope.launch {
             try {
@@ -61,13 +62,19 @@ internal class PlantPageViewModel(
         }
     }
 
+    /** Refresh only on a day or zone change, not on every system minute tick. */
+    fun timePassed() {
+        val zone = TimeZone.currentSystemDefault()
+        if (zone != observedZone || clock.now().toLocalDateTime(zone).date != state.value.today) refresh()
+    }
+
     private suspend fun session() = session ?: PlantPageSession(
-        app.records.open(), clock, zone, language, plantId, active,
+        app.records.open(), clock, observedZone, language, plantId, active,
         isCurrent = { app.sync.state.value.active == active },
         saved = { app.sync.localWrite(active) },
         changed = ::publish, failed = ::log,
         potName = { potName(it, inches = false, app.resources) }, question = question,
-        sheetCopy = copy, restoredSheet = restoredSheet,
+        sheetCopy = copy, restoredSheet = restoredSheet, currentZone = { TimeZone.currentSystemDefault() },
     ).also { session = it }
 
     // Changes come from the thread that made them, so the newest state is set one at a time
@@ -97,9 +104,9 @@ internal class PlantPageViewModel(
     override fun undoWatering(logId: String) = write { undoWatering(logId) }
     override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice) =
         write { addNote(text, day, measures, id, bringBack) }
-    override fun checkName(day: LocalDate, how: String?, photoId: String?) = write { checkName(day, how, photoId) }
-    override fun logCare(entry: PlantCareEntry) = write { logCare(entry) }
-    override fun logReservoir(level: Int, day: LocalDate, notes: String?) = write { logReservoir(level, day, notes) }
+    override fun checkName(day: LocalDate, how: String?, photoId: String?, opening: String) = write { checkName(day, how, photoId, opening) }
+    override fun logCare(entry: PlantCareEntry, opening: String) = write { logCare(entry, opening) }
+    override fun logReservoir(level: Int, day: LocalDate, notes: String?, opening: String) = write { logReservoir(level, day, notes, opening) }
     override fun correcting(entryId: String?) = write { correcting(entryId) }
     override fun correctCare(logId: String, was: (DiaryCare) -> PlantCareEntry, correct: (DiaryCare) -> PlantCareEntry) =
         write { correctCare(logId, was, correct) }
@@ -123,9 +130,9 @@ internal interface PlantPageActions {
     fun undoWatering(logId: String)
     fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice)
     /** A check of an unsure name, kept as a new row. The name itself is not changed. */
-    fun checkName(day: LocalDate, how: String?, photoId: String?) {}
-    fun logCare(entry: PlantCareEntry)
-    fun logReservoir(level: Int, day: LocalDate, notes: String?)
+    fun checkName(day: LocalDate, how: String?, photoId: String?, opening: String) {}
+    fun logCare(entry: PlantCareEntry, opening: String)
+    fun logReservoir(level: Int, day: LocalDate, notes: String?, opening: String)
     /** What a correction asks before it is saved over something newer. */
     val question: FormQuestion
     /** The sheet that corrects an entry was opened, or closed when null. */

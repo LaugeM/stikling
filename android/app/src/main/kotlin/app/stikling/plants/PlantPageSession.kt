@@ -1,6 +1,7 @@
 package app.stikling.plants
 
 import app.stikling.ActiveRecords
+import app.stikling.core.edits.createFromSheet
 import app.stikling.core.edits.AskFirst
 import app.stikling.core.edits.EditBase
 import app.stikling.core.edits.EditsDontFit
@@ -40,6 +41,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.guid
 import app.stikling.core.today.NoteCorrections
 import app.stikling.core.today.NoteShown
 import app.stikling.core.today.OpenedEntry
@@ -142,7 +144,7 @@ internal data class CorrectedEntry(val entry: DiaryEntry, val day: LocalDate, va
 internal class PlantPageSession(
     private val store: RecordStore,
     private val clock: Clock,
-    private val zone: TimeZone,
+    zoneAtOpening: TimeZone,
     private val language: String,
     private val plantId: String,
     private val active: ActiveRecords,
@@ -157,7 +159,10 @@ internal class PlantPageSession(
     private val question: FormQuestion = FormQuestion(),
     private val sheetCopy: SheetCopy? = null,
     restoredSheet: String? = null,
+    private val currentZone: () -> TimeZone = { zoneAtOpening },
 ) {
+    private val zone: TimeZone get() = currentZone()
+
     @Volatile
     var state = PlantPageState(today = today(), signedIn = active.login != null)
         private set
@@ -165,7 +170,7 @@ internal class PlantPageSession(
     private val space = active.space
     // With no account everything is the person's own
     private val role = if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
-    private val reader = PlantReader(store, space, zone)
+    private val reader get() = PlantReader(store, space, zone)
     private val key = RecordKey(space, RecordKinds.plants.name, plantId)
     private val reading = Mutex()
 
@@ -348,25 +353,35 @@ internal class PlantPageSession(
         writes to watering(writes)
     }
 
-    suspend fun logCare(entry: PlantCareEntry) = write { context ->
-        val writes = careWrites(context).logMany(listOf(plantId), entry).writes
-        writes to if (entry.ownKindId == null && (entry.kind == CareKind.Watered || entry.kind == CareKind.ToppedUp)) watering(writes)
-            else JustSaved.Care
+    suspend fun logCare(entry: PlantCareEntry, opening: String = newId()) = write { context ->
+        val writes = store.createFromSheet(context, RecordKinds.careLogs, opening) { own ->
+            careWrites(own).logMany(listOf(plantId), entry).writes
+        }
+        writes to if (entry.ownKindId == null && (entry.kind == CareKind.Watered || entry.kind == CareKind.ToppedUp)) {
+            if (writes.isNotEmpty()) watering(writes) else wateringReceipt(context, entry.kind, opening)
+        } else JustSaved.Care
     }
 
-    suspend fun logReservoir(level: Int, day: LocalDate, notes: String?) = write { context ->
-        careWrites(context).logReservoir(plantId, level, language == "da", day, notes) to JustSaved.Care
+    suspend fun logReservoir(level: Int, day: LocalDate, notes: String?, opening: String = newId()) = write { context ->
+        store.createFromSheet(context, RecordKinds.careLogs, opening) { own ->
+            careWrites(own).logReservoir(plantId, level, language == "da", day, notes)
+        } to JustSaved.Care
     }
 
     /** A check of an unsure name, kept as a new row. The name itself is not changed. */
-    suspend fun checkName(day: LocalDate, how: String?, photoId: String?) = write { context ->
-        val plants = list(RecordKinds.plants)
-        val plant = plants.firstOrNull { it.key == key && !it.isDeleted() } ?: throw RecordGoneException()
-        // The name can have become sure since the page was read
-        if (!NameChecks.needsChecking(RecordReader(zone).decode<Plant>(plant.data)?.nameQualifier)) throw NameChangedException()
-        val check = NameWrites.appendCheck(plants, list(RecordKinds.photos), plantId, day, how, photoId, context, role)
-        val kept = (check.record.data.webField("photoId") as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
-        listOf<RecordWrite>(check) to JustSaved.NameCheck(photoId != null && kept == null)
+    suspend fun checkName(day: LocalDate, how: String?, photoId: String?, opening: String = newId()) = write { context ->
+        require(active.canEdit)
+        val writes = store.createFromSheet(context, RecordKinds.nameChecks, opening) { own ->
+            val plants = list(RecordKinds.plants)
+            val plant = plants.firstOrNull { it.key == key && !it.isDeleted() } ?: throw RecordGoneException()
+            // The name can have become sure since the page was read.
+            if (!NameChecks.needsChecking(RecordReader(zone).decode<Plant>(plant.data)?.nameQualifier)) throw NameChangedException()
+            listOf(NameWrites.appendCheck(plants, list(RecordKinds.photos), plantId, day, how, photoId, own, role))
+        }
+        val record = (writes.firstOrNull() as? RecordWrite.New)?.record
+            ?: store.find(RecordKey(space, RecordKinds.nameChecks.name, opening))
+        val kept = (record?.data?.webField("photoId") as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+        writes to JustSaved.NameCheck(photoId != null && kept == null)
     }
 
     /**
@@ -476,6 +491,33 @@ internal class PlantPageSession(
         return JustSaved.Watering(logs.first().key.id, logs.firstNotNullOfOrNull {
             (it.data["feedName"] as? JsonPrimitive)?.contentOrNull
         })
+    }
+
+    /** Recover the receipt from the unchanged, already saved event, with no writes.
+     * The same planner used by Undo also checks the rights to all of its entries, including an attached feed.
+     */
+    private suspend fun wateringReceipt(context: WriteContext, kind: CareKind, opening: String): JustSaved {
+        val key = RecordKey(space, RecordKinds.careLogs.name, requireNotNull(guid(opening)))
+        val row = store.find(key) ?: return JustSaved.Care
+        fun field(name: String) = (row.data.webField(name) as? JsonPrimitive)?.contentOrNull
+        if (row.isDeleted() || guid(field("plantId")) != guid(plantId) || field("ownKindId") != null ||
+            !kind.name.equals(field("kind"), ignoreCase = true)) return JustSaved.Care
+
+        val undo = try {
+            careWrites(context).undoWatering(key.id)
+        } catch (_: IllegalArgumentException) {
+            // A helper cannot undo another person's watering or its attached feed.
+            return JustSaved.Care
+        }
+        if (undo.none { it is RecordWrite.Edit && it.key == key }) return JustSaved.Care
+
+        var withFeed: String? = field("feedName")
+        if (withFeed == null) for (edit in undo.filterIsInstance<RecordWrite.Edit>()) {
+            val attached = store.find(edit.key) ?: continue
+            withFeed = (attached.data.webField("feedName") as? JsonPrimitive)?.contentOrNull
+            if (withFeed != null) break
+        }
+        return JustSaved.Watering(key.id, withFeed)
     }
 
     private suspend fun list(kind: RecordKind): List<RawRecord> = store.list(space, kind.name)

@@ -67,6 +67,16 @@ class NameChecksTest {
     private var made = 0
     private var told = 0
 
+    @Test
+    fun aRestoredSheetCannotAppendItsNameCheckTwice() = runBlocking {
+        store.put("plants", unsure)
+        assertTrue(page().checkName(day(0), "key", null, id(71)))
+        assertTrue(page().checkName(day(0), "key", null, id(71)))
+        assertEquals(1, rows("nameChecks").size)
+        assertTrue(page().checkName(day(0), "key", null, id(72)))
+        assertEquals(2, rows("nameChecks").size)
+    }
+
     private val unsure = """{"id":"${id(1)}","nickname":"Fern","nameQualifier":"Cf"}"""
     private val sure = """{"id":"${id(1)}","nickname":"Fern"}"""
     private val helper = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Helper)
@@ -224,6 +234,7 @@ class NameChecksTest {
 @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class NameChecksScreenTest {
+    private val submissions = mutableListOf<String>()
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
     private val app get() = ui.activity.application as StiklingApplication
     private val asked = mutableListOf<String>()
@@ -236,9 +247,9 @@ class NameChecksScreenTest {
         override fun water(kind: CareKind) = Unit
         override fun undoWatering(logId: String) = Unit
         override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice) = Unit
-        override fun checkName(day: LocalDate, how: String?, photoId: String?) { asked += "check $day $how $photoId" }
-        override fun logCare(entry: PlantCareEntry) = Unit
-        override fun logReservoir(level: Int, day: LocalDate, notes: String?) = Unit
+        override fun checkName(day: LocalDate, how: String?, photoId: String?, opening: String) { submissions += opening; asked += "check $day $how $photoId" }
+        override fun logCare(entry: PlantCareEntry, opening: String) = Unit
+        override fun logReservoir(level: Int, day: LocalDate, notes: String?, opening: String) = Unit
         override val question = FormQuestion()
         override fun correcting(entryId: String?) = Unit
         override fun correctCare(logId: String, was: (DiaryCare) -> PlantCareEntry, correct: (DiaryCare) -> PlantCareEntry) = Unit
@@ -317,6 +328,19 @@ class NameChecksScreenTest {
         button("All checks (2)").performClick()
         ui.onNodeWithText("Someone who knows", substring = true).assertExists()
         ui.onNodeWithText("The photo is no longer here").assertExists()
+    }
+
+    @Test
+    fun retryingTheSameSheetKeepsItsKeyButChangingTheMethodIsANewEntry() {
+        show(NameCheckHistory(true, emptyList()), plant = ",\"nameQualifier\":\"Cf\"")
+        button("Check the name").performScrollTo().performClick()
+        button("Save").performClick()
+        // The fake got the first request but returned no completion; the sheet stays open.
+        button("Save").performClick()
+        ui.runOnIdle { assertEquals(submissions[0], submissions[1]) }
+        ui.onNodeWithText("A key").performClick()
+        button("Save").performClick()
+        ui.runOnIdle { assertTrue(submissions[0] != submissions[2]) }
     }
 
     @Test
