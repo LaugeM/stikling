@@ -36,4 +36,5 @@
     <string name="publish_photos">Viste billeder (%1$d af %2$d)</string>
     <string name="publish_photo">Billede %1$d</string>
     <string name="publish_access">Tjek, at du er logget ind og har adgang til at redigere samlingen.</string>
+    <string name="publish_individual_hint">Alle synkroniserede billeder af planten eller stiklingen kommer med, også dem du har skjult på samlingssider. Billeder fra roddannelsen kan også komme med. Tjek billeder og eventuelle noter for private oplysninger, før du deler.</string>
 </resources>

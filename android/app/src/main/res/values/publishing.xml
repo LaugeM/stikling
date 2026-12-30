@@ -36,4 +36,5 @@
     <string name="publish_photos">Photos shown (%1$d of %2$d)</string>
     <string name="publish_photo">Photo %1$d</string>
     <string name="publish_access">Check your sign-in and permission to edit this collection.</string>
+    <string name="publish_individual_hint">All synced photos of this plant or cutting are included, even those hidden on collection pages. This can include earlier rooting photos. Check photos and any notes for private details before sharing.</string>
 </resources>

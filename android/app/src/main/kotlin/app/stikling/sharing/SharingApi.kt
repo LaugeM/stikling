@@ -91,7 +91,7 @@ internal class SharingApi(
     }
 
     private fun page(data: String, filtered: Boolean) = json.decodeFromString<PublicPage>(data).also {
-        Uuid.parse(it.id)
+        require(Uuid.parse(it.id).toString() == it.id)
         require((it.filter != null) == filtered && it.url.startsWith("https://share.stikling.app/"))
         require(it.namedUrl == null || it.namedUrl.startsWith("https://share.stikling.app/@"))
         require(it.layout in listOf("Shelves", "LongPage", "PhotoWall") && it.order in listOf("Newest", "Name"))
@@ -151,8 +151,8 @@ internal class SharingApi(
             else -> error("Unknown subject")
         }
         return json.decodeFromJsonElement<ShareLink>(JsonObject(raw + ("subjectType" to JsonPrimitive(type)))).also {
-            Uuid.parse(it.id)
-            Uuid.parse(it.subjectId)
+            require(Uuid.parse(it.id).toString() == it.id)
+            require(Uuid.parse(it.subjectId).toString() == it.subjectId)
             require(it.url.startsWith("https://share.stikling.app/"))
         }
     }

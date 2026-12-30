@@ -135,7 +135,7 @@ internal fun SharingScreen(active: ActiveRecords, back: () -> Unit, id: String? 
         }
         val page = data?.pages?.find { it.id == selected }
         BackHandler(enabled = page != null) { selected = null }
-        key(selected, error != 0) { Page {
+        key(selected) { Page {
             BackButton(stringResource(if (page != null) R.string.publish_title else if (id == null) R.string.more else R.string.back),
                 { if (page != null) selected = null else back() })
             Title(stringResource(if (id == null) R.string.publish_title else R.string.publish_link))

@@ -85,6 +85,7 @@ internal fun LinkScreen(
             preview = loadLinkPreview(
                 store, space, subjectId, propagation, TimeZone.currentSystemDefault(), unnamed, nameUnknown
             )
+            loadFailed = preview == null
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -132,13 +133,14 @@ internal fun LinkScreen(
                     if (propagation) R.string.link_screen_note_propagation else R.string.link_screen_note_plant
                 ))
                 SwitchRow(stringResource(R.string.link_screen_show_notes), showNotes) { showNotes = it }
+                Hint(stringResource(R.string.publish_individual_hint))
                 if (shown.isNotEmpty()) {
                     Text(
                         pluralStringResource(R.plurals.link_screen_publish_warning, shown.size, shown.size),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                if (confirmingCreate) {
+                if (confirmingCreate && page != null) {
                     ConfirmCard(
                         text = stringResource(
                             if (propagation) R.string.link_screen_create_confirm_propagation
