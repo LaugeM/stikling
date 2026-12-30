@@ -789,14 +789,17 @@ internal fun StiklingApp(
                                 is MoreDestination.CollectionPage -> {
                                     // Keep drafts across role changes. The keys must also match after a process restart.
                                     val route = remember(destination) { Json.encodeToString(MoreDestination.serializer(), destination) }
-                                    key(collection.space.owner.name, collection.space.id, route) {
-                                        destination.Content(MorePageContext(
-                                            collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
-                                            addPlant = { selectTab(Tab.Plants, newPlant = true) },
-                                            addBatch = { selectTab(Tab.Propagate, newPropagation = true) },
-                                            showPlants = { selectTab(Tab.Plants, figure = true) },
-                                            showPropagations = { selectTab(Tab.Propagate, figure = true) },
-                                        ))
+                                    val menuLabel = if (more.previous is MoreDestination.ReadingPage) R.string.back else R.string.more
+                                    CompositionLocalProvider(LocalMenuLabel provides menuLabel) {
+                                        key(collection.space.owner.name, collection.space.id, route) {
+                                            destination.Content(MorePageContext(
+                                                collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
+                                                addPlant = { selectTab(Tab.Plants, newPlant = true) },
+                                                addBatch = { selectTab(Tab.Propagate, newPropagation = true) },
+                                                showPlants = { selectTab(Tab.Plants, figure = true) },
+                                                showPropagations = { selectTab(Tab.Propagate, figure = true) },
+                                            ))
+                                        }
                                     }
                                 }
                             }

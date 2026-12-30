@@ -147,7 +147,7 @@
           "page": "pests"
         },
         {
-          "text": "Money: under Supplies, see what your plants and supplies have cost per year, and what you brought in from plants and cuttings you sold. Type the price when you sell a plant or give cuttings away. A plant's page also shows what it cost and what its cuttings brought in.",
+          "text": "Money: under Supplies, see what your plants and supplies have cost per year, and what you brought in from plants and cuttings you sold. Type the price when you sell a plant or give cuttings away.",
           "page": "money"
         },
         {
@@ -160,7 +160,7 @@
           "text": "Weigh a pot when it is dry and just after watering, so you or a plant-sitter can check it by lifting it."
         },
         {
-          "text": "Note how much you harvested, in grams or pieces, and see the year's total on the plant."
+          "text": "Note how much you harvested, in grams or pieces."
         },
         {
           "text": "A cutting in water can remind you to change the water every few days, and the results page compares how often you changed it."
@@ -172,7 +172,7 @@
           "text": "A watering or a water change on a cutting can carry one of your saved feeds, like rooting water."
         },
         {
-          "text": "Light, temperature and humidity readings for a room or spot, with a curve, and shown on the plants that stand there.",
+          "text": "Light, temperature and humidity readings for a room or spot.",
           "page": "rooms"
         },
         {
@@ -255,7 +255,7 @@
           "page": "pots"
         },
         {
-          "text": "Shelf photos: take a photo of a shelf or a room and put a dot on each plant. Tap a dot to see which plant it is. The photo also shows on the history of each plant in it.",
+          "text": "Shelf photos: take a photo of a shelf or a room and put a dot on each plant. Tap a dot to see which plant it is.",
           "page": "shelf"
         },
         {
@@ -281,7 +281,7 @@
           "page": "orders"
         },
         {
-          "text": "Plants and cuttings say which generation they are, like 3rd generation from the kitchen Monstera, on the page and in the family tree."
+          "text": "The family tree says which generation each plant and cutting is, and a plant's printed story says it too, like 3rd generation from the kitchen Monstera."
         }
       ]
     },

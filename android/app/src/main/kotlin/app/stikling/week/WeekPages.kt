@@ -1,5 +1,6 @@
 package app.stikling.week
 
+import app.stikling.LocalMenuLabel
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -188,7 +189,7 @@ internal fun WeekBody(read: WeekRead?, flowers: Boolean, lang: String, editor: B
         if (cancelAsk && dirty && !busy) LeaveDialog(stay = { cancelAsk = false }, leave = close)
     }
     SettingsPage {
-        BackButton(stringResource(R.string.more), back, enabled = !busy)
+        BackButton(stringResource(LocalMenuLabel.current), back, enabled = !busy)
         Title(stringResource(if (flowers) R.string.prop_tl_kind_flowering else R.string.week_flowering_week_title))
         Announced { if (readError) Text(stringResource(R.string.problems_app_read_failed)) }
         if (readError) {

@@ -318,7 +318,21 @@
       "web": "65807bceec14",
       "leave": "Only about the web app."
     },
-    "Nov2026Money": "same",
+    "Nov2026Money": {
+      "web": "32c50e7ceb22",
+      "en": [
+        [
+          " A plant's page also shows what it cost and what its cuttings brought in.",
+          ""
+        ]
+      ],
+      "da": [
+        [
+          " En plantes side viser også hvad den kostede, og hvad dens stiklinger har indbragt.",
+          ""
+        ]
+      ]
+    },
     "Nov2026Release": "same",
     "Nov2026WaterType": {
       "web": "dd1fbda4763d",
@@ -336,11 +350,39 @@
       ]
     },
     "Nov2026WeighPot": "same",
-    "Nov2026HarvestAmount": "same",
+    "Nov2026HarvestAmount": {
+      "web": "5b9670cff598",
+      "en": [
+        [
+          ", and see the year's total on the plant.",
+          "."
+        ]
+      ],
+      "da": [
+        [
+          ", og se årets samlede høst på planten.",
+          "."
+        ]
+      ]
+    },
     "Nov2026WaterChange": "same",
     "Nov2026ReadyBy": "same",
     "Nov2026PropagationFeed": "same",
-    "Nov2026Readings": "same",
+    "Nov2026Readings": {
+      "web": "7730ad9d08a3",
+      "en": [
+        [
+          ", with a curve, and shown on the plants that stand there.",
+          "."
+        ]
+      ],
+      "da": [
+        [
+          ", og se dem som en kurve og på de planter der står der.",
+          "."
+        ]
+      ]
+    },
     "Nov2026RoomPage": {
       "web": "80b2f433cca8",
       "leave": "The app doesn't have this yet."
@@ -512,7 +554,21 @@
       "leave": "Only about the web app."
     },
     "Nov2026PotOutsideSize": "same",
-    "Nov2026ShelfPhotos": "same",
+    "Nov2026ShelfPhotos": {
+      "web": "7d7606aa96cd",
+      "en": [
+        [
+          " The photo also shows on the history of each plant in it.",
+          ""
+        ]
+      ],
+      "da": [
+        [
+          " Billedet står også i historikken for hver plante på det.",
+          ""
+        ]
+      ]
+    },
     "Nov2026Wick": "same",
     "Nov2026PotColours": "same",
     "Nov2026AddPhotos": {
@@ -549,18 +605,8 @@
     "Nov2026Orders": "same",
     "Nov2026Generation": {
       "web": "a3a7115910d4",
-      "en": [
-        [
-          ", on the page, the family tree and as a table column.",
-          ", on the page and in the family tree."
-        ]
-      ],
-      "da": [
-        [
-          ", på siden, i slægtstræet og som en kolonne i tabellen.",
-          ", på siden og i slægtstræet."
-        ]
-      ]
+      "en": "The family tree says which generation each plant and cutting is, and a plant's printed story says it too, like 3rd generation from the kitchen Monstera.",
+      "da": "Slægtstræet viser hvilken generation hver plante og stikling er, og det står også i en plantes udskrevne historie, som 3. generation fra Monstera i køkkenet."
     },
     "Nov2026Tour": {
       "web": "3676665cc842",

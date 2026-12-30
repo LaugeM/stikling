@@ -40,7 +40,7 @@ internal data object MovingHomePage : MoreDestination.CollectionPage {
 private fun MoreTransferPages(context: MorePageContext, root: String) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     var pages by rememberSaveable(context.collection.space.id, root) { mutableStateOf(listOf(root)) }
-    OpenPages(app, context.collection, pages, R.string.more) { if (it.isEmpty()) context.back() else pages = it }
+    OpenPages(app, context.collection, pages, LocalMenuLabel.current) { if (it.isEmpty()) context.back() else pages = it }
 }
 
 /** Compare's only native detail URLs. Text supplied by a friend never becomes a navigation target. */

@@ -155,14 +155,11 @@ internal data class HelpEntry(
     val essential: Boolean = false,
     /** Paragraphs of HTML with nothing but bold words and links. */
     val answer: List<String>,
-    val opens: List<HelpOpen> = emptyList(),
+    /** Pages the answer is about, by their address on the web. A button for one says the app's own name for it. */
+    val opens: List<String> = emptyList(),
     val guides: List<String> = emptyList(),
     val related: List<String> = emptyList(),
 )
-
-/** A page the answer is about, by its address on the web. */
-@Serializable
-internal data class HelpOpen(val page: String, val label: String)
 
 @Serializable
 internal data class WhatsNewText(val months: List<NewMonth>)

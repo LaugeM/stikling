@@ -1,5 +1,6 @@
 package app.stikling.receiving
 
+import app.stikling.LocalMenuLabel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
@@ -81,7 +82,7 @@ internal fun ReceiveScreen(
     LaunchedEffect(busy) { if (work.started) interrupted = busy }
 
     Page {
-        BackButton(stringResource(R.string.more), ::close, !busy)
+        BackButton(stringResource(LocalMenuLabel.current), ::close, !busy)
         Title(stringResource(R.string.receive_title))
         Muted(stringResource(R.string.receive_intro))
         val key = token

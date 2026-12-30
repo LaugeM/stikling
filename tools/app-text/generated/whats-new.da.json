@@ -147,7 +147,7 @@
           "page": "pests"
         },
         {
-          "text": "Økonomi: under Udstyr kan du se hvad dine planter og dit udstyr har kostet år for år, og hvad du har fået for de planter og stiklinger du har solgt. Skriv prisen når du sælger en plante eller giver stiklinger væk. En plantes side viser også hvad den kostede, og hvad dens stiklinger har indbragt.",
+          "text": "Økonomi: under Udstyr kan du se hvad dine planter og dit udstyr har kostet år for år, og hvad du har fået for de planter og stiklinger du har solgt. Skriv prisen når du sælger en plante eller giver stiklinger væk.",
           "page": "money"
         },
         {
@@ -160,7 +160,7 @@
           "text": "Vej en potte når den er tør og lige efter vanding, så du eller en plantesitter kan tjekke den ved at løfte den."
         },
         {
-          "text": "Skriv hvor meget du høstede, i gram eller stk., og se årets samlede høst på planten."
+          "text": "Skriv hvor meget du høstede, i gram eller stk.."
         },
         {
           "text": "En stikling i vand kan minde dig om at skifte vandet med et par dages mellemrum, og resultatsiden sammenligner hvor ofte du skiftede det."
@@ -172,7 +172,7 @@
           "text": "Du kan gøde en stikling med en af dine gemte gødninger når du vander eller skifter vandet, fx en rodstimulator."
         },
         {
-          "text": "Gem målinger af lys, temperatur og luftfugtighed for et rum eller en plads, og se dem som en kurve og på de planter der står der.",
+          "text": "Gem målinger af lys, temperatur og luftfugtighed for et rum eller en plads.",
           "page": "rooms"
         },
         {
@@ -255,7 +255,7 @@
           "page": "pots"
         },
         {
-          "text": "Hyldebilleder: tag et billede af en hylde eller et rum og sæt en prik på hver plante. Tryk på en prik for at se hvilken plante det er. Billedet står også i historikken for hver plante på det.",
+          "text": "Hyldebilleder: tag et billede af en hylde eller et rum og sæt en prik på hver plante. Tryk på en prik for at se hvilken plante det er.",
           "page": "shelf"
         },
         {
@@ -281,7 +281,7 @@
           "page": "orders"
         },
         {
-          "text": "Planter og stiklinger siger hvilken generation de er, som 3. generation fra Monstera i køkkenet, på siden og i slægtstræet."
+          "text": "Slægtstræet viser hvilken generation hver plante og stikling er, og det står også i en plantes udskrevne historie, som 3. generation fra Monstera i køkkenet."
         }
       ]
     },

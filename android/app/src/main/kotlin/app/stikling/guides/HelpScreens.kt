@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,8 +56,8 @@ internal class HelpActions(
     val guide: (String) -> Unit,
     val guides: () -> Unit,
     val report: () -> Unit,
-    /** Opens the page with this address on the web, or null when this person can't use it. */
-    val page: (String) -> (() -> Unit)?,
+    /** The name of the page with this address on the web and a way to it, or null when this person can't use it. */
+    val page: (String) -> Pair<Int, () -> Unit>?,
 )
 
 /** A search that covers most of the answers says little, so it starts with the best of them. */
@@ -130,22 +131,26 @@ internal fun HelpTopicScreen(id: String, entry: String?, backLabel: String, back
             }
             Title(topic.title)
             Muted(topic.lead)
+            // A related question can be the one the page was opened at. Opening the same page again would do nothing.
+            var again by remember { mutableIntStateOf(0) }
+            val here = HelpActions({ to, asked -> if (to == id && asked == entry) again++ else actions.topic(to, asked) },
+                actions.guide, actions.guides, actions.report, actions.page)
             for (group in topic.groups) {
                 Heading(group.title)
-                Questions(group.entries, help, actions, entry)
+                Questions(group.entries, help, here, entry, again)
             }
         }
     }
 }
 
 @Composable
-private fun Questions(entries: List<HelpEntry>, help: HelpText, actions: HelpActions, asked: String?) {
-    Panel { for (entry in entries) Question(entry, help, actions, asked == entry.id) }
+private fun Questions(entries: List<HelpEntry>, help: HelpText, actions: HelpActions, asked: String?, again: Int = 0) {
+    Panel { for (entry in entries) Question(entry, help, actions, asked == entry.id, if (asked == entry.id) again else 0) }
 }
 
 /** A question that folds out into its answer. */
 @Composable
-private fun Question(entry: HelpEntry, help: HelpText, actions: HelpActions, asked: Boolean) {
+private fun Question(entry: HelpEntry, help: HelpText, actions: HelpActions, asked: Boolean, again: Int) {
     var open by rememberSaveable(entry.id) { mutableStateOf(asked) }
     // Someone who comes back to the page is where they left it, so this is only done once
     var brought by rememberSaveable(entry.id) { mutableStateOf(!asked) }
@@ -155,6 +160,13 @@ private fun Question(entry: HelpEntry, help: HelpText, actions: HelpActions, ask
             withFrameNanos {}
             place.bringIntoView()
             brought = true
+        }
+    }
+    LaunchedEffect(again) {
+        if (again > 0) {
+            open = true
+            withFrameNanos {}
+            place.bringIntoView()
         }
     }
     Column(Modifier.fillMaxWidth().bringIntoViewRequester(place), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -180,8 +192,10 @@ private fun Question(entry: HelpEntry, help: HelpText, actions: HelpActions, ask
 private fun Answer(entry: HelpEntry, help: HelpText, actions: HelpActions) {
     Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (paragraph in entry.answer) HtmlText(paragraph)
-        val opens = entry.opens.mapNotNull { link -> actions.page(link.page)?.let { link.label to it } }
-        if (opens.isNotEmpty()) Buttons { for ((label, open) in opens) OutlineButton(label, open) }
+        val opens = entry.opens.mapNotNull(actions.page)
+        if (opens.isNotEmpty()) Buttons {
+            for ((title, open) in opens) OutlineButton(stringResource(R.string.guides_help_open_page, stringResource(title)), open)
+        }
         if (entry.guides.isNotEmpty()) GuideLinks(entry.guides, actions.guide)
         val related = entry.related.mapNotNull { id -> help.topicOf(id)?.let { topic -> topic to checkNotNull(help.entry(id)) } }
         if (related.isNotEmpty()) Column {

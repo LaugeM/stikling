@@ -1,5 +1,6 @@
 package app.stikling.catalogue
 
+import app.stikling.LocalMenuLabel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -100,7 +101,7 @@ internal class GardenUi(
 
 @Composable
 internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: () -> Unit,
-                          list: @Composable (GardenUi) -> Unit, sheet: @Composable (GardenUi) -> Unit, backLabel: Int = R.string.more, shownId: String? = null) {
+                          list: @Composable (GardenUi) -> Unit, sheet: @Composable (GardenUi) -> Unit, backLabel: Int = LocalMenuLabel.current, shownId: String? = null) {
     val pageTitle = when (page) {
         FeedCatalogue.Feed -> R.string.feeds_feeds_title
         FeedCatalogue.Product -> R.string.feeds_products_title

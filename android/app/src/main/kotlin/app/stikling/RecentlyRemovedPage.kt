@@ -7,6 +7,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data object RecentlyRemovedPage : MoreDestination.CollectionPage {
     @Composable override fun Content(context: MorePageContext) = with(context) {
-        RemovedScreen(collection, if (previous == MoreDestination.Settings) R.string.settings else R.string.more, back)
+        RemovedScreen(collection, if (previous == MoreDestination.Settings) R.string.settings else LocalMenuLabel.current, back)
     }
 }

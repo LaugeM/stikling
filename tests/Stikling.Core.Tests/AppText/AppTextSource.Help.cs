@@ -58,7 +58,7 @@ internal sealed partial class AppTextSource
             json["answer"] = Array(entry.Answer.Select(a => JsonValue.Create(a.In(language))));
             var opens = (entry.Entry.Opens ?? []).Where(o => !links.ContainsKey(o.Href)).ToList();
             if (opens.Count > 0)
-                json["opens"] = Array(opens.Select(o => new JsonObject { ["page"] = o.Href, ["label"] = Text("Help", o.LabelKey).In(language) }));
+                json["opens"] = Array(opens.Select(o => JsonValue.Create(o.Href)));
             if (entry.Entry.Guides is { Count: > 0 } guides)
                 json["guides"] = Array(guides.Select(g => JsonValue.Create(g)));
             var related = (entry.Entry.Related ?? []).Where(shown.ContainsKey).ToList();

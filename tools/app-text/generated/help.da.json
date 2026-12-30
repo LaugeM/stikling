@@ -191,10 +191,7 @@
                 "Har du ikke en konto, minder I dag dig om det når det er tid til at lave en."
               ],
               "opens": [
-                {
-                  "page": "backup",
-                  "label": "Åbn Sikkerhedskopi og lager"
-                }
+                "backup"
               ],
               "related": [
                 "move-new-phone"
@@ -316,10 +313,7 @@
                 "En række billeder af dit år med dine planter: hvor mange planter du har tilføjet, og hvor de kom fra, hvordan dine stiklinger klarede sig, hvilken der var hurtigst til at slå rødder, hvilket medie der virkede bedst, hvilken plante du har taget flest billeder af, én plantes første og sidste billede i året side om side, og en collage. Du åbner det fra <b>Dit år</b> under Mere. Fjern de kort du ikke vil have med, og gem eller del resten ét ad gangen, alle på én gang eller som en video. Det hele bliver lavet på din telefon. Tidligere år er der også. Planter der døde i løbet af året, kommer aldrig med på et kort."
               ],
               "opens": [
-                {
-                  "page": "year",
-                  "label": "Åbn \"Dit år\""
-                }
+                "year"
               ]
             },
             {
@@ -408,10 +402,7 @@
                 "Vandingspåmindelsen lærer ikke af hullet hen over rejsen, for der skulle ikke ske noget i den, medmindre der blev logget en vanding undervejs, fx af den der passede dine planter. Kommer du tidligere hjem, kan du trykke på <b>Jeg er tilbage</b> i I dag, så begynder den at spørge igen med det samme."
               ],
               "opens": [
-                {
-                  "page": "away",
-                  "label": "Åbn \"Ude og pause\""
-                }
+                "away"
               ],
               "guides": [
                 "wick-watering"
@@ -571,10 +562,7 @@
                 "Vanding har aldrig et interval. Vandingspåmindelsen lærer hvor tit hver plante skal have vand, ud fra de vandinger du logger, og en fast plan ville vande en plante der ikke er klar."
               ],
               "opens": [
-                {
-                  "page": "care-intervals",
-                  "label": "Åbn Plejeintervaller"
-                }
+                "care-intervals"
               ],
               "related": [
                 "watering-reminder-work"
@@ -708,7 +696,7 @@
               "id": "identify-from-photo",
               "question": "Kan Stikling sige hvilken plante det er?",
               "answer": [
-                "Ja, ud fra et billede. Når du tilføjer eller redigerer en plante, en stikling eller et ønske, trykker du på knappen til et billede ved navnefelterne. Tag et billede, eller vælg et, så viser Stikling op til fem forslag og hvor godt hvert af dem passer. Tryk på et for at udfylde slægt og art. Intet bliver udfyldt før du trykker. Den giver arten, ikke kultivaren.",
+                "Ja, ud fra et billede. Når du tilføjer eller redigerer en plante eller en stikling, trykker du på knappen til et billede ved navnefelterne. Tag et billede, eller vælg et, så viser Stikling op til fem forslag og hvor godt hvert af dem passer. Tryk på et for at udfylde slægt og art. Intet bliver udfyldt før du trykker. Den giver arten, ikke kultivaren.",
                 "Billedet bliver sendt til Pl@ntNet, en tjeneste der genkender planter, og bliver ikke gemt der. Du skal være logget ind og have forbindelse, og du kan prøve 10 gange om dagen."
               ]
             },
@@ -851,10 +839,7 @@
                 "Ja. <b>Ryd op</b> under Mere viser aktive planter uden slægt, billede eller rum, stiklinger hvis moderplante er væk, planter der måske er lagt ind to gange, og tags, produkter og jordblandinger ingen bruger. Tryk på en plante for at åbne den og rette den der. Hvis to planter i virkeligheden er forskellige, så tryk på <b>Ikke den samme</b>, så bliver de ikke vist mere. Intet ændres før du vælger det."
               ],
               "opens": [
-                {
-                  "page": "settings/tidy-up",
-                  "label": "Åbn \"Ryd op\""
-                }
+                "settings/tidy-up"
               ],
               "related": [
                 "stocktake",
@@ -866,7 +851,7 @@
               "question": "Hvad bruges optællingen til?",
               "answer": [
                 "En gang eller to om året, i marts eller september, kan du gå dine rum igennem og markere hver plante som <b>Her</b>, <b>Kan ikke finde den</b> eller <b>Etiket væk</b>. Et svar bekræfter kun at planten stadig er der: der skrives ikke noget til dens historik eller plejelog.",
-                "Bagefter samler resultatet de planter du ikke kunne finde, dem hvis etiket er væk, og dem uden billede, hver med en knap der hedder <b>Markér som væk</b>. På hver plantes egen side står der hvornår den sidst blev set. Slå <b>Optællingspåmindelse</b> til i Indstillinger hvis I dag skal minde dig om den. Hvis planten er flyttet, eller resultatet er ændret imens, skal du se den nye liste før du svarer."
+                "Bagefter samler resultatet de planter du ikke kunne finde, dem hvis etiket er væk, og dem uden billede, hver med en knap der hedder <b>Markér som væk</b>. Slå <b>Optællingspåmindelse</b> til i Indstillinger hvis I dag skal minde dig om den. Hvis planten er flyttet, eller resultatet er ændret imens, skal du se den nye liste før du svarer."
               ],
               "related": [
                 "tidy-up"
@@ -913,10 +898,7 @@
                 "Et rum er der hvor en plante bor, og en plads er et sted i rummet, fx \"Stue / Oven på computeren\". Vælg et rum du har brugt før, så det samme rum ikke ender med to navne. Viser du kun ét rum på siden Planter, kommer dets pladser med. Under <b>Rum</b> i Mere kan du tilføje et rum før der står planter i det, omdøbe det og fjerne det så længe det er tomt."
               ],
               "opens": [
-                {
-                  "page": "rooms",
-                  "label": "Åbn Rum"
-                }
+                "rooms"
               ]
             },
             {
@@ -941,10 +923,7 @@
                 "<b>Hele hjemmet</b> viser alle rum på ét kort. Indtil du indretter hjemmet, er placeringen et gæt, hvor rummene står ved siden af hinanden i rækker."
               ],
               "opens": [
-                {
-                  "page": "map",
-                  "label": "Åbn Kort over hjemmet"
-                }
+                "map"
               ],
               "related": [
                 "map-colours"
@@ -988,7 +967,7 @@
               "id": "readings-keep",
               "question": "Kan jeg gemme målinger af lys, temperatur og luftfugtighed?",
               "answer": [
-                "Ja. På siden for et rum eller en plads trykker du på <b>Tilføj en måling</b> og skriver det en lysmåler eller et hygrometer viser, med dag, klokkeslæt og hvilket vindue. Siden viser den seneste måling af hver slags og en kurve når der er tre målinger af samme slags. Du vælger °C eller °F i Indstillinger, og lys står i foot-candles når længder er i tommer."
+                "Ja. På siden for et rum eller en plads trykker du på <b>Tilføj en måling</b> og skriver det en lysmåler eller et hygrometer viser, med dag, klokkeslæt og hvilket vindue. Siden viser målingerne med den nyeste først. Du vælger °C eller °F i Indstillinger, og lys står i foot-candles når længder er i tommer."
               ]
             },
             {
@@ -1127,10 +1106,7 @@
                 "Et billede af en hylde, en vindueskarm eller et rum med en prik på hver plante på det. Tryk på en prik for at se planten og åbne dens side. Tilføj et under <b>Hyldebilleder</b> i Mere. En plads beholder alle sine billeder, så du kan se hvordan en hylde har ændret sig. Et billede bliver ved sin plads, også hvis pladsen får et nyt navn."
               ],
               "opens": [
-                {
-                  "page": "shelf",
-                  "label": "Åbn Hyldebilleder"
-                }
+                "shelf"
               ]
             },
             {
@@ -1261,7 +1237,7 @@
               "id": "track-seeds",
               "question": "Kan jeg holde styr på frø?",
               "answer": [
-                "Ja. Vælg Frø som type, og skriv hvor mange frø du såede, i <b>Hvor mange</b>. Såningsdatoen er den dag du startede den. Rykker du den til Spirer, bliver den dag det første frø kom op, noteret. Vil du skrive hvor mange der er kommet op, redigerer du den og udfylder det under <b>Fremgang</b>. Så viser den hvor mange procent der kom op."
+                "Ja. Vælg Frø som type, og skriv hvor mange frø du såede, i <b>Hvor mange</b>. Såningsdatoen er den dag du startede den. Rykker du den til Spirer, bliver den dag det første frø kom op, noteret. Vil du skrive hvor mange der er kommet op, redigerer du den og udfylder det under <b>Fremgang</b>. Så viser den hvor mange der er kommet op ud af dem du såede."
               ]
             },
             {
@@ -1357,10 +1333,7 @@
                 "Batches i vand hvor vandet blev skiftet, er også delt op efter hvor ofte: hver 1. til 3. dag, hver 4. til 7. eller længere imellem. Kun batches hvor du har logget vandskift, tæller med, og opdelingen vises først når to af grupperne har en batch."
               ],
               "opens": [
-                {
-                  "page": "propagations/results",
-                  "label": "Åbn Resultater for stiklinger"
-                }
+                "propagations/results"
               ],
               "guides": [
                 "taking-a-cutting"
@@ -1441,10 +1414,7 @@
                 "På en sag med flere planter åbner <b>Start dagens behandling</b> en tjekliste over dem: vælg hvad du bruger, og sæt hak ved planterne mens du behandler dem. Sagen viser bagefter hvor mange planter der blev behandlet. <b>Log en behandling</b> bruger du til en behandling du allerede har gjort. Nyttedyr du sætter ud, fx rovmider, kan du logge som <b>Nyttedyr sat ud</b>."
               ],
               "opens": [
-                {
-                  "page": "pests",
-                  "label": "Åbn Skadedyr og problemer"
-                }
+                "pests"
               ],
               "guides": [
                 "checking-for-pests"
@@ -1533,7 +1503,7 @@
               "id": "sticky-trap-counts",
               "question": "Hvad er optællinger på limfælder?",
               "answer": [
-                "Tæl en gang imellem hvad der sidder på en gul eller blå limfælde, så regner appen ud hvor mange der er fanget siden sidst. Grafen over fangsten pr. uge viser om behandlingen virker. Trips, sørgemyg og hvide fluer flyver ind i fælder, så deres sager tilbyder fælden med det samme, og en sag virker på samme måde uden en. Andre skadedyr ender sjældent på en, men har du alligevel en fælde oppe, kan du trykke på <b>Tæl en limfælde</b> i sagen."
+                "Tæl en gang imellem hvad der sidder på en gul eller blå limfælde, og skriv hvor mange det er. Sagen gemmer hver optælling med dagen, så du kan se om behandlingen virker. Trips, sørgemyg og hvide fluer flyver ind i fælder, så deres sager tilbyder fælden med det samme, og en sag virker på samme måde uden en. Andre skadedyr ender sjældent på en, men har du alligevel en fælde oppe, kan du trykke på <b>Tæl en limfælde</b> i sagen."
               ],
               "guides": [
                 "checking-for-pests"
@@ -1559,10 +1529,7 @@
                 "En inderpotte er den enkle potte planten faktisk står i, og en yderpotte er den pæne uden hul i bunden som den står i. Nogle potter er ingen af delene og står for sig selv. Siden Potter under Mere viser hvilke af dine der er i brug, og hvilke der er ledige. Beholdere til stiklinger, fx en boks med låg, har deres egen fane. Vælger du en selvvandende potte til en plante, bliver \"Vokser i\" sat til LECA, og det kan du ændre bagefter. En potte behøver kun et navn hvis den er en beholder til stikling. Til de andre kan du vælge en farve i stedet, og så navngiver appen den for dig, fx \"Hvid yderpotte i keramik\". Hvis du bevidst har vand i en yderpotte, enten fordi potten står i vandet eller fordi en væge går ned i det, sætter du kryds ved det på planten og vælger hvilken slags."
               ],
               "opens": [
-                {
-                  "page": "pots",
-                  "label": "Åbn Potter"
-                }
+                "pots"
               ]
             },
             {
@@ -1608,10 +1575,7 @@
                 "Gem den under et navn med det der er i den. På siden Jordblandinger trykker du på antallet af planter ved en blanding for at se hvilke planter der står i den, og på en plante for at åbne den. Har alle ingredienser en mængde, kan du trykke på Mål op og skrive hvor meget blanding du vil have, så siger appen hvor meget du skal bruge af hver ingrediens. Med \"Bland en batch\" gemmer du en batch af blandingen med dato, og med \"Fyld på\" blander du mere i den samme. Når du tilføjer en plante eller potter op, er den nyeste batch der ikke er brugt op, valgt på forhånd, og du kan vælge en anden."
               ],
               "opens": [
-                {
-                  "page": "soil-mixes",
-                  "label": "Åbn Jordblandinger"
-                }
+                "soil-mixes"
               ],
               "guides": [
                 "mixing-soil"
@@ -1742,10 +1706,7 @@
                 "Ja. Åbn <b>Planteordbog</b> under Mere. Den ligger i appen, så den virker uden forbindelse. Du kan gennemse efter gruppe, som aroider eller kaktus, eller efter familie, eller søge i den. En slægt eller art viser hvor den vokser vildt, dens kultivarer og gamle navne, og hvad du har af den: din note, planter, stiklinger og ønsker, og hvordan dens stiklinger gik. <b>Tilføj som plante</b> og <b>Tilføj til ønskelisten</b> åbner formularen med navnene udfyldt."
               ],
               "opens": [
-                {
-                  "page": "dictionary",
-                  "label": "Åbn Planteordbog"
-                }
+                "dictionary"
               ]
             }
           ]
@@ -1800,10 +1761,7 @@
                 "Åbn <b>Ønskeliste</b> under Mere, og tryk på <b>Tilføj et ønske</b>. Søg efter planten ligesom når du tilføjer en, eller skriv bare dit eget navn, fx \"den lyserøde syngonium\". Du kan skrive hvor den kan findes, hvad du højst vil betale, og hvad du godt kunne lide ved den. Et ønske viser når du allerede har planten, fx \"Du har 2\", eller en anden af samme art. Et ønske kan også have billeder, fx af planten i en butik eller i en annonce. Når du får planten, flytter de over på den som referencebilleder. Du kan også markere et ønske som \"Skal have\", \"Vil have\" eller \"Måske\". Så står dem du skal have, øverst på ønskelisten, og du kan filtrere listen efter niveau."
               ],
               "opens": [
-                {
-                  "page": "wishlist",
-                  "label": "Åbn Ønskeliste"
-                }
+                "wishlist"
               ],
               "related": [
                 "happens-when-get-plant-from",
@@ -1814,7 +1772,7 @@
               "id": "happens-when-get-plant-from",
               "question": "Hvad sker der når jeg får en plante fra min ønskeliste?",
               "answer": [
-                "Tryk på <b>Jeg har den</b> på ønsket, og vælg en plante eller en stikling. Har du købt den online, så vælg <b>På en bestilling</b> for at lægge den på en bestilling, der er undervejs. Så står det på ønskelisten, indtil kassen er pakket ud. Formularen åbner udfyldt ud fra ønsket. Når du gemmer, flytter ønsket ned under <b>Fået</b> nederst på ønskelisten med et link til planten eller stiklingen. Tilføjer du en plante eller stikling med samme navn på en anden måde, tilbyder formularen at markere ønsket som fået. Et ønske under Fået kan sættes tilbage på listen."
+                "Tryk på <b>Jeg har den</b> på ønsket, og vælg en plante eller en stikling. Har du købt den online, så vælg <b>På en bestilling</b> for at lægge den på en bestilling, der er undervejs. Så står det på ønskelisten, indtil kassen er pakket ud. Formularen åbner udfyldt ud fra ønsket. Når du gemmer, flytter ønsket ned under <b>Fået</b> nederst på ønskelisten med et link til planten eller stiklingen. Starter du en stikling med samme navn på en anden måde, tilbyder formularen at markere ønsket som fået. Et ønske under Fået kan sættes tilbage på listen."
               ],
               "related": [
                 "wishlist"
@@ -1839,10 +1797,7 @@
                 "Åbn <b>Bestillinger</b> under Mere, og tryk på <b>Ny bestilling</b>. Vælg sælgeren, den dag du bestilte og fragten, og tilføj så det du har købt med et navn og en pris. Navnene foreslås ud fra plantenavnene ligesom i plante-formularen, og du kan også tilføje en plante du allerede har. Potter og udstyr hører ikke hjemme på en bestilling. Ved du hvornår kassen skal komme, så skriv den forventede dag, så vises bestillingen i I dag fra den dag, indtil du pakker den ud."
               ],
               "opens": [
-                {
-                  "page": "orders",
-                  "label": "Åbn Bestillinger"
-                }
+                "orders"
               ],
               "related": [
                 "happens-when-unpack-order",
@@ -1878,10 +1833,7 @@
                 "Ja. Åbn <b>Økonomi</b> under Mere. Siden lægger dine priser sammen år for år: planter (det du betalte, og ting på en bestilling der endnu ikke er blevet til planter), fragt, udstyr du har markeret som købt og andet du har sat flueben ved på indkøbslisten. Har du solgt planter eller stiklinger og skrevet prisen, står det de har indbragt ved siden af. Hver linje åbner den plante, bestilling eller det udstyr den kommer fra. Priser er almindelige tal uden valuta, og kun det der har en pris bliver talt med. En plante fra en bestilling tæller kun én gang, med sin egen pris, og noget der ikke kom, er ikke med. Beløbene kommer aldrig på en delt side eller en udskrevet historie."
               ],
               "opens": [
-                {
-                  "page": "money",
-                  "label": "Åbn Økonomi"
-                }
+                "money"
               ],
               "related": [
                 "orders",
@@ -2028,10 +1980,7 @@
                 "Slår du \"Åben for bytte\" til i sidens indstillinger, kan venner se hvordan de kan kontakte dig."
               ],
               "opens": [
-                {
-                  "page": "settings/public-page",
-                  "label": "Åbn Offentlig side"
-                }
+                "settings/public-page"
               ],
               "related": [
                 "who-see-plants",

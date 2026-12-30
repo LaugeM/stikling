@@ -20,6 +20,6 @@ internal data object HomeMapDestination : MoreDestination.CollectionPage {
         var pages by rememberSaveable(collection.space.id) {
             mutableStateOf(listOf(MapPageRoute(MapPageKind.Home, MapParent(MapParent.Kind.More)).page()))
         }
-        OpenPages(app, collection, pages, R.string.more) { if (it.isEmpty()) back() else pages = it }
+        OpenPages(app, collection, pages, LocalMenuLabel.current) { if (it.isEmpty()) back() else pages = it }
     }
 }

@@ -93,7 +93,7 @@ class ReadingPagesTest {
         val question = question("wishlist")
         click(question)
         visible(question)
-        val label = checkNotNull(help("en").entry("wishlist")).opens.single().label
+        val label = word(R.string.guides_help_open_page, word(R.string.wishes_wishlist_title))
         click(label)
         visible(word(R.string.wishes_wishlist_add))
         systemBack()
@@ -101,6 +101,70 @@ class ReadingPagesTest {
         assertTrue(isOpen(question))
         click(question)
         assertEquals(false, isOpen(question))
+    }
+
+    private fun ask(id: String) {
+        ui.onNode(hasSetTextAction()).performTextInput(question(id))
+        click(question(id))
+    }
+
+    private val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+
+    @Test fun aButtonInAnAnswerNamesThePageAsTheAppDoes() {
+        open(R.string.guides_help_help)
+        visible(word(R.string.guides_help_start_here))
+        ask(help("en").topics.flatMap { it.entries }.first { it.opens == listOf("backup") }.id)
+        click(word(R.string.guides_help_open_page, word(R.string.backup_title)))
+    }
+
+    @Test fun aPageOpenedFromHelpSaysBackRatherThanMore() {
+        val entries = help("en").topics.flatMap { it.entries }
+        open(R.string.guides_help_help)
+        for ((address, title) in listOf("orders" to R.string.orders_list_title, "pots" to R.string.pots_title)) {
+            visible(word(R.string.guides_help_start_here))
+            ask(entries.first { address in it.opens }.id)
+            click(word(R.string.guides_help_open_page, word(title)))
+            visible(word(R.string.back))
+            systemBack()
+            gone(word(R.string.back))
+            systemBack()
+            click(word(R.string.guides_help_search_clear))
+            systemBack()
+            click(word(R.string.guides_help_help))
+        }
+    }
+
+    @Test fun theStocktakeOpenedFromWhatsNewSaysBack() {
+        open(R.string.guides_help_whats_new)
+        visible("December 2026")
+        click(word(R.string.guides_help_open_page, word(R.string.today_stocktake)))
+        visible(word(R.string.back))
+        systemBack()
+        visible("December 2026")
+    }
+
+    @Test fun aRelatedQuestionThePageWasOpenedAtOpensAgain() {
+        val topic = help("en").topics.first { topic -> topic.entries.any { from -> topic.entries.any { it.id in from.related } } }
+        val from = topic.entries.first { entry -> topic.entries.any { it.id in entry.related } }
+        val to = topic.entries.first { it.id in from.related }
+        open(R.string.guides_help_help)
+        visible(word(R.string.guides_help_start_here))
+        ask(to.id)
+        visible(topic.title)
+        click(to.question)
+        assertEquals(false, isOpen(to.question))
+        ui.onNode(hasText(from.question) and heading and hasClickAction()).performScrollTo().performClick()
+        ui.onNode(hasText(to.question) and hasClickAction() and !heading).performScrollTo().performClick()
+        ui.waitForIdle()
+        assertTrue(isOpen(to.question))
+        ui.onNode(hasText(to.question) and heading).assertIsDisplayed()
+    }
+
+    @Test fun theGroupsOfPagesOnOtherSitesAreHeadings() {
+        open(R.string.guides_help_guides)
+        val group = runBlocking { checkNotNull(application.texts.get(AppText.Guides, "en")) }.outside.first().title
+        visible(group)
+        assertTrue(ui.onAllNodes(hasText(group) and heading).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test fun nothingFoundSaysSoAndCanBeCleared() {
@@ -174,7 +238,6 @@ class ReadingPagesTest {
         open(R.string.guides_help_help)
         visible(word(R.string.guides_help_start_here))
         val essential = help("en").topics.flatMap { it.entries }.first { it.essential }
-        val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
         val row = ui.onNode(hasText(essential.question) and heading and hasClickAction())
         assertTrue(row.fetchSemanticsNode().config.getOrNull(SemanticsActions.Expand) != null)
         row.performScrollTo().performClick()

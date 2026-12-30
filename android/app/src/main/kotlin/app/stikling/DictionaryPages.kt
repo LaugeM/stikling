@@ -38,5 +38,5 @@ internal data object AllPhotosPage : MoreDestination.CollectionPage {
 private fun PagesFrom(first: String, context: MorePageContext) = with(context) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     var pages by rememberSaveable(active.space.id, active.personId) { mutableStateOf(listOf(first)) }
-    OpenPages(app, collection, pages, R.string.more, CollectionLists(showPlants, showPropagations)) { next -> if (next.isEmpty()) back() else pages = next }
+    OpenPages(app, collection, pages, LocalMenuLabel.current, CollectionLists(showPlants, showPropagations)) { next -> if (next.isEmpty()) back() else pages = next }
 }

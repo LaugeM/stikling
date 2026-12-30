@@ -19,7 +19,7 @@ internal data object ShelfPhotosDestination : MoreDestination.CollectionPage {
         val app = LocalContext.current.applicationContext as StiklingApplication
         var pages by rememberSaveable { mutableStateOf(listOf("shelf:")) }
         // The last page keeps its place in the list, so it goes back only once
-        OpenPages(app, collection, pages, R.string.more) { if (it.isEmpty()) back() else pages = it }
+        OpenPages(app, collection, pages, LocalMenuLabel.current) { if (it.isEmpty()) back() else pages = it }
     }
 }
 

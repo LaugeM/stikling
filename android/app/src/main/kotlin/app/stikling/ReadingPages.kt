@@ -34,7 +34,8 @@ internal class ReadingContext(
         else -> R.string.back
     }
 
-    fun page(address: String): (() -> Unit)? = appPage(address)?.let(openEntry)
+    fun page(address: String): Pair<Int, () -> Unit>? =
+        appPage(address)?.let { entry -> openEntry(entry)?.let { entry.title to it } }
 
     val help = HelpActions(
         topic = { topic, entry -> open(HelpTopicPage(topic, entry)) },
@@ -74,7 +75,7 @@ internal data class HelpTopicPage(val topic: String, val entry: String? = null) 
 internal data object WhatsNewPage : MoreDestination.ReadingPage {
     @Composable override fun Content(context: ReadingContext) =
         WhatsNewScreen(stringResource(context.backLabel), context.back) { address ->
-            appPage(address)?.let { entry -> context.openEntry(entry)?.let { stringResource(entry.title) to it } }
+            context.page(address)?.let { (title, open) -> stringResource(title) to open }
         }
 }
 

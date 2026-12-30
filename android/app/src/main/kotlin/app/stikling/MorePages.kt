@@ -2,6 +2,7 @@ package app.stikling
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import app.stikling.away.AwayScreen
 import app.stikling.careintervals.CareIntervalsScreen
 import app.stikling.orders.OrdersScreen
@@ -88,6 +89,12 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Settings, R.string.tidy_up_title, MoreDestination.Tidy, editorOnly = true),
 )
 
+/**
+ * What a back button says on a page that leaves for the More menu. A page opened from Help, What's new or a guide goes
+ * back there instead, so there it only says Back.
+ */
+internal val LocalMenuLabel = compositionLocalOf { R.string.more }
+
 internal class MorePageContext(
     val collection: CollectionView,
     val active: ActiveRecords,
@@ -149,13 +156,13 @@ internal sealed interface MoreDestination {
 
     @Serializable data object Stocktake : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            StocktakeScreen(collection, active, R.string.more, back = back)
+            StocktakeScreen(collection, active, LocalMenuLabel.current, back = back)
         }
     }
 
     @Serializable data object Tidy : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            val parent = if (previous == Settings) R.string.settings else R.string.more
+            val parent = if (previous == Settings) R.string.settings else LocalMenuLabel.current
             TidyScreen(collection, parent, back) { view, returnToTidy ->
                 RemovedScreen(view, R.string.tidy_up_title, returnToTidy)
             }
@@ -182,7 +189,7 @@ internal sealed interface MoreDestination {
 
     @Serializable data object Orders : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            OrdersScreen(collection, active, onBack = back, backLabel = R.string.more)
+            OrdersScreen(collection, active, onBack = back, backLabel = LocalMenuLabel.current)
         }
     }
 
@@ -194,7 +201,7 @@ internal sealed interface MoreDestination {
 
     @Serializable data object Pots : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            PotsScreen(collection, onBack = back, backLabel = R.string.more)
+            PotsScreen(collection, onBack = back, backLabel = LocalMenuLabel.current)
         }
     }
 

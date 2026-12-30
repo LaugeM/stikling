@@ -1,5 +1,6 @@
 package app.stikling.sellers
 
+import app.stikling.LocalMenuLabel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -254,7 +255,7 @@ private fun SellersList(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        wide { Row { BackButton(stringResource(if (fromSupplies) R.string.promises_sellers_supplies_back_to_supplies else R.string.more), back) } }
+        wide { Row { BackButton(stringResource(if (fromSupplies) R.string.promises_sellers_supplies_back_to_supplies else LocalMenuLabel.current), back) } }
         wide {
             Text(stringResource(R.string.promises_sellers_supplies_sellers_title),
                 Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)

@@ -191,10 +191,7 @@
                 "Without an account, Today reminds you when it is time to make one."
               ],
               "opens": [
-                {
-                  "page": "backup",
-                  "label": "Open Backup and storage"
-                }
+                "backup"
               ],
               "related": [
                 "move-new-phone"
@@ -316,10 +313,7 @@
                 "A set of pictures of your year with your plants: how many plants you added and where they came from, how your propagations did, the quickest one to root, the medium that worked best, the plant you photographed most, one plant's first and last photo of the year side by side, and a collage. Open it from <b>Your year</b> under More. Leave out the cards you don't want, and save or share the rest one at a time, all at once or as a video. Everything is made on your phone. Earlier years are there too. Plants that died that year are never put on a card."
               ],
               "opens": [
-                {
-                  "page": "year",
-                  "label": "Open \"Your year\""
-                }
+                "year"
               ]
             },
             {
@@ -408,10 +402,7 @@
                 "The watering reminder doesn't learn from a gap across the trip, since nothing was meant to happen in it, unless a watering was logged during it, say by whoever looked after your plants. If you are home early, tap <b>I'm back</b> on Today and it asks again at once."
               ],
               "opens": [
-                {
-                  "page": "away",
-                  "label": "Open \"Away and quiet time\""
-                }
+                "away"
               ],
               "guides": [
                 "wick-watering"
@@ -571,10 +562,7 @@
                 "Watering is never on an interval. The watering reminder learns how often each plant needs water from the waterings you log, and a fixed schedule would water a plant that isn't ready."
               ],
               "opens": [
-                {
-                  "page": "care-intervals",
-                  "label": "Open Care intervals"
-                }
+                "care-intervals"
               ],
               "related": [
                 "watering-reminder-work"
@@ -708,7 +696,7 @@
               "id": "identify-from-photo",
               "question": "Can Stikling tell me what plant it is?",
               "answer": [
-                "Yes, from a photo. When you add or edit a plant, a propagation or a wish, tap the button for a photo by the name fields. Take a photo or pick one, and Stikling shows up to five suggestions with how good a match each is. Tap one to fill in the genus and species. Nothing is filled in until you tap. It names the species, not the cultivar.",
+                "Yes, from a photo. When you add or edit a plant or a propagation, tap the button for a photo by the name fields. Take a photo or pick one, and Stikling shows up to five suggestions with how good a match each is. Tap one to fill in the genus and species. Nothing is filled in until you tap. It names the species, not the cultivar.",
                 "The photo is sent to Pl@ntNet, a plant identification service, and isn't kept there. You need to be signed in and have a connection, and you can identify 10 a day."
               ]
             },
@@ -851,10 +839,7 @@
                 "Yes. <b>Tidy up</b> under More lists active plants with no genus, no photo or no room, cuttings whose parent plant is gone, plants that may be the same one entered twice, and tags, products and soil mixes nothing uses. Tap a plant to open it and fix it there. If two plants really are different, tap <b>Not the same</b> and they stop showing. Nothing changes until you pick it."
               ],
               "opens": [
-                {
-                  "page": "settings/tidy-up",
-                  "label": "Open \"Tidy up\""
-                }
+                "settings/tidy-up"
               ],
               "related": [
                 "stocktake",
@@ -866,7 +851,7 @@
               "question": "What is the stocktake for?",
               "answer": [
                 "Once or twice a year, in March or September, you can walk your rooms and mark each plant as <b>Here</b>, <b>Can't find it</b> or <b>Label lost</b>. An answer only confirms the plant is still there: nothing is written to its history or its care log.",
-                "Afterwards the results gather the plants you couldn't find, the ones whose label is lost and the ones with no photo, each with a <b>Mark as gone</b> button. On each plant's own page it says when it was last seen. Turn on <b>Stocktake reminder</b> in Settings to be reminded on Today. If the plant moved or the result changed while the page was open, check the updated list before answering."
+                "Afterwards the results gather the plants you couldn't find, the ones whose label is lost and the ones with no photo, each with a <b>Mark as gone</b> button. Turn on <b>Stocktake reminder</b> in Settings to be reminded on Today. If the plant moved or the result changed while the page was open, check the updated list before answering."
               ],
               "related": [
                 "tidy-up"
@@ -913,10 +898,7 @@
                 "A room is where a plant lives, and a spot is a place inside it, like \"Living room / On top of the PC\". Pick one you have used before so the same room doesn't end up with two names. Showing only one room on the Plants page includes its spots. Under <b>Rooms</b> in More you can add a room before any plant is in it, rename it, and remove it while it is empty."
               ],
               "opens": [
-                {
-                  "page": "rooms",
-                  "label": "Open Rooms"
-                }
+                "rooms"
               ]
             },
             {
@@ -941,10 +923,7 @@
                 "<b>Whole home</b> shows every room on one map. Until you arrange the home, the layout is a guess, with the rooms side by side in rows."
               ],
               "opens": [
-                {
-                  "page": "map",
-                  "label": "Open Map of the home"
-                }
+                "map"
               ],
               "related": [
                 "map-colours"
@@ -988,7 +967,7 @@
               "id": "readings-keep",
               "question": "Can I keep light, temperature and humidity readings?",
               "answer": [
-                "Yes. On a room's or spot's page, <b>Add a reading</b> takes what a light meter or a hygrometer shows, with the day, the time and which window. The page shows the latest of each, and a curve once a measure has three readings. Temperature can be °C or °F in Settings, and light is in foot-candles when lengths are in inches."
+                "Yes. On a room's or spot's page, <b>Add a reading</b> takes what a light meter or a hygrometer shows, with the day, the time and which window. The page lists the readings with the newest first. Temperature can be °C or °F in Settings, and light is in foot-candles when lengths are in inches."
               ]
             },
             {
@@ -1127,10 +1106,7 @@
                 "A photo of a shelf, a windowsill or a room, with a dot on each plant in it. Tap a dot to see the plant and open its page. Add one under <b>Shelf photos</b> in More. A place keeps all its photos, so you can see how a shelf changed. A photo stays with its place even if the place is renamed."
               ],
               "opens": [
-                {
-                  "page": "shelf",
-                  "label": "Open Shelf photos"
-                }
+                "shelf"
               ]
             },
             {
@@ -1261,7 +1237,7 @@
               "id": "track-seeds",
               "question": "Can I track seeds?",
               "answer": [
-                "Yes. Pick Seed as the type and put the number of seeds you sowed in <b>How many</b>. The sowing date is the day you started it. Moving it to Germinating notes the day the first one came up. To say how many have come up, edit the propagation and fill it in under <b>Progress</b>. It then shows how many came up, as a percentage."
+                "Yes. Pick Seed as the type and put the number of seeds you sowed in <b>How many</b>. The sowing date is the day you started it. Moving it to Germinating notes the day the first one came up. To say how many have come up, edit the propagation and fill it in under <b>Progress</b>. It then shows how many came up out of the number you sowed."
               ]
             },
             {
@@ -1357,10 +1333,7 @@
                 "Batches in water that had the water changed are also grouped by how often, every 1 to 3 days, every 4 to 7 or further apart. Only batches with water changes logged are counted, and it shows once two of the groups have a batch."
               ],
               "opens": [
-                {
-                  "page": "propagations/results",
-                  "label": "Open Propagation results"
-                }
+                "propagations/results"
               ],
               "guides": [
                 "taking-a-cutting"
@@ -1441,10 +1414,7 @@
                 "On a case with several plants, <b>Start today's treatment</b> opens a checklist of them: pick what you use and tick each plant as you treat it. The case shows later how many a treatment reached. <b>Log a treatment</b> is for one you've already done. Natural enemies you release, like predatory mites, can be logged as <b>Released natural enemies</b>."
               ],
               "opens": [
-                {
-                  "page": "pests",
-                  "label": "Open Pests and problems"
-                }
+                "pests"
               ],
               "guides": [
                 "checking-for-pests"
@@ -1533,7 +1503,7 @@
               "id": "sticky-trap-counts",
               "question": "What are sticky trap counts?",
               "answer": [
-                "Count what is on a yellow or blue sticky trap now and then, and the app works out how many were caught since last time. The chart of the catch per week shows whether the treatment is working. Thrips, fungus gnats and whitefly fly into traps, so their cases offer the trap straight away, and a case works the same without one. Other pests rarely end up on one, but if you have a trap up anyway, tap <b>Count a sticky trap</b> on the case."
+                "Count what is on a yellow or blue sticky trap now and then, and type in how many are on it. The case keeps each count with its day, so you can see whether the treatment is working. Thrips, fungus gnats and whitefly fly into traps, so their cases offer the trap straight away, and a case works the same without one. Other pests rarely end up on one, but if you have a trap up anyway, tap <b>Count a sticky trap</b> on the case."
               ],
               "guides": [
                 "checking-for-pests"
@@ -1559,10 +1529,7 @@
                 "A nursery pot is the plain one the plant actually sits in, and an outer pot is the decorative one without drainage that it goes inside. Some pots are neither and stand on their own. The Pots page under More shows which of yours are in use and which are free. Containers for propagating, like a box with a lid, have their own tab. Picking a self-watering pot for a plant sets \"Grows in\" to LECA, and you can change it after. A pot only needs a name if it is a container for propagating. For the others you can pick a colour instead, and the app names it for you, like \"White ceramic outer pot\". If you keep water in an outer pot on purpose, whether the pot stands in it or a wick runs down into it, tick that on the plant and pick which."
               ],
               "opens": [
-                {
-                  "page": "pots",
-                  "label": "Open Pots"
-                }
+                "pots"
               ]
             },
             {
@@ -1608,10 +1575,7 @@
                 "Save it under a name with what is in it. On the Soil mixes page, tap the number of plants next to a mix to see which plants are in it, and tap a plant to open it. If every ingredient has an amount, tap Measure out, type how much mix you want, and the app says how much of each ingredient to use. Mix a batch saves a dated batch of that mix, and Top up mixes more into the same one. When you add a plant or pot up, the newest batch that is not used up is filled in, and you can pick another."
               ],
               "opens": [
-                {
-                  "page": "soil-mixes",
-                  "label": "Open Soil mixes"
-                }
+                "soil-mixes"
               ],
               "guides": [
                 "mixing-soil"
@@ -1742,10 +1706,7 @@
                 "Yes. Open <b>Plant dictionary</b> under More. It is in the app, so it works without a connection. Browse by group, like aroids or cacti, or by family, or search it. A genus or species shows where it grows wild, its cultivars and old names, and what is yours of it: your note, the plants, cuttings and wishes, and how its cuttings went. <b>Add as plant</b> and <b>Add to wishlist</b> open the form with the names filled in."
               ],
               "opens": [
-                {
-                  "page": "dictionary",
-                  "label": "Open the Plant dictionary"
-                }
+                "dictionary"
               ]
             }
           ]
@@ -1800,10 +1761,7 @@
                 "Open the <b>Wishlist</b> under More and tap <b>Add a wish</b>. Search for the plant like when you add one, or just write a name of your own, like \"that pink syngonium\". You can add where to find it, the most you would pay and what you liked about it. A wish says when you already have the plant, like \"You have 2\", or another of the same species. A wish can have photos too, like the plant at a shop or a listing. When you get the plant, they move to it as reference photos. You can also mark a wish as Must have, Want or Maybe, and the wishlist shows the must-haves first and can be filtered by level."
               ],
               "opens": [
-                {
-                  "page": "wishlist",
-                  "label": "Open Wishlist"
-                }
+                "wishlist"
               ],
               "related": [
                 "happens-when-get-plant-from",
@@ -1814,7 +1772,7 @@
               "id": "happens-when-get-plant-from",
               "question": "What happens when I get a plant from my wishlist?",
               "answer": [
-                "Tap <b>Got it</b> on the wish and choose a plant or a cutting. If you bought it online, choose <b>On an order</b> to put it on an order that is on the way, and it says so on the wishlist until the box is unpacked. The add form opens filled in from the wish. Once you save it, the wish moves to <b>Got</b> at the bottom of the wishlist, with a link to the plant or cutting. If you add a plant or cutting with the same name some other way, the form offers to mark the wish got. A wish in Got can be put back on the list."
+                "Tap <b>Got it</b> on the wish and choose a plant or a cutting. If you bought it online, choose <b>On an order</b> to put it on an order that is on the way, and it says so on the wishlist until the box is unpacked. The add form opens filled in from the wish. Once you save it, the wish moves to <b>Got</b> at the bottom of the wishlist, with a link to the plant or cutting. If you start a propagation with the same name some other way, the form offers to mark the wish got. A wish in Got can be put back on the list."
               ],
               "related": [
                 "wishlist"
@@ -1839,10 +1797,7 @@
                 "Open <b>Orders</b> under More and tap <b>New order</b>. Pick the seller, the day you ordered and the shipping, then add what you bought as a name and a price. Names suggest from the plant names like on the plant form, and you can also add a plant you already have. Pots and supplies don't go on an order. If you know when the box should come, put in the expected day, and the order shows on Today from that day until you unpack it."
               ],
               "opens": [
-                {
-                  "page": "orders",
-                  "label": "Open Orders"
-                }
+                "orders"
               ],
               "related": [
                 "happens-when-unpack-order",
@@ -1878,10 +1833,7 @@
                 "Yes. Open <b>Money</b> under More. It adds up the prices you typed, year by year: plants (what you paid, and items on an order that have not become plants yet), shipping, supplies you marked as bought and other things ticked off the shopping list. If you sold plants or cuttings and typed the price, what they brought in is shown beside it. Each line opens the plant, order or supply it is from. Prices are plain numbers with no currency, and only what has a price is counted. A plant you got from an order counts once, with its own price, and an item that did not come is left out. Money is never put on a shared page or a printed story."
               ],
               "opens": [
-                {
-                  "page": "money",
-                  "label": "Open Money"
-                }
+                "money"
               ],
               "related": [
                 "orders",
@@ -2028,10 +1980,7 @@
                 "Turn on Open to swap requests in the page's settings to show friends how to reach you."
               ],
               "opens": [
-                {
-                  "page": "settings/public-page",
-                  "label": "Open Public page"
-                }
+                "settings/public-page"
               ],
               "related": [
                 "who-see-plants",

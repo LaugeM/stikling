@@ -63,7 +63,7 @@ internal fun GuidesScreen(backLabel: String, back: () -> Unit, open: (String) ->
             Heading(stringResource(R.string.guides_help_other_sites))
             Muted(stringResource(R.string.guides_help_other_sites_intro))
             for (group in shelf.outside) {
-                Label(group.title)
+                Label(group.title, Modifier.semantics { heading() })
                 Panel { for (page in group.pages) OutsideLink(page.title, page.text, page.site) { openInBrowser(context, page.url) } }
             }
         }

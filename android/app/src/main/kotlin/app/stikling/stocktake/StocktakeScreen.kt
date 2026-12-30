@@ -1,5 +1,6 @@
 package app.stikling.stocktake
 
+import app.stikling.LocalMenuLabel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -57,7 +58,7 @@ private val tapSaver = draftSaver<WalkAnswer>()
 
 @Composable
 internal fun StocktakeScreen(view: CollectionView, active: ActiveRecords, openStore: (suspend () -> RecordStore)? = null, back: () -> Unit) =
-    StocktakeScreen(view, active, R.string.more, openStore, back)
+    StocktakeScreen(view, active, LocalMenuLabel.current, openStore, back)
 
 /** A caller outside More may supply the name of the page the walk will return to. */
 @Composable
@@ -324,7 +325,7 @@ internal fun StocktakeContent(
     nextRoom: (String?) -> Unit, results: () -> Unit, filter: (Boolean) -> Unit, open: (String) -> Unit,
     answer: (StocktakeCard, StocktakeAnswer) -> Unit, gone: (StocktakeCard, Boolean) -> Unit,
     picture: @Composable (StocktakeCard) -> Unit,
-    dateStyle: DateStyle = DateStyle.DayFirst, @StringRes parentTitle: Int = R.string.more,
+    dateStyle: DateStyle = DateStyle.DayFirst, @StringRes parentTitle: Int = LocalMenuLabel.current,
     listState: LazyListState = rememberLazyListState(),
 ) {
     val room = page.rooms.find { it.id == roomId }?.takeIf { part == "walk" }

@@ -912,8 +912,8 @@
       "web": "d2ce0b7f0edc",
       "answer": [
         {
-          "en": "Yes, from a photo. When you add or edit a plant, a propagation or a wish, tap the button for a photo by the name fields. Take a photo or pick one, and Stikling shows up to five suggestions with how good a match each is. Tap one to fill in the genus and species. Nothing is filled in until you tap. It names the species, not the cultivar.",
-          "da": "Ja, ud fra et billede. Når du tilføjer eller redigerer en plante, en stikling eller et ønske, trykker du på knappen til et billede ved navnefelterne. Tag et billede, eller vælg et, så viser Stikling op til fem forslag og hvor godt hvert af dem passer. Tryk på et for at udfylde slægt og art. Intet bliver udfyldt før du trykker. Den giver arten, ikke kultivaren."
+          "en": "Yes, from a photo. When you add or edit a plant or a propagation, tap the button for a photo by the name fields. Take a photo or pick one, and Stikling shows up to five suggestions with how good a match each is. Tap one to fill in the genus and species. Nothing is filled in until you tap. It names the species, not the cultivar.",
+          "da": "Ja, ud fra et billede. Når du tilføjer eller redigerer en plante eller en stikling, trykker du på knappen til et billede ved navnefelterne. Tag et billede, eller vælg et, så viser Stikling op til fem forslag og hvor godt hvert af dem passer. Tryk på et for at udfylde slægt og art. Intet bliver udfyldt før du trykker. Den giver arten, ikke kultivaren."
         },
         {
           "en": "The photo is sent to Pl@ntNet, a plant identification service, and isn't kept there. You need to be signed in and have a connection, and you can identify 10 a day.",
@@ -1123,11 +1123,19 @@
           "from": "A2",
           "en": [
             [
+              " On each plant's own page it says when it was last seen.",
+              ""
+            ],
+            [
               " The reminder on Today can be turned on or off in Settings, under Today.",
               " Turn on <em>Stocktake reminder</em> in Settings to be reminded on Today."
             ]
           ],
           "da": [
+            [
+              " På hver plantes egen side står der hvornår den sidst blev set.",
+              ""
+            ],
             [
               " Påmindelsen på \"I dag\" kan du slå til og fra i Indstillinger under \"I dag\".",
               " Slå <em>Optællingspåmindelse</em> til i Indstillinger hvis I dag skal minde dig om den."
@@ -1281,8 +1289,8 @@
       "web": "f8e0b01db378",
       "answer": [
         {
-          "en": "Yes. On a room's or spot's page, <em>Add a reading</em> takes what a light meter or a hygrometer shows, with the day, the time and which window. The page shows the latest of each, and a curve once a measure has three readings. Temperature can be °C or °F in Settings, and light is in foot-candles when lengths are in inches.",
-          "da": "Ja. På siden for et rum eller en plads trykker du på <em>Tilføj en måling</em> og skriver det en lysmåler eller et hygrometer viser, med dag, klokkeslæt og hvilket vindue. Siden viser den seneste måling af hver slags og en kurve når der er tre målinger af samme slags. Du vælger °C eller °F i Indstillinger, og lys står i foot-candles når længder er i tommer."
+          "en": "Yes. On a room's or spot's page, <em>Add a reading</em> takes what a light meter or a hygrometer shows, with the day, the time and which window. The page lists the readings with the newest first. Temperature can be °C or °F in Settings, and light is in foot-candles when lengths are in inches.",
+          "da": "Ja. På siden for et rum eller en plads trykker du på <em>Tilføj en måling</em> og skriver det en lysmåler eller et hygrometer viser, med dag, klokkeslæt og hvilket vindue. Siden viser målingerne med den nyeste først. Du vælger °C eller °F i Indstillinger, og lys står i foot-candles når længder er i tommer."
         }
       ]
     },
@@ -1614,7 +1622,26 @@
         "A2"
       ]
     },
-    "track-seeds": "same",
+    "track-seeds": {
+      "web": "eb8bb2d28804",
+      "answer": [
+        {
+          "from": "A1",
+          "en": [
+            [
+              "how many came up, as a percentage.",
+              "how many came up out of the number you sowed."
+            ]
+          ],
+          "da": [
+            [
+              "hvor mange procent der kom op.",
+              "hvor mange der er kommet op ud af dem du såede."
+            ]
+          ]
+        }
+      ]
+    },
     "record-cross": {
       "web": "5b7767737ff3",
       "answer": [
@@ -1912,7 +1939,26 @@
         }
       ]
     },
-    "sticky-trap-counts": "same",
+    "sticky-trap-counts": {
+      "web": "90dd199019ea",
+      "answer": [
+        {
+          "from": "A1",
+          "en": [
+            [
+              "and the app works out how many were caught since last time. The chart of the catch per week shows whether the treatment is working.",
+              "and type in how many are on it. The case keeps each count with its day, so you can see whether the treatment is working."
+            ]
+          ],
+          "da": [
+            [
+              "så regner appen ud hvor mange der er fanget siden sidst. Grafen over fangsten pr. uge viser om behandlingen virker.",
+              "og skriv hvor mange det er. Sagen gemmer hver optælling med dagen, så du kan se om behandlingen virker."
+            ]
+          ]
+        }
+      ]
+    },
     "nursery-pots-outer-pots": {
       "web": "cb579bf239dd",
       "answer": [
@@ -2115,7 +2161,26 @@
         }
       ]
     },
-    "happens-when-get-plant-from": "same",
+    "happens-when-get-plant-from": {
+      "web": "2535b92591c2",
+      "answer": [
+        {
+          "from": "A1",
+          "en": [
+            [
+              "If you add a plant or cutting with the same name some other way",
+              "If you start a propagation with the same name some other way"
+            ]
+          ],
+          "da": [
+            [
+              "Tilføjer du en plante eller stikling med samme navn på en anden måde",
+              "Starter du en stikling med samme navn på en anden måde"
+            ]
+          ]
+        }
+      ]
+    },
     "check-wishlist-while-m-out": {
       "web": "896580671773",
       "answer": [

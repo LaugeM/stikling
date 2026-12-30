@@ -45,7 +45,7 @@ class AppTextsTest {
         for (language in listOf("en", "da")) {
             val shelf = read(AppText.Guides, language)
             val help = read(AppText.Help, language)
-            val addresses = help.topics.flatMap { it.entries }.flatMap { it.opens }.map { it.page } +
+            val addresses = help.topics.flatMap { it.entries }.flatMap { it.opens } +
                 read(AppText.WhatsNew, language).months.flatMap { it.lines }.mapNotNull { it.page }
             assertTrue(addresses.size > 30)
             for (address in addresses) {
