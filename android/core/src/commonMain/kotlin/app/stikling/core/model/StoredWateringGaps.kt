@@ -8,10 +8,3 @@ internal fun storedWateringGaps(raw: JsonElement?): JsonArray {
     val array = raw.jsonArray // a different type is still unreadable
     return if (JsonNull in array) JsonArray(array.filterNot { it == JsonNull }) else array
 }
-
-@PublishedApi
-internal fun JsonObject.withStoredWateringGaps(): JsonObject {
-    val raw = get("notLogged") ?: return this
-    val list = storedWateringGaps(raw)
-    return if (list === raw) this else JsonObject(this + ("notLogged" to list))
-}

@@ -12,9 +12,10 @@ private val listFields = plantLists + "goodMonths"
 internal fun JsonElement.withoutNullItems(): JsonElement =
     if (this is JsonArray && JsonNull in this) JsonArray(filterNot { it == JsonNull }) else this
 
-/** Read-only projection for collection lists. The raw record remains the base of any later edit. */
-fun RecordReader.plantForList(data: JsonObject): Plant? {
-    val fields = data.inAnyCase(listFields)
+/** Normalize only web-readable nulls in the projection. Invalid live fields still fail normal decoding. */
+@PublishedApi
+internal fun JsonObject.withStoredPlantLists(): JsonObject {
+    val fields = this
     var fixed: MutableMap<String, JsonElement>? = null
     for (name in listFields) {
         val value = fields[name] ?: continue
@@ -30,5 +31,8 @@ fun RecordReader.plantForList(data: JsonObject): Plant? {
             fixed[name] = read
         }
     }
-    return decode<Plant>(fixed?.let(::JsonObject) ?: fields)
+    return fixed?.let(::JsonObject) ?: fields
 }
+
+/** List screens and other plant readers apply the same StoredJson rules, never changing the raw record. */
+fun RecordReader.plantForList(data: JsonObject): Plant? = decode<Plant>(data)

@@ -65,10 +65,9 @@ class WaterEntryTest {
             runBlocking { app.records.open().put("plants", """{"id":"${id(1)}","nickname":"Night fern"}""") }
             app.collectionView.value = CollectionView(revision = app.collectionView.value.revision + 1)
             val one = app.getString(R.string.round_one)
-            ui.waitUntil("Open Just one plant from the real Today page", 15_000) {
-                runCatching { ui.onNode(hasScrollAction()).performScrollToNode(hasText(one)) }.isSuccess
-            }
-            ui.onNodeWithText(one).performClick()
+            // This action is in a keyed lazy item. Other scrollable controls on Today are not its list.
+            ui.reachItem("one-plant", 15_000)
+            ui.onNode(hasText(one) and hasClickAction()).assertIsDisplayed().performClick()
             // The real card merges its name and location into one spoken description.
             ui.waitUntil("Just one plant shows the test plant", 15_000) {
                 ui.onAllNodes(hasContentDescription("Night fern", substring = true)).fetchSemanticsNodes().isNotEmpty()

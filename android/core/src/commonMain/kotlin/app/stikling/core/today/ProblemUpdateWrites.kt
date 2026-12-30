@@ -265,8 +265,9 @@ object ProblemUpdateWrites {
     /** A stale link in a restored problem must not edit or remove a different plant's history. */
     private fun historyOn(problem: RawRecord, history: List<RawRecord>): List<RawRecord> {
         val subject = guid(plantId(problem.data)) ?: return emptyList()
+        val type = ProblemWrites.historySubjectType(problem.data) ?: return emptyList()
         return history.filter { it.key.space == problem.key.space && it.key.kind == RecordKinds.timeline.name &&
-            guid(plantId(it.data)) == subject }
+            guid(plantId(it.data)) == subject && ProblemWrites.historySubjectType(it.data) == type }
     }
 
     private fun line(history: List<RawRecord>, record: JsonObject, field: String) = ProblemWrites.run {

@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import app.stikling.awaitUiSignal
 import app.stikling.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.PhotoSize
@@ -190,7 +191,7 @@ class RoomFormsTest {
         val before = range(hasText("Cancel")).value()
         assertTrue("The reader left the form below the fold", before > 0f)
         fun checkWait(gate: CompletableDeferred<Unit>) {
-            ui.waitUntil("The requested local read is waiting", 20_000) { gate.isCompleted }
+            ui.awaitUiSignal("The requested local read is waiting", 20_000) { gate.isCompleted }
             ui.settle()
             ui.onNodeWithText(note).assertDoesNotExist()
             val spinner = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)

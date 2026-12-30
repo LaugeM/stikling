@@ -16,6 +16,7 @@ import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.settle
+import app.stikling.reachItem
 import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
@@ -93,6 +94,8 @@ class PlantFormScreenTest {
 
     private fun openPlant() {
         tap("Plants")
+        // The extra actions above the grid put even its first plant below a short landscape viewport.
+        ui.reachItem(id(1), 10_000)
         await("Fern")
         ui.onNodeWithText("Fern").performClick()
         await(hasContentDescription("Edit plant"))
