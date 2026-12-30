@@ -22,6 +22,9 @@ import app.stikling.crosses.LocalBreedingParentTitle
 import app.stikling.crosses.followBreedingLink
 import app.stikling.crosses.breedingPagePath
 import app.stikling.crosses.pagesOfRemoved
+import app.stikling.guides.GuideScreen
+import app.stikling.guides.HelpActions
+import app.stikling.guides.HelpTopicScreen
 import app.stikling.sellers.SellersScreen
 import app.stikling.CollectionView
 import app.stikling.LeaveDialog
@@ -217,8 +220,14 @@ internal fun OpenPages(
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
                 if (active == null) Loading(Modifier.padding(32.dp))
-                else WeekRoute(view, active, flowers = true, visit = page, back = back)
+                else WeekRoute(view, active, flowers = true, visit = page, back = back, help = { open("help:care/flowering") })
             }
+            // A topic of Help and the question in it. Only the front page of Help leads to the list of guides and to a
+            // report, and the links to pages in the menu are left out here.
+            "help" -> HelpTopicScreen(id.substringBefore('/'), id.substringAfter('/', "").ifEmpty { null }, stringResource(label), back,
+                HelpActions(topic = { topic, entry -> open("help:$topic/${entry.orEmpty()}") }, guide = { open("guide:$it") },
+                    guides = {}, report = {}, page = { null }))
+            "guide" -> GuideScreen(id, stringResource(label), back) { open("guide:$it") }
             "story" -> PlantStoryPage(view, id, back)
             "family" -> {
                 // A related tree returns to the previous tree, not to the newly focused plant.

@@ -157,7 +157,10 @@ class GrowingPagesTest {
         assertTrue(live("timeline").isEmpty())
         find(hasText("See the flowering calendar"))
         tap("See the flowering calendar")
-        await(hasText(text(R.string.week_flowering_flowering_through_year)))
+        // A year alone has no month to be shown in
+        await(hasText(text(R.string.week_flowering_flowering_empty_title)))
+        tap(text(R.string.week_flowering_flowering_help_link))
+        await(hasText("How do I keep track of when a plant flowers?", substring = true))
     }
 
     @Test
@@ -184,6 +187,9 @@ class GrowingPagesTest {
         tap("Add")
         gone(hasText("In flower from"))
         assertEquals("$last-05", live("floweringMarks").single()["on"]!!.jsonPrimitive.content)
+        find(hasText("See the flowering calendar"))
+        tap("See the flowering calendar")
+        await(hasText(text(R.string.week_flowering_flowering_through_year)))
     }
 
     @Test
