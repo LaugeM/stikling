@@ -160,8 +160,10 @@ class ReadingPagesTest {
         ui.onNode(hasText(from.question) and heading and hasClickAction()).performScrollTo().performClick()
         ui.onNode(hasText(to.question) and hasClickAction() and !heading).performScrollTo().performClick()
         ui.waitForIdle()
-        assertTrue(isOpen(to.question))
-        ui.onNode(hasText(to.question) and heading).assertIsDisplayed()
+        // The link is still there with the same words, so the question itself is the one that is a heading
+        val row = ui.onNode(hasText(to.question) and heading)
+        assertTrue(row.fetchSemanticsNode().config.getOrNull(SemanticsActions.Collapse) != null)
+        row.assertIsDisplayed()
     }
 
     @Test fun theGroupsOfPagesOnOtherSitesAreHeadings() {
