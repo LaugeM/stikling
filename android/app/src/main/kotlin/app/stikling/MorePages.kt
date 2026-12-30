@@ -90,6 +90,7 @@ internal class MorePageContext(
 @Serializable
 internal sealed interface MoreDestination {
     @Serializable data object Settings : MoreDestination
+    @Serializable data object People : MoreDestination
     @Serializable data object Backup : MoreDestination
     @Serializable data object Migration : MoreDestination
     @Serializable data object Report : MoreDestination

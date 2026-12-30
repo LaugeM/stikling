@@ -158,6 +158,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && startedOnTop()) return finish()
         enableEdgeToEdge()
         val app = application as StiklingApplication
+        if (savedInstanceState == null) app.clearLeftIdentificationPhotos()
         // The counts survive the process ending, so a tap after that is not lost against seenToday.
         if (savedInstanceState != null) {
             round = RoundVisit.restore(savedInstanceState.getBundle(KEY_ROUND))
@@ -310,6 +311,7 @@ class MainActivity : ComponentActivity() {
                         openToday = openToday.intValue,
                         receivedToken = received, onReceived = { received = null },
                         removal = app.removal,
+                        peopleSync = app.sync,
                         personalSettings = personalSettings,
                         collections = { openBackup ->
                             if (active != null) {
@@ -419,6 +421,7 @@ internal fun StiklingApp(
     /** Done or "Again next year" on a note that came back. */
     onAnswerNote: ((ActiveRecords, ComingBackUi, Boolean) -> Unit)? = null,
     removal: RemoveFromPhone? = null,
+    peopleSync: AppSync? = null,
     photos: @Composable () -> Unit = {},
     /** Gets what opens a plant or a propagation on top of Today. */
     missingPhotos: @Composable (open: (String) -> Unit) -> Unit = {},
@@ -606,6 +609,7 @@ internal fun StiklingApp(
             CompositionLocalProvider(
                 LocalMapRound provides { request -> if (sync.active?.canRound == true) onStartRound(request) },
                 LocalUnsavedForms provides unsaved,
+                app.stikling.identify.LocalIdentificationSignIn provides signIn,
                 LocalOpenProblem provides ::openProblems,
                 LocalRowPhotos provides rowPhotos(sync.active?.space, collection.revision),
                 LocalReportProblem provides report.takeIf { sync.active?.canEdit == true },
@@ -718,6 +722,7 @@ internal fun StiklingApp(
                                         onOpenProblems = { problems = "" },
                                     )
                                 }
+                                MoreDestination.People -> app.stikling.account.PeoplePage(account, signIn, sync, peopleSync, refresh, ::closeMore)
                                 MoreDestination.Migration -> MigrationGuide(::closeMore)
                                 MoreDestination.Report -> ReportProblemPage(::closeMore)
                                 MoreDestination.Backup -> backup(::closeMore)

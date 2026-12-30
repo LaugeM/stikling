@@ -59,6 +59,7 @@ internal fun MorePage(
         SettingsTitle(R.string.more)
         Account(account, signIn, sync, removal)
         if (sync.signedIn) SyncSection(sync, refresh)
+        HelpRow(R.string.people_title, { onOpen(MoreDestination.People) })
         HelpRow(R.string.settings, { onOpen(MoreDestination.Settings) })
         val groups = moreEntries.filter {
             (!it.editorOnly || sync.active?.canEdit == true) && (!it.logOnly || sync.active?.canLog == true)

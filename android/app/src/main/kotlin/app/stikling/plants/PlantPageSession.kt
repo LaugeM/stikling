@@ -10,6 +10,9 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.measurements.MeasurementEntries
 import app.stikling.core.measurements.MeasurementForm
+import app.stikling.core.model.Plant
+import app.stikling.core.model.RecordReader
+import app.stikling.core.names.NameWrites
 import app.stikling.core.plantform.FullPlantFormWrites
 import app.stikling.core.plantform.plantAsRead
 import app.stikling.core.plantform.PlantAction
@@ -30,7 +33,9 @@ import app.stikling.core.propagations.PotChoice
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isDeleted
 import app.stikling.core.storage.mentioning
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKind
@@ -77,6 +82,8 @@ internal sealed interface JustSaved {
     /** Measurements with no note. */
     data object Measured : JustSaved
     data object Correction : JustSaved
+    /** A check of the name. [evidenceLeftOff] says its photo was gone, so the check was saved without it. */
+    data class NameCheck(val evidenceLeftOff: Boolean) : JustSaved
     data object Deletion : JustSaved
     data object Undone : JustSaved
     /** That it left, or that it is back. */
@@ -85,11 +92,14 @@ internal sealed interface JustSaved {
     data class Action(val action: PlantAction, val singleChild: String? = null) : JustSaved
 }
 
-/** [Changed] and [BatchChanged] are an action that no longer fits, because the plant or the propagation was changed after the person opened it. */
-internal enum class SaveProblem { Refused, Gone, PlantGone, Failed, Changed, BatchChanged, BatchGone }
+/** [Changed] and [BatchChanged] are an action that no longer fits, because the plant or the propagation was changed after the person opened it. [NameChanged] is a check of a name that is sure now. */
+internal enum class SaveProblem { Refused, Gone, PlantGone, Failed, Changed, BatchChanged, BatchGone, NameChanged }
 
 /** The plant isn't as it was when the person chose what to do. */
 internal class PlantChangedException : Exception("The plant was changed in the meantime.")
+
+/** The name is sure now, so a check of it is not saved. */
+internal class NameChangedException : Exception("The name is not unsure any more.")
 
 /** What the open sheet has to pick from. It is read when one opens. */
 internal sealed interface OffersState {
@@ -118,6 +128,8 @@ internal data class PlantPageState(
     val writes: Int = 0,
     /** The entry that is being corrected, as it was last read. It stays when the entry is deleted elsewhere. */
     val correcting: CorrectedEntry? = null,
+    /** The checks of the name, read with the page. Null until they are read. */
+    val nameChecks: NameCheckHistory? = null,
 )
 
 /** An entry in a sheet, the day it is on, and what it is made from if it was deleted and is to come back. */
@@ -227,7 +239,8 @@ internal class PlantPageSession(
                 store.find(it.opened.row.key)?.let(MeasurementForm::isDeleted) != false
             } else page?.let { recover(id) }
         }
-        update { it.copy(phase = if (page == null) PlantPagePhase.Gone else PlantPagePhase.Ready, page = page, today = today(), departure = departure, standing = standing, correcting = correcting) }
+        val checks = page?.let { NameChecks.history(store, space, plantId, it.row.plant.nameQualifier, zone) }
+        update { it.copy(phase = if (page == null) PlantPagePhase.Gone else PlantPagePhase.Ready, page = page, today = today(), departure = departure, standing = standing, correcting = correcting, nameChecks = checks) }
     }
 
     /** The sheet that corrects this entry is open, or none is. The entry is kept as it was, in case it is deleted meanwhile. */
@@ -343,6 +356,17 @@ internal class PlantPageSession(
 
     suspend fun logReservoir(level: Int, day: LocalDate, notes: String?) = write { context ->
         careWrites(context).logReservoir(plantId, level, language == "da", day, notes) to JustSaved.Care
+    }
+
+    /** A check of an unsure name, kept as a new row. The name itself is not changed. */
+    suspend fun checkName(day: LocalDate, how: String?, photoId: String?) = write { context ->
+        val plants = list(RecordKinds.plants)
+        val plant = plants.firstOrNull { it.key == key && !it.isDeleted() } ?: throw RecordGoneException()
+        // The name can have become sure since the page was read
+        if (!NameChecks.needsChecking(RecordReader(zone).decode<Plant>(plant.data)?.nameQualifier)) throw NameChangedException()
+        val check = NameWrites.appendCheck(plants, list(RecordKinds.photos), plantId, day, how, photoId, context, role)
+        val kept = (check.record.data.webField("photoId") as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+        listOf<RecordWrite>(check) to JustSaved.NameCheck(photoId != null && kept == null)
     }
 
     /**
@@ -512,6 +536,7 @@ internal class PlantPageSession(
                 is IllegalArgumentException, is EditsDontFit -> SaveProblem.Refused
                 is RecordGoneException -> SaveProblem.Gone
                 is PlantChangedException -> SaveProblem.Changed
+                is NameChangedException -> SaveProblem.NameChanged
                 else -> SaveProblem.Failed
             }
         }

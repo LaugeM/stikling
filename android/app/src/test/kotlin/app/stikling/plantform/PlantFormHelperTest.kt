@@ -79,7 +79,7 @@ class PlantFormHelperTest {
         ui.waitUntil(10_000) { app.sync.state.value.active?.role == CollectionRole.Helper }
         val view = app.collectionView.value
         ui.activityRule.scenario.onActivity {
-            it.setContent { StiklingTheme { OpenPages(app, view, listOf("edit:${id(1)}|form"), R.string.plants_back) {} } }
+            it.setContent { StiklingTheme { OpenPages(app, view, listOf("edit:${id(1)}|${id(70)}"), R.string.plants_back) {} } }
         }
         await(hasSetTextAction() and hasText("Genus"))
         ui.onNodeWithText("You can't change plants in this collection.").assertExists()
