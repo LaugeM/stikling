@@ -197,11 +197,12 @@ internal fun NotificationSettings(
     if (!state.on) return
 
     if (allowed) {
+        val sample = stringResource(R.string.notify_sample)
         OutlineButton(
             onClick = {
                 if (notificationsAllowed(context)) {
                     try {
-                        app.stikling.reminders.ReminderNotification.show(context, context.getString(R.string.notify_sample), test = true)
+                        app.stikling.reminders.ReminderNotification.show(context, sample, test = true)
                     } catch (_: SecurityException) {
                         onAllowedChanged()
                     }
