@@ -33,12 +33,11 @@ import app.stikling.core.model.ProblemSign
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemRead
 import app.stikling.core.today.CloseOutcome
+import app.stikling.core.today.ProblemUpdateWrites
 import app.stikling.core.today.UpdateTrend
 import app.stikling.core.today.lookAgainChoices
-import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
-import kotlinx.datetime.plus
 
 private val SignGroups = listOf(
     R.string.problems_sign_group_leaves to listOf(
@@ -119,6 +118,26 @@ internal fun ProblemPage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
             CloseOutcome.entries.firstOrNull { it.name == row.outcome }?.let { Body(words.outcome(it)) }
             nav.photos?.OnLine(row.closedPhotoIds, name, book.today)
         }
+    }
+    if (nav.canEdit) Foot(nav, row, plant)
+}
+
+/** Changing what was seen, and deleting the problem, which can be done also when the plant has left the collection. */
+@Composable
+private fun Foot(nav: ProblemNav, row: ProblemRead, plant: Plant) {
+    val words = nav.words
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    if (plant.inCollection) {
+        SecondaryButton(words.text(R.string.problems_problem_change), nav.enabled, { nav.open(Pages.editProblem(row.id)) })
+    }
+    QuietButton(words.text(R.string.problems_problem_delete), nav.enabled, { deleting = true }, danger = true)
+    if (deleting) {
+        val hasPhotos = (row.updates.map { it.photoIds } + listOf(row.openedPhotoIds, row.closedPhotoIds)).any { it.isNotEmpty() }
+        val text = if (hasPhotos) R.string.problems_problem_delete_ask_photos else R.string.problems_problem_delete_ask
+        Confirm(words.text(text), words.text(R.string.problems_problem_delete), {
+            deleting = false
+            nav.save { removeProblem(row.id) }
+        }) { deleting = false }
     }
 }
 
@@ -234,8 +253,6 @@ internal fun LookAgain(nav: ProblemNav, picked: Int, onPick: (Int) -> Unit) {
     )
 }
 
-private fun lookAgainOn(day: LocalDate, choice: Int) = if (choice == 0) null else day.plus(DatePeriod(days = choice))
-
 /** The close sheet: the day it was over, and one button for each way it can end. */
 @Composable
 internal fun ClosePage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
@@ -259,6 +276,20 @@ internal fun ClosePage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
     QuietButton(words.text(R.string.cancel), nav.enabled, nav.back)
 }
 
+/** What can be seen on a plant, under four small headings. */
+@Composable
+internal fun Signs(nav: ProblemNav, seen: List<ProblemSign>, onPick: (List<ProblemSign>) -> Unit) {
+    val words = nav.words
+    Heading(words.text(R.string.problems_sheet_what_do_you_see))
+    for ((group, options) in SignGroups) {
+        Label(words.text(group))
+        Chips(
+            options.map { it to words.sign(it) }, { it in seen },
+            { picked -> onPick(if (picked in seen) seen - picked else seen + picked) },
+        )
+    }
+}
+
 /** ProblemSheet.razor in open mode: something is wrong with a plant. */
 @Composable
 internal fun ReportPage(nav: ProblemNav, book: ProblemBook, plantId: String) {
@@ -280,14 +311,7 @@ internal fun ReportPage(nav: ProblemNav, book: ProblemBook, plantId: String) {
 
     Title(words.text(R.string.problems_problem_somethings_wrong))
     Muted(words.name(plant).text)
-    Heading(words.text(R.string.problems_sheet_what_do_you_see))
-    for ((group, options) in SignGroups) {
-        Label(words.text(group))
-        Chips(
-            options.map { it to words.sign(it) }, { it in seen },
-            { picked -> signs = (if (picked in seen) seen - picked else seen + picked).joinToString(",") { it.name } },
-        )
-    }
+    Signs(nav, seen) { signs = it.joinToString(",") { sign -> sign.name } }
     if (seen.isNotEmpty()) {
         SecondaryButton(words.text(R.string.symptoms_check_button), nav.enabled, { nav.open(Pages.symptoms(plant.id, seen)) })
     }
@@ -298,7 +322,7 @@ internal fun ReportPage(nav: ProblemNav, book: ProblemBook, plantId: String) {
     Field(words.text(R.string.problems_sheet_note), note, { note = it }, lines = 3)
     LookAgain(nav, again) { again = it }
     PrimaryButton(words.text(R.string.problems_app_save), nav.enabled && seen.isNotEmpty(), {
-        val look = lookAgainOn(on, again)
+        val look = ProblemUpdateWrites.lookAgainOn(on, again)
         nav.save(After.Open(Pages.problem(""))) { openProblem(plant.id, seen, on, note, look, target) }
     }, Modifier.fillMaxWidth())
     QuietButton(words.text(R.string.cancel), nav.enabled, nav.back)

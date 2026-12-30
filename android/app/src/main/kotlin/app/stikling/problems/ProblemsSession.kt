@@ -21,6 +21,7 @@ import app.stikling.core.today.CaseForm
 import app.stikling.core.today.CaseLogKind
 import app.stikling.core.today.CaseWrites
 import app.stikling.core.today.CloseOutcome
+import app.stikling.core.today.ProblemForm
 import app.stikling.core.today.ProblemWrites
 import app.stikling.core.today.ProblemUpdateWrites
 import app.stikling.core.today.PutOffs
@@ -248,6 +249,22 @@ internal class ProblemsSession(
     /** Deletes an update. Its photos stay on the plant's history. */
     suspend fun removeUpdate(updateId: String) = write {
         ProblemUpdateWrites.remove(record(RecordKinds.problemUpdates, updateId), it, role, all(RecordKinds.timeline))
+    }
+
+    /** Saves the form over a problem. [opened] is the stored problem the form was filled in from, as in [editCase]. */
+    suspend fun editProblem(opened: String, form: ProblemForm, answers: EditAnswers = EditAnswers()) = write {
+        val was = RawRecord.read(space, RecordKinds.problems.name, opened)
+        ProblemUpdateWrites.editProblem(
+            EditBase.of(store.find(was.key), was, answers, it), it, role, ProblemUpdateWrites.problemForm(was.data), form,
+            answers, all(RecordKinds.timeline),
+        )
+    }
+
+    /** Deletes a problem and its updates. Their photos stay on the plant's history. */
+    suspend fun removeProblem(problemId: String) = write {
+        ProblemUpdateWrites.removeProblem(
+            record(RecordKinds.problems, problemId), all(RecordKinds.problemUpdates), it, role, all(RecordKinds.timeline),
+        )
     }
 
     suspend fun close(problemId: String, day: LocalDate, outcome: CloseOutcome) = write {

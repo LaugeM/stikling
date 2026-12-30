@@ -1,5 +1,13 @@
 <resources>
-    <!-- The updates on a problem. The wording is the web app's, except for problems_update_gone, which only the app has. -->
+    <!-- Changing and deleting a problem, and the updates on it. The wording is the web app's, except for problems_update_gone, which only the app has. -->
+    <string name="problems_problem_change">Change what you saw</string>
+    <string name="problems_problem_delete">Delete problem</string>
+    <string name="problems_problem_delete_ask">Delete this problem and its updates? The lines on the plant\'s history go too.</string>
+    <string name="problems_problem_delete_ask_photos">Delete this problem and its updates? The lines on the plant\'s history go too, and any photos stay on it.</string>
+    <string name="problems_problem_pick_signs">Pick what you see.</string>
+    <string name="problems_problem_end_before_start">A problem can\'t end before it started.</string>
+    <string name="problems_problem_look_again_after">Look again after it started.</string>
+    <string name="newer_gone_updates">Its updates were deleted with it and don\'t come back.</string>
     <string name="problems_photo_to_add">Photo to add</string>
     <!-- Which plant the photos on a pest case are of -->
     <string name="problems_photo_plant">Photos of</string>

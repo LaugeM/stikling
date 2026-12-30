@@ -59,6 +59,7 @@ internal object Pages {
     fun problem(id: String) = "problem:$id"
     fun report(plantId: String) = "report:$plantId:${Uuid.random()}"
     fun update(problemId: String) = "update:$problemId:${Uuid.random()}"
+    fun editProblem(problemId: String) = "editProblem:$problemId"
     fun editUpdate(updateId: String) = "editUpdate:$updateId"
 
     /** The symptom check for the picked [signs], which may not be saved yet. */
@@ -272,6 +273,7 @@ private fun Content(nav: ProblemNav, book: ProblemBook) {
         "edit" -> EditCasePage(nav, book, case)
         "report" -> ReportPage(nav, book, id)
         "problem" -> if (problem == null) Muted(stringResource(R.string.problems_problem_gone)) else ProblemPage(nav, book, problem)
+        "editProblem" -> EditProblemPage(nav, book, problem)
         "update" -> UpdatePage(nav, book, problem)
         "symptoms" -> SymptomPage(nav, book, id, Pages.signs(nav.page))
         "editUpdate" -> EditUpdatePage(nav, book, id)
