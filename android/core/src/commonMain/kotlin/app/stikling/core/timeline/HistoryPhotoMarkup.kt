@@ -15,6 +15,7 @@ import kotlin.math.*
 
 enum class HistoryMarkupShape { Circle, Arrow }
 data class MarkPoints(val x1: Double, val y1: Double, val x2: Double, val y2: Double) {
+    fun drawable(shape: HistoryMarkupShape) = !tidy().tooSmall(shape)
     internal fun tidy(): MarkPoints {
         fun point(v: Double) = if (v.isFinite()) round(v.coerceIn(0.0,1.0)*10000.0)/10000.0 else .5
         return MarkPoints(point(x1),point(y1),point(x2),point(y2))

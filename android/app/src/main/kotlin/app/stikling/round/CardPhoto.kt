@@ -11,6 +11,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalContext
 import app.stikling.StiklingApplication
 import app.stikling.core.photos.photoCrop
@@ -33,7 +34,8 @@ internal typealias ShowPhoto = @Composable (id: String, name: String, modifier: 
 
 internal fun PagePhotos.onCards(): ShowPhoto = { id, name, modifier ->
     val app = LocalContext.current.applicationContext as? StiklingApplication
-    val picture = produceState(PlantPicture(id, null, null), id, space) {
+    val revision = app?.collectionView?.collectAsStateWithLifecycle()?.value?.revision
+    val picture = produceState(PlantPicture(id, null, null), id, space, revision) {
         if (app == null) return@produceState
         try {
             val row = app.records.open().find(RecordKey(space, "photos", id))

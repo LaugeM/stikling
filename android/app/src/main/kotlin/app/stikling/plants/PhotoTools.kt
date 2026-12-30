@@ -81,8 +81,8 @@ internal fun BoxScope.MarkLayer(marks: List<PhotoMark>) {
                     val head = (b - a) * (minOf(16.dp.toPx(), length * .35f) / length)
                     val wing = Offset(head.y, -head.x) * .5f
                     drawLine(color, a, b, stroke)
-                    drawLine(color, b - head + wing, b, stroke)
-                    drawLine(color, b - head - wing, b, stroke)
+                    drawLine(color, a + head + wing, a, stroke)
+                    drawLine(color, a + head - wing, a, stroke)
                 }
             }
         }
@@ -90,8 +90,9 @@ internal fun BoxScope.MarkLayer(marks: List<PhotoMark>) {
             BoxWithConstraints(Modifier.matchParentSize()) {
                 val w = constraints.maxWidth
                 val h = constraints.maxHeight
-                Text(label, Modifier.offset { IntOffset((w * p.x1).roundToInt().coerceAtMost(w / 2),
-                    (h * p.y1).roundToInt().coerceAtMost(h * 3 / 4)) }
+                val arrow = mark.shape == HistoryMarkupShape.Arrow
+                Text(label, Modifier.offset { IntOffset((w * (if (arrow) p.x2 else p.x1)).roundToInt().coerceAtMost(w / 2),
+                    (h * (if (arrow) p.y2 else p.y1)).roundToInt().coerceAtMost(h * 3 / 4)) }
                     .widthIn(max = maxWidth / 2).background(Color.Black.copy(alpha = .7f)).padding(3.dp),
                     color = Color.White, style = MaterialTheme.typography.labelMedium)
             }
@@ -102,7 +103,7 @@ internal fun BoxScope.MarkLayer(marks: List<PhotoMark>) {
 @Composable
 internal fun ColumnScope.MarkPhoto(
     photo: PlantPicture, name: String, photos: PagePhotos, marks: List<PhotoMark>, enabled: Boolean, confirm: Int,
-    save: (PhotoAction, String) -> Unit,
+    resetConflict: () -> Unit, removing: Boolean, save: (PhotoAction, String) -> Unit,
 ) {
     var shape by rememberSaveable { mutableStateOf(HistoryMarkupShape.Circle) }
     var selected by rememberSaveable { mutableStateOf("") }
@@ -113,6 +114,7 @@ internal fun ColumnScope.MarkPhoto(
     var x2 by rememberSaveable { mutableDoubleStateOf(.65) }
     var y2 by rememberSaveable { mutableDoubleStateOf(.5) }
     fun select(mark: PhotoMark) {
+        resetConflict()
         shape = mark.shape
         selected = mark.id
         version = mark.version
@@ -120,6 +122,7 @@ internal fun ColumnScope.MarkPhoto(
         x1 = mark.points.x1; x2 = mark.points.x2
         y1 = mark.points.y1; y2 = mark.points.y2
     }
+    val gone = selected.isNotEmpty() && marks.none { it.id == selected }
     val points = MarkPoints(x1, y1, x2, y2)
     val draft = PhotoMark(selected, shape, points, label.ifBlank { null }, version)
     photos.Show(photo, name, Modifier.fillMaxWidth().weight(1f), large = true, crop = false, fitted = {
@@ -179,7 +182,7 @@ internal fun ColumnScope.MarkPhoto(
                 })
             }
         }
-        Text(stringResource(R.string.viewer_draw))
+        Text(stringResource(if (gone) R.string.viewer_newer else R.string.viewer_draw))
         OutlinedTextField(label, { label = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true,
             label = { Text(stringResource(R.string.viewer_label)) })
         FlowRow {
@@ -187,8 +190,8 @@ internal fun ColumnScope.MarkPhoto(
                 val action = if (selected.isEmpty()) PhotoAction.Draw(shape, points, label)
                     else PhotoAction.Adjust(selected, points, label)
                 save(action, version)
-            }, enabled = enabled && (x1 != x2 || y1 != y2)) { Text(stringResource(confirm)) }
-            if (selected.isNotEmpty()) ViewerButton(R.string.viewer_remove_mark, enabled) {
+            }, enabled = enabled && !gone && points.drawable(shape)) { Text(stringResource(if (removing) R.string.viewer_save else confirm)) }
+            if (selected.isNotEmpty()) ViewerButton(if (removing) confirm else R.string.viewer_remove_mark, enabled && !gone) {
                 save(PhotoAction.Adjust(selected, null, null), version)
             }
         }

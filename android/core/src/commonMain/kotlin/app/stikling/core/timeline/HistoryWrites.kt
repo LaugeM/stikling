@@ -61,8 +61,8 @@ class HistoryWrites(private val c: WriteContext, private val role: CollectionRol
     }
 
     private fun photoIds(row: RawRecord): List<String> {
-        val raw = row.data.webField("photoIds") ?: return emptyList()
-        return requireNotNull(raw as? JsonArray).map { requireNotNull(guid(it.string)) }
+        val raw = row.data.webField("photoIds")?.takeUnless { it == JsonNull } ?: return emptyList()
+        return requireNotNull(raw as? JsonArray).filterNot { it == JsonNull }.map { requireNotNull(guid(it.string)) }
     }
 
     private fun change(row: RawRecord, fields: JsonObject, delete: Boolean = false): RecordWrite.Edit {
@@ -137,6 +137,8 @@ class HistoryWrites(private val c: WriteContext, private val role: CollectionRol
         measurements.historyRows(c,"measurements")
         val deleted = mutableSetOf<RecordKey>()
         val writes = live.mapNotNull { row ->
+            // A helper may own the photo without owning the line it was added to.
+            if (role == CollectionRole.Helper && !HelperSync.maySend("timeline", row.json, c.createdBy.orEmpty(), role)) return@mapNotNull null
             val ids = photoIds(row)
             if (target !in ids || !row.data.text("text").orEmpty().all(DotNetText::isWhiteSpace)) return@mapNotNull null
             if (ids.any { photoRows[it]?.live(c) == true }) return@mapNotNull null

@@ -39,7 +39,7 @@ private enum class Tool { View, Compare, Caption, Frame, Marks, Delete, Move, Co
 @Composable
 internal fun PhotoViewer(
     row: List<PlantPicture>, start: String, name: String, text: DiaryText, today: LocalDate, photos: PagePhotos,
-    reference: String? = null, owner: RecordKey? = null, close: () -> Unit,
+    reference: String? = null, owner: RecordKey? = null, onPage: (String) -> Unit = {}, close: () -> Unit,
 ) {
     if (row.isEmpty()) return
     val app = LocalContext.current.applicationContext as? StiklingApplication
@@ -55,12 +55,14 @@ internal fun PhotoViewer(
         return
     }
     val id = picture.id
+    LaunchedEffect(id) { onPage(id) }
     var tool by rememberSaveable { mutableStateOf(Tool.View) }
     // A dialog has its own saved state registry. Keep drafts with the profile while its records reload.
     val tools = rememberSaveableStateHolder()
     var draft by rememberSaveable { mutableStateOf("") }
     var toReferences by rememberSaveable { mutableStateOf(false) }
     var expected by rememberSaveable { mutableStateOf("") }
+    var removing by rememberSaveable { mutableStateOf(false) }
     var conflict by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember(id) { mutableStateOf(false) }
@@ -75,6 +77,7 @@ internal fun PhotoViewer(
             val read = withContext(Dispatchers.Default) { source.details(id) }
             album = source
             details = read
+            failed = false
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -101,7 +104,8 @@ internal fun PhotoViewer(
         if (busy || app == null || active == null) return
         busy = true
         failed = false
-        val stamp = conflict ?: version
+        val remove = action is PhotoAction.Adjust && action.points == null
+        val stamp = conflict?.takeIf { removing == remove } ?: version
         conflict = null
         scope.launch {
             try {
@@ -119,6 +123,7 @@ internal fun PhotoViewer(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: PhotoChanged) {
+                removing = remove
                 conflict = e.version
             } catch (_: Exception) {
                 failed = true
@@ -157,7 +162,8 @@ internal fun PhotoViewer(
                         }
                     }
                     Tool.Marks -> if (info != null) tools.SaveableStateProvider(tool.name) {
-                        MarkPhoto(picture, name, photos, marks, !busy && editor, confirm, ::save)
+                        MarkPhoto(picture, name, photos, marks, !busy && editor, confirm,
+                            { conflict = null }, conflict != null && removing, ::save)
                     }
                     else -> {
                         if (tool == Tool.View) {
@@ -185,8 +191,8 @@ internal fun PhotoViewer(
                                         else ViewerButton(R.string.viewer_choose) { open(Tool.Cover, info.cover.orEmpty()) }
                                     }
                                     if (info?.canChange == true) {
-                                        ViewerButton(R.string.viewer_caption) { open(Tool.Caption) }
-                                        ViewerButton(R.string.viewer_frame) { open(Tool.Frame) }
+                                        ViewerButton(R.string.viewer_caption) { open(Tool.Caption, info.description.orEmpty()) }
+                                        ViewerButton(R.string.viewer_frame) { open(Tool.Frame, info.frame.toString()) }
                                     }
                                     if (marks.isNotEmpty()) ViewerButton(if (showMarks) R.string.viewer_hide else R.string.viewer_show) {
                                         showMarks = !showMarks

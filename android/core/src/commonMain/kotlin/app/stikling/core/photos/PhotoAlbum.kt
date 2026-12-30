@@ -145,11 +145,11 @@ class PhotoAlbum(
                 is PhotoAction.Adjust -> {
                     require(editor)
                     val rows = marks(id)
-                    val original = rows.single { it.key.id == action.id }
+                    val original = rows.singleOrNull { it.key.id == action.id } ?: throw PhotoChanged("")
                     verify(original.data.text("updatedAt").orEmpty())
                     if (action.points == null) writes += markup.remove(rows, action.id) else {
                         val move = markup.move(rows, action.id, action.points).writes
-                        require(move.isNotEmpty())
+                        if (move.isEmpty()) return@withPullLock
                         writes += move
                         writes += markup.setLabel(rows, action.id, action.label).writes
                     }
@@ -157,6 +157,7 @@ class PhotoAlbum(
                 is PhotoAction.Draw -> {
                     require(editor)
                     val added = markup.add(id, action.shape, action.points)
+                    if (added.writes.isEmpty()) return@withPullLock
                     writes += added.writes
                     if (!action.label.isNullOrBlank()) {
                         val created = (added.writes.single() as RecordWrite.New).record
@@ -164,14 +165,23 @@ class PhotoAlbum(
                     }
                 }
                 is PhotoAction.Frame, is PhotoAction.Describe -> {
-                    verify(row.data.text("updatedAt").orEmpty())
-                    writes += edit(row, buildJsonObject {
-                        if (action is PhotoAction.Describe) put("description", JsonPrimitive(photoCaption(action.text)))
-                        else {
+                    val fields = buildJsonObject {
+                        if (action is PhotoAction.Describe) {
+                            val original = row.data.text("description")
+                            val next = photoCaption(action.text)
+                            if (next == original) return@withPullLock
+                            verify(original.orEmpty())
+                            put("description", JsonPrimitive(next))
+                        } else {
+                            val original = row.data.photoCrop() ?: Crop()
                             val frame = (action as PhotoAction.Frame).crop
-                            put("frame", Crop.from(frame.x, frame.y, frame.zoom).stored(row.data.webField("frame")))
+                            val next = Crop.from(frame.x, frame.y, frame.zoom)
+                            if (next == original) return@withPullLock
+                            verify(original.toString())
+                            put("frame", next.stored(row.data.webField("frame")))
                         }
-                    }, c)
+                    }
+                    writes += edit(row, fields, c)
                 }
                 PhotoAction.Cover -> {
                     require(!reference)
@@ -194,7 +204,7 @@ class PhotoAlbum(
                             (entry.data.webField("photoIds") as? JsonArray)?.any { guid(it.string) == id } == true
                         }
                         val ids = linked.flatMap { entry ->
-                            (entry.data.webField("photoIds") as JsonArray).map { requireNotNull(guid(it.string)) }
+                            (entry.data.webField("photoIds") as JsonArray).filterNot { it == JsonNull }.map { requireNotNull(guid(it.string)) }
                         }.toSet()
                         val photos = store.findMany(owner.space, "photos", ids - id) + deleted
                         val lines = linked.map { it.key.id }.toSet()
@@ -208,10 +218,10 @@ class PhotoAlbum(
                         writes += move
                         if (reference) {
                             writes += history.ensureOnHistory(row.edit(move.edits), entries, asNote = !editor)
-                            if (editor && cover == null) choose(id)
+                            if (editor && all().none { it.key.id == cover && !it.isDeleted() && it.data.bool("isReference") != true }) choose(id)
                         } else if (editor && cover == id) {
                             choose(all().filterNot { it.key == row.key || it.isDeleted() || it.data.bool("isReference") == true }
-                                .maxByOrNull { it.data.instant("takenAt", c) }?.key?.id)
+                                .maxByOrNull { timestamp(it.data.text("takenAt"), c.zone) ?: kotlin.time.Instant.DISTANT_PAST }?.key?.id)
                         }
                     }
                 }

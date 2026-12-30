@@ -477,7 +477,7 @@ private fun Ready(
         val others = page.row.references.any { it.id == id }
         val row = if (others) page.row.references else page.row.pictures
         if (row.any { it.id == id }) PhotoViewer(row, id, name, text, today, photos,
-            reference.takeIf { others }, owner = RecordKey(photos.space, "plants", page.row.plant.id)) { viewer = null }
+            reference.takeIf { others }, owner = RecordKey(photos.space, "plants", page.row.plant.id), onPage = { viewer = it }) { viewer = null }
         else LaunchedEffect(id) { viewer = null }
     }
     // A write can't be sent twice, and one that is on its way keeps the form until it is known how it went
