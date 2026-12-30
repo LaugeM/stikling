@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.stikling.R
+import app.stikling.displayFormats
+import app.stikling.core.settings.DateStyle
 import app.stikling.largeText
 import app.stikling.core.plants.*
 import app.stikling.core.today.Mentions
@@ -58,7 +60,7 @@ internal fun LazyListScope.diary(
             Text(year.toString(), Modifier.padding(top = 20.dp, bottom = 8.dp).semantics { heading() },
                 style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        item(key = "day-${day.day}", contentType = "day") { Day(day, page, today, text, name, photos, actions) }
+        item(key = "day-${day.day}", contentType = "day") { Day(day, page, text, name, photos, actions) }
     }
 }
 
@@ -68,11 +70,11 @@ internal fun iconSize(size: Int) = size.dp * LocalDensity.current.fontScale.coer
 
 @Composable
 private fun Day(
-    day: DiaryDay, page: PlantPage, today: LocalDate, text: DiaryText, name: String, photos: PagePhotos, actions: DiaryActions,
+    day: DiaryDay, page: PlantPage, text: DiaryText, name: String, photos: PagePhotos, actions: DiaryActions,
 ) {
     val entries: @Composable () -> Unit = {
         for (entry in day.entries) key(entry.id) {
-            HistoryTarget(entry.id, actions.selected) { Entry(entry, page, today, text, name, photos, actions) }
+            HistoryTarget(entry.id, actions.selected) { Entry(entry, page, text, name, photos, actions) }
         }
         if (day.lines.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // Reading an old line back takes a while, so it isn't done again for every draw. [text] is for one language.
@@ -83,12 +85,12 @@ private fun Day(
     }
     Column {
         HorizontalDivider()
-        if (largeText()) Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(text.date(day.day, today), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium,
+        if (largeText() || displayFormats.dates != DateStyle.DayFirst) Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(text.fullDate(day.day), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer)
             entries()
         } else Row(Modifier.padding(vertical = 14.dp)) {
-            val spoken = text.date(day.day, today)
+            val spoken = text.fullDate(day.day)
             Column(Modifier.width(70.dp).clearAndSetSemantics {
                 heading()
                 contentDescription = spoken
@@ -105,7 +107,7 @@ private fun Day(
 
 @Composable
 private fun Entry(
-    entry: DiaryEntry, page: PlantPage, today: LocalDate, text: DiaryText, name: String, photos: PagePhotos, actions: DiaryActions,
+    entry: DiaryEntry, page: PlantPage, text: DiaryText, name: String, photos: PagePhotos, actions: DiaryActions,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.Top) {
@@ -118,7 +120,7 @@ private fun Entry(
         }
         when (entry) {
             is DiaryCare -> Care(entry, text)
-            is DiaryNote -> Note(entry, today, text, name, photos, actions)
+            is DiaryNote -> Note(entry, text, name, photos, actions)
         }
     }
 }
@@ -166,7 +168,7 @@ private fun Care(entry: DiaryCare, text: DiaryText) {
 
 @Composable
 private fun Note(
-    entry: DiaryNote, today: LocalDate, text: DiaryText, name: String, photos: PagePhotos, actions: DiaryActions,
+    entry: DiaryNote, text: DiaryText, name: String, photos: PagePhotos, actions: DiaryActions,
 ) {
     val measured = measureLine(entry.measures)
     val body = remember(entry, text) { text.body(entry) }
@@ -191,7 +193,7 @@ private fun Note(
     }
     entry.comesBackOn?.let {
         val label = if (entry.cameBack) R.string.plant_page_came_back else R.string.plant_page_comes_back
-        Meta(stringResource(label, text.date(it, today)))
+        Meta(stringResource(label, text.fullDate(it)))
     }
     if (entry.earlier.isNotEmpty()) {
         var open by rememberSaveable { mutableStateOf(false) }
@@ -203,7 +205,7 @@ private fun Note(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (open) for (version in entry.earlier.asReversed()) Column(Modifier.padding(bottom = 8.dp)) {
-            version.day?.let { Meta(stringResource(R.string.plant_page_version, text.date(it, today))) }
+            version.day?.let { Meta(stringResource(R.string.plant_page_version, text.fullDate(it))) }
             Text(version.text ?: stringResource(R.string.plant_page_no_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

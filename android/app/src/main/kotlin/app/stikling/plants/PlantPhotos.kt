@@ -25,7 +25,6 @@ import app.stikling.core.media.MediaStore
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.storage.RecordSpace
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -48,14 +47,14 @@ internal class PagePhotos(private val media: MediaStore, private val space: Reco
 
     /** "16 June · The whole plant by the window". */
     @Composable
-    fun caption(photo: PlantPicture, text: DiaryText, today: LocalDate) = listOfNotNull(
-        photo.takenAt?.toLocalDateTime(zone)?.date?.let { text.date(it, today) }, photo.description,
+    fun caption(photo: PlantPicture, text: DiaryText) = listOfNotNull(
+        photo.takenAt?.toLocalDateTime(zone)?.date?.let { text.fullDate(it) }, photo.description,
     ).joinToString(" · ")
 }
 
 /** The plant's photos, one at a time and as large as the page allows, starting with the cover. */
 @Composable
-internal fun Hero(row: List<PlantPicture>, cover: PlantPicture, name: String, text: DiaryText, today: LocalDate, photos: PagePhotos, open: (String) -> Unit) {
+internal fun Hero(row: List<PlantPicture>, cover: PlantPicture, name: String, text: DiaryText, photos: PagePhotos, open: (String) -> Unit) {
     val pager = rememberPagerState(row.indexOf(cover).coerceAtLeast(0)) { row.size }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalPager(pager, pageSpacing = 8.dp, key = { row[it].id }) {
@@ -63,7 +62,7 @@ internal fun Hero(row: List<PlantPicture>, cover: PlantPicture, name: String, te
                 shape = RoundedCornerShape(14.dp)) { open(row[it].id) }
         }
         // The list can be shorter for a moment after a photo is deleted
-        val caption = row.getOrNull(pager.currentPage)?.let { photos.caption(it, text, today) }.orEmpty()
+        val caption = row.getOrNull(pager.currentPage)?.let { photos.caption(it, text) }.orEmpty()
         val count = if (row.size > 1) stringResource(R.string.plant_page_photo_count, (pager.currentPage + 1).toString(), row.size.toString()) else null
         if (largeText()) Column {
             Meta(caption)
@@ -89,7 +88,7 @@ internal fun ReferencePhotos(row: List<PlantPicture>, label: String, name: Strin
 /** One photo over the whole screen, with the plant's other photos beside it, or its other [reference] photos. */
 @Composable
 internal fun PhotoViewer(
-    row: List<PlantPicture>, start: String, name: String, text: DiaryText, today: LocalDate, photos: PagePhotos,
+    row: List<PlantPicture>, start: String, name: String, text: DiaryText, photos: PagePhotos,
     reference: String? = null, close: () -> Unit,
 ) {
     Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -112,7 +111,7 @@ internal fun PhotoViewer(
                     if (row.size > 1) IconButton(onClick = { turn(-1) }, enabled = pager.currentPage > 0) {
                         Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.plant_page_photo_previous))
                     }
-                    Text(row.getOrNull(pager.currentPage)?.let { photos.caption(it, text, today) }.orEmpty(),
+                    Text(row.getOrNull(pager.currentPage)?.let { photos.caption(it, text) }.orEmpty(),
                         Modifier.weight(1f).padding(horizontal = 12.dp))
                     if (row.size > 1) IconButton(onClick = { turn(1) }, enabled = pager.currentPage < row.lastIndex) {
                         Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.plant_page_photo_next))

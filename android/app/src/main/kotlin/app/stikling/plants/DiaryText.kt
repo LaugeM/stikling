@@ -43,6 +43,10 @@ internal class DiaryText(private val resources: Resources, private val language:
     private fun format(day: LocalDate, pattern: Int): String = day.toJavaLocalDate()
         .format(formats.getOrPut(pattern) { displayFormats.date(resources.getString(pattern), locale) })
 
+    fun fullDate(day: LocalDate) = format(day, R.string.plant_page_format_day_year)
+
+    fun shortDay(day: LocalDate) = format(day, R.string.week_screen_short_day)
+
     fun month(day: LocalDate) = format(day, R.string.plant_page_format_month)
 
     /** "16 June", with the year when it isn't this one. */
@@ -297,11 +301,11 @@ internal class DiaryText(private val resources: Resources, private val language:
         ProblemText.signs(problem.knownSigns, language).ifEmpty { text(R.string.plant_page_problem) }
 
     /** The day a plant came, which can be a year or a month. Null when it is something else. */
-    fun acquired(day: String, today: LocalDate): String? = try {
+    fun acquired(day: String): String? = try {
         when (day.length) {
             4 -> java.time.Year.parse(day).toString()
             7 -> java.time.YearMonth.parse(day).format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
-            else -> date(LocalDate.parse(day), today)
+            else -> fullDate(LocalDate.parse(day))
         }
     } catch (_: java.time.format.DateTimeParseException) {
         null

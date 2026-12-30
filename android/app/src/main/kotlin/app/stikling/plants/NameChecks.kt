@@ -125,7 +125,7 @@ internal fun howLabel(how: String?): String = stringResource(when (NameChecks.kn
 @Composable
 internal fun NameCheckPanel(
     history: NameCheckHistory, pictures: List<PlantPicture>, name: String, photos: PagePhotos, text: DiaryText,
-    today: LocalDate, canEdit: Boolean, open: () -> Unit, openPhoto: (String) -> Unit, modifier: Modifier = Modifier,
+    canEdit: Boolean, open: () -> Unit, openPhoto: (String) -> Unit, modifier: Modifier = Modifier,
 ) {
     if (!history.shown) return
     var unfolded by rememberSaveable { mutableStateOf(false) }
@@ -133,7 +133,7 @@ internal fun NameCheckPanel(
         Text(stringResource(R.string.name_check_heading), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         val latest = history.latest
         Meta(if (latest == null) stringResource(R.string.name_check_never) else
-            stringResource(R.string.name_check_latest, text.date(latest.checkedOn, today), howLabel(latest.how)))
+            stringResource(R.string.name_check_latest, text.fullDate(latest.checkedOn), howLabel(latest.how)))
         if (history.needsChecking && canEdit) {
             TextButton({ open() }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.name_check_link)) }
         }
@@ -151,7 +151,7 @@ internal fun NameCheckPanel(
                 for (check in history.checks) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Text("${text.date(check.checkedOn, today)} · ${howLabel(check.how)}", Modifier.weight(1f))
+                        Text("${text.fullDate(check.checkedOn)} · ${howLabel(check.how)}", Modifier.weight(1f))
                         check.photoId?.let { id ->
                             val picture = pictures.firstOrNull { it.id == id }
                             // A check keeps the id of its photo even when the photo is gone
@@ -183,7 +183,7 @@ internal fun NameCheckSheet(
         }
         Choices(R.string.name_check_photo_label) {
             for ((index, picture) in pictures.withIndex()) EvidencePick(picture, draft.photoId == picture.id, name, photos,
-                stringResource(R.string.name_check_evidence, (index + 1).toString(), photos.caption(picture, words, today)).trim()) {
+                stringResource(R.string.name_check_evidence, (index + 1).toString(), photos.caption(picture, words)).trim()) {
                 change(draft.copy(photoId = if (draft.photoId == picture.id) null else picture.id))
             }
             Choice(draft.photoId == null, stringResource(R.string.name_check_no_photo)) { change(draft.copy(photoId = null)) }
