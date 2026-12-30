@@ -131,6 +131,24 @@ class PlantsScreenTest {
     }
 
     @Test
+    fun aNoteForTheSelectionReachesBothPlants() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Select").performClick()
+        ui.onNodeWithText("Select all shown").performClick()
+        ui.onNodeWithText("Actions for selected plants (2)").performClick()
+        await("Add a note")
+        ui.onNodeWithText("Add a note").performClick()
+        await("Save")
+        ui.onAllNodes(hasSetTextAction()).onLast().performTextInput("Fresh leaves")
+        ui.onNodeWithText("Save").performClick()
+        ui.waitUntil("Both notes are saved", 10_000) {
+            runBlocking { app.records.open().list(MainSpaces.collection, "timeline").count { "Fresh leaves" in it.json } == 2 }
+        }
+    }
+
+    @Test
     fun labelsIncludeBothPicksAndBackKeepsTheSelection() {
         seed(MainSpaces.collection, "Aloe")
         ui.onNodeWithText("Plants").performClick()
