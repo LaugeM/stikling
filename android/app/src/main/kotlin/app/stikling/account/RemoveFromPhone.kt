@@ -272,7 +272,7 @@ private fun RemoveButton(text: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Reasons(waiting: Waiting) {
+internal fun Reasons(waiting: Waiting) {
     val counted = listOf(
         (if (waiting.canSend) R.plurals.waiting_changes else R.plurals.lost_changes) to waiting.changes,
         (if (waiting.canSend) R.plurals.waiting_media else R.plurals.lost_media) to waiting.media,

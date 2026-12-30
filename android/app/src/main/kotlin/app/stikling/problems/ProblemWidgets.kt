@@ -213,9 +213,11 @@ internal fun SecondaryButton(text: String, enabled: Boolean, onClick: () -> Unit
     OutlineButton(text, onClick, modifier, enabled)
 
 @Composable
-internal fun QuietButton(text: String, enabled: Boolean, onClick: () -> Unit, danger: Boolean = false) {
+internal fun QuietButton(
+    text: String, enabled: Boolean, onClick: () -> Unit, danger: Boolean = false, modifier: Modifier = Modifier,
+) {
     TextButton(
-        onClick, Modifier.heightIn(min = 48.dp), enabled = enabled,
+        onClick, modifier.heightIn(min = 48.dp), enabled = enabled,
         colors = if (danger) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
         else ButtonDefaults.textButtonColors(),
     ) { Text(text) }
