@@ -5,6 +5,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
@@ -136,7 +137,7 @@ fun StiklingTheme(
     content: @Composable () -> Unit,
 ) {
     val palette = if (dark) Dark else Light
-    val look = (LocalContext.current.applicationContext as? StiklingApplication)?.look?.state?.value
+    val look = (LocalContext.current.applicationContext as? StiklingApplication)?.look?.state?.collectAsStateWithLifecycle()?.value
     val colors = if (look?.highContrast == true) {
         val ink = if (dark) Color.White else Color.Black
         val paper = if (dark) Color.Black else Color.White

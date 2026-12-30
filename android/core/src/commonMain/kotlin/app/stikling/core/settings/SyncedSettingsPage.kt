@@ -72,7 +72,7 @@ class SyncedSettingsLoader(private val store: RecordStore, private val collectio
             settings.flag("highContrast") ?: false,
             settings.flag("reduceMotion") ?: false,
             settings.flag("largeButtons") ?: false,
-            settings.text("language")?.takeIf { it == "en" || it == "da" },
+            settings.language,
             settings.choice("everydayNames", EverydayNameLanguage.entries),
             settings.choice("dates", DateStyle.entries) ?: DateStyle.DayFirst,
             settings.choice("clock", ClockStyle.entries) ?: ClockStyle.TwentyFourHour,

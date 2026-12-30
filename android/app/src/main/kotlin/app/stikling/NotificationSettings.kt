@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -242,8 +243,9 @@ private fun Hint(text: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimeMenu(time: LocalTime, onTime: (LocalTime) -> Unit) {
-    val context = LocalContext.current
-    val format = remember(context) { java.text.SimpleDateFormat(displayFormats.timePattern, context.resources.configuration.locales[0]) }
+    val locale = LocalConfiguration.current.locales[0]
+    val pattern = displayFormats.timePattern
+    val format = remember(locale, pattern) { java.text.SimpleDateFormat(pattern, locale) }
     fun label(value: LocalTime): String {
         val calendar = Calendar.getInstance().apply {
             clear()

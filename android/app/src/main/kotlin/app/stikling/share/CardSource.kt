@@ -12,8 +12,6 @@ import app.stikling.core.sync.timestamp
 import app.stikling.numbers.YearMediaAccess
 import app.stikling.sharing.ownPhoto
 import app.stikling.sharing.previewNames
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.time.Clock
 import kotlinx.datetime.*
 import kotlinx.serialization.json.*
@@ -59,7 +57,7 @@ internal suspend fun readCard(
     val taken = if (propagation) 0 else store.mentioning(space, "propagations", id).count {
         !it.isDeleted() && guid(it.data.field("parentPlantId")) == id
     }
-    val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(context.resources.configuration.locales[0])
+    val formatter = cardPhotoFormatter(context.resources.configuration.locales[0])
     val type = if (propagation) "Propagation" else "Plant"
     val own = store.forSubject(space, "photos", id).filter { it.ownPhoto(type) }
         .map { it to timestamp(it.data.field("takenAt"), zone) }

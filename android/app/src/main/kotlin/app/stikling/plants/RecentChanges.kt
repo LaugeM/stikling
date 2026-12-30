@@ -4,6 +4,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.stikling.R
@@ -16,7 +18,8 @@ import kotlinx.datetime.daysUntil
 
 @Composable
 internal fun RecentChanges(page: PlantPage, today: LocalDate) {
-    val days = (LocalContext.current.applicationContext as StiklingApplication).look.state.value.recentChangesDays
+    val look by (LocalContext.current.applicationContext as StiklingApplication).look.state.collectAsStateWithLifecycle()
+    val days = look.recentChangesDays
     val changes = remember(page, today, days) { recentChanges(page.row.plant, page.diary, today, days) }
     if (changes.isEmpty()) return
     val labels = changes.map {

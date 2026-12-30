@@ -44,6 +44,57 @@ internal class SearchPage(
     @StringRes val group: Int,
 )
 
+/** SearchWords.resx and SearchWords.da.resx are searchable together, independent of the UI language.
+ * An Android-only page that has no web entry still matches its visible title. */
+@StringRes
+internal fun SearchPage.words(): Int = when (title) {
+    R.string.settings -> R.string.search_words_settings
+    R.string.people_title -> R.string.search_words_account
+    R.string.backup_title -> R.string.search_words_backup
+    R.string.week_flowering_week_title -> R.string.search_words_week
+    R.string.problems_pests_title -> R.string.search_words_pests
+    R.string.treatment_plans_plans_title -> R.string.search_words_treatment_plans
+    R.string.feeds_treat_recipes_link -> R.string.search_words_treatment_recipes
+    R.string.away_title -> R.string.search_words_away
+    R.string.wishes_wishlist_title -> R.string.search_words_wishlist
+    R.string.offer_swaptitle -> R.string.search_words_swap
+    R.string.more_propagation_results -> R.string.search_words_propagation_results
+    R.string.breeding_nav_book -> R.string.search_words_crosses
+    R.string.photos_title -> R.string.search_words_add_photos
+    R.string.scan_title -> R.string.search_words_scan
+    R.string.prop_tl_kind_flowering -> R.string.search_words_flowering
+    R.string.collection_title -> R.string.search_words_collection
+    R.string.today_stocktake -> R.string.search_words_stocktake
+    R.string.more_year -> R.string.search_words_year
+    R.string.plant_form_tags -> R.string.search_words_tags
+    R.string.recently_removed_removed_title -> R.string.search_words_tidy_up_removed
+    R.string.r7_transfer_compare_entrylink -> R.string.search_words_compare
+    R.string.rooms_title -> R.string.search_words_rooms
+    R.string.map_home_title -> R.string.search_words_map
+    R.string.shelf_photos_list_title -> R.string.search_words_shelf
+    R.string.r7_transfer_moving_rowtitle -> R.string.search_words_moving_house
+    R.string.more_all_supplies -> R.string.search_words_supplies
+    R.string.orders_list_title -> R.string.search_words_orders
+    R.string.promises_sellers_supplies_sellers_title -> R.string.search_words_sellers
+    R.string.money_title -> R.string.search_words_money
+    R.string.pots_title -> R.string.search_words_pots
+    R.string.soil_mixes_mixes_title -> R.string.search_words_soil_mixes
+    R.string.feeds_products_title -> R.string.search_words_products
+    R.string.feeds_feeds_title -> R.string.search_words_feeds
+    R.string.dictionary_title -> R.string.search_words_dictionary
+    R.string.plant_names_title -> R.string.search_words_plant_names
+    R.string.guides_help_guides -> R.string.search_words_guides
+    R.string.guides_help_help -> R.string.search_words_help
+    R.string.guides_help_whats_new -> R.string.search_words_whats_new
+    R.string.own_kinds_care_title -> R.string.search_words_kinds_of_care
+    R.string.ci_title -> R.string.search_words_care_intervals
+    R.string.own_kinds_measure_title -> R.string.search_words_measurements
+    R.string.plant_form_fields -> R.string.search_words_own_fields
+    R.string.publish_title -> R.string.search_words_public_page
+    R.string.tidy_up_title -> R.string.search_words_tidy_up
+    else -> 0
+}
+
 /** More has two rows that open over the tabs and use their own actions. */
 internal fun searchPages(
     active: ActiveRecords?,

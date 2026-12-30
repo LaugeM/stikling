@@ -158,6 +158,29 @@ class DailyReminderTest {
     }
 
     @Test
+    fun aLanguageThatSyncedWhileTheAppWasClosedIsUsedForTheDailyNotice() = runTest {
+        val store = ReminderStore()
+        store.put(collection, "plants", buildJsonObject {
+            put("id", "550e8400-e29b-41d4-a716-446655440000")
+            put("nickname", "Fern")
+            put("quarantinedSince", "2026-10-01")
+        })
+        val reminders = DailyReminders(store, person, collection)
+        val now = Instant.parse("2026-11-02T08:05:00Z")
+        val english = assertNotNull(reminders.due(now, utc, null, "en")?.text)
+        val danish = assertNotNull(reminders.due(now, utc, null, "da")?.text)
+        assertNotEquals(english, danish)
+        // The alarm is the first process entry after another device changed the language.
+        store.put(person, "settings", buildJsonObject { put("id", SETTINGS_ID); put("language", "da") })
+        assertEquals(danish, reminders.due(now, utc, null, "en")?.text)
+        store.put(person, "settings", buildJsonObject { put("id", SETTINGS_ID); put("language", "en") })
+        assertEquals(english, reminders.due(now, utc, null, "da")?.text)
+        // A newer language that this app cannot show falls back to the phone.
+        store.put(person, "settings", buildJsonObject { put("id", SETTINGS_ID); put("language", "sv") })
+        assertEquals(danish, reminders.due(now, utc, null, "da")?.text)
+    }
+
+    @Test
     fun aLongTextIsCutAsForTheServer() {
         assertEquals("short", DailyReminder.fit("short"))
         val cut = DailyReminder.fit("a".repeat(500))

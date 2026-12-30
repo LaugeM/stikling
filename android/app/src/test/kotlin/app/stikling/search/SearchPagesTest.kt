@@ -109,6 +109,17 @@ class SearchPagesTest {
     }
 
     @Test
+    fun aDanishSearchWordOpensTheEnglishSettingsPageOffline() {
+        val opened = mutableListOf<MoreDestination>()
+        showSearch(active = account("p1", CollectionRole.Viewer), onPage = { opened += it })
+        await("Search everything")
+        ui.onNode(hasSetTextAction()).performTextInput("sprog")
+        await("Settings")
+        ui.onNodeWithText("Settings").performClick()
+        assertEquals(listOf(MoreDestination.Settings), opened)
+    }
+
+    @Test
     fun thePagesFollowWhatTheAccountMayOpen() {
         val editor = account("p1")
         val viewer = account("p1", CollectionRole.Viewer)

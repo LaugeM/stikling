@@ -7,6 +7,7 @@ import androidx.core.content.edit
 import app.stikling.core.settings.*
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RecordSpace
+import app.stikling.reminders.ReminderNotification
 import app.stikling.settings.PersonalSettingsUi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -86,7 +87,11 @@ internal class PersonalLook(private val context: Context) {
             putInt("recentChangesDays", next.recentChangesDays)
         }
         if (next.theme != look.value.theme) tellAndroid(next.theme)
-        if (next.language != look.value.language) (context.applicationContext as? StiklingApplication)?.useLanguage(next.language)
+        if (next.language != look.value.language) (context.applicationContext as? StiklingApplication)?.let { app ->
+            app.useLanguage(next.language)
+            // The system can show this channel before the next notification is posted.
+            ReminderNotification.createChannel(app)
+        }
         val previous = look.value
         next.applyFormats()
         look.value = next

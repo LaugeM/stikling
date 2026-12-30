@@ -139,8 +139,8 @@
     },
     "Dec2026Search": {
       "web": "c3aeab5600b1",
-      "en": "Search finds pages by name and remembers your last five searches on this phone.",
-      "da": "Søgningen finder sider ved navn og husker dine seneste fem søgninger på telefonen."
+      "en": "Search finds pages by name or by everyday words in English and Danish, and remembers your last five searches on this phone.",
+      "da": "Søgningen finder sider på navnet eller på danske og engelske søgeord og husker dine seneste fem søgninger på telefonen."
     },
     "Dec2026PlantPage": {
       "web": "9ac1b1a0c524",

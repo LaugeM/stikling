@@ -186,9 +186,13 @@ internal fun SearchScreen(
             if (onPage == null) emptyList() else searchPages(account, onPage, onPhotos.takeIf { showPhotos },
                 openProblem?.let { open -> { open("") } })
         }
-        val locale = resources.configuration.locales[0]
-        val pageMatches = remember(searchablePages, query, locale) {
-            matchPages(query, searchablePages.map { resources.getString(it.title) }).map { searchablePages[it] }
+        val locale = LocalConfiguration.current.locales[0]
+        val pageNames = remember(searchablePages, locale) { searchablePages.map { resources.getString(it.title) } }
+        val pageWords = remember(searchablePages) {
+            searchablePages.map { page -> page.words().takeUnless { it == 0 }?.let { resources.getString(it) }.orEmpty() }
+        }
+        val pageMatches = remember(searchablePages, pageNames, pageWords, query) {
+            matchPages(query, pageNames) { pageWords[it] }.map { searchablePages[it] }
         }
         val changeQuery: (String) -> Unit = { next ->
             query = next

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Offline search index: both languages together, as in SearchPanel.Words. -->
+<resources>
+    <string name="search_words_settings" translatable="false">settings, preferences, options, configuration, setup, language, theme indstillinger, opsætning, sprog, tema, udseende</string>
+    <string name="search_words_account" translatable="false">account, login, sign in, profile, user, password konto, login, log ind, log ud, profil, bruger, adgangskode, kodeord</string>
+    <string name="search_words_backup" translatable="false">backup, export, save, restore, copy sikkerhedskopi, backup, gem, gendan, eksport, kopi</string>
+    <string name="search_words_week" translatable="false">week, week ahead, plan, schedule, coming days uge, ugeplan, kommende uge, de næste dage, plan, planlægning</string>
+    <string name="search_words_pests" translatable="false">pests, bugs, insects, pest case, infestation, thrips, mealybugs skadedyr, insekter, kryb, lus, uldlus, bladlus, skjoldlus, spindemider, trips, sørgemyg, angreb</string>
+    <string name="search_words_treatment_plans" translatable="false">treatment plan, treatment, plan, cure, spray, schedule behandlingsplan, behandling, plan, kur, sprøjte, bekæmpe</string>
+    <string name="search_words_treatment_recipes" translatable="false">treatment recipe, recipe, mix, spray, homemade behandlingsopskrift, opskrift, blanding, hjemmelavet, sprøjtemiddel, spray, sæbevand</string>
+    <string name="search_words_away" translatable="false">away, holiday, vacation, trip, sitter, watering while away, gone ferie, væk, rejse, bortrejst, pasning, plantesitter, feriepasning</string>
+    <string name="search_words_wishlist" translatable="false">wishlist, wish list, wanted plants, want, dreams ønskeliste, ønsker, ønskeplanter, drømmeplanter</string>
+    <string name="search_words_swap" translatable="false">swap, trade, exchange, cuttings to swap, give away bytte, plantebytte, byttedag, byttehandel, give væk, udveksle</string>
+    <string name="search_words_propagation_results" translatable="false">propagation results, results, outcome, rooted, cuttings done, success resultater, formering, succesrate, slået rødder, rødder, udfald</string>
+    <string name="search_words_crosses" translatable="false">crosses, breeding, hybrid, cross, pollination krydsninger, krydse, avl, forædling, hybrider, bestøvning</string>
+    <string name="search_words_add_photos" translatable="false">add photos, upload photos, new photos, take photo, camera tilføj billeder, upload billeder, nye billeder, tag billede, kamera</string>
+    <string name="search_words_scan" translatable="false">scan, qr code, scan code, barcode, scanner scanne, scan, qr-kode, stregkode, scanner</string>
+    <string name="search_words_flowering" translatable="false">flowering, flowers, bloom, blossom, in flower blomstring, blomster, blomstrer, i blomst, knopper</string>
+    <string name="search_words_collection" translatable="false">collection, collection number, number, catalogue, my plants samling, samlingsnummer, nummer, katalog, mine planter</string>
+    <string name="search_words_stocktake" translatable="false">stocktake, inventory, count plants, missing plants, lost label optælling, lageroptælling, tæl planter, manglende planter, mistet etiket</string>
+    <string name="search_words_year" translatable="false">year, year in review, yearly, annual, stats for the year år, året der gik, årets planter, tilbageblik, statistik, årligt</string>
+    <string name="search_words_tags" translatable="false">tags, tag a plant tags, mærker, mærk en plante</string>
+    <string name="search_words_tidy_up_removed" translatable="false">removed, deleted, removed plants, gone, trash, recently removed fjernede, slettede, fjernede planter, væk, papirkurv, for nylig fjernet, fortryd</string>
+    <string name="search_words_compare" translatable="false">compare, friend, friends, who has what, plants in common, wishlists sammenlign, sammenligne, ven, venner, hvem har hvad, fælles planter</string>
+    <string name="search_words_rooms" translatable="false">rooms, room, rooms list, where plants live rum, værelser, hvor planterne står, placering</string>
+    <string name="search_words_map" translatable="false">map, home map, floor plan, house, flat, layout kort, hjemmet, plantegning, hus, lejlighed, indretning</string>
+    <string name="search_words_shelf" translatable="false">shelf, shelves, shelving, shelf photo, photo of the shelf hylde, hylder, reol, billede af hylden, hyldebillede</string>
+    <string name="search_words_moving_house" translatable="false">moving, moving house, move, new home, relocate plants flytning, flytte, flyttet, nyt hjem, ny bolig, nye rum</string>
+    <string name="search_words_supplies" translatable="false">supplies, all supplies, inventory, stock overview, things udstyr, alt udstyr, grej, ting, beholdning, lageroversigt</string>
+    <string name="search_words_orders" translatable="false">orders, order, buy online, purchase, pending order bestillinger, bestilling, ordre, køb online, webshop, på vej, pakke, levering</string>
+    <string name="search_words_sellers" translatable="false">sellers, shops, stores, nurseries, where to buy sælgere, butikker, planteskoler, havecentre, forhandlere, webshops</string>
+    <string name="search_words_money" translatable="false">money, costs, expenses, spending, price, budget penge, udgifter, forbrug, priser, hvad det koster, budget</string>
+    <string name="search_words_pots" translatable="false">pots, pot, containers, cachepot, outer pot potter, urtepotter, krukker, yderpotte, inderpotte, skjuler</string>
+    <string name="search_words_soil_mixes" translatable="false">soil mix, soil, mix, substrate, compost, repot mix jordblanding, jord, pottemuld, muld, substrat, perlite, bark, leca</string>
+    <string name="search_words_products" translatable="false">products, care products, treatments, fertilizer, bottles produkter, plejeprodukter, midler, sprøjtemiddel, gødning, neemolie</string>
+    <string name="search_words_feeds" translatable="false">feed mixes, feeds, feed, fertilizer, feeding, nutrients gødningsblanding, gødning, gøde, næring, næringsstoffer, flydende gødning, plantenæring</string>
+    <string name="search_words_dictionary" translatable="false">dictionary, plant dictionary, names, latin names, botanical ordbog, planteordbog, navne, latinske navne, botaniske navne, slægter, arter</string>
+    <string name="search_words_plant_names" translatable="false">plant names, names, everyday names, common names, nickname plantenavne, navne, populærnavne, danske navne, kælenavn</string>
+    <string name="search_words_guides" translatable="false">guides, how to, instructions, manual, read me guider, vejledninger, hvordan, sådan gør du, instruktioner, manual</string>
+    <string name="search_words_help" translatable="false">help, questions, answers, faq, support, guide hjælp, spørgsmål, svar, ofte stillede spørgsmål, support</string>
+    <string name="search_words_whats_new" translatable="false">what\'s new, news, updates, changelog, new features nyheder, nyt, opdateringer, ændringslog, nye funktioner</string>
+    <string name="search_words_kinds_of_care" translatable="false">care kinds, kinds of care, own care, custom care, care types plejetyper, slags pleje, egen pleje, ny plejetype, brugerdefineret pleje</string>
+    <string name="search_words_care_intervals" translatable="false">care intervals, interval, how often, days between, reminder interval plejeintervaller, interval, hvor ofte, hvor tit, antal dage, påmindelsesinterval</string>
+    <string name="search_words_measurements" translatable="false">measurements, measure, height, width, leaves, nodes, aerial roots målinger, måle, højde, bredde, blade, knuder, luftrødder, egne mål</string>
+    <string name="search_words_own_fields" translatable="false">own fields, custom fields, extra fields, own columns, fields egne felter, brugerdefinerede felter, ekstra felter, egne kolonner, felter</string>
+    <string name="search_words_public_page" translatable="false">public page, share, shared page, public collection, make public offentlig side, dele, delt side, offentlig samling, gør offentlig</string>
+    <string name="search_words_tidy_up" translatable="false">tidy up, clean up, tidy, remove unused, declutter ryd op, rydde op, oprydning, fjern ubrugte, slet ubrugte</string>
+</resources>

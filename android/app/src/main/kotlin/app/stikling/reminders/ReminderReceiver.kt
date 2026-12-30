@@ -44,12 +44,12 @@ class ReminderReceiver : BroadcastReceiver() {
  * alarm doesn't repeat at once.
  */
 internal suspend fun handleReminderAlarm(context: Context, clock: Clock = reminderClock) {
-    val app = context.applicationContext
+    val app = context.applicationContext as StiklingApplication
     val preferences = ReminderPreferences(app)
     if (!preferences.on) return
     var failed = false
     try {
-        val sync = (app as StiklingApplication).sync
+        val sync = app.sync
         val active = sync.cachedForReminder() ?: return DailyReminderScheduler.retryLater(app, clock)
         val reminders = dailyReminders(app, active)
         noticeNewTime(reminders, preferences, clock.now())
@@ -57,12 +57,12 @@ internal suspend fun handleReminderAlarm(context: Context, clock: Clock = remind
             clock.now(),
             TimeZone.currentSystemDefault(),
             preferences.handledOn,
-            app.resources.getString(R.string.today_language),
+            app.displayContext(null).getString(R.string.today_language),
         )
         if (due != null) sync.ifCurrent(active) {
             val text = due.text
             if (text != null && NotificationManagerCompat.from(app).areNotificationsEnabled()) {
-                ReminderNotification.show(app, text)
+                ReminderNotification.show(app, text, language = due.language)
             }
             preferences.handledOn = due.day
         }

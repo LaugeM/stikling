@@ -27,6 +27,7 @@ import app.stikling.core.sync.SyncState
 import app.stikling.reminders.BeforeSettingsPull
 import app.stikling.reminders.ReminderNotification
 import app.stikling.reminders.reminderScope
+import app.stikling.core.storage.MainSpaces
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.day
 import app.stikling.today.TodayRecords.id
@@ -73,6 +74,19 @@ class TodayWidgetTest {
     fun anEmptyCollectionShowsTodaysFirstStepAndTheDateChangesTomorrow() = runBlocking {
         assertEquals(WidgetState("Thursday 17 December", "Start with a plant", "Open Stikling", "Thu 17 Dec"), read())
         assertEquals("Friday 18 December", read(1).heading)
+    }
+
+    @Test
+    fun aColdWidgetUsesTheSyncedLanguageAndDateOrderWithoutAnActivity() = runBlocking {
+        val store = app.records.open()
+        store.saveLocal(listOf(record("settings",
+            """{"id":"$SETTINGS_ID","language":"da","dates":"YearFirst"}""",
+            MainSpaces.person)))
+        val state = read()
+        assertEquals("da", state.language)
+        assertEquals("Åbn Stikling", state.action)
+        assertTrue(state.shortHeading, state.shortHeading.endsWith("12-17"))
+        assertTrue(state.heading, state.heading.startsWith("torsdag", ignoreCase = true))
     }
 
     @Test

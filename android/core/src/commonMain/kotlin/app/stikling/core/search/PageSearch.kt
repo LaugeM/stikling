@@ -5,17 +5,25 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /**
- * The indexes of the pages whose name the query finds, in the order the pages are listed. Every
- * word of the query has to start a word of the name, folded like the record search folds, so "rod"
- * finds "Rød" but "ort" does not find "kort".
+ * SearchPanel: every prefix must match a word of the title or the page's everyday words.
+ * Title-only matches come first; ties keep the menu's order.
  */
-fun matchPages(query: String?, names: List<String>): List<Int> {
+fun matchPages(query: String?, names: List<String>, keywords: (Int) -> String = { "" }): List<Int> {
     val words = SearchText.words(query)
     if (words.isEmpty()) return emptyList()
-    return names.indices.filter { index ->
-        val nameWords = splitWords(names[index])
-        words.all { word -> nameWords.any { it.startsWith(word) } }
+    val byTitle = mutableListOf<Int>()
+    val byKeyword = mutableListOf<Int>()
+    for (index in names.indices) {
+        val title = splitWords(names[index])
+        val outsideTitle = words.filterNot { prefix -> title.any { it.startsWith(prefix) } }
+        if (outsideTitle.isEmpty()) {
+            byTitle += index
+        } else {
+            val extra = splitWords(keywords(index))
+            if (outsideTitle.all { prefix -> extra.any { it.startsWith(prefix) } }) byKeyword += index
+        }
     }
+    return byTitle + byKeyword
 }
 
 /** The words of a text, folded, split on anything that isn't a letter or digit. */

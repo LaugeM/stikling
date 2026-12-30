@@ -145,10 +145,13 @@ open class StiklingApplication : Application() {
 
     override fun getResources(): Resources = translated?.resources ?: super.getResources()
 
+    /** A receiver may run before any screen has seen a change synced on another device. */
+    internal fun displayContext(language: String?): android.content.Context = language?.let {
+        baseContext.createConfigurationContext(Configuration().apply { setLocale(Locale.forLanguageTag(it)) })
+    } ?: baseContext
+
     internal fun useLanguage(code: String?) {
-        translated = code?.let {
-            baseContext.createConfigurationContext(Configuration().apply { setLocale(Locale.forLanguageTag(it)) })
-        }
+        translated = code?.let(::displayContext)
     }
 
     override fun onCreate() {
