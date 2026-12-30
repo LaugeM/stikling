@@ -531,10 +531,10 @@ internal fun StiklingApp(
     receivedLink: String? = null, onReceived: () -> Unit = {},
     unsaved: UnsavedForms = rememberUnsavedForms(),
     takeApproval: (String) -> List<String>? = { null },
-    notificationSettings: @Composable () -> Unit = {},
     /** Opens Add photos over Today, where the photos its line counts are sorted. */
     onAddPhotos: (() -> Unit)? = null,
     waitingPhotos: Int = 0,
+    notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
     // Set when Today asks for a new plant, so Plants opens its form once and then forgets it
