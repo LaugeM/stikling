@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.platform.LocalWindowInfo
 import app.stikling.R
 import app.stikling.core.care.SubjectType
 import app.stikling.identify.IdentifyButton
@@ -198,10 +199,14 @@ internal fun NameBoxes(
     var typing by rememberSaveable { mutableStateOf<NameField?>(null) }
     val focus = remember { NameField.entries.associateWith { FocusRequester() } }
     // Read the saved field once, before the new text fields start reporting focus.
-    val restoreFocus = remember { typing }
-    LaunchedEffect(Unit) {
+    var restoreFocus by remember { mutableStateOf(typing) }
+    // A window that has just come up may put the cursor in its first field, so wait until it has.
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(windowFocused) {
+        if (!windowFocused) return@LaunchedEffect
         restoreFocus?.takeUnless { it == NameField.Species && !showSpecies }
             ?.let { focus.getValue(it).requestFocus() }
+        restoreFocus = null
     }
     // Each box starts with no chips while its own words are looked up.
     val found by key(typing, genus, species, cultivar, suggester) {

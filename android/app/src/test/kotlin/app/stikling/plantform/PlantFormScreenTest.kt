@@ -401,7 +401,7 @@ class PlantFormScreenTest {
         for (turned in listOf("+w907dp-h412dp-land", "+w412dp-h907dp-port")) {
             RuntimeEnvironment.setQualifiers(turned)
             ui.activityRule.scenario.recreate()
-            await(hasSetTextAction() and hasText("Genus"))
+            await(hasSetTextAction() and hasText("Genus") and isFocused())
             genus.assertTextContains("Testgenus").assertIsFocused().assertIsDisplayed()
         }
 
