@@ -46,6 +46,10 @@ The page has to render without a browser, so anything that calls JavaScript goes
 - A new topic is a `HelpTopic` with its title and lead keys and the band it is listed in, and a new heading a `HelpGroup` in the topic it belongs to.
 - `HelpBookTests` checks the ids, the keys and the links between them, that the two languages hold the same texts, and that a question the app links to exists here.
 
+## The Android app
+
+The Android app has the same answers, made from the text here. After a change to HelpBook or to the text, follow [tools/app-text](../../tools/app-text/README.md). `AppTextTests` fails until that is done.
+
 ## The front page
 
 The front page answers a few of the same questions, so when an answer changes, check those too. It is `StaticPages/FrontPage.razor`, with its text in `Resources/FrontPage.resx` and `FrontPage.da.resx`, and the deploy puts it into `index.html` (the `wwwroot/index.html` in the repository has no front page of its own).

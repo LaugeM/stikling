@@ -1,5 +1,6 @@
 package app.stikling.photos
 
+import app.stikling.R
 import app.stikling.Restart
 import app.stikling.scrollFar
 import app.stikling.assertKept
@@ -261,6 +262,7 @@ class AddPhotosScreenTest {
         forgetFileProviderFolders()
         // FileProvider compares paths with "/", so on Windows it finds none of its folders
         if (File.separatorChar == '\\') it.photoLaunchers.addressOf = { file -> Uri.parse("content://camera.test/${file.name}") }
+        shadowOf(app).grantPermissions(android.Manifest.permission.CAMERA)
         it.photoLaunchers.takePhoto(target)
     }
 
@@ -284,6 +286,53 @@ class AddPhotosScreenTest {
         val photo = all("photos").single()
         assertEquals("\"${id(1)}\"", photo.data["subjectId"].toString())
         assertNotNull(runBlocking { app.media.photo(MainSpaces.collection, photo.key.id, PhotoSize.Full) })
+    }
+
+    /** Takes a photo without camera access. Gives the number the answer to Android's question about it needs. */
+    private fun askForTheCamera(target: PhotoTarget?): Int {
+        var asked = 0
+        shadowOf(app).denyPermissions(android.Manifest.permission.CAMERA)
+        scenario.onActivity {
+            it.photoLaunchers.takePhoto(target)
+            val request = shadowOf(it).lastRequestedPermission
+            assertEquals(listOf(android.Manifest.permission.CAMERA), request.requestedPermissions.toList())
+            asked = request.requestCode
+            // The question itself is also started as an activity
+            while (shadowOf(it).nextStartedActivityForResult != null) Unit
+        }
+        return asked
+    }
+
+    @Test
+    fun withoutCameraAccessTheReasonIsSaidAndNothingOpens() {
+        val asked = askForTheCamera(null)
+        scenario.onActivity {
+            it.onRequestPermissionsResult(asked, arrayOf(android.Manifest.permission.CAMERA),
+                intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED))
+            assertEquals(null, shadowOf(it).nextStartedActivityForResult)
+        }
+        assertEquals(app.getString(R.string.camera_denied), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        assertTrue(File(app.filesDir, "photo-camera").list().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun cameraAccessGivenToAnActivityMadeAnewStillTakesThePhotoForItsPlant() {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val asked = askForTheCamera(PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(1)))
+        scenario.recreate()
+        forgetFileProviderFolders()
+        lateinit var camera: org.robolectric.shadows.ShadowActivity.IntentForResult
+        scenario.onActivity {
+            if (File.separatorChar == '\\') it.photoLaunchers.addressOf = { file -> Uri.parse("content://camera.test/${file.name}") }
+            it.onRequestPermissionsResult(asked, arrayOf(android.Manifest.permission.CAMERA),
+                intArrayOf(android.content.pm.PackageManager.PERMISSION_GRANTED))
+            camera = checkNotNull(shadowOf(it).nextStartedActivityForResult)
+        }
+        assertEquals(MediaStore.ACTION_IMAGE_CAPTURE, camera.intent.action)
+        File(app.filesDir, "photo-camera").listFiles()!!.single().writeBytes(TestPhotos.jpeg())
+        scenario.onActivity { it.activityResultRegistry.dispatchResult(camera.requestCode, Activity.RESULT_OK, null) }
+        waitUntil { app.photos.state.value.button?.added == 1 }
+        assertEquals("\"${id(1)}\"", all("photos").single().data["subjectId"].toString())
     }
 
     @Test

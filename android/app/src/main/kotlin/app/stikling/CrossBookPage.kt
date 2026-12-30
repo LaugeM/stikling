@@ -15,7 +15,7 @@ internal data object CrossBookPage : MoreDestination.CollectionPage {
     @Composable override fun Content(context: MorePageContext) = with(context) {
         val app = LocalContext.current.applicationContext as StiklingApplication
         var pages by rememberSaveable(active.space.id, active.personId) { mutableStateOf(listOf("breeding:crosses")) }
-        OpenPages(app, collection, pages, R.string.more) { next ->
+        OpenPages(app, collection, pages, LocalMenuLabel.current) { next ->
             if (next.isEmpty()) back() else pages = next
         }
     }

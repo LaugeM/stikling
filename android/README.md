@@ -20,7 +20,7 @@ From More or Away and quiet time, editors can print a plant-sitter sheet, save a
 
 Crosses and seeds under More opens the cross log, seed lots and stored pollen. The same book opens from one row on Propagate, which says how many crosses, seed lots and pollen there are. Under About the plant, the family rows link to crosses that produced the plant or used it as a parent. A propagation links to its seed lot and cross. Editors can start a cross with it as either parent or collect its pollen; Today can preselect matching stored pollen. Viewers and helpers can read the book but cannot change it.
 
-Select plants or propagations for labels, or print one from its page. Android can share PNGs with a label maker or print tape and sheets, including partially used sticker sheets. QR codes open the web app.
+Select plants or propagations for labels, or print one from its page. Android can share PNGs with a label maker or print tape and sheets, including partially used sticker sheets. In More, Scan a label opens a plant or cutting offline with the camera or a photo of the label. The scanner uses AndroidX CameraX and ZXing Core (Apache 2.0).
 
 Find the name from a photo is beside the name search on plant and propagation forms and under missing or unsure names on their pages. It needs a connection and a signed-in editor. Stikling sends a JPEG without location data through its own API to Pl@ntNet. Tap a suggestion to fill the form or save a guess on the page. A new photo only goes into the collection if you choose to keep it. On a form it is added when you save, and it keeps the day it was taken. If there is no room to keep a photo from the camera, it waits under Add photos after the next start.
 
@@ -49,6 +49,12 @@ Under More, Treatment recipes is in Care; Soil mixes, Fertiliser and products, a
 In a new file in the `app.stikling` package, declare an internal `@Serializable data object` that implements `MoreDestination.CollectionPage`. Use a serializable data class if it takes arguments. Keep the name stable because Android saves it with the stack. Its `@Composable override fun Content(context: MorePageContext)` calls the screen with `context.collection`, `context.active` as needed and `context.back`. To open another page, call `context.open(otherPage)`.
 
 Add one `MoreEntry` to `moreEntries` in `MorePages.kt` in the same group and order as on the web. Use `editorOnly = true` for an editor tool and check permissions in the screen too. A page reached only from another page needs no menu entry.
+
+A page that shows no records implements `MoreDestination.ReadingPage` instead, so it opens for everyone, also signed out. Guides, Help and What's new are such pages, in `ReadingPages.kt`. A new page that Help or What's new links to on the web also gets a line in `AppLinks.kt`.
+
+## Guides, Help and What's new
+
+Their text comes from the web app's. [tools/app-text](../tools/app-text/README.md) writes it to JSON files, and says which answers and lines the app leaves out or words differently. The build copies those files and the guides' photos into the app, so all of it can be read without a connection. When the app gets something it lacked, change the decisions there so its answer and its line in What's new come along.
 
 ## Build
 

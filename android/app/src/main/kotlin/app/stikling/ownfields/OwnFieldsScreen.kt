@@ -1,5 +1,6 @@
 package app.stikling.ownfields
 
+import app.stikling.LocalMenuLabel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -140,7 +141,7 @@ internal fun OwnFieldsPage(model: OwnFieldsViewModel, collection: CollectionView
 
 @Composable
 private fun MoreBack(onBack: () -> Unit) =
-    BackButton(stringResource(R.string.more), onBack)
+    BackButton(stringResource(LocalMenuLabel.current), onBack)
 
 @Composable internal fun plantCount(n: Int) = pluralStringResource(R.plurals.rooms_plants, n, n)
 

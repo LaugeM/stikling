@@ -1,5 +1,6 @@
 package app.stikling.catalogue
 
+import app.stikling.LocalMenuLabel
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.*
@@ -15,7 +16,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
 
 @Composable internal fun FeedsScreen(view:CollectionView,back:()->Unit,toProducts:()->Unit,
-    backLabel: Int = R.string.more, shownId: String? = null) =
+    backLabel: Int = LocalMenuLabel.current, shownId: String? = null) =
     CataloguePage(view,FeedCatalogue.Feed,back,{ ui -> FeedList(ui,toProducts) },{ ui ->
         when(ui.op) {
             "edit" -> {

@@ -683,6 +683,7 @@ internal fun StiklingApp(
                         // Keep the menu while a page covers it. Entering More from another tab
                         // starts a fresh tab, including this holder and the menu's scroll position.
                         val menu = rememberSaveableStateHolder()
+                        val reading = rememberReadingPages()
                         val settingsState = "settings|${collection.space.owner.name}|${collection.space.id}|${sync.active?.role?.name}"
                         when {
                             current == Tab.Today && pagesOnToday.isNotEmpty() -> OpenPages(
@@ -768,6 +769,7 @@ internal fun StiklingApp(
                                 null -> menu.SaveableStateProvider("menu") {
                                     // Settings keeps its place under a page opened from it, and starts over from the menu.
                                     LaunchedEffect(settingsState) { menu.removeState(settingsState) }
+                                    reading.Close()
                                     MorePage(
                                         account, signIn, sync, refresh,
                                         onOpen = ::openMore,
@@ -798,18 +800,26 @@ internal fun StiklingApp(
                                         notifications = notificationSettings,
                                     )
                                 }
+                                is MoreDestination.ReadingPage -> reading.Show(more, destination, ReadingContext(more.previous, ::closeMore, ::openMore) { entry ->
+                                    if (!entry.canOpen(sync.active)) null
+                                    else entry.page?.let { page -> { openMore(page()) } }
+                                        ?: { problems = "" }.takeIf { entry.title == R.string.problems_pests_title }
+                                })
                                 is MoreDestination.CollectionPage -> {
                                     // Keep drafts across role changes. The keys must also match after a process restart.
                                     val route = remember(destination) { Json.encodeToString(MoreDestination.serializer(), destination) }
-                                    key(collection.space.owner.name, collection.space.id, route) {
-                                        destination.Content(MorePageContext(
-                                            collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
-                                            addPlant = { selectTab(Tab.Plants, newPlant = true) },
-                                            addBatch = { selectTab(Tab.Propagate, newPropagation = true) },
-                                            rootFromToday = returnToToday && more.previous == null,
-                                            showPlants = { selectTab(Tab.Plants, figure = true) },
-                                            showPropagations = { selectTab(Tab.Propagate, figure = true) },
-                                        ))
+                                    val menuLabel = if (more.previous is MoreDestination.ReadingPage) R.string.back else R.string.more
+                                    CompositionLocalProvider(LocalMenuLabel provides menuLabel) {
+                                        key(collection.space.owner.name, collection.space.id, route) {
+                                            destination.Content(MorePageContext(
+                                                collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
+                                                addPlant = { selectTab(Tab.Plants, newPlant = true) },
+                                                addBatch = { selectTab(Tab.Propagate, newPropagation = true) },
+                                                rootFromToday = returnToToday && more.previous == null,
+                                                showPlants = { selectTab(Tab.Plants, figure = true) },
+                                                showPropagations = { selectTab(Tab.Propagate, figure = true) },
+                                            ))
+                                        }
                                     }
                                 }
                             }

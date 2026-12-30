@@ -1,5 +1,6 @@
 package app.stikling.compare
 
+import app.stikling.LocalMenuLabel
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -27,7 +28,7 @@ import kotlinx.coroutines.*
 internal fun CompareScreen(collection:CollectionView,onBack:()->Unit,onSubject:(String)->Unit,
     lookup:suspend (String)->PublicLookup = ::publicCompare) {
     val context=LocalContext.current
-    TransferHost(collection,"compare","Compare.Heading",R.string.more,false,onBack){s,w,dir->
+    TransferHost(collection,"compare","Compare.Heading",LocalMenuLabel.current,false,onBack){s,w,dir->
         val source=rememberSaveable{UUID.randomUUID().toString()}
         val replyToken=rememberSaveable{UUID.randomUUID().toString()}
         val file=remember(source){TransferDraft(dir,source,s.active.sheetOwner)}
