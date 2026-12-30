@@ -81,6 +81,68 @@ class QuickBatchTest {
         assertEquals(2, store.list(space, "plants").size)
     }
 
+    @Test fun anOldRoomOrderDoesNotBlockAddingToItsExistingSpot() = runBlocking {
+        val room = "00000000-0000-4000-8000-000000000031"
+        val spot = "00000000-0000-4000-8000-000000000032"
+        val stored = listOf(
+            RawRecord.read(space, "places", """{"id":"$room","name":"Hall","RoundOrder":[null,"$spot"],"future":[7]}"""),
+            RawRecord.read(space, "places", """{"id":"$spot","roomId":"$room","name":"Shelf"}"""),
+        )
+        store.saveLocal(stored)
+        val add = batch()
+        val draft = add.restore().copy(text = "Mint", room = "Hall / Shelf")
+        add.edit(draft)
+        add.save(draft, add.preview(draft))
+        assertEquals(spot, store.list(space, "plants").single().data.webField("placeId")?.jsonPrimitive?.content)
+        assertEquals(stored, store.list(space, "places"))
+    }
+
+    @Test fun anOldRoomWithANullNameDoesNotBlockAddingToAnotherRoom() = runBlocking {
+        val room = "00000000-0000-4000-8000-000000000031"
+        val older = "00000000-0000-4000-8000-000000000033"
+        val stored = listOf(
+            RawRecord.read(space, "places", """{"id":"$room","name":"Hall"}"""),
+            RawRecord.read(space, "places", """{"id":"$older","name":null,"roundOrder":[null],"future":[7]}"""),
+        )
+        store.saveLocal(stored)
+        val add = batch()
+        val draft = add.restore().copy(text = "Mint", room = "Hall")
+        add.edit(draft)
+        add.save(draft, add.preview(draft))
+        assertEquals(room, store.list(space, "plants").single().data.webField("placeId")?.jsonPrimitive?.content)
+        assertEquals(stored, store.list(space, "places"))
+    }
+
+    @Test fun switchingCollectionsWhileTheSaveWaitsLeavesTheDraftAndBothCollectionsUntouched() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val locked = object : RecordStore by store {
+            override suspend fun <T> withPullLock(block: suspend () -> T): T = store.withPullLock {
+                entered.complete(Unit)
+                release.await()
+                block()
+            }
+        }
+        val editor = ActiveRecords(login = Login("test"), personId = "person", collectionId = "first", role = CollectionRole.Editor)
+        val other = editor.copy(collectionId = "other")
+        var active = editor
+        val add = QuickBatch(TransferSession(locked, editor, "en", dictionary, { active == editor }, {}), file)
+        val draft = add.restore().copy(text = "Mint", room = "New room")
+        add.edit(draft)
+        val pending = async { runCatching { add.save(draft, add.preview(draft)) } }
+        entered.await()
+        active = other
+        release.complete(Unit)
+        assertTrue(pending.await().isFailure)
+        for (owner in listOf(editor, other)) for (kind in listOf("plants", "timeline", "places"))
+            assertTrue(store.list(owner.space, kind).isEmpty())
+        assertEquals(draft, batch(active = editor).restore())
+        active = editor
+        add.save(draft, add.preview(draft))
+        assertEquals(1, store.list(editor.space, "plants").size)
+        assertTrue(store.list(other.space, "plants").isEmpty())
+    }
+
     @Test fun staleScreensAndNonEditorsCannotWrite() = runBlocking {
         val one = batch()
         val two = batch()
