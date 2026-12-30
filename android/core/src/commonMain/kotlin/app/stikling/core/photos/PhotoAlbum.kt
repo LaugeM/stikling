@@ -196,13 +196,9 @@ class PhotoAlbum(
                         if (drawn.isEmpty()) return@withPullLock
                         writes += drawn
                     } else {
-                        val added = HistoryPhotoMarkup(c.copy(newId = { markId }), role).add(id, action.shape, action.points)
+                        val added = HistoryPhotoMarkup(c.copy(newId = { markId }), role).add(id, action.shape, action.points, action.label)
                         if (added.writes.isEmpty()) return@withPullLock
                         writes += added.writes
-                        if (!action.label.isNullOrBlank()) {
-                            val created = (added.writes.single() as RecordWrite.New).record
-                            writes += markup.setLabel(listOf(created), created.key.id, action.label).writes
-                        }
                     }
                 }
                 is PhotoAction.Frame, is PhotoAction.Describe -> {

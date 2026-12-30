@@ -261,7 +261,7 @@ class PhotoAlbumTest {
         store.album().save(id(2), draw, "", context, false) { true }
         // Sync keeps only the dates of a deleted mark
         val removed = record("photoMarkups", 20,
-            """"createdAt":"2026-03-03T07:15:00Z","deletedAt":"2031-01-01T00:00:00Z"""", "2031-01-01T00:00:00Z")
+            """"createdAt":"2026-03-03T07:15:00Z","deletedAt":"2026-01-03T00:05:00Z"""", "2026-01-03T00:05:00Z")
         store.records[removed.key] = removed
         val changed = draw.copy(label = "Mine")
         val asked = assertFailsWith<PhotoChanged> { store.album().save(id(2), changed, "", context, false) { true } }
@@ -271,7 +271,7 @@ class PhotoAlbumTest {
         assertEquals("Mine", mark.label)
         assertEquals(HistoryMarkupShape.Circle, mark.shape)
         assertEquals(MarkPoints(.25, .6, .35, .6), mark.points)
-        assertTrue(mark.version > "2031-01-01")
+        assertTrue(Instant.parse(mark.version) > Instant.parse("2026-01-03T00:05:00Z"))
     }
 
     @Test fun comparisonKeepsTheViewedPhotoActiveOnEitherSide() {
