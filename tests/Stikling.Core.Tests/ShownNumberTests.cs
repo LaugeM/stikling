@@ -114,7 +114,7 @@ public class ShownNumberTests
         if (language == "da")
         {
             Assert.EndsWith("(7,5 L): Silica, 0,5 ml/L · EC 1,25 · pH 6,0", shown);
-            // The doses are text in the saved line, so they stay as they were saved
+            // The doses are text in the saved line, which keeps its points
             Assert.EndsWith("(7,5 L): Silica, 0,5 ml/L · EC 1,25 · pH 6,0",
                 HistoryText.Show(saved, Label, Label, CultureInfo.GetCultureInfo("da")));
         }

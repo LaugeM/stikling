@@ -277,8 +277,8 @@ else
         if (lot is null || typedSeller is null)
             return;
 
-        // A count of seeds is often in the thousands, a weight has decimals
-        if (lot.AmountUnit is null or SeedUnit.Seeds && TypedNumber.LooksGrouped(amountText))
+        // A count of seeds is often in the thousands, a weight has decimals. An amount left as it was is no guess
+        if (lot.AmountUnit is null or SeedUnit.Seeds && amountText != TypedNumber.Show(lot.Amount) && TypedNumber.LooksGrouped(amountText))
         {
             errors = [Strings.Shared.NumberGrouped];
             focusErrors = true;
