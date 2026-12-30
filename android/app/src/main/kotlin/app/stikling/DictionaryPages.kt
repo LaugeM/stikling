@@ -27,6 +27,16 @@ internal data object PlantNamesPage : MoreDestination.CollectionPage {
     @Composable override fun Content(context: MorePageContext) = PagesFrom("plant-names:", context)
 }
 
+@Serializable
+internal data object CataloguePrintPage : MoreDestination.CollectionPage {
+    @Composable override fun Content(context: MorePageContext) = PagesFrom("catalogue:", context)
+}
+
+@Serializable
+internal data object SwapPage : MoreDestination.CollectionPage {
+    @Composable override fun Content(context: MorePageContext) = PagesFrom("swap:", context)
+}
+
 /** All photos is opened from Plants. This is for the links to it in What's new. */
 @Serializable
 internal data object AllPhotosPage : MoreDestination.CollectionPage {

@@ -215,10 +215,7 @@
       "en": "Share a plant or propagation as a picture or a silent time-lapse. A 2:3 card can show how you rooted a cutting. You can also share the plant list as text.",
       "da": "Del en plante eller stikling som et billede eller en video uden lyd. Et kort i 2:3 kan vise hvordan du fik stiklingen til at slå rødder. Du kan også dele plantelisten som tekst."
     },
-    "Dec2026Catalogue": {
-      "web": "e413244d651a",
-      "leave": "The app doesn't have this yet."
-    },
+    "Dec2026Catalogue": "same",
     "Dec2026OpenedUseBy": "same",
     "Dec2026DaysBeforeEating": "same",
     "Nov2026DescribePlant": {
@@ -631,7 +628,6 @@
     ]
   },
   "pages the app doesn't have": {
-    "swap": "The app has no swap list yet.",
     "scan": "The app can't scan a label yet.",
     "add-photos": "Add photos opens over the tabs from its own row under More, and a link can't open it yet.",
     "today/one-plant": "Just one plant opens over the tabs from Today, and a link can't open it yet."
