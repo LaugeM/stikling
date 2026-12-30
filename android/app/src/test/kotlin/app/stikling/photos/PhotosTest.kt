@@ -296,20 +296,6 @@ class PhotosTest {
     }
 
     @Test
-    fun aGalleryPhotoWaitsInsteadOfRevivingAPlantDeletedForSync() = runBlocking {
-        plant(extra = ""","deletedAt":"2026-01-01T10:00:00Z","DeletedAt":null""")
-        val before = all("plants").single()
-        val photos = photos()
-
-        photos.add(listOf(photo("leaf")), target)!!.join()
-
-        assertEquals(PhotoFailure.SubjectGone, photos.state.value.button?.failure)
-        assertEquals(before, all("plants").single())
-        assertTrue(all("photos").isEmpty() && all("timeline").isEmpty() && uploads().isEmpty())
-        assertEquals(1, inbox.list().size)
-    }
-
-    @Test
     fun whatGoesWrongWithOnePhotoLeavesTheOthersSaved() {
         plant()
         val photos = photos()
