@@ -1140,23 +1140,10 @@
           "title": "Comparing photos",
           "entries": [
             {
-              "id": "same-angle",
-              "question": "How do I take a photo from the same angle every time?",
-              "answer": [
-                "On a round, tap <b>Line up with an earlier photo</b> on a plant or propagation that already has a photo. The latest photo shows faintly over the camera preview. Pick another photo if you like, adjust the slider and take the shot. Only the new photo is saved."
-              ],
-              "related": [
-                "compare-photos"
-              ]
-            },
-            {
               "id": "compare-photos",
               "question": "How do I compare two photos?",
               "answer": [
                 "Open a photo on a plant or propagation and tap <b>Compare photos</b>. You get the oldest photo and the one you opened, or the newest if you opened the oldest. Tap a date and pick another photo in the row. Tap <b>Slide between photos</b> and move the slider to see what changed."
-              ],
-              "related": [
-                "same-angle"
               ]
             },
             {

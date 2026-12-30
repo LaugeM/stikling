@@ -1,6 +1,7 @@
 package app.stikling.core.photos
 
 import app.stikling.core.storage.*
+import app.stikling.core.plants.PlantPicture
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.*
 import app.stikling.core.timeline.*
@@ -67,7 +68,7 @@ class PhotoAlbumTest {
         val album = store.album()
         album.change(PhotoAction.Move)
         assertEquals(id(3), album.details(id(2)).cover)
-        assertEquals(listOf(id(3)), album.ghosts(TimeZone.UTC).map { it.id })
+        assertTrue(album.details(id(2)).reference)
         album.change(PhotoAction.Move, album.details(id(2)).version)
         assertEquals(listOf(entry), store.list(space, "timeline"))
         val orphan = Store(plant, photo(2, ""","isReference":true"""))
@@ -153,12 +154,10 @@ class PhotoAlbumTest {
             val expected = case.obj("expected")
             fun value(key: String) = input.getValue(key).jsonPrimitive.double
             fun ids(key: String) = expected.getValue(key).jsonArray.map { it.jsonPrimitive.content }
-            val rows = input.getValue("photos").jsonArray.map {
-                RawRecord.read(space, "photos", JsonObject(it.jsonObject + ("subjectId" to JsonPrimitive(id(1)))).toString())
-            }
-            val ghosts = Store(*rows.toTypedArray()).album().ghosts(TimeZone.UTC)
-            assertEquals(ids("ghosts"), ghosts.map { it.id })
-            val ordered = comparison(ghosts + ghosts)
+            val photos = input.getValue("photos").jsonArray.map { it.jsonObject }
+                .filterNot { it.getValue("isReference").jsonPrimitive.boolean }
+                .map { PlantPicture(it.str("id")!!, Instant.parse(it.str("takenAt")!!), null) }
+            val ordered = comparison(photos + photos)
             assertEquals(ids("ordered"), ordered.map { it.id })
             val pair = firstPair(ordered, input.str("id")!!)
             assertEquals(expected.str("first"), pair?.first)

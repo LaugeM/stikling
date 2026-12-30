@@ -12,7 +12,6 @@ import app.stikling.core.timeline.*
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlin.math.round
-import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 
 data class Crop(val x: Double = .5, val y: Double = .5, val zoom: Double = 1.0) {
@@ -96,10 +95,6 @@ class PhotoAlbum(
         DotNetEnum.parse(row.data.webField("subjectType").string ?: "Plant", SubjectType.entries, true) == type
 
     private suspend fun all() = store.forSubject(owner.space, "photos", owner.id).filter(::belongs)
-
-    suspend fun ghosts(zone: TimeZone) = all().filterNot { it.isDeleted() || it.data.bool("isReference") == true }
-        .map { PlantPicture(it.key.id, timestamp(it.data.text("takenAt"), zone), it.data.text("description")) }
-        .sortedByDescending { it.takenAt }
 
     private suspend fun marks(id: String) = store.mentioning(owner.space, "photoMarkups", id)
         .filter { !it.isDeleted() && it.data.idAt("photoId") == id }

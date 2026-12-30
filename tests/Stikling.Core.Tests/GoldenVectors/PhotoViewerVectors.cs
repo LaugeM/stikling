@@ -26,13 +26,12 @@ public partial class GoldenVectors
                 new
                 {
                     caption = PhotoText.TidyDescription(text), frame = PhotoFrame.From(x, y, zoom),
-                    ghosts = PhotoKinds.GhostChoices(photos).Select(p => p.Id),
                     ordered = ordered.Select(p => p.Id), first = pair?.First, second = pair?.Second
                 }));
         }
         Add("The oldest starts with the newest.", "  New\n leaf\t today ", .5001, .4999, 1, 2);
         Add("The viewed photo starts with the oldest.", new string('a', 205), -.1, 1.4, 5, 1);
         Add("A reference cannot start a comparison.", "  ", .12345, .98765, 1.50004, 3);
-        Check("photo-viewer.json", "Compare photos, choose a camera overlay, tidy a caption and frame a photo.", cases);
+        Check("photo-viewer.json", "Compare photos, tidy a caption and frame a photo.", cases);
     }
 }

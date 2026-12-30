@@ -1140,23 +1140,10 @@
           "title": "Sammenligning af billeder",
           "entries": [
             {
-              "id": "same-angle",
-              "question": "Hvordan tager jeg et billede fra samme vinkel hver gang?",
-              "answer": [
-                "Når du går en runde, kan du trykke på <b>Tag et billede fra samme vinkel</b> ved en plante eller stikling der allerede har et billede. Du ser det nyeste billede svagt hen over kamerabilledet. Vælg eventuelt et andet, juster styrken med skyderen og tag billedet. Kun det nye billede bliver gemt."
-              ],
-              "related": [
-                "compare-photos"
-              ]
-            },
-            {
               "id": "compare-photos",
               "question": "Hvordan sammenligner jeg to billeder?",
               "answer": [
                 "Åbn et billede på en plante eller stikling og tryk på <b>Sammenlign billeder</b>. Du ser det ældste billede og det du åbnede, eller det nyeste hvis du åbnede det ældste. Tryk på en dato og vælg et andet billede i rækken. Tryk på <b>Skub mellem billederne</b> og flyt skyderen for at se hvad der har ændret sig."
-              ],
-              "related": [
-                "same-angle"
               ]
             },
             {
