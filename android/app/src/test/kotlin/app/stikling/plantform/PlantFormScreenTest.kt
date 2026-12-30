@@ -175,7 +175,8 @@ class PlantFormScreenTest {
         await(hasSetTextAction() and hasText("Genus"))
         keepPhoto()
         ui.onNode(hasText("Save") and hasClickAction()).performClick()
-        ui.waitUntil(10_000) { closed() == 2 }
+        // The save ends on another thread, so the screen has to get its turn between the looks
+        ui.waitUntil(10_000) { ui.runOnIdle { closed() } == 2 }
         val photo = stored("photos").single()
         assertEquals(id(1), photo.text("subjectId"))
         assertTrue(photo.text("takenAt")!!.startsWith("2026-05-03T10:20:30"))
