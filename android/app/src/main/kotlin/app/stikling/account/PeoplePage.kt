@@ -267,8 +267,9 @@ private fun InvitePanel(invite: OpenInvite, owner: Boolean, busy: Boolean, withd
             return Modifier.semantics { contentDescription = name }
         }
         if (link != null) {
+            val clipLabel = stringResource(R.string.people_invite)
             SecondaryButton(stringResource(R.string.people_copy), !busy, {
-                val clip = ClipData.newPlainText(context.getString(R.string.people_invite), link)
+                val clip = ClipData.newPlainText(clipLabel, link)
                 clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
                 context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
                 if (android.os.Build.VERSION.SDK_INT < 33) Toast.makeText(context, R.string.people_copied, Toast.LENGTH_SHORT).show()
