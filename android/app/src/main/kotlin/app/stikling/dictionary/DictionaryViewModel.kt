@@ -72,9 +72,10 @@ internal class NoteSession(
 }
 
 /**
- * What the pages of the dictionary share for one collection. The names come first, then what the person has of them, and
- * then where they grow wild and what the search needs, so a list is on the screen before the big files are read. It lets go
- * of all of it a moment after the last page of the dictionary was left.
+ * What the pages of the dictionary share for one collection. The names come first and then what the person has of them, so
+ * a list is on the screen before the big files are read. Where the species grow wild and what the search needs are only
+ * read when a page asks for them, and are let go of while the app is in the background. All of it goes a moment after the
+ * last page of the dictionary was left.
  */
 internal class DictionaryViewModel(application: Application) : AndroidViewModel(application) {
     private val app get() = getApplication<StiklingApplication>()
@@ -113,6 +114,16 @@ internal class DictionaryViewModel(application: Application) : AndroidViewModel(
     private var pages = 0
     private var leaving: Job? = null
 
+    /** How the search is made ready, known once the names are read. */
+    private var newSuggester: (suspend () -> NameSuggester)? = null
+    private var readingSuggester: Job? = null
+    private var readingRegions: Job? = null
+    private var searchWanted = false
+    private var regionsWanted = false
+    private var started = 0
+    private var stopped = false
+    private var stopping: Job? = null
+
     private fun current(active: ActiveRecords) = app.sync.state.value.active == active
 
     /** Every page asks for this when it opens. It is only read again when the [revision] of the collection is another one. */
@@ -126,9 +137,9 @@ internal class DictionaryViewModel(application: Application) : AndroidViewModel(
             val opened = attempt { openStore().let { it to it.everydayLanguage(active, language, zone) } }
             val everyday = opened?.second ?: language
             val read = app.names.browser(everyday)
-            browser = read
-            if (read.isEmpty) return@launch
-            val dictionary = app.names.dictionary().also { names = it }
+            // An open page keeps the names it has when they can't be read again
+            if (!read.isEmpty || browser == null) browser = read
+            val dictionary = if (read.isEmpty) names ?: return@launch else app.names.dictionary().also { names = it }
             val store = opened?.first
             val mine = if (store == null) null
                 else attempt { withContext(Dispatchers.Default) { OwnNames.load(store, active.space, dictionary, language, labels) } }
@@ -137,10 +148,64 @@ internal class DictionaryViewModel(application: Application) : AndroidViewModel(
             if (mine != null) own = mine
             ownFailed = mine == null
             val used = store?.let { attempt { withContext(Dispatchers.Default) { it.namesInUse(active.space) } } }.orEmpty()
-            val index = app.names.searchIndex(everyday)
-            suggester = withContext(Dispatchers.Default) { NameSuggester(dictionary, used, index) }
-            regions = app.names.regions()
+            newSuggester = {
+                val index = app.names.searchIndex(everyday)
+                withContext(Dispatchers.Default) { NameSuggester(dictionary, used, index) }
+            }
+            // The one there is stays until the new one is ready
+            readingSuggester?.cancel()
+            readingSuggester = null
+            readMore(again = true)
         }
+    }
+
+    /** A page shows where species grow wild. */
+    fun wantRegions() {
+        regionsWanted = true
+        readMore()
+    }
+
+    /** Something is typed in the search. */
+    fun wantSearch() {
+        searchWanted = true
+        readMore()
+    }
+
+    private fun readMore(again: Boolean = false) {
+        if (stopped) return
+        if (regionsWanted && regions == null && readingRegions?.isActive != true)
+            readingRegions = viewModelScope.launch { regions = app.names.regions() }
+        val make = newSuggester ?: return
+        if (searchWanted && (again || suggester == null) && readingSuggester?.isActive != true)
+            readingSuggester = viewModelScope.launch { suggester = make() }
+    }
+
+    /** The app is on the screen. */
+    fun start() {
+        started++
+        stopping?.cancel()
+        stopped = false
+        readMore()
+    }
+
+    /** The app went to the background, or the phone is being turned. The names stay, since the open page stands on them. */
+    fun stop() {
+        started--
+        stopping?.cancel()
+        stopping = viewModelScope.launch {
+            delay(5_000)
+            if (started > 0) return@launch
+            stopped = true
+            forgetMore()
+        }
+    }
+
+    private fun forgetMore() {
+        readingRegions?.cancel()
+        readingSuggester?.cancel()
+        regions = null
+        app.names.forgetRegions()
+        suggester = null
     }
 
     /** Forgets that it was read, so [load] reads it again. */
@@ -204,17 +269,21 @@ internal class DictionaryViewModel(application: Application) : AndroidViewModel(
     /** The page closed. Another one may be about to open, and turning the phone also closes it for a moment. */
     fun leave() {
         pages--
+        leaving?.cancel()
         leaving = viewModelScope.launch {
             delay(5_000)
-            if (pages > 0 || busy) return@launch
+            // A note that is being saved is finished first
+            while (busy) delay(1_000)
+            if (pages > 0) return@launch
             loading?.cancel()
             loaded = null
             browser = null
             names = null
             own = null
-            regions = null
-            app.names.forgetRegions()
-            suggester = null
+            newSuggester = null
+            searchWanted = false
+            regionsWanted = false
+            forgetMore()
             notes.clear()
         }
     }

@@ -88,6 +88,7 @@ internal fun EntryPage(
     page: DictionaryPage, browser: DictionaryBrowser, model: DictionaryViewModel, view: CollectionView, active: ActiveRecords,
     links: DictionaryLinks, retry: () -> Unit,
 ) {
+    LaunchedEffect(model) { model.wantRegions() }
     val looked = worked(browser, page) { Looked(page, browser.entry(page)) }?.takeIf { it.page == page }
     if (looked == null) {
         Column(Modifier.padding(16.dp)) {
@@ -129,7 +130,7 @@ private fun LazyListScope.oldNames(genus: GenusEntry, browser: DictionaryBrowser
     items(genus.oldNames, contentType = { "old" }) { old ->
         val line = stringResource(R.string.dictionary_old_is_now, "${genus.name} ${old.old}", "${old.nowGenus} ${old.nowSpecies}")
         // Only a name with a page of its own can be opened
-        val page = remember(browser, old) { browser.species(old.nowGenus, old.nowSpecies)?.let { DictionaryPage.Species(it.genus, it.name) } }
+        val page = remember(browser, old) { browser.speciesPage(old.nowGenus, old.nowSpecies) }
         if (page == null) Body(line, Modifier.padding(vertical = 6.dp)) else FactLink(line) { links.page(page) }
     }
 }
@@ -147,11 +148,12 @@ private fun NamePage(
     val yours = worked(own, entry) { own?.yours(entry.genus, entry.species, entry.cultivar) }
     val regions = model.regions
     val areas = worked(regions, entry.genus) { regions?.genus(entry.genus) }
-    var filter by rememberSaveable { mutableStateOf("") }
-    var allAreas by rememberSaveable { mutableStateOf(false) }
+    var filter by rememberSaveable(active.space.id) { mutableStateOf("") }
+    var allAreas by rememberSaveable(active.space.id) { mutableStateOf(false) }
     val all = entry.names?.species.orEmpty()
     val wanted = filter.trim()
-    val shown = if (wanted.isEmpty()) all else worked(entry, wanted) { all.matching(wanted) } ?: all
+    // A few thousand short names at most, so the answer is always the one to what is typed
+    val shown = remember(entry, wanted) { if (wanted.isEmpty()) all else all.matching(wanted) }
 
     var draft by rememberSaveable(active.space.id, stateSaver = NoteDraft.saver) { mutableStateOf<NoteDraft?>(null) }
     draft?.let { open -> NoteSheet(open, entry.full, active, model) { draft = it } }
@@ -179,7 +181,11 @@ private fun NamePage(
         else -> DictionaryPage.Genus(entry.genus)
     }.id
 
-    PageList("dictionary-name", rememberKeptListState(active.space.id, ready = true)) {
+    // The person's own things are above the species, so the place is found again when they are there
+    val noteFailed = note == null && noteName != null && model.failedNote == noteName
+    val ownFailed = model.ownFailed && own == null
+    val ready = names != null && (yours != null || ownFailed) && (note != null || noteFailed || noteName == null)
+    PageList("dictionary-name", rememberKeptListState(active.space.id, ready)) {
         item(key = "back") { BackButton(links.backLabel, links.back) }
         item(key = "title") {
             Column {
@@ -220,7 +226,7 @@ private fun NamePage(
                 }
             }
         }
-        yours(note, note == null && noteName != null && model.failedNote == noteName, yours, model.ownFailed && own == null, yoursLinks)
+        yours(note, noteFailed, yours, ownFailed, yoursLinks)
 
         if (all.isNotEmpty()) {
             item(key = "species") {
@@ -257,8 +263,8 @@ private fun NamePage(
 private fun Up(entry: Entry, browser: DictionaryBrowser, links: DictionaryLinks) {
     if (entry.species == null && entry.cultivar == null) return
     val (name, page) = remember(browser, entry) {
-        val species = entry.species?.takeIf { entry.cultivar != null }?.let { browser.species(entry.genus, it) }
-        if (species != null) "${species.genus} ${species.name}" to DictionaryPage.Species(species.genus, species.name)
+        val species = entry.species?.takeIf { entry.cultivar != null }?.let { browser.speciesPage(entry.genus, it) }
+        if (species != null) "${species.genus} ${species.name}" to species
         else entry.genus to DictionaryPage.Genus(entry.genus)
     }
     val label = buildAnnotatedString { withStyle(Italic) { append(name) } }

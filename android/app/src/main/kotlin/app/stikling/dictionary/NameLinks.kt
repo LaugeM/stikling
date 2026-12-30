@@ -79,7 +79,7 @@ internal fun DictionaryBrowser.pageOf(
     if (g == null) return null
     return when (level) {
         NoteLevel.Genus -> genus(g)?.let { DictionaryPage.Genus(it.name) }
-        NoteLevel.Species -> if (s == null) null else species(g, s)?.let { DictionaryPage.Species(it.genus, it.name) }
+        NoteLevel.Species -> if (s == null) null else speciesPage(g, s)
         NoteLevel.Cultivar -> PlantNames.cultivar(cultivar)?.let { cultivar(g, it, s) }?.let { DictionaryPage.Cultivar(it.genus, it.name, it.species) }
     }
 }

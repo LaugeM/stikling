@@ -93,6 +93,13 @@ class DictionaryBrowser(internal val dictionary: PlantDictionary, private val ev
         )
     }
 
+    /** The page of a species. Lighter than [species], which looks through the whole dictionary for the old names. */
+    fun speciesPage(genus: String, species: String): DictionaryPage.Species? {
+        val names = byKey[nameKey(genus)] ?: return null
+        val found = names.species.firstOrNull { it == species } ?: nameKey(species).let { key -> names.species.firstOrNull { nameKey(it) == key } }
+        return found?.let { DictionaryPage.Species(names.name, it) }
+    }
+
     fun species(genus: String, species: String): SpeciesEntry? {
         val names = byKey[nameKey(genus)] ?: return null
         val key = nameKey(species)

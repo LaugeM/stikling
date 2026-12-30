@@ -4,9 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import app.stikling.away.AwayScreen
 import app.stikling.careintervals.CareIntervalsScreen
-import app.stikling.dictionary.PlantDictionaryPage
-import app.stikling.dictionary.PlantNamesPage
-import app.stikling.dictionary.YourCollectionPage
 import app.stikling.orders.OrdersScreen
 import app.stikling.ownkinds.KindsOfCareScreen
 import app.stikling.ownkinds.MeasurementKindsScreen

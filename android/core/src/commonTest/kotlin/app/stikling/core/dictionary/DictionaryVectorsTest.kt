@@ -80,8 +80,11 @@ class DictionaryVectorsTest {
                 input.texts("families").map(browser::generaInFamily))
             for ((name, wanted) in input.texts("genera").zip(expected.getValue("genera").jsonArray))
                 assertEquals(wanted.objectOrNull()?.let(::genusEntry), browser.genus(name), "${case.name} $name")
-            for ((of, wanted) in input.objects("species").zip(expected.getValue("species").jsonArray))
-                assertEquals(wanted.objectOrNull()?.let(::speciesEntry), browser.species(of.text("genus")!!, of.text("species")!!), "$of")
+            for ((of, wanted) in input.objects("species").zip(expected.getValue("species").jsonArray)) {
+                val entry = wanted.objectOrNull()?.let(::speciesEntry)
+                assertEquals(entry, browser.species(of.text("genus")!!, of.text("species")!!), "$of")
+                assertEquals(entry?.let { DictionaryPage.Species(it.genus, it.name) }, browser.speciesPage(of.text("genus")!!, of.text("species")!!), "$of")
+            }
             for ((of, wanted) in input.objects("cultivars").zip(expected.getValue("cultivars").jsonArray))
                 assertEquals(wanted.objectOrNull()?.let(::cultivarEntry), browser.cultivar(of.text("genus")!!, of.text("name")!!, of.text("species")), "$of")
             assertEquals(expected.texts("groupOf"), input.objects("groups").map { DictionaryGroups.of(it.text("genus")!!, it.text("family")).name })

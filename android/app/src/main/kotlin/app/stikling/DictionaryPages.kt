@@ -1,4 +1,4 @@
-package app.stikling.dictionary
+package app.stikling
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -6,10 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import app.stikling.MoreDestination
-import app.stikling.MorePageContext
-import app.stikling.R
-import app.stikling.StiklingApplication
+import app.stikling.dictionary.dictionaryPath
 import app.stikling.plants.OpenPages
 import kotlinx.serialization.Serializable
 

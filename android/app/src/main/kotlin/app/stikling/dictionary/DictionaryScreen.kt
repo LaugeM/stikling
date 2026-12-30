@@ -37,6 +37,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.Announced
@@ -95,6 +96,10 @@ internal fun DictionaryRoute(
         model.enter()
         onDispose { model.leave() }
     }
+    LifecycleStartEffect(model) {
+        model.start()
+        onStopOrDispose { model.stop() }
+    }
     LaunchedEffect(model, active, view.revision, language, attempt) { model.load(active, view.revision, language, wishFallbacks(resources)) }
     val retry = {
         model.retry()
@@ -132,6 +137,7 @@ private fun IndexPage(browser: DictionaryBrowser, model: DictionaryViewModel, ow
     val text = dictionaryText()
     var query by rememberSaveable(space) { mutableStateOf("") }
     val search = query.trim()
+    if (search.isNotEmpty()) LaunchedEffect(model) { model.wantSearch() }
     val suggester = model.suggester
     val have = worked(browser, own) { browser.ownByGroup(own) }.orEmpty()
     val found = worked(browser, suggester, search, text) {
@@ -141,7 +147,10 @@ private fun IndexPage(browser: DictionaryBrowser, model: DictionaryViewModel, ow
         )
     }
     val now = stringResource(R.string.dictionary_old_is_now)
-    val list = rememberKeptListState(space, ready = true)
+    // A search that is brought back has its rows a moment later
+    var ready by remember { mutableStateOf(search.isEmpty()) }
+    LaunchedEffect(search, found) { if (search.isEmpty() || found?.complete == true) ready = true }
+    val list = rememberKeptListState(space, ready)
     val groupRow: @Composable (GroupSummary) -> Unit = { group ->
         OpenRow(text.group(group.group), { links.page(DictionaryPage.Group(group.group)) }, DictionaryText.icon(group.group), alertTile = false) {
             val mine = have[group.group] ?: 0

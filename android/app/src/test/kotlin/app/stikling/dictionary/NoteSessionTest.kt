@@ -1,6 +1,7 @@
 package app.stikling.dictionary
 
 import app.stikling.ActiveRecords
+import app.stikling.account.Login
 import app.stikling.core.dictionary.NoteName
 import app.stikling.core.dictionary.OpenedNote
 import app.stikling.core.edits.AskFirst
@@ -36,7 +37,7 @@ class NoteSessionTest {
     private val name = NoteName(NoteLevel.Genus, "monstera")
 
     private fun session(role: CollectionRole = CollectionRole.Editor) = NoteSession(
-        store, ActiveRecords(role = role), { current }, { sent++ }, clock, TimeZone.UTC)
+        store, ActiveRecords(login = Login("synthetic"), role = role), { current }, { sent++ }, clock, TimeZone.UTC)
 
     private fun read() = runBlocking { session().read(name) }
     private fun save(opened: OpenedNote, text: String, answers: EditAnswers = EditAnswers(), role: CollectionRole = CollectionRole.Editor) =
@@ -119,6 +120,20 @@ class NoteSessionTest {
         assertEquals("", read().text)
         save(opened, "mine", EditAnswers(bringBack = true))
         assertEquals("mine", read().text)
+    }
+
+    @Test
+    fun aRemovedNoteThatLostItsFieldsIsWrittenWholeAgain() {
+        val at = "2026-12-21T12:00:00.0000000+00:00"
+        runBlocking {
+            store.saveLocal(listOf(RawRecord.read(MainSpaces.collection, "nameNotes",
+                """{"id":"${name.id}","createdAt":"$at","updatedAt":"$at","deletedAt":"$at"}""")))
+        }
+        time += 5.minutes
+        save(read(), "mine")
+        assertEquals("mine", read().text)
+        assertEquals("Genus", text("level"))
+        assertEquals("monstera", text("key"))
     }
 
     @Test
