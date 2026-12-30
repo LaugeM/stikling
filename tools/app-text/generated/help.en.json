@@ -1476,6 +1476,16 @@
               ]
             },
             {
+              "id": "what-could-it-be",
+              "question": "What does What could it be? do?",
+              "answer": [
+                "Pick what you see under <b>Something's wrong</b>, or open a problem, and tap <b>What could it be?</b>. It lists up to three likely causes from what you picked, three quick questions and what the app knows about the plant, like a recent move or a meter reading. Each cause says what to check and where it comes from, and you can untick anything the app has wrong. It never tells you to water, feed, repot or treat, and it saves nothing."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
               "id": "difference-between-a-problem-and-a-pest",
               "question": "What's the difference between a problem and a pest case?",
               "answer": [
@@ -1522,7 +1532,7 @@
               "id": "sticky-trap-counts",
               "question": "What are sticky trap counts?",
               "answer": [
-                "Count what is on a yellow or blue sticky trap now and then, and type in how many are on it. The case keeps each count with its day, so you can see whether the treatment is working. Thrips, fungus gnats and whitefly fly into traps, so their cases offer the trap straight away, and a case works the same without one. Other pests rarely end up on one, but if you have a trap up anyway, tap <b>Count a sticky trap</b> on the case."
+                "Count what is on a yellow or blue sticky trap now and then, and the app works out how many were caught since last time. The chart of the catch per week shows whether the treatment is working. Thrips, fungus gnats and whitefly fly into traps, so their cases offer the trap straight away, and a case works the same without one. Other pests rarely end up on one, but if you have a trap up anyway, tap <b>Count a sticky trap</b> on the case."
               ],
               "guides": [
                 "checking-for-pests"

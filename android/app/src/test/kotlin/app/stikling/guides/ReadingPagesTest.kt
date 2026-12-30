@@ -221,6 +221,7 @@ class ReadingPagesTest {
         visible("December 2026")
         click(word(R.string.guides_help_open_page, word(R.string.problems_pests_title)))
         visible(word(R.string.problems_open_acase))
+        visible(word(R.string.back))
         systemBack()
         visible("December 2026")
     }
