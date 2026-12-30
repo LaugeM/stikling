@@ -13,13 +13,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.stikling.MainActivity
 import app.stikling.StiklingTheme
+import app.stikling.pressBackInSheet
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
@@ -95,10 +95,11 @@ class WickGuideTest {
         app.onAllNodes(hasText("Semi-hydro") and hasClickAction()).onFirst().performScrollTo().performClick()
         val other = "Moving a plant to semi-hydro"
         app.onAllNodes(hasText(other) and hasClickAction()).onFirst().performScrollTo().performClick()
-        waitForGone("Watering through a wick")
+        // The guide on top links back to this one, so its title is there too
+        waitForGone("In a wick pot the plant's pot stands above")
 
-        app.runOnUiThread { ShadowDialog.getLatestDialog().onBackPressed() }
-        waitFor("Watering through a wick")
+        app.pressBackInSheet()
+        waitFor("In a wick pot the plant's pot stands above")
         app.onAllNodes(hasText("Semi-hydro") and hasClickAction()).onFirst().assertIsSelected()
     }
 }
