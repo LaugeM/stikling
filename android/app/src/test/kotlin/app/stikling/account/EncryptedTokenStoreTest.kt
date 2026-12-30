@@ -42,6 +42,15 @@ class EncryptedTokenStoreTest {
     }
 
     @Test
+    fun aLeaveWithoutAnAnswerIsRememberedAcrossARestart() {
+        store().save(account.copy(mainCollectionId = "shared", leaving = mapOf("shared" to 7L, "other" to 8L)))
+        val saved = checkNotNull(store().load())
+        assertEquals("shared", saved.mainCollectionId)
+        assertEquals(mapOf("shared" to 7L, "other" to 8L), saved.leaving)
+        assertTrue(StoredAccount.fromJson(account.toJson()).leaving.isEmpty())
+    }
+
+    @Test
     fun whatIsSavedComesBack() {
         store().save(account)
         assertSame(account, store().load())

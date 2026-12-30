@@ -292,6 +292,7 @@ class MainActivity : ComponentActivity() {
                         },
                         openToday = openToday.intValue,
                         removal = app.removal,
+                        peopleSync = app.sync,
                         personalSettings = personalSettings,
                         collections = { openBackup ->
                             if (active != null) {
@@ -399,6 +400,7 @@ internal fun StiklingApp(
     /** Done or "Again next year" on a note that came back. */
     onAnswerNote: ((ActiveRecords, ComingBackUi, Boolean) -> Unit)? = null,
     removal: RemoveFromPhone? = null,
+    peopleSync: AppSync? = null,
     photos: @Composable () -> Unit = {},
     /** Gets what opens a plant or a propagation on top of Today. */
     missingPhotos: @Composable (open: (String) -> Unit) -> Unit = {},
@@ -687,6 +689,7 @@ internal fun StiklingApp(
                                         onOpenProblems = { problems = "" },
                                     )
                                 }
+                                MoreDestination.People -> app.stikling.account.PeoplePage(account, signIn, sync, peopleSync, refresh, ::closeMore)
                                 MoreDestination.Migration -> MigrationGuide(::closeMore)
                                 MoreDestination.Report -> ReportProblemPage(::closeMore)
                                 MoreDestination.Backup -> backup(::closeMore)

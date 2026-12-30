@@ -51,6 +51,7 @@ class HttpSyncServer(
     private val accessToken: suspend () -> String?,
 ) : SyncServer, MediaServer {
     private val base = baseUrl.trimEnd('/')
+    val people = PeopleApi { method, path, body -> checkNotNull(request(method, path, body)) }
 
     /** This run lost the connection, even if the engine continued with another collection. */
     @Volatile
