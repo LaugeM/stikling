@@ -112,7 +112,7 @@ class PeoplePageTest {
     @Test
     fun aLinkIsFoundInsideAMessage() {
         for (text in listOf("$JOIN_BASE$token", "Come and join: $JOIN_BASE$token. See you!", "Garden\n$JOIN_BASE$token\nBo",
-            "(${JOIN_BASE}$token)", "See https://example.com/a and $JOIN_BASE$token")) assertEquals(text, token, findInvite(text))
+            "(${JOIN_BASE}$token)", "\u201c$JOIN_BASE$token\u201d", "\u00bb$JOIN_BASE$token\u00ab", "$JOIN_BASE$token\u2026", "See https://example.com/a and $JOIN_BASE$token")) assertEquals(text, token, findInvite(text))
         for (text in listOf(null, "", "Hello", token, "$JOIN_BASE${token.drop(1)}", "https://example.com/?to=$JOIN_BASE$token")) {
             assertNull(text, findInvite(text))
         }

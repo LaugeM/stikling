@@ -29,7 +29,8 @@ import net.openid.appauth.browser.BrowserSelector
 import org.json.JSONObject
 
 internal const val JOIN_BASE = "https://stikling.app/join/"
-private val linkPattern = Regex("""https://[^\s<>"'()\[\]]+""", RegexOption.IGNORE_CASE)
+// Only the letters and signs an address is written with, so quotes and dots of any language around it stay out.
+private val linkPattern = Regex("https://[A-Za-z0-9._~:/?#@!$&*+,;=%-]+", RegexOption.IGNORE_CASE)
 private val tokenPattern = Regex("[A-Za-z0-9_-]{22}")
 internal fun validInviteToken(token: String) = tokenPattern.matches(token)
 internal fun inviteToken(link: String?): String? {
