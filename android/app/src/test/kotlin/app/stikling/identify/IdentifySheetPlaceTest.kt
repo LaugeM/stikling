@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.test.core.app.ActivityScenario
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
@@ -20,8 +22,11 @@ import app.stikling.account.Login
 import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
+import app.stikling.photos.OriginalPhoto
+import app.stikling.photos.PhotoTarget
 import app.stikling.photos.TestPhotos
 import app.stikling.photos.forgetFileProviderFolders
 import app.stikling.plants.OpenPages
@@ -29,8 +34,10 @@ import app.stikling.plants.newPlantPage
 import app.stikling.testStatus
 import app.stikling.today.TodayRecords.id
 import java.io.File
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -42,7 +49,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The sheet and its camera photo stay when the page is laid out anew, and when Android stops the app. */
+/** The sheet and its photo stay when the page is laid out anew, when Android stops the app, and when a save fails. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "en-rGB-w1000dp-h907dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -167,6 +174,48 @@ class IdentifySheetPlaceTest {
         ui.waitUntil(5_000) { !shot.exists() }
         ui.onNodeWithText(title).assertDoesNotExist()
     }
+
+    @Test
+    fun aNameThatCouldNotBeSavedCanBeTappedAgainWithItsPhoto() {
+        signIn()
+        save(editor.space, "plants" to """{"id":"${id(1)}","nickname":"Fern"}""")
+        val key = RecordKey(editor.space, "plants", id(1))
+        val opened = runBlocking { checkNotNull(app.records.open().find(key)) }
+        var models: ViewModelStoreOwner? = null
+        val application = app
+        Restart(ui).show({ models = it }) {
+            IdentifyButton(id(1), SubjectType.Plant, save = { active, row, name ->
+                saveIdentified(application.records.open(), active, row, name.genus, name.species) { true }
+            })
+        }
+        openSheet(scrolls = false)
+        // An answer about a photo just taken, without the camera or the service
+        val shot = cameraShot(app.cacheDir).apply { writeBytes(TestPhotos.jpeg()) }
+        ui.runOnIdle {
+            val session = ViewModelProvider(checkNotNull(models))[
+                "identify|${PhotoTarget(editor.space, SubjectType.Plant, id(1))}|${editor.hashCode()}",
+                IdentificationSession::class.java]
+            session.opened.value = opened
+            session.answer.value = Answer(listOf(Suggestion("Aloe", "vera", 0.9)))
+            session.fresh.value = OriginalPhoto(shot, null, Instant.fromEpochSeconds(1), taken = true)
+        }
+        ui.onNodeWithText("Keep this photo on the plant").performScrollTo().performClick()
+        // Sync brings another name before the tap
+        save(editor.space, "plants" to """{"id":"${id(1)}","nickname":"Fern","genus":"Ficus","nameQualifier":"Cf"}""")
+        ui.onNodeWithText("Aloe vera").performScrollTo().performClick()
+        await("Couldn’t save the name. Check whether it changed and try again.")
+        assertTrue(shot.exists())
+        assertTrue(rows("photos").isEmpty())
+        ui.onNodeWithText("Keep this photo on the plant").assertIsOn()
+
+        ui.onNodeWithText("Aloe vera").performScrollTo().performClick()
+        ui.waitUntil(10_000) { ui.onAllNodesWithText(title).fetchSemanticsNodes().isEmpty() }
+        assertEquals(1, rows("photos").size)
+        assertTrue(rows("plants").single().data.toString().contains("Aloe"))
+        assertFalse(shot.exists())
+    }
+
+    private fun rows(kind: String) = runBlocking { app.records.open().list(editor.space, kind) }
 
     @Test
     fun onlyANewStartWithNothingSavedClearsACameraPhotoThatWasLeft() {

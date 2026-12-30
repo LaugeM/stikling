@@ -35,7 +35,7 @@ internal data class Suggestion(
         if (oldGenus.trim().equals(genus, true) && oldSpecies.trim().equals(species, true)) cultivar else ""
 }
 
-internal enum class Problem { Account, Offline, Unavailable, Person, Total, Missing, Failed, Save }
+internal enum class Problem { Account, Offline, Unavailable, Person, Total, Missing, Failed }
 
 internal data class Answer(val suggestions: List<Suggestion> = emptyList(), val problem: Problem? = null)
 

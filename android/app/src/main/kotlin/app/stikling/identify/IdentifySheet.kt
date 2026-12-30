@@ -125,8 +125,8 @@ internal class IdentificationSession : ViewModel() {
     /** The new photo the answer is about. Its file goes with it. */
     val fresh = mutableStateOf<OriginalPhoto?>(null)
     val keep = mutableStateOf(false)
-    /** What to say when the photo couldn't be kept with the name. */
-    val notKept = mutableStateOf<Int?>(null)
+    /** What went wrong with a chosen name, said over the answer, which stays. */
+    val trouble = mutableStateOf<Int?>(null)
     val saving = mutableStateOf(false)
     /** What was chosen, once everything about it is saved and the sheet can close. */
     val picked = mutableStateOf<Suggestion?>(null)
@@ -148,7 +148,7 @@ internal class IdentificationSession : ViewModel() {
         request = null
         saving.value = false
         picked.value = null
-        notKept.value = null
+        trouble.value = null
         busy.value = false
         answer.value = null
         opened.value = null
@@ -175,7 +175,7 @@ private fun IdentifySheet(
     var opened by session.opened
     val fresh by session.fresh
     var keep by session.keep
-    var notKept by session.notKept
+    var trouble by session.trouble
     // The form of a propagation has no such choice, as on the web
     val keepOn = if (fill == null) target else formPhotos?.takeIf { it.type == SubjectType.Plant }
     val current = { app.sync.state.value.active == active }
@@ -192,7 +192,7 @@ private fun IdentifySheet(
         answer = null
         session.forgetPhoto()
         keep = false
-        notKept = null
+        trouble = null
         identificationLimits.reached(login)?.let {
             file?.delete()
             return failed(it)
@@ -237,7 +237,7 @@ private fun IdentifySheet(
     fun pick(suggestion: Suggestion) {
         if (busy || saving || !current()) return
         saving = true
-        notKept = null
+        trouble = null
         val photo = fresh
         val kept = photo.takeIf { keep }
         val row = opened
@@ -248,6 +248,7 @@ private fun IdentifySheet(
             withContext(NonCancellable) {
                 var failure = false
                 var lost: Int? = null
+                var stored = row
                 try {
                     if (fill == null) checkNotNull(save)(active, checkNotNull(row), suggestion)
                     if (kept != null && keepOn != null) lost = when (app.photos.keepIdentification(kept, keepOn)) {
@@ -257,16 +258,25 @@ private fun IdentifySheet(
                     }
                 } catch (_: Exception) {
                     failure = true
-                } finally { photo?.file?.delete() }
-                if (session.closings != opening) return@withContext
-                saving = false
-                keep = false
-                when {
-                    failure -> failed(Problem.Save)
-                    // The form shows nothing about it, so the name is chosen again without the photo. A page says it itself.
-                    lost != null && fill != null -> notKept = lost
-                    else -> session.picked.value = suggestion
+                    // A synced change of the name is one reason, and the next tap goes by what is stored by then
+                    stored = try { row?.let { app.records.open().find(it.key) } ?: row } catch (_: Exception) { row }
                 }
+                if (session.closings != opening) {
+                    photo?.file?.delete()
+                    return@withContext
+                }
+                saving = false
+                if (failure) {
+                    // The answer and the photo stay, so the name can be tapped again without a new request
+                    session.fresh.value = photo
+                    opened = stored
+                    trouble = R.string.identify_save
+                    return@withContext
+                }
+                photo?.file?.delete()
+                keep = false
+                // The form shows nothing about a photo that wasn't kept, so the name is chosen again without it. A page says it itself.
+                if (lost != null && fill != null) trouble = lost else session.picked.value = suggestion
             }
         }
     }
@@ -289,7 +299,7 @@ private fun IdentifySheet(
             } else {
                 Text(stringResource(R.string.identify_consent))
                 if (busy) Status(R.string.identify_busy)
-                notKept?.let { Status(it) }
+                trouble?.let { Status(it) }
                 answer?.let { result ->
                     IdentificationResults(result, fresh != null, keep, { keep = it }, !saving, ::pick)
                 }
@@ -363,7 +373,6 @@ internal fun IdentificationResults(
             Problem.Account -> R.string.identify_account
             Problem.Unavailable -> R.string.identify_unavailable
             Problem.Missing -> R.string.identify_missing
-            Problem.Save -> R.string.identify_save
             Problem.Failed -> R.string.identify_failed
         })
         return
