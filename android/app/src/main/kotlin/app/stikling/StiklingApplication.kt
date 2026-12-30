@@ -130,6 +130,11 @@ open class StiklingApplication : Application() {
         appScope.launch(Dispatchers.IO) { app.stikling.numbers.cleanYearCopies(cacheDir) }
         appScope.launch(Dispatchers.IO) { app.stikling.numbers.cleanYearSaves(noBackupFilesDir) }
         appScope.launch(Dispatchers.IO) { clearOldBackupWork(cacheDir, started) }
+        appScope.launch(Dispatchers.IO) {
+            // Downloads left before the receipt was started belong to the previous process.
+            cacheDir.resolve("received").listFiles()?.filter { it.lastModified() < started }
+                ?.forEach { it.deleteRecursively() }
+        }
         // Ahead of the first history that needs them, so no screen waits for it
         appScope.launch(Dispatchers.Default) { HistoryText.prepare() }
     }

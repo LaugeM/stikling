@@ -1,0 +1,37 @@
+<resources>
+    <string name="receive_title">Modtag en plante eller stikling</string>
+    <string name="receive_intro">Indsæt linket til at gemme en kopi fra den delte side. Du skal være på nettet for at se indholdet og hente billederne.</string>
+    <string name="receive_link">Link</string>
+    <string name="receive_preview">Vis indhold</string>
+    <string name="receive_invalid">Brug et link der starter med https://stikling.app/received/ og slutter med linkets kode.</string>
+    <string name="receive_not_found">Der er ingen kopi at hente på dette link.</string>
+    <string name="receive_gone">Afsenderen har slået linket fra.</string>
+    <string name="receive_offline">Linket kunne ikke åbnes. Tjek din forbindelse, og prøv igen.</string>
+    <string name="receive_pending">Kopien er gemt. Genstart appen for at gemme billederne færdig.</string>
+    <string name="receive_changed">Samlingen er ændret. Tjek indholdet igen før du gemmer.</string>
+    <string name="receive_failed">Kunne ikke gemme det hele. Tjek samlingen, og prøv igen.</string>
+    <string name="receive_partial">Nogle billeder kunne ikke gemmes. Du kan prøve igen med samme link.</string>
+    <string name="receive_progress">Gemmer billeder, %1$d af %2$d</string>
+    <string name="receive_here">Findes allerede i din samling</string>
+    <string name="receive_open">Åbn i samlingen</string>
+    <string name="receive_missing">Manglende billeder: %1$d</string>
+    <string name="receive_fetch">Hent manglende billeder</string>
+    <string name="receive_deleted">Du har tidligere slettet kopien. Du kan hente den igen.</string>
+    <string name="receive_once">Du får din egen kopi. Senere ændringer hos afsenderen kommer ikke med.</string>
+    <string name="receive_name">Kaldenavn</string>
+    <string name="receive_giver">Hvem fik du den af?</string>
+    <string name="receive_count">Hvor mange?</string>
+    <string name="receive_location">Rum eller plads</string>
+    <string name="receive_hint">Vælg et rum, eller skriv et navn, for eksempel Stue / Vindue.</string>
+    <string name="receive_restore">Hent igen</string>
+    <string name="receive_add">Føj til min samling</string>
+    <string name="receive_read_only">Du skal kunne redigere samlingen for at tilføje en kopi.</string>
+    <string name="receive_reload">Tjek igen</string>
+    <string name="receive_counts">Billeder: %1$d · Noter: %2$d</string>
+    <string name="receive_more">+%1$d</string>
+    <string name="receive_interrupted">Du blev afbrudt mens du gemte. Tjek oplysningerne, og prøv igen.</string>
+    <string name="receive_unreadable">Denne version af appen kan ikke læse kopien. Opdater appen, og prøv igen.</string>
+    <string name="receive_unchecked">Kunne ikke tjekke om kopien allerede er i din samling. Tjek din forbindelse, og prøv igen.</string>
+    <string name="receive_saving">Gemmer kopien</string>
+    <string name="receive_syncing">Synkroniserer, før kopien gemmes. Det kan tage lidt tid, når der er mange billeder at sende.</string>
+</resources>

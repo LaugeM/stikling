@@ -48,6 +48,7 @@ import app.stikling.plantform.PlantFormSubject
 import app.stikling.plantform.rememberOpenForms
 import app.stikling.pots.PotsScreen
 import app.stikling.stocktake.StocktakeScreen
+import app.stikling.photos.AllPhotosScreen
 import app.stikling.propagations.PropagationRoute
 import android.net.Uri
 import app.stikling.story.FamilyLinks
@@ -77,6 +78,23 @@ internal fun newBatchPage() = "newbatch:|${Uuid.random()}"
 
 /** The page of the plants with one tag. */
 internal fun tagPage(tag: String) = "tag:$tag"
+
+/** The page with every photo of the collection, as on the web. */
+internal fun allPhotosPage() = "allphotos:"
+
+/** The page of a plant, with one of its photos asked for from All photos. */
+internal fun plantPageAtPhoto(plantId: String, photoId: String) = "plant:$plantId?photo=${Uri.encode(photoId)}"
+
+/** The page of a propagation, with one of its photos asked for from All photos. */
+internal fun propagationPageAtPhoto(propagationId: String, photoId: String) = "propagation:$propagationId?photo=${Uri.encode(photoId)}"
+
+/** The subject id of a page, and the photo asked for from All photos, when there is one. */
+internal fun pageAtPhoto(id: String): Pair<String, String?> {
+    val mark = "?photo="
+    val at = id.indexOf(mark)
+    if (at < 0) return id to null
+    return id.substring(0, at) to Uri.decode(id.substring(at + mark.length)).ifEmpty { null }
+}
 
 /** The pages opened from a list or a search, the last one shown. Each is a kind and an id, like "plant:id". */
 @Composable
@@ -149,19 +167,29 @@ internal fun OpenPages(
                     if (backLabel == R.string.round_back_today_button) R.string.today else R.string.plants,
                     back = back)
             }
+            // Every photo of the collection; a tile opens the plant or cutting at that photo
+            "allphotos" -> AllPhotosScreen(view, back) { kind, subjectId, photoId ->
+                when (kind) {
+                    SubjectType.Plant -> open(plantPageAtPhoto(subjectId, photoId))
+                    SubjectType.Propagation -> open(propagationPageAtPhoto(subjectId, photoId))
+                    else -> Unit
+                }
+            }
             "plant" -> {
+                val (plantId, photoId) = pageAtPhoto(id)
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 // For a moment after a change of collection the two can differ
                 val active = sync.active?.takeIf { it.space == view.space }
                 if (active == null) Loading(Modifier.padding(32.dp))
-                else PlantPageRoute(app, id, active, view.revision,
+                else PlantPageRoute(app, plantId, active, view.revision,
                     PlantLinks(back, label, { open("plant:$it") }, { open("room:$it") }, { open("propagation:$it") },
-                        edit = { form("edit", id) }.takeIf { active.canEdit }, young = { form("new", id) }.takeIf { active.canEdit },
-                        propagate = { form("newbatch", id) }.takeIf { active.canEdit },
-                        labels = { open(labelsPage(plants = id)) },
+                        edit = { form("edit", plantId) }.takeIf { active.canEdit }, young = { form("new", plantId) }.takeIf { active.canEdit },
+                        propagate = { form("newbatch", plantId) }.takeIf { active.canEdit },
+                        labels = { open(labelsPage(plants = plantId)) },
                         breeding = { open("breeding:$it") },
-                        story = { open("story:$id") }, family = { open("family:$id") },
-                        roomMap = { room -> open(MapPageRoute.forSubject(room, id)) }))
+                        story = { open("story:$plantId") }, family = { open("family:$plantId") },
+                        roomMap = { room -> open(MapPageRoute.forSubject(room, plantId)) }),
+                    openPhoto = photoId)
             }
             "story" -> PlantStoryPage(view, id, back)
             "family" -> {
@@ -302,6 +330,13 @@ internal fun OpenPages(
             "labels" -> {
                 val (plants, cuttings) = labelRouteIds(page)
                 LabelSelectionHost(view, plants, cuttings, close = back)
+            }
+            // A cutting opened from All photos, at the photo its tile showed
+            "propagation" -> {
+                val (batchId, photoId) = pageAtPhoto(id)
+                PropagationRoute(view, start = batchId, startPhoto = photoId, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }) { _, _ ->
+                    Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
+                }
             }
             else -> PropagationRoute(view, start = id, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }) { _, _ ->
                 Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))

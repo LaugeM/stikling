@@ -42,13 +42,15 @@ internal fun RoundRoute(
 }
 
 @Composable
-internal fun OnePlantRoute(key: String, active: ActiveRecords, onClose: () -> Unit) {
+internal fun OnePlantRoute(key: String, active: ActiveRecords, onTyped: (Boolean) -> Unit = {}, onClose: () -> Unit) {
     val activity = LocalActivity.current as MainActivity
     val app = activity.application as StiklingApplication
     val one: OnePlantViewModel = viewModel(key = "one-plant-$key", factory = OnePlantViewModel.factory(active))
     val state by one.state.collectAsStateWithLifecycle()
     val photos by app.photos.state.collectAsStateWithLifecycle()
     val result = photos.button?.takeIf { it.id != one.earlierPhotos }
+    val typed = one.draft.leftBehind(null) != null
+    SideEffect { onTyped(typed) }
     val key = (state as? OnePlantUi.Showing)?.key
     SideEffect { if (result != null && result.target?.id == key) one.toldPhotos = result.id }
     // A photo can come back from the camera for a plant that was deleted while the app was stopped

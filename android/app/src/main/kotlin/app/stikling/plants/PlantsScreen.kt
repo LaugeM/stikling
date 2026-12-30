@@ -167,6 +167,11 @@ internal fun PlantsScreen(
                                     if (list.rows.isNotEmpty()) TextButton(onClick = { grid = !grid }) {
                                         Text(stringResource(if (grid) R.string.plants_list else R.string.plants_grid))
                                     }
+                                    // Everyone can see all the photos, as on the web
+                                    if (!selecting) TextButton(onClick = { pages = listOf(allPhotosPage()) },
+                                        modifier = Modifier.heightIn(min = 48.dp)) {
+                                        Text(stringResource(R.string.all_photos_title))
+                                    }
                                     // The one button here with an empty collection too, since a name is all it takes
                                     if (canEdit && !selecting) Button({ pages = listOf(newPlantPage()) }, Modifier.heightIn(min = 48.dp), shape = ControlShape,
                                         contentPadding = PaddingValues(start = 12.dp, end = 16.dp)) {
