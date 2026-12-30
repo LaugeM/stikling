@@ -130,8 +130,12 @@ class CardScreenTest {
         app.runOnIdle {
             source.value = before.copy(photos = listOf(CardPhoto(YearPhoto("one"), "1 May 2026")), cover = "one")
         }
-        app.onNodeWithText("No photo").performScrollTo().assertIsNotSelected().performClick().assertIsSelected()
-        app.onNodeWithText("No photo").performClick().assertIsNotSelected()
+        val noPhoto = hasText("No photo")
+        app.waitUntilExactlyOneExists(noPhoto and isNotSelected() and isEnabled(), 10_000)
+        app.onNode(noPhoto).performScrollTo().performClick()
+        app.waitUntilExactlyOneExists(noPhoto and isSelected(), 10_000)
+        app.onNode(noPhoto).performClick()
+        app.waitUntilExactlyOneExists(noPhoto and isNotSelected(), 10_000)
     }
 
     @Test fun aPhotoThatComesAfterTheCardIsMadeDoesNotChangeIt() {

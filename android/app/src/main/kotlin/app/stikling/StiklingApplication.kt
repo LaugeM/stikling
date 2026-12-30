@@ -21,14 +21,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 /** Owns what lives as long as the process: the record store, opened when first asked for. */
 open class StiklingApplication : Application() {
     /** Where work goes on when no screen waits for it, so a receiver can return before its work ends. */
-    internal val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val appJob = SupervisorJob()
+    internal val appScope = CoroutineScope(appJob + Dispatchers.Default)
     internal open val account by lazy { Accounts.session(this) }
     internal val records by lazy {
         val transfer = PhoneTransfer(filesDir, getDatabasePath(AndroidRecordStorage.DATABASE_NAME))
@@ -154,7 +157,7 @@ open class StiklingApplication : Application() {
     /** A phone never calls this. A test's process has one app after another, and none may leave work for the next. */
     override fun onTerminate() {
         super.onTerminate()
-        appScope.cancel()
+        runBlocking { withTimeout(10_000) { appJob.cancelAndJoin() } }
     }
 
     // Android 14 and later only send TRIM_MEMORY_UI_HIDDEN and TRIM_MEMORY_BACKGROUND. Records and bundled
