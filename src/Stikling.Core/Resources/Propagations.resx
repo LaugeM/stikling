@@ -425,8 +425,21 @@
     <comment>Part of a line on a share card. {0} is the day number and {1} is where it grows, like " in water", with a space first, or nothing.</comment>
   </data>
   <data name="ShareSomePottedUp" xml:space="preserve">
-    <value>. {0} of {1} potted up</value>
-    <comment>Added after a line on a share card, as its own sentence. {0} is how many were potted up and {1} how many were started.</comment>
+    <value>{0} of {1} potted up</value>
+    <comment>A share card sentence; {0} were potted up out of the {1} that stayed in this batch.</comment>
+  </data>
+  <data name="ShareGivenAway" xml:space="preserve">
+    <value>passed on</value>
+    <comment>Also the caption under a number: 2 passed on. Neutral because GivenAwayCount includes sales.</comment>
+  </data>
+  <data name="ShareGivenAwayAfter" xml:space="preserve">
+    <value>passed on after {0}</value>
+  </data>
+  <data name="ShareSomeGivenAway" xml:space="preserve">
+    <value>{0} of {1} passed on</value>
+  </data>
+  <data name="ShareSomeFailed" xml:space="preserve">
+    <value>{0} of {1} didn't make it</value>
   </data>
   <data name="ShareItDidntMakeIt" xml:space="preserve">
     <value>. It didn't make it</value>

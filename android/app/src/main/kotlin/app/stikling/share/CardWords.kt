@@ -2,6 +2,9 @@ package app.stikling.share
 
 import android.content.Context
 import app.stikling.R
+import app.stikling.core.model.GrowingMedium
+import app.stikling.core.model.PropagationStage
+import app.stikling.core.model.PropagationType
 import app.stikling.core.storage.webField
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -31,8 +34,17 @@ private fun JsonObject.field(name: String): String? = webField(name)?.string
 private fun JsonObject.dateField(name: String): LocalDate? =
     field(name)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
-private fun JsonObject.intField(name: String): Int =
-    (webField(name) as? JsonPrimitive)?.takeUnless { it.isString }?.content?.toIntOrNull() ?: 0
+private fun JsonObject.intField(name: String, default: Int = 0): Int =
+    (webField(name) as? JsonPrimitive)?.content?.toIntOrNull() ?: default
+
+// Older records may use an enum number or a different casing, just as on the web.
+private inline fun <reified E : Enum<E>> JsonObject.enumName(name: String, default: E): String {
+    val value = (webField(name) as? JsonPrimitive)?.content?.trim() ?: return default.name
+    val entries = enumValues<E>()
+    return (value.toIntOrNull()?.let { entries.getOrNull(it) } ?: entries.find { it.name.equals(value, true) })?.name ?: value
+}
+
+private val JsonObject.startedCount: Int get() = intField("initialCount", 1) - intField("splitOffCount")
 
 private fun JsonObject.boolField(name: String): Boolean =
     (webField(name) as? JsonPrimitive)?.takeUnless { it.isString }?.content?.toBooleanStrictOrNull() ?: false
@@ -58,7 +70,7 @@ internal fun daySuffix(data: JsonObject, propagation: Boolean, day: LocalDate, t
 
 /** Days from start to the first sign of life, falling back to the rooting date. */
 private fun daysToFirstSign(data: JsonObject): Int? {
-    val type = data.field("type")
+    val type = data.enumName("type", PropagationType.Cutting)
     val startedOn = data.dateField("startedOn") ?: return null
     val firstSign = if (type == "Seed") data.dateField("firstGerminatedOn") else data.dateField("firstRootOn")
     val date = firstSign ?: data.dateField("rootedOn") ?: return null
@@ -108,7 +120,7 @@ private fun mediumPhrase(medium: String?, text: CardText): String = when (medium
 }
 
 private fun isActivePropagation(data: JsonObject): Boolean {
-    val stage = data.field("stage")
+    val stage = data.enumName("stage", PropagationStage.Started)
     return stage != "Done" && stage != "Failed"
 }
 
@@ -124,19 +136,23 @@ private fun propagationCard(data: JsonObject, today: LocalDate, parentName: Stri
 }
 
 private fun propagationLine(data: JsonObject, today: LocalDate, parentName: String?, text: CardText): String? {
-    val typeName = data.field("type") ?: "Cutting"
+    val typeName = data.enumName("type", PropagationType.Cutting)
     val seed = typeName == "Seed"
     val startedOn = data.dateField("startedOn") ?: return null
-    val stage = data.field("stage")
+    val stage = data.enumName("stage", PropagationStage.Started)
     val active = isActivePropagation(data)
-    val medium = mediumPhrase(data.field("medium"), text)
+    val medium = mediumPhrase(data.enumName("medium", GrowingMedium.Water), text)
     val sign = daysToFirstSign(data)
     val finishedOn = data.dateField("finishedOn")
     val ran = finishedOn?.let { startedOn.daysUntil(it).coerceAtLeast(0) }
 
     val origin = howStarted(typeName, parentName, text)
 
-    val what = if (active) {
+    val potted = data.intField("pottedUpCount")
+    val given = data.intField("givenAwayCount")
+    val failed = data.intField("failedCount")
+    val total = data.startedCount
+    var what: String? = if (active) {
         val first = if (seed) data.dateField("firstGerminatedOn") else data.dateField("firstRootOn")
         val started = startedOn.daysUntil(today).coerceAtLeast(0)
         when {
@@ -156,37 +172,59 @@ private fun propagationLine(data: JsonObject, today: LocalDate, parentName: Stri
             if (seed) R.string.card_words_came_up_in else R.string.card_words_rooted_in,
             arrayOf(days(sign, text), medium),
         )
-        val pottedUp = data.intField("pottedUpCount")
-        val startedCount = data.intField("initialCount") - data.intField("splitOffCount")
-        when {
-            pottedUp > 0 && startedCount > 1 ->
-                base + text.fmt(R.string.card_words_some_potted_up, arrayOf(pottedUp, startedCount))
-            stage == "Failed" -> base + text.string(R.string.card_words_it_didnt_make_it)
-            else -> base
-        }
+        if (stage == "Failed") {
+            if ((total > 1 || seed) && failed > 0) addSentence(base, text.fmt(R.string.card_words_some_failed, arrayOf(failed, total)))
+            else base + text.string(R.string.card_words_it_didnt_make_it)
+        } else base
     } else if (stage == "Failed") {
         if (ran != null) text.fmt(R.string.card_words_didnt_make_it_after, arrayOf(days(ran, text), medium))
         else text.fmt(R.string.card_words_didnt_make_it, arrayOf(medium))
-    } else {
+    } else if (potted == 1 && total == 1) {
         if (ran != null) text.fmt(R.string.card_words_potted_up_after, arrayOf(days(ran, text), medium))
         else text.fmt(R.string.card_words_potted_up, arrayOf(medium))
-    }
+    } else null
 
-    return text.fmt(R.string.card_words_line, arrayOf(origin, what))
+    // A finish dates the whole batch. Count each recorded outcome rather than dating the individual units.
+    if (total > 1 && potted > 0 && (!active || given > 0))
+        what = addSentence(what, text.fmt(R.string.card_words_some_potted_up, arrayOf(potted, total)))
+    if (given > 0) {
+        // The stored count includes sales, so the wording must cover every handover.
+        val handover = when {
+            total > 1 -> text.fmt(R.string.card_words_some_given_away, arrayOf(given, total))
+            what == null && ran != null -> text.fmt(R.string.card_words_given_away_after, arrayOf(days(ran, text)))
+            else -> text.string(R.string.card_words_given_away)
+        }
+        what = addSentence(what, handover)
+        if (failed > 0 && total > 1)
+            what = addSentence(what, text.fmt(R.string.card_words_some_failed, arrayOf(failed, total)))
+    }
+    return what?.let { text.fmt(R.string.card_words_line, arrayOf(origin, it)) }
 }
 
+private fun addSentence(first: String?, next: String): String =
+    if (first == null) next else "$first. ${capital(next)}"
+
 private fun propagationFigure(data: JsonObject, today: LocalDate, text: CardText): Figure? {
-    val type = data.field("type")
+    val type = data.enumName("type", PropagationType.Cutting)
     val seed = type == "Seed"
     val sign = daysToFirstSign(data)
     if (sign != null) {
         return counted(sign, if (seed) R.plurals.card_words_figure_to_come_up else R.plurals.card_words_figure_to_root, text)
     }
     if (!isActivePropagation(data)) {
+        val given = data.intField("givenAwayCount")
+        if (given > 0) return Figure(given, text.string(R.string.card_words_given_away))
+        val potted = data.intField("pottedUpCount")
+        if (potted > 0 && data.startedCount > 1)
+            return Figure(potted, text.fmt(R.string.card_words_potted_up, arrayOf("")))
         val startedOn = data.dateField("startedOn") ?: return null
         val finishedOn = data.dateField("finishedOn") ?: return null
         val ran = startedOn.daysUntil(finishedOn).coerceAtLeast(0)
-        return counted(ran, if (data.field("stage") == "Done") R.plurals.card_words_figure_to_pot_up else R.plurals.card_words_figure_it_ran, text)
+        return when {
+            data.enumName("stage", PropagationStage.Started) == "Failed" -> counted(ran, R.plurals.card_words_figure_it_ran, text)
+            potted == 1 && data.startedCount == 1 -> counted(ran, R.plurals.card_words_figure_to_pot_up, text)
+            else -> null
+        }
     }
     val startedOn = data.dateField("startedOn") ?: return null
     val started = startedOn.daysUntil(today).coerceAtLeast(0)
