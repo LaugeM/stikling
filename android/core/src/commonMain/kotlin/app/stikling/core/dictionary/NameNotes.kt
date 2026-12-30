@@ -45,6 +45,9 @@ data class NameNote(val level: NoteLevel, val text: String)
 data class OpenedNote(val name: NoteName, val row: JsonObject? = null, val removedAt: String? = null) {
     val text get() = row?.noteText().orEmpty()
 
+    /** Whether saving [typed] would change the note. Spaces around it are not kept. */
+    fun changedBy(typed: String) = DotNetText.trim(typed) != text
+
     companion object {
         fun of(name: NoteName, stored: RawRecord?) = when {
             stored == null -> OpenedNote(name)

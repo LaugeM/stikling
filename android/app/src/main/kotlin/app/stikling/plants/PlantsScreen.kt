@@ -292,7 +292,8 @@ internal fun SomePlants(
             try {
                 val reader = PlantReader(app.records.open(), view.space, TimeZone.currentSystemDefault())
                 rows = withContext(Dispatchers.Default) {
-                    reader.load(language)
+                    // The reader has a load of its own
+                    load(reader, language)
                 }
                 failed = false
             } catch (e: CancellationException) {

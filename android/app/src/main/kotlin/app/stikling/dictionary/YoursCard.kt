@@ -42,11 +42,10 @@ import app.stikling.core.dictionary.NoteName
 import app.stikling.core.dictionary.OpenedNote
 import app.stikling.core.dictionary.Yours
 import app.stikling.core.edits.EditUnit
-import app.stikling.core.model.DotNetText
+import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.edits.EditWords
 import app.stikling.edits.NewerVersion
 import app.stikling.plantform.GuardForm
-import app.stikling.plantform.PlantFormUnits
 import app.stikling.plants.DiaryText
 import app.stikling.problems.Body
 import app.stikling.problems.Buttons
@@ -69,7 +68,7 @@ import kotlinx.serialization.json.contentOrNull
 /** The note as it is written on. It is saved with the page, along with the note it began from, so nothing typed is lost. */
 @Serializable
 internal data class NoteDraft(val form: String, val opened: OpenedNote, val text: String) {
-    val changed get() = DotNetText.trim(text) != opened.text
+    val changed get() = opened.changedBy(text)
 
     fun typed(next: String) = copy(text = when {
         next.length <= NameNotes.LONGEST || next.length < text.length -> next

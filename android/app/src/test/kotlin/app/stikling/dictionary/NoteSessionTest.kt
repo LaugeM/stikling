@@ -123,7 +123,7 @@ class NoteSessionTest {
     }
 
     @Test
-    fun aRemovedNoteThatLostItsFieldsIsWrittenWholeAgain() {
+    fun aRemovedNoteThatLostItsFieldsIsWrittenAgain() {
         val at = "2026-12-21T12:00:00.0000000+00:00"
         runBlocking {
             store.saveLocal(listOf(RawRecord.read(MainSpaces.collection, "nameNotes",
@@ -132,8 +132,9 @@ class NoteSessionTest {
         time += 5.minutes
         save(read(), "mine")
         assertEquals("mine", read().text)
-        assertEquals("Genus", text("level"))
         assertEquals("monstera", text("key"))
+        // As on the web, a level that is missing means the genus and stays that way
+        assertEquals(null, text("level"))
     }
 
     @Test

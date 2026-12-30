@@ -74,8 +74,7 @@ object NameWrites {
                         ?: throw IllegalArgumentException("Unknown stored note level.")
                     else NoteLevel.entries.getOrNull(requireNotNull(token.intOrNull))
                 }
-                // A deleted note may have lost its fields, so one that is missing is written
-                val effective = if (raw != null && level == oldLevel) fields - "level" else fields
+                val effective = if (level == oldLevel) fields - "level" else fields
                 edit(holder,JsonObject(effective + ("deletedAt" to JsonNull)),c)
             })
     }
