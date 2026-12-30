@@ -40,6 +40,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -50,6 +51,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowToast
 
 /** The pest and problem screens over the in-memory store. Today is Thursday 17 December 2026. */
 @RunWith(RobolectricTestRunner::class)
@@ -124,6 +126,61 @@ class ProblemsScreenTest {
         assertEquals("2026-12-17", saved["occurredOn"]!!.jsonPrimitive.content)
         // Nothing else was picked, so the next one follows the case's interval
         assertEquals("null", saved["nextDueOn"].toString())
+    }
+
+    @Test
+    fun noSignsOnAPlantIsSavedAndSaid() {
+        show(model(), Pages.checkPlant(ProblemRecords.fig))
+        waitFor("Check for pests")
+        app.onNodeWithText("Fig").assertExists()
+        app.onNodeWithText("Notes (optional)").performScrollTo().performTextInput("Under the leaves")
+        tap("No signs")
+
+        app.waitUntil(10_000) { closed }
+        val saved = all("pestTreatments").single()
+        assertEquals(ProblemRecords.fig, saved["plantId"]!!.jsonPrimitive.content)
+        assertEquals("Under the leaves", saved["notes"]!!.jsonPrimitive.content)
+        assertEquals("2026-12-17", saved["occurredOn"]!!.jsonPrimitive.content)
+        assertEquals("Checked for pests, no signs.", ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun foundPestsGoOnAnOpenCaseAndBackDoesNotReturnToTheCheck() {
+        show(model(), Pages.checkPlant(ProblemRecords.fig))
+        waitFor("Found some")
+        tap("Found some")
+        waitFor("Found pests")
+        // The resolved case isn't one to add it to
+        app.onNodeWithText("Spider mites").assertDoesNotExist()
+        tap("Thrips")
+
+        waitFor("Delete case")
+        val case = all("pestCases").single { it["id"]!!.jsonPrimitive.content == ProblemRecords.thrips }
+        assertEquals(
+            listOf(ProblemRecords.fern, ProblemRecords.fig), case["foundOnPlantIds"]!!.jsonArray.map { it.jsonPrimitive.content },
+        )
+        assertEquals(0, all("pestTreatments").size)
+        app.onNodeWithText("Back").performClick()
+        app.waitUntil(10_000) { closed }
+    }
+
+    @Test
+    fun foundPestsWithNoOpenCaseStartANewOneOnThePlant() {
+        runBlocking {
+            store.put("pestCases", """{"id":"${ProblemRecords.thrips}","pest":"Thrips","startedOn":"${TodayRecords.day(-10)}","status":"Resolved","resolvedOn":"${TodayRecords.day(-1)}","scope":"PickedPlants","plantIds":["${ProblemRecords.fern}"]}""")
+        }
+        show(model(), Pages.checkPlant(ProblemRecords.fig))
+        waitFor("Found some")
+        tap("Found some")
+        app.waitForIdle()
+        app.onNodeWithText("Found pests").assertDoesNotExist()
+        tap("Open case")
+
+        waitFor("Delete case")
+        val made = all("pestCases").single { it["status"]!!.jsonPrimitive.content == "Active" }
+        assertEquals(listOf(ProblemRecords.fig), made["foundOnPlantIds"]!!.jsonArray.map { it.jsonPrimitive.content })
+        app.onNodeWithText("Back").performClick()
+        app.waitUntil(10_000) { closed }
     }
 
     @Test

@@ -1532,6 +1532,16 @@
           "title": "Treatment",
           "entries": [
             {
+              "id": "check-plant-without-opening-case",
+              "question": "Can I check a plant without opening a case?",
+              "answer": [
+                "Yes. Tap the three dots on the plant's page, then <b>Health</b> and <b>Check for pests</b>. <b>No signs</b> logs that you looked it over, and the plant's page then shows when it was last checked. <b>Found some</b> opens a case instead. A check on a case counts too."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
               "id": "difference-between-treating-watching",
               "question": "What is the difference between treating and watching?",
               "answer": [

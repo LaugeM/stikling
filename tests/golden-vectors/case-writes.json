@@ -4457,6 +4457,114 @@
       }
     },
     {
+      "name": "a plant looked over with no signs",
+      "input": {
+        "action": "checkPlant",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "day": "2026-12-18",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111",
+          "abcdef00-1234-4567-89ab-000000000112",
+          "abcdef00-1234-4567-89ab-000000000113",
+          "abcdef00-1234-4567-89ab-000000000114",
+          "abcdef00-1234-4567-89ab-000000000115"
+        ],
+        "stored": {
+          "pestCases": [],
+          "pestTreatments": [],
+          "timeline": [],
+          "problems": [],
+          "treatmentRecipes": [
+            {
+              "name": "  Soap spray ",
+              "ingredients": [
+                {
+                  "name": "Soft soap",
+                  "amount": 10,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres"
+                }
+              ],
+              "method": "Shake well",
+              "keepsMonths": null,
+              "daysBeforeEating": 3,
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "createdAt": "2026-11-28T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-28T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "treatmentPlans": [
+            {
+              "name": " Mite plan ",
+              "notes": null,
+              "steps": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000041",
+                  "daysAfter": 0,
+                  "what": "Shower",
+                  "recipeId": "abcdef00-1234-4567-89ab-000000000030",
+                  "notes": null
+                },
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000042",
+                  "daysAfter": 4,
+                  "what": "Spray",
+                  "recipeId": null,
+                  "notes": "Undersides"
+                }
+              ],
+              "repeatAfterDays": 14,
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "createdAt": "2026-11-28T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-28T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "args": {
+          "plant": "abcdef00-1234-4567-89ab-000000000001",
+          "on": "2026-12-16",
+          "note": " Under the leaves "
+        }
+      },
+      "expected": {
+        "written": [
+          {
+            "kind": "pestTreatments",
+            "record": {
+              "caseId": "00000000-0000-0000-0000-000000000000",
+              "planRound": 0,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Checked",
+              "occurredOn": "2026-12-16",
+              "what": null,
+              "recipeId": null,
+              "ingredients": [],
+              "method": null,
+              "notes": "Under the leaves",
+              "mentions": null,
+              "nextDueOn": null,
+              "onTrap": null,
+              "newTrap": false,
+              "planStepId": null,
+              "isRelease": false,
+              "skipped": false,
+              "treatedPlantIds": null,
+              "daysBeforeEating": null,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "a new problem",
       "input": {
         "action": "openProblem",

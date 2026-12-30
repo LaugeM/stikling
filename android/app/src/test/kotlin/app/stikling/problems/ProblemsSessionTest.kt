@@ -102,6 +102,23 @@ class ProblemsSessionTest {
     }
 
     @Test
+    fun aCheckOfAPlantIsSavedWithoutACaseAndAHelperCannotSaveOne() = runBlocking {
+        session().checkPlant(ProblemRecords.fig, day(-1), " Under the leaves ")
+
+        val saved = all("pestTreatments").single()
+        assertEquals("Checked", saved.text("kind"))
+        assertEquals(ProblemRecords.fig, saved.text("plantId"))
+        assertEquals("00000000-0000-0000-0000-000000000000", saved.text("caseId"))
+        assertEquals(day(-1).toString(), saved.text("occurredOn"))
+        assertEquals("Under the leaves", saved.text("notes"))
+        assertTrue("pestTreatments" to saved.text("id") in queued())
+
+        val helper = session(active = ActiveRecords(role = CollectionRole.Helper))
+        assertTrue(runCatching { helper.checkPlant(ProblemRecords.fig, day(0), "") }.isFailure)
+        assertEquals(1, all("pestTreatments").size)
+    }
+
+    @Test
     fun aNewProblemIsSavedWithALineOnThePlantsHistory() = runBlocking {
         val made = session().openProblem(
             ProblemRecords.fig, listOf(ProblemSign.Spots, ProblemSign.Drooping), day(-2), "Brown dots", day(5),

@@ -21,6 +21,19 @@
     <string name="problems_update_in_future">Datoen ligger i fremtiden.</string>
     <string name="problems_update_look_again_after">\"Se igen\" skal ligge efter opdateringen.</string>
     <string name="newer_gone_problem">Problemet er også slettet. Det kommer tilbage sammen med opdateringen, men det gør de andre opdateringer ikke.</string>
+    <!-- Looking a plant over for pests without a case -->
+    <string name="problems_check_title">Tjek for skadedyr</string>
+    <string name="problems_check_menu_hint">Log at du har tjekket den</string>
+    <string name="problems_check_day">Tjekket den</string>
+    <string name="problems_check_notes">Noter (valgfrit)</string>
+    <string name="problems_check_no_signs">Ingen tegn</string>
+    <string name="problems_check_found">Fandt nogle</string>
+    <string name="problems_check_saved">Tjekket for skadedyr, ingen tegn.</string>
+    <string name="problems_check_found_title">Fundet skadedyr</string>
+    <string name="problems_check_found_hint">Føj den til en sag, du allerede behandler, eller start en ny.</string>
+    <string name="problems_check_new_case">Ny sag</string>
+    <string name="problems_check_plant_gone">Planten er ikke i samlingen længere.</string>
+    <string name="problems_last_checked">Tjekket for skadedyr</string>
     <!-- Beside the pests and problems under More -->
     <plurals name="problems_open_count">
         <item quantity="one">%1$d i gang</item>

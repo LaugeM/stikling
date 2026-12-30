@@ -1532,6 +1532,16 @@
           "title": "Behandling",
           "entries": [
             {
+              "id": "check-plant-without-opening-case",
+              "question": "Kan jeg tjekke en plante uden at åbne en sag?",
+              "answer": [
+                "Ja. Tryk på de tre prikker på plantens side og så på <b>Sundhed</b> og <b>Tjek for skadedyr</b>. <b>Ingen tegn</b> logger at du har set den efter, og plantens side viser så hvornår den sidst blev tjekket. <b>Fandt nogle</b> åbner en sag i stedet. Et tjek i en sag tæller også."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
               "id": "difference-between-treating-watching",
               "question": "Hvad er forskellen på at behandle og at holde øje?",
               "answer": [

@@ -387,6 +387,17 @@ public partial class GoldenVectors
                 d.Notes = "Back again";
             }, new { status = "Active", notes = "Back again" });
 
+            await Example("a plant looked over with no signs", "checkPlant",
+                new { plant = plantA, on = RoundDay.AddDays(-2), note = " Under the leaves " },
+                async w =>
+                {
+                    var check = PestService.StartPlantCheck(new Plant { Id = plantA }, RoundDay.AddDays(-2));
+                    // The sheet cleans the note before it saves
+                    check.Notes = "Under the leaves";
+                    await w.Treatments.SaveAsync(check);
+                    w.Wrote("pestTreatments", check.Id);
+                });
+
             await Example("a new problem", "openProblem",
                 new { plant = plantA, signs = new[] { "BrownTips", "YellowLeaves" }, note = " Lower leaves ", lookAgain = RoundDay.AddDays(7) },
                 async w =>

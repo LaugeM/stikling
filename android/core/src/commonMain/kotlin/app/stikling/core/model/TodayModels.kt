@@ -415,6 +415,8 @@ data class PestCase(
 data class PestTreatment(
     val id: String,
     val caseId: String = EMPTY_ID,
+    /** Set on a check of a single plant, which has no case. */
+    val plantId: String? = null,
     val planRound: Int = 0,
     val kind: PestTreatmentKind = PestTreatmentKind.Treated,
     val occurredOn: LocalDate = MIN_DAY,

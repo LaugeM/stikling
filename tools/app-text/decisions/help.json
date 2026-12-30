@@ -1935,7 +1935,23 @@
     "will-app-tell-me": "same",
     "check-plant-without-opening-case": {
       "web": "8b7e4ec591af",
-      "leave": "A plant's page in the app has no Check for pests yet."
+      "answer": [
+        {
+          "from": "A1",
+          "en": [
+            [
+              "then <em>Check for pests</em>",
+              "then <em>Health</em> and <em>Check for pests</em>"
+            ]
+          ],
+          "da": [
+            [
+              "og så på <em>Tjek for skadedyr</em>",
+              "og så på <em>Sundhed</em> og <em>Tjek for skadedyr</em>"
+            ]
+          ]
+        }
+      ]
     },
     "check-neighbours-mean": {
       "web": "71046344a5bd",

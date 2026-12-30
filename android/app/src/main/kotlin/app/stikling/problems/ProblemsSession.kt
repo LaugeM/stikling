@@ -159,6 +159,11 @@ internal class ProblemsSession(
         listOf(CaseWrites.treatAgain(record(RecordKinds.pestCases, caseId), it, role, all(RecordKinds.pestTreatments)))
     }
 
+    /** The plant was looked over and nothing was found. */
+    suspend fun checkPlant(plantId: String, day: LocalDate, note: String) = write {
+        listOf(CaseWrites.checkPlant(record(RecordKinds.plants, plantId), it, role, day, note))
+    }
+
     suspend fun trapCount(caseId: String, day: LocalDate, onTrap: Int?, newTrap: Boolean, note: String) = write {
         listOf(CaseWrites.trapCount(record(RecordKinds.pestCases, caseId), it, role, day, onTrap, newTrap, note))
     }

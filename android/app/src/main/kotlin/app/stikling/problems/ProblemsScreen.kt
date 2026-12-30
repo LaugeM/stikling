@@ -1,5 +1,6 @@
 package app.stikling.problems
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
@@ -60,6 +61,13 @@ internal object Pages {
     fun report(plantId: String) = "report:$plantId:${Uuid.random()}"
     fun update(problemId: String) = "update:$problemId:${Uuid.random()}"
     fun editProblem(problemId: String) = "editProblem:$problemId"
+
+    /** Looking a plant over for pests, and which case what was found belongs to. */
+    fun checkPlant(plantId: String) = "$CHECK:$plantId"
+    fun foundOn(plantId: String) = "$FOUND_ON:$plantId"
+    const val CHECK = "checkPlant"
+    const val FOUND_ON = "foundOn"
+
     fun editUpdate(updateId: String) = "editUpdate:$updateId"
 
     /** The symptom check for the picked [signs], which may not be saved yet. */
@@ -170,6 +178,7 @@ internal fun ProblemsScreen(
 ) {
     val ui by model.state.collectAsStateWithLifecycle()
     val resources = LocalResources.current
+    val context = LocalContext.current
     val words = remember(resources) { ProblemWords(resources) }
     // The open pages, the one shown last. Kept as text so it survives the phone being turned.
     var path by rememberSaveable(target) { mutableStateOf(target.ifEmpty { Pages.LIST }) }
@@ -203,15 +212,20 @@ internal fun ProblemsScreen(
         if (from == page) {
             when (after) {
                 After.Stay -> Unit
-                After.Back -> back(saved = true)
+                After.Back -> {
+                    // The plant's page says it only in its folded part, so it is said here
+                    if (page.startsWith("${Pages.CHECK}:")) Toast.makeText(context, R.string.problems_check_saved, Toast.LENGTH_SHORT).show()
+                    back(saved = true)
+                }
                 is After.Then -> open(after.page)
                 // The form gives way to the page of what it made
                 is After.Open -> {
                     // A form for a new problem that led here is done with too, so Back doesn't return to it
-                    // and neither is the symptom check that was opened from it
+                    // and neither is the symptom check that was opened from it, or the look at a plant that found something
                     val below = path.split('\n').dropLast(1)
                     val (reports, under) = below.withIndex().partition { (at, it) ->
-                        it.startsWith("report:") || it.startsWith("symptoms:") && below.getOrNull(at - 1)?.startsWith("report:") == true
+                        it.startsWith("report:") || it.startsWith("${Pages.CHECK}:") || it.startsWith("${Pages.FOUND_ON}:") ||
+                            it.startsWith("symptoms:") && below.getOrNull(at - 1)?.startsWith("report:") == true
                     }.let { (done, kept) -> done.map { it.value } to kept.map { it.value } }
                     forget(reports, saved = false)
                     forget(listOf(page), saved = true)
@@ -272,6 +286,8 @@ private fun Content(nav: ProblemNav, book: ProblemBook) {
         Pages.NEW_CASE -> CaseFormPage(nav, book, null, plantId = id)
         "edit" -> EditCasePage(nav, book, case)
         "report" -> ReportPage(nav, book, id)
+        Pages.CHECK -> CheckPlantPage(nav, book, id)
+        Pages.FOUND_ON -> FoundOnPage(nav, book, id)
         "problem" -> if (problem == null) Muted(stringResource(R.string.problems_problem_gone)) else ProblemPage(nav, book, problem)
         "editProblem" -> EditProblemPage(nav, book, problem)
         "update" -> UpdatePage(nav, book, problem)

@@ -21,6 +21,19 @@
     <string name="problems_update_in_future">That date is in the future.</string>
     <string name="problems_update_look_again_after">Look again after the update.</string>
     <string name="newer_gone_problem">The problem was deleted too. It comes back together with this, but its other updates don\'t.</string>
+    <!-- Looking a plant over for pests without a case -->
+    <string name="problems_check_title">Check for pests</string>
+    <string name="problems_check_menu_hint">Log that you looked it over</string>
+    <string name="problems_check_day">Checked on</string>
+    <string name="problems_check_notes">Notes (optional)</string>
+    <string name="problems_check_no_signs">No signs</string>
+    <string name="problems_check_found">Found some</string>
+    <string name="problems_check_saved">Checked for pests, no signs.</string>
+    <string name="problems_check_found_title">Found pests</string>
+    <string name="problems_check_found_hint">Add it to a case you\'re already treating, or start a new one.</string>
+    <string name="problems_check_new_case">New case</string>
+    <string name="problems_check_plant_gone">That plant isn\'t in the collection any more.</string>
+    <string name="problems_last_checked">Checked for pests</string>
     <!-- Beside the pests and problems under More -->
     <plurals name="problems_open_count">
         <item quantity="one">%1$d open</item>

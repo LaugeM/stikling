@@ -15,6 +15,7 @@ import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.PestScope
 import app.stikling.core.model.PestTreatment
 import app.stikling.core.model.RecordReader
+import app.stikling.core.plantform.PlantFormSave
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.setEdits
@@ -199,6 +200,15 @@ object CaseWrites {
         }
         if (fields.isNotEmpty()) writes += edit(case, context, fields)
         return writes
+    }
+
+    /** The plant was looked over on [day] and nothing was found. The check belongs to the plant and not to a case. */
+    fun checkPlant(plant: RawRecord, context: WriteContext, role: CollectionRole, day: LocalDate, note: String?): RecordWrite.New {
+        require(plant.key.space == context.space && context.space.owner == RecordOwner.Collection)
+        require(plant.key.kind == RecordKinds.plants.name && !plant.data.present("deletedAt"))
+        require(role == CollectionRole.Editor) { "This role cannot log a check." }
+        require(day <= today(context))
+        return PlantFormSave.plantCheck(plant.key.id, day, context, ProblemWrites.clean(note))
     }
 
     /** Deletes a treatment, check or trap count. A history line with photos stays as a plain photo entry. */

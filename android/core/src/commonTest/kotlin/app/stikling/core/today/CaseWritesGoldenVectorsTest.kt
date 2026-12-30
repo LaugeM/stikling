@@ -143,6 +143,10 @@ class CaseWritesGoldenVectorsTest {
                     args.value("note"), args.day("lookAgain"),
                 )
             }
+            "checkPlant" -> {
+                val plant = RawRecord.read(space, "plants", """{"id":"${args.value("plant")}"}""")
+                listOf(CaseWrites.checkPlant(plant, context, role, args.day("on")!!, args.value("note")))
+            }
             "reopen" -> ProblemWrites.reopen(world.find("problems", "abcdef00-1234-4567-89ab-000000000080"), context, role)
             else -> error("Unknown action: $action")
         }
@@ -176,6 +180,18 @@ class CaseWritesGoldenVectorsTest {
         assertTrue(!CaseWrites.planRunning(row.data))
         assertFailsWith<IllegalArgumentException> {
             ProblemWrites.log(row, ctx, CollectionRole.Editor, CaseLogKind.Checked, LocalDate(2026, 3, 1))
+        }
+    }
+
+    @Test
+    fun aCheckOfAPlantIsForAnEditorAndNotForTomorrow() {
+        val ctx = WriteContext(space, Instant.parse("2026-03-01T10:00:00Z"), zone, null) { caseId }
+        fun plant(more: String = "") = RawRecord.read(space, "plants", """{"id":"abcdef00-1234-4567-89ab-000000000001"$more}""")
+        val today = LocalDate(2026, 3, 1)
+        assertFailsWith<IllegalArgumentException> { CaseWrites.checkPlant(plant(), ctx, CollectionRole.Helper, today, null) }
+        assertFailsWith<IllegalArgumentException> { CaseWrites.checkPlant(plant(), ctx, CollectionRole.Editor, LocalDate(2026, 3, 2), null) }
+        assertFailsWith<IllegalArgumentException> {
+            CaseWrites.checkPlant(plant(""","deletedAt":"2026-02-01T10:00:00Z"""), ctx, CollectionRole.Editor, today, null)
         }
     }
 
