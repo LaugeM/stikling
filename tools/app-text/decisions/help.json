@@ -1623,12 +1623,12 @@
       ]
     },
     "if-have-several-cuttings-one": {
-      "web": "a2230e84b095",
+      "web": "347401707fe4",
       "answer": [
         "A1",
         {
           "en": "When one gets ahead of the rest, like a corm that starts rooting, open the stages and tap <em>Move some to a new batch</em>. It becomes a propagation of its own with its own stage, linked to the batch it came from, and the batch keeps the rest.",
-          "da": "Når en kommer foran de andre, fx en knold der begynder at slå rødder, åbner du trinnene og trykker på <em>Del i to</em>. Den bliver til en stikling for sig med sit eget trin, knyttet til det batch den kom fra, og batchet beholder resten."
+          "da": "Når en kommer foran de andre, fx en knold der begynder at slå rødder, åbner du trinnene og trykker på <em>Del i to</em>. Den bliver til en stikling for sig med sit eget trin, knyttet til den batch den kom fra, og batchen beholder resten."
         }
       ]
     },
@@ -2366,7 +2366,7 @@
       ]
     },
     "share-plant-or-cutting": {
-      "web": "e9909d50eb09",
+      "web": "78b5894765f8",
       "leave": "The app doesn't have this yet."
     },
     "share-link-plants-page": {
@@ -2404,7 +2404,7 @@
       "leave": "The app doesn't have this yet."
     },
     "can-i-show-my-whole-collection": {
-      "web": "e7ca85072ce2",
+      "web": "84313570661d",
       "answer": [
         {
           "en": "Yes, on a public page. It is one page for the whole collection that anyone with the address can open, without an account. You need an account to make it, and you have to be able to edit the collection. Open <em>Public page</em> under More, pick <em>Whole collection</em>, look at the preview and tap <em>Publish page</em>.",

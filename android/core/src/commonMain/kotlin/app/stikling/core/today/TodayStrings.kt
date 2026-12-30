@@ -107,7 +107,7 @@ internal object TodayStrings {
         "SignSunburn" to ("Sunburn" to "Solskoldning"),
         "SignLeggy" to ("Leggy or pale" to "Ranglet eller bleg"),
         "SignEdema" to ("Bumps under the leaves" to "Buler under bladene"),
-        "SignPaleLeaves" to ("Pale leaves" to "Bleg blade"),
+        "SignPaleLeaves" to ("Pale leaves" to "Blege blade"),
         "SignPaleNewGrowth" to ("New growth small and pale" to "Nye skud små og blege"),
         "SignLostVariegation" to ("Lost its variegation" to "Er holdt op med at være broget"),
         "SignSpeckled" to ("Tiny speckles" to "Små prikker"),

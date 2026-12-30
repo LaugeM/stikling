@@ -31,7 +31,7 @@
     <string name="batch_end_plant_detail_optional">(valgfrit)</string>
     <string name="batch_end_propagations_attention_placeholder">fx %1$s</string>
     <string name="batch_end_propagations_attention_reason_pot_up">Klar til at potte op</string>
-    <string name="batch_end_propagations_det_confirm_delete">Slet %1$s? Planter der er pottet op fra den, bliver. Hvis den ikke klarede den, kan du i stedet bruge \"Markér som mislykket\" under trinknappen, så beholder den sin historik. Du kan ikke få en slettet stikling tilbage.</string>
+    <string name="batch_end_propagations_det_confirm_delete">Slet %1$s? Planter der er pottet op fra den, bliver. Hvis den ikke klarede den, kan du i stedet bruge \"Markér som mislykket\" under trinknappen, så beholder den sin historik. Du kan sætte den tilbage fra Fjernet for nylig under Mere inden for 30 dage.</string>
     <string name="batch_end_propagations_det_delete">Slet stikling</string>
     <string name="batch_end_propagations_det_dormant_help">Den hviler og sidder altså ikke fast, fx en knold der venter vinteren ud. Den dukker ikke op på \"I dag\" før den vågner.</string>
     <string name="batch_end_propagations_det_dormant_hint">Hviler, som en knold der venter vinteren ud</string>

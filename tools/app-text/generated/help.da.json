@@ -1202,8 +1202,8 @@
               "id": "if-have-several-cuttings-one",
               "question": "Hvad hvis jeg har flere stiklinger i ét glas?",
               "answer": [
-                "Skriv et antal når du starter den, fx 3 knolde i LECA. Så følges de som ét batch, og du kan potte op eller markere som mislykket én eller nogle få ad gangen, efterhånden som de går hver sin vej.",
-                "Når en kommer foran de andre, fx en knold der begynder at slå rødder, åbner du trinnene og trykker på <b>Del i to</b>. Den bliver til en stikling for sig med sit eget trin, knyttet til det batch den kom fra, og batchet beholder resten."
+                "Skriv et antal når du starter den, fx 3 knolde i LECA. Så følges de som én batch, og du kan potte op eller markere som mislykket én eller nogle få ad gangen, efterhånden som de går hver sin vej.",
+                "Når en kommer foran de andre, fx en knold der begynder at slå rødder, åbner du trinnene og trykker på <b>Del i to</b>. Den bliver til en stikling for sig med sit eget trin, knyttet til den batch den kom fra, og batchen beholder resten."
               ]
             }
           ]
