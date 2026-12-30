@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guides_help_guides">Guides</string>
+    <string name="guides_help_guides_intro">Short how-tos that show where they come from. They work without a connection.</string>
+    <string name="guides_help_all_guides">All guides</string>
+    <string name="guides_help_the_guide">the guide</string>
+    <string name="guides_help_other_sites">On other sites</string>
+    <string name="guides_help_other_sites_intro">A short list of pages from other sites, for what the guides don\'t cover. They open in your browser and need a connection.</string>
+    <string name="guides_help_where_from">Where this comes from</string>
+    <string name="guides_help_written_from">Written from</string>
+    <string name="guides_help_photo_by">Photo: %1$s</string>
+    <string name="guides_help_licence">Licence: %1$s</string>
+    <string name="guides_help_help">Help</string>
+    <string name="guides_help_help_intro">Short answers to the questions that come up most, by topic.</string>
+    <string name="guides_help_start_here">Start here</string>
+    <string name="guides_help_band_start">Getting started and your data</string>
+    <string name="guides_help_band_everyday">Day to day</string>
+    <string name="guides_help_band_propagation">Propagations, pests and supplies</string>
+    <string name="guides_help_band_more">Names, buying and sharing</string>
+    <string name="guides_help_search">Search the answers</string>
+    <string name="guides_help_search_nothing">No answers match \"%1$s\".</string>
+    <plurals name="guides_help_search_found">
+        <item quantity="one">%1$d answer</item>
+        <item quantity="other">%1$d answers</item>
+    </plurals>
+    <string name="guides_help_search_more">Show more answers</string>
+    <string name="guides_help_search_clear">Clear search</string>
+    <string name="guides_help_related">Related questions</string>
+    <string name="guides_help_not_answered">Can\'t find the answer?</string>
+    <string name="guides_help_whats_new">What\'s new</string>
+    <string name="guides_help_whats_new_intro">What has changed in the app, with the newest first.</string>
+    <string name="guides_help_version">You\'re on version %1$s.</string>
+    <string name="guides_help_open_page">Open %1$s</string>
+    <string name="guides_help_failed">The text couldn\'t be read. Close Stikling and open it again.</string>
+    <string name="guides_help_gone">This page isn\'t in this version of Stikling.</string>
+</resources>

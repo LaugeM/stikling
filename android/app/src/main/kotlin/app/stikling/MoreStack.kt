@@ -12,6 +12,7 @@ import kotlinx.serialization.json.Json
 internal class MoreStack(initial: List<MoreDestination> = emptyList()) {
     private var pages by mutableStateOf(initial)
     val weekVisit get() = pages.filterIsInstance<WeekPage>().firstOrNull()?.visit
+    val depth get() = pages.size
     val current get() = pages.lastOrNull()
     val previous get() = pages.getOrNull(pages.lastIndex - 1)
 

@@ -32,10 +32,12 @@ internal data class MoreEntry(
     @StringRes val title: Int,
     val editorOnly: Boolean = false,
     val logOnly: Boolean = false,
-    val page: (() -> MoreDestination.CollectionPage)? = null,
+    val page: (() -> MoreDestination)? = null,
 ) {
-    constructor(group: MoreGroup, @StringRes title: Int, page: MoreDestination.CollectionPage, editorOnly: Boolean = false) :
+    constructor(group: MoreGroup, @StringRes title: Int, page: MoreDestination, editorOnly: Boolean = false) :
         this(group, title, editorOnly, page = { page })
+
+    fun isFor(active: ActiveRecords?) = (!editorOnly || active?.canEdit == true) && (!logOnly || active?.canLog == true)
 }
 
 internal val moreEntries = listOf(
@@ -67,6 +69,9 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Supplies, R.string.soil_mixes_mixes_title, CataloguePageDestination(CatalogueDestination.Soil), editorOnly = true),
     MoreEntry(MoreGroup.Supplies, R.string.feeds_products_title, CataloguePageDestination(CatalogueDestination.Products), editorOnly = true),
     MoreEntry(MoreGroup.Supplies, R.string.feeds_feeds_title, CataloguePageDestination(CatalogueDestination.Feeds)),
+    MoreEntry(MoreGroup.LookUp, R.string.guides_help_guides, GuidesPage),
+    MoreEntry(MoreGroup.LookUp, R.string.guides_help_help, HelpPage),
+    MoreEntry(MoreGroup.LookUp, R.string.guides_help_whats_new, WhatsNewPage),
     MoreEntry(MoreGroup.Settings, R.string.own_kinds_care_title, MoreDestination.CareKinds, editorOnly = true),
     MoreEntry(MoreGroup.Settings, R.string.ci_title, MoreDestination.CareIntervals),
     MoreEntry(MoreGroup.Settings, R.string.own_kinds_measure_title, MoreDestination.MeasureKinds, editorOnly = true),
@@ -97,6 +102,12 @@ internal sealed interface MoreDestination {
     @Serializable
     sealed interface CollectionPage : MoreDestination {
         @Composable fun Content(context: MorePageContext)
+    }
+
+    /** Text that comes with the app. It needs no collection, and stays open when another one is opened. */
+    @Serializable
+    sealed interface ReadingPage : MoreDestination {
+        @Composable fun Content(context: ReadingContext)
     }
 
     @Serializable data object TreatmentPlans : CollectionPage {

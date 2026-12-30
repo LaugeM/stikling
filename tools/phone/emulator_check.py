@@ -64,6 +64,9 @@ MORE = [
     ("soil-mixes", "soil_mixes_mixes_title", "soil_mixes_mixes_intro"),
     ("products", "feeds_products_title", "feeds_products_intro"),
     ("feeds", "feeds_feeds_title", "feeds_feeds_intro"),
+    ("guides", "guides_help_guides", "guides_help_guides_intro"),
+    ("help", "guides_help_help", "guides_help_help_intro"),
+    ("whats-new", "guides_help_whats_new", "guides_help_whats_new_intro"),
     ("care-kinds", "own_kinds_care_title", "own_kinds_care_hint"),
     ("care-intervals", "ci_title", "ci_add"),
     ("measure-kinds", "own_kinds_measure_title", "own_kinds_measure_hint"),
@@ -75,7 +78,7 @@ TABS = ("today", "plants", "propagate", "more")
 # A page that says one of these has not opened, also when nothing crashed
 FAILED = ("today_failed", "plants_failed", "plant_page_failed", "plant_form_failed", "prop_error", "rooms_failed",
           "ci_load_failed", "problems_app_read_failed", "synced_settings_unreadable",
-          "supplies_failed", "away_failed", "tags_read_failed")
+          "supplies_failed", "away_failed", "tags_read_failed", "guides_help_failed")
 OTHER_TEXTS = ("account", "plant_form_add", "plant_form_genus", "plants_back", "back")
 
 
