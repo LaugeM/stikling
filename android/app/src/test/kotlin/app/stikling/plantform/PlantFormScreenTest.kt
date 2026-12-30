@@ -3,6 +3,10 @@ package app.stikling.plantform
 import android.media.ExifInterface
 import android.net.Uri
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -16,6 +20,8 @@ import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.MainSpaces
+import app.stikling.identify.cameraFile
+import app.stikling.photos.OriginalPhoto
 import app.stikling.photos.PhotoTarget
 import app.stikling.photos.TestPhotos
 import app.stikling.plants.OpenPages
@@ -23,6 +29,7 @@ import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
 import java.io.ByteArrayInputStream
 import java.util.concurrent.CountDownLatch
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -112,6 +119,69 @@ class PlantFormScreenTest {
         goBack()
         await("Search plants")
         assertEquals(1, plants().size)
+    }
+
+    /** Keeps a photo on the form that is open, as the sheet that finds names does. */
+    private fun keepPhoto() {
+        val file = cameraFile(app.cacheDir)
+        file.writeBytes(TestPhotos.jpeg(exif = mapOf(ExifInterface.TAG_DATETIME_ORIGINAL to "2026:05:03 10:20:30")))
+        val form = ui.runOnIdle { checkNotNull(formPhotos) }
+        assertNotEquals(id(1), form.id)
+        runBlocking { assertTrue(app.photos.keepIdentification(OriginalPhoto(file, null, Instant.fromEpochSeconds(1), false), form)) }
+        awaitDescription("Photo to keep on the plant")
+    }
+
+    private var formPhotos: PhotoTarget? = null
+
+    private fun openStoredForm(openings: Int = 1): () -> Int {
+        var opening by mutableIntStateOf(openings)
+        var closed = 0
+        val active = checkNotNull(app.sync.state.value.active)
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme {
+                    key(opening) {
+                        // The model's own target is what the form hands to the sheet
+                        formPhotos = PhotoTarget(active.space, SubjectType.Plant, "form-$opening", draft = true)
+                        PlantFormRoute(app, PlantFormSubject(id(1), isNew = false), "form-$opening", active, 0, R.string.plants_back,
+                            leave = { closed++; opening++ }, saved = { closed++; opening++ })
+                    }
+                }
+            }
+        }
+        await(hasSetTextAction() and hasText("Genus"))
+        return { closed }
+    }
+
+    private fun stored(kind: String) = runBlocking { app.records.open().list(MainSpaces.collection, kind).map { it.data } }
+
+    @Test
+    fun aKeptPhotoOnAnEditedPlantWaitsForSaveAndGoesWhenTheFormIsLeft() {
+        seed(fern)
+        val closed = openStoredForm()
+        val before = plants()
+        keepPhoto()
+        assertEquals(before, plants())
+        assertTrue(stored("photos").isEmpty())
+        assertTrue(runBlocking { app.media.photoUploads(MainSpaces.collection, null, 10) }.isEmpty())
+
+        goBack()
+        tap("Leave")
+        ui.waitUntil(10_000) { closed() == 1 && app.photos.state.value.waiting?.isEmpty() == true }
+        assertEquals(before, plants())
+        assertTrue(stored("photos").isEmpty())
+
+        // Leaving once drops nothing of the next opening, and there the photo is saved with the form
+        await(hasSetTextAction() and hasText("Genus"))
+        keepPhoto()
+        ui.onNode(hasText("Save") and hasClickAction()).performClick()
+        ui.waitUntil(10_000) { closed() == 2 }
+        val photo = stored("photos").single()
+        assertEquals(id(1), photo.text("subjectId"))
+        assertTrue(photo.text("takenAt")!!.startsWith("2026-05-03T10:20:30"))
+        assertEquals(photo.text("id"), plants().single().text("coverPhotoId"))
+        assertEquals("7", plants().single().text("madeUp"))
+        assertTrue(app.photos.state.value.waiting!!.isEmpty())
     }
 
     @Test

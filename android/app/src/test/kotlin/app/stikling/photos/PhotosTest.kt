@@ -1,12 +1,11 @@
 package app.stikling.photos
 
 import android.content.Context
+import android.media.ExifInterface
 import android.net.Uri
 import app.stikling.ActiveRecords
-import app.stikling.StiklingApplication
 import app.stikling.identify.cameraFile
 import app.stikling.identify.cleanIdentificationFiles
-import app.stikling.identify.galleryJpeg
 import app.stikling.account.Login
 import app.stikling.core.care.SubjectType
 import app.stikling.core.media.MediaStore
@@ -89,8 +88,10 @@ class PhotosTest {
         camera.writeBytes(TestPhotos.jpeg())
         val photos = photos()
         photos.recoverCamera().join()
-        val jpeg = (context as StiklingApplication).galleryJpeg(photo("for-identification"))
-        assertTrue(jpeg.isNotEmpty())
+        val copy = cameraFile(context.cacheDir)
+        val original = photos.fetchOriginal(photo("for-identification"), copy)
+        assertEquals("2026:05:03 10:20:30", ExifInterface(copy.path).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
+        assertTrue(copy.exists())
         assertTrue(camera.exists())
         assertTrue(inbox.list().isEmpty())
         assertTrue(uploads().isEmpty())
@@ -98,10 +99,25 @@ class PhotosTest {
         cleanIdentificationFiles(context.cacheDir, Long.MAX_VALUE)
         assertFalse(camera.exists())
 
-        photos.keepIdentification(jpeg, target.copy(draft = true)).join()
-        assertEquals(target.id, inbox.list().single().draft)
+        copy.writeBytes(TestPhotos.jpeg(exif = mapOf("DateTimeOriginal" to "2026:05:03 10:20:30")))
+        assertTrue(photos.keepIdentification(original, target.copy(draft = true)))
+        val waiting = inbox.list().single()
+        assertEquals(target.id, waiting.draft)
+        assertFalse(waiting.taken)
+        assertEquals("2026:05:03 10:20:30", waiting.photo.cameraDate)
+        assertFalse(copy.exists())
         assertTrue(uploads().isEmpty())
         assertTrue(all("photos").isEmpty())
+    }
+
+    @Test
+    fun aNamedPhotoKeptOnAPlantHasItsOwnDate() = runBlocking {
+        plant()
+        val photos = photos()
+        val original = photos.fetchOriginal(photo("named"), cameraFile(context.cacheDir))
+        assertTrue(photos.keepIdentification(original, target))
+        assertEquals("2026-05-03T10:20:30+00:00", all("photos").single().text("takenAt"))
+        assertTrue(inbox.list().isEmpty())
     }
 
     @Test
