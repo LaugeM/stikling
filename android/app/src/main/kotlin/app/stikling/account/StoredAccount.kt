@@ -13,6 +13,8 @@ internal class StoredAccount(
     val personId: String? = null,
     /** Set after this sign-in has dealt with the signed-out records. */
     val mainCollectionId: String? = null,
+    /** The collections the person has asked to leave, and when, until the server has said how it went. */
+    val leaving: Map<String, Long> = emptyMap(),
 ) {
     fun copy(
         accessToken: String = this.accessToken,
@@ -22,7 +24,8 @@ internal class StoredAccount(
         email: String? = this.email,
         personId: String? = this.personId,
         mainCollectionId: String? = this.mainCollectionId,
-    ) = StoredAccount(accessToken, accessExpiresAt, refreshToken, name, email, personId, mainCollectionId)
+        leaving: Map<String, Long> = this.leaving,
+    ) = StoredAccount(accessToken, accessExpiresAt, refreshToken, name, email, personId, mainCollectionId, leaving)
 
     fun toJson(): String = JSONObject()
         .put(VERSION, 1)
@@ -33,6 +36,7 @@ internal class StoredAccount(
         .putOpt(EMAIL, email)
         .putOpt(PERSON, personId)
         .putOpt(MAIN, mainCollectionId)
+        .putOpt(LEAVING, leaving.takeIf { it.isNotEmpty() }?.let { JSONObject(it) })
         .toString()
 
     // Keeps the tokens and the address out of logs and test failures.
@@ -45,6 +49,7 @@ internal class StoredAccount(
         private const val REFRESH = "refresh"
         private const val NAME = "name"
         private const val MAIN = "mainCollectionId"
+        private const val LEAVING = "leaving"
         private const val PERSON = "personId"
         private const val EMAIL = "email"
 
@@ -59,6 +64,9 @@ internal class StoredAccount(
                 email = o.optString(EMAIL).ifEmpty { null },
                 personId = o.optString(PERSON).ifEmpty { null },
                 mainCollectionId = o.optString(MAIN).ifEmpty { null },
+                leaving = o.optJSONObject(LEAVING)?.let { left ->
+                    left.keys().asSequence().associateWith { left.getLong(it) }
+                }.orEmpty(),
             )
         }
     }
