@@ -1,6 +1,7 @@
 package app.stikling.problems
 
 import android.app.Application
+import android.os.Looper
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -49,6 +50,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowToast
@@ -88,6 +90,12 @@ class ProblemsScreenTest {
 
     private fun waitFor(text: String) {
         app.waitUntil(10_000) { app.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** The save ends on the main thread, which only runs here when it is let to. */
+    private fun waitForClose() = app.waitUntil(10_000) {
+        shadowOf(Looper.getMainLooper()).idle()
+        closed
     }
 
     private fun tap(text: String) = app.onNodeWithText(text).performScrollTo().performClick()
@@ -136,7 +144,7 @@ class ProblemsScreenTest {
         app.onNodeWithText("Notes (optional)").performScrollTo().performTextInput("Under the leaves")
         tap("No signs")
 
-        app.waitUntil(10_000) { closed }
+        waitForClose()
         val saved = all("pestTreatments").single()
         assertEquals(ProblemRecords.fig, saved["plantId"]!!.jsonPrimitive.content)
         assertEquals("Under the leaves", saved["notes"]!!.jsonPrimitive.content)
@@ -161,7 +169,7 @@ class ProblemsScreenTest {
         )
         assertEquals(0, all("pestTreatments").size)
         app.onNodeWithText("Back").performClick()
-        app.waitUntil(10_000) { closed }
+        waitForClose()
     }
 
     @Test
@@ -180,7 +188,7 @@ class ProblemsScreenTest {
         val made = all("pestCases").single { it["status"]!!.jsonPrimitive.content == "Active" }
         assertEquals(listOf(ProblemRecords.fig), made["foundOnPlantIds"]!!.jsonArray.map { it.jsonPrimitive.content })
         app.onNodeWithText("Back").performClick()
-        app.waitUntil(10_000) { closed }
+        waitForClose()
     }
 
     @Test
