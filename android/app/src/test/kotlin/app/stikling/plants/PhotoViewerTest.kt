@@ -146,6 +146,8 @@ class PhotoViewerTest {
     @Test fun hiddenMarksStayHiddenOnTheNextPhotoUntilAMarkIsChanged() {
         val restart = show()
         fun mark(label: String) {
+            // The tools are away while the next photo is read
+            waitFor("Mark up photo")
             ui.onNodeWithText("Mark up photo").performScrollTo().performClick()
             ui.onNode(hasSetTextAction()).performTextReplacement(label)
             ui.onNodeWithText("Save").performScrollTo().performClick()
