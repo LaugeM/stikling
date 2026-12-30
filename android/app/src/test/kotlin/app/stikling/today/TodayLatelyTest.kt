@@ -76,7 +76,7 @@ class TodayLatelyTest {
     fun latelyShowsAtMostEight() {
         val data = TodayData(
             plants = listOf(Plant(id(1), nickname = "Fern")),
-            entries = (1..10).map { entry(100 + it, 1, "Note $it", "2026-12-${17 - it}T09:00:00Z") },
+            entries = (1..10).map { entry(100 + it, 1, "Note $it", "2026-12-${"%02d".format(17 - it)}T09:00:00Z") },
         )
         val lately = build(data).lately
         assertEquals(8, lately.size)
