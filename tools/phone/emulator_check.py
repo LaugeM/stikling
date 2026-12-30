@@ -78,7 +78,8 @@ TABS = ("today", "plants", "propagate", "more")
 # A page that says one of these has not opened, also when nothing crashed
 FAILED = ("today_failed", "plants_failed", "plant_page_failed", "plant_form_failed", "prop_error", "rooms_failed",
           "ci_load_failed", "problems_app_read_failed", "synced_settings_unreadable",
-          "supplies_failed", "away_failed", "tags_read_failed")
+          "supplies_failed", "away_failed", "tags_read_failed",
+          "dictionary_could_not_load", "dictionary_collection_failed")
 OTHER_TEXTS = ("account", "plant_form_add", "plant_form_genus", "plants_back", "back")
 
 

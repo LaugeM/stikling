@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
+import app.stikling.core.dictionary.NoteName
+import app.stikling.core.names.NoteLevel
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
@@ -122,7 +124,7 @@ class DictionaryScreenTest {
         ui.onNodeWithText("Add a note").performClick()
         waitFor("Save")
         ui.onNode(hasSetTextAction()).performTextReplacement("Mine")
-        val id = app.stikling.core.names.NameWrites.noteId(app.stikling.core.names.NoteLevel.Species, "monstera deliciosa")
+        val id = NoteName(NoteLevel.Species, "monstera deliciosa").id
         runBlocking {
             app.records.open().saveLocal(listOf(RawRecord.read(MainSpaces.collection, "nameNotes",
                 """{"id":"$id","level":"Species","key":"monstera deliciosa","text":"Theirs",$TIMES}""")))
@@ -223,7 +225,7 @@ abstract class DictionaryReadOnly : PotRoleTest() {
     fun theNotesAreReadButNotWritten() {
         val app = ui.activity.application as StiklingApplication
         val space = runBlocking { app.sync.active() }.space
-        val id = app.stikling.core.names.NameWrites.noteId(app.stikling.core.names.NoteLevel.Species, "monstera deliciosa")
+        val id = NoteName(NoteLevel.Species, "monstera deliciosa").id
         runBlocking {
             app.records.open().saveLocal(listOf(plant(1, "Window one", MONSTERA, space), RawRecord.read(space, "nameNotes",
                 """{"id":"$id","level":"Species","key":"monstera deliciosa","text":"Theirs",$TIMES}""")))

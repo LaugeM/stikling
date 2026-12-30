@@ -212,7 +212,7 @@ private fun ResultLines(result: MediumResult) {
     val words = remember(resources, danish) { BatchFormText(resources, danish, PlantFormUnits(danish = danish), DiaryText(resources, if (danish) "da" else "en")) }
     val row = result.row
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Label(result.medium?.let(words::medium) ?: stringResource(R.string.plant_stats_stats_not_recorded))
+        Label(result.medium?.let { words.medium(it.name) } ?: stringResource(R.string.plant_stats_stats_not_recorded))
         Muted(pluralStringResource(R.plurals.plant_stats_list_batches, row.batches, row.batches))
         val growing = stringResource(if (row.decided == 0) R.string.plant_stats_stats_nothing_yet else R.string.plant_stats_stats_still_going, row.growing)
         val went = when {

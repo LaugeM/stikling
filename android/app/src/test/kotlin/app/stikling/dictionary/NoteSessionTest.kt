@@ -84,11 +84,10 @@ class NoteSessionTest {
         put("theirs", 2)
         time += 5.minutes
         val asked = assertThrows(AskFirst::class.java) { save(opened, "mine") }
-        assertTrue(asked.question is EditQuestion.Conflicts)
         assertEquals("theirs", read().text)
         assertEquals(0, sent)
-        val unit = (asked.question as EditQuestion.Conflicts).units.single().unit
-        save(opened, "mine", EditAnswers(mapOf(unit to EditChoice.Mine)))
+        val conflict = (asked.question as EditQuestion.Newer).conflicts.single()
+        save(opened, "mine", EditAnswers().pick(conflict, EditChoice.Mine))
         assertEquals("mine", read().text)
     }
 
