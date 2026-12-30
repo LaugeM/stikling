@@ -231,6 +231,7 @@ class IdentifySheetPlaceTest {
 
     /** Taps Take a photo and writes the photo, as the camera app does. Gives what the answer is to and the file. */
     private fun takeAPhoto(): Pair<Int, File> {
+        shadowOf(app).grantPermissions(android.Manifest.permission.CAMERA)
         val started = shadowOf(ui.activity)
         while (started.nextStartedActivityForResult != null) Unit
         ui.onNodeWithText("Take a photo").performScrollTo().performClick()

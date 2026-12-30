@@ -84,6 +84,25 @@ internal fun identification(
             shot = null
             if (ok && openFor == owner) taken = file.path else file.delete()
         }
+        fun capture(file: File) {
+            shot = file.path
+            camera.launch(FileProvider.getUriForFile(app, PhotoInbox.authority(app), file))
+        }
+        val permission = rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+            val file = shot?.let(::File) ?: return@rememberLauncherForActivityResult
+            if (granted && openFor == owner) {
+                try {
+                    capture(file)
+                    return@rememberLauncherForActivityResult
+                } catch (_: Exception) {
+                    android.widget.Toast.makeText(app, R.string.photos_no_app, android.widget.Toast.LENGTH_LONG).show()
+                }
+            } else if (!granted) {
+                android.widget.Toast.makeText(app, R.string.camera_denied, android.widget.Toast.LENGTH_LONG).show()
+            }
+            shot = null
+            file.delete()
+        }
         val gallery = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
             if (uri != null && openFor == owner) chosen = uri.toString()
         }
@@ -93,8 +112,10 @@ internal fun identification(
             val sources = PhotoSources(
                 taken, chosen, received = { taken = null; chosen = null },
                 take = { file ->
-                    shot = file.path
-                    camera.launch(FileProvider.getUriForFile(app, PhotoInbox.authority(app), file))
+                    if (app.cameraAllowed()) capture(file) else {
+                        shot = file.path
+                        permission.launch(android.Manifest.permission.CAMERA)
+                    }
                 },
                 choose = { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
             )

@@ -261,6 +261,7 @@ class AddPhotosScreenTest {
         forgetFileProviderFolders()
         // FileProvider compares paths with "/", so on Windows it finds none of its folders
         if (File.separatorChar == '\\') it.photoLaunchers.addressOf = { file -> Uri.parse("content://camera.test/${file.name}") }
+        shadowOf(app).grantPermissions(android.Manifest.permission.CAMERA)
         it.photoLaunchers.takePhoto(target)
     }
 

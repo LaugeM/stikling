@@ -1,5 +1,10 @@
 package app.stikling.photos
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import app.stikling.R
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
@@ -43,6 +48,14 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
 
     private val picker = activity.registerForActivityResult(PickMultipleVisualMedia()) { app.photos.add(it, pickTarget) }
 
+    // Android also requires the declared camera permission for ACTION_IMAGE_CAPTURE.
+    private val permission = activity.registerForActivityResult(RequestPermission()) { granted ->
+        val target = pictureTarget
+        pictureTarget = null
+        if (granted) launchCamera(target)
+        else Toast.makeText(activity, R.string.camera_denied, Toast.LENGTH_LONG).show()
+    }
+
     init {
         activity.savedStateRegistry.registerSavedStateProvider(KEY) {
             Bundle().apply {
@@ -71,6 +84,13 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
 
     /** With no [target] the photo waits on the Add photos page. */
     fun takePhoto(target: PhotoTarget?) {
+        if (activity.cameraAllowed()) launchCamera(target) else {
+            pictureTarget = target
+            permission.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun launchCamera(target: PhotoTarget?) {
         try {
             val file = app.photos.newCameraFile()
             pictureFile = file.path
@@ -125,3 +145,7 @@ internal class TakeOnePicture : TakePicture() {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
     }
 }
+
+
+internal fun Context.cameraAllowed() =
+    checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
