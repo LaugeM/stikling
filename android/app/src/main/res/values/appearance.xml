@@ -3,4 +3,8 @@
     <string name="appearance_theme1">System</string>
     <string name="appearance_theme2">Light</string>
     <string name="appearance_theme3">Dark</string>
+    <string name="appearance_textsize0">Text size</string>
+    <string name="appearance_textsize1">Normal</string>
+    <string name="appearance_textsize2">Larger</string>
+    <string name="appearance_textsize3">Largest</string>
 </resources>

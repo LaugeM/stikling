@@ -4,6 +4,7 @@ import android.content.Intent
 import app.stikling.receiving.ReceiveActivity
 import app.stikling.receiving.receivedToken
 import app.stikling.core.settings.ThemeMode
+import app.stikling.core.settings.TextSize
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -236,7 +237,18 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.Light -> false
                 else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
-            StiklingTheme(dynamicColor = systemColours, dark = dark) { CompositionLocalProvider(LocalUnits provides units) {
+            val scale = when (personalSettings?.ui?.page?.textSize) {
+                TextSize.Larger -> 1.15f
+                TextSize.Largest -> 1.30f
+                else -> 1f
+            }
+            val device = androidx.compose.ui.platform.LocalDensity.current
+            val density = remember(device, scale) {
+                if (scale == 1f) device else androidx.compose.ui.unit.Density(device.density, device.fontScale * scale)
+            }
+            StiklingTheme(dynamicColor = systemColours, dark = dark) { CompositionLocalProvider(
+                LocalUnits provides units, androidx.compose.ui.platform.LocalDensity provides density,
+            ) {
                 val plants = rememberSaveableStateHolder()
                 // Keeps the open tab while a page covers it, so Add photos goes back to More
                 val tabs = rememberSaveableStateHolder()

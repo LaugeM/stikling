@@ -92,6 +92,17 @@ class PersonalSettingsScreenTest {
     }
 
     @Test
+    fun savesTextSizeWithTheWebValue() {
+        open()
+        tap("Largest")
+        waitForStored("textSize", "\"Largest\"")
+        app.activityRule.scenario.recreate()
+        waitFor("Largest")
+        tap("Normal")
+        waitForStored("textSize", "\"Normal\"")
+    }
+
+    @Test
     fun aSwitchIsSavedAndStaysOnWhenThePhoneIsTurned() {
         open()
         app.onNodeWithText("Daily round").performScrollTo().assertIsOff().assertHeightIsAtLeast(48.dp).performClick()

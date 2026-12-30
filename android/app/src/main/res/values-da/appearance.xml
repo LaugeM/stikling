@@ -3,4 +3,8 @@
     <string name="appearance_theme1">System</string>
     <string name="appearance_theme2">Lyst</string>
     <string name="appearance_theme3">Mørkt</string>
+    <string name="appearance_textsize0">Tekststørrelse</string>
+    <string name="appearance_textsize1">Normal</string>
+    <string name="appearance_textsize2">Større</string>
+    <string name="appearance_textsize3">Størst</string>
 </resources>

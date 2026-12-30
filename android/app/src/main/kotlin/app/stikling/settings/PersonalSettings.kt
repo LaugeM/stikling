@@ -39,6 +39,7 @@ import app.stikling.core.settings.LengthUnit
 import app.stikling.core.settings.SettingsWrites
 import app.stikling.core.settings.SyncedSettingsPage
 import app.stikling.core.settings.ThemeMode
+import app.stikling.core.settings.TextSize
 import app.stikling.core.settings.TemperatureUnit
 import app.stikling.core.settings.cities
 import app.stikling.core.settings.cmFromPotInput
@@ -83,6 +84,17 @@ internal fun UnitSettings(settings: PersonalSettings, page: SyncedSettingsPage) 
             ),
             page.theme,
         ) { choice -> settings.choose(PersonalSetting.ThemeMode) { setTheme(choice) } }
+    }
+    settings.Control(PersonalSetting.TextSize) {
+        OneOf(
+            stringResource(R.string.appearance_textsize0),
+            listOf(
+                TextSize.Normal to stringResource(R.string.appearance_textsize1),
+                TextSize.Larger to stringResource(R.string.appearance_textsize2),
+                TextSize.Largest to stringResource(R.string.appearance_textsize3),
+            ),
+            page.textSize,
+        ) { choice -> settings.choose(PersonalSetting.TextSize) { setTextSize(choice) } }
     }
     settings.Control(PersonalSetting.Lengths) {
         OneOf(
