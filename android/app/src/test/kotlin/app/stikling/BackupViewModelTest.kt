@@ -122,6 +122,40 @@ class BackupViewModelTest {
     }
 
     @Test
+    fun aReadableSmallCopyKeepsTheThumbnailAndDoesNotAdvanceTheReminder() {
+        records(photoBytes = true)
+        val active = runBlocking { app.sync.active() }
+        BackupChoices(app, active.space.id).set(readable = true, small = true)
+        val (outcome, saved) = make()
+        assertEquals(BackupOutcome(R.string.backup_small_saved), outcome)
+        assertNull(app.backupDays.read(space))
+        ZipFile(saved).use {
+            assertNull(it.getEntry("photos/${id(2)}.webp"))
+            val html = it.getInputStream(it.getEntry("index.html")).bufferedReader().use { page -> page.readText() }
+            assertTrue(html.contains("Fern"))
+            assertTrue(html.contains("data:image/webp;base64,"))
+        }
+        BackupChoices(app, active.space.id).set(readable = true, small = false)
+    }
+
+    @Test
+    fun photosAndSpreadsheetsCanBeSavedOfflineWithoutRecordingABackup() = runBlocking<Unit> {
+        records(photoBytes = true)
+        val active = app.sync.active()
+        val folder = File(app.cacheDir, "exports").apply { mkdirs() }
+        for (type in Export.entries) {
+            val (names, _) = app.prepareExport(active, folder, type, true, true)
+            val file = File(folder, names.single())
+            when (type) {
+                Export.Plants -> assertTrue(file.readText().contains("Fern"))
+                Export.Propagations -> assertTrue(file.readText().contains("Parent plant"))
+                Export.Photos -> ZipFile(file).use { assertTrue(it.entries().nextElement().name.startsWith("Plants/Fern/")) }
+            }
+        }
+        assertNull(app.backupDays.read(space))
+    }
+
+    @Test
     fun aCompleteBackupIsSavedAndRecordsTheDay() {
         records(photoBytes = true)
 

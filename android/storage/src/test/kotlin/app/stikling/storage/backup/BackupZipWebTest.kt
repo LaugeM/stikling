@@ -83,6 +83,9 @@ class BackupZipWebTest : TempFolders() {
         assertEquals(false, result.complete)
         assertEquals(0, result.missingThumbnails)
         val written = File(into, result.fileNames.single())
+        // Keep the synthetic round trip available to the web reader after this test.
+        val sample = File("build/interop", if (result.small) "small.zip" else "full.zip")
+        written.copyTo(sample, overwrite = true)
         assertEquals(JsonObject(expectedData.jsonObject - "counts"),
             Json.parseToJsonElement(entryBytes(written, "data.json").decodeToString()))
         val names = entryNames(webZip).filter { !it.startsWith("photos/") || "-small." in it }
@@ -107,6 +110,9 @@ class BackupZipWebTest : TempFolders() {
         val result = export(device, into, exported = exported)
 
         val written = File(into, result.fileNames.single())
+        // Keep the synthetic round trip available to the web reader after this test.
+        val sample = File("build/interop", if (result.small) "small.zip" else "full.zip")
+        written.copyTo(sample, overwrite = true)
         val names = expected.getValue("entries").jsonArray.map { it.jsonPrimitive.content }
         assertEquals(names, entryNames(written))
         assertEquals(ZipEntry.DEFLATED, entryMethod(written, "data.json"))

@@ -117,11 +117,11 @@ object PhotoFolders {
     fun safeName(name: String?): String {
         val builder = StringBuilder()
         for (c in name.orEmpty()) {
-            if (c.isControl()) continue
+            if (c.category == CharCategory.CONTROL) continue
             builder.append(if (c in "\\/:*?\"<>|") ' ' else c)
         }
         var text = builder.toString().split(' ').filter { it.isNotEmpty() }.joinToString(" ")
-        if (text.length > maxNameLength) text = text.substring(0, maxNameLength)
+        if (text.length > maxNameLength) text = text.substring(0, maxNameLength).dropLastWhile { it.isHighSurrogate() }
         text = text.trimEnd('.', ' ')
         if (text.isEmpty()) return unnamed
         return if (DotNetText.ignoreCaseKey(text.substringBefore('.')) in reservedOnWindows) "_$text" else text
