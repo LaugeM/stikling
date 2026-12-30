@@ -1,6 +1,8 @@
 package app.stikling.growing
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
@@ -100,6 +102,49 @@ class GrowingPagesTest {
         gone(hasText("In bud"))
         assertTrue(live("floweringMarks").isEmpty())
         assertTrue(live("timeline").isEmpty())
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w320dp-h640dp", fontScale = 2.0f)
+    fun bothRemoveButtonsLineUpAndNameTheirOwnMarkInDanishAfterRestart() =
+        removeSecondOfTwo("Blomsterstilk eller knopper · september 2024", "I blomst · oktober 2024", "oktober 2024")
+
+    @Test
+    fun bothRemoveButtonsNameTheirOwnStageAndDateInEnglish() =
+        removeSecondOfTwo("Spike or buds · September 2024", "In flower · October 2024", "October 2024")
+
+    private fun removeSecondOfTwo(buds: String, flower: String, month: String) {
+        save(plant(), mark(20, "Buds", "2024-09"), mark(21, "InFlower", "2024-10"))
+        val restart = Restart(ui)
+        restart.show(app, page)
+        val period = hasText("2024") and hasText(month, substring = true) and hasClickAction()
+        find(period)
+        ui.onNode(period).performClick()
+        fun remove(line: String) = hasContentDescription(ui.activity.getString(R.string.growing_mark_remove, line)) and hasClickAction()
+        await(remove(flower))
+        restart.turn()
+        restart.now()
+        await(remove(flower))
+        fun right(line: String): Float {
+            val words = ui.onNodeWithText(line, useUnmergedTree = true)
+            words.performScrollTo()
+            val results = mutableListOf<TextLayoutResult>()
+            words.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results)
+            val layout = results.single()
+            assertTrue(!layout.didOverflowHeight && layout.lineCount > 0)
+            for (i in 0 until layout.lineCount) {
+                assertTrue(!layout.isLineEllipsized(i) && layout.getLineRight(i) - layout.getLineLeft(i) <= layout.size.width + 1)
+            }
+            val textRight = words.fetchSemanticsNode().boundsInRoot.right
+            val button = ui.onNode(remove(line)).performScrollTo().fetchSemanticsNode().boundsInRoot
+            assertTrue("The mark should wrap beside Remove, not push it onto another line", textRight <= button.left + 1f)
+            return button.right
+        }
+        assertEquals(right(buds), right(flower), 1f)
+        ui.onNode(remove(flower)).performClick()
+        gone(remove(flower))
+        ui.onNode(remove(buds)).assertIsEnabled()
+        assertEquals(id(20), live("floweringMarks").single()["id"]!!.jsonPrimitive.content)
     }
 
     @Test

@@ -18,6 +18,7 @@ import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.today.BoardAction
 import app.stikling.core.today.SkipKind
+import app.stikling.edits.sheetOwner
 import app.stikling.takesFocus
 
 @Composable
@@ -65,7 +66,11 @@ internal fun ReminderButton(section: String, row: RowUi, next: String? = null, p
     val targets = LocalButtonBoard.current?.targets ?: return
     val item = "${section.removeSuffix(":coming")}:${row.key}"
     val target = targets.later[item] ?: return
-    var choose by rememberSaveable(actions.owner.space.id, item, target.key, targets.day.toString()) { mutableStateOf(false) }
+    // Inputs to rememberSaveable alone are not checked when restoring a saved value.
+    // A previous collection or a new bloom on the same plant must not inherit the open choices.
+    var choose by key(actions.owner.sheetOwner, item, target.key, targets.day.toString()) {
+        rememberSaveable { mutableStateOf(false) }
+    }
     val label = stringResource(R.string.td_button_today_row_put_off)
     val spoken = "${row.name}: $label"
     TextButton(onClick = { choose = !choose }, enabled = !actions.busy,

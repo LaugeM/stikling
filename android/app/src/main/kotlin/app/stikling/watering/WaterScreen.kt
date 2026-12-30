@@ -14,7 +14,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.stikling.*
-import app.stikling.R
 import app.stikling.core.care.WateringForm
 import app.stikling.core.model.Feed
 import app.stikling.core.settings.WaterCheck

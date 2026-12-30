@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -200,7 +202,6 @@ private fun PastSheet(growing: Growing, model: GrowingViewModel, draft: GrowingD
 }
 
 /** The marks of one flowering. It follows the flowering as marks go, and closes with the last one. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PeriodSheet(growing: Growing, model: GrowingViewModel, draft: GrowingDraft) {
     val read = growing.read ?: return
@@ -213,12 +214,12 @@ private fun PeriodSheet(growing: Growing, model: GrowingViewModel, draft: Growin
         for (mark in period.marks.sortedWith(compareBy({ it.on!!.start }, { it.createdAt }))) key(mark.id) {
             val line = stringResource(R.string.growing_mark_line, growing.words.stage(checkNotNull(mark.stage)), growing.words.written(checkNotNull(mark.on)))
             val remove = stringResource(R.string.growing_mark_remove, line)
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                Text(line, Modifier.padding(end = 12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(line, Modifier.weight(1f))
                 // A mark that is removed can be made again, so nothing is asked
                 TextButton({ model.write(GrowingAction.RemoveMark) { removeMark(mark.id) } },
-                    Modifier.heightIn(min = 48.dp).semantics { contentDescription = remove }, enabled = !model.busy) {
-                    Text(stringResource(R.string.own_kinds_remove))
+                    Modifier.heightIn(min = 48.dp), enabled = !model.busy) {
+                    Text(stringResource(R.string.own_kinds_remove), Modifier.clearAndSetSemantics { contentDescription = remove })
                 }
             }
             HorizontalDivider()

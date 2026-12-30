@@ -9,7 +9,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.*
-import app.stikling.R
 import app.stikling.core.settings.WaterCheck
 import app.stikling.core.today.WaterPassChoice
 import app.stikling.core.watering.WaterBook

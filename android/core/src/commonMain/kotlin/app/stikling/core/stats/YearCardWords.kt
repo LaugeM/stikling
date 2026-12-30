@@ -10,7 +10,9 @@ interface StatsWords {
     fun medium(code:Int):String
     fun date(day:LocalDate,pattern:String):String
 }
-data class YearFigure(val value:Int,val caption:String)
+data class YearFigure(val value:Int,val caption:String) {
+    val label: String get() = "$value $caption"
+}
 data class YearCardWords(val id:String,val title:String,val line:String?,val figures:List<YearFigure>,
     val spoken:String,val heading:String?=null,val subject:YearSubject?=null,
     val before:String?=null,val after:String?=null)
