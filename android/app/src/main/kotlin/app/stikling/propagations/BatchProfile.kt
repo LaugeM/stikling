@@ -87,8 +87,8 @@ internal fun BatchProfile(
     val identify = if (actions.canEdit && batch.propagation.isActive) {
         app.stikling.identify.profileIdentification(batch.propagation, batch.parentId)
     } else null
-    val references = remember(batch) { batch.references.map { PlantPicture(it.id, it.takenAt, it.description) } }
-    val pictures = remember(batch) { batch.photos.map { PlantPicture(it.id, it.takenAt, it.description) } }
+    val references = remember(batch) { batch.references.map { PlantPicture(it.id, it.takenAt, it.description, it.crop) } }
+    val pictures = remember(batch) { batch.photos.map { PlantPicture(it.id, it.takenAt, it.description, it.crop) } }
     val reference = stringResource(R.string.prop_reference)
     var viewer by rememberSaveable { mutableStateOf<String?>(null) }
     // A photo asked for from All photos opens once the profile is read, and not again once it is closed,
@@ -105,12 +105,14 @@ internal fun BatchProfile(
         // A photo removed while its viewer was open closes with it
         val others = references.any { it.id == id }
         val row = if (others) references else pictures
-        if (row.any { it.id == id }) PhotoViewer(row, id, batch.displayName, text.diary, batch.today, photos.pages, reference.takeIf { others }) { viewer = null }
+        if (row.any { it.id == id }) PhotoViewer(row, id, batch.displayName, text.diary, batch.today, photos.pages, reference.takeIf { others },
+            owner = app.stikling.core.storage.RecordKey(photos.pages.space, "propagations", batch.id)) { viewer = null }
+        else LaunchedEffect(id) { viewer = null }
     }
     LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         actions.notice?.let { item(key = "notice") { NoticeCard(it, actions) } }
-        if (batch.cover != null) item { Gallery(batch, photos, text) }
+        if (batch.cover != null) item { Gallery(batch, photos, text) { viewer = it } }
         item {
             Column {
                 Identity(batch, text, Modifier.fillMaxWidth(), compact = false)
@@ -256,11 +258,12 @@ private fun NoticeCard(notice: Notice, actions: ProfileActions) {
 }
 
 @Composable
-private fun Gallery(batch: Batch, photos: LocalPhotos, text: PropagationText) {
+private fun Gallery(batch: Batch, photos: LocalPhotos, text: PropagationText, open: (String) -> Unit) {
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     val current = remember(batch, picked) { batch.photos.find { it.id == picked } ?: batch.cover } ?: return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        photos.Show(current, batch.displayName, Modifier.fillMaxWidth().heightIn(max = 320.dp).aspectRatio(1.6f))
+        photos.pages.Show(PlantPicture(current.id, current.takenAt, current.description, current.crop), batch.displayName,
+            Modifier.fillMaxWidth().heightIn(max = 320.dp).aspectRatio(1.6f), large = true) { open(current.id) }
         val caption = listOfNotNull(photos.day(current)?.let(text::date), current.description)
         if (caption.isNotEmpty()) Text(caption.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
         if (batch.photos.size > 1) {

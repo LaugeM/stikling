@@ -1,0 +1,34 @@
+<resources>
+    <string name="viewer_compare">Sammenlign billeder</string>
+    <string name="viewer_slider">Skub mellem billederne</string>
+    <string name="viewer_side">Vis begge billeder</string>
+    <string name="viewer_first">1 · %1$s</string>
+    <string name="viewer_second">2 · %1$s</string>
+    <string name="viewer_caption">Beskriv billedet</string>
+    <string name="viewer_choose">Brug som forsidebillede</string>
+    <string name="viewer_cover">Forsidebillede</string>
+    <string name="viewer_frame">Tilpas udsnittet</string>
+    <string name="viewer_mark">Tegn på billedet</string>
+    <string name="viewer_reference">Flyt til referencebilleder</string>
+    <string name="viewer_history">Flyt til historikken</string>
+    <string name="viewer_delete">Slet billede</string>
+    <string name="viewer_confirm">Vil du slette billedet? Du kan gendanne det under Slettet for nylig i 30 dage.</string>
+    <string name="viewer_cancel">Annuller</string>
+    <string name="viewer_save">Gem</string>
+    <string name="viewer_failed">Billedet kunne ikke åbnes eller gemmes. Prøv igen.</string>
+    <string name="viewer_newer">Der er kommet ændringer siden du åbnede billedet. Vil du gemme oven i den nyere version?</string>
+    <string name="viewer_overwrite">Gem oven i ændringerne</string>
+    <string name="viewer_centre">Centrer og nulstil</string>
+    <string name="viewer_zoom">Zoom</string>
+    <string name="viewer_horizontal">Vandret placering</string>
+    <string name="viewer_vertical">Lodret placering</string>
+    <string name="viewer_circle">Cirkel</string>
+    <string name="viewer_arrow">Pil</string>
+    <string name="viewer_label">Tekst</string>
+    <string name="viewer_draw">Træk på billedet eller brug skyderne til at placere markeringen.</string>
+    <string name="viewer_start_x">Start, vandret</string>
+    <string name="viewer_start_y">Start, lodret</string>
+    <string name="viewer_end_x">Slut, vandret</string>
+    <string name="viewer_end_y">Slut, lodret</string>
+    <string name="viewer_remove_mark">Fjern markering</string>
+</resources>

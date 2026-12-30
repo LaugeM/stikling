@@ -203,8 +203,12 @@ internal class PhotoBitmapCache(
             return minOf(bucket, maxLimit)
         }
 
-        /** Goes by the short side, so a photo cropped to fill its space is never stretched. */
-        internal fun sampleSize(width: Int, height: Int, maxPx: Int): Int = sampleSize(minOf(width, height), maxPx)
+        /** Keep detail for crops, but bound the long side too, even for a panorama beside another photo. */
+        internal fun sampleSize(width: Int, height: Int, maxPx: Int): Int {
+            var sample = sampleSize(minOf(width, height), maxPx)
+            while (maxOf(width, height) / sample > 2048) sample *= 2
+            return sample
+        }
 
         /** The largest power of two that keeps [side] at least [maxPx]. */
         internal fun sampleSize(side: Int, maxPx: Int): Int {

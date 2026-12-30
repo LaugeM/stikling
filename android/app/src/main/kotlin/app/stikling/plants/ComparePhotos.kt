@@ -1,0 +1,96 @@
+package app.stikling.plants
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
+import app.stikling.R
+import app.stikling.core.photos.comparison
+import app.stikling.core.photos.firstPair
+import app.stikling.core.plants.PlantPicture
+import kotlinx.datetime.LocalDate
+
+@Composable
+internal fun ColumnScope.ComparePhotos(
+    row: List<PlantPicture>, viewed: String, photos: PagePhotos, name: String, text: DiaryText, today: LocalDate,
+) {
+    val ordered = remember(row) { comparison(row) }
+    val start = firstPair(ordered, viewed)
+    if (start == null) {
+        Text(stringResource(R.string.viewer_failed))
+        return
+    }
+    var left by rememberSaveable { mutableStateOf(start.first) }
+    var right by rememberSaveable { mutableStateOf(start.second) }
+    var first by rememberSaveable { mutableStateOf(true) }
+    var sliding by rememberSaveable { mutableStateOf(false) }
+    var split by rememberSaveable { mutableFloatStateOf(.5f) }
+    val a = ordered.find { it.id == left } ?: ordered.first()
+    val b = ordered.find { it.id == right } ?: ordered.last()
+    val selected = if (first) a else b
+    fun choose(id: String) {
+        if (first) left = id else right = id
+    }
+    @Composable fun image(photo: PlantPicture, modifier: Modifier) {
+        photos.Show(photo, name, modifier, large = true, crop = false, shape = RectangleShape)
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+        if (sliding) {
+            val color = MaterialTheme.colorScheme.primary
+            val olderFirst = ordered.indexOf(a) <= ordered.indexOf(b)
+            image(if (olderFirst) b else a, Modifier.fillMaxSize().drawWithContent {
+                clipRect(left = size.width * split) { this@drawWithContent.drawContent() }
+            })
+            image(if (olderFirst) a else b, Modifier.fillMaxSize().drawWithContent {
+                val x = size.width * split
+                clipRect(right = x) { this@drawWithContent.drawContent() }
+                drawLine(color, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 2.dp.toPx())
+            })
+        } else if (maxWidth > maxHeight) Row {
+            image(a, Modifier.weight(1f).fillMaxHeight())
+            image(b, Modifier.weight(1f).fillMaxHeight())
+        } else Column {
+            image(a, Modifier.weight(1f).fillMaxWidth())
+            image(b, Modifier.weight(1f).fillMaxWidth())
+        }
+    }
+    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+        val slider = stringResource(R.string.viewer_slider)
+        if (sliding) Slider(split, { split = it }, Modifier.semantics { contentDescription = slider })
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((side, photo) in listOf(true to a, false to b)) {
+                val label = photos.caption(photo, text, today)
+                FilterChip(first == side, { first = side }, label = {
+                    Text(stringResource(if (side) R.string.viewer_first else R.string.viewer_second, label))
+                })
+            }
+        }
+        val index = ordered.indexOf(selected)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StepButton(false, index > 0) { choose(ordered[index - 1].id) }
+            LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(ordered, key = { it.id }) { item ->
+                    val caption = photos.caption(item, text, today)
+                    photos.Show(item, name, Modifier.size(52.dp).semantics {
+                        this.selected = item == selected
+                        contentDescription = caption
+                    }) { choose(item.id) }
+                }
+            }
+            StepButton(true, index < ordered.lastIndex) { choose(ordered[index + 1].id) }
+        }
+        ViewerButton(if (sliding) R.string.viewer_side else R.string.viewer_slider) { sliding = !sliding }
+    }
+}

@@ -1,0 +1,34 @@
+<resources>
+    <string name="viewer_compare">Compare photos</string>
+    <string name="viewer_slider">Slide between photos</string>
+    <string name="viewer_side">Show both photos</string>
+    <string name="viewer_first">1 · %1$s</string>
+    <string name="viewer_second">2 · %1$s</string>
+    <string name="viewer_caption">Describe photo</string>
+    <string name="viewer_choose">Set as cover</string>
+    <string name="viewer_cover">Cover photo</string>
+    <string name="viewer_frame">Frame photo</string>
+    <string name="viewer_mark">Mark up photo</string>
+    <string name="viewer_reference">Move to references</string>
+    <string name="viewer_history">Move to history</string>
+    <string name="viewer_delete">Delete photo</string>
+    <string name="viewer_confirm">Delete this photo? You can restore it under Recently removed for 30 days.</string>
+    <string name="viewer_cancel">Cancel</string>
+    <string name="viewer_save">Save</string>
+    <string name="viewer_failed">The photo could not be opened or saved. Try again.</string>
+    <string name="viewer_newer">This has changed since you opened it. Save over the newer version?</string>
+    <string name="viewer_overwrite">Save over changes</string>
+    <string name="viewer_centre">Centre and reset</string>
+    <string name="viewer_zoom">Zoom</string>
+    <string name="viewer_horizontal">Horizontal position</string>
+    <string name="viewer_vertical">Vertical position</string>
+    <string name="viewer_circle">Circle</string>
+    <string name="viewer_arrow">Arrow</string>
+    <string name="viewer_label">Label</string>
+    <string name="viewer_draw">Drag on the photo or use the sliders to place the mark.</string>
+    <string name="viewer_start_x">Start, horizontal</string>
+    <string name="viewer_start_y">Start, vertical</string>
+    <string name="viewer_end_x">End, horizontal</string>
+    <string name="viewer_end_y">End, vertical</string>
+    <string name="viewer_remove_mark">Remove mark</string>
+</resources>

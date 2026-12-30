@@ -75,7 +75,7 @@ sealed interface PhotoAction {
     data object Cover : PhotoAction
     data object Move : PhotoAction
     data object Delete : PhotoAction
-    data class Draw(val shape: HistoryMarkupShape, val points: MarkPoints) : PhotoAction
+    data class Draw(val shape: HistoryMarkupShape, val points: MarkPoints, val label: String? = null) : PhotoAction
     data class Adjust(val id: String, val points: MarkPoints?, val label: String?) : PhotoAction
 }
 
@@ -161,7 +161,12 @@ class PhotoAlbum(
                 }
                 is PhotoAction.Draw -> {
                     require(editor)
-                    writes += markup.add(id, action.shape, action.points).writes
+                    val added = markup.add(id, action.shape, action.points)
+                    writes += added.writes
+                    if (!action.label.isNullOrBlank()) {
+                        val created = (added.writes.single() as RecordWrite.New).record
+                        writes += markup.setLabel(listOf(created), created.key.id, action.label).writes
+                    }
                 }
                 is PhotoAction.Frame, is PhotoAction.Describe -> {
                     verify(row.data.text("updatedAt").orEmpty())
