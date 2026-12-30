@@ -1,5 +1,6 @@
 {
   "lines": {
+    "Dec2026DecimalComma": "same",
     "Dec2026CrossesLine": {
       "web": "345e5f27bf43",
       "leave": "Only about the web app."
@@ -100,7 +101,8 @@
     "Dec2026GerminationTests": "same",
     "Dec2026PublicPageParts": {
       "web": "3572e78c6bb6",
-      "leave": "The app doesn't have this yet."
+      "en": "A public page for part of your collection: one genus, one tag or what is up for swap, each at an address of its own. You find them under Public page in More, also while the page for your whole collection is off.",
+      "da": "En offentlig side for en del af din samling: én slægt, ét tag eller det du har til bytte, hver med sin egen adresse. Du finder dem under Offentlig side i Mere, også mens siden for hele samlingen er slået fra."
     },
     "Dec2026NoErrorReports": {
       "web": "14545f6067cb",
@@ -231,10 +233,7 @@
       "leave": "The app doesn't have this yet."
     },
     "Nov2026WishPriority": "same",
-    "Nov2026AllPhotos": {
-      "web": "2dc92606c1a1",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026AllPhotos": "same",
     "Nov2026PairHistory": "same",
     "Nov2026RestBetweenCuttings": {
       "web": "9b2e0adace4c",
@@ -291,7 +290,8 @@
     "Nov2026People": "same",
     "Nov2026NameNotes": {
       "web": "1515594c0e71",
-      "leave": "The app doesn't have this yet."
+      "en": "Every genus, species and cultivar in the plant dictionary has a part called Yours: your own note on the name, the plants you have and had of it, and how its cuttings went in each medium. Your notes show under the name on your plants.",
+      "da": "Hver slægt, art og kultivar i planteordbogen har en del der hedder \"Dine\": din egen note om navnet, de planter du har og har haft af det, og hvordan stiklingerne gik i hvert vækstmedie. Dine noter vises under navnet på dine planter."
     },
     "Nov2026Calendar": {
       "web": "ec9fd92f782b",
@@ -384,7 +384,8 @@
     "Nov2026Stock": "same",
     "Nov2026PublicPage": {
       "web": "561a5850bdbe",
-      "leave": "The app doesn't have this yet."
+      "en": "Show your whole collection on a public page, with your own address, layout and what it shows. You find it under More.",
+      "da": "Vis hele din samling på en offentlig side med din egen adresse, dit eget layout og det du vil vise. Du finder den under Mere."
     },
     "Nov2026PestGuides": {
       "web": "4702bf88a9bd",
@@ -523,10 +524,7 @@
       "web": "89f1cdfbe67b",
       "leave": "The app doesn't have this yet."
     },
-    "Nov2026BrowseDictionary": {
-      "web": "112cb4b769cb",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026BrowseDictionary": "same",
     "Nov2026UpdatesStuck": {
       "web": "2abb4bab9982",
       "leave": "About a fix in the web app."
@@ -545,7 +543,8 @@
     },
     "Nov2026Dictionary": {
       "web": "12bd9b539843",
-      "leave": "The app doesn't have this yet."
+      "en": "The plant dictionary has every cactus and succulent from Kew's checklist, and more cultivars.",
+      "da": "Planteordbogen har fået alle kaktusser og sukkulenter fra Kews liste med og flere sorter."
     },
     "Nov2026Orders": "same",
     "Nov2026Generation": {

@@ -7,6 +7,9 @@
           "text": "The guides, Help and this page are now in the app, so you can read them without a connection. You find them under More."
         },
         {
+          "text": "In Danish, doses, water, soil mixes and prices are now shown with a decimal comma. You can type a comma or a point."
+        },
+        {
           "text": "The Android app now adds the containers you wrote on older cuttings to your list of containers, as the web app does."
         },
         {
@@ -25,6 +28,10 @@
         {
           "text": "Test a seed lot: sow a few seeds on damp paper and note how many came up. The lot keeps every test with its day, so you can see how the seed keeps from year to year, and the newest result shows in the list of seed lots.",
           "page": "seedlots"
+        },
+        {
+          "text": "A public page for part of your collection: one genus, one tag or what is up for swap, each at an address of its own. You find them under Public page in More, also while the page for your whole collection is off.",
+          "page": "settings/public-page"
         },
         {
           "text": "A new Stocktake page walks your rooms once or twice a year and marks each plant Here, Can't find it or Label lost. An answer only confirms the plant is still there, and the results gather the plants to look at afterwards, with a way to mark them as gone.",
@@ -79,6 +86,10 @@
           "page": "wishlist"
         },
         {
+          "text": "All photos, from the Plants page, shows every photo of your plants and cuttings by month.",
+          "page": "photos"
+        },
+        {
           "text": "A cross links to every other time the same two parents were crossed, with how each went."
         },
         {
@@ -111,6 +122,10 @@
         },
         {
           "text": "Share your collection: invite people to view, log care or edit, and open collections others share with you."
+        },
+        {
+          "text": "Every genus, species and cultivar in the plant dictionary has a part called Yours: your own note on the name, the plants you have and had of it, and how its cuttings went in each medium. Your notes show under the name on your plants.",
+          "page": "dictionary"
         },
         {
           "text": "A new Tidy up page lists gaps and doubles, you can mark a parent as a guess, and you can import plants from a spreadsheet.",
@@ -187,6 +202,10 @@
           "page": "stock"
         },
         {
+          "text": "Show your whole collection on a public page, with your own address, layout and what it shows. You find it under More.",
+          "page": "settings/public-page"
+        },
+        {
           "text": "Guides for the common pests: how to tell them apart, with photos, and the ways people treat them.",
           "page": "guides"
         },
@@ -248,6 +267,14 @@
         },
         {
           "text": "Photos from your gallery can be added to a plant in one go from the new Add photos page, and from the share menu."
+        },
+        {
+          "text": "A plant dictionary to browse: groups like aroids and cacti, families, every genus and species with where it grows wild, and what you have of each.",
+          "page": "dictionary"
+        },
+        {
+          "text": "The plant dictionary has every cactus and succulent from Kew's checklist, and more cultivars.",
+          "page": "dictionary"
         },
         {
           "text": "Orders: keep track of plants you've bought until they arrive, then unpack the box and each plant is added with its seller and price.",

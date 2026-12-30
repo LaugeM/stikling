@@ -759,6 +759,13 @@
               ]
             },
             {
+              "id": "many-plants-have-each-kind",
+              "question": "Hvor mange planter har jeg af hver slags?",
+              "answer": [
+                "<b>Din samling</b> under Mere viser hvor mange planter, arter og slægter du har, hvilken du har haft længst, og hvor mange der er af hver slægt og i hvert rum. Tryk på en slægt eller et rum for at se planterne."
+              ]
+            },
+            {
               "id": "keep-plant-at-top-list",
               "question": "Hvordan holder jeg en plante øverst på listen?",
               "answer": [
@@ -1065,6 +1072,13 @@
         {
           "title": "Nye billeder og filer",
           "entries": [
+            {
+              "id": "reference-photos",
+              "question": "Hvad er et referencebillede?",
+              "answer": [
+                "Et billede der ikke er af din egen plante, fx sælgerens annonce eller planten fuldt udvokset. Det holdes uden for historikken og er aldrig profilbillede, så det tæller ikke som et billede af planten. Billeder på et ønske flytter over på planten som referencebilleder når du får den, og de vises i en række under plantens historik. Du kan indtil videre kun tilføje et direkte på en plante på stikling.app, og så vises det her efter en synkronisering."
+              ]
+            },
             {
               "id": "add-photos",
               "question": "Kan jeg tilføje billeder fra mit galleri til en plante på en gang?",
@@ -1713,6 +1727,26 @@
               "answer": [
                 "Tryk på <b>Usikker på navnet?</b> under navnefelterne, vælg <b>cf.</b>, <b>aff.</b>, <b>sp.</b> eller <b>Navnet er gået tabt</b>, og tilføj en lokalitet eller samlerkode, fx Sumatra eller EPC 123. Så vises navnet sådan overalt, fx Hoya sp. Sumatra EPC 123, og søgningen finder koden. Når du finder ud af hvad det er, sætter du den til <b>Sikker</b>, og plantens historik noterer hvornår den blev bestemt."
               ]
+            },
+            {
+              "id": "where-family-and-native-come-from",
+              "question": "Hvor ved appen plantefamilien og de vilde voksesteder fra?",
+              "answer": [
+                "De står i planteordbogen. Tryk på <b>Se den i planteordbogen</b> på en plante for at se dens familie og de lande og egne arten vokser vildt i. Det kommer fra Kews World Checklist of Vascular Plants via Catalogue of Life. Kun steder hvor planten hører naturligt hjemme tæller med, ikke steder den er blevet bragt til. En plante som ordbogen ikke kender, har ikke noget link."
+              ]
+            },
+            {
+              "id": "browse-dictionary",
+              "question": "Kan jeg gennemse planteordbogen?",
+              "answer": [
+                "Ja. Åbn <b>Planteordbog</b> under Mere. Den ligger i appen, så den virker uden forbindelse. Du kan gennemse efter gruppe, som aroider eller kaktus, eller efter familie, eller søge i den. En slægt eller art viser hvor den vokser vildt, dens kultivarer og gamle navne, og hvad du har af den: din note, planter, stiklinger og ønsker, og hvordan dens stiklinger gik. <b>Tilføj som plante</b> og <b>Tilføj til ønskelisten</b> åbner formularen med navnene udfyldt."
+              ],
+              "opens": [
+                {
+                  "page": "dictionary",
+                  "label": "Åbn Planteordbog"
+                }
+              ]
             }
           ]
         },
@@ -1720,10 +1754,30 @@
           "title": "Dine egne navne",
           "entries": [
             {
+              "id": "yours-part",
+              "question": "Hvad er kortet \"Dine\" på en side i planteordbogen?",
+              "answer": [
+                "Hver slægt, art og kultivar i planteordbogen har en del der hedder \"Dine\". Den viser din egen note om navnet, de planter du har og har haft af det, dine stiklinger af det og hvordan de gik i hvert vækstmedie. En slægt tæller sine arter med, og et gammelt navn tæller med under det navn det har i dag. Har du ikke noget med navnet, er der kun noten."
+              ]
+            },
+            {
+              "id": "name-note",
+              "question": "Kan jeg skrive en note om en slægt, art eller kultivar?",
+              "answer": [
+                "Ja. Åbn dens side i planteordbogen, eller tryk på <b>Se den i planteordbogen</b> på en plante, og tryk på <b>Tilføj en note</b> under \"Dine\". En note om Hoya carnosa, som \"mine kan lide at stå trangt\", vises som en kort linje under navnet på alle dine planter med det navn. Den hører til din samling, og når du er logget ind, følger den med til dine andre enheder. Tøm feltet og gem for at fjerne den."
+              ],
+              "related": [
+                "name-check"
+              ]
+            },
+            {
               "id": "name-check",
               "question": "Kan jeg notere at jeg har tjekket et usikkert navn?",
               "answer": [
                 "Ja. Står der cf., aff. eller sp. i navnet, kan du trykke på <b>Tjek navnet</b> under plantens navn. Vælg datoen og hvordan du tjekkede navnet. Du kan også vælge et af dine billeder af planten, fx et nærbillede af en blomst. Det seneste tjek står under navnet. Du kan stadig se alle dine tjek når du har ændret navnet."
+              ],
+              "related": [
+                "name-note"
               ]
             }
           ]
@@ -1901,10 +1955,11 @@
               "id": "who-see-plants",
               "question": "Hvem kan se mine planter?",
               "answer": [
-                "Uden en konto er det kun dig, for intet forlader telefonen. Med en konto er det kun dig og dem du inviterer ind i din samling, medmindre du laver en offentlig side eller et delelink på stikling.app. Der er ingen reklamer og ingen sporing. Du kan læse mere på <a href=\"https://stikling.app/privacy\">siden om privatliv</a>."
+                "Uden en konto er det kun dig, for intet forlader telefonen. Med en konto er det kun dig og dem du inviterer ind i din samling, medmindre du laver en offentlig side eller deler et link. Der er ingen reklamer og ingen sporing. Du kan læse mere på <a href=\"https://stikling.app/privacy\">siden om privatliv</a>."
               ],
               "related": [
                 "who-sees-name",
+                "can-i-show-my-whole-collection",
                 "share-collection"
               ]
             }
@@ -1941,6 +1996,16 @@
           "title": "Når du deler en plante",
           "entries": [
             {
+              "id": "share-link-plants-page",
+              "question": "Kan jeg dele et link til en plantes side?",
+              "answer": [
+                "Ja, hvis du er logget ind og kan redigere samlingen. Åbn menuen på plantens side, tryk på <b>Del og udskriv</b> og så <b>Del et link</b>. På en stikling trykker du på <b>Del</b> øverst. Tryk så på <b>Lav link</b>. Du får et link til en side alle kan åbne, uden appen eller en konto, med dens billeder og milepæle fra første dag til nu. Siden følger planten, så nye billeder kommer med efter næste synkronisering.",
+                "Du bestemmer hvad der står på den. Dine noter vises kun hvis du slår <b>Vis mine noter</b> til. Når linket er lavet, kan du trykke på et billede for at tage det af siden og ændre navnet og teksten. Siden viser aldrig rummet, prisen, butikken eller personen den kom fra, hvem den gik videre til, dens tags, potter, pleje eller vedhæftede filer.",
+                "<b>Slå linket fra</b> lukker siden inden for få minutter, og det samme sker hvis du sletter planten. Alle der åbner linket, kan så se at den er væk. Slår du det til igen, får du et nyt link. Et link kræver en konto, fordi siden vises fra Stiklings server med de billeder din enhed har sendt op.",
+                "En plante der er pottet op fra en stikling, viser i starten af sin side rodslåningen den kom fra, frem til den dag den blev pottet op. Når du har markeret en plante eller en stikling som givet væk eller solgt, kan den der har linket, gemme en kopi af dens historik i sin egen Stikling."
+              ]
+            },
+            {
               "id": "compare",
               "question": "Hvordan sammenligner jeg lister med en ven?",
               "answer": [
@@ -1953,10 +2018,56 @@
           "title": "Din offentlige side",
           "entries": [
             {
+              "id": "can-i-show-my-whole-collection",
+              "question": "Kan jeg vise hele min samling?",
+              "answer": [
+                "Ja, med en offentlig side. Det er én side for hele samlingen, som alle med adressen kan åbne uden en konto. Du skal have en konto for at lave den, og du skal kunne redigere samlingen. Åbn <b>Offentlig side</b> under Mere, vælg <b>Hele samlingen</b>, se forhåndsvisningen igennem, og tryk på <b>Offentliggør siden</b>.",
+                "Den viser dine planter som billeder med deres navne. Alle planter, der stadig er i din samling, er med, medmindre du skjuler dem, og nye planter kommer med af sig selv. Du kan også vise dine stiklinger, det der er til bytte, din ønskeliste (kun navne) og en historie for hver plante med billeder og milepæle. Den viser aldrig rum, priser, butikken eller personen en plante kom fra, tags, potter, pleje eller noter, og aldrig planter der er døde eller væk.",
+                "Tryk på siden på listen for at vælge layout (hylder, én lang side eller en billedvæg), rækkefølgen, en titel og en linje under den. Du kan også give den et navn, så adressen bliver share.stikling.app/@ditnavn. Et navn du opgiver, kan ikke bruges igen, hverken af dig eller andre, og dets adresse holder op med at virke.",
+                "Søgemaskiner bliver bedt om ikke at vise siden, medmindre du slår Lad søgemaskiner vise den til. Når siden først er i søgeresultater, kan der gå uger før den forsvinder igen. Når du slår siden fra, er det for altid: adressen holder op med at virke, og slår du den til igen, får du en ny.",
+                "Slår du \"Åben for bytte\" til i sidens indstillinger, kan venner se hvordan de kan kontakte dig."
+              ],
+              "opens": [
+                {
+                  "page": "settings/public-page",
+                  "label": "Åbn Offentlig side"
+                }
+              ],
+              "related": [
+                "who-see-plants",
+                "keep-plant-off-my-public-page",
+                "public-page-for-part"
+              ]
+            },
+            {
               "id": "keep-plant-off-my-public-page",
               "question": "Hvordan holder jeg en plante væk fra min offentlige side?",
               "answer": [
-                "Åbn menuen på plantens side, tryk på <b>Tags og mærker</b>, og slå <b>På din offentlige side</b> fra. Det gælder når du har en offentlig side, som du laver på stikling.app. En ændring når siden efter næste synkronisering. En plante der er død, givet væk eller solgt, er aldrig på siden."
+                "Skjul den. Åbn <b>Offentlig side</b> under Mere, tryk på <b>Vælg planter, stiklinger og billeder</b>, og slå planten fra. Tryk på <b>Viste billeder</b> under en plante for at skjule enkelte billeder. Du kan også åbne menuen på plantens side, trykke på <b>Tags og mærker</b> og slå <b>På din offentlige side</b> fra.",
+                "En ændring når siden efter næste synkronisering. En plante, der er død, givet væk eller solgt, er aldrig på siden, så der er ikke noget at skjule.",
+                "Et link du har delt til en enkelt plante, bliver ikke påvirket. Slå det fra på selve planten."
+              ],
+              "related": [
+                "can-i-show-my-whole-collection"
+              ]
+            },
+            {
+              "id": "public-page-for-part",
+              "question": "Kan jeg dele kun mine hoyaer, eller kun det jeg har til bytte?",
+              "answer": [
+                "Ja. Åbn <b>Offentlig side</b> under Mere, og vælg Slægt, Tag eller Til bytte under <b>Lav en offentlig side</b>. Siden får sin egen adresse på share.stikling.app. Det virker uanset om siden for hele din samling er slået til eller fra.",
+                "Hver side har sin egen titel, linje, layout, rækkefølge og indstilling for søgning, og den kan vise historier. En side for en slægt og en side med Til bytte kan også vise stiklinger. Det du skjuler på din offentlige side, er også skjult her, og planter du tilføjer senere, kommer med på den side de passer til.",
+                "Hvis du omdøber et tag, flytter siden med til det nye navn ved næste synkronisering. En side uden noget på skriver det. Siderne tæller med i de 50 delte sider en samling kan have, og når du slår én fra, bliver de andre som de er."
+              ],
+              "related": [
+                "can-i-show-my-whole-collection"
+              ]
+            },
+            {
+              "id": "someone-sent-me-link-their",
+              "question": "Jeg har fået et link til en andens plante. Kan jeg beholde dens historik?",
+              "answer": [
+                "Ja, når de har markeret den som givet væk eller solgt. Åbn linket, og tryk på <b>Behold dens historik</b>, eller kopiér knappens link, og indsæt det i <b>Modtag en plante eller stikling</b> under Mere. Du ser hvad der bliver kopieret, og kan skrive et kælenavn, hvem der gav dig den, dens rum, og for stiklinger hvor mange du fik. Billederne, milepælene og de noter siden viser, bliver kopieret til din samling én gang. De ændrer sig ikke hvis siden bliver ændret senere, og de bliver hvis linket bliver slået fra. Du behøver ikke en konto, men du skal have forbindelse mens den bliver kopieret. Sletter du den og åbner linket igen, kan du hente den tilbage."
               ]
             }
           ]

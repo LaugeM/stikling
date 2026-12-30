@@ -759,6 +759,13 @@
               ]
             },
             {
+              "id": "many-plants-have-each-kind",
+              "question": "How many plants do I have of each kind?",
+              "answer": [
+                "<b>Your collection</b> under More shows how many plants, species and genera you have, the one you've had longest, and how many there are of each genus and in each room. Tap a genus or a room to see those plants."
+              ]
+            },
+            {
               "id": "keep-plant-at-top-list",
               "question": "How do I keep a plant at the top of the list?",
               "answer": [
@@ -1065,6 +1072,13 @@
         {
           "title": "Adding photos and files",
           "entries": [
+            {
+              "id": "reference-photos",
+              "question": "What is a reference photo?",
+              "answer": [
+                "A photo that isn't of your own plant, like the seller's listing or the plant fully grown. It stays out of the history and is never the cover, so it doesn't count as a photo of the plant. Photos on a wish move to the plant as reference photos when you get it, and they show in a row under the plant's history. Adding one straight to a plant is only on stikling.app for now, and it shows here after a sync."
+              ]
+            },
             {
               "id": "add-photos",
               "question": "Can I add photos from my gallery to a plant in one go?",
@@ -1713,6 +1727,26 @@
               "answer": [
                 "Tap <b>Not sure of the name?</b> under the name fields, then pick <b>cf.</b>, <b>aff.</b>, <b>sp.</b> or <b>Name lost</b> and add a locality or collector code, like Sumatra or EPC 123. The name then shows that way everywhere, like Hoya sp. Sumatra EPC 123, and search finds the code. When you find out what it is, set it to <b>Sure</b> and the plant's history notes when it was identified."
               ]
+            },
+            {
+              "id": "where-family-and-native-come-from",
+              "question": "Where do the plant family and where it grows wild come from?",
+              "answer": [
+                "They are in the plant dictionary. Tap <b>See it in the plant dictionary</b> on a plant to see its family, and the countries and regions the species grows wild in. They come from Kew's World Checklist of Vascular Plants, through the Catalogue of Life. Only where the plant is native counts, not where it has been brought. A plant the dictionary doesn't know has no link."
+              ]
+            },
+            {
+              "id": "browse-dictionary",
+              "question": "Can I look through the plant dictionary?",
+              "answer": [
+                "Yes. Open <b>Plant dictionary</b> under More. It is in the app, so it works without a connection. Browse by group, like aroids or cacti, or by family, or search it. A genus or species shows where it grows wild, its cultivars and old names, and what is yours of it: your note, the plants, cuttings and wishes, and how its cuttings went. <b>Add as plant</b> and <b>Add to wishlist</b> open the form with the names filled in."
+              ],
+              "opens": [
+                {
+                  "page": "dictionary",
+                  "label": "Open the Plant dictionary"
+                }
+              ]
             }
           ]
         },
@@ -1720,10 +1754,30 @@
           "title": "The names you give",
           "entries": [
             {
+              "id": "yours-part",
+              "question": "What is the Yours card on a dictionary page?",
+              "answer": [
+                "Every genus, species and cultivar in the plant dictionary has a part called Yours. It shows your own note on the name, the plants you have and had of it, your cuttings of it, and how they went in each medium. A genus covers its species, and an old name counts as the one it goes by now. With nothing of that name, there is only the note."
+              ]
+            },
+            {
+              "id": "name-note",
+              "question": "Can I write a note on a genus, species or cultivar?",
+              "answer": [
+                "Yes. Open its page in the plant dictionary, or tap <b>See it in the plant dictionary</b> on a plant, and tap <b>Add a note</b> under Yours. A note on Hoya carnosa, like \"mine like it tight\", shows as a short line under the name on every plant of it. It belongs to your collection, and when you're signed in it follows along to your other devices. Empty the box and save to remove it."
+              ],
+              "related": [
+                "name-check"
+              ]
+            },
+            {
               "id": "name-check",
               "question": "Can I write down that I checked an unsure name?",
               "answer": [
                 "Yes. If the name includes cf., aff. or sp., tap <b>Check the name</b> under the plant's name. Choose the date and how you checked the name. You can also pick one of your photos of the plant, such as a close-up of a flower. The latest check appears under the name. You can still see all your checks after you change the name."
+              ],
+              "related": [
+                "name-note"
               ]
             }
           ]
@@ -1901,10 +1955,11 @@
               "id": "who-see-plants",
               "question": "Who can see my plants?",
               "answer": [
-                "Without an account, nobody but you, since nothing leaves the phone. With one, only you and the people you invite to your collection, unless you set up a public page or a share link on stikling.app. There are no ads and no tracking. The <a href=\"https://stikling.app/privacy\">privacy page</a> has the details."
+                "Without an account, nobody but you, since nothing leaves the phone. With one, only you and the people you invite to your collection, unless you make a public page or share a link. There are no ads and no tracking. The <a href=\"https://stikling.app/privacy\">privacy page</a> has the details."
               ],
               "related": [
                 "who-sees-name",
+                "can-i-show-my-whole-collection",
                 "share-collection"
               ]
             }
@@ -1941,6 +1996,16 @@
           "title": "Sharing a plant",
           "entries": [
             {
+              "id": "share-link-plants-page",
+              "question": "Can I share a link to a plant's page?",
+              "answer": [
+                "Yes, if you're signed in and can edit the collection. Open the menu on a plant's page, tap <b>Share and print</b> and then <b>Share a link</b>. On a propagation, tap <b>Share</b> at the top. Then tap <b>Make link</b>. You get a link to a page anyone can open, without the app or an account, with its photos and milestones from the first day to now. The page follows the plant, so new photos show up on it after the next sync.",
+                "You choose what is on it. Your notes are only shown if you turn on <b>Show my notes</b>. Once the link is made, you can tap a photo to leave it off, and change the name and what the page says. The page never shows the room, the price, the shop or person it came from, who it went to, its tags, pots, care or attached files.",
+                "<b>Turn off the link</b> stops the page within a few minutes, and so does deleting the plant, and anyone who opens the link sees that it is gone. Turning it on again makes a new link. A link needs an account because the page is shown from the Stikling server, using the photos your device has uploaded.",
+                "A plant that was potted up from a propagation shows the rooting it came from at the start of its page, up to the day it was potted up. When you have marked a plant or a cutting as given away or sold, whoever has the link can keep a copy of its history in their own Stikling."
+              ]
+            },
+            {
               "id": "compare",
               "question": "How do I compare lists with a friend?",
               "answer": [
@@ -1953,10 +2018,56 @@
           "title": "Your public page",
           "entries": [
             {
+              "id": "can-i-show-my-whole-collection",
+              "question": "Can I show my whole collection?",
+              "answer": [
+                "Yes, on a public page. It is one page for the whole collection that anyone with the address can open, without an account. You need an account to make it, and you have to be able to edit the collection. Open <b>Public page</b> under More, pick <b>Whole collection</b>, look at the preview and tap <b>Publish page</b>.",
+                "It shows your plants as photos with their names. Every plant that is still in your collection shows unless you hide it, and new plants show up by themselves. You can also show your cuttings, what is up for swap, your wishlist (names only) and a story for each plant with its photos and milestones. It never shows rooms, prices, the shop or person a plant came from, tags, pots, care or notes, and never plants that died or left.",
+                "Tap the page in the list to pick the layout (shelves, one long page or a photo wall), the order, a title and a line under it. You can also give it a name, so the address becomes share.stikling.app/@yourname. A name you give up can't be used again, by you or anyone, and its address stops working.",
+                "Search engines are asked not to list the page, unless you turn on Let search engines list it. Once the page is in search results it can take weeks to drop out again. Turning the page off ends it for good: the address stops working and turning it on again makes a new one.",
+                "Turn on Open to swap requests in the page's settings to show friends how to reach you."
+              ],
+              "opens": [
+                {
+                  "page": "settings/public-page",
+                  "label": "Open Public page"
+                }
+              ],
+              "related": [
+                "who-see-plants",
+                "keep-plant-off-my-public-page",
+                "public-page-for-part"
+              ]
+            },
+            {
               "id": "keep-plant-off-my-public-page",
               "question": "How do I keep a plant off my public page?",
               "answer": [
-                "Open the menu on the plant's page, tap <b>Tags and marks</b>, and turn off <b>On your public page</b>. It counts when you have a public page, which you set up on stikling.app. A change reaches the page after the next sync. A plant that died, was given away or sold is never on the page."
+                "Hide it. Open <b>Public page</b> under More, tap <b>Choose plants, cuttings and photos</b>, and turn the plant off. Tap <b>Photos shown</b> under a plant to hide single photos. You can also open the menu on the plant's page, tap <b>Tags and marks</b>, and turn off <b>On your public page</b>.",
+                "A change reaches the page after the next sync. A plant that died, was given away or sold is never on the page, so there is nothing to hide.",
+                "A link you have shared to a single plant isn't affected. Turn that link off on the plant itself."
+              ],
+              "related": [
+                "can-i-show-my-whole-collection"
+              ]
+            },
+            {
+              "id": "public-page-for-part",
+              "question": "Can I share only my hoyas, or only what is up for swap?",
+              "answer": [
+                "Yes. Open <b>Public page</b> under More, and pick Genus, Tag or Up for swap under <b>Make a public page</b>. The page gets an address of its own on share.stikling.app. It works whether the page for your whole collection is on or off.",
+                "Each page has its own title, line, layout, order and search setting, and can show stories. A genus page and an Up for swap page can show cuttings too. What you hide from your public page is hidden on these pages as well, and plants you add later show up on the page that fits them.",
+                "Renaming a tag moves its page to the new name at the next sync. A page with nothing in it says so. These pages count toward the 50 shared pages a collection can have, and turning one off leaves the others alone."
+              ],
+              "related": [
+                "can-i-show-my-whole-collection"
+              ]
+            },
+            {
+              "id": "someone-sent-me-link-their",
+              "question": "Someone sent me a link to their plant. Can I keep its history?",
+              "answer": [
+                "Yes, once they have marked it as given away or sold. Open the link and tap <b>Keep its history in Stikling</b>, or copy that button's link and paste it in <b>Receive a plant or cutting</b> under More. You see what will be copied, and can write a nickname, who gave it to you, its room, and for cuttings how many you got. The photos, milestones and notes the page shows are copied to your collection once. They don't change if the page changes later, and they stay if the link is turned off. You don't need an account, but you need a connection while it is copied. If you delete it and open the link again, you can bring it back."
               ]
             }
           ]

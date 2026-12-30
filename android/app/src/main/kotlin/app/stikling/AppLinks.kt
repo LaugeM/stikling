@@ -6,6 +6,7 @@ private val menuRows = mapOf(
     "care-intervals" to R.string.ci_title,
     "compare" to R.string.r7_transfer_compare_entrylink,
     "crosses" to R.string.breeding_nav_book,
+    "dictionary" to R.string.dictionary_title,
     "guides" to R.string.guides_help_guides,
     "help" to R.string.guides_help_help,
     "map" to R.string.map_home_title,
@@ -13,12 +14,14 @@ private val menuRows = mapOf(
     "moving-house" to R.string.r7_transfer_moving_rowtitle,
     "orders" to R.string.orders_list_title,
     "pests" to R.string.problems_pests_title,
+    "plant-names" to R.string.plant_names_title,
     "pollen" to R.string.breeding_nav_book,
     "pots" to R.string.pots_title,
     "propagations/results" to R.string.more_propagation_results,
     "rooms" to R.string.rooms_title,
     "rooms-and-tags" to R.string.rooms_title,
     "seedlots" to R.string.breeding_nav_book,
+    "settings/public-page" to R.string.publish_title,
     "settings/tidy-up" to R.string.tidy_up_title,
     "settings/tidy-up/removed" to R.string.recently_removed_removed_title,
     "shelf" to R.string.shelf_photos_list_title,
@@ -41,6 +44,7 @@ internal fun appPage(address: String): MoreEntry? {
     return when {
         page == "settings" -> MoreEntry(MoreGroup.Settings, R.string.settings) { MoreDestination.Settings }
         page == "backup" -> MoreEntry(MoreGroup.Settings, R.string.backup_title) { MoreDestination.Backup }
+        page == "photos" -> MoreEntry(MoreGroup.Collection, R.string.all_photos_title, AllPhotosPage)
         page.startsWith("guides/") -> MoreEntry(MoreGroup.LookUp, R.string.guides_help_the_guide) { GuidePage(page.removePrefix("guides/")) }
         else -> null
     }

@@ -7,6 +7,9 @@
           "text": "Guiderne, Hjælp og denne side er nu i appen, så du kan læse dem uden forbindelse. Du finder dem under Mere."
         },
         {
+          "text": "Doser, vand, jordblandinger og priser vises nu med komma. Du kan skrive både komma og punktum."
+        },
+        {
           "text": "Android-appen føjer nu de beholdere, du har skrevet på ældre stiklinger, til dine beholdere, ligesom webappen gør."
         },
         {
@@ -25,6 +28,10 @@
         {
           "text": "Test et frøparti: Så et par frø på fugtigt papir, og skriv hvor mange der kom op. Partiet gemmer hver test med dagen, så du kan se hvordan frøene holder sig fra år til år, og det nyeste resultat står i listen over frøpartier.",
           "page": "seedlots"
+        },
+        {
+          "text": "En offentlig side for en del af din samling: én slægt, ét tag eller det du har til bytte, hver med sin egen adresse. Du finder dem under Offentlig side i Mere, også mens siden for hele samlingen er slået fra.",
+          "page": "settings/public-page"
         },
         {
           "text": "På den nye side Optælling kan du gå rummene igennem en gang eller to om året og markere hver plante som Her, Kan ikke finde den eller Etiket væk. Et svar bekræfter kun at planten stadig er der, og bagefter samler resultatet de planter du skal kigge på, med en knap til at markere dem som væk.",
@@ -79,6 +86,10 @@
           "page": "wishlist"
         },
         {
+          "text": "Med \"Alle billeder\" på siden Planter kan du se billederne af alle dine planter og stiklinger måned for måned.",
+          "page": "photos"
+        },
+        {
           "text": "Fra en krydsning kan du se alle de andre gange du har krydset de samme to forældre, og hvordan det gik."
         },
         {
@@ -111,6 +122,10 @@
         },
         {
           "text": "Del din samling: inviter andre til at se, logge pleje eller redigere, og åbn samlinger som andre deler med dig."
+        },
+        {
+          "text": "Hver slægt, art og kultivar i planteordbogen har en del der hedder \"Dine\": din egen note om navnet, de planter du har og har haft af det, og hvordan stiklingerne gik i hvert vækstmedie. Dine noter vises under navnet på dine planter.",
+          "page": "dictionary"
         },
         {
           "text": "En ny side, Ryd op, viser huller og dubletter, du kan markere en moderplante som et gæt, og du kan importere planter fra et regneark.",
@@ -187,6 +202,10 @@
           "page": "stock"
         },
         {
+          "text": "Vis hele din samling på en offentlig side med din egen adresse, dit eget layout og det du vil vise. Du finder den under Mere.",
+          "page": "settings/public-page"
+        },
+        {
           "text": "Guider til de almindelige skadedyr: sådan kender du dem fra hinanden, med billeder, og de måder man behandler dem på.",
           "page": "guides"
         },
@@ -248,6 +267,14 @@
         },
         {
           "text": "Billeder fra dit galleri kan tilføjes til en plante på én gang fra den nye side Tilføj billeder og fra delingsmenuen."
+        },
+        {
+          "text": "En planteordbog at gennemse: grupper som aroider og kaktus, familier, alle slægter og arter med hvor de vokser vildt, og hvad du har af hver.",
+          "page": "dictionary"
+        },
+        {
+          "text": "Planteordbogen har fået alle kaktusser og sukkulenter fra Kews liste med og flere sorter.",
+          "page": "dictionary"
         },
         {
           "text": "Bestillinger: hold styr på planter du har købt, indtil de kommer. Pak så kassen ud, og hver plante bliver lagt ind med sælger og pris.",

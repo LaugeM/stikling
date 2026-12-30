@@ -964,7 +964,12 @@
     },
     "many-plants-have-each-kind": {
       "web": "6ea9c0ca14d9",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "<em>Your collection</em> under More shows how many plants, species and genera you have, the one you've had longest, and how many there are of each genus and in each room. Tap a genus or a room to see those plants.",
+          "da": "<em>Din samling</em> under Mere viser hvor mange planter, arter og slægter du har, hvilken du har haft længst, og hvor mange der er af hver slægt og i hvert rum. Tryk på en slægt eller et rum for at se planterne."
+        }
+      ]
     },
     "select-range": {
       "web": "18ae80e1fc99",
@@ -1408,7 +1413,12 @@
     },
     "reference-photos": {
       "web": "bcfa15f83bbd",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "A photo that isn't of your own plant, like the seller's listing or the plant fully grown. It stays out of the history and is never the cover, so it doesn't count as a photo of the plant. Photos on a wish move to the plant as reference photos when you get it, and they show in a row under the plant's history. Adding one straight to a plant is only on stikling.app for now, and it shows here after a sync.",
+          "da": "Et billede der ikke er af din egen plante, fx sælgerens annonce eller planten fuldt udvokset. Det holdes uden for historikken og er aldrig profilbillede, så det tæller ikke som et billede af planten. Billeder på et ønske flytter over på planten som referencebilleder når du får den, og de vises i en række under plantens historik. Du kan indtil videre kun tilføje et direkte på en plante på stikling.app, og så vises det her efter en synkronisering."
+        }
+      ]
     },
     "describe-photo": {
       "web": "8808f870dcc6",
@@ -2027,11 +2037,21 @@
     },
     "where-family-and-native-come-from": {
       "web": "fff8f7354c19",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "They are in the plant dictionary. Tap <em>See it in the plant dictionary</em> on a plant to see its family, and the countries and regions the species grows wild in. They come from Kew's World Checklist of Vascular Plants, through the Catalogue of Life. Only where the plant is native counts, not where it has been brought. A plant the dictionary doesn't know has no link.",
+          "da": "De står i planteordbogen. Tryk på <em>Se den i planteordbogen</em> på en plante for at se dens familie og de lande og egne arten vokser vildt i. Det kommer fra Kews World Checklist of Vascular Plants via Catalogue of Life. Kun steder hvor planten hører naturligt hjemme tæller med, ikke steder den er blevet bragt til. En plante som ordbogen ikke kender, har ikke noget link."
+        }
+      ]
     },
     "browse-dictionary": {
       "web": "868f76dfe8dc",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Yes. Open <em>Plant dictionary</em> under More. It is in the app, so it works without a connection. Browse by group, like aroids or cacti, or by family, or search it. A genus or species shows where it grows wild, its cultivars and old names, and what is yours of it: your note, the plants, cuttings and wishes, and how its cuttings went. <em>Add as plant</em> and <em>Add to wishlist</em> open the form with the names filled in.",
+          "da": "Ja. Åbn <em>Planteordbog</em> under Mere. Den ligger i appen, så den virker uden forbindelse. Du kan gennemse efter gruppe, som aroider eller kaktus, eller efter familie, eller søge i den. En slægt eller art viser hvor den vokser vildt, dens kultivarer og gamle navne, og hvad du har af den: din note, planter, stiklinger og ønsker, og hvordan dens stiklinger gik. <em>Tilføj som plante</em> og <em>Tilføj til ønskelisten</em> åbner formularen med navnene udfyldt."
+        }
+      ]
     },
     "species-facts": {
       "web": "afd15df2e46a",
@@ -2039,11 +2059,21 @@
     },
     "yours-part": {
       "web": "8db2603a10cd",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Every genus, species and cultivar in the plant dictionary has a part called Yours. It shows your own note on the name, the plants you have and had of it, your cuttings of it, and how they went in each medium. A genus covers its species, and an old name counts as the one it goes by now. With nothing of that name, there is only the note.",
+          "da": "Hver slægt, art og kultivar i planteordbogen har en del der hedder \"Dine\". Den viser din egen note om navnet, de planter du har og har haft af det, dine stiklinger af det og hvordan de gik i hvert vækstmedie. En slægt tæller sine arter med, og et gammelt navn tæller med under det navn det har i dag. Har du ikke noget med navnet, er der kun noten."
+        }
+      ]
     },
     "name-note": {
       "web": "9a4b054825ad",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Yes. Open its page in the plant dictionary, or tap <em>See it in the plant dictionary</em> on a plant, and tap <em>Add a note</em> under Yours. A note on Hoya carnosa, like \"mine like it tight\", shows as a short line under the name on every plant of it. It belongs to your collection, and when you're signed in it follows along to your other devices. Empty the box and save to remove it.",
+          "da": "Ja. Åbn dens side i planteordbogen, eller tryk på <em>Se den i planteordbogen</em> på en plante, og tryk på <em>Tilføj en note</em> under \"Dine\". En note om Hoya carnosa, som \"mine kan lide at stå trangt\", vises som en kort linje under navnet på alle dine planter med det navn. Den hører til din samling, og når du er logget ind, følger den med til dine andre enheder. Tøm feltet og gem for at fjerne den."
+        }
+      ]
     },
     "name-check": {
       "web": "365fd0d58b00",
@@ -2206,8 +2236,8 @@
       "web": "d8a0f8851657",
       "answer": [
         {
-          "en": "Without an account, nobody but you, since nothing leaves the phone. With one, only you and the people you invite to your collection, unless you set up a public page or a share link on stikling.app. There are no ads and no tracking. The <a href=\"https://stikling.app/privacy\">privacy page</a> has the details.",
-          "da": "Uden en konto er det kun dig, for intet forlader telefonen. Med en konto er det kun dig og dem du inviterer ind i din samling, medmindre du laver en offentlig side eller et delelink på stikling.app. Der er ingen reklamer og ingen sporing. Du kan læse mere på <a href=\"https://stikling.app/privacy\">siden om privatliv</a>."
+          "en": "Without an account, nobody but you, since nothing leaves the phone. With one, only you and the people you invite to your collection, unless you make a public page or share a link. There are no ads and no tracking. The <a href=\"https://stikling.app/privacy\">privacy page</a> has the details.",
+          "da": "Uden en konto er det kun dig, for intet forlader telefonen. Med en konto er det kun dig og dem du inviterer ind i din samling, medmindre du laver en offentlig side eller deler et link. Der er ingen reklamer og ingen sporing. Du kan læse mere på <a href=\"https://stikling.app/privacy\">siden om privatliv</a>."
         }
       ]
     },
@@ -2258,7 +2288,24 @@
     },
     "share-link-plants-page": {
       "web": "ab6a76e3e888",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Yes, if you're signed in and can edit the collection. Open the menu on a plant's page, tap <em>Share and print</em> and then <em>Share a link</em>. On a propagation, tap <em>Share</em> at the top. Then tap <em>Make link</em>. You get a link to a page anyone can open, without the app or an account, with its photos and milestones from the first day to now. The page follows the plant, so new photos show up on it after the next sync.",
+          "da": "Ja, hvis du er logget ind og kan redigere samlingen. Åbn menuen på plantens side, tryk på <em>Del og udskriv</em> og så <em>Del et link</em>. På en stikling trykker du på <em>Del</em> øverst. Tryk så på <em>Lav link</em>. Du får et link til en side alle kan åbne, uden appen eller en konto, med dens billeder og milepæle fra første dag til nu. Siden følger planten, så nye billeder kommer med efter næste synkronisering."
+        },
+        {
+          "en": "You choose what is on it. Your notes are only shown if you turn on <em>Show my notes</em>. Once the link is made, you can tap a photo to leave it off, and change the name and what the page says. The page never shows the room, the price, the shop or person it came from, who it went to, its tags, pots, care or attached files.",
+          "da": "Du bestemmer hvad der står på den. Dine noter vises kun hvis du slår <em>Vis mine noter</em> til. Når linket er lavet, kan du trykke på et billede for at tage det af siden og ændre navnet og teksten. Siden viser aldrig rummet, prisen, butikken eller personen den kom fra, hvem den gik videre til, dens tags, potter, pleje eller vedhæftede filer."
+        },
+        {
+          "en": "<em>Turn off the link</em> stops the page within a few minutes, and so does deleting the plant, and anyone who opens the link sees that it is gone. Turning it on again makes a new link. A link needs an account because the page is shown from the Stikling server, using the photos your device has uploaded.",
+          "da": "<em>Slå linket fra</em> lukker siden inden for få minutter, og det samme sker hvis du sletter planten. Alle der åbner linket, kan så se at den er væk. Slår du det til igen, får du et nyt link. Et link kræver en konto, fordi siden vises fra Stiklings server med de billeder din enhed har sendt op."
+        },
+        {
+          "en": "A plant that was potted up from a propagation shows the rooting it came from at the start of its page, up to the day it was potted up. When you have marked a plant or a cutting as given away or sold, whoever has the link can keep a copy of its history in their own Stikling.",
+          "da": "En plante der er pottet op fra en stikling, viser i starten af sin side rodslåningen den kom fra, frem til den dag den blev pottet op. Når du har markeret en plante eller en stikling som givet væk eller solgt, kan den der har linket, gemme en kopi af dens historik i sin egen Stikling."
+        }
+      ]
     },
     "compare": {
       "web": "d90790bb6fa3",
@@ -2275,24 +2322,53 @@
     },
     "can-i-show-my-whole-collection": {
       "web": "e7ca85072ce2",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Yes, on a public page. It is one page for the whole collection that anyone with the address can open, without an account. You need an account to make it, and you have to be able to edit the collection. Open <em>Public page</em> under More, pick <em>Whole collection</em>, look at the preview and tap <em>Publish page</em>.",
+          "da": "Ja, med en offentlig side. Det er én side for hele samlingen, som alle med adressen kan åbne uden en konto. Du skal have en konto for at lave den, og du skal kunne redigere samlingen. Åbn <em>Offentlig side</em> under Mere, vælg <em>Hele samlingen</em>, se forhåndsvisningen igennem, og tryk på <em>Offentliggør siden</em>."
+        },
+        "A2",
+        {
+          "en": "Tap the page in the list to pick the layout (shelves, one long page or a photo wall), the order, a title and a line under it. You can also give it a name, so the address becomes share.stikling.app/@yourname. A name you give up can't be used again, by you or anyone, and its address stops working.",
+          "da": "Tryk på siden på listen for at vælge layout (hylder, én lang side eller en billedvæg), rækkefølgen, en titel og en linje under den. Du kan også give den et navn, så adressen bliver share.stikling.app/@ditnavn. Et navn du opgiver, kan ikke bruges igen, hverken af dig eller andre, og dets adresse holder op med at virke."
+        },
+        "A4",
+        "A5"
+      ]
     },
     "keep-plant-off-my-public-page": {
       "web": "3083e446301a",
       "answer": [
         {
-          "en": "Open the menu on the plant's page, tap <em>Tags and marks</em>, and turn off <em>On your public page</em>. It counts when you have a public page, which you set up on stikling.app. A change reaches the page after the next sync. A plant that died, was given away or sold is never on the page.",
-          "da": "Åbn menuen på plantens side, tryk på <em>Tags og mærker</em>, og slå <em>På din offentlige side</em> fra. Det gælder når du har en offentlig side, som du laver på stikling.app. En ændring når siden efter næste synkronisering. En plante der er død, givet væk eller solgt, er aldrig på siden."
+          "en": "Hide it. Open <em>Public page</em> under More, tap <em>Choose plants, cuttings and photos</em>, and turn the plant off. Tap <em>Photos shown</em> under a plant to hide single photos. You can also open the menu on the plant's page, tap <em>Tags and marks</em>, and turn off <em>On your public page</em>.",
+          "da": "Skjul den. Åbn <em>Offentlig side</em> under Mere, tryk på <em>Vælg planter, stiklinger og billeder</em>, og slå planten fra. Tryk på <em>Viste billeder</em> under en plante for at skjule enkelte billeder. Du kan også åbne menuen på plantens side, trykke på <em>Tags og mærker</em> og slå <em>På din offentlige side</em> fra."
+        },
+        "A2",
+        {
+          "en": "A link you have shared to a single plant isn't affected. Turn that link off on the plant itself.",
+          "da": "Et link du har delt til en enkelt plante, bliver ikke påvirket. Slå det fra på selve planten."
         }
       ]
     },
     "public-page-for-part": {
       "web": "7cdf796bb23f",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Yes. Open <em>Public page</em> under More, and pick Genus, Tag or Up for swap under <em>Make a public page</em>. The page gets an address of its own on share.stikling.app. It works whether the page for your whole collection is on or off.",
+          "da": "Ja. Åbn <em>Offentlig side</em> under Mere, og vælg Slægt, Tag eller Til bytte under <em>Lav en offentlig side</em>. Siden får sin egen adresse på share.stikling.app. Det virker uanset om siden for hele din samling er slået til eller fra."
+        },
+        "A2",
+        "A3"
+      ]
     },
     "someone-sent-me-link-their": {
       "web": "124b53b39b73",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Yes, once they have marked it as given away or sold. Open the link and tap <em>Keep its history in Stikling</em>, or copy that button's link and paste it in <em>Receive a plant or cutting</em> under More. You see what will be copied, and can write a nickname, who gave it to you, its room, and for cuttings how many you got. The photos, milestones and notes the page shows are copied to your collection once. They don't change if the page changes later, and they stay if the link is turned off. You don't need an account, but you need a connection while it is copied. If you delete it and open the link again, you can bring it back.",
+          "da": "Ja, når de har markeret den som givet væk eller solgt. Åbn linket, og tryk på <em>Behold dens historik</em>, eller kopiér knappens link, og indsæt det i <em>Modtag en plante eller stikling</em> under Mere. Du ser hvad der bliver kopieret, og kan skrive et kælenavn, hvem der gav dig den, dens rum, og for stiklinger hvor mange du fik. Billederne, milepælene og de noter siden viser, bliver kopieret til din samling én gang. De ændrer sig ikke hvis siden bliver ændret senere, og de bliver hvis linket bliver slået fra. Du behøver ikke en konto, men du skal have forbindelse mens den bliver kopieret. Sletter du den og åbner linket igen, kan du hente den tilbage."
+        }
+      ]
     }
   },
   "topics": {
