@@ -10,8 +10,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Recomposer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.compositionContext
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -35,10 +37,12 @@ import app.stikling.photos.ShareActivity
 import app.stikling.settings.PersonalSettingsUi
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -189,6 +193,18 @@ class PersonalLookTest {
         compose.waitForIdle()
         assertTrue(controller.get().night)
         assertTrue("$background", background < 0.1f)
+    }
+
+    /** Android gives an activity that is made again the window of the one before it. */
+    @Test
+    fun turningLessMotionOffLeavesNothingOfItOnTheWindow() {
+        val controller = Robolectric.buildActivity(JoinActivity::class.java)
+        val window = controller.get().window.decorView
+        window.compositionContext = Recomposer(EmptyCoroutineContext).also { it.cancel() }
+        controller.setup()
+        assertNull(window.compositionContext)
+        compose.waitForIdle()
+        controller.pause().stop().destroy()
     }
 
     @Test

@@ -31,13 +31,12 @@ abstract class StiklingActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Dialogs and sheets inherit the parent composition. Otherwise keep Android’s own animator scale.
-        if (shown.reduceMotion) {
-            val root = window.decorView
-            root.compositionContext = root.createLifecycleAwareWindowRecomposer(
-                coroutineContext = object : MotionDurationScale { override val scaleFactor = 0f }, lifecycle = lifecycle,
-            )
-        }
+        // Dialogs and sheets inherit the parent composition. Otherwise keep Android’s own animator scale. An activity
+        // that is made again can get the same window, so what the last one left on it always has to go.
+        val root = window.decorView
+        root.compositionContext = if (!shown.reduceMotion) null else root.createLifecycleAwareWindowRecomposer(
+            coroutineContext = object : MotionDurationScale { override val scaleFactor = 0f }, lifecycle = lifecycle,
+        )
         val look = (application as StiklingApplication).look
         // Made again as when the phone is turned, so the open page and what was typed stay
         lifecycleScope.launch {
