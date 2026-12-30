@@ -36,4 +36,8 @@
     <string name="people_browser">Finish joining on stikling.app in your browser. Use the same account as on this phone, then return to the app and sync.</string>
     <string name="people_continue">Continue in browser</string>
     <string name="people_no_browser">No browser could open the invitation.</string>
+    <string name="people_busy">Too many requests right now. Wait a minute, then try again.</string>
+    <string name="people_no_link">There is no complete invitation link in what you copied. Copy the whole link or message, then try again.</string>
+    <string name="people_choose">What can they do?</string>
+    <string name="people_button_for">%1$s: %2$s</string>
 </resources>

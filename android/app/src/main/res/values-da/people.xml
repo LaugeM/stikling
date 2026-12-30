@@ -36,4 +36,8 @@
     <string name="people_browser">Gør tilmeldingen færdig på stikling.app i din browser. Brug samme konto som på telefonen. Gå så tilbage til appen, og synkroniser.</string>
     <string name="people_continue">Fortsæt i browseren</string>
     <string name="people_no_browser">Ingen browser kunne åbne invitationen.</string>
+    <string name="people_busy">Der er for mange forespørgsler lige nu. Vent et minut, og prøv igen.</string>
+    <string name="people_no_link">Der er ikke et helt invitationslink i det, du har kopieret. Kopiér hele linket eller beskeden, og prøv igen.</string>
+    <string name="people_choose">Hvad skal personen kunne?</string>
+    <string name="people_button_for">%1$s: %2$s</string>
 </resources>

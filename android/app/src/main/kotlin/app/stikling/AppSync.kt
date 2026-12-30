@@ -363,10 +363,12 @@ internal class AppSync(
                     try {
                         val store = open()
                         val members = store.directory(person)?.collections.orEmpty().filterNot { it.gone }
-                        select(next, person, members, next.savedMain)
+                        // One the person left is not waiting to move anywhere.
+                        val main = next.savedMain.takeUnless { it in next.savedLeaving && members.none { m -> m.id == it } }
+                        select(next, person, members, main)
                         val ready = store.settingsReady(RecordSpace(RecordOwner.Person, person))
                         // Said offline too, or the plants would just seem to be gone.
-                        val left = waitingSpaces(store, person, members, next.savedMain).any { store.holdsRecords(it) }
+                        val left = waitingSpaces(store, person, members, main).any { store.holdsRecords(it) }
                         update(next) { it.copy(lastSuccess = readLast(person), settingsReady = ready, signedOutLeft = left) }
                         count(next, person, members)
                     } catch (e: CancellationException) {
@@ -722,22 +724,19 @@ internal class AppSync(
         val directory = store.directory(person)
         try {
             withContext(NonCancellable) {
-                val detached = session.detachMain(expected, id)
-                try {
-                    api(expected).people.leave(id)
-                } catch (e: SyncHttpException) {
-                    // A definite refusal leaves the original destination intact. A lost reply might
-                    // mean the membership is gone, so never restore it on a transport failure.
-                    if (detached && e.status in 400..499) session.rememberMain(expected, id)
-                    throw e
-                }
-                select(expected, person, state.value.memberships.filterNot { it.id == id }, null)
+                val main = session.markLeaving(expected, id)
+                // Any failure keeps the collection open and the mark in place. Even a refusal can mean
+                // that an earlier try got through, so the next sync asks /me.
+                api(expected).people.leave(id)
+                select(expected, person, state.value.memberships.filterNot { it.id == id }, main)
                 if (directory != null) store.saveDirectory(directory.copy(
                     collections = directory.collections.map {
                         if (it.id == id) it.copy(role = CollectionRole.Viewer, managesPeople = false, isOwner = false, gone = true)
                         else it
                     },
                 ))
+                // Last, so a stop before this leaves the mark for the next sync.
+                session.finishLeaving(expected, id)
             }
         } finally {
             request(expected)
@@ -805,7 +804,8 @@ internal class AppSync(
             server = api(expected)
             val store = open()
             val me = server.getMe()
-            val main = session.identify(expected, me.personId, me.name)
+            session.identify(expected, me.personId, me.name)
+            val main = session.settleLeaving(expected, me.collections.filterNot { it.gone }.map { it.id }.toSet())
             person = me.personId
             members = me.collections
             val zone = TimeZone.currentSystemDefault()

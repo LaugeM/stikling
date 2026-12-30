@@ -8,8 +8,12 @@ import android.widget.Toast
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import app.stikling.AppSync
 import app.stikling.R
 import app.stikling.SyncStatus
@@ -30,11 +34,12 @@ import kotlinx.coroutines.launch
 
 internal typealias PersonRow = CollectionMember
 
-internal fun failure(e: Exception) = when ((e as? SyncHttpException)?.status) {
+/** [tooMany] is what a 429 means for this request. */
+internal fun failure(e: Exception, tooMany: Int = R.string.people_busy) = when ((e as? SyncHttpException)?.status) {
     401 -> R.string.sign_in_ended_title
     400 -> R.string.people_invalid_name
     403, 404, 409 -> R.string.people_changed
-    429 -> R.string.people_limit
+    429 -> tooMany
     426 -> R.string.people_update
     else -> R.string.people_offline
 }
@@ -93,7 +98,7 @@ internal fun PeoplePanel(
         invites = if (me.canManage) api.invites(id) else emptyList()
     }
 
-    fun runAction(action: suspend () -> Unit) {
+    fun runAction(tooMany: Int = R.string.people_busy, action: suspend () -> Unit) {
         if (busy) return
         busy = true
         error = 0
@@ -103,7 +108,7 @@ internal fun PeoplePanel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = failure(e)
+                error = failure(e, tooMany)
                 if (error == R.string.people_changed) {
                     people = null
                     invites = emptyList()
@@ -152,7 +157,7 @@ internal fun PeoplePanel(
     if (me.canManage) {
         if (me.name.isNullOrBlank()) Muted(stringResource(R.string.people_need_name))
         else InviteForm(me.owner, busy, current.members.size >= 20) { role, manages, name, done ->
-            runAction {
+            runAction(tooMany = R.string.people_limit) {
                 val made = api.invite(id, role, manages, name)
                 invites = listOf(made) + invites
                 done()
@@ -215,7 +220,14 @@ private fun InviteForm(owner: Boolean, busy: Boolean, full: Boolean, make: (Coll
     else Panel {
         Heading(stringResource(R.string.people_invite))
         Muted(stringResource(R.string.people_private))
-        RolePicker(role, manages, owner, !busy, onPick = { next, manage -> role = next; manages = manage })
+        val question = stringResource(R.string.people_choose)
+        val picked = roleLabel(role, manages)
+        Label(question)
+        RolePicker(role, manages, owner, !busy, onPick = { next, manage -> role = next; manages = manage },
+            modifier = Modifier.semantics {
+                contentDescription = question
+                stateDescription = picked
+            })
         OutlinedTextField(name, { name = it }, enabled = !busy, singleLine = true,
             label = { androidx.compose.material3.Text(stringResource(R.string.people_for)) })
         PrimaryButton(stringResource(R.string.people_make), !busy && name.trim().length <= 60 && (!manages || owner), {
@@ -236,28 +248,39 @@ private fun InvitePanel(invite: OpenInvite, owner: Boolean, busy: Boolean, withd
     var asking by remember { mutableStateOf(false) }
     val link = invite.token?.takeIf { validInviteToken(it) && (owner || !invite.manages) }?.let { "$JOIN_BASE$it" }
     Panel {
-        Heading(roleLabel(invite.role, invite.manages))
+        val role = roleLabel(invite.role, invite.manages)
+        val by = invite.by?.let { stringResource(R.string.people_by, it) }
+        Heading(role)
         invite.forName?.let { Body(it) }
-        invite.by?.let { Muted(stringResource(R.string.people_by, it)) }
+        by?.let { Muted(it) }
         val date = runCatching {
             OffsetDateTime.parse(invite.expires).atZoneSameInstant(ZoneId.systemDefault())
                 .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM))
         }.getOrDefault(invite.expires)
-        Muted(stringResource(R.string.people_expires, date))
+        val expires = stringResource(R.string.people_expires, date)
+        Muted(expires)
+        // Every invitation has the same buttons, so a screen reader also hears which one it is.
+        val which = listOfNotNull(invite.forName?.takeIf { it.isNotBlank() }, role, by, expires).joinToString()
+        @Composable
+        fun named(action: Int): Modifier {
+            val name = stringResource(R.string.people_button_for, stringResource(action), which)
+            return Modifier.semantics { contentDescription = name }
+        }
         if (link != null) {
             SecondaryButton(stringResource(R.string.people_copy), !busy, {
                 val clip = ClipData.newPlainText(context.getString(R.string.people_invite), link)
                 clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
                 context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
                 if (android.os.Build.VERSION.SDK_INT < 33) Toast.makeText(context, R.string.people_copied, Toast.LENGTH_SHORT).show()
-            })
+            }, named(R.string.people_copy))
             SecondaryButton(stringResource(R.string.people_share), !busy, {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
                 context.startActivity(Intent.createChooser(send, null))
-            })
+            }, named(R.string.people_share))
         }
         if (owner || !invite.manages) {
-            QuietButton(stringResource(R.string.people_withdraw), !busy, { asking = true }, danger = true)
+            QuietButton(stringResource(R.string.people_withdraw), !busy, { asking = true }, danger = true,
+                modifier = named(R.string.people_withdraw))
             if (asking) Confirm(stringResource(R.string.people_withdraw_question), stringResource(R.string.people_withdraw),
                 { asking = false; withdraw() }, { asking = false })
         }

@@ -29,6 +29,7 @@ import net.openid.appauth.browser.BrowserSelector
 import org.json.JSONObject
 
 internal const val JOIN_BASE = "https://stikling.app/join/"
+private val linkPattern = Regex("""https://[^\s<>"'()\[\]]+""", RegexOption.IGNORE_CASE)
 private val tokenPattern = Regex("[A-Za-z0-9_-]{22}")
 internal fun validInviteToken(token: String) = tokenPattern.matches(token)
 internal fun inviteToken(link: String?): String? {
@@ -38,6 +39,10 @@ internal fun inviteToken(link: String?): String? {
     if (!path.startsWith("/join/")) return null
     return path.removePrefix("/join/").removeSuffix("/").takeIf(::validInviteToken)
 }
+
+/** The first whole invitation link in [text], which can be a message with other words around it. */
+internal fun findInvite(text: String?): String? =
+    linkPattern.findAll(text.orEmpty()).firstNotNullOfOrNull { inviteToken(it.value.trimEnd('.', ',', ';', ':', '!', '?', '*')) }
 
 internal class Preview(val collection: String, val by: String?, val role: CollectionRole, val manages: Boolean,
                        val plants: Int, val cuttings: Int)
@@ -68,7 +73,7 @@ private fun openJoin(context: Context, token: String): Boolean {
     }
 }
 
-// Retained across rotation only. No token goes into the saved state bundle.
+// Retained across rotation. No token goes into the saved state bundle.
 internal class IncomingInvite : androidx.lifecycle.ViewModel() {
     var token: String? = null
 }
@@ -77,7 +82,8 @@ class JoinActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val incoming = androidx.lifecycle.ViewModelProvider(this)[IncomingInvite::class.java]
-        if (savedInstanceState == null) incoming.token = inviteToken(intent.dataString)
+        // After the process has died the ViewModel is new, and Android gives the original intent again.
+        if (incoming.token == null) incoming.token = inviteToken(intent.dataString)
         val token = incoming.token
         intent = Intent()
         enableEdgeToEdge()
@@ -97,14 +103,17 @@ class JoinActivity : ComponentActivity() {
 }
 
 @Composable
-internal fun JoinPreview(token: String?, open: (String) -> Boolean, close: () -> Unit) {
+internal fun JoinPreview(
+    token: String?, open: (String) -> Boolean, close: () -> Unit,
+    load: suspend (String) -> Preview? = { previewInvite(Accounts.client, it) },
+) {
     var preview by remember { mutableStateOf<Preview?>(null) }
     var error by remember { mutableIntStateOf(0) }
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(token, attempt) {
         error = 0
         try {
-            preview = token?.let { previewInvite(Accounts.client, it) }
+            preview = token?.let { load(it) }
             if (preview == null) error = R.string.people_invalid
         } catch (e: CancellationException) {
             throw e
@@ -113,7 +122,9 @@ internal fun JoinPreview(token: String?, open: (String) -> Boolean, close: () ->
         }
     }
     if (error != 0) ErrorLine(stringResource(error))
-    if (error == R.string.people_offline) SecondaryButton(stringResource(R.string.people_refresh), true, { attempt++ })
+    if (error == R.string.people_offline || error == R.string.people_busy) {
+        SecondaryButton(stringResource(R.string.people_refresh), true, { attempt++ })
+    }
     val details = preview
     if (details == null) {
         if (error == 0) Muted(stringResource(R.string.people_wait))
@@ -133,14 +144,15 @@ internal fun JoinPreview(token: String?, open: (String) -> Boolean, close: () ->
 internal fun PasteInvitation() {
     val context = androidx.compose.ui.platform.LocalContext.current
     var token by remember { mutableStateOf<String?>(null) }
-    var invalid by remember { mutableStateOf(false) }
+    var missing by remember { mutableStateOf(false) }
     if (token == null) {
         SecondaryButton(stringResource(R.string.people_paste), true, {
             val clip = context.getSystemService(android.content.ClipboardManager::class.java).primaryClip
-            token = inviteToken(clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString())
-            invalid = token == null
+            val copied = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
+            token = findInvite((copied?.text ?: copied?.uri)?.toString())
+            missing = token == null
         })
-        if (invalid) ErrorLine(stringResource(R.string.people_invalid))
+        if (missing) ErrorLine(stringResource(R.string.people_no_link))
     } else Panel {
         JoinPreview(token, { openJoin(context, it) }, { token = null })
         SecondaryButton(stringResource(R.string.cancel), true, { token = null })

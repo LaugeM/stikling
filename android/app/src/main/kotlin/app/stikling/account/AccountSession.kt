@@ -23,7 +23,11 @@ import java.io.File
 import java.io.IOException
 
 /** Identity by reference. Even a fresh sign-in with the same address starts a new session. */
-internal class Login(val savedPersonId: String?, val savedMain: String? = null)
+internal class Login(
+    val savedPersonId: String?, val savedMain: String? = null,
+    /** Collections the person had asked to leave when this was read, and no answer had come. */
+    val savedLeaving: Set<String> = emptySet(),
+)
 
 internal sealed interface AccountState {
     /** The saved sign-in hasn't been read yet. */
@@ -147,17 +151,47 @@ internal class AccountSession(
         write()
     }
 
-    // A collection left deliberately must never be copied into another one by signed-out adoption.
-    // Detach before sending the request, since even a lost reply may mean the person has left.
-    suspend fun detachMain(expected: Login, id: String) = ifCurrent(expected) {
-        if (account?.mainCollectionId == id) {
-            val next = checkNotNull(account).copy(mainCollectionId = null)
+    /**
+     * Call before asking the server to leave [id], and get the main collection back. The main one stays
+     * as it is, since the person is a member until the server says otherwise. The mark is saved first, so
+     * a collection that was left is never copied into another one, even if the answer is lost or the
+     * app is stopped.
+     */
+    suspend fun markLeaving(expected: Login, id: String): String? = ifCurrent(expected) {
+        saveMembership { it.copy(leaving = it.leaving + (id to now())) }
+    }
+
+    /** The server has confirmed that the person left [id]. */
+    suspend fun finishLeaving(expected: Login, id: String) = ifCurrent(expected) {
+        saveMembership { it.without(setOf(id)) }
+    }
+
+    /**
+     * Settles what a lost answer left open, from the collections /me has now. One that is gone was left.
+     * One still there keeps its mark for a while, since the server can be working on the request yet.
+     * Returns the main collection.
+     */
+    suspend fun settleLeaving(expected: Login, members: Set<String>): String? = ifCurrent(expected) {
+        saveMembership { current ->
+            val waiting = current.leaving.filter { (id, at) -> id in members && now() - at in 0..LEAVE_DOUBT_MS }
+            current.without(current.leaving.keys - members).copy(leaving = waiting)
+        }
+    }
+
+    private fun StoredAccount.without(left: Set<String>) =
+        copy(mainCollectionId = mainCollectionId.takeUnless { it in left }, leaving = leaving - left)
+
+    // The caller holds the lock.
+    private suspend fun saveMembership(change: (StoredAccount) -> StoredAccount): String? {
+        val current = checkNotNull(account)
+        val next = change(current)
+        if (next.mainCollectionId != current.mainCollectionId || next.leaving != current.leaving) {
             withContext(NonCancellable + io) {
                 store.save(next)
                 account = next
             }
-            true
-        } else false
+        }
+        return next.mainCollectionId
     }
 
     suspend fun rememberMain(expected: Login, id: String) = ifCurrent(expected) {
@@ -289,7 +323,7 @@ internal class AccountSession(
     }
 
     private fun publish() {
-        login = account?.let { Login(it.personId, it.mainCollectionId) }
+        login = account?.let { Login(it.personId, it.mainCollectionId, it.leaving.keys) }
         changed(login)
         publishName()
     }
@@ -308,6 +342,8 @@ internal class AccountSession(
         // Long enough for a network switch to finish, short enough for several tries in the window.
         private const val RETRY_WAIT_MS = 2_000L
         const val REFRESH_MARGIN_MS = 5 * 60_000L
+        // Longer than a request to leave can still be on its way or waiting for the server to start.
+        const val LEAVE_DOUBT_MS = 10 * 60_000L
     }
 }
 
