@@ -39,22 +39,39 @@ private val RowRadius = RoundedCornerShape(12.dp)
 
 /** A page of the app that a search can find by its name and open. */
 internal class SearchPage(
-    val open: () -> MoreDestination,
+    val open: () -> Unit,
     @StringRes val title: Int,
     @StringRes val group: Int,
 )
 
-/**
- * The pages a search offers: every entry of the More menu that has a page and that the account can
- * open, plus Settings and the reading pages, which stay findable even with no collection open.
- */
-internal fun searchPages(active: ActiveRecords?): List<SearchPage> = buildList {
+/** More has two rows that open over the tabs and use their own actions. */
+internal fun searchPages(
+    active: ActiveRecords?,
+    onPage: (MoreDestination) -> Unit,
+    onPhotos: (() -> Unit)? = null,
+    onProblems: (() -> Unit)? = null,
+): List<SearchPage> = buildList {
     for (entry in moreEntries) {
-        val open = entry.page ?: continue
-        if (entry.canOpen(active)) add(SearchPage(open, entry.title, entry.group.heading))
+        if (!entry.canOpen(active)) continue
+        val open: () -> Unit = when (entry.title) {
+            R.string.photos_title -> onPhotos ?: continue
+            R.string.problems_pests_title -> onProblems ?: continue
+            else -> {
+                val destination = entry.page ?: continue
+                { onPage(destination()) }
+            }
+        }
+        add(SearchPage(open, entry.title, entry.group.heading))
     }
-    add(SearchPage({ MoreDestination.Settings }, R.string.settings, MoreGroup.Settings.heading))
-}.distinctBy { it.title }
+    fun tool(title: Int, page: MoreDestination) {
+        add(SearchPage({ onPage(page) }, title, MoreGroup.Settings.heading))
+    }
+    tool(R.string.settings, MoreDestination.Settings)
+    tool(R.string.people_title, MoreDestination.People)
+    tool(R.string.more_migrate, MoreDestination.Migration)
+    tool(R.string.more_report, MoreDestination.Report)
+    if (active != null) tool(R.string.backup_title, MoreDestination.Backup)
+}
 
 /**
  * The recent searches of each person on this device, in a preferences file that never syncs. A

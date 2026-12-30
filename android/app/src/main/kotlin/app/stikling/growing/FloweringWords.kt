@@ -12,7 +12,7 @@ import app.stikling.core.today.FloweringNow
 import app.stikling.core.today.FloweringPeriod
 import app.stikling.plants.DiaryText
 import java.time.Month
-import java.time.format.DateTimeFormatter
+import app.stikling.displayFormats
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.datetime.LocalDate
@@ -24,7 +24,7 @@ internal class FloweringWords(private val resources: Resources, language: String
     val days = DiaryText(resources, language)
 
     private fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
-    private fun format(day: LocalDate, pattern: Int) = DateTimeFormatter.ofPattern(text(pattern), locale).format(day.toJavaLocalDate())
+    private fun format(day: LocalDate, pattern: Int) = displayFormats.date(text(pattern), locale).format(day.toJavaLocalDate())
 
     fun monthName(month: Int): String = Month.of(month).getDisplayName(TextStyle.FULL_STANDALONE, locale)
 

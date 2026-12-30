@@ -110,6 +110,7 @@ internal fun SearchScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onPage: ((MoreDestination) -> Unit)? = null,
+    onPhotos: (() -> Unit)? = null,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
@@ -123,6 +124,7 @@ internal fun SearchScreen(
         onClose = onClose,
         modifier = modifier,
         onPage = onPage,
+        onPhotos = onPhotos,
     ) { pages, show -> OpenPages(app, collection, pages, R.string.search_back, show = show) }
 }
 
@@ -137,6 +139,7 @@ internal fun SearchScreen(
     /** The account the collection belongs to, for the pages it may open and the past searches it keeps. */
     active: ActiveRecords? = null,
     onPage: ((MoreDestination) -> Unit)? = null,
+    onPhotos: (() -> Unit)? = null,
     /** Shows the pages opened from a hit, the last one on top, and is called with none when they are closed. */
     openPages: @Composable (List<String>, (List<String>) -> Unit) -> Unit,
 ) {
@@ -175,8 +178,14 @@ internal fun SearchScreen(
                 }
             }
         }
-        // A page is only offered when there is somewhere to open it to
-        val searchablePages = remember(account, onPage) { if (onPage == null) emptyList() else searchPages(account) }
+        val openProblem = LocalOpenProblem.current
+        val photos by app.photos.state.collectAsStateWithLifecycle()
+        LaunchedEffect(onPhotos != null) { if (onPhotos != null) app.photos.load() }
+        val showPhotos = account?.canLog == true || !photos.waiting.isNullOrEmpty() || photos.missing.isNotEmpty()
+        val searchablePages = remember(account, onPage, onPhotos, showPhotos, openProblem) {
+            if (onPage == null) emptyList() else searchPages(account, onPage, onPhotos.takeIf { showPhotos },
+                openProblem?.let { open -> { open("") } })
+        }
         val locale = resources.configuration.locales[0]
         val pageMatches = remember(searchablePages, query, locale) {
             matchPages(query, searchablePages.map { resources.getString(it.title) }).map { searchablePages[it] }
@@ -200,7 +209,6 @@ internal fun SearchScreen(
             }
         }
 
-        val openProblem = LocalOpenProblem.current
         openPages(pages) { pages = it }
         if (pages.isEmpty()) {
             BackHandler(onBack = onClose)
@@ -245,7 +253,7 @@ internal fun SearchScreen(
                 pageMatches = pageMatches,
                 onOpenPage = { page ->
                     keepQuery(query)
-                    onPage?.invoke(page.open())
+                    page.open()
                 },
                 onSubmit = { keepQuery(query) },
                 modifier = modifier,
@@ -332,6 +340,19 @@ private fun SearchBody(
                 )
             }
 
+            if (pageMatches.isNotEmpty()) {
+                item(key = "heading:pages") {
+                    PagesHeading(pageMatches.size)
+                }
+                items(pageMatches, key = { "page:${it.title}" }) { page ->
+                    PageRow(page, onOpenPage)
+                }
+            }
+            if (query.isBlank() && recent.isNotEmpty()) {
+                item(key = "recent") {
+                    RecentSearchesSection(recent, onUseRecent, onClearRecent)
+                }
+            }
             when {
                 state.load is SearchLoadState.Failed -> {
                     item(key = "failed") {
@@ -347,11 +368,6 @@ private fun SearchBody(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (recent.isNotEmpty()) {
-                        item(key = "recent") {
-                            RecentSearchesSection(recent, onUseRecent, onClearRecent)
-                        }
-                    }
                 }
                 state.load is SearchLoadState.Loading -> {
                     item(key = "loading") {
@@ -364,14 +380,6 @@ private fun SearchBody(
                     }
                 }
                 else -> {
-                    if (pageMatches.isNotEmpty()) {
-                        item(key = "heading:pages") {
-                            PagesHeading(pageMatches.size)
-                        }
-                        items(pageMatches, key = { "page:${it.title}" }) { page ->
-                            PageRow(page, onOpenPage)
-                        }
-                    }
                     for ((kind, allItems) in state.results.nonEmpty) {
                         val isExpanded = kind.name in expandedKinds
                         val shown = if (isExpanded) allItems else allItems.take(PreviewLimit)

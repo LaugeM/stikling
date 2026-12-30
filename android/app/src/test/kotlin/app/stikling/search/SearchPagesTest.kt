@@ -114,27 +114,30 @@ class SearchPagesTest {
         val viewer = account("p1", CollectionRole.Viewer)
         val helper = account("p1", CollectionRole.Helper)
 
-        val editorTitles = searchPages(editor).map { it.title }
+        val editorTitles = searchPages(editor, {}).map { it.title }
         assertEquals(editorTitles.size, editorTitles.distinct().size)
-        // Entries with no page are left out
+        val overlayTitles = searchPages(editor, {}, onPhotos = {}, onProblems = {}).map { it.title }
+        assertTrue(R.string.photos_title in overlayTitles)
+        assertTrue(R.string.problems_pests_title in overlayTitles)
+        // Without their navigation actions, these rows cannot open.
         assertFalse(R.string.photos_title in editorTitles)
         assertFalse(R.string.problems_pests_title in editorTitles)
         // Editor-only and log-only pages are there for an editor
         assertTrue(R.string.plant_form_tags in editorTitles)
         assertTrue(R.string.week_flowering_week_title in editorTitles)
 
-        val viewerTitles = searchPages(viewer).map { it.title }
+        val viewerTitles = searchPages(viewer, {}).map { it.title }
         assertFalse(R.string.plant_form_tags in viewerTitles)
         assertFalse(R.string.week_flowering_week_title in viewerTitles)
         assertTrue(R.string.wishes_wishlist_title in viewerTitles)
 
-        val helperTitles = searchPages(helper).map { it.title }
+        val helperTitles = searchPages(helper, {}).map { it.title }
         assertFalse(R.string.plant_form_tags in helperTitles)
         assertTrue(R.string.week_flowering_week_title in helperTitles)
 
         // Settings and the reading pages stay findable for everyone, even with no account
         for (active in listOf(editor, viewer, helper, null)) {
-            val titles = searchPages(active).map { it.title }
+            val titles = searchPages(active, {}).map { it.title }
             assertTrue(R.string.settings in titles)
             assertTrue(R.string.guides_help_guides in titles)
             assertTrue(R.string.guides_help_help in titles)
@@ -218,6 +221,25 @@ class SearchPagesTest {
         ui.onNodeWithText("Clear").performClick()
         awaitGone("RECENT SEARCHES")
         assertEquals(emptyList<String>(), RecentSearchPreferences(app).read("p1"))
+    }
+
+    @Test
+    fun pageSearchAndRecentQueriesSurviveAnUnreadableCollection() {
+        val opened = mutableListOf<MoreDestination>()
+        RecentSearchPreferences(app).write("p1", listOf("settings"))
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme {
+                    SearchScreen(CollectionView(), { error("Unavailable") }, app.media, {},
+                        active = account("p1"), onPage = { opened += it }) { _, _ -> }
+                }
+            }
+        }
+        await("Search couldn't be read.", substring = true)
+        ui.onNodeWithText("settings").performClick()
+        await("PAGES · 1")
+        ui.onNodeWithText("Settings").performClick()
+        assertEquals(listOf(MoreDestination.Settings), opened)
     }
 
     @Test

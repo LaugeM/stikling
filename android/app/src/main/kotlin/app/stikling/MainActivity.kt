@@ -322,6 +322,7 @@ class MainActivity : StiklingActivity() {
                         onImBack = { owner -> today.imBack(owner) },
                         comingBackState = todayComingBackState,
                         onAnswerNote = { owner, note, again -> today.answerComingBack(owner, note, again) },
+                        onAddPhotos = { addPhotos = true },
                         photos = { AddPhotosRow(app, active) { addPhotos = true } },
                         missingPhotos = { open -> MissingPhotosCard(app, active, open) { addPhotos = true } },
                         systemColours = systemColours,
@@ -452,6 +453,7 @@ internal fun StiklingApp(
     removal: RemoveFromPhone? = null,
     peopleSync: AppSync? = null,
     photos: @Composable () -> Unit = {},
+    onAddPhotos: (() -> Unit)? = null,
     /** Gets what opens a plant or a propagation on top of Today. */
     missingPhotos: @Composable (open: (String) -> Unit) -> Unit = {},
     personalSettings: PersonalSettings? = null,
@@ -669,7 +671,7 @@ internal fun StiklingApp(
                     searchOpen -> if (sync.active == null) CollectionUnavailable(sync)
                     else CompositionLocalProvider(LocalFormPlace provides FormPlace.Search) {
                         SearchScreen(collection, onClose = { searchOpen = false },
-                            onPage = { selectTab(Tab.More, page = it) })
+                            onPage = { selectTab(Tab.More, page = it) }, onPhotos = onAddPhotos)
                     }
                     page != null -> {
                         val active = sync.active
