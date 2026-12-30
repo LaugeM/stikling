@@ -134,6 +134,7 @@ class ScanLabelTest {
         }
         ui.waitUntil(10_000) {
             shadowOf(android.os.Looper.getMainLooper()).idle()
+            ui.onRoot().fetchSemanticsNode() // lets the page draw again while waiting
             opened.isNotEmpty()
         }
         assertEquals(listOf("propagation:${id(1)}"), opened)
