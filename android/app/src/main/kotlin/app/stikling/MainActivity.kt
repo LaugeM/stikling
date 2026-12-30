@@ -515,9 +515,13 @@ internal fun StiklingApp(
     var seenToday by rememberSaveable { mutableIntStateOf(0) }
     // The list on screen was opened from a figure on Your collection, so Back leads there again
     var fromCollection by rememberSaveable { mutableStateOf(false) }
+    var returnToToday by rememberSaveable { mutableStateOf(false) }
     fun openMore(page: MoreDestination) {
         fromCollection = false
-        if (current != Tab.More) covered.removeState(Tab.More.name)
+        if (current != Tab.More) {
+            returnToToday = current == Tab.Today && page == MoreDestination.Sitter
+            covered.removeState(Tab.More.name)
+        }
         if (page is MoreDestination.Away) awayNavId++
         more.push(page)
         current = Tab.More
@@ -525,7 +529,10 @@ internal fun StiklingApp(
     fun closeMore() {
         val page = more.current
         more.pop()
-        if (page is MoreDestination.Away && page.fromToday) current = Tab.Today
+        if (page is MoreDestination.Away && page.fromToday || returnToToday && more.current == null) {
+            returnToToday = false
+            current = Tab.Today
+        }
     }
     fun selectTab(tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false, figure: Boolean = false, page: MoreDestination? = null) {
         val allPlants = figure && tab == Tab.Plants
@@ -549,6 +556,7 @@ internal fun StiklingApp(
             if (newPlant) addPlant = true
             if (newPropagation) startPropagation = true
             searchOpen = false
+            returnToToday = false
             more.clear()
             page?.let(more::push)
             fromCollection = figure
@@ -710,6 +718,7 @@ internal fun StiklingApp(
                                         object : TodayAwayActions {
                                             override val canEdit = owner.canEdit
                                             override val state = awayState
+                                            override val sitter = { openMore(MoreDestination.Sitter) }
                                             override fun imBack() = imBack(owner)
                                             override fun change(stretchId: String?) = openMore(MoreDestination.Away(fromToday = true, editId = stretchId))
                                         }
@@ -805,6 +814,7 @@ internal fun StiklingApp(
                                             collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
                                             addPlant = { selectTab(Tab.Plants, newPlant = true) },
                                             addBatch = { selectTab(Tab.Propagate, newPropagation = true) },
+                                            fromToday = returnToToday && more.previous == null,
                                             showPlants = { selectTab(Tab.Plants, figure = true) },
                                             showPropagations = { selectTab(Tab.Propagate, figure = true) },
                                         ))

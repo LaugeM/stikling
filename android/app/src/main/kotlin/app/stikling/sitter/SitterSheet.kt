@@ -62,6 +62,7 @@ internal fun SitterSheet(
     onNavigate: (String) -> Unit,
     onBack: () -> Unit,
     fromAway: Boolean = false,
+    fromToday: Boolean = false,
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as StiklingApplication
@@ -258,7 +259,7 @@ internal fun SitterSheet(
         ) {
             if (field == null)
                 BackButton(
-                    stringResource(if (fromAway) R.string.away_title else R.string.more),
+                    stringResource(if (fromToday) R.string.back else if (fromAway) R.string.away_title else R.string.more),
                     onBack,
                 )
             Title(stringResource(R.string.sitter_sheet_away_sitter_sheet))

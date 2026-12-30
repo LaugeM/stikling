@@ -92,6 +92,7 @@ internal interface TodayAwayActions {
     val canEdit: Boolean
     val state: TodayAwayState
     fun imBack()
+    val sitter: (() -> Unit)? get() = null
     fun change(stretchId: String?)
 }
 

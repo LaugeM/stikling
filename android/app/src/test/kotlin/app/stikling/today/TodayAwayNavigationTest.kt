@@ -81,6 +81,16 @@ class TodayAwayNavigationTest {
     }
 
     @Test
+    fun openSitterSheetFromAwayAndComeBack() {
+        seed(plant(), stretch(2, day(-2), day(3)))
+        waitFor("Sheet for a plant-sitter")
+        app.onNodeWithText("Sheet for a plant-sitter").performClick()
+        waitFor("A page to print")
+        app.onNodeWithText("Back").performClick()
+        waitFor("I'm back")
+    }
+
+    @Test
     fun planTimeAwayFromToday() {
         seed(plant())
         waitFor("Away and quiet time")

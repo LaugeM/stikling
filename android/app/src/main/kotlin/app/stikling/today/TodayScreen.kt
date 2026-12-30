@@ -814,6 +814,11 @@ private fun AwayBlock(away: AwayUi, actions: TodayAwayActions?) {
                 ) {
                     Text(stringResource(R.string.away_today_change))
                 }
+                actions.sitter?.let { open ->
+                    TextButton(onClick = open, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.sitter_sheet_away_sitter_sheet))
+                    }
+                }
             }
             if (actions.state.failed) {
                 Message(

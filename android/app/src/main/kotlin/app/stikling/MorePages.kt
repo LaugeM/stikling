@@ -91,6 +91,7 @@ internal class MorePageContext(
     /** Opens the list of plants without the filters and pages it was left with. */
     val showPlants: () -> Unit = {},
     val showPropagations: () -> Unit = {},
+    val fromToday: Boolean = false,
 )
 
 // The nested names are also the type names in stacks saved by earlier versions.
@@ -128,7 +129,7 @@ internal sealed interface MoreDestination {
                     previous is Away -> back()
                     else -> open(Away())
                 }
-            }, onBack = back, fromAway = previous is Away)
+            }, onBack = back, fromAway = previous is Away, fromToday = context.fromToday)
         }
     }
 
