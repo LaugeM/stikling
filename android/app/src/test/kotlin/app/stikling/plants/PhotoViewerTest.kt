@@ -1,8 +1,24 @@
 package app.stikling.plants
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.dp
+import app.stikling.core.photos.PhotoAction
+import app.stikling.core.photos.PhotoMark
+import app.stikling.core.timeline.HistoryMarkupShape
+import app.stikling.core.timeline.MarkPoints
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.MainActivity
+import app.stikling.R
 import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.core.plants.PlantPicture
@@ -59,6 +75,31 @@ class PhotoViewerTest {
         return restart
     }
 
+    @Test fun renderedArrowHasWingsAtTheFirstPointRatherThanAtTheTail() {
+        val arrow = PhotoMark(id(4), HistoryMarkupShape.Arrow, MarkPoints(.25, .5, .75, .5), null, "")
+        Restart(ui).show {
+            Box(Modifier.size(200.dp, 96.dp).background(Color.Magenta).testTag("photo arrow")) {
+                MarkLayer(listOf(arrow))
+            }
+        }
+        val bitmap = checkNotNull(ui.onNodeWithTag("photo arrow").captureToImage().asAndroidBitmap()
+            .copy(android.graphics.Bitmap.Config.ARGB_8888, false))
+        val scale = bitmap.width / 200.0
+        fun offShaftPixels(at: Double, direction: Int): Int {
+            var count = 0
+            for (dx in (5 * scale).roundToInt()..(18 * scale).roundToInt()) {
+                val x = (bitmap.width * at).roundToInt() + direction * dx
+                for (y in 0 until bitmap.height) {
+                    if (abs(y - bitmap.height * .5) !in (3.5 * scale)..(10 * scale)) continue
+                    if (bitmap.getPixel(x, y) != android.graphics.Color.MAGENTA) count++
+                }
+            }
+            return count
+        }
+        assertTrue("The arrow points at its first saved handle", offShaftPixels(.25, 1) > 0)
+        assertEquals("Only the shaft touches the second handle", 0, offShaftPixels(.75, -1))
+    }
+
     @Test fun compareAndSlideDoNotChangeThePhoto() {
         runBlocking {
             val large = TestPhotos.png(7000, 4200)
@@ -73,6 +114,15 @@ class PhotoViewerTest {
         ui.onNodeWithContentDescription("Close photo").performClick()
         ui.onNodeWithText("Compare photos").assertExists()
         assertEquals(before, stored())
+    }
+
+    @Test fun compareStartsWithThePhotoIJustOpenedSelectedAndKeepsMyChoiceOnRotation() {
+        val restart = show() // The dated photo (2) is newer than the undated photo (3).
+        ui.onNodeWithText("Compare photos").performClick()
+        ui.onNodeWithText("2 · ", substring = true).assertIsSelected()
+        ui.onNodeWithText("1 · ", substring = true).performScrollTo().performClick()
+        restart.turn()
+        ui.onNodeWithText("1 · ", substring = true).assertIsSelected()
     }
 
     @Test fun aLabelledMarkCanBeHiddenWithoutChangingTheOriginal() {
@@ -91,6 +141,25 @@ class PhotoViewerTest {
         waitFor("New root")
         assertEquals(before, stored())
         assertArrayEquals(image, runBlocking { app.media.photo(space, id(2), PhotoSize.Full) })
+    }
+
+    @Test fun aDrawingStillHasTheSameIdIfItsFirstSaveDidNotReturnToTheViewer() {
+        val actions = mutableListOf<PhotoAction.Draw>()
+        val photos = PagePhotos(app.media, space) { false }
+        val picture = PlantPicture(id(2), TodayRecords.now, "Fern")
+        val restart = Restart(ui)
+        restart.show {
+            Column {
+                MarkPhoto(picture, "Fern", photos, emptyList(), true, R.string.viewer_save,
+                    {}, false) { action, _ -> actions.add(action as PhotoAction.Draw) }
+            }
+        }
+        ui.onNodeWithText("Save").performScrollTo().performClick()
+        restart.now()
+        ui.onNodeWithText("Save").performScrollTo().performClick()
+        assertEquals(2, actions.size)
+        assertEquals(actions.first().id, actions.last().id)
+        assertTrue(actions.first().id.isNotBlank())
     }
 
     @Test fun aDraftSurvivesRotationAndAsksBeforeReplacingANewerCaption() {

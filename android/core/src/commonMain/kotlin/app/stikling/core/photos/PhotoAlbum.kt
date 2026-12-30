@@ -56,13 +56,32 @@ fun photoCaption(value: String): String? = buildString {
 fun comparison(row: List<PlantPicture>) = row.distinctBy { it.id }
     .sortedWith(compareBy<PlantPicture> { it.takenAt }.thenBy { it.id })
 
-fun firstPair(ordered: List<PlantPicture>, viewed: String): Pair<String, String>? {
+data class PhotoPair(val first: String, val second: String, val firstActive: Boolean)
+
+fun firstPair(ordered: List<PlantPicture>, viewed: String): PhotoPair? {
     if (ordered.size < 2 || ordered.none { it.id == viewed }) return null
     val first = ordered.first().id
-    return first to if (first == viewed) ordered.last().id else viewed
+    return PhotoPair(first, if (first == viewed) ordered.last().id else viewed, first == viewed)
 }
 
 data class PhotoMark(val id: String, val shape: HistoryMarkupShape, val points: MarkPoints, val label: String?, val version: String)
+/** Pixel positions on the fitted image: web markups point at the first saved handle, away from the second. */
+data class ImagePoint(val x: Double, val y: Double)
+data class ArrowHead(val tip: ImagePoint, val wingA: ImagePoint, val wingB: ImagePoint)
+
+fun MarkPoints.arrowHead(width: Double, height: Double, maxHead: Double): ArrowHead {
+    val tip = ImagePoint(x1 * width, y1 * height)
+    val dx = (x2 - x1) * width
+    val dy = (y2 - y1) * height
+    val length = kotlin.math.hypot(dx, dy)
+    if (length == 0.0) return ArrowHead(tip, tip, tip)
+    val scale = minOf(maxHead, length * .35) / length
+    val hx = dx * scale
+    val hy = dy * scale
+    return ArrowHead(tip, ImagePoint(tip.x + hx + hy * .5, tip.y + hy - hx * .5),
+        ImagePoint(tip.x + hx - hy * .5, tip.y + hy + hx * .5))
+}
+
 data class PhotoDetails(
     val version: String, val cover: String?, val canChange: Boolean, val canRemove: Boolean,
     val reference: Boolean, val description: String?, val frame: Crop, val marks: List<PhotoMark>,
@@ -74,7 +93,7 @@ sealed interface PhotoAction {
     data object Cover : PhotoAction
     data class Move(val toReferences: Boolean) : PhotoAction
     data object Delete : PhotoAction
-    data class Draw(val shape: HistoryMarkupShape, val points: MarkPoints, val label: String? = null) : PhotoAction
+    data class Draw(val shape: HistoryMarkupShape, val points: MarkPoints, val label: String?, val id: String) : PhotoAction
     data class Adjust(val id: String, val points: MarkPoints?, val label: String?) : PhotoAction
 }
 
@@ -115,9 +134,14 @@ class PhotoAlbum(
     suspend fun details(id: String): PhotoDetails {
         val row = photo(id)
         val change = mayChange(row)
+        // These are also the numbers and the paint order in the viewer, as in PhotoMarkupService.GetForPhotosAsync.
+        val zone = kotlinx.datetime.TimeZone.currentSystemDefault()
+        val visibleMarks = marks(id).mapNotNull { raw ->
+            mark(raw)?.let { timestamp(raw.data.webField("createdAt").string, zone) to it }
+        }.sortedBy { it.first }.map { it.second }
         return PhotoDetails(row.data.text("updatedAt").orEmpty(), store.find(owner)?.data?.idAt("coverPhotoId"),
             change, change && row.data.idAt("receivedHistoryId") == null, row.data.bool("isReference") == true,
-            row.data.text("description"), row.data.photoCrop() ?: Crop(), marks(id).mapNotNull(::mark))
+            row.data.text("description"), row.data.photoCrop() ?: Crop(), visibleMarks)
     }
 
     /** Read again under the same lock as a pull. Only the metadata and dependent history lines change. */
@@ -156,7 +180,13 @@ class PhotoAlbum(
                 }
                 is PhotoAction.Draw -> {
                     require(editor)
-                    val added = markup.add(id, action.shape, action.points)
+                    val markId = requireNotNull(guid(action.id))
+                    // An interrupted save can leave the same draft on screen after its mark was committed.
+                    store.find(RecordKey(owner.space, "photoMarkups", markId))?.let { saved ->
+                        require(saved.isDeleted() || saved.data.idAt("photoId") == id)
+                        return@withPullLock // Keep later edits or a deletion; don't create another mark.
+                    }
+                    val added = HistoryPhotoMarkup(c.copy(newId = { markId }), role).add(id, action.shape, action.points)
                     if (added.writes.isEmpty()) return@withPullLock
                     writes += added.writes
                     if (!action.label.isNullOrBlank()) {
@@ -169,7 +199,7 @@ class PhotoAlbum(
                         if (action is PhotoAction.Describe) {
                             val original = row.data.text("description")
                             val next = photoCaption(action.text)
-                            if (next == original) return@withPullLock
+                            if (next == original || next.orEmpty() == expected) return@withPullLock
                             verify(original.orEmpty())
                             put("description", JsonPrimitive(next))
                         } else {
@@ -184,7 +214,8 @@ class PhotoAlbum(
                     writes += edit(row, fields, c)
                 }
                 PhotoAction.Cover -> {
-                    require(!reference)
+                    require(editor && !reference)
+                    if (cover == id) return@withPullLock
                     verify(cover.orEmpty())
                     choose(id)
                 }

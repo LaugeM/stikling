@@ -91,24 +91,57 @@ class PhotoAlbumTest {
         assertTrue(store.find(entry.key)!!.isDeleted())
     }
 
+    @Test fun aHelperDeletesTheirOwnPictureFromSomeoneElsesEntryWithoutChangingTheEntry() = runTest {
+        val others = record("timeline", 5,
+            """"subjectId":"${id(1)}","kind":"Note","createdBy":"${id(7)}","photoIds":["${id(2)}"]""")
+        val store = Store(plant, photo(2), others, entry)
+        val album = store.album(CollectionRole.Helper)
+        assertTrue(album.details(id(2)).canRemove)
+        album.change(PhotoAction.Delete)
+        assertTrue(store.find(photo(2).key)!!.isDeleted())
+        assertEquals(others, store.find(others.key))
+        assertEquals(plant, store.find(plant.key))
+        // Cleaning the helper's own now-empty line is allowed, in the same commit.
+        assertTrue(store.find(entry.key)!!.isDeleted())
+        assertEquals(1, store.commits)
+    }
+
     @Test fun protectsNewerEditsAndReceivedPhotos() = runTest {
         val store = Store(plant, photo(2, ""","receivedHistoryId":"${id(6)}","frame":{"future":true}"""))
         val album = store.album()
         assertFalse(album.details(id(2)).canRemove)
         assertFailsWith<IllegalArgumentException> { album.change(PhotoAction.Move(true)) }
         assertFailsWith<IllegalArgumentException> { album.change(PhotoAction.Delete) }
-        album.change(PhotoAction.Frame(Crop(.25, .75, 2.0)))
-        assertFailsWith<PhotoChanged> { album.change(PhotoAction.Describe("fresh")) }
-        album.change(PhotoAction.Describe("  fresh  "), album.details(id(2)).version)
+        album.change(PhotoAction.Frame(Crop(.25, .75, 2.0)), album.details(id(2)).frame.toString())
+        val received = store.find(photo(2).key)!!
+        store.records[received.key] = received.edit(received.data.setEdits("description", JsonPrimitive("From another device")))
+        assertFailsWith<PhotoChanged> { album.change(PhotoAction.Describe("fresh"), "") }
+        album.change(PhotoAction.Describe("  fresh  "), album.details(id(2)).description.orEmpty())
         assertEquals("fresh", album.details(id(2)).description)
         assertEquals(JsonPrimitive(true), store.find(photo(2).key)!!.data.obj("frame")["future"])
+    }
+
+    @Test fun savedArrowPointsAtTheFirstHandleInEitherDirection() = runTest {
+        val store = Store(plant, photo(2))
+        val album = store.album()
+        album.change(PhotoAction.Draw(HistoryMarkupShape.Arrow, MarkPoints(.25, .75, .75, .75), "Root", id(10)))
+        val mark = album.details(id(2)).marks.single()
+        // The actual drawing uses this geometry on the fitted image, not the surrounding square.
+        val head = mark.points.arrowHead(200.0, 100.0, 12.0)
+        assertEquals(ImagePoint(50.0, 75.0), head.tip)
+        assertEquals(ImagePoint(62.0, 69.0), head.wingA)
+        assertEquals(ImagePoint(62.0, 81.0), head.wingB)
+        album.change(PhotoAction.Adjust(mark.id, MarkPoints(.25, .75, .25, .25), "Root"), mark.version)
+        val turned = album.details(id(2)).marks.single().points.arrowHead(200.0, 100.0, 12.0)
+        assertEquals(ImagePoint(50.0, 75.0), turned.tip)
+        assertEquals(setOf(ImagePoint(44.0, 63.0), ImagePoint(56.0, 63.0)), setOf(turned.wingA, turned.wingB))
     }
 
     @Test fun annotationsAreSeparateFromTheImage() = runTest {
         val store = Store(plant, photo(2))
         val album = store.album()
         val points = MarkPoints(.1, .2, .5, .6)
-        album.change(PhotoAction.Draw(HistoryMarkupShape.Circle, points))
+        album.change(PhotoAction.Draw(HistoryMarkupShape.Circle, points, null, id(10)))
         val mark = album.details(id(2)).marks.single()
         album.change(PhotoAction.Adjust(mark.id, points.copy(x1 = .2), "New"), mark.version)
         val moved = album.details(id(2)).marks.single()
@@ -149,6 +182,63 @@ class PhotoAlbumTest {
         assertEquals(plant, store.find(plant.key))
         assertEquals(entry, store.find(entry.key))
         assertEquals(photo(2), store.find(photo(2).key))
+    }
+
+    @Test fun savingAnUntouchedCaptionAfterASyncKeepsTheNewTextWithoutAsking() = runTest {
+        val store = Store(plant, photo(2, ""","description":"Before""""))
+        val album = store.album()
+        val shown = album.details(id(2)).description!!
+        val synced = photo(2, ""","description":"From another device"""")
+        store.records[synced.key] = synced
+        album.change(PhotoAction.Describe(shown), shown)
+        assertEquals(synced, store.find(synced.key))
+        assertEquals(0, store.commits)
+    }
+
+    @Test fun confirmingAnAlreadyChosenCoverDoesNotPromptOrWriteAgain() = runTest {
+        val store = Store(plant, photo(2))
+        // The confirmation was opened before another device chose the same photo.
+        store.album().change(PhotoAction.Cover, id(6))
+        assertEquals(plant, store.find(plant.key))
+        assertEquals(0, store.commits)
+    }
+
+    @Test fun retryingTheSameDrawingAfterAnInterruptedSaveDoesNotDuplicateIt() = runTest {
+        val store = Store(plant, photo(2))
+        val album = store.album()
+        var next = 30
+        val live = context.copy(newId = { id(++next) })
+        val draw = PhotoAction.Draw(HistoryMarkupShape.Circle, MarkPoints(.25, .6, .35, .6), "Root", id(20))
+        album.save(id(2), draw, "", live, false) { true }
+        val original = store.list(space, "photoMarkups").single()
+        // The first transaction committed before the viewer acknowledged it. Next entry into Save must be a no-op.
+        store.album().save(id(2), draw, "", live, false) { true }
+        assertEquals(listOf(original), store.list(space, "photoMarkups"))
+        assertEquals(1, store.commits)
+        // Another device deleted that exact mark. A replay neither revives it nor adds a lookalike.
+        val removed = original.edit(original.data.setEdits("deletedAt", JsonPrimitive(version)))
+        store.records[removed.key] = removed
+        store.album().save(id(2), draw, "", live, false) { true }
+        assertEquals(listOf(removed), store.list(space, "photoMarkups"))
+        assertEquals(1, store.commits)
+    }
+
+    @Test fun comparisonKeepsTheViewedPhotoActiveOnEitherSide() {
+        val older = PlantPicture(id(2), Instant.parse("2025-01-01T10:00:00Z"), null)
+        val newer = PlantPicture(id(3), now, null)
+        val ordered = comparison(listOf(newer, older))
+        assertEquals(PhotoPair(older.id, newer.id, true), firstPair(ordered, older.id))
+        assertEquals(PhotoPair(older.id, newer.id, false), firstPair(ordered, newer.id))
+    }
+
+    @Test fun theMarkPickerAndPaintLayerKeepCreationOrderInsteadOfRandomIds() = runTest {
+        fun drawing(n: Int, label: String, createdAt: String) = record("photoMarkups", n,
+            """"photoId":"${id(2)}","shape":"Circle","label":"$label","createdAt":"$createdAt"""")
+        val later = drawing(10, "Later", "2026-03-03T07:15:00Z")
+        val earlier = drawing(11, "Earlier", "2026-03-03T08:30:00+02:00")
+        val store = Store(plant, photo(2), later, earlier) // RecordStore lists by id, not date.
+        assertEquals(listOf("Earlier", "Later"), store.album().details(id(2)).marks.map { it.label })
+        assertEquals(0, store.commits)
     }
 
     @Test fun followsWebViewerExamples() = runTest {

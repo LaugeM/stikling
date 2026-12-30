@@ -37,7 +37,7 @@ internal fun ColumnScope.ComparePhotos(
     }
     var left by rememberSaveable { mutableStateOf(start.first) }
     var right by rememberSaveable { mutableStateOf(start.second) }
-    var first by rememberSaveable { mutableStateOf(true) }
+    var first by rememberSaveable { mutableStateOf(start.firstActive) }
     var sliding by rememberSaveable { mutableStateOf(false) }
     var split by rememberSaveable { mutableFloatStateOf(.5f) }
     val a = ordered.find { it.id == left } ?: ordered.first()

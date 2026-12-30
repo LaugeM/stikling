@@ -26,6 +26,7 @@ import app.stikling.core.photos.*
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.timeline.*
 import kotlin.math.roundToInt
+import kotlin.uuid.Uuid
 
 @Composable
 private fun Position(label: Int, value: Double, range: ClosedFloatingPointRange<Float> = 0f..1f, change: (Double) -> Unit) {
@@ -78,11 +79,11 @@ internal fun BoxScope.MarkLayer(marks: List<PhotoMark>) {
                 val stroke = if (color == Color.Black) 5.dp.toPx() else 2.dp.toPx()
                 if (mark.shape == HistoryMarkupShape.Circle) drawCircle(color, length, a, style = Stroke(stroke))
                 else {
-                    val head = (b - a) * (minOf(16.dp.toPx(), length * .35f) / length)
-                    val wing = Offset(head.y, -head.x) * .5f
-                    drawLine(color, a, b, stroke)
-                    drawLine(color, a + head + wing, a, stroke)
-                    drawLine(color, a + head - wing, a, stroke)
+                    val head = p.arrowHead(size.width.toDouble(), size.height.toDouble(), 16.dp.toPx().toDouble())
+                    fun ImagePoint.offset() = Offset(x.toFloat(), y.toFloat())
+                    drawLine(color, b, head.tip.offset(), stroke)
+                    drawLine(color, head.wingA.offset(), head.tip.offset(), stroke)
+                    drawLine(color, head.wingB.offset(), head.tip.offset(), stroke)
                 }
             }
         }
@@ -107,6 +108,8 @@ internal fun ColumnScope.MarkPhoto(
 ) {
     var shape by rememberSaveable { mutableStateOf(HistoryMarkupShape.Circle) }
     var selected by rememberSaveable { mutableStateOf("") }
+    // This id crosses recreation with the draft, even if its first save never returned to the viewer.
+    var drawingId by rememberSaveable { mutableStateOf(Uuid.random().toString()) }
     var version by rememberSaveable { mutableStateOf("") }
     var label by rememberSaveable { mutableStateOf("") }
     var x1 by rememberSaveable { mutableDoubleStateOf(.5) }
@@ -115,6 +118,7 @@ internal fun ColumnScope.MarkPhoto(
     var y2 by rememberSaveable { mutableDoubleStateOf(.5) }
     fun select(mark: PhotoMark) {
         resetConflict()
+        if (mark.id.isEmpty()) drawingId = Uuid.random().toString()
         shape = mark.shape
         selected = mark.id
         version = mark.version
@@ -187,7 +191,7 @@ internal fun ColumnScope.MarkPhoto(
             label = { Text(stringResource(R.string.viewer_label)) })
         FlowRow {
             Button({
-                val action = if (selected.isEmpty()) PhotoAction.Draw(shape, points, label)
+                val action = if (selected.isEmpty()) PhotoAction.Draw(shape, points, label, drawingId)
                     else PhotoAction.Adjust(selected, points, label)
                 save(action, version)
             }, enabled = enabled && !gone && points.drawable(shape)) { Text(stringResource(if (removing) R.string.viewer_save else confirm)) }
