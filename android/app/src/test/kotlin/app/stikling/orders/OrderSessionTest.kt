@@ -65,6 +65,11 @@ class OrderSessionTest {
         val backup = app.stikling.core.backup.BackupFile(exportedAt = TodayRecords.now, lists = mapOf("files" to listOf(record.data)))
         assertEquals(record.data, app.stikling.core.backup.BackupFile.read(backup.json(), TimeZone.UTC).records("files").single())
         store.put("files", record.json.dropLast(1) + ""","future":{"field":12}}""")
+        assertEquals(null, files.rename(id(1), receipt.id, receipt.name, "New.pdf"))
+        assertEquals("New.pdf", files.rename(id(1), receipt.id, receipt.name, "Mine.pdf"))
+        assertEquals("New.pdf", files.list(id(1)).single().name)
+        assertEquals(null, files.rename(id(1), receipt.id, "New.pdf", "Mine.pdf"))
+        assertTrue(files.read(id(1), receipt.id) { error("Already here") }!!.contentEquals(pdf))
         fails = true
         assertTrue(runCatching { files.delete(id(1), receipt.id) }.isFailure)
         assertTrue(media.hasFile(space, receipt.id))

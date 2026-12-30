@@ -80,6 +80,25 @@ internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, data: Order
             }
         }
     }
+    var copying by rememberSaveable { mutableStateOf<String?>(null) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var original by rememberSaveable { mutableStateOf("") }
+    var draft by rememberSaveable { mutableStateOf("") }
+    var newer by rememberSaveable { mutableStateOf<String?>(null) }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val id = copying
+        copying = null
+        val uri = result.data?.data
+        if (result.resultCode == android.app.Activity.RESULT_OK && id != null && uri != null) {
+            run(R.string.order_file_copy_failed) {
+                withContext(Dispatchers.IO) {
+                    val bytes = checkNotNull(model.files().read(order.id, id) { model.fetchFile(id) })
+                    check(model.current())
+                    checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(bytes) }
+                }
+            }
+        }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { chosen ->
         model.addFiles(order.id, chosen)
     }
@@ -120,8 +139,56 @@ internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, data: Order
                         added?.let { days.date(it, model.today) }).joinToString(" · "))
                 }
             }
+        }
+        Buttons {
+            QuietButton(stringResource(R.string.order_file_copy), !busy, {
+                copying = file.id
+                try {
+                    save.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = file.contentType ?: "application/octet-stream"
+                        putExtra(Intent.EXTRA_TITLE, file.name.substringAfterLast('/').substringAfterLast('\\'))
+                    })
+                } catch (_: RuntimeException) {
+                    copying = null
+                    error = R.string.order_file_copy_failed
+                }
+            })
+            if (canEdit) QuietButton(stringResource(R.string.order_file_rename), !busy, {
+                editing = file.id
+                original = file.name
+                draft = file.name
+                newer = null
+                error = 0
+            })
             if (canEdit) QuietButton(stringResource(R.string.problems_app_delete), !busy, { deleting = file.id }, danger = true)
         }
+    }
+    val id = editing
+    if (canEdit && id != null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { if (!working) editing = null },
+            title = { Text(stringResource(R.string.order_file_rename)) },
+            text = {
+                Column {
+                    Field(stringResource(R.string.order_file_name), draft, {
+                        if (!working && it.length <= 200) draft = it
+                    })
+                    newer?.let { Text(stringResource(R.string.order_file_changed, it)) }
+                    if (error != 0) ProblemLine(stringResource(error))
+                }
+            },
+            confirmButton = {
+                QuietButton(stringResource(R.string.page_form_save), !busy && draft.isNotBlank(), {
+                    run(R.string.order_file_rename_failed) {
+                        val expected = newer ?: original
+                        newer = withContext(Dispatchers.IO) { model.files().rename(order.id, id, expected, draft) }
+                        if (newer == null) editing = null
+                    }
+                })
+            },
+            dismissButton = { QuietButton(stringResource(R.string.cancel), !busy, { editing = null }) },
+        )
     }
     if (canEdit && files.size < FileRules.MAX_FILES_PER_RECORD) {
         SecondaryButton(stringResource(R.string.order_file_add), !working && model.addingTo == null, {

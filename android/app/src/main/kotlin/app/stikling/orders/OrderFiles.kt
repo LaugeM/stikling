@@ -67,6 +67,20 @@ internal class OrderFiles(
         saved()
     }
 
+    /** Returns the newer name for confirmation when another edit got there first. */
+    suspend fun rename(order: String, id: String, expected: String, name: String): String? =
+        store.saveWrites({ current() && active.canEdit }, saved, ::OrderGoneException) {
+            val files = rows(order)
+            val rules = rules()
+            val latest = rules.forOrder(files, order).single { it.id == id }.name
+            if (latest != expected && latest != name.trim()) emptyList() to latest
+            else {
+                val change = rules.rename(files, id, name)
+                check(change.renamed)
+                change.writes to null
+            }
+        }.second
+
     suspend fun delete(order: String, id: String) {
         media.withSpaceLock(space) {
             store.saveWrites(checkCurrent = ::checkEditor, gone = ::OrderGoneException, persist = { records ->

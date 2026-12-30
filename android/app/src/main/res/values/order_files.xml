@@ -9,4 +9,10 @@
     <string name="order_file_unavailable">Could not open the file. Check your connection and that you have an app for this file type.</string>
     <string name="order_file_delete_failed">Could not delete the file. Try again.</string>
     <string name="order_file_full">An order can have up to 20 files. Remove a file to add another.</string>
+    <string name="order_file_copy">Save a copy</string>
+    <string name="order_file_rename">Rename</string>
+    <string name="order_file_name">File name</string>
+    <string name="order_file_changed">The name has changed to “%1$s”. Save to replace it with your name.</string>
+    <string name="order_file_copy_failed">Could not save a copy. Check that the file is available and the device has room.</string>
+    <string name="order_file_rename_failed">Could not rename the file. Check that it is still on the order.</string>
 </resources>
