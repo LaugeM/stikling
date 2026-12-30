@@ -1,12 +1,16 @@
 package app.stikling.catalogueprint
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.*
 import app.stikling.R
 import app.stikling.account.Login
+import app.stikling.plants.PlantsScreen
+import app.stikling.today.TodayUi
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
@@ -77,6 +81,55 @@ class CatalogueScreenTest {
         ui.onNode(hasText("Price") and isToggleable()).assertIsOn()
         Assert.assertTrue(printRows().all { it.price == "25.25" && it.number == null && it.botanical == null })
         Assert.assertEquals(2, sent.get().lines.filterIsInstance<CataloguePaperLine.Total>().size)
+    }
+
+    @Test fun aRoomCatalogueWithAnOldNullEntryNeverSendsOtherRoomsToThePrinter() {
+        seed(1)
+        val privateRoom = "abcdef00-1234-4567-89ab-000000000033"
+        val privatePlant = "abcdef00-1234-4567-89ab-000000000057"
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                RawRecord.read(space, "places", """{"id":"$room","name":"Kitchen","RoundOrder":[null,"$privatePlant"]}"""),
+                RawRecord.read(space, "places", """{"id":"$privateRoom","name":null,"roundOrder":[null]}"""),
+                RawRecord.read(space, "plants", """{"id":"$privatePlant","nickname":"Private office plant","placeId":"$privateRoom"}"""),
+            ))
+        }
+        show(roomId = room)
+        restart.turn()
+        await("Columns")
+        Assert.assertEquals(listOf("Plant 1"), printRows().map { it.name })
+        restart.stop()
+        restart.start()
+        await("Columns")
+        Assert.assertEquals(listOf("Plant 1"), printRows().map { it.name })
+    }
+
+    @Test fun aPlantThatBecameUnreadableCannotBeLeftOutOfThePrintSilently() {
+        seed(1)
+        val application = app
+        ui.waitUntil(15000) {
+            ui.onAllNodes(isRoot()).fetchSemanticsNodes()
+            application.sync.state.value.active?.space == space
+        }
+        restart.show {
+            val sync by application.sync.state.collectAsState()
+            val view by application.collectionView.collectAsState()
+            CompositionLocalProvider(LocalCataloguePrint provides { _, _, adapter -> sent.set(adapter) }) {
+                StiklingApp(application.account, TodayUi.Loading, sync, {}, view,
+                    plants = { add, added -> PlantsScreen(application, view, add, added) },
+                    onStartRound = {}, systemColours = false, systemColoursAvailable = false, onSystemColoursChanged = {})
+            }
+        }
+        ui.onNodeWithText("More").performClick()
+        ui.onNodeWithText("Print a catalogue").performScrollTo().performClick()
+        await("Columns")
+        // The store changes after the preview. Exercise the reread at the real Print button.
+        val changed = RawRecord.read(space, "plants",
+            """{"id":"abcdef00-1234-4567-89ab-000000000057","nickname":"Still mine","status":"future-status"}""")
+        runBlocking { app.records.open().saveLocal(listOf(changed)) }
+        ui.onNodeWithText("Print or save as PDF").performScrollTo().performClick()
+        await(app.getString(R.string.catalogueprint_print_failed))
+        Assert.assertNull(sent.get())
     }
 
     @Test fun viewerCanPrintButCannotAdd() {

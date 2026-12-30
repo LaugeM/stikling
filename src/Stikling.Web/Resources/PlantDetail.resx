@@ -77,6 +77,14 @@
     <value>Does it still have buds? Last marked on {0}.</value>
     <comment>{0} is a date.</comment>
   </data>
+  <data name="StillInBudIn" xml:space="preserve">
+    <value>Does it still have buds? Last marked in {0}.</value>
+    <comment>{0} is the month or year entered without a day.</comment>
+  </data>
+  <data name="StillInFlowerIn" xml:space="preserve">
+    <value>Still in flower? Last marked in {0}.</value>
+    <comment>{0} is the month or year entered without a day.</comment>
+  </data>
   <data name="StillInFlower" xml:space="preserve">
     <value>Still in flower? Last marked on {0}.</value>
     <comment>{0} is a date.</comment>

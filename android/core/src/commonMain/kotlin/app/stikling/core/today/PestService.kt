@@ -49,6 +49,13 @@ private class PlanProgress(val case: PestCase, treatments: List<PestTreatment>) 
 }
 
 object PestService {
+    /** Same progress as the case page, read again when acting on a step another device may have finished. */
+    fun isCurrentStep(case: PestCase, treatments: List<PestTreatment>, stepId: String, round: Int): Boolean {
+        if (case.isDeleted || !case.planRunning) return false
+        val progress = PlanProgress(case, treatments.filter { !it.isDeleted && it.caseId == case.id })
+        return progress.round == round && progress.step?.id.equals(stepId, ignoreCase = true)
+    }
+
     /** A plan that doesn't repeat was started, and every step has a treatment or a skip. */
     internal fun planFinished(case: PestCase, treatments: List<PestTreatment>): Boolean {
         if ((case.planRepeatAfterDays ?: 0) > 0 || case.planStartedOn == null || case.planSteps.isEmpty()) return false

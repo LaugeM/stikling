@@ -734,6 +734,36 @@ public class PropagationServiceTests
         Assert.DoesNotContain(plants.Plants.Values, p => p.FromPropagationId == corms.Id);
     }
 
+    [Theory]
+    [InlineData("da", true, "Knold, givet videre efter 2 dage.", "givet videre")]
+    [InlineData("en", true, "Corm, passed on after 2 days.", "passed on")]
+    [InlineData("da", false, "Knold, givet videre efter 2 dage.", "givet videre")]
+    [InlineData("en", false, "Corm, passed on after 2 days.", "passed on")]
+    public async Task A_gift_and_a_sale_share_the_same_neutral_card_text(string lang, bool sold, string line, string caption)
+    {
+        var corms = service.StartFrom(parent);
+        corms.Type = PropagationType.Corm;
+        corms.StartedOn = Today.AddDays(-2);
+        await service.CreateAsync(corms, Label);
+        await service.GiveAwayAsync(corms, 1, "Synthetic recipient", soldFor: sold ? 97m : null);
+
+        var stored = propagations.Propagations[corms.Id];
+        Assert.Equal(1, stored.GivenAwayCount);
+        Assert.Equal(PropagationStage.Done, stored.Stage);
+        Assert.Equal(0, stored.PottedUpCount);
+        Assert.Equal(sold ? 97m : (decimal?)null, HistoryOf(corms.Id).Single(e => e.Event == TimelineEvent.GaveAway).Price);
+
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(lang);
+            var card = Stikling.Core.Sharing.ShareCardText.ForPropagation(stored, null, Today);
+            Assert.Equal(line, card.Line);
+            Assert.Equal(new Stikling.Core.Sharing.ShareFigure(1, caption), card.Figure);
+        }
+        finally { System.Globalization.CultureInfo.CurrentUICulture = before; }
+    }
+
     [Fact]
     public async Task Selling_cuttings_writes_the_sale_line_and_keeps_the_price_and_count_on_the_entry()
     {

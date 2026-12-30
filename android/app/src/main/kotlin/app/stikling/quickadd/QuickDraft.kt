@@ -1,6 +1,6 @@
 package app.stikling.quickadd
 
-import app.stikling.core.model.Place
+import app.stikling.core.model.placeForList
 import app.stikling.core.model.RecordReader
 import app.stikling.core.names.EverydayNameBook
 import app.stikling.core.quickadd.QuickPlant
@@ -72,7 +72,7 @@ internal class QuickBatch(private val session: TransferSession, private val file
 
     suspend fun places(): Places {
         check(session.active.canEdit)
-        return Places(session.store.list(space, "places").mapNotNull { reader.decode<Place>(it.data, keepMerges = true) })
+        return Places(session.store.list(space, "places").mapNotNull { reader.placeForList(it.data) })
     }
 
     suspend fun preview(draft: QuickDraft): List<QuickPlant> {

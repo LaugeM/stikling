@@ -4,13 +4,22 @@
       "month": "2026-12",
       "lines": [
         {
+          "text": "I dag viser et gammelt billede af en plante ved siden af det nyeste og markerer planternes årsdage. I december kan du åbne dit år med dine planter eller skjule det for denne sæson."
+        },
+        {
           "text": "Under Samlingsnumre i Indstillinger kan du se hvilke planter der får et nummer, og hvilke stiklinger der får et bogstav. Intet ændres før du siger ja."
+        },
+        {
+          "text": "Med Ryd filtre på stiklingelisten ser du igen alle de stiklinger der er i gang, også efter en søgning."
         },
         {
           "text": "Du kan nu i appen markere når en plante har knopper, blomstrer eller er færdig, tilføje tidligere blomstringer og skrive nye blade ned med billeder. Åbn menuen på plantens eller stiklingens side."
         },
         {
           "text": "Guiderne, Hjælp og denne side er nu i appen, så du kan læse dem uden forbindelse. Du finder dem under Mere."
+        },
+        {
+          "text": "Hvis du kun har angivet måneden eller året for en blomstring, viser påmindelsen ikke længere en bestemt dag."
         },
         {
           "text": "Doser, vand, jordblandinger og priser vises nu med komma. Du kan skrive både komma og punktum."
@@ -24,6 +33,9 @@
         {
           "text": "Guiden om at tage en stikling fortæller nu hvad det kan skyldes at en stikling ikke slår rødder, og hvilke planter der kan vokse frem af et blad uden knude.",
           "page": "guides/taking-a-cutting"
+        },
+        {
+          "text": "Fortryder du en vanding på en runde, bliver gødningen fra samme vanding nu også fortrudt."
         },
         {
           "text": "Står der cf., aff. eller sp. i navnet, kan du nu notere hvornår og hvordan du tjekkede det, og tilføje et billede. Du kan se alle dine tjek på plantens side."
@@ -78,6 +90,9 @@
           "text": "Et problem viser nu hvad der skete med planten i de 30 dage før det begyndte."
         },
         {
+          "text": "Vælg under Velkommen tilbage hvornår du holdt op med at logge vanding, så de tidligere vandinger stadig tæller."
+        },
+        {
           "text": "Dine egne felter kan rumme et link, og i et valgfelt kan du vælge flere, fx de måneder en plante blomstrer i."
         },
         {
@@ -119,6 +134,9 @@
           "text": "Giv planter der kræver en ekstra hånd, et mærke som højt oppe eller tung."
         },
         {
+          "text": "Har du mistet overblikket over vandingen, kan du lade appen regne fra i dag."
+        },
+        {
           "text": "Med \"Bare én plante\" får du én plante at se til."
         },
         {
@@ -142,6 +160,9 @@
         },
         {
           "text": "Guider slutter nu med en kort liste over sider på andre websteder. De åbner i browseren og kræver forbindelse."
+        },
+        {
+          "text": "Du kan nu vedhæfte en kvittering, et plantemærke eller et plejekort til en bestilling, som billede eller PDF."
         },
         {
           "text": "Del din samling: inviter andre til at se, logge pleje eller redigere, og åbn samlinger som andre deler med dig."
@@ -177,7 +198,7 @@
           "text": "Log en udsætning af rovmider eller andre nyttedyr på en sag, med datoen, adskilt fra sprøjtning."
         },
         {
-          "text": "Skriv hvilket vand en plante får: postevand, demineraliseret vand eller regnvand. Det vises på plantesitterarket."
+          "text": "Skriv hvilket vand en plante får: postevand, demineraliseret vand eller regnvand. Det vises på Vand planter og på plantesitterarket."
         },
         {
           "text": "Vej en potte når den er tør og lige efter vanding, så du eller en plantesitter kan tjekke den ved at løfte den."
@@ -235,8 +256,8 @@
           "page": "settings/public-page"
         },
         {
-          "text": "Guider til de almindelige skadedyr: sådan kender du dem fra hinanden, med billeder, og de måder man behandler dem på.",
-          "page": "guides"
+          "text": "Guider til de almindelige skadedyr: sådan kender du dem fra hinanden, med billeder, og de måder man behandler dem på. De åbner fra en sag.",
+          "page": "pests"
         },
         {
           "text": "Guider: korte vejledninger i at tage en stikling, flytte en plante til semi-hydro, vande med væge og blande jord. De virker uden forbindelse og siger hvor de kommer fra.",
@@ -312,6 +333,9 @@
         },
         {
           "text": "Et bladlog til brogede planter: skriv hvert nyt blad op med et billede og hvor broget det er, og se hvornår en plante begynder at blive grøn igen."
+        },
+        {
+          "text": "På Vand planter hedder gødningen øverst nu Gødning til de andre, og der står hvor mange planter der får deres egen gødning."
         },
         {
           "text": "Planteordbogen har fået alle kaktusser og sukkulenter fra Kews liste med og flere sorter.",

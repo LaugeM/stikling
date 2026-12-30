@@ -1,11 +1,10 @@
 package app.stikling.share
 
 import android.content.Context
+import java.io.File
+import kotlinx.serialization.json.*
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.datetime.LocalDate
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -17,6 +16,30 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], qualifiers = "en-rGB")
 class CardWordsTest {
     private val en get() = ApplicationProvider.getApplicationContext<Context>().cardText()
+
+    @Test fun cardOutcomesMatchTheWebInEnglish() = checkOutcomes("en")
+
+    @Test
+    @Config(qualifiers = "da-rDK")
+    fun cardOutcomesMatchTheWebInDanish() = checkOutcomes("da")
+
+    private fun checkOutcomes(lang: String) {
+        val dir = checkNotNull(System.getenv("STIKLING_GOLDEN_VECTORS"))
+        val cases = Json.parseToJsonElement(File(dir, "share-card-outcomes.json").readText())
+            .jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+            .filter { it.getValue("input").jsonObject.getValue("lang").jsonPrimitive.content == lang }
+        check(cases.isNotEmpty())
+        val text = ApplicationProvider.getApplicationContext<Context>().cardText()
+        for (case in cases) {
+            val input = case.getValue("input").jsonObject
+            val expected = case.getValue("expected").jsonObject
+            val day = LocalDate.parse(input.getValue("today").jsonPrimitive.content)
+            val actual = cardWords(input.getValue("data").jsonObject, true, day, null, null, 0, text)
+            assertEquals(case.getValue("name").jsonPrimitive.content,
+                CardWords(expected["line"]?.jsonPrimitive?.contentOrNull,
+                    expected["number"]?.jsonPrimitive?.intOrNull, expected["caption"]?.jsonPrimitive?.contentOrNull), actual)
+        }
+    }
 
     @Test fun pairUsesWholeMonthsAndYearsAndOmitsTheSameDay() {
         val start = LocalDate(2023, 1, 31)
@@ -123,7 +146,7 @@ class CardWordsTest {
     }
 
     @Test fun donePropagationWithoutSignShowsPottedUpAfter() {
-        val data = propagation(stage = "Done", finishedOn = "2024-07-01")
+        val data = propagation(stage = "Done", finishedOn = "2024-07-01", pottedUpCount = 1)
         val result = cardWords(data, true, LocalDate(2024, 7, 5), null, null, 0, en)
         assertEquals("Cutting, potted up after 30 days in soil.", result.line)
         assertEquals(30, result.number)
@@ -159,7 +182,7 @@ class CardWordsTest {
     }
 
     @Test fun donePropagationWithoutFinishedOnHasNoFigure() {
-        val data = propagation(stage = "Done")
+        val data = propagation(stage = "Done", pottedUpCount = 1)
         val result = cardWords(data, true, LocalDate(2024, 7, 5), null, null, 0, en)
         assertEquals("Cutting, potted up in soil.", result.line)
         assertNull(result.number)

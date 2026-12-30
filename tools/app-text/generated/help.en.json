@@ -297,7 +297,7 @@
               "id": "shows-up-on-today",
               "question": "What shows up on Today?",
               "answer": [
-                "What needs doing from what you have saved: pest treatments that are due, anything you have flagged that has started, plants whose quarantine is up, problems you asked to look at again, propagations nobody has looked at for a week, plants to check for water, care you set to come back, orders on the way, notes coming back, and the monthly photo reminder if you have turned it on. Without an account it also reminds you to back up. While you are away or in quiet time, and on the day you are back, it shows less.",
+                "What needs doing from what you have saved: pest treatments that are due, anything you have flagged that has started, plants whose quarantine is up, problems you asked to look at again, propagations nobody has looked at for a week, plants to check for water, care you set to come back, orders on the way, notes coming back, and the monthly photo reminder if you have turned it on. Below the reminders, you can see an old photo next to the newest one, plants that have an anniversary, and your year with your plants in December. Without an account it also reminds you to back up. While you are away or in quiet time, and on the day you are back, it shows less.",
                 "A propagation without a nickname is listed as, for example, <b>Cutting of Monstera deliciosa</b>, so it isn't mistaken for the plant it came from. The line at the top counts your plants and the propagations going."
               ]
             },
@@ -312,7 +312,7 @@
               "id": "your-year",
               "question": "What is Your year?",
               "answer": [
-                "A set of pictures of your year with your plants: how many plants you added and where they came from, how your propagations did, the quickest one to root, the medium that worked best, the plant you photographed most, one plant's first and last photo of the year side by side, and a collage. Open it from <b>Your year</b> under More, or at the end of Today. Leave out the cards you don't want, and save or share the rest one at a time, all at once or as a video. Everything is made on your phone. Earlier years are there too. Plants that died that year are never put on a card."
+                "A set of pictures of your year with your plants: how many plants you added and where they came from, how your propagations did, the quickest one to root, the medium that worked best, the plant you photographed most, one plant's first and last photo of the year side by side, and a collage. Open it from <b>Your year</b> under More, or at the end of Today. In December it also shows up on Today by itself, until the middle of January. You can hide it for the season. Leave out the cards you don't want, and save or share the rest one at a time, all at once or as a video. Everything is made on your phone. Earlier years are there too. Plants that died that year are never put on a card."
               ],
               "opens": [
                 "year"
@@ -322,7 +322,7 @@
               "id": "go-round-room",
               "question": "How do I go round a room?",
               "answer": [
-                "Tap <b>Start the round</b> on Today for the plants to check now. To go round one room, open it from <b>Rooms</b> under More, then its map, and tap <b>Go round from here</b>. Each plant gets a card with its photo, a meter reading, <b>Watered</b>, <b>Looked over</b> or <b>Skip</b>. The propagations come after the plants. A plant marked as needing a hand says so on its card.",
+                "Tap <b>Start the round</b> on Today and choose a room and <b>One plant at a time</b>. You can also open a room from <b>Rooms</b> under More, then its map, and tap <b>Go round from here</b>. Each plant gets a card with its photo, a meter reading, <b>Watered</b>, <b>Looked over</b> or <b>Skip</b>. The propagations come after the plants. A plant marked as needing a hand says so on its card.",
                 "<b>Looked over</b> goes on the plant's history, and tells the watering reminder that the plant isn't ready yet. You can leave halfway. There is a switch to leave out plants that need a hand.",
                 "The screen stays on while you go round, so the phone doesn't lock between plants. The same goes for stocktaking, the plant-sitter sheet and mixing a batch. You can turn it off with <b>Keep the screen on during a round</b> in Settings."
               ]
@@ -338,7 +338,7 @@
               "id": "daily-round",
               "question": "What is the daily round?",
               "answer": [
-                "Turn it on under <b>Daily round</b> in Settings. Today then suggests the room that has gone longest without anything logged on its plants and propagations, so you work round the home a room a day. A room you go round and skip every plant in stays suggested, since nothing was logged there. If you have set round days, it only shows on those days."
+                "Turn it on under <b>Daily round</b> in Settings. Today then suggests the room that has gone longest without anything logged on its plants and propagations, so you work round the home a room a day. Put it off to see another room, or skip it for the day. A room you go round and skip every plant in stays suggested, since nothing was logged there. If you have set round days, it only shows on those days."
               ]
             },
             {
@@ -371,17 +371,36 @@
           "title": "Watering on the day",
           "entries": [
             {
+              "id": "water-lot-plants-at-once",
+              "question": "How do I water a lot of plants at once?",
+              "answer": [
+                "Tap <b>Water plants</b> on Plants. You can also tap <b>Start the round</b> on Today and pick all plants, one room or the ones to check now. With several rooms, choose <b>All rooms</b> or tap the rooms in the order you want to walk them.",
+                "Pick <b>Meter</b> or <b>Feel the soil</b>. The reading or touch is a check, not a watering. Tap <b>Watered</b> only after watering. Cuttings in soil or bark come after the plants. For a reservoir, check the level before logging a refill.",
+                "<b>Feed for the rest</b> applies to plants that have no feed due. Pick a different feed or no feed beside an individual plant. <b>Undo</b> takes back the watering and the feed logged with it. <b>Done</b> shows what was watered."
+              ],
+              "opens": [
+                "water"
+              ]
+            },
+            {
               "id": "dont-have-moisture-meter",
               "question": "I don't have a moisture meter",
               "answer": [
-                "You don't need one. In the round, push a finger a few centimetres into the soil. If it is dry and you water the plant, tap <b>Watered</b>. If it is still damp, tap <b>Looked over</b>, and the watering reminder knows it isn't ready yet. The meter reading on the card is only for those who have one."
+                "On <b>Water plants</b>, pick <b>Feel the soil</b>. Push a finger a few centimetres into the soil and choose <b>Dry</b> or <b>Still damp</b>. For someone who can edit the collection, Still damp also puts off the watering reminder. A helper’s touch stays on this phone. A check never logs a watering by itself."
               ]
             },
             {
               "id": "check-pot-by-weight",
               "question": "Can I check a pot by its weight?",
               "answer": [
-                "Yes. Weigh the pot when the soil is dry and again just after watering, and put both in the plant's edit form, under <b>Watering</b>. Then anyone can lift the pot and tell which end it is closer to. The weights also go on the plant-sitter sheet. The app never tells you to water from a weight, it is only a way to check."
+                "Yes. Weigh the pot when the soil is dry and again just after watering, and put both in the plant's edit form, under <b>Watering</b>. Then anyone can lift the pot and tell which end it is closer to. The weights also go on the plant-sitter sheet. The app never tells you to water from a weight, it is only a way to check. On <b>Water plants</b> you can see the dry weight while checking the pot."
+              ]
+            },
+            {
+              "id": "lost-track-watering",
+              "question": "I haven't logged watering for ages. Will that confuse the reminders?",
+              "answer": [
+                "When Today welcomes you back after time away, you can say when you stopped logging watering for all your plants or one room. Pick the last watering you logged or a day. Gaps from then until today won’t affect the watering pace. If you start over from today, earlier waterings stay in the history."
               ]
             },
             {
@@ -451,7 +470,7 @@
               "id": "get-propagation-off-worth-look",
               "question": "How do I get a propagation off \"Worth a look\"?",
               "answer": [
-                "Add a note or a photo to it, log care on it, or move its stage. Anything on its history counts as looking at it."
+                "Add a note or a photo to it, log care on it, or move its stage. Anything on its history counts as looking at it. To leave it for later, tap <b>Put off</b> on the row. Pick tomorrow, three days or a week."
               ]
             },
             {
@@ -469,14 +488,28 @@
               "id": "photo-reminder",
               "question": "What is the photo reminder?",
               "answer": [
-                "Once a month, Today gets a row like <b>5 photos to take</b>, for the plants and propagations that haven't had a photo that month. It keeps every history growing. It is off until you turn on <b>Monthly photo reminder</b> in Settings."
+                "Once a month, the to-do list on Today gets a row like <b>5 photos to take</b>. Its <b>Start</b> button opens the plants and propagations that haven't had a photo that month, room by room, with a camera button on each. It keeps every history growing. The reminder is off until you turn it on in Settings."
+              ]
+            },
+            {
+              "id": "why-is-there-an-old-photo",
+              "question": "Why is there an old photo on Today?",
+              "answer": [
+                "When a plant has a photo taken on this day a year ago (or two or three), or six months ago, Today shows it next to the plant's newest photo, so you can see how much it has grown. The newest photo has to be at least 30 days newer, and only one plant is shown, the one with the longest gap. Tap <b>Before and after</b> to make a card of the two to share. The card says how long ago it was, like <b>A year ago today</b>. It goes away on its own tomorrow."
+              ]
+            },
+            {
+              "id": "what-anniversary-on-today",
+              "question": "What is the anniversary on Today?",
+              "answer": [
+                "When a plant has been with you another year, Today shows one line with the plants and how many years, for a week. It goes by the day you got the plant (<b>When you got it</b> on its form), so a plant with only a year there never gets one, and one with a month and no day gets it in the first week of that month. Dismiss hides the line until next year. It is not something to do, so it doesn't count in the number on the app icon."
               ]
             },
             {
               "id": "why-today-ask-if-plant",
               "question": "Why does Today ask if a plant has gone dormant?",
               "answer": [
-                "When a plant's growing season is set under <b>What it likes</b> on its form, Today asks around the time its rest usually starts. That is from November for a plant that rests in winter (May in the southern hemisphere), and from June for one that rests in summer (December in the south). If it went dormant earlier than that, Today asks earlier the next year. Plants without a season set are never asked, since most houseplants don't rest."
+                "When a plant's growing season is set under <b>What it likes</b> on its form, Today asks around the time its rest usually starts. That is from November for a plant that rests in winter (May in the southern hemisphere), and from June for one that rests in summer (December in the south). If it went dormant earlier than that, Today asks earlier the next year. <b>Not this year</b> stops asking until next season. Plants without a season set are never asked, since most houseplants don't rest."
               ],
               "related": [
                 "flag-something-later"
@@ -562,7 +595,7 @@
               "question": "Can the app remind me to feed or repot?",
               "answer": [
                 "Yes, with a care interval. Open <b>Care intervals</b> under More. Pick what it is, like fertilise, repot, prune or a kind of your own, and how often: every so many days, weeks, months or years. <b>Only part of the year</b> limits it, like April to October, or October to March over the new year. Then say who it covers: picked plants, a room, a tag like the one on your semi-hydro plants, the plants in LECA or PON, or all of them. A room, a tag or the plants in LECA or PON follows the plants, so one that is moved, tagged or put in LECA or PON later is covered from then on.",
-                "Today then lists what is due, grouped by what to do. Each plant is due one interval after the last time you logged it. A plant with nothing logged yet first comes up one interval after you set the interval, so a new one is quiet at first. Feeding stops while a plant is dormant and picks up when it wakes. If you have set round days, care comes up on the round day before it is due.",
+                "Today then lists what is due, grouped by what to do. Each plant is due one interval after the last time you logged it. A plant with nothing logged yet first comes up one interval after you set the interval, so a new one is quiet at first. Feeding stops while a plant is dormant and picks up when it wakes. If you have set round days, care comes up on the round day before it is due. Put one plant off until tomorrow, in three days or for a week without logging care.",
                 "Watering is never on an interval. The watering reminder learns how often each plant needs water from the waterings you log, and a fixed schedule would water a plant that isn't ready."
               ],
               "opens": [
@@ -594,7 +627,7 @@
               "id": "why-today-say-empty-outer",
               "question": "Why does Today say to empty the outer pot?",
               "answer": [
-                "A plant standing in an outer pot sits in the water that drains out after watering, and roots left in water for days can rot. An hour after you log a watering, Today asks you to tip it out, for plants with an outer pot where you don't keep water on purpose (standing in it or with a wick). Under <b>Remind me to empty the outer pot</b> in Settings you can change the wait or turn it off."
+                "A plant standing in an outer pot sits in the water that drains out after watering, and roots left in water for days can rot. An hour after you log a watering, Today asks you to tip it out, for plants with an outer pot where you don't keep water on purpose (standing in it or with a wick). Tap <b>Emptied</b> on the plant, or <b>All emptied</b> for the lot. Under <b>Remind me to empty the outer pot</b> in Settings you can change the wait or turn it off."
               ]
             }
           ]
@@ -613,7 +646,7 @@
               "id": "keep-track-semi-hydro-reservoir",
               "question": "How do I keep track of a semi-hydro reservoir?",
               "answer": [
-                "When you edit the plant, under <b>Watering</b>, <b>Fill reservoir to</b> is the height the water should come to, like 3 cm. It shows for a plant in LECA or PON, or one with water in its outer pot, and the sheet for a plant-sitter says it too. To note how full the reservoir is, tap <b>Care</b> on the plant's page and pick <b>Reservoir level</b>.",
+                "When you edit the plant, under <b>Watering</b>, <b>Fill reservoir to</b> is the height the water should come to, like 3 cm. It shows for a plant in LECA or PON, or one with water in its outer pot, and you can see it on <b>Water plants</b> and the sheet for a plant-sitter. To note how full the reservoir is, tap <b>Care</b> on the plant's page and pick <b>Reservoir level</b>.",
                 "To be reminded to flush, add an interval under <b>Care intervals</b> in More and pick <b>Plants in LECA or PON</b>. Plants moved to LECA or PON later are covered from then on."
               ],
               "guides": [
@@ -666,7 +699,7 @@
               "id": "flowering",
               "question": "How do I keep track of when a plant flowers?",
               "answer": [
-                "Open the plant's page, tap the three dots and choose <b>Flowering</b>. Mark that it has a spike or buds, that it is in flower, or that it is done, on the day or on an earlier one. Each stage goes on its history, and you can add a photo right after. A flowering from before you used the app can be added with just a month, under <b>Add a past flowering</b>. The plant's page shows a badge while it is in bud or in flower, and lists its flowerings. Tap one to remove a stage you marked by mistake."
+                "Open the plant's page, tap the three dots and choose <b>Flowering</b>. Mark that it has a spike or buds, that it is in flower, or that it is done, on the day or on an earlier one. Each stage goes on its history, and you can add a photo right after. A flowering from before you used the app can be added with just a month, under <b>Add a past flowering</b>. If you enter only a month or year, the reminder asking whether the plant is still in flower won't give a specific day. The plant's page shows a badge while it is in bud or in flower, and lists its flowerings. Tap one to remove a stage you marked by mistake."
               ]
             },
             {
@@ -1137,7 +1170,7 @@
               "id": "attach-files",
               "question": "Can I keep a receipt or a plant tag?",
               "answer": [
-                "With an order, yes. Open the order and tap <b>Add file</b>. That can be a receipt, a plant tag or a care card, as an image or a PDF. Each can be up to 10 MB, and each order holds 20. They show under <b>Files</b> on its page.",
+                "With an order, yes. Open the order and tap <b>Add file</b>. That can be a receipt, a plant tag or a care card, as an image or a PDF. Each can be up to 10 MB, and each order holds 20. They show under <b>Files</b> on its page. Tap one to open it, or use the menu on its row to rename it, save a copy to your device or delete it.",
                 "The files sync to your other devices, count toward the same 1 GB as your photos and are in backups."
               ]
             }
@@ -1310,7 +1343,7 @@
               "id": "water-change-reminder",
               "question": "Can I be reminded to change the water?",
               "answer": [
-                "Yes, for a propagation in water or on a corm riser. Set the number of days when you start it or edit it. When that many days have gone since the water was changed, or since it was started, it comes up on Today under <b>Change the water</b>. Leave the number empty and nothing is asked."
+                "Yes, for a propagation in water or on a corm riser. Set the number of days when you start it or edit it. When that many days have gone since the water was changed, or since it was started, it comes up on Today under <b>Change the water</b>. <b>Changed</b> logs it. Leave the number empty and nothing is asked."
               ],
               "guides": [
                 "taking-a-cutting"
@@ -1380,7 +1413,7 @@
               "id": "pollen-today",
               "question": "Why does Today show a plant in flower with pollen?",
               "answer": [
-                "When a plant has buds or is in flower and you keep pollen that is not used up from another plant of the same genus, Today shows both. <b>Record a cross</b> starts a cross with that plant as pod parent and the newest pollen filled in. Mark the pollen as used up when it is gone, and it stops showing."
+                "When a plant has buds or is in flower and you keep pollen that is not used up from another plant of the same genus, Today shows both. <b>Record a cross</b> starts a cross with that plant as pod parent and the newest pollen filled in. <b>Not this flowering</b> hides the card until the plant flowers again. Mark the pollen as used up when it is gone, and it stops showing."
               ]
             },
             {
@@ -1534,7 +1567,7 @@
               "id": "where-pests-when-have-nothing",
               "question": "Where do I find pests?",
               "answer": [
-                "Under <b>Pests and problems</b> in More, with your old cases. You can open a new case there for one plant, a room or all of them."
+                "Under <b>Pests and problems</b> in More, with your old cases. A number shows how many cases and problems are open. You can open a new case there for one plant, a room or all of them."
               ]
             },
             {

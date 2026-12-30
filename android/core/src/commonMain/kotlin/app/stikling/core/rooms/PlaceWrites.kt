@@ -1,5 +1,6 @@
 package app.stikling.core.rooms
 
+import app.stikling.core.model.DotNetEnum
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditBase
 import app.stikling.core.edits.EditShape
@@ -167,6 +168,31 @@ class PlaceWrites(
         return result()
     }
 
+    /** A chip changes only the chosen direction, against the room as it is when the write runs. */
+    fun setWindow(id: String, direction: WindowDirection, on: Boolean): List<RawRecord> {
+        allowed()
+        val place = find(id)
+        val field = working.getValue(place.id).data.webField("windows")
+        val raw = when (field) {
+            null, JsonNull -> emptyList()
+            is JsonArray -> field.toList()
+            else -> throw PlaceRefused(PlaceRefusal.Unreadable)
+        }
+        fun known(element: JsonElement) = (element as? JsonPrimitive)?.takeIf { it.isString }?.let {
+            DotNetEnum.parse(it.content, WindowDirection.entries)
+        }
+        if (raw.any { known(it) == direction } == on) return result()
+        val updated = raw.toMutableList()
+        if (on) {
+            val index = raw.indexOfFirst { (known(it)?.ordinal ?: -1) > direction.ordinal }
+            updated.add(if (index < 0) raw.size else index, JsonPrimitive(direction.name))
+        } else {
+            updated.removeAll { known(it) == direction }
+        }
+        save(place.id, "windows" to JsonArray(updated))
+        return result()
+    }
+
     fun setWindows(id: String, windows: Collection<WindowDirection>): List<RawRecord> {
         allowed()
         val place = find(id)
@@ -214,7 +240,9 @@ class PlaceWrites(
      */
     fun remove(id: String, plants: List<RawRecord>, propagations: List<RawRecord>): List<RawRecord> {
         allowed()
-        val place = find(id)
+        // The confirmation names one room or spot, not one it was later merged into.
+        val place = find(id).takeIf { it.id.equals(id, ignoreCase = true) }
+            ?: throw PlaceRefused(PlaceRefusal.Gone)
         allReadable()
         val held = (plants + propagations).any { record ->
             val data = record.data

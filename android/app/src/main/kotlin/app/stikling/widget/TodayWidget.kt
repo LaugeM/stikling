@@ -43,7 +43,7 @@ internal fun Context.emptyWidget() = WidgetState(getString(R.string.app_name), n
 private suspend fun StiklingApplication.readToday(owner: ActiveRecords, now: Instant, zone: TimeZone): WidgetState {
     val builder = TodayUiBuilder(resources, getString(R.string.today_language))
     val short = builder.shortDate(now.toLocalDateTime(zone).date)
-    return when (val today = builder.load(records.open(), owner, zone, now, backupDays.read(owner.space), readRecords)) {
+    return when (val today = builder.load(records.open(), owner, zone, now, backupDays.read(owner.space), readRecords, includeLookBack = false)) {
         is TodayUi.Ready -> {
             val due = today.todo.firstOrNull { it.action?.round == RoundRequest.Due }
             val action = if (owner.canLog && due != null) {

@@ -52,6 +52,16 @@ suspend fun RecordStore.saveSettingUnlessChosen(
     }
 }
 
+/** Patch an already-known personal row under the pull lock, never ask the server or create a missing
+ * signed-in row. Null means the caller must keep its choice on this device for now. */
+internal suspend fun RecordStore.saveCachedSetting(
+    context: WriteContext, change: SettingsWrites.() -> RecordWrite,
+): Boolean? = withPullLock {
+    if (!settingsReady(context.space)) return@withPullLock null
+    val stored = latestSettings(context.space, context.zone)
+    if (stored == null && context.space != MainSpaces.person) null else saveChange(context, stored, change)
+}
+
 private suspend fun RecordStore.saveChange(
     context: WriteContext, stored: RawRecord?, change: SettingsWrites.() -> RecordWrite,
 ): Boolean = when (val write = SettingsWrites(context, stored).change()) {

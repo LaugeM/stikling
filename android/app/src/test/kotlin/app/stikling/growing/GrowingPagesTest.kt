@@ -1,6 +1,8 @@
 package app.stikling.growing
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
@@ -18,6 +20,9 @@ import app.stikling.testStatus
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.TextStyle
+import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -103,6 +108,49 @@ class GrowingPagesTest {
     }
 
     @Test
+    @Config(qualifiers = "da-rDK-w320dp-h640dp", fontScale = 2.0f)
+    fun bothRemoveButtonsLineUpAndNameTheirOwnMarkInDanishAfterRestart() =
+        removeSecondOfTwo("Blomsterstilk eller knopper · september 2024", "I blomst · oktober 2024", "oktober 2024")
+
+    @Test
+    fun bothRemoveButtonsNameTheirOwnStageAndDateInEnglish() =
+        removeSecondOfTwo("Spike or buds · September 2024", "In flower · October 2024", "October 2024")
+
+    private fun removeSecondOfTwo(buds: String, flower: String, month: String) {
+        save(plant(), mark(20, "Buds", "2024-09"), mark(21, "InFlower", "2024-10"))
+        val restart = Restart(ui)
+        restart.show(app, page)
+        val period = hasText("2024") and hasText(month, substring = true) and hasClickAction()
+        find(period)
+        ui.onNode(period).performClick()
+        fun remove(line: String) = hasContentDescription(ui.activity.getString(R.string.growing_mark_remove, line)) and hasClickAction()
+        await(remove(flower))
+        restart.turn()
+        restart.now()
+        await(remove(flower))
+        fun right(line: String): Float {
+            val words = ui.onNodeWithText(line, useUnmergedTree = true)
+            words.performScrollTo()
+            val results = mutableListOf<TextLayoutResult>()
+            words.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results)
+            val layout = results.single()
+            assertTrue(!layout.didOverflowHeight && layout.lineCount > 0)
+            for (i in 0 until layout.lineCount) {
+                assertTrue(!layout.isLineEllipsized(i) && layout.getLineRight(i) - layout.getLineLeft(i) <= layout.size.width + 1)
+            }
+            val textRight = words.fetchSemanticsNode().boundsInRoot.right
+            val button = ui.onNode(remove(line)).performScrollTo().fetchSemanticsNode().boundsInRoot
+            assertTrue("The mark should wrap beside Remove, not push it onto another line", textRight <= button.left + 1f)
+            return button.right
+        }
+        assertEquals(right(buds), right(flower), 1f)
+        ui.onNode(remove(flower)).performClick()
+        gone(remove(flower))
+        ui.onNode(remove(buds)).assertIsEnabled()
+        assertEquals(id(20), live("floweringMarks").single()["id"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     fun theSheetOffersWhatComesNext() {
         save(plant(), mark(20, "InFlower", LocalDate.now().minusDays(2).toString()))
         Restart(ui).show(app, page)
@@ -116,6 +164,25 @@ class GrowingPagesTest {
         tap("Close")
         gone(hasText("In flower"))
         assertEquals(2, live("floweringMarks").size)
+    }
+
+    @Test
+    fun aPastMonthHasNoInventedDayOnThePlantCard() {
+        val month = YearMonth.now().minusMonths(7)
+        save(plant(), mark(20, "InFlower", month.toString()))
+        Restart(ui).show(app, page)
+        val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.ENGLISH)
+        await(hasText("Still in flower? Last marked in $name."))
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun aMonthOnlyBudMarkReadsNaturallyInDanish() {
+        val month = YearMonth.now().minusMonths(7)
+        save(plant(), mark(20, "Buds", month.toString()))
+        Restart(ui).show(app, page)
+        val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.forLanguageTag("da"))
+        await(hasText("Har den stadig knopper? Sidst markeret i $name."))
     }
 
     @Test

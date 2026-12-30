@@ -70,10 +70,13 @@ private fun FormButtons(nav: ProblemNav, label: String, enabled: Boolean = true,
 internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onStep: Boolean) {
     val words = nav.words
     val view = case.view
-    val check = view.isCheck
-    val step = view.step?.takeIf { onStep && view.case.planRunning }?.let { current ->
-        case.steps.firstOrNull { it.id == current.id.lowercase() }
-    }
+    val check = view.isCheck && !onStep
+    // Keep both the form/photo id and the particular step that was tapped through a recreation.
+    val openedId = if (onStep) Pages.stepId(nav.page) else null
+    val openedRound = if (onStep) Pages.stepRound(nav.page) else null
+    val step = case.steps.firstOrNull { it.id == openedId }
+    val sameStep = step != null && view.case.planRunning && view.step?.id.equals(step.id, ignoreCase = true) &&
+        view.round == openedRound
     // What the form starts with: the step's recipe or words, else the last treatment carried forward
     val last = case.treatments.firstOrNull {
         it.treatment.kind == PestTreatmentKind.Treated && !it.treatment.skipped && !it.isRelease
@@ -89,6 +92,8 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
         ?: last?.treatment?.daysBeforeEating.takeIf { !check && step == null && last?.recipeId == null }
 
     var offPlan by rememberSaveable { mutableStateOf(false) }
+    // A deliberate extra treatment is independent of the progress on the plan.
+    val maySave = !onStep || sameStep || (offPlan && view.case.isOpen)
     var release by rememberSaveable { mutableStateOf(false) }
     var recipeId by rememberSaveable { mutableStateOf(startRecipe?.id) }
     var what by rememberSaveable { mutableStateOf(startWhat) }
@@ -113,11 +118,14 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
     if (step != null) {
         Muted(
             words.text(
-                R.string.problems_treat_step, view.stepNumber.toString(), case.steps.size.toString(),
+                R.string.problems_treat_step, (case.steps.indexOf(step) + 1).toString(), case.steps.size.toString(),
                 view.case.planName.orEmpty(),
             ),
         )
         step.notes?.takeIf { it.isNotBlank() }?.let { Muted(it) }
+    }
+    // Keep an explicit choice visible, even if the original plan no longer contains this step.
+    if (step != null || (onStep && offPlan)) {
         CheckRow(words.text(R.string.problems_treat_off_plan), offPlan, { offPlan = it })
     }
     if (!check) {
@@ -190,7 +198,9 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
         nav.photos.onCaseForm(nav, target, hasPhotos, photoPlants, view.case.foundOnPlantIds, marksSeen = false)
     }
     error?.let { ErrorLine(words.text(it)) }
-    FormButtons(nav, words.text(if (check) R.string.problems_case_log_check else R.string.problems_case_log_treatment)) {
+    if (!maySave) Muted(words.text(R.string.garden_changed))
+    val photosReady = target == null || photoPlant != null || (!hasPhotos && nav.photos.inboxLoaded())
+    FormButtons(nav, words.text(if (check) R.string.problems_case_log_check else R.string.problems_case_log_treatment), maySave && photosReady) {
         val days = eating.trim().ifEmpty { null }
         val number = days?.toIntOrNull()
         error = when {
@@ -210,9 +220,9 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
                 recipeId = recipe?.id,
                 release = release,
                 stepId = step?.id.takeIf { onPlan },
-                round = view.round,
+                round = if (onPlan) openedRound ?: return@FormButtons else 0,
             )
-            nav.save { treat(case.id, input, target, photoPlant) }
+            nav.save { treat(case.id, input, target.takeIf { photoPlant != null || hasPhotos }, photoPlant) }
         }
     }
 }
@@ -289,7 +299,7 @@ internal fun FollowPage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
 internal fun MovePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     val words = nav.words
     val view = case.view
-    val step = view.step
+    val step = view.step?.takeIf { nav.page == Pages.move(case.id, it.id, view.round) }
     val current = view.nextDue?.takeIf { it > book.today } ?: book.today
     var day by rememberSaveable { mutableStateOf(current.toString()) }
     WatchForm(nav, day)
@@ -297,6 +307,7 @@ internal fun MovePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
 
     FormTitle(words.text(R.string.problems_case_move), nav, case)
     DateButton(words.text(R.string.problems_case_move_to), on, words.date(on), { day = it.toString() }, min = book.today)
+    if (step == null) Muted(words.text(R.string.garden_changed))
     FormButtons(nav, words.text(R.string.problems_case_move), enabled = step != null) {
         val id = step?.id ?: return@FormButtons
         nav.save { moveStep(case.id, id, view.round, on) }
@@ -600,7 +611,9 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
         if (wrong.isNotEmpty()) return@save nav.question.hide()
         if (opened == null) {
             val plan = planId
-            nav.save(After.Open(Pages.case(""))) { openCase(form, plan, target, photoPlant) }
+            nav.save(After.Open(Pages.case(""))) {
+                openCase(form, plan, target.takeIf { photoPlant != null || hasPhotos }, photoPlant)
+            }
         } else {
             val answers = nav.question.answers
             nav.save { editCase(opened, form, answers) }
@@ -612,7 +625,9 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
             goneNote = words.text(R.string.newer_gone_treatments),
         )
     }
-    FormButtons(nav, words.text(if (old == null) R.string.problems_case_edit_open else R.string.problems_app_save), onSave = save)
+    val photosReady = target == null || photoPlant != null || (!hasPhotos && nav.photos?.inboxLoaded() == true)
+    FormButtons(nav, words.text(if (old == null) R.string.problems_case_edit_open else R.string.problems_app_save),
+        enabled = photosReady, onSave = save)
 }
 
 /** What the question about a newer version calls the parts of a case, which is what the form calls them. */

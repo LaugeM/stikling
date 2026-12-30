@@ -105,6 +105,7 @@ internal fun JsonObject.withStoredLists(vararg names: String): JsonObject {
 @PublishedApi
 internal inline fun <reified T> asRead(stored: JsonObject): JsonObject {
     val fields = when (T::class) {
+        Plant::class -> fieldsInAnyCase(stored, serializer<T>().descriptor).withStoredPlantLists()
         CareInterval::class -> careIntervalFields(stored)
         Plant::class -> fieldsInAnyCase(stored, serializer<T>().descriptor).withStoredPlantTags()
         Place::class -> placeFields(stored)

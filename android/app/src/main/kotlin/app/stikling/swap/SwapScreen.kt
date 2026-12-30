@@ -17,7 +17,6 @@ import app.stikling.compare.CompareCover
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.RecordReader
 import app.stikling.core.names.EverydayNameBook
-import app.stikling.core.plantform.PlantActionWrites
 import app.stikling.core.swap.*
 import app.stikling.moving.*
 import app.stikling.numbers.yearOwnerIdentity
@@ -137,9 +136,7 @@ internal fun SwapScreen(view: CollectionView, parent: Int, back: () -> Unit, ope
                     try {
                         withContext(Dispatchers.IO) {
                             session.write {
-                                val fresh = session.offers().tagged
-                                check(fresh.associate { it.key to it.json } == shown.tagged.associate { it.key to it.json })
-                                PlantActionWrites.setSpare(fresh, mark, session.role, session.context()) to Unit
+                                session.offers().convertTagged(shown, mark, session.role, session.context()) to Unit
                             }
                         }
                         attempt++

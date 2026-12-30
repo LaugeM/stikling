@@ -40,9 +40,11 @@ import app.stikling.photos.ShareActivity
 import app.stikling.photos.TestPhotos
 import app.stikling.pressBackInSheet
 import app.stikling.problems.ProblemRecords.collection
+import app.stikling.receiving.ReceiveActivity
 import app.stikling.reminders.ReminderNotification
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
+import app.stikling.testStatus
 import app.stikling.today.TodayUi
 import java.io.ByteArrayInputStream
 import kotlinx.coroutines.runBlocking
@@ -166,6 +168,11 @@ class UnsavedFormsTest {
     private fun openWith(extra: String) {
         val open = Intent.makeMainActivity(ComponentName(app, MainActivity::class.java)).putExtra(extra, true)
         ui.activityRule.scenario.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, open) }
+    }
+
+    private fun openLink(link: String) {
+        val intent = Intent.makeMainActivity(ComponentName(app, MainActivity::class.java)).putExtra(ReceiveActivity.EXTRA_LINK, link)
+        ui.activityRule.scenario.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, intent) }
     }
 
     private fun typeAWish() {
@@ -585,6 +592,136 @@ class UnsavedFormsTest {
         tap(afterTurn)
         assertTrue(moved)
         assertFalse(afterTurn.knowsUndrawn(form.id))
+    }
+
+    @Test
+    fun aWidgetAsksOnceAboutTheWishAndTheChoicesOnTopBeforeEitherCloses() {
+        typeAWish()
+        choosePhoto()
+        val tile = hasContentDescription("Photo 1,", substring = true)
+        fun tickIt() {
+            openWith(ShareActivity.EXTRA_OPEN_PHOTOS)
+            await(tile)
+            ui.onNode(tile).assertIsOff().performClick().assertIsOn()
+        }
+        tickIt()
+        tapWidget()
+        tapWidget()
+        await(question)
+        ui.onNodeWithText(two, substring = true).assertExists()
+        ui.onNodeWithText("The photos you added there are removed too.", substring = true).assertExists()
+
+        ui.activityRule.scenario.recreate() // The outstanding question isn't approval.
+        await(question)
+        tap("Keep editing")
+        ui.onNode(tile).assertIsOn()
+        assertEquals(1, waiting())
+        back()
+        await(hasSetTextAction() and hasText("Genus"))
+        box("Genus").assertTextContains("Monstera")
+
+        tickIt()
+        tapWidget()
+        await(hasText(two, substring = true))
+        tap("Leave")
+        // A second question, or dropping just the top choices, never reaches this destination.
+        await(hasText("Today") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and isSelected())
+        noQuestion()
+        ui.waitUntil(20_000) { waiting() == 0 }
+        assertTrue(runBlocking { app.records.open().list(MainSpaces.collection, "wishes").isEmpty() })
+    }
+
+    @Test
+    fun evenAnUntouchedPhotoPageStaysInFrontWhenALinkWouldCloseTheWishBelowIt() {
+        typeAWish()
+        openWith(ShareActivity.EXTRA_OPEN_PHOTOS)
+        await("Add photos")
+        val link = "https://stikling.app/received/short"
+        openLink(link)
+        await(question)
+        ui.onNodeWithText(one, substring = true).assertExists()
+        tap("Keep editing")
+        await("Add photos")
+        box("Genus").assertDoesNotExist()
+        back()
+        await(hasSetTextAction() and hasText("Genus"))
+        box("Genus").assertTextContains("Monstera")
+        openWith(ShareActivity.EXTRA_OPEN_PHOTOS)
+        await("Add photos")
+        openLink(link)
+        await(question)
+        tap("Leave")
+        await(link)
+        noQuestion()
+        assertTrue(runBlocking { app.records.open().list(MainSpaces.collection, "wishes").isEmpty() })
+    }
+
+    @Test
+    fun aQuestionFromTheOldCollectionCannotDiscardTheWishPhotoInTheNewOne() {
+        typeAWish()
+        choosePhoto()
+        openWith(ShareActivity.EXTRA_OPEN_PHOTOS)
+        val tile = hasContentDescription("Photo 1,", substring = true)
+        await(tile)
+        ui.onNode(tile).performClick().assertIsOn()
+        val link = "https://stikling.app/received/short"
+        openLink(link)
+        await(question)
+        val oldPhotos = app.photos.state.value.waiting.orEmpty().map { it.id }
+        val viewer = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Viewer)
+        ui.runOnIdle {
+            app.collectionView.value = CollectionView(viewer.space, revision = 2)
+            app.testStatus().value = SyncStatus(signedIn = true, localLoaded = true, active = viewer)
+        }
+        ui.waitUntil(20_000) { ui.onAllNodesWithText(question).fetchSemanticsNodes().isEmpty() }
+        ui.onNode(tile).assertIsOff()
+        ui.onNodeWithText(link).assertDoesNotExist()
+        tapWidget()
+        await(hasText("Today") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and isSelected())
+        noQuestion()
+        assertEquals(oldPhotos, app.photos.state.value.waiting.orEmpty().map { it.id })
+        assertTrue(runBlocking { app.records.open().list(viewer.space, "photos").isEmpty() })
+    }
+
+    @Test
+    fun aLinkDuringPhotoPlacementWaitsBeforeAskingAboutTheCoveredWish() {
+        val store = runBlocking { app.records.open() }
+        runBlocking {
+            store.saveLocal(listOf(record("plants", """{"id":"${id(1)}","nickname":"Fern","fromNewerVersion":"still here"}""")))
+        }
+        app.collectionView.value = CollectionView(revision = 1)
+        typeAWish()
+        val address = Uri.parse("content://gallery.test/not-a-draft")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(address) { ByteArrayInputStream(TestPhotos.jpeg()) }
+        runBlocking { app.photos.add(listOf(address), null)!!.join() }
+        openWith(ShareActivity.EXTRA_OPEN_PHOTOS)
+        await("Add photos")
+        val fern = hasText("Fern") and hasClickAction()
+        await(fern)
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(fern)
+        ui.onNode(fern).performClick()
+        val link = "https://stikling.app/received/short"
+        runBlocking {
+            store.withPullLock {
+                tap("Add 1 photo")
+                await(hasText("Working…") and hasClickAction() and !isEnabled())
+                openLink(link)
+                tapWidget() // The link takes precedence, but neither tap may close a write in progress.
+                noQuestion()
+                ui.onNode(hasText("Working…") and hasClickAction()).assertIsNotEnabled()
+                ui.onNodeWithText(link).assertDoesNotExist()
+            }
+        }
+        await(question)
+        ui.onNodeWithText(one, substring = true).assertExists() // The photos were saved; only the wish still needs an answer.
+        tap("Keep editing")
+        await("1 photo added to Fern.")
+        back()
+        await(hasSetTextAction() and hasText("Genus"))
+        box("Genus").assertTextContains("Monstera")
+        assertEquals(1, runBlocking { store.list(MainSpaces.collection, "photos").size })
+        assertEquals(kotlinx.serialization.json.JsonPrimitive("still here"),
+            runBlocking { store.list(MainSpaces.collection, "plants").single().data["fromNewerVersion"] })
     }
 
     @Test

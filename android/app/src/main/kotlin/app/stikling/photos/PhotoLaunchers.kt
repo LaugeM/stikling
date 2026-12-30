@@ -15,6 +15,9 @@ import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVis
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.activity.result.contract.ActivityResultContracts.TakePicture
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -33,7 +36,9 @@ import java.io.IOException
  */
 internal class PhotoLaunchers(private val activity: ComponentActivity) {
     private val app get() = activity.application as StiklingApplication
-    private var pictureFile: String? = null
+    private var permissionPending by mutableStateOf(false)
+    private var pictureFile by mutableStateOf<String?>(null)
+    val cameraOpen get() = permissionPending || pictureFile != null
     private var pictureTarget: PhotoTarget? = null
     private var pickTarget: PhotoTarget? = null
 
@@ -50,6 +55,7 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
 
     // Android also requires the declared camera permission for ACTION_IMAGE_CAPTURE.
     private val permission = activity.registerForActivityResult(RequestPermission()) { granted ->
+        permissionPending = false
         val target = pictureTarget
         pictureTarget = null
         if (granted) launchCamera(target)
@@ -59,6 +65,7 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
     init {
         activity.savedStateRegistry.registerSavedStateProvider(KEY) {
             Bundle().apply {
+                putBoolean("permissionPending", permissionPending)
                 putString("file", pictureFile)
                 putString("picture", pictureTarget?.save())
                 putString("pick", pickTarget?.save())
@@ -77,6 +84,7 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
     }
 
     private fun restore(state: Bundle) {
+        permissionPending = state.getBoolean("permissionPending")
         pictureFile = state.getString("file")
         pictureTarget = state.getString("picture")?.let(::target)
         pickTarget = state.getString("pick")?.let(::target)
@@ -84,7 +92,10 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
 
     /** With no [target] the photo waits on the Add photos page. */
     fun takePhoto(target: PhotoTarget?) {
+        // A second fast tap must not replace the first plant's destination or launch another camera.
+        if (cameraOpen) return
         if (activity.cameraAllowed()) launchCamera(target) else {
+            permissionPending = true
             pictureTarget = target
             permission.launch(Manifest.permission.CAMERA)
         }

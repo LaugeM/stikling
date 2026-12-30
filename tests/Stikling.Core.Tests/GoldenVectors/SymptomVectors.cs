@@ -173,6 +173,7 @@ public partial class GoldenVectors
             await Example("stands brighter than it likes", Plant(new { light = "DirectSun", likesLight = "Medium" }));
             await Example("stands as it likes", Plant(new { light = "Medium", likesLight = "Medium", likesWater = "EvenlyMoist", likesHumidity = "Medium" }));
             await Example("likes to dry out and high humidity", Plant(new { light = "Low", likesWater = "DryOut", likesHumidity = "High" }));
+            await Example("stored numeric care preferences count in the symptom check", Plant(new { light = 0, likesLight = "DirectSun", likesWater = 0, likesHumidity = "2" }));
             await Example("a reading fills in the soil", Plant(), care: [Log(10, "MoistureReading", Ago(2), 8), Log(11, "MoistureReading", Ago(5), 1)]);
             await Example("two readings on a day", Plant(), care: [Log(10, "MoistureReading", Ago(1), 8, minute: 1), Log(11, "MoistureReading", Ago(1), 4, minute: 2)]);
             await Example("a reading that is too old for the soil", Plant(), care: [Log(10, "MoistureReading", Ago(3), 2)]);

@@ -65,6 +65,9 @@ open class RoundWritesGoldenVectorsTest {
                 "water" -> RoundWrites.water(
                     plants.first { it.id == input.text("plantId") }, enumValueOf<WateringForm>(input.text("form")),
                     day, data, stored.records("products"), context)
+                "passWater" -> RoundWrites.waterWithFeed(
+                    input.text("plantId"), enumValueOf(input.text("form")), day,
+                    data.feeds.find { it.id == input["feedId"]?.jsonPrimitive?.content }, stored.records("products"), context)
                 "reading" -> listOf(RoundWrites.reading(
                     input.text("plantId"), input.getValue("value").jsonPrimitive.int,
                     input["replacing"]?.takeIf { it !is JsonNull }?.let { byId("careLogs", it.jsonPrimitive.content) }, day, context))

@@ -50,6 +50,8 @@ open class StiklingApplication : Application() {
 
     /** The records of the open collection as Today, the rounds and the widget last read them. */
     internal val readRecords = ReadRecords()
+    internal open val todayClock: kotlin.time.Clock get() = kotlin.time.Clock.System
+    internal val hiddenYears by lazy { app.stikling.today.DeviceYearChoices(this) }
     internal val photoCache = PhotoBitmapCache()
     internal val media by lazy { app.stikling.storage.FileMediaStore(filesDir.toPath().resolve("media"), Dispatchers.IO) }
     internal val collectionView = kotlinx.coroutines.flow.MutableStateFlow(CollectionView())
@@ -115,6 +117,7 @@ open class StiklingApplication : Application() {
             check(app.stikling.sitter.SitterNotes.folder(noBackupFilesDir, space).deleteRecursively())
         }
         if (space.owner == RecordOwner.Person) {
+            hiddenYears.forget(space)
             look.forget(space)
             check(SheetCopy.folder(noBackupFilesDir, space).deleteRecursively())
             times.edit(commit = true) { remove(space.id) }

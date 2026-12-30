@@ -10,6 +10,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,10 +21,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import app.stikling.Announced
+import app.stikling.FormSheet
 import app.stikling.R
 import app.stikling.core.moving.OrderFile
 import app.stikling.core.orders.OrderPageData
@@ -31,6 +38,7 @@ import app.stikling.core.sync.FileRules
 import app.stikling.core.sync.ImageFormat
 import app.stikling.photos.PhotoConverter
 import app.stikling.photos.PhotoInbox
+import app.stikling.plants.MenuRow
 import app.stikling.plants.ProblemLine
 import app.stikling.problems.*
 import java.io.File
@@ -38,7 +46,7 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.*
 
 @Composable
-internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, data: OrderPageData) {
+internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, data: OrderPageData, copy: OrderFileSave, rename: (OrderFile) -> Unit) {
     val canEdit = data.canEdit
     val days = orderText().days
     val context = LocalContext.current
@@ -47,13 +55,14 @@ internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, data: Order
     var previewRevision by remember { mutableIntStateOf(0) }
     var working by remember { mutableStateOf(false) }
     val adding = model.addingTo == order.id
-    val busy = working || adding
+    val busy = working || adding || copy.busy
+    var menu by rememberSaveable(model.fileOwner, order.id) { mutableStateOf<String?>(null) }
     var error by remember { mutableIntStateOf(0) }
     var deleting by rememberSaveable(model.space.id, order.id) { mutableStateOf<String?>(null) }
     suspend fun reload() {
         files = withContext(Dispatchers.IO) { model.files().list(order.id) }
     }
-    LaunchedEffect(data, adding) {
+    LaunchedEffect(model.revision, adding) {
         try {
             reload()
         } catch (e: CancellationException) {
@@ -63,9 +72,10 @@ internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, data: Order
         }
     }
     fun run(failure: Int, work: suspend () -> Unit) {
-        if (busy) return
+        if (working || model.addingTo != null || copy.busy) return
         working = true
         model.clearAddError()
+        copy.forget()
         error = 0
         scope.launch {
             try {
@@ -120,18 +130,45 @@ internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, data: Order
                         added?.let { days.date(it, model.today) }).joinToString(" · "))
                 }
             }
-            if (canEdit) QuietButton(stringResource(R.string.problems_app_delete), !busy, { deleting = file.id }, danger = true)
+            IconButton(onClick = { menu = file.id }, enabled = !busy, modifier = Modifier.size(48.dp)) {
+                Icon(painterResource(R.drawable.ic_dots), stringResource(R.string.order_file_options, file.name))
+            }
         }
     }
     if (canEdit && files.size < FileRules.MAX_FILES_PER_RECORD) {
-        SecondaryButton(stringResource(R.string.order_file_add), !working && model.addingTo == null, {
+        SecondaryButton(stringResource(R.string.order_file_add), !busy && model.addingTo == null, {
             error = 0
             picker.launch(arrayOf("application/pdf", "image/*"))
         })
     }
+    files.firstOrNull { it.id == menu }?.let { file ->
+        FormSheet(close = { menu = null }) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+                Heading(file.name, Modifier.padding(horizontal = 20.dp))
+                if (canEdit) MenuRow(R.drawable.ic_edit, stringResource(R.string.order_file_rename), null, !busy) {
+                    menu = null
+                    rename(file)
+                }
+                MenuRow(R.drawable.ic_save_file, stringResource(R.string.order_file_save_to_device), null, !busy) {
+                    menu = null
+                    model.clearAddError()
+                    error = 0
+                    copy.start(file.id)
+                }
+                if (canEdit) MenuRow(R.drawable.ic_bin, stringResource(R.string.problems_app_delete), null, !busy, danger = true) {
+                    menu = null
+                    deleting = file.id
+                }
+            }
+        }
+    }
     if (busy) app.stikling.Loading(Modifier.padding(8.dp))
     val problem = model.addError?.takeIf { it.first == order.id }?.second ?: error
     if (problem != 0) ProblemLine(stringResource(problem))
+    copy.message?.let { message ->
+        if (message == R.string.order_file_copied) Announced { Text(stringResource(message)) }
+        else ProblemLine(stringResource(message))
+    }
     if (canEdit) files.firstOrNull { it.id == deleting }?.let { file ->
         Confirm(file.name + "\n" + stringResource(R.string.order_file_ask), stringResource(R.string.problems_app_delete), {
             deleting = null

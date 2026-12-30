@@ -6,6 +6,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateHolder
@@ -21,6 +22,7 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.photos.PhotoTarget
+import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
@@ -34,6 +36,48 @@ internal class FormSubmission {
     var phase by mutableStateOf(Phase.Editing)
 }
 
+/** Only the forms a particular external destination would close, just before a full-screen page covered the tabs. */
+@Serializable
+internal data class CoveredTabForms(val space: String = "", val today: List<String> = emptyList(), val link: List<String> = emptyList()) {
+    fun ids(inSpace: String, forLink: Boolean) = if (space != inSpace) emptyList() else if (forLink) link else today
+}
+
+/** One external action, including its answer, survives recreation without storing screen callbacks or a running write. */
+@Serializable
+internal data class ExternalFormExit(
+    val tabs: CoveredTabForms = CoveredTabForms(),
+    val today: Int = 0,
+    val questionIn: String? = null,
+    private val approvedIn: String? = null,
+    private val approvedFor: String? = null,
+    private val approvedIds: List<String> = emptyList(),
+) {
+    fun tap(space: String, link: String?, dirty: Boolean, saving: Boolean, uncover: () -> Unit): ExternalFormExit = when {
+        saving || questionIn != null -> this
+        dirty -> copy(questionIn = space)
+        else -> open(space, link, emptyList(), uncover)
+    }
+
+    fun stay() = copy(questionIn = null, approvedIn = null, approvedFor = null, approvedIds = emptyList())
+
+    fun leave(space: String, link: String?, forms: List<UnsavedForm>, saving: Boolean, uncover: () -> Unit): ExternalFormExit =
+        if (space != questionIn || saving) this else open(space, link, forms.map { it.ticket }, uncover)
+
+    private fun open(space: String, link: String?, ids: List<String>, uncover: () -> Unit): ExternalFormExit {
+        val next = if (link == null) today + 1 else today
+        uncover()
+        return ExternalFormExit(tabs, next, approvedIn = space, approvedFor = link?.let { "link:$it" } ?: "today:$next",
+            approvedIds = ids)
+    }
+
+    fun approved(space: String, target: String) = approvedIds.takeIf { approvedIn == space && approvedFor == target }
+    fun handled(target: String) = if (approvedFor == target) stay() else this
+
+    companion object {
+        val saver = Saver<ExternalFormExit, String>({ Json.encodeToString(it) }, { Json.decodeFromString(it) })
+    }
+}
+
 /** A form with something typed or added that isn't saved. */
 @Serializable
 internal data class UnsavedForm(
@@ -44,7 +88,12 @@ internal data class UnsavedForm(
     /** A sheet kept only in a ViewModel survives rotation, not process death. Its guard has the same lifetime. */
     @Transient val keptByModelOnly: Boolean = false,
     @Transient val submission: FormSubmission? = null,
+    /** A slow page can redraw its old sheet after an agreed exit. Never close a fresh sheet with the same id. */
+    val opening: String? = null,
+    val dismissed: Boolean = false,
 ) {
+    val ticket get() = opening ?: id
+    val needsAnswer get() = !dismissed && !wasSaved
     val wasSaved get() = submission?.phase == FormSubmission.Phase.Saved
     val waiting get() = makes?.let { PhotoTarget(RecordSpace(RecordOwner.Collection, space), it, id, draft = true) }
 }
@@ -57,8 +106,10 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
     private val forms = restored.associateByTo(LinkedHashMap()) { it.id }
     /** How to leave each form that is on screen. */
     private val drawn = mutableMapOf<String, () -> Unit>()
-    private val saving = mutableSetOf<String>()
+    private val saving = mutableStateMapOf<String, Unit>()
     private var headed: (() -> Unit)? = null
+    /** Registered only while the tabs are mounted. A full-screen page takes this snapshot before covering them. */
+    var beforeCover: (() -> CoveredTabForms)? = null
 
     /** The forms the person is being asked about. */
     var asked by mutableStateOf(emptyList<UnsavedForm>())
@@ -68,12 +119,22 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
     val askedAboutDrawn get() = asked.size == 1 && asked.single().id in drawn
 
     /** A sheet's actual submission also guards the gap between rotation and its first redraw. */
-    val isSaving get() = forms.values.any { it.submission?.phase == FormSubmission.Phase.Writing } || drawn.keys.any { it in saving }
+    val isSaving get() = forms.values.any { it.submission?.phase == FormSubmission.Phase.Writing } || saving.isNotEmpty()
 
     /** [unsaved] is null until the form has read what it needs to know it. What was known before then still holds. */
     fun draw(form: UnsavedForm, unsaved: Boolean?, saving: Boolean = false, leave: () -> Unit) {
         drawn[form.id] = leave
-        if (saving) this.saving.add(form.id) else this.saving.remove(form.id)
+        if (saving) this.saving[form.id] = Unit else this.saving.remove(form.id)
+        val old = forms[form.id]
+        if (old?.dismissed == true) {
+            if (old.opening == form.opening && old.space == form.space) {
+                if (unsaved == null || saving) return
+                forget(form.id)
+                if (unsaved && !form.wasSaved) leave()
+                return
+            }
+            forms.remove(form.id)
+        }
         if (unsaved == true) forms[form.id] = form else if (unsaved == false) {
             forms.remove(form.id)
             // The page can stay drawn while sync closes or changes the form being asked about.
@@ -84,41 +145,63 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
     /** Another page is on top of the form, and it comes back as it was. */
     fun cover(id: String) {
         drawn.remove(id)
+        saving.remove(id)
     }
 
     /** The form was saved or left, or what was typed in it is gone. */
     fun forget(id: String) {
-        drawn.remove(id)
+        cover(id)
         forms.remove(id)
         if (asked.any { it.id == id }) stay()
     }
 
     fun hasCoveredPropagation(space: String) = forms.values.any {
-        !it.wasSaved && it.place == FormPlace.Propagate && it.space == space && it.id.startsWith("propagation-sheet|") && it.id !in drawn
+        it.needsAnswer && it.place == FormPlace.Propagate && it.space == space && it.id.startsWith("propagation-sheet|") && it.id !in drawn
     }
 
-    fun knows(id: String) = forms[id]?.wasSaved == false
+    fun knows(id: String) = forms[id]?.needsAnswer == true
 
     /** It has something unsaved, but its page is covered or still being read. */
     fun knowsUndrawn(id: String) = knows(id) && id !in drawn
 
     /** It had photos when it was last drawn. A form that came back uses this until its photos are read. */
-    fun hasPhotos(id: String) = forms[id]?.photos == true
+    fun hasPhotos(id: String) = forms[id]?.let { it.needsAnswer && it.photos } == true
 
     /** The page of the form is closed, so the photos that waited for it go too, unless it was saved or left by then. */
     fun close(id: String) {
-        val waiting = forms[id]?.waiting
+        val waiting = forms[id]?.takeIf { it.needsAnswer }?.waiting
         forget(id)
         waiting?.let(dropPhotos)
     }
 
     fun forget(place: FormPlace) = forms.values.filter { it.place == place }.forEach { forget(it.id) }
 
+    fun coveredTabs(
+        space: String, dropsOnToday: (UnsavedForm, Boolean) -> Boolean, dropsOnLink: (UnsavedForm, Boolean) -> Boolean,
+    ): CoveredTabForms {
+        val open = forms.values.filter { it.needsAnswer && it.space == space }
+        return CoveredTabForms(space, open.filter { dropsOnToday(it, it.id in drawn) }.map { it.ticket },
+            open.filter { dropsOnLink(it, it.id in drawn) }.map { it.ticket })
+    }
+
+    /** Do not count a model-only sheet after process death or a write that finished before redraw. */
+    fun remaining(cover: CoveredTabForms, space: String, forLink: Boolean): List<UnsavedForm> {
+        val tickets = cover.ids(space, forLink)
+        return forms.values.filter { it.needsAnswer && it.space == space && it.ticket in tickets }
+    }
+
     /** Does [go] at once when it drops no unsaved form, and else asks once about all of them. */
-    fun ask(drops: (form: UnsavedForm, drawn: Boolean) -> Boolean, go: () -> Unit) {
+    fun ask(drops: (form: UnsavedForm, drawn: Boolean) -> Boolean, go: () -> Unit) = ask(null, drops, go)
+
+    /** [approved] is only for the external tap already confirmed above the tabs, never for a later tap. */
+    fun ask(approved: List<String>?, drops: (form: UnsavedForm, drawn: Boolean) -> Boolean, go: () -> Unit) {
         if (isSaving || asked.isNotEmpty()) return
-        val lost = forms.values.filter { !it.wasSaved && drops(it, it.id in drawn) }
+        val lost = forms.values.filter { it.needsAnswer && (drops(it, it.id in drawn) || approved?.contains(it.ticket) == true) }
         if (lost.isEmpty()) return go()
+        if (approved != null && lost.all { it.ticket in approved }) {
+            discard(lost, alreadyAgreed = true)
+            return go()
+        }
         headed = go
         asked = lost
     }
@@ -129,15 +212,24 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
     }
 
     fun leave() {
+        if (isSaving) return stay()
         val lost = asked
         val go = headed
         stay()
+        discard(lost)
+        go?.invoke()
+    }
+
+    private fun discard(lost: List<UnsavedForm>, alreadyAgreed: Boolean = false) {
         for (form in lost) {
             val leave = drawn[form.id]
             forget(form.id)
-            if (leave != null) leave() else form.waiting?.let(dropPhotos)
+            if (leave != null) leave() else {
+                // In particular, Plants keeps its pages. Its note might still be loading after process death.
+                if (alreadyAgreed && form.opening != null) forms[form.id] = form.copy(dismissed = true)
+                form.waiting?.let(dropPhotos)
+            }
         }
-        go?.invoke()
     }
 
     fun save() = Json.encodeToString(forms.values.filterNot { it.keptByModelOnly || it.wasSaved })
@@ -201,9 +293,10 @@ internal fun GuardForm(
     val place = LocalFormPlace.current ?: return
     val page = LocalKeptPage.current
     val among = LocalOpenForms.current
+    val opening = rememberSaveable(space, id) { Uuid.random().toString() }
     SideEffect {
         among?.add(id)
-        guard.draw(UnsavedForm(id, place, space, makes, photos, keptByModelOnly, submission), unsaved, saving, leave)
+        guard.draw(UnsavedForm(id, place, space, makes, photos, keptByModelOnly, submission, opening), unsaved, saving, leave)
     }
     DisposableEffect(guard, id, page) {
         // Without its page leaving too, as when the sign-in ends, what was typed is gone

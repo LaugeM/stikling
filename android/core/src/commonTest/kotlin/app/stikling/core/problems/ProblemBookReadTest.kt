@@ -119,6 +119,20 @@ class ProblemBookReadTest {
     }
 
     @Test
+    fun symptomCheckReadsTheSameCareFactsFromAnImportedPlant() = runTest {
+        val named = "abcdef00-1234-4567-89ab-000000000001"
+        val numeric = "abcdef00-1234-4567-89ab-000000000002"
+        val book = book(Json.parseToJsonElement("""
+            {"plants":[{"id":"$named","light":"Low","likesLight":"DirectSun","likesWater":"DryOut","likesHumidity":"High"},
+                       {"id":"$numeric","light":0,"likesLight":"DirectSun","likesWater":"DryPartly","LikesWater":0,"likesHumidity":"2"}]}
+        """).jsonObject)
+        val expected = listOf(SymptomFactKind.DarkerThanItLikes, SymptomFactKind.LikesDryOut, SymptomFactKind.LikesHumidity)
+        fun shown(id: String) = book.symptoms(id)!!.lines.map { it.kind }.filter { it in expected }
+        assertEquals(expected, shown(named))
+        assertEquals(expected, shown(numeric))
+    }
+
+    @Test
     fun aRestoredCaseWithEmptyListSlotsStillOpensWithItsPlantsAndNextStep() = runTest {
         val caseId = "abcdef00-1234-4567-89ab-000000000001"
         val plant = "abcdef00-1234-4567-89ab-000000000002"

@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.stikling.R
+import app.stikling.core.model.Pest
+import app.stikling.guides.GuideLink
 import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.PestScope
 import app.stikling.core.model.PestTreatmentKind
@@ -41,6 +43,17 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
 
     Title(words.pest(pest))
     Muted(words.text(R.string.problems_case_scope_found, words.scope(view), words.date(view.case.startedOn)))
+    val (guide, link) = when (pest) {
+        Pest.Thrips -> "thrips" to R.string.problems_guide_thrips
+        Pest.SpiderMites -> "spider-mites" to R.string.problems_guide_spider_mites
+        Pest.FungusGnats -> "fungus-gnats" to R.string.problems_guide_fungus_gnats
+        Pest.Mealybugs -> "mealybugs" to R.string.problems_guide_mealybugs
+        Pest.Scale -> "scale" to R.string.problems_guide_scale
+        Pest.Aphids -> "aphids" to R.string.problems_guide_aphids
+        Pest.Whitefly -> "whitefly" to R.string.problems_guide_whitefly
+        Pest.Other -> "checking-for-pests" to R.string.problems_guide_checking_for_pests
+    }
+    GuideLink(guide, words.text(link))
     Badge(words.status(view.case.status))
     view.cleanDays?.let { Body(words.text(R.string.problems_case_clean_days, it.toString(), view.cleanTarget.toString())) }
 
@@ -148,11 +161,11 @@ private fun PlanPanel(nav: ProblemNav, case: CaseRead) {
             }
             if (current && nav.canEdit) {
                 Buttons {
-                    PrimaryButton(words.text(R.string.problems_case_log_step), nav.enabled, { nav.open(Pages.step(case.id)) })
+                    PrimaryButton(words.text(R.string.problems_case_log_step), nav.enabled, { nav.open(Pages.step(case.id, step.id, view.round)) })
                     SecondaryButton(words.text(R.string.problems_case_skip), nav.enabled, {
                         nav.save(After.Stay) { skip(case.id, step.id, view.round) }
                     })
-                    SecondaryButton(words.text(R.string.problems_case_move), nav.enabled, { nav.open("move:${case.id}") })
+                    SecondaryButton(words.text(R.string.problems_case_move), nav.enabled, { nav.open(Pages.move(case.id, step.id, view.round)) })
                 }
             }
         }
@@ -281,7 +294,8 @@ private fun TrapPanel(nav: ProblemNav, case: CaseRead, countedFrom: Int?, onCoun
             Body(words.text(if (catches.last().caught == 1) R.string.trap_catches_ask_one else R.string.trap_catches_ask_many))
             Buttons {
                 PrimaryButton(words.text(R.string.trap_catches_treat_again), nav.enabled, {
-                    nav.save(After.Then(Pages.treat(case.id))) { treatAgain(case.id) }
+                    onCount(null)
+                    nav.save(After.TreatIfActive(case.id)) { treatAgain(case.id) }
                 })
                 QuietButton(words.text(R.string.trap_catches_not_now), nav.enabled, { onCount(null) })
             }

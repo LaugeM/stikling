@@ -308,6 +308,20 @@ public partial class GoldenVectors
                 careLogs = new[] { RoundLog(1, 5, CareKind.Fertilised), RoundLog(2, 2) }
             }, RoundPerson, 101);
 
+        // A feed chosen in the watering list is explicit: a plant's own default must not leak back in.
+        foreach (var form in new[] { WateringForm.TopWatered, WateringForm.Reservoir, WateringForm.InWater })
+        foreach (var pick in new Guid?[] { null, Id(20) })
+        {
+            await Run($"watering list {form} {(pick is null ? "no feed" : "with chosen feed")}", "passWater",
+                new { plantId = plant, form, feedId = pick },
+                async (w, c, a) =>
+                {
+                    var feed = pick is { } id ? await w.Feeds.GetAsync(id) : null;
+                    await c.LogWateringAsync(new PassWatering(plant, WateringForms.DoneKind(form), feed), label);
+                    return null;
+                }, withFeed, RoundPerson, pick is not null && form == WateringForm.TopWatered ? [101, 102] : [101]);
+        }
+
         // ---- meter readings ----
         await Run("reading new", "reading", new { plantId = plant, value = 4 },
             async (w, c, a) => { await a.ReadingAsync(plant, 4, null, label); return null; },

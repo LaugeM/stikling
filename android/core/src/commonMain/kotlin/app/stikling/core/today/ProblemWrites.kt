@@ -117,10 +117,14 @@ object ProblemWrites {
         fun json() = buildJsonObject { put("key", key); put("args", JsonArray(args)) }
     }
 
+    /** Missing on old plant entries; otherwise read the same name or number as the web. */
+    internal fun historySubjectType(fields: JsonObject): SubjectType? {
+        val token = fields.webField("subjectType") ?: return SubjectType.Plant
+        return (token as? JsonPrimitive)?.let { DotNetEnum.parse(it.content, SubjectType.entries, ignoreCase = true) }
+    }
+
     internal fun timeline(parent: JsonObject, context: WriteContext, day: LocalDate, lines: List<Line>, photos: List<String>): RecordWrite.New {
-        val subjectType = parent.webField("subjectType")?.let {
-            requireNotNull(DotNetEnum.parse(it.jsonPrimitive.content, SubjectType.entries, ignoreCase = true)).name
-        } ?: "Plant"
+        val subjectType = requireNotNull(historySubjectType(parent)).name
         val subject = guid(parent.string("subjectId"))
         require(subject != null && subject != zeroId)
         val photoIds = photos.map { requireNotNull(guid(it)) { "A photo id must be a GUID." } }

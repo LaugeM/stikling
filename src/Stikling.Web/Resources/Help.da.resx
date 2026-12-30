@@ -1285,7 +1285,7 @@
     <value>Hvordan holder jeg styr på, hvornår en plante blomstrer?</value>
   </data>
   <data name="KeepTrackWhenPlantFlowersA1" xml:space="preserve">
-    <value>Åbn plantens side, tryk på de tre prikker, og vælg &lt;em&gt;Blomstring&lt;/em&gt;. Markér at den har fået en blomsterstængel eller knopper, at den blomstrer, eller at den er færdig med at blomstre, i dag eller på en tidligere dag. Hvert trin kommer i dens historik, og du kan tilføje et billede lige bagefter. En blomstring fra før du begyndte at bruge appen, kan du tilføje med bare en måned under &lt;em&gt;Tilføj en tidligere blomstring&lt;/em&gt;. Mens en plante har knopper eller blomstrer, vises et mærke på den i din liste.</value>
+    <value>Åbn plantens side, tryk på de tre prikker, og vælg &lt;em&gt;Blomstring&lt;/em&gt;. Markér at den har fået en blomsterstængel eller knopper, at den blomstrer, eller at den er færdig med at blomstre, i dag eller på en tidligere dag. Hvert trin kommer i dens historik, og du kan tilføje et billede lige bagefter. En blomstring fra før du begyndte at bruge appen, kan du tilføje med bare en måned under &lt;em&gt;Tilføj en tidligere blomstring&lt;/em&gt;. Hvis du kun angiver måneden eller året, vises der ingen bestemt dag når du bliver spurgt om planten stadig blomstrer. Mens en plante har knopper eller blomstrer, vises et mærke på den i din liste.</value>
   </data>
   <data name="KeepListPlantsWantQ" xml:space="preserve">
     <value>Hvordan laver jeg en liste over planter jeg gerne vil have?</value>

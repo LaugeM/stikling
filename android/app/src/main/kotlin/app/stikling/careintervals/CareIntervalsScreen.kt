@@ -1,6 +1,8 @@
 package app.stikling.careintervals
 
 import android.util.Log
+import kotlinx.serialization.json.Json
+import app.stikling.edits.submissionKey
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -480,6 +482,7 @@ private fun CareIntervalEditScreen(
 
     val saving = writer.busy
     // The write this form asked for, kept when the phone is turned
+    val opening = rememberSaveable(editingId) { Uuid.random().toString() }
     var sent by rememberSaveable(editingId) { mutableStateOf<String?>(null) }
     var errors by remember { mutableStateOf<List<String>>(emptyList()) }
     var pickingMonthFor by remember { mutableStateOf<String?>(null) }
@@ -572,7 +575,11 @@ private fun CareIntervalEditScreen(
                             }
                         }
 
-                        val save = { send { controller.save(openedOn, draft, language, writer.question.answers) } }
+                        val save = { send {
+                            val input = draft.toInput(draft.roomText).let { it.copy(plantIds = it.plantIds.sorted()) }
+                            controller.save(openedOn, draft, language, writer.question.answers,
+                                submissionKey(opening, Json.encodeToString(input)))
+                        } }
                         if (offReason == null) {
                             val today = clock.now().toLocalDateTime(zone).date
                             val startsOn = existing?.startsOn ?: openedStart ?: today

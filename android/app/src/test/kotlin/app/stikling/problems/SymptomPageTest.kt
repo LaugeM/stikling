@@ -332,6 +332,22 @@ class SymptomPageTest {
     }
 
     @Test
+    fun staleTreatAgainOnACaseResolvedElsewhereDoesNotOpenALogOrShowASaveError() {
+        watched()
+        countNow(3)
+        waitFor(askOne)
+        runBlocking {
+            store.put("pestCases", """{"id":"${ProblemRecords.thrips}","pest":"Thrips","startedOn":"${day(-30)}",
+                "status":"Resolved","resolvedOn":"${day(0)}","scope":"Everywhere","intervalDays":7}""")
+        }
+        tap("Treat again")
+        waitFor("Resolved")
+        app.onNodeWithText("What you used").assertDoesNotExist()
+        app.onNodeWithText("That wasn't saved. Try again.").assertDoesNotExist()
+        app.onNodeWithText(askOne).assertDoesNotExist()
+    }
+
+    @Test
     fun theQuestionGoesAwayWithNotNowAndWithACountThatFoundNone() {
         watched()
         countNow(5)

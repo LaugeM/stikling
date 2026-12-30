@@ -1,5 +1,6 @@
 package app.stikling.plants
 
+import app.stikling.watering.waterPage
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
@@ -194,6 +195,10 @@ internal fun PlantsScreen(
                                         modifier = Modifier.heightIn(min = 48.dp)) {
                                         Text(stringResource(R.string.plant_list_share_as_text))
                                     }
+                                    if (!selecting && sync.value.active?.let { it.space == view.space && it.canLog } == true)
+                                        TextButton(onClick = { pages = listOf(waterPage()) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                            Text(stringResource(R.string.wp_water_title))
+                                        }
                                     // Everyone can see all the photos, as on the web
                                     if (!selecting) TextButton(onClick = { pages = listOf(allPhotosPage()) },
                                         modifier = Modifier.heightIn(min = 48.dp)) {

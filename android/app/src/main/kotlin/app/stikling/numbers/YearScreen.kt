@@ -44,9 +44,9 @@ internal fun YearCardWords.spokenForTextCard(): String = when {
 /** Entry for More > Numbers > plant year. Supplied create actions are only shown to an editor. */
 @Composable
 internal fun NumbersYearScreen(view: CollectionView, onBack: () -> Unit, onToday: (() -> Unit)? = null,
-    onAddPlant: () -> Unit) {
+    onAddPlant: () -> Unit, initialYear: Int? = null) {
     NumbersRoute(view, NumbersPage.Year, { onToday?.invoke() }, onBack, onAddPlant, {},
-        namedParent = { if (onToday == null) null else R.string.today })
+        namedParent = { if (onToday == null) null else R.string.today }, initialYear = initialYear)
 }
 
 @Composable

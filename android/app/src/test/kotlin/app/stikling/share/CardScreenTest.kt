@@ -1,6 +1,8 @@
 package app.stikling.share
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
@@ -9,6 +11,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
 import app.stikling.MainActivity
 import app.stikling.R
+import app.stikling.Restart
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.record
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.stats.YearPhoto
@@ -37,6 +42,69 @@ class CardScreenTest {
     @get:Rule val app = createAndroidComposeRule<MainActivity>()
     private val owner = ActiveRecords()
     private val media get() = YearMediaAccess(app.activity.application as StiklingApplication, owner) { owner }
+
+    @Test @Config(qualifiers = "da-rDK-w360dp-h800dp", fontScale = 2.0f)
+    fun noPhotoPreviewAndJpegKeepZeroNextToDaysWithMe() {
+        val application = app.activity.application as StiklingApplication
+        val plant = id(63)
+        val today = java.time.LocalDate.now()
+        runBlocking {
+            application.records.open().saveLocal(listOf(record("plants",
+                """{"id":"$plant","nickname":"Prøveplante","acquiredOn":"$today","status":"Active"}""")))
+        }
+        try {
+            val restart = Restart(app)
+            restart.show(application, listOf("plant:$plant"))
+            fun waitFor(m: SemanticsMatcher) = app.waitUntil(20_000) { app.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }
+            val menu = hasContentDescription(application.getString(R.string.plant_form_actions))
+            waitFor(menu)
+            app.onNode(menu).performClick()
+            fun tap(res: Int) {
+                val m = hasText(application.getString(res)) and hasClickAction()
+                waitFor(m)
+                app.onNode(m).performScrollTo().performClick()
+            }
+            tap(R.string.story_share_and_print)
+            tap(R.string.publish_share)
+            val label = "0 dage hos mig"
+            waitFor(hasContentDescription(label, substring = true))
+            // Use the editable name as a ruler: the name and figure have the same type size in this renderer.
+            val name = hasText("Prøveplante") and hasSetTextAction()
+            app.onNode(name).performScrollTo().performTextReplacement(label)
+            restart.now()
+            waitFor(hasText(label) and hasSetTextAction())
+            val root = File(application.cacheDir, "year-cards")
+            fun made() = root.walkTopDown().filter { it.name == "stikling-1-card.jpg" }.toSet()
+            val old = made()
+            tap(R.string.share_card_make)
+            waitFor(hasText(application.getString(R.string.numbers_year_save)) and hasClickAction())
+            val bitmap = checkNotNull(BitmapFactory.decodeFile((made() - old).single().path))
+            try {
+                val widths = inkLineWidths(bitmap)
+                assertTrue("Expected a title and figure before the footer: $widths", widths.size >= 2)
+                assertTrue("Extra space in the exported figure: $widths", kotlin.math.abs(widths[0] - widths[1]) <= 2)
+            } finally { bitmap.recycle() }
+        } finally { runBlocking { application.records.close() } }
+    }
+
+    /** Bounding width of each nonblank band of ink. Threshold leaves JPEG ringing out. */
+    private fun inkLineWidths(bitmap: Bitmap): List<Int> = buildList {
+        val row = IntArray(bitmap.width)
+        var left = row.size
+        var right = -1
+        for (y in 0 until bitmap.height) {
+            bitmap.getPixels(row, 0, row.size, 0, y, row.size, 1)
+            val from = row.indexOfFirst { Color.green(it) < 150 }
+            if (from >= 0) {
+                left = minOf(left, from)
+                right = maxOf(right, row.indexOfLast { Color.green(it) < 150 })
+            } else if (right >= 0) {
+                add(right - left + 1)
+                left = row.size
+                right = -1
+            }
+        }
+    }
 
     @Test
     @Config(qualifiers = "da-rDK-w412dp-h907dp")

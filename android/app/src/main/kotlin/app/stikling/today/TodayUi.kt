@@ -44,6 +44,9 @@ sealed interface TodayUi {
         val comingBack: List<ComingBackUi> = emptyList(),
         val stillToPlace: Int = 0,
         val showWeek: Boolean = false,
+        val buttons: TodayButtonsBoard? = null,
+        val lookBack: TodayLookBack? = null,
+        val showLookBack: Boolean = true,
     ) : TodayUi
 }
 
@@ -213,6 +216,7 @@ data class RowUi(
     val open: String? = null,
     /** An editor can make a cross with the pollen already selected, without changing the plant row's own action. */
     val recordCross: String? = null,
+    val waterUndo: app.stikling.core.today.BoardAction.UndoWaterDelay? = null,
     val photoCrop: app.stikling.core.photos.Crop? = null,
 )
 

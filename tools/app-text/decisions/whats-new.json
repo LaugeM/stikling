@@ -1,5 +1,6 @@
 {
   "lines": {
+    "Dec2026FloweringPrecision": "same",
     "Dec2026DecimalComma": "same",
     "Dec2026CrossesLine": {
       "web": "345e5f27bf43",
@@ -76,10 +77,7 @@
       "web": "2b58c39070f3",
       "leave": "Only about the web app."
     },
-    "Dec2026RoundFeedUndo": {
-      "web": "075bd71d1a7c",
-      "leave": "About a fix in the web app."
-    },
+    "Dec2026RoundFeedUndo": "same",
     "Dec2026SmallPhotosBack": {
       "web": "d22f33b38d15",
       "leave": "About a fix in the web app."
@@ -184,7 +182,8 @@
     "Dec2026LeadUp": "same",
     "Dec2026NotLogged": {
       "web": "4fd874456e18",
-      "leave": "The app doesn't have this yet."
+      "en": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count.",
+      "da": "Vælg under Velkommen tilbage hvornår du holdt op med at logge vanding, så de tidligere vandinger stadig tæller."
     },
     "Dec2026CurveEvents": {
       "web": "c581f5be1ab7",
@@ -237,10 +236,7 @@
       "da": "Tekststørrelse i Indstillinger, og skærmen slukker ikke længere mens du går runden."
     },
     "Nov2026NeedsAHand": "same",
-    "Nov2026LostTrack": {
-      "web": "57f408aa81be",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026LostTrack": "same",
     "Nov2026OnePlant": "same",
     "Nov2026EasyDay": "same",
     "Nov2026RecentlyRemoved": "same",
@@ -278,7 +274,8 @@
     },
     "Nov2026Files": {
       "web": "1d7b6be392a1",
-      "leave": "The app doesn't have this yet."
+      "en": "Attach a receipt, a plant tag or a care card to an order, as an image or a PDF.",
+      "da": "Du kan nu vedhæfte en kvittering, et plantemærke eller et plejekort til en bestilling, som billede eller PDF."
     },
     "Nov2026People": "same",
     "Nov2026NameNotes": {
@@ -332,13 +329,13 @@
       "en": [
         [
           "It shows on the plant, on Water plants and on the plant-sitter sheet.",
-          "It shows on the plant-sitter sheet."
+          "It shows on Water plants and on the plant-sitter sheet."
         ]
       ],
       "da": [
         [
           "Det vises på planten, på Vand planter og på plantesitterarket.",
-          "Det vises på plantesitterarket."
+          "Det vises på Vand planter og på plantesitterarket."
         ]
       ]
     },
@@ -420,12 +417,7 @@
       "en": "Show your whole collection on a public page, with your own address, layout and what it shows. You find it under More.",
       "da": "Vis hele din samling på en offentlig side med din egen adresse, dit eget layout og det du vil vise. Du finder den under Mere."
     },
-    "Nov2026PestGuides": {
-      "web": "4702bf88a9bd",
-      "en": "Guides for the common pests: how to tell them apart, with photos, and the ways people treat them.",
-      "da": "Guider til de almindelige skadedyr: sådan kender du dem fra hinanden, med billeder, og de måder man behandler dem på.",
-      "page": "guides"
-    },
+    "Nov2026PestGuides": "same",
     "Nov2026Guides": {
       "web": "e641f2e4fb7f",
       "en": "Guides: short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil. They work offline and say where they come from.",
@@ -581,10 +573,7 @@
       "leave": "About a fix in the web app."
     },
     "Nov2026LeafLog": "same",
-    "Nov2026RoundFeed": {
-      "web": "82133b4f1b8c",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026RoundFeed": "same",
     "Nov2026Passkeys": {
       "web": "7c35b4e76759",
       "leave": "The app doesn't have this yet."
@@ -613,8 +602,16 @@
   "only in the app": {
     "2026-12": [
       {
+        "en": "Today shows a plant's old photo beside its newest one and marks plant anniversaries. In December you can open your year with your plants or hide it for the season.",
+        "da": "I dag viser et gammelt billede af en plante ved siden af det nyeste og markerer planternes årsdage. I december kan du åbne dit år med dine planter eller skjule det for denne sæson."
+      },
+      {
         "en": "In Settings, open Collection numbers to see which plants will get a number and which cuttings will get a letter. Nothing changes until you confirm.",
         "da": "Under Samlingsnumre i Indstillinger kan du se hvilke planter der får et nummer, og hvilke stiklinger der får et bogstav. Intet ændres før du siger ja."
+      },
+      {
+        "en": "On Propagate, Clear filters takes you back to all the cuttings in progress, even after a search.",
+        "da": "Med Ryd filtre på stiklingelisten ser du igen alle de stiklinger der er i gang, også efter en søgning."
       },
       {
         "en": "You can now mark in the app when a plant has buds, is in flower or is done, add past flowerings and log new leaves with photos. Open the menu on the page of a plant or cutting.",

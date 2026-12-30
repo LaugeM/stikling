@@ -3,12 +3,20 @@ package app.stikling.readings
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import app.stikling.awaitUiSignal
 import app.stikling.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.PhotoSize
@@ -21,6 +29,7 @@ import app.stikling.shelves.ShelfPhotoScreen
 import app.stikling.shelves.ShelfPhotosScreen
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -139,6 +148,72 @@ class RoomFormsTest {
         shown("Add a reading");tap("Add a reading");shown("Note")
         ui.onNode(hasSetTextAction() and hasText("Date")).assertDoesNotExist()
         tap("Date");shown("Choose date")
+    }
+
+    @Test fun aRestoredReadingKeepsTheNoteAndPositionThroughBothLoadingScreens() {
+        val real = runBlocking { app.records.open() }
+        val cold = AtomicBoolean(false)
+        val sessionStarted = CompletableDeferred<Unit>()
+        val allowSession = CompletableDeferred<Unit>()
+        val snapshotStarted = CompletableDeferred<Unit>()
+        val allowSnapshot = CompletableDeferred<Unit>()
+        val store = object : RecordStore by real {
+            override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> {
+                if (cold.get() && kind == "places") {
+                    snapshotStarted.complete(Unit)
+                    allowSnapshot.await()
+                }
+                return real.list(space, kind)
+            }
+        }
+        lateinit var focus: FocusManager
+        restart.show {
+            focus = LocalFocusManager.current
+            Box(Modifier.height(320.dp)) {
+                RoomReadingsScreen(c, id(1), openStore = {
+                    if (cold.get()) {
+                        sessionStarted.complete(Unit)
+                        allowSession.await()
+                    }
+                    store
+                }, onBack = {})
+            }
+        }
+        shown("Add a reading"); tap("Add a reading"); shown("Note")
+        val note = "Cooler near the window"
+        type("Note", note)
+        ui.runOnIdle { focus.clearFocus() }
+        box("Note").performScrollTo()
+        ui.settle()
+        val vertical = SemanticsProperties.VerticalScrollAxisRange
+        fun range(child: SemanticsMatcher) = ui.onNode(SemanticsMatcher.keyIsDefined(vertical) and hasAnyDescendant(child))
+            .fetchSemanticsNode().config[vertical]
+        val before = range(hasText("Cancel")).value()
+        assertTrue("The reader left the form below the fold", before > 0f)
+        fun checkWait(gate: CompletableDeferred<Unit>) {
+            ui.awaitUiSignal("The requested local read is waiting", 20_000) { gate.isCompleted }
+            ui.settle()
+            ui.onNodeWithText(note).assertDoesNotExist()
+            val spinner = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+            assertEquals(0f, range(spinner).maxValue(), 0f)
+        }
+        restart.stop()
+        cold.set(true)
+        try {
+            restart.start()
+            checkWait(sessionStarted)
+            allowSession.complete(Unit)
+            checkWait(snapshotStarted)
+            allowSnapshot.complete(Unit)
+            shown(note); ui.settle()
+            box("Note").assertTextContains(note)
+            // Do not scroll after restoration: this must be the old position, not a new scroll to the note.
+            assertEquals(before, range(hasText("Cancel")).value(), 1f)
+            assertTrue(runBlocking { real.list(c.space, "placeReadings").isEmpty() })
+        } finally {
+            allowSession.complete(Unit)
+            allowSnapshot.complete(Unit)
+        }
     }
 
     @Test fun whatIsTypedStaysWhenTheRoomIsRemovedSomewhereElse() {

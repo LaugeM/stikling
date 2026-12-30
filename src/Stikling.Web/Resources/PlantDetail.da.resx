@@ -66,6 +66,12 @@
   <data name="StillInBud" xml:space="preserve">
     <value>Har den stadig knopper? Sidst markeret den {0}.</value>
   </data>
+  <data name="StillInBudIn" xml:space="preserve">
+    <value>Har den stadig knopper? Sidst markeret i {0}.</value>
+  </data>
+  <data name="StillInFlowerIn" xml:space="preserve">
+    <value>Stadig i blomst? Sidst markeret i {0}.</value>
+  </data>
   <data name="StillInFlower" xml:space="preserve">
     <value>Stadig i blomst? Sidst markeret den {0}.</value>
   </data>
