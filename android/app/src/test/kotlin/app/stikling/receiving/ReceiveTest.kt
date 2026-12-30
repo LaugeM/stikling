@@ -10,7 +10,6 @@ import app.stikling.storage.contract.MemoryMediaStore
 import app.stikling.storage.contract.MemoryRecordStore
 import java.io.File
 import java.net.HttpURLConnection
-import java.net.URL
 import java.nio.file.Files
 import kotlin.time.Clock
 import kotlinx.coroutines.*
@@ -94,6 +93,27 @@ class ReceiveTest {
             assertTrue(session.checkCopy(copy).missing.isEmpty())
             assertEquals(copy.ids[id], media.photoUploads(owner.space, null, 10).single().id)
         } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun bringingBackADeletedCopyUsesTheOriginalKeysAndKeepsUnknownFields() = runBlocking {
+        val session = session()
+        session.commit(copy, session.checkCopy(copy), form, File("."), emptySet())
+        val first = checkNotNull(session.checkCopy(copy).subject)
+        val removed = first.editToSave(listOf(
+            JsonEdit.Set(listOf(JsonStep.Field("deletedAt")), JsonPrimitive("2026-01-01T00:00:00Z")),
+            JsonEdit.Set(listOf(JsonStep.Field("laterVersion")), JsonPrimitive("keep")),
+        ))
+        store.saveLocal(listOf(removed))
+        val deleted = session.checkCopy(copy)
+        assertFalse(deleted.here)
+        session.commit(copy, deleted, form.copy(nickname = "Back"), File("."), emptySet())
+        val restored = store.list(owner.space, "plants").single()
+        assertEquals(first.key, restored.key)
+        assertTrue(restored.isLiveForLinks())
+        assertEquals(JsonPrimitive("Back"), restored.data["nickname"])
+        assertEquals(JsonPrimitive("keep"), restored.data["laterVersion"])
+        assertEquals(copy.arrivalId, store.list(owner.space, "timeline").single().key.id)
+        assertEquals(copy.historyId, store.list(owner.space, "receivedHistories").single().key.id)
     }
 
     @Test fun abortedCommitLeavesNoRecordsOrImages() = runBlocking {
